@@ -1,0 +1,76 @@
+import { createSections } from '../sandboxMaskingLogic';
+import { createElement } from 'lwc';
+import SandboxMasking from 'c/sandboxMasking';
+import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
+import preview from '@salesforce/apex/SandboxMaskingController.preview';
+import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
+
+jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.preview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.startRun', () => ({ default: jest.fn() }), { virtual: true });
+
+async function flush() {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+}
+
+async function mount() {
+    const element = createElement('c-sandbox-masking', { is: SandboxMasking });
+    document.body.appendChild(element);
+    await flush();
+    return element;
+}
+
+describe('Sandboxマスキング', () => {
+    beforeEach(() => {
+        getFields.mockResolvedValue([{label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL']}]);
+        preview.mockResolvedValue({Account: 4, Contact: 6, Lead: 1});
+        startRun.mockResolvedValue('job');
+    });
+
+    afterEach(() => {
+        while (document.body.firstChild) document.body.firstChild.remove();
+        jest.resetAllMocks();
+    });
+
+    it('全対象のルール・件数を表示し1回で一括受付する', async () => {
+        const element = await mount();
+        const root = element.shadowRoot;
+        expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+            '取引先（4 件）', '取引先責任者（6 件）', 'リード（1 件）'
+        ]);
+        const run = root.querySelector('lightning-button');
+        run.click();
+        run.click();
+        await flush();
+        expect(startRun).toHaveBeenCalledTimes(1);
+        expect(startRun).toHaveBeenCalledWith();
+        expect(run.disabled).toBe(true);
+        await expect(element).toBeAccessible();
+    });
+
+    it('空の型を除外し固定ルールを表示する', () => {
+        const sections = createSections([{label:'郵送先の町名・番地',value:'PersonMailingStreet',dataType:'TEXTAREA',methods:['CLEAR']}]);
+        expect(sections).toHaveLength(1);
+        expect(sections[0].rows[0].method).toBe('空欄にする');
+    });
+
+    it('一方の対象が取得できなければ実行しない', async () => {
+        preview.mockRejectedValue({body:{message:'参照・更新権限が必要です。'}});
+        const element = await mount();
+        expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('権限');
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
+    });
+
+    it('再接続前の件数照会の応答を破棄する', async () => {
+        let resolveOld;
+        preview.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+        const element = await mount();
+        element.remove();
+        document.body.appendChild(element);
+        resolveOld({Account:99, Contact:99});
+        await flush();
+        expect(element.shadowRoot.textContent).not.toContain('99 件');
+    });
+});

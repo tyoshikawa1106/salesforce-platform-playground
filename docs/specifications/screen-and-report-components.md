@@ -18,6 +18,7 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | [ケースメールメッセージ一覧](lwc/case-email-message-list/index.md)  | `caseEmailMessageList`                                  |
 | [取引先一括削除](lwc/account-delete/index.md)                       | `accountDelete`                                         |
 | [テストデータ一括削除](lwc/test-data-delete/index.md)               | `testDataDelete`                                        |
+| [Sandboxマスキング](lwc/sandbox-masking/index.md)                   | `sandboxMasking`                                        |
 | [取引先一括更新](lwc/account-mass-update/index.md)                  | `accountMassUpdate`                                     |
 | [組織エクスプローラー](lwc/org-explorer/index.md)                   | `orgExplorer`                                           |
 | [オブジェクトエクスプローラー](lwc/object-explorer/index.md)        | `objectExplorer`                                        |

@@ -1,0 +1,148 @@
+/** Sandboxマスキングの許可条件と項目別ルールの検証 */
+public with sharing class SandboxMaskingService {
+    private static final Map<String, Schema.SObjectType> OBJECT_TYPES = new Map<String, Schema.SObjectType>{
+        'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType
+    };
+    private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
+        'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
+        'BillingStreet' => 'CLEAR', 'ShippingStreet' => 'CLEAR'
+    };
+    private static final Map<String, String> PERSON_RULES = new Map<String, String>{
+        'LastName' => 'RECORD_ID', 'FirstName' => 'CLEAR', 'PersonEmail' => 'EMAIL',
+        'PersonMailingStreet' => 'CLEAR', 'PersonOtherStreet' => 'CLEAR'
+    };
+    private static final Map<String, String> CONTACT_RULES = new Map<String, String>{
+        'LastName' => 'RECORD_ID', 'FirstName' => 'CLEAR', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
+    };
+
+    /** 画面受付とバッチ連鎖が使用する対象順序
+     * @return 処理順のオブジェクト API 名
+     */
+    public static List<String> runOrder() {
+        return new List<String>{'Account', 'Contact', 'Lead'};
+    }
+
+    /** 呼び出し元に表示できる検証結果 */
+    public class MaskingException extends Exception {}
+
+    /** 現在の組織と実行者の専用権限を確認 */
+    public void requireAccess() {
+        checkAccess(OrgEnvironment.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
+    }
+
+    @TestVisible
+    private void checkAccess(Boolean sandbox, Boolean permitted) {
+        if (sandbox != true) {
+            throw new MaskingException('スクラッチ組織または Sandbox でのみ実行できます。');
+        }
+        if (permitted != true) {
+            throw new MaskingException('Sandboxマスキングの実行権限が必要です。');
+        }
+    }
+
+    /** 更新可能な対象オブジェクトの候補を取得
+     * @return 更新可能なオブジェクト一覧
+     */
+    public List<SandboxMaskingWrapper> getObjects() {
+        List<SandboxMaskingWrapper> objects = new List<SandboxMaskingWrapper>();
+        for (Schema.SObjectType objectType : OBJECT_TYPES.values()) {
+            Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+            if (isSupported(info)) {
+                objects.add(new SandboxMaskingWrapper(info.getLabel(), info.getName(), new List<String>()));
+            }
+        }
+        return objects;
+    }
+
+    private Boolean isSupported(Schema.DescribeSObjectResult info) {
+        return info.isQueryable() && info.isAccessible() && info.isUpdateable();
+    }
+
+    /** 選択されたオブジェクトを再検証
+     * @param objectName 対象オブジェクト API 名
+     * @return 検証したオブジェクト定義
+     */
+    public Schema.DescribeSObjectResult getObject(String objectName) {
+        Schema.SObjectType objectType = OBJECT_TYPES.get(objectName);
+        if (objectType != null) {
+            Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+            if (isSupported(info)) {
+                return info;
+            }
+        }
+        throw new MaskingException('選択したオブジェクトを更新できません。');
+    }
+
+    /** 組織が個人取引先を使用しているか確認
+     * @return 個人取引先の種別項目が存在する場合 true
+     */
+    public Boolean hasPersonAccounts() {
+        return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
+    }
+
+    /** オブジェクトに適用する全ルールをサーバーで確定
+     * @param info 対象オブジェクト定義
+     * @return 項目 API 名と固定の置換方法
+     */
+    public Map<String, String> rulesFor(Schema.DescribeSObjectResult info) {
+        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        Map<String, String> rules;
+        if (info.getSObjectType() == Account.SObjectType) {
+            rules = ACCOUNT_RULES.clone();
+            if (hasPersonAccounts()) {
+                rules.putAll(PERSON_RULES);
+                addCustomEmails(rules, fields, '__pc');
+            }
+        } else {
+            rules = CONTACT_RULES.clone();
+            if (info.getSObjectType() == Lead.SObjectType) {
+                rules.put('Street', 'CLEAR');
+            }
+            addCustomEmails(rules, fields, '__c');
+        }
+        // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
+        for (String name : rules.keySet()) {
+            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
+            if (!field.isAccessible() || !field.isUpdateable()) {
+                throw new MaskingException('対象項目の参照・更新権限が必要です。');
+            }
+        }
+        return rules;
+    }
+
+    private void addCustomEmails(Map<String, String> rules, Map<String, Schema.SObjectField> fields, String suffix) {
+        for (String key : fields.keySet()) {
+            if (key.endsWith(suffix)) {
+                Schema.DescribeFieldResult field = fields.get(key).getDescribe();
+                if (field.getType() == Schema.DisplayType.Email && !field.isCalculated() && !field.isUnique() && !field.isExternalId()) {
+                    rules.put(field.getName(), 'EMAIL');
+                }
+            }
+        }
+    }
+
+    /** 固定ルールを確認画面用の項目一覧へ変換
+     * @param info 対象オブジェクト定義
+     * @return 実際に適用する項目と方法
+     */
+    public List<SandboxMaskingWrapper> getFields(Schema.DescribeSObjectResult info) {
+        Map<String, String> rules = rulesFor(info);
+        Map<String, Schema.SObjectField> available = info.fields.getMap();
+        List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
+        for (String name : rules.keySet()) {
+            Schema.DescribeFieldResult field = available.get(name).getDescribe();
+            SandboxMaskingWrapper option = new SandboxMaskingWrapper(field.getLabel(), name, new List<String>{rules.get(name)});
+            option.dataType = String.valueOf(field.getType()).toUpperCase();
+            fields.add(option);
+        }
+        return fields;
+    }
+
+    /** 件数とカーソルに共通の抽出条件を提供
+     * @param objectName 検証済みの対象オブジェクト
+     * @return 個人取引先に対応する Contact を除く条件
+     */
+    public String recordFilter(String objectName) {
+        return objectName == 'Contact' && hasPersonAccounts() ? ' WHERE IsPersonAccount = false' : '';
+    }
+}
