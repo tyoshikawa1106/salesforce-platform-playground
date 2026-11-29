@@ -1007,7 +1007,7 @@ it('URL取得失敗でも最初の拒否理由を残し、ページを開き直�
     const element = createComponent();
     await flush();
     expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
-    expect(element.shadowRoot.textContent).toContain('SalesforceApiUserPrincipal');
+    expect(element.shadowRoot.textContent).toContain('InternalSalesforceApiUserPrincipal');
     expect(element.shadowRoot.textContent).toContain('HTTP 403');
     expect(element.shadowRoot.textContent).toContain('API認証を開始できません');
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE');

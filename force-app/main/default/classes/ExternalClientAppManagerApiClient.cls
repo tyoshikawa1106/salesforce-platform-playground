@@ -12,7 +12,7 @@ public with sharing class ExternalClientAppManagerApiClient {
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
             return ConnectApi.NamedCredentials.getCredential(
                     'ExternalClientAppManager',
-                    'ExternalClientAppUserPrincipal',
+                    'ExternalClientAppManagerUserPrincipal',
                     ConnectApi.CredentialPrincipalType.PerUserPrincipal
                 )
                 ?.authenticationStatus;
@@ -31,7 +31,7 @@ public with sharing class ExternalClientAppManagerApiClient {
         public virtual void revoke() {
             ConnectApi.NamedCredentials.deleteCredential(
                 'ExternalClientAppManager',
-                'ExternalClientAppUserPrincipal',
+                'ExternalClientAppManagerUserPrincipal',
                 ConnectApi.CredentialPrincipalType.PerUserPrincipal
             );
         }

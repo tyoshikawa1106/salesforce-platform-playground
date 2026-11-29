@@ -126,7 +126,7 @@ export default class ObjectExplorer extends LightningElement {
                 }
                 const urlMessage = error?.body?.message?.startsWith('[OE-AUTH-URL]')
                     ? '認証開始 URL をこの組織の My Domain と照合できませんでした。'
-                    : 'API認証を開始できませんでした。外部ログイン情報 InternalSalesforceApi と、そのプリンシパル SalesforceApiUserPrincipal の利用権限を確認してページを再読み込みしてください。';
+                    : 'API認証を開始できませんでした。外部ログイン情報 InternalSalesforceApi と、そのプリンシパル InternalSalesforceApiUserPrincipal の利用権限を確認してページを再読み込みしてください。';
                 this.apiAuthenticationStatus = 'UNAVAILABLE';
                 this.apiAuthenticationMessage = [reason, urlMessage].filter(Boolean).join(' ');
             }

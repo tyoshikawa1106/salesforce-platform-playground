@@ -8,7 +8,7 @@ API 参照名　[LwcExternalClientAppManager](../../../force-app/main/default/pe
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | Apex 実行                      | `ExternalClientAppManagerController`                                                                                 |
 | カスタム権限                   | 外部クライアントアプリ認証管理（`ManageExternalClientAppCredentials`）                                               |
-| 外部ログイン情報のプリンシパル | `ExternalClientAppManager-ExternalClientAppUserPrincipal`                                                            |
+| 外部ログイン情報のプリンシパル | `ExternalClientAppManager-ExternalClientAppManagerUserPrincipal`                                                     |
 | タブ（表示）                   | 外部クライアントアプリ認証管理（`ExternalClientAppManager`）                                                         |
 | システム権限                   | すべての外部クライアントアプリケーションの表示、その設定の表示、およびそのポリシーの編集（`ExternalClientAppAdmin`） |
 | システム権限                   | 外部クライアントアプリケーションの作成、編集、削除（`ExternalClientAppDeveloper`）                                   |

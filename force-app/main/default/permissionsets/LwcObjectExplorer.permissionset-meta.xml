@@ -7,7 +7,7 @@
     <description>LWC：オブジェクトエクスプローラーの利用に必要な入口権限。取引先と取引先責任者の参照権限を付与します。</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
-        <externalCredentialPrincipal>InternalSalesforceApi-SalesforceApiUserPrincipal</externalCredentialPrincipal>
+        <externalCredentialPrincipal>InternalSalesforceApi-InternalSalesforceApiUserPrincipal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <hasActivationRequired>false</hasActivationRequired>
     <label>LWC：オブジェクトエクスプローラー</label>

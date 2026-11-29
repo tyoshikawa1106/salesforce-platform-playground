@@ -29,6 +29,10 @@
         <name>OrgExplorer</name>
     </customTabs>
     <customTabs>
+        <label><!-- Sandboxマスキング --></label>
+        <name>SandboxMasking</name>
+    </customTabs>
+    <customTabs>
         <label><!-- 設定変更履歴エクスプローラー --></label>
         <name>SetupAuditTrailExplorer</name>
     </customTabs>
