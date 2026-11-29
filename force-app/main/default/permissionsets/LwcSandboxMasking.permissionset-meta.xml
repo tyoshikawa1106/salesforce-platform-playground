@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>SandboxMaskingController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>RunSandboxMasking</name>
+    </customPermissions>
+    <description>Sandboxマスキングのタブと実行権限。対象データには既存の参照・更新権限を適用します。</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>LWC：Sandboxマスキング</label>
+    <tabSettings>
+        <tab>SandboxMasking</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

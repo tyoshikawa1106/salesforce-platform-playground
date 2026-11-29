@@ -1,0 +1,72 @@
+/** スクラッチ組織と Sandbox に限定した項目マスキング */
+public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
+    private SandboxMaskingService definition = new SandboxMaskingService();
+    private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+    private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
+    private SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
+    private String objectName;
+    private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
+
+    /** 取引先を先頭に実行 */
+    public SandboxMaskingBatch() {
+        this.objectName = 'Account';
+    }
+
+    /** 先行ジョブの結果を引き継いで次の対象を処理
+     * @param objectName 次の対象
+     * @param results 既に終了した対象別集計
+     */
+    @TestVisible
+    private SandboxMaskingBatch(String objectName, Map<String, SandboxMaskingBatchWrapper> results) {
+        this.objectName = objectName;
+        this.results = results.clone();
+    }
+
+    /** CLI 等から直接起動した場合も対象と権限を再検証
+     * @param context 実行中のバッチコンテキスト
+     * @return 対象レコードのカーソル
+     */
+    public Database.QueryLocator start(Database.BatchableContext context) {
+        this.definition.requireAccess();
+        Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
+        this.definition.rulesFor(info);
+        String filter = this.definition.recordFilter(this.objectName);
+        String columns = this.objectName == 'Account' && this.definition.hasPersonAccounts() ? 'Id, IsPersonAccount' : 'Id';
+        return this.selector.records(this.objectName, filter, columns);
+    }
+
+    /** 各更新の直前に実行環境と権限を再確認
+     * @param context 実行中のバッチコンテキスト
+     * @param scope 今回の処理対象レコード
+     */
+    public void execute(Database.BatchableContext context, List<SObject> scope) {
+        this.definition.requireAccess();
+        Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
+        Map<String, String> rules = this.definition.rulesFor(info);
+        List<SObject> updates = this.service.buildUpdates(scope, rules, info.getSObjectType());
+        this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
+    }
+
+    /** 正常に終了処理に到達したジョブの結果を通知
+     * @param context 実行中のバッチコンテキスト
+     */
+    public void finish(Database.BatchableContext context) {
+        AsyncApexJob job = this.selector.getJob(context.getJobId());
+        this.wrapper.scopeErrors = job.NumberOfErrors;
+        this.results.put(this.objectName, this.wrapper);
+        List<String> order = SandboxMaskingService.runOrder();
+        Integer next = order.indexOf(this.objectName) + 1;
+        if (next < order.size()) {
+            try {
+                Database.executeBatch(new SandboxMaskingBatch(order[next], this.results), 200);
+                return;
+            } catch (Exception e) {
+                String partial = this.service.describeRun(this.results);
+                this.service.notifyUser(partial + '\n後続バッチを登録できませんでした。未実行の対象は集計外です。');
+                return;
+            }
+        }
+        String summary = this.service.describeRun(this.results);
+        this.service.notifyUser(summary);
+    }
+}

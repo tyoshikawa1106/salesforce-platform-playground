@@ -1,0 +1,73 @@
+import { LightningElement } from 'lwc';
+import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
+import preview from '@salesforce/apex/SandboxMaskingController.preview';
+import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
+
+import { createSections } from './sandboxMaskingLogic';
+
+export default class SandboxMasking extends LightningElement {
+    targets = [];
+    total = 0;
+    busy = false;
+    error = '';
+    message = '';
+    version = 0;
+    submitting = false;
+
+    connectedCallback() {
+        this.initialize();
+    }
+
+    disconnectedCallback() {
+        this.version++;
+    }
+
+    async initialize() {
+        this.targets = [];
+        this.total = 0;
+        await this.request(() => Promise.all([
+            getFields({ objectName: 'Account' }), getFields({ objectName: 'Contact' }), getFields({ objectName: 'Lead' }), preview()
+        ]), ([accounts, contacts, leads, counts]) => {
+            this.targets = [
+                { name: 'Account', label: '取引先', sections: createSections(accounts), count: counts.Account },
+                { name: 'Contact', label: '取引先責任者', sections: createSections(contacts), count: counts.Contact },
+                { name: 'Lead', label: 'リード', sections: createSections(leads), count: counts.Lead }
+            ];
+            this.total = counts.Account + counts.Contact + counts.Lead;
+        });
+    }
+
+    async request(operation, apply) {
+        const version = ++this.version;
+        this.busy = true;
+        this.error = '';
+        this.message = '';
+        try {
+            const result = await operation();
+            if (version === this.version) apply(result);
+        } catch (error) {
+            if (version === this.version) {
+                this.error = error?.body?.exceptionType ? '処理に失敗しました。実行権限と対象項目を確認してください。' :
+                    error?.body?.message || '処理に失敗しました。';
+            }
+        } finally {
+            if (version === this.version) this.busy = false;
+        }
+    }
+
+    get runDisabled() {
+        return this.busy || this.submitting || !this.total || Boolean(this.message);
+    }
+
+    async handleRun() {
+        if (this.runDisabled) return;
+        this.submitting = true;
+        try {
+            await this.request(() => startRun(), () => {
+                this.message = '実行を受け付けました。全対象の処理後に結果をメールでお知らせします。';
+            });
+        } finally {
+            this.submitting = false;
+        }
+    }
+}
