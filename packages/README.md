@@ -13,7 +13,7 @@ unzip packages/admin-tools.zip -d packages/admin-tools
 4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドで7機能を一括デプロイします。
 
 ```sh
-sf project deploy start --metadata-dir packages/admin-tools --single-package --target-org <alias> --wait 60
+sf project deploy start --metadata-dir packages/admin-tools --target-org <alias> --wait 60
 ```
 
 以下は各機能の接続設定と利用権限です。
