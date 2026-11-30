@@ -1,6 +1,32 @@
 /** Sandboxマスキングの BatchService の動作を確認 */
 @IsTest
 private class SandboxMaskingBatchServiceTest {
+    /** 主住所、空欄、未知の値と、重複する局番での採番を確認する。 */
+    @IsTest
+    static void assignsRegionalPhoneNumbers() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            Map<String, String> rules = new Map<String, String>{'Phone' => 'PHONE'};
+            Contact source = new Contact(LastName = 'テスト');
+            insert as user source;
+            List<SObject> contacts = new List<SObject>();
+            for (String state : new List<String>{'大阪府', ' 北海道 ', '富山県', '石川県', '地域不明', '東京都', null, '滋賀県', '福井県'}) {
+                contacts.add(new Contact(Id=source.Id, MailingState=state, Phone='123'));
+            }
+            // 滋賀の次の候補が福井の 0776 で始まる境界を再現する。
+            service.lastSequence.put('077', 5999999);
+            Test.startTest();
+            List<SObject> updates = service.buildUpdates(contacts, rules, Contact.SObjectType);
+            List<String> actual = new List<String>();
+            for (SObject record : updates) {
+                actual.add((String)record.get('Phone'));
+            }
+            Assert.areEqual(new List<String>{'0600000001','0110000001','0760000001','0760000002','0X00000001',
+                '0300000001','0300000002','0777000000','0776000001'}, actual, '元の電話番号に依存せず、局番ごとに一意の10文字を生成する。');
+            Test.stopTest();
+        }
+    }
+
     @IsTest
     static void verifiesBatchServiceBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

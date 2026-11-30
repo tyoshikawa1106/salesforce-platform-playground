@@ -1,6 +1,19 @@
 /** Sandboxマスキングの置換値生成・結果集計・終了通知 */
 public with sharing class SandboxMaskingBatchService {
-    private Integer phoneSequence = 0;
+    private static final Map<String, String> PREFIXES = new Map<String, String>{
+        '北海道' => '011', '青森県' => '017', '岩手県' => '019', '宮城県' => '022', '秋田県' => '018',
+        '山形県' => '023', '福島県' => '024', '茨城県' => '029', '栃木県' => '028', '群馬県' => '027',
+        '埼玉県' => '048', '千葉県' => '043', '東京都' => '03', '神奈川県' => '045', '新潟県' => '025',
+        '富山県' => '076', '石川県' => '076', '福井県' => '0776', '山梨県' => '055', '長野県' => '026',
+        '岐阜県' => '058', '静岡県' => '054', '愛知県' => '052', '三重県' => '059', '滋賀県' => '077',
+        '京都府' => '075', '大阪府' => '06', '兵庫県' => '078', '奈良県' => '0742', '和歌山県' => '073',
+        '鳥取県' => '0857', '島根県' => '0852', '岡山県' => '086', '広島県' => '082', '山口県' => '083',
+        '徳島県' => '088', '香川県' => '087', '愛媛県' => '089', '高知県' => '088', '福岡県' => '092',
+        '佐賀県' => '0952', '長崎県' => '095', '熊本県' => '096', '大分県' => '097', '宮崎県' => '0985',
+        '鹿児島県' => '099', '沖縄県' => '098'
+    };
+    private static final Set<String> AREA_CODES = new Set<String>(PREFIXES.values());
+    @TestVisible private Map<String, Integer> lastSequence = new Map<String, Integer>();
 
     /** 値がある対象項目だけを含む更新用レコードを生成
      * @param scope 今回の処理対象レコード
@@ -28,12 +41,15 @@ public with sharing class SandboxMaskingBatchService {
         SObject target = objectType.newSObject();
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
+        String stateField = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(objectType);
+        String state = (String)populated.get(stateField);
+        String prefix = resolvePrefix(state);
         for (String field : rules.keySet()) {
             String original = (String)populated.get(field);
             if (String.isBlank(original) || (person && field == 'Name')) {
                 continue;
             }
-            String masked = replacement(rules.get(field), source.Id);
+            String masked = replacement(rules.get(field), source.Id, prefix);
             if (!masked.equals(original)) {
                 target.put(field, masked);
             }
@@ -41,24 +57,41 @@ public with sharing class SandboxMaskingBatchService {
         return target;
     }
 
-    private String replacement(String method, Id recordId) {
+    private String resolvePrefix(String state) {
+        if (String.isBlank(state)) {
+            return '03';
+        }
+        String prefix = PREFIXES.get(state.trim());
+        return prefix == null ? '0X' : prefix;
+    }
+
+    private String replacement(String method, Id recordId, String prefix) {
         switch on method {
             when 'RECORD_ID' { return String.valueOf(recordId); }
             when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
             when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
-            when 'PHONE' { return nextPhone(); }
+            when 'PHONE' { return nextPhone(prefix); }
             when 'FIRST_NAME' { return '****'; }
             when 'STREET' { return '◯◯◯◯ ◯◯◯◯'; }
             when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
         }
     }
 
-    private String nextPhone() {
-        if (phoneSequence >= 99999999) {
-            throw new SandboxMaskingService.MaskingException('電話・FAXの8桁の連番を使い切りました。');
+    private String nextPhone(String prefix) {
+        Integer previous = this.lastSequence.get(prefix);
+        Integer sequence = previous == null ? 1 : previous + 1;
+        Integer width = 10 - prefix.length();
+        String suffix = ('00000000' + String.valueOf(sequence)).right(width);
+        // 短い局番の連番が別地域の4桁局番に入ったら、その番号帯をまとめて飛ばす。
+        while (prefix.length() == 3 && sequence <= 9999999 && AREA_CODES.contains(prefix + suffix.left(1))) {
+            sequence = Integer.valueOf(suffix.left(1) + '999999') + 1;
+            suffix = ('00000000' + String.valueOf(sequence)).right(width);
         }
-        phoneSequence++;
-        return '03' + ('00000000' + String.valueOf(phoneSequence)).right(8);
+        if (String.valueOf(sequence).length() > width) {
+            throw new SandboxMaskingService.MaskingException('この市外局番の電話・FAXの連番を使い切りました。');
+        }
+        this.lastSequence.put(prefix, sequence);
+        return prefix + suffix;
     }
 
     /** 各レコードの成否とコード別の失敗件数を集計

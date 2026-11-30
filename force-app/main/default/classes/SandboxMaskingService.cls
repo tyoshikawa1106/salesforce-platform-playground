@@ -1,5 +1,9 @@
 /** Sandboxマスキングの許可条件と項目別ルールの検証 */
 public with sharing class SandboxMaskingService {
+    public static final String PERSON_STATE_FIELD = 'PersonMailingState';
+    private static final Map<Schema.SObjectType, String> STATE_FIELDS = new Map<Schema.SObjectType, String>{
+        Account.SObjectType => 'BillingState', Contact.SObjectType => 'MailingState', Lead.SObjectType => 'State'
+    };
     private static final Map<String, Schema.SObjectType> OBJECT_TYPES = new Map<String, Schema.SObjectType>{
         'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType
     };
@@ -20,6 +24,14 @@ public with sharing class SandboxMaskingService {
      */
     public static List<String> runOrder() {
         return new List<String>{'Account', 'Contact', 'Lead'};
+    }
+
+    /** 電話・FAXの局番に使う主住所の都道府県を特定する。
+     * @param objectType マスキング対象の型。
+     * @return 読み取り専用で照会する標準項目名。
+     */
+    public static String phoneStateField(Schema.SObjectType objectType) {
+        return STATE_FIELDS.get(objectType);
     }
 
     /** 呼び出し元に表示できる検証結果 */
