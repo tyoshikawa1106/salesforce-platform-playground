@@ -11,7 +11,6 @@ const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 const ACCESS_ERROR_PREFIX = '利用権限の確認：';
 const DEPENDENCY_ERROR = '連動選択リストの候補を取得できませんでした。';
 const UNKNOWN_SAVE_RESULT = '作成結果を確認できません。再実行する前に、設定の［ユーザー］で入力したユーザー名を確認してください。';
-const SAVE_WAIT_MS = 30000;
 const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピー元と同じです。右側の「ユーザー名」に、別の未使用のユーザー名を入力してください。';
 
 // 参照元の選択から入力、割り当てを含む作成までを制御
@@ -305,8 +304,8 @@ export default class UserCreateAssistant extends LightningElement {
         return !this.sourceProfileIds && !this.profileError;
     }
 
-    renderedCallback() {
-        this.refs.background.toggleAttribute('inert', Boolean(this.confirmationSections));
+    get backgroundInert() {
+        return this.confirmationSections ? '' : null;
     }
 
     get saveLabel() {
@@ -453,13 +452,9 @@ export default class UserCreateAssistant extends LightningElement {
         if (!this.confirmationSections || this.saving || !this.panels) return;
         // 確定操作で確認画面を閉じ、検証結果または保存状態をフォームに表示する。
         this.returnToPageTop();
-        let deadline;
         try {
             if (this.reportMatchingUsername()) return;
             this.saving = true;
-            // 表示の待ち時間を区切る。送信済みの保存は取り消さず、遅れて届く確定結果も反映する。
-            deadline = AbortSignal.timeout(SAVE_WAIT_MS);
-            deadline.onabort = () => this.showError('保存要求への応答が30秒以内にありませんでした。' + UNKNOWN_SAVE_RESULT + ' 必要に応じてこのページを再読み込みしてください。');
             // コピー元の変更と割り当ては同じ保存要求で実行
             const id = await saveUser({ request: {
                 sourceId: this.sourceId, deactivateSource: this.deactivateSource,
@@ -505,7 +500,6 @@ export default class UserCreateAssistant extends LightningElement {
                 this.showError(message);
             }
         } finally {
-            if (deadline) deadline.onabort = null;
             // 再接続時も送信済みの要求が完了するまでロックを維持
             this.saving = false;
         }

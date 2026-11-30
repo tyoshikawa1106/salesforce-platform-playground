@@ -2,8 +2,9 @@
 
 ## ドキュメント
 
-- [Docs](docs/index.md)
-- [Salesforce 管理者向けツールの配布ZIP](packages/)
+| ドキュメント          |
+| --------------------- |
+| [Docs](docs/index.md) |
 
 ## 開発ルール
 

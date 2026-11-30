@@ -10,9 +10,7 @@ jest.mock('@salesforce/apex/UserCreateAssistantController.getSourceProfileIds', 
 jest.mock('@salesforce/user/Id', () => ({ default: '005000000000001AAA' }), { virtual: true });
 jest.mock('@salesforce/apex/UserCreateAssistantController.getForm', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/UserCreateAssistantController.saveUser', () => ({ default: jest.fn() }), { virtual: true });
-const originalTimeout = AbortSignal.timeout;
-beforeEach(() => { AbortSignal.timeout = jest.fn(() => new AbortController().signal); });
-afterEach(() => { AbortSignal.timeout = originalTimeout; });
+afterEach(() => { jest.useRealTimers(); });
 
 const fields = [{ apiName: 'LastName', label: '姓', type: 'text', value: '参照元', canCreate: true, canUpdate: true, required: true }];
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
@@ -51,6 +49,17 @@ async function submit(root) {
     const dialog = await review(root);
     dialog?.querySelectorAll('lightning-button')[1].click();
 }
+it('背景要素で toggleAttribute を利用できてもできなくてもフォームを開ける', async () => {
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'toggleAttribute');
+    try {
+        Object.defineProperty(Element.prototype, 'toggleAttribute', { configurable: true, value: undefined });
+        const element = await mount();
+        expect(element.shadowRoot.querySelector('lightning-record-picker')).not.toBeNull();
+        expect(getSourceProfileIds).toHaveBeenCalledTimes(1);
+    } finally {
+        Object.defineProperty(Element.prototype, 'toggleAttribute', original);
+    }
+});
 it('コピー元の未変更項目は更新に含めず、変更した項目と新規側は検証する', async () => {
     getForm.mockResolvedValue({ fields });
     saveUser.mockResolvedValue('new');
@@ -117,7 +126,9 @@ it('確認で対象と各設定を示し、キャンセルとユーザー名の�
     await toggle(root,'deactivateSource',true);
     await toggle(root,'copyPermissionSetGroups',false);
     const username = root.querySelector('[data-side="target"][data-name="Username"]');
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(false);
     const dialog = await review(root);
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(true);
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect([...dialog.querySelectorAll('h3')].map(el => el.textContent)).toEqual(['コピー元ユーザー','新規ユーザー','権限の引き継ぎ']);
     expect([...dialog.querySelectorAll('section:first-child dt')].map(el => el.textContent)).toEqual(['氏名','メール','ユーザー名','有効']);
@@ -127,6 +138,7 @@ it('確認で対象と各設定を示し、キャンセルとユーザー名の�
     expect(dialog.textContent).toContain('無効化します');
     dialog.querySelector('lightning-button').click(); await flush();
     expect(modal(root)).toBeNull();
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(false);
     expect(saveUser).not.toHaveBeenCalled();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     edit(username, 'COPY@example.com');
@@ -574,22 +586,18 @@ it.each([
 });
 
 it.each([true, false])('応答が遅れたときは再送を防ぎ、後から確定した成功=%sを表示する', async success => {
-    const deadline = new AbortController();
-    AbortSignal.timeout.mockReturnValueOnce(deadline.signal);
+    jest.useFakeTimers();
     getForm.mockResolvedValue({fields});
     const pending = deferred();
     saveUser.mockReturnValueOnce(pending.promise);
     const el = await mount(), root = el.shadowRoot;
     select(root, 'source'); await flush();
     await submit(root); await flush();
-    expect(AbortSignal.timeout).toHaveBeenCalledWith(30000);
     el.remove();
-    deadline.abort();
+    jest.advanceTimersByTime(30000);
     document.body.appendChild(el); await flush();
-    const alert = root.querySelector('[role="alert"]');
-    expect(alert.textContent).toContain('30秒');
-    expect(alert.textContent).toContain('設定の［ユーザー］');
-    expect(root.textContent).not.toContain('保存中です');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.textContent).toContain('保存中です');
     const button = root.querySelector('main .slds-text-align_right lightning-button');
     expect(button.disabled).toBe(true);
     button.click();
@@ -600,7 +608,7 @@ it.each([true, false])('応答が遅れたときは再送を防ぎ、後から�
     expect(root.textContent).not.toContain('30秒');
     expect(Boolean(root.querySelector('a[href="/lightning/r/User/new/view"]'))).toBe(success);
     expect((root.querySelector('[role="alert"]')?.textContent ?? '').includes('権限セットの引き継ぎに失敗')).toBe(!success);
-    expect(deadline.signal.onabort).toBeNull();
+    expect(jest.getTimerCount()).toBe(0);
 });
 
 it('コピー元と新規側の両方にカスタム項目の区切り線を表示する', async () => {
