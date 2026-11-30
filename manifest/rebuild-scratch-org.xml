@@ -177,6 +177,22 @@
         <members>ObjectExplorerFieldService</members>
         <members>ObjectExplorerFieldServiceTest</members>
         <members>UserCreateAssistantController</members>
+        <members>SandboxMaskingBatch</members>
+        <members>SandboxMaskingBatchSelector</members>
+        <members>SandboxMaskingBatchSelectorTest</members>
+        <members>SandboxMaskingBatchService</members>
+        <members>SandboxMaskingBatchServiceTest</members>
+        <members>SandboxMaskingBatchTest</members>
+        <members>SandboxMaskingBatchWrapper</members>
+        <members>SandboxMaskingBatchWrapperTest</members>
+        <members>SandboxMaskingController</members>
+        <members>SandboxMaskingControllerTest</members>
+        <members>SandboxMaskingSelector</members>
+        <members>SandboxMaskingSelectorTest</members>
+        <members>SandboxMaskingService</members>
+        <members>SandboxMaskingServiceTest</members>
+        <members>SandboxMaskingWrapper</members>
+        <members>SandboxMaskingWrapperTest</members>
         <members>UserCreateAssistantControllerTest</members>
         <members>UserCreateAssistantFieldCatalog</members>
         <members>UserCreateAssistantFieldCatalogTest</members>
@@ -942,6 +958,7 @@
         <members>objectExplorerLookup</members>
         <members>lookupObjectIcon</members>
         <members>salesforceApiUtils</members>
+        <members>sandboxMasking</members>
         <members>lwcLoggerUtils</members>
         <members>userLocaleSettings</members>
         <members>userCreateAssistant</members>
@@ -1026,6 +1043,7 @@
         <members>LwcObjectMetricsOverview</members>
         <members>LwcObjectRecordSearch</members>
         <members>LwcOrgExplorer</members>
+        <members>LwcSandboxMasking</members>
         <members>LwcTestDataDelete</members>
         <members>LwcUserCreateAssistant</members>
         <members>LwcUserLocaleSettings</members>
@@ -1301,6 +1319,7 @@
     </types>
     <types>
         <members>RunAccountDelete</members>
+        <members>RunSandboxMasking</members>
         <members>ManageObjectFieldClassification</members>
         <members>ManageExternalClientAppCredentials</members>
         <name>CustomPermission</name>
@@ -1310,6 +1329,7 @@
         <members>AccountMassUpdate</members>
         <members>ExternalClientAppManager</members>
         <members>OAuthTokenIssuance</members>
+        <members>SandboxMasking</members>
         <members>TestDataDelete</members>
         <members>OrgExplorer</members>
         <members>ObjectExplorer</members>
