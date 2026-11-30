@@ -27,12 +27,12 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 const button = (element, label = '適用') =>
     [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
 const actions = () => execute.mock.calls.map(([r]) => r.input.action);
-async function createComponent(authentication = { status: 'AUTHENTICATED' }) {
+async function createComponent(authentication = { status: 'AUTHENTICATED' }, component = ExternalClientAppManager) {
     getAuthentication.mockResolvedValue(authentication);
     getAuthenticationUrl.mockResolvedValue('/auth');
     ExternalClientAppCredentialModal.open.mockResolvedValue(apps[0].id);
     execute.mockResolvedValue({ stages: [] }).mockResolvedValueOnce({ applications: apps });
-    const element = createElement('c-external-client-app-manager', { is: ExternalClientAppManager });
+    const element = createElement('c-external-client-app-manager', { is: component });
     document.body.appendChild(element);
     await flush();
     return element;
@@ -51,12 +51,25 @@ function updateResponses() {
         .mockResolvedValueOnce({ state: 'complete', stages: [{ ...stage, state: 'rotated' }] });
 }
 describe('外部クライアントアプリ認証管理', () => {
-    const originalTimeout = AbortSignal.timeout;
-    beforeAll(() => { AbortSignal.timeout = () => new AbortController().signal; });
-    afterAll(() => { AbortSignal.timeout = originalTimeout; });
     afterEach(() => {
         document.body.replaceChildren();
         jest.resetAllMocks();
+    });
+    it('isConnected と AbortSignal.timeout が公開されない環境でも本人確認から候補取得に進む', async () => {
+        const timeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+        try {
+            Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: undefined });
+            class RestrictedManager extends ExternalClientAppManager {
+                get isConnected() { return undefined; }
+            }
+            const element = await createComponent(undefined, RestrictedManager);
+            expect(getAuthentication).toHaveBeenCalledTimes(1);
+            expect(actions()).toEqual(['list']);
+            expect(element.shadowRoot.querySelector('input[role="combobox"]')).not.toBeNull();
+        } finally {
+            if (timeout) Object.defineProperty(AbortSignal, 'timeout', timeout);
+            else delete AbortSignal.timeout;
+        }
     });
     it('入力時は取得済み候補の外もサーバーで再検索して選択できる', async () => {
         const element = await createComponent();
@@ -605,37 +618,26 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(button(element, '接続を再確認')).toBeUndefined();
         expect(element.shadowRoot.querySelector('input[role="combobox"]')).toBeNull();
     });
-    it.each(['認証状態の確認', '認証開始URLの取得'])('%sが応答しなくても再試行でき、古い応答を破棄する', async step => {
-        const original = AbortSignal.timeout;
-        let deadline;
-        AbortSignal.timeout = jest.fn(() => {
-            deadline = new AbortController();
-            return deadline.signal;
-        });
+    it.each(['認証状態の確認', '認証開始URLの取得'])('%sが30秒後に成功しても結果を表示する', async step => {
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
         try {
             let finish;
             const pending = new Promise(resolve => { finish = resolve; });
             const urlStep = step === '認証開始URLの取得';
             (urlStep ? getAuthenticationUrl : getAuthentication).mockReturnValueOnce(pending);
             const element = await createComponent({ status: 'REQUIRED' });
-            expect(AbortSignal.timeout).toHaveBeenCalledWith(30000);
-            deadline.abort();
+            expect(getAuthentication).toHaveBeenCalledTimes(1);
+            jest.advanceTimersByTime(31000);
             await flush();
-            const alert = element.shadowRoot.querySelector('[role="alert"]');
-            expect(alert.textContent).toContain(step + 'を開始してから30秒以内に応答がありませんでした');
-            expect(alert.textContent).toContain('再読み込み');
-            expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
-            getAuthentication.mockResolvedValueOnce({ status: 'AUTHENTICATED' });
-            expect(button(element, '接続を再確認')).toBeUndefined();
-            element.remove();
-            document.body.appendChild(element);
+            expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+            finish(urlStep ? '/authenticate' : { status: 'AUTHENTICATED' });
             await flush();
-            finish(urlStep ? '/stale' : { status: 'NO_ACCESS' });
-            await flush();
-            expect(element.shadowRoot.querySelector('input[role="combobox"]')).not.toBeNull();
-            expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+            const authenticationLink = element.shadowRoot.querySelector('.c-authentication a');
+            const applicationInput = element.shadowRoot.querySelector('input[role="combobox"]');
+            expect(authenticationLink?.getAttribute('href')).toBe(urlStep ? '/authenticate' : undefined);
+            expect(Boolean(applicationInput)).toBe(!urlStep);
         } finally {
-            AbortSignal.timeout = original;
+            jest.useRealTimers();
         }
     });
     it('認証し直して戻った画面では接続を確認して操作を許可する', async () => {
