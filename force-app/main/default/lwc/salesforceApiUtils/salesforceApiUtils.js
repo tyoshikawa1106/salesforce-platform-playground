@@ -51,3 +51,25 @@ export function reduceErrors(errors, fallbackMessage) {
     // 複数メッセージを区切り付きで連結
     return getErrorMessages(errors, fallbackMessage).join('; ');
 }
+// CSVモーダルと呼び出し元で取り消し状態を共有する。
+export function createExportCancellation() {
+    let cancelled = false;
+    const listeners = new Set();
+    return {
+        signal: {
+            get aborted() { return cancelled; },
+            addEventListener(type, listener) {
+                if (type === 'abort') listeners.add(listener);
+            },
+            removeEventListener(type, listener) {
+                if (type === 'abort') listeners.delete(listener);
+            }
+        },
+        abort() {
+            if (cancelled) return;
+            cancelled = true;
+            listeners.forEach(listener => listener());
+            listeners.clear();
+        }
+    };
+}

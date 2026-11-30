@@ -1,4 +1,4 @@
-import { getApexMessage, reduceErrors } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage, reduceErrors } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
@@ -83,16 +83,17 @@ export default class ObjectExplorer extends LightningElement {
         // 状態確認と開始URL取得の待機を合わせて30秒に制限する。
         let deadline;
         try {
-            deadline = AbortSignal.timeout(30000);
-            const timeout = new Promise((resolve, reject) => {
+            deadline = typeof AbortSignal === 'undefined' ? undefined : AbortSignal.timeout?.(30000);
+            const timeout = deadline && new Promise((resolve, reject) => {
                 deadline.onabort = () => reject(new Error('認証確認のタイムアウト'));
             });
             // 実行ユーザーの標準認証状態と同一組織への接続を確認する
             let state;
             try {
-                state = await Promise.race([getApiAuthentication(), timeout]);
+                const request = getApiAuthentication();
+                state = await (timeout ? Promise.race([request, timeout]) : request);
             } catch (error) {
-                if (deadline.aborted) throw error;
+                if (deadline?.aborted) throw error;
                 // 接続確認の失敗だけでは標準認証URLの取得を妨げない
                 state = { status: 'UNAVAILABLE', message: 'Salesforce APIの認証状態を確認できませんでした。認証をやり直すか、接続設定と権限を確認してください。' };
             }
@@ -105,7 +106,8 @@ export default class ObjectExplorer extends LightningElement {
             // 接続確認と独立して認証をやり直すURLを取得する
             if (!this.apiAuthenticationReady) {
                 // 同じタブで標準OAuthへ移動するリンクを準備する
-                const url = await Promise.race([getApiAuthenticationUrl(), timeout]);
+                const request = getApiAuthenticationUrl();
+                const url = await (timeout ? Promise.race([request, timeout]) : request);
                 // 空のURLをクリック可能な認証操作とみなさない
                 if (!url) throw new Error('認証開始URLを確認できません。');
                 // 途中で別要求へ変わった場合はURLを破棄する
@@ -1611,7 +1613,7 @@ export default class ObjectExplorer extends LightningElement {
         // 確認中の連打と不完全な入力からの出力を防ぐ。
         if (this.exportController || this.csvExportDisabled) return;
         // 画面を離れると同じインスタンスへ戻っても無効になる。
-        const controller = new AbortController();
+        const controller = createExportCancellation();
         // 次の確認を開始するまでこの操作だけを追跡する。
         this.exportController = controller;
         try {

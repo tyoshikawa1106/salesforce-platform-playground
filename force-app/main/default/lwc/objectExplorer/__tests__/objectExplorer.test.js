@@ -31,9 +31,6 @@ jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthenticationUrl', (
 
 jest.mock('@salesforce/apex/ObjectExplorerController.revokeApiAuthentication', () => ({ default: jest.fn() }), { virtual: true });
 
-const nativeTimeout = AbortSignal.timeout;
-beforeAll(() => { AbortSignal.timeout = () => new AbortController().signal; });
-afterAll(() => { AbortSignal.timeout = nativeTimeout; });
 const flush = () => Array.from({ length: 30 }).reduce((p) => p.then(() => Promise.resolve()), Promise.resolve());
 const objectInfo = { apiName: 'Account', label: '取引先', fields: [{ apiName: 'Name', label: '名前', type: 'STRING', typeLabel: 'テキスト(255)', custom: false }], relations: [] };
 const classify = { rows: { Name: { editable: true, complianceGroup: '', securityClassification: '', businessStatus: '', ownerId: '', ownerLabel: '未設定' } }, options: { ComplianceGroup: [], SecurityClassification: [], BusinessStatus: [{ label: '使用中', value: 'Active' }] } };
@@ -698,7 +695,8 @@ it('認証状態の初期確認中は操作領域を表示しない', async () =
 
 it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
     const clock = new AbortController();
-    const timer = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal);
+    const original = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+    Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: () => clock.signal });
     let finish;
     const pending = new Promise(resolve => { finish = resolve; });
     if (step === 'status') getApiAuthentication.mockReturnValueOnce(pending);
@@ -718,7 +716,8 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
         expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
         expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
     } finally {
-        timer.mockRestore();
+        if (original) Object.defineProperty(AbortSignal, 'timeout', original);
+        else delete AbortSignal.timeout;
     }
 });
 

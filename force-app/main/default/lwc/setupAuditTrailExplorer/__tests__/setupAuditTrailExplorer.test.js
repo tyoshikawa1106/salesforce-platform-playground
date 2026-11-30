@@ -554,9 +554,15 @@ it('stops fetching CSV pages when the component is removed', async () => {
     await flush();
     const button = [...component.shadowRoot.querySelectorAll('lightning-button')]
         .find(child => child.label === 'CSV出力');
-    button.click();
-    confirmCsv();
-    await flush();
+    const originalController = window.AbortController;
+    try {
+        window.AbortController = undefined;
+        button.click();
+        confirmCsv();
+        await flush();
+    } finally {
+        window.AbortController = originalController;
+    }
     component.remove();
     finishPage({ records: [], nextId: 'cursor', nextTime: 'time' });
     await flush();

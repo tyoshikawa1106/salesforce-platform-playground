@@ -41,10 +41,12 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     };
 
     // 切断後の応答を表示や保存に使用しない。
-    isCurrent = () => this.isConnected && !this.closing && !this.ownerSignal.aborted;
+    componentConnected = false;
+    isCurrent = () => this.componentConnected && !this.closing && !this.ownerSignal.aborted;
 
     // 検索結果の件数はモーダルを開いた状態で取得する。
     async connectedCallback() {
+        this.componentConnected = true;
         // モーダルの準備中に呼び出し元が離脱した場合も閉じる。
         if (this.ownerSignal.aborted) {
             // 古い画面から新しい処理を開始しない。
@@ -69,6 +71,7 @@ export default class SetupAuditTrailExportModal extends LightningModal {
 
     // 標準の閉じるボタンやEscで閉じた場合も監視を解除する。
     disconnectedCallback() {
+        this.componentConnected = false;
         // 既に閉じたモーダルを呼び出し元が保持し続けないようにする。
         this.ownerSignal.removeEventListener('abort', this.handleCancel);
     }
