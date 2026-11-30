@@ -51,9 +51,9 @@ describe('Sandboxマスキング', () => {
     });
 
     it('空の型を除外し固定ルールを表示する', () => {
-        const sections = createSections([{label:'郵送先の町名・番地',value:'PersonMailingStreet',dataType:'TEXTAREA',methods:['CLEAR']}]);
+        const sections = createSections([{label:'郵送先の町名・番地',value:'PersonMailingStreet',dataType:'TEXTAREA',methods:['STREET']}]);
         expect(sections).toHaveLength(1);
-        expect(sections[0].rows[0].method).toBe('空欄にする');
+        expect(sections[0].rows[0].method).toBe('◯◯◯◯ ◯◯◯◯');
     });
 
     it('一方の対象が取得できなければ実行しない', async () => {

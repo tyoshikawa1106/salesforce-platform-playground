@@ -1,58 +1,66 @@
 /** Sandboxマスキングの置換値生成・結果集計・終了通知 */
 public with sharing class SandboxMaskingBatchService {
-    /** 元の項目値を読み取らず更新用レコードを生成
+    /** 値がある対象項目だけを含む更新用レコードを生成
      * @param scope 今回の処理対象レコード
      * @param rules 項目 API 名ごとの置換方法
      * @param objectType 検証済みの対象型
      * @return 同じ ID と更新対象項目を持つレコード
      */
     public List<SObject> buildUpdates(List<SObject> scope, Map<String, String> rules, Schema.SObjectType objectType) {
-        // 個人用項目を法人に渡さず、個人では複合 Name を書き込まない
-        Map<String, String> businessRules = rulesForBusiness(rules, objectType);
-        Map<String, String> personRules = rules.clone();
-        personRules.remove('Name');
         List<SObject> updates = new List<SObject>();
         for (SObject source : scope) {
             Id recordId = source.Id;
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
-            SObject target = objectType.newSObject();
-            target.put('Id', recordId);
-            Map<String, String> recordRules = businessRules;
-            if ((Boolean)source.getPopulatedFieldsAsMap().get('IsPersonAccount') == true) {
-                recordRules = personRules;
+            SObject target = maskedFields(source, rules, objectType);
+            if (!target.getPopulatedFieldsAsMap().isEmpty()) {
+                target.put('Id', recordId);
+                updates.add(target);
             }
-            for (String field : recordRules.keySet()) {
-                target.put(field, replacement(recordRules.get(field), recordId));
-            }
-            updates.add(target);
         }
         return updates;
     }
 
-    private Map<String, String> rulesForBusiness(Map<String, String> rules, Schema.SObjectType objectType) {
-        if (objectType != Account.SObjectType) {
-            return rules;
-        }
-        Map<String, String> result = new Map<String, String>();
-        for (String name : new List<String>{'Name','Phone','Fax','BillingStreet','ShippingStreet'}) {
-            if (rules.containsKey(name)) {
-                result.put(name, rules.get(name));
+    private SObject maskedFields(SObject source, Map<String, String> rules, Schema.SObjectType objectType) {
+        SObject target = objectType.newSObject();
+        Map<String, Object> populated = source.getPopulatedFieldsAsMap();
+        Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
+        for (String field : rules.keySet()) {
+            String original = (String)populated.get(field);
+            if (String.isBlank(original) || (person && field == 'Name')) {
+                continue;
+            }
+            String masked = replacement(rules.get(field), source.Id, field);
+            if (!masked.equals(original)) {
+                target.put(field, masked);
             }
         }
-        return result;
+        return target;
     }
 
-    private String replacement(String method, Id recordId) {
+    private String replacement(String method, Id recordId, String field) {
         switch on method {
             when 'RECORD_ID' { return String.valueOf(recordId); }
             when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
             when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
-            when 'PHONE' { return '000-0000-0000'; }
-            when 'CLEAR' { return null; }
+            when 'PHONE' { return maskedPhone(recordId, field); }
+            when 'FIRST_NAME' { return '****'; }
+            when 'STREET' { return '◯◯◯◯ ◯◯◯◯'; }
             when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
         }
+    }
+
+    private String maskedPhone(Id recordId, String field) {
+        String alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+        String idText = String.valueOf(recordId);
+        String numberText = field == 'Fax' ? '0001' : '0000';
+        // 15文字のIDを末尾から2桁ずつ符号化し、大文字と小文字の違いも保持する。
+        for (Integer i = 14; i >= 0; i--) {
+            Integer digitPair = 10 + alphabet.indexOf(idText.substring(i, i + 1));
+            numberText += String.valueOf(digitPair);
+        }
+        return numberText;
     }
 
     /** 各レコードの成否とコード別の失敗件数を集計

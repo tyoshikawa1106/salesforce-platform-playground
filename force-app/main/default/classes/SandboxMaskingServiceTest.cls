@@ -47,10 +47,10 @@ private class SandboxMaskingServiceTest {
                     Assert.areEqual(new List<String>{'RECORD_ID'}, item.methods);
                 }
                 if (item.value == 'FirstName') {
-                    Assert.areEqual(new List<String>{'CLEAR'}, item.methods);
+                    Assert.areEqual(new List<String>{'FIRST_NAME'}, item.methods);
                 }
-                if (!new Set<String>{'FirstName', 'LastName', 'Phone'}.contains(item.value)) {
-                    Assert.areEqual(Schema.DisplayType.Email, available.get(item.value).getDescribe().getType());
+                if (!new Set<String>{'FirstName', 'LastName', 'MailingStreet', 'OtherStreet'}.contains(item.value)) {
+                    Assert.isTrue(new Set<Schema.DisplayType>{Schema.DisplayType.Email, Schema.DisplayType.Phone}.contains(available.get(item.value).getDescribe().getType()));
                 }
             }
             Assert.isTrue(contacts.containsAll(new Set<String>{'FirstName','LastName','Phone','Email'}));

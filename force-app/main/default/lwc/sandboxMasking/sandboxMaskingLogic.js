@@ -1,9 +1,10 @@
 const labels = {
     RECORD_ID: 'レコードID',
     EMAIL: '架空メール（レコード ID@example.com）',
-    PHONE: '架空電話番号（000-0000-0000）',
+    PHONE: 'レコードごとに異なる番号（000から始まる34桁）',
     TEXT: 'テスト用文字列（テスト＋レコード ID）',
-    CLEAR: '空欄にする'
+    FIRST_NAME: '****',
+    STREET: '◯◯◯◯ ◯◯◯◯'
 };
 
 // Describe が返す型の順序と日本語の見出しを固定する
