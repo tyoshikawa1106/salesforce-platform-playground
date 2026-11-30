@@ -14,12 +14,12 @@ private class SandboxMaskingBatchServiceTest {
             Assert.isNull(masked.FirstName);
             Assert.areEqual(String.valueOf(source.Id), masked.LastName);
             Assert.areEqual(String.valueOf(source.Id).toLowerCase() + '@example.com', masked.Email);
-            Assert.isTrue(Pattern.matches('0000[0-9]{30}', masked.Phone));
+            Assert.areEqual('0300000001', masked.Phone);
             Contact other = new Contact(LastName = '別レコード', Phone='1234567');
             insert as user other;
             List<SObject> repeated = service.buildUpdates(new List<SObject>{other, source}, rules, Contact.SObjectType);
-            Assert.areNotEqual(masked.Phone, repeated[0].get('Phone'));
-            Assert.areEqual(masked.Phone, repeated[1].get('Phone'));
+            Assert.areEqual('0300000002', repeated[0].get('Phone'));
+            Assert.areEqual('0300000003', repeated[1].get('Phone'));
             update as user new Contact(Id=source.Id, Phone=masked.Phone);
             Assert.areEqual(masked.Phone, [SELECT Phone FROM Contact WHERE Id=:source.Id WITH USER_MODE].Phone);
             Assert.isNull(masked.Description);

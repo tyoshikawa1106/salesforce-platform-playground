@@ -1,7 +1,7 @@
 const labels = {
     RECORD_ID: 'レコードID',
     EMAIL: '架空メール（レコード ID@example.com）',
-    PHONE: 'レコードごとに異なる番号（000から始まる34桁）',
+    PHONE: '03から始まる10桁の連番（ハイフンなし）',
     TEXT: 'テスト用文字列（テスト＋レコード ID）',
     FIRST_NAME: '****',
     STREET: '◯◯◯◯ ◯◯◯◯'

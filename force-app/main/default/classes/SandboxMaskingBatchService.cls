@@ -1,5 +1,7 @@
 /** Sandboxマスキングの置換値生成・結果集計・終了通知 */
 public with sharing class SandboxMaskingBatchService {
+    private Integer phoneSequence = 0;
+
     /** 値がある対象項目だけを含む更新用レコードを生成
      * @param scope 今回の処理対象レコード
      * @param rules 項目 API 名ごとの置換方法
@@ -31,7 +33,7 @@ public with sharing class SandboxMaskingBatchService {
             if (String.isBlank(original) || (person && field == 'Name')) {
                 continue;
             }
-            String masked = replacement(rules.get(field), source.Id, field);
+            String masked = replacement(rules.get(field), source.Id);
             if (!masked.equals(original)) {
                 target.put(field, masked);
             }
@@ -39,28 +41,24 @@ public with sharing class SandboxMaskingBatchService {
         return target;
     }
 
-    private String replacement(String method, Id recordId, String field) {
+    private String replacement(String method, Id recordId) {
         switch on method {
             when 'RECORD_ID' { return String.valueOf(recordId); }
             when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
             when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
-            when 'PHONE' { return maskedPhone(recordId, field); }
+            when 'PHONE' { return nextPhone(); }
             when 'FIRST_NAME' { return '****'; }
             when 'STREET' { return '◯◯◯◯ ◯◯◯◯'; }
             when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
         }
     }
 
-    private String maskedPhone(Id recordId, String field) {
-        String alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-        String idText = String.valueOf(recordId);
-        String numberText = field == 'Fax' ? '0001' : '0000';
-        // 15文字のIDを末尾から2桁ずつ符号化し、大文字と小文字の違いも保持する。
-        for (Integer i = 14; i >= 0; i--) {
-            Integer digitPair = 10 + alphabet.indexOf(idText.substring(i, i + 1));
-            numberText += String.valueOf(digitPair);
+    private String nextPhone() {
+        if (phoneSequence >= 99999999) {
+            throw new SandboxMaskingService.MaskingException('電話・FAXの8桁の連番を使い切りました。');
         }
-        return numberText;
+        phoneSequence++;
+        return '03' + ('00000000' + String.valueOf(phoneSequence)).right(8);
     }
 
     /** 各レコードの成否とコード別の失敗件数を集計
