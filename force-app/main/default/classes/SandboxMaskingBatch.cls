@@ -61,7 +61,10 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Integer next = order.indexOf(this.objectName) + 1;
         if (next < order.size()) {
             try {
-                Database.executeBatch(new SandboxMaskingBatch(order[next], this.results), 200);
+                SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results);
+                // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有する。
+                nextBatch.service = this.service;
+                Database.executeBatch(nextBatch, 200);
                 return;
             } catch (Exception e) {
                 String partial = this.service.describeRun(this.results);
