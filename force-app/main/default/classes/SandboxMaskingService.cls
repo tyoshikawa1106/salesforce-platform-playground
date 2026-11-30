@@ -5,14 +5,14 @@ public with sharing class SandboxMaskingService {
     };
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
         'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
-        'BillingStreet' => 'CLEAR', 'ShippingStreet' => 'CLEAR'
+        'BillingStreet' => 'STREET', 'ShippingStreet' => 'STREET'
     };
     private static final Map<String, String> PERSON_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'CLEAR', 'PersonEmail' => 'EMAIL',
-        'PersonMailingStreet' => 'CLEAR', 'PersonOtherStreet' => 'CLEAR'
+        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'PersonEmail' => 'EMAIL',
+        'PersonMailingStreet' => 'STREET', 'PersonOtherStreet' => 'STREET'
     };
     private static final Map<String, String> CONTACT_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'CLEAR', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
+        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
     };
 
     /** 画面受付とバッチ連鎖が使用する対象順序
@@ -91,15 +91,17 @@ public with sharing class SandboxMaskingService {
             rules = ACCOUNT_RULES.clone();
             if (hasPersonAccounts()) {
                 rules.putAll(PERSON_RULES);
-                addCustomEmails(rules, fields, '__pc');
             }
         } else {
             rules = CONTACT_RULES.clone();
             if (info.getSObjectType() == Lead.SObjectType) {
-                rules.put('Street', 'CLEAR');
+                rules.put('Street', 'STREET');
+            } else {
+                rules.put('MailingStreet', 'STREET');
+                rules.put('OtherStreet', 'STREET');
             }
-            addCustomEmails(rules, fields, '__c');
         }
+        addCommunicationFields(rules, fields);
         // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
         for (String name : rules.keySet()) {
             Schema.DescribeFieldResult field = fields.get(name).getDescribe();
@@ -110,13 +112,16 @@ public with sharing class SandboxMaskingService {
         return rules;
     }
 
-    private void addCustomEmails(Map<String, String> rules, Map<String, Schema.SObjectField> fields, String suffix) {
-        for (String key : fields.keySet()) {
-            if (key.endsWith(suffix)) {
-                Schema.DescribeFieldResult field = fields.get(key).getDescribe();
-                if (field.getType() == Schema.DisplayType.Email && !field.isCalculated() && !field.isUnique() && !field.isExternalId()) {
-                    rules.put(field.getName(), 'EMAIL');
-                }
+    private void addCommunicationFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
+        for (Schema.SObjectField token : fields.values()) {
+            Schema.DescribeFieldResult field = token.getDescribe();
+            if (field.isCalculated() || !field.isUpdateable() || !field.isAccessible()) {
+                continue;
+            }
+            if (field.getType() == Schema.DisplayType.Phone) {
+                rules.put(field.getName(), 'PHONE');
+            } else if (field.getType() == Schema.DisplayType.Email) {
+                rules.put(field.getName(), 'EMAIL');
             }
         }
     }

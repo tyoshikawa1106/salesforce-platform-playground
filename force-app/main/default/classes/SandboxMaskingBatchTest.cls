@@ -32,7 +32,7 @@ private class SandboxMaskingBatchTest {
             Contact saved = [SELECT LastName, FirstName, Email, Phone FROM Contact WHERE Id=:person.Id WITH USER_MODE];
             Assert.areEqual(String.valueOf(person.Id), saved.LastName);
             Assert.areEqual(18, saved.LastName.length());
-            Assert.isNull(saved.FirstName);
+            Assert.areEqual('****', saved.FirstName);
             Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
             Assert.areEqual(String.valueOf(person.Id).toLowerCase() + '@example.com', saved.Email);
         }
@@ -99,8 +99,8 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual('テスト' + business.Id, saved.Name);
             Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
             Assert.isTrue(Pattern.matches('0001[0-9]{30}', saved.Fax));
-            Assert.isNull(saved.BillingStreet);
-            Assert.isNull(saved.ShippingStreet);
+            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.BillingStreet);
+            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.ShippingStreet);
             Assert.areEqual(business.BillingState, saved.BillingState);
             Assert.areEqual(business.BillingCity, saved.BillingCity);
             Assert.areEqual(business.BillingPostalCode, saved.BillingPostalCode);
@@ -128,10 +128,10 @@ private class SandboxMaskingBatchTest {
             'SELECT LastName, FirstName, PersonEmail, PersonMailingStreet, PersonMailingCity, PersonOtherStreet, PersonOtherPostalCode FROM Account WHERE Id=:personId',
             new Map<String,Object>{'personId'=>personId}, AccessLevel.USER_MODE)[0];
         Assert.areEqual(String.valueOf(personId), savedPerson.get('LastName'));
-        Assert.isNull(savedPerson.get('FirstName'));
-        Assert.areEqual(String.valueOf(personId).toLowerCase() + '@example.com', savedPerson.get('PersonEmail'));
-        Assert.isNull(savedPerson.get('PersonMailingStreet'));
-        Assert.isNull(savedPerson.get('PersonOtherStreet'));
+        Assert.areEqual('****', savedPerson.get('FirstName'));
+        Assert.isNull(savedPerson.get('PersonEmail'));
+        Assert.areEqual('◯◯◯◯ ◯◯◯◯', savedPerson.get('PersonMailingStreet'));
+        Assert.areEqual('◯◯◯◯ ◯◯◯◯', savedPerson.get('PersonOtherStreet'));
         Assert.areEqual('千代田区', savedPerson.get('PersonMailingCity'));
         Assert.areEqual('1000005', savedPerson.get('PersonOtherPostalCode'));
         Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
@@ -153,10 +153,10 @@ private class SandboxMaskingBatchTest {
             Test.stopTest();
             Lead saved = [SELECT LastName, FirstName, Email, Phone, Company, Street, City, PostalCode FROM Lead WHERE Id=:sample.Id WITH USER_MODE];
             Assert.areEqual(String.valueOf(sample.Id), saved.LastName);
-            Assert.isNull(saved.FirstName);
+            Assert.areEqual('****', saved.FirstName);
             Assert.areEqual(String.valueOf(sample.Id).toLowerCase() + '@example.com', saved.Email);
             Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
-            Assert.isNull(saved.Street);
+            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.Street);
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
             Assert.areEqual(sample.Company, saved.Company);

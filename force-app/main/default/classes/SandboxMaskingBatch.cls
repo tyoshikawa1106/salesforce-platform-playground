@@ -29,10 +29,13 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     public Database.QueryLocator start(Database.BatchableContext context) {
         this.definition.requireAccess();
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
-        this.definition.rulesFor(info);
+        List<String> columns = new List<String>(this.definition.rulesFor(info).keySet());
+        columns.add('Id');
         String filter = this.definition.recordFilter(this.objectName);
-        String columns = this.objectName == 'Account' && this.definition.hasPersonAccounts() ? 'Id, IsPersonAccount' : 'Id';
-        return this.selector.records(this.objectName, filter, columns);
+        if (this.objectName == 'Account' && this.definition.hasPersonAccounts()) {
+            columns.add('IsPersonAccount');
+        }
+        return this.selector.records(this.objectName, filter, String.join(columns, ','));
     }
 
     /** 各更新の直前に実行環境と権限を再確認

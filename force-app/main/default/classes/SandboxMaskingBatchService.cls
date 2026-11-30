@@ -1,16 +1,12 @@
 /** Sandboxマスキングの置換値生成・結果集計・終了通知 */
 public with sharing class SandboxMaskingBatchService {
-    /** 元の項目値を読み取らず更新用レコードを生成
+    /** 値がある対象項目だけを含む更新用レコードを生成
      * @param scope 今回の処理対象レコード
      * @param rules 項目 API 名ごとの置換方法
      * @param objectType 検証済みの対象型
      * @return 同じ ID と更新対象項目を持つレコード
      */
     public List<SObject> buildUpdates(List<SObject> scope, Map<String, String> rules, Schema.SObjectType objectType) {
-        // 個人用項目を法人に渡さず、個人では複合 Name を書き込まない
-        Map<String, String> businessRules = rulesForBusiness(rules, objectType);
-        Map<String, String> personRules = rules.clone();
-        personRules.remove('Name');
         List<SObject> updates = new List<SObject>();
         for (SObject source : scope) {
             Id recordId = source.Id;
@@ -19,29 +15,24 @@ public with sharing class SandboxMaskingBatchService {
             }
             SObject target = objectType.newSObject();
             target.put('Id', recordId);
-            Map<String, String> recordRules = businessRules;
-            if ((Boolean)source.getPopulatedFieldsAsMap().get('IsPersonAccount') == true) {
-                recordRules = personRules;
+            Map<String, Object> populated = source.getPopulatedFieldsAsMap();
+            Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
+            Boolean changed = false;
+            for (String field : rules.keySet()) {
+                if (String.isBlank((String)populated.get(field)) || (person && field == 'Name')) {
+                    continue;
+                }
+                String value = replacement(rules.get(field), recordId, field);
+                if (!value.equals((String)populated.get(field))) {
+                    target.put(field, value);
+                    changed = true;
+                }
             }
-            for (String field : recordRules.keySet()) {
-                target.put(field, replacement(recordRules.get(field), recordId, field));
+            if (changed) {
+                updates.add(target);
             }
-            updates.add(target);
         }
         return updates;
-    }
-
-    private Map<String, String> rulesForBusiness(Map<String, String> rules, Schema.SObjectType objectType) {
-        if (objectType != Account.SObjectType) {
-            return rules;
-        }
-        Map<String, String> result = new Map<String, String>();
-        for (String name : new List<String>{'Name','Phone','Fax','BillingStreet','ShippingStreet'}) {
-            if (rules.containsKey(name)) {
-                result.put(name, rules.get(name));
-            }
-        }
-        return result;
     }
 
     private String replacement(String method, Id recordId, String field) {
@@ -50,7 +41,8 @@ public with sharing class SandboxMaskingBatchService {
             when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
             when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
             when 'PHONE' { return maskedPhone(recordId, field); }
-            when 'CLEAR' { return null; }
+            when 'FIRST_NAME' { return '****'; }
+            when 'STREET' { return '◯◯◯◯ ◯◯◯◯'; }
             when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
         }
     }
