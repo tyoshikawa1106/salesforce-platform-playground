@@ -24,7 +24,7 @@ public with sharing class SandboxMaskingBatchService {
                 recordRules = personRules;
             }
             for (String field : recordRules.keySet()) {
-                target.put(field, replacement(recordRules.get(field), recordId));
+                target.put(field, replacement(recordRules.get(field), recordId, field));
             }
             updates.add(target);
         }
@@ -44,15 +44,27 @@ public with sharing class SandboxMaskingBatchService {
         return result;
     }
 
-    private String replacement(String method, Id recordId) {
+    private String replacement(String method, Id recordId, String field) {
         switch on method {
             when 'RECORD_ID' { return String.valueOf(recordId); }
             when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
             when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
-            when 'PHONE' { return '000-0000-0000'; }
+            when 'PHONE' { return maskedPhone(recordId, field); }
             when 'CLEAR' { return null; }
             when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
         }
+    }
+
+    private String maskedPhone(Id recordId, String field) {
+        String alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+        String idText = String.valueOf(recordId);
+        String numberText = field == 'Fax' ? '0001' : '0000';
+        // 15文字のIDを末尾から2桁ずつ符号化し、大文字と小文字の違いも保持する。
+        for (Integer i = 14; i >= 0; i--) {
+            Integer digitPair = 10 + alphabet.indexOf(idText.substring(i, i + 1));
+            numberText += String.valueOf(digitPair);
+        }
+        return numberText;
     }
 
     /** 各レコードの成否とコード別の失敗件数を集計

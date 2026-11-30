@@ -33,7 +33,7 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(String.valueOf(person.Id), saved.LastName);
             Assert.areEqual(18, saved.LastName.length());
             Assert.isNull(saved.FirstName);
-            Assert.areEqual('000-0000-0000', saved.Phone);
+            Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
             Assert.areEqual(String.valueOf(person.Id).toLowerCase() + '@example.com', saved.Email);
         }
     }
@@ -97,8 +97,8 @@ private class SandboxMaskingBatchTest {
             batch.execute(null, scope);
             Account saved = [SELECT Name,Phone,Fax,BillingStreet,BillingState,BillingCity,BillingPostalCode,ShippingStreet,ShippingCity,ShippingPostalCode FROM Account WHERE Id=:business.Id WITH USER_MODE];
             Assert.areEqual('テスト' + business.Id, saved.Name);
-            Assert.areEqual('000-0000-0000', saved.Phone);
-            Assert.areEqual('000-0000-0000', saved.Fax);
+            Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
+            Assert.isTrue(Pattern.matches('0001[0-9]{30}', saved.Fax));
             Assert.isNull(saved.BillingStreet);
             Assert.isNull(saved.ShippingStreet);
             Assert.areEqual(business.BillingState, saved.BillingState);
@@ -155,7 +155,7 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(String.valueOf(sample.Id), saved.LastName);
             Assert.isNull(saved.FirstName);
             Assert.areEqual(String.valueOf(sample.Id).toLowerCase() + '@example.com', saved.Email);
-            Assert.areEqual('000-0000-0000', saved.Phone);
+            Assert.isTrue(Pattern.matches('0000[0-9]{30}', saved.Phone));
             Assert.isNull(saved.Street);
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
