@@ -1,4 +1,4 @@
-import { getApexMessage } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import SetupAuditTrailExportModal from 'c/setupAuditTrailExportModal';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
@@ -1281,7 +1281,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         // 一つの操作で複数の確認画面を開かない。
         if (this.exportController) return;
         // 再接続や別の出力と進行中の操作を区別する。
-        const controller = new AbortController();
+        const controller = createExportCancellation();
         // 呼び出し元の離脱時に確認画面へ中断を伝える。
         this.exportController = controller;
         // 再試行前に前回の開始エラーを取り下げる。
