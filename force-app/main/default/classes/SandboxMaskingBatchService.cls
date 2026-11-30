@@ -13,26 +13,30 @@ public with sharing class SandboxMaskingBatchService {
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
-            SObject target = objectType.newSObject();
-            target.put('Id', recordId);
-            Map<String, Object> populated = source.getPopulatedFieldsAsMap();
-            Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
-            Boolean changed = false;
-            for (String field : rules.keySet()) {
-                if (String.isBlank((String)populated.get(field)) || (person && field == 'Name')) {
-                    continue;
-                }
-                String value = replacement(rules.get(field), recordId, field);
-                if (!value.equals((String)populated.get(field))) {
-                    target.put(field, value);
-                    changed = true;
-                }
-            }
-            if (changed) {
+            SObject target = maskedFields(source, rules, objectType);
+            if (!target.getPopulatedFieldsAsMap().isEmpty()) {
+                target.put('Id', recordId);
                 updates.add(target);
             }
         }
         return updates;
+    }
+
+    private SObject maskedFields(SObject source, Map<String, String> rules, Schema.SObjectType objectType) {
+        SObject target = objectType.newSObject();
+        Map<String, Object> populated = source.getPopulatedFieldsAsMap();
+        Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
+        for (String field : rules.keySet()) {
+            String original = (String)populated.get(field);
+            if (String.isBlank(original) || (person && field == 'Name')) {
+                continue;
+            }
+            String masked = replacement(rules.get(field), source.Id, field);
+            if (!masked.equals(original)) {
+                target.put(field, masked);
+            }
+        }
+        return target;
     }
 
     private String replacement(String method, Id recordId, String field) {
