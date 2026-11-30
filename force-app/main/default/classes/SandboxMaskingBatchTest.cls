@@ -71,7 +71,7 @@ private class SandboxMaskingBatchTest {
             // コード選択リストを使用する組織では有効な地域コードを組織側で管理する
             Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
             if (!fields.containsKey('BillingStateCode')) {
-                business.BillingState = '東京都';
+                business.BillingState = '大阪府';
             }
             insert as user business;
             List<Id> ids = new List<Id>{business.Id};
@@ -97,8 +97,7 @@ private class SandboxMaskingBatchTest {
             batch.execute(null, scope);
             Account saved = [SELECT Name,Phone,Fax,BillingStreet,BillingState,BillingCity,BillingPostalCode,ShippingStreet,ShippingCity,ShippingPostalCode FROM Account WHERE Id=:business.Id WITH USER_MODE];
             Assert.areEqual('テスト' + business.Id, saved.Name);
-            Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Phone));
-            Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Fax));
+            assertBusinessPhones(saved);
             Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.BillingStreet);
             Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.ShippingStreet);
             Assert.areEqual(business.BillingState, saved.BillingState);
@@ -111,6 +110,13 @@ private class SandboxMaskingBatchTest {
             }
         }
     }
+    private static void assertBusinessPhones(Account saved) {
+        String prefix = saved.BillingState == '大阪府' ? '06' : '03';
+        Assert.isTrue(Pattern.matches(prefix + '[0-9]{8}', saved.Phone), '請求先の地域に合わせて採番する。');
+        Assert.isTrue(Pattern.matches(prefix + '[0-9]{8}', saved.Fax), 'FAX も同じ局番を使う。');
+        Assert.areNotEqual(saved.Phone, saved.Fax, '同じレコードでも入力済み項目ごとに採番する。');
+    }
+
     // 未有効組織には存在しない IsPersonType を静的 SOQL に含めない
     private static Id findPersonRecordType() {
         if (!new SandboxMaskingService().hasPersonAccounts()) {

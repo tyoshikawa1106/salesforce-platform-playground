@@ -1,6 +1,7 @@
 import { createElement } from 'lwc';
 import { getRecord } from 'lightning/uiRecordApi';
 import { TextEncoder } from 'node:util';
+import { createHash } from 'node:crypto';
 import CURRENT_USER_ID from '@salesforce/user/Id';
 import OAuthTokenIssuance from 'c/oauthTokenIssuance';
 import getAuthorizationOrigin from '@salesforce/apex/OAuthTokenIssuanceController.getAuthorizationOrigin';
@@ -54,13 +55,16 @@ async function startAuthorization() {
     setInput(callback, CALLBACK);
     await tick();
     const link = element.shadowRoot.querySelector('a[target="_blank"]');
-    const url = new URL(link.href);
+    const displayed = link.href;
     link.click();
+    expect(window.open).toHaveBeenLastCalledWith(displayed, '_blank', 'noopener,noreferrer');
+    const url = new URL(window.open.mock.lastCall[0]);
     await tick();
     return { element, url };
 }
 
 beforeEach(() => {
+    jest.spyOn(window, 'open').mockReturnValue(null);
     global.TextEncoder = TextEncoder;
     Object.defineProperty(window.crypto, 'subtle', {
         configurable: true,
@@ -106,6 +110,7 @@ test('PKCE の準備をやり直すときは取得済みの API 接続先を使�
 });
 
 test('同じ画面に入力欄を残して、認可コードを交換し ID トークンを表示する', async () => {
+    window.crypto.subtle.digest.mockImplementation(async (_algorithm, bytes) => Uint8Array.from(createHash('sha256').update(bytes).digest()).buffer);
     exchangeCode.mockResolvedValue({
         accessToken: 'access',
         refreshToken: 'refresh',
@@ -125,7 +130,7 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(configFields[2].fieldLevelHelp).toContain('アプリケーションに登録したコールバック URL');
 
     const input = element.shadowRoot.querySelector('lightning-textarea');
-    setInput(input, CALLBACK + '?code=issued&state=' + url.searchParams.get('state'));
+    setInput(input, CALLBACK + '?code=issued');
     await tick();
     expect(element.shadowRoot.textContent).toContain('認可コードを受け取りました。');
     button(element, 'トークンを発行').click();
@@ -141,6 +146,10 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
         })
     });
     const resultFields = [...element.shadowRoot.querySelectorAll('lightning-textarea')];
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(exchangeCode).toHaveBeenCalledTimes(1);
+    const { codeVerifier } = exchangeCode.mock.calls[0][0].authorization;
+    expect(createHash('sha256').update(codeVerifier).digest('base64url')).toBe(url.searchParams.get('code_challenge'));
     expect(resultFields.map((field) => [field.label, field.value])).toContainEqual([
         'ID トークン（OpenID Connect）',
         'id.jwt'
@@ -176,20 +185,50 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     await expect(element).toBeAccessible();
 });
 
-test('別の認可 URL の貼り付けでは交換できない', async () => {
+test('再認可では新しい検証値を使用する', async () => {
     const { element } = await startAuthorization();
-    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued&state=wrong');
     await tick();
-    expect(button(element, 'トークンを発行').disabled).toBe(true);
-    expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('今回の認可');
-    expect(exchangeCode).not.toHaveBeenCalled();
+    await tick();
+    element.shadowRoot.querySelector('a[target="_blank"]').click();
+    await tick();
+    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=second');
+    await tick();
+    button(element, 'トークンを発行').click();
+    const { codeVerifier } = exchangeCode.mock.calls[0][0].authorization;
+    expect(codeVerifier).toBe(Buffer.from(window.crypto.subtle.digest.mock.calls[1][1]).toString());
+    expect(codeVerifier).not.toBe(Buffer.from(window.crypto.subtle.digest.mock.calls[0][1]).toString());
+});
+
+test('一回の認可で state が戻らなくても元の PKCE 検証値を交換に送る', async () => {
+    const { element } = await startAuthorization();
+    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued');
+    await tick();
+    expect(button(element, 'トークンを発行').disabled).toBe(false);
+    button(element, 'トークンを発行').click();
+    const { authorization } = exchangeCode.mock.calls[0][0];
+    expect(authorization.code).toBe('issued');
+    expect(authorization.codeVerifier).toBe(Buffer.from(window.crypto.subtle.digest.mock.calls[0][1]).toString());
+});
+
+test('戻り先に独自の state があっても PKCE 交換に進み、Salesforce の拒否を成功扱いしない', async () => {
+    exchangeCode.mockResolvedValue({ errorMessage: '認可コードの交換に失敗しました。' });
+    const { element, url } = await startAuthorization();
+    expect(url.searchParams.has('state')).toBe(false);
+    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued&state=external');
+    await tick();
+    button(element, 'トークンを発行').click();
+    await tick();
+    await tick();
+    expect(exchangeCode).toHaveBeenCalledTimes(1);
+    expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('交換に失敗');
+    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();
 });
 
 test('発行後に別タブが開かなくても再試行でき、新しい認可を確認するまで結果を残す', async () => {
     exchangeCode.mockResolvedValue({ accessToken: 'first-token' });
     const { element, url } = await startAuthorization();
     const input = element.shadowRoot.querySelector('lightning-textarea');
-    const previousCallback = CALLBACK + '?code=issued&state=' + url.searchParams.get('state');
+    const previousCallback = CALLBACK + '?code=issued';
     setInput(input, previousCallback);
     await tick();
     button(element, 'トークンを発行').click();
@@ -205,19 +244,13 @@ test('発行後に別タブが開かなくても再試行でき、新しい認�
 
     const retry = element.shadowRoot.querySelector('a[target="_blank"]');
     const nextUrl = new URL(retry.href);
-    expect(nextUrl.searchParams.get('state')).not.toBe(url.searchParams.get('state'));
     expect(nextUrl.searchParams.get('client_id')).toBe(url.searchParams.get('client_id'));
     expect(input.value).toBe('');
     expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).not.toBeNull();
     retry.click();
     await tick();
 
-    setInput(input, previousCallback);
-    await tick();
-    expect(button(element, 'トークンを発行').disabled).toBe(true);
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).not.toBeNull();
-
-    setInput(input, CALLBACK + '?code=next&state=' + nextUrl.searchParams.get('state'));
+    setInput(input, CALLBACK + '?code=next');
     await tick();
     expect(button(element, 'トークンを発行').disabled).toBe(false);
     expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();
@@ -229,10 +262,10 @@ test.each([
     ['redirectUri', 'https://localhost/another-callback']
 ])('%s を変更すると前の発行結果が消える', async (fieldName, value) => {
     exchangeCode.mockResolvedValue({ accessToken: 'first-token' });
-    const { element, url } = await startAuthorization();
+    const { element } = await startAuthorization();
     setInput(
         element.shadowRoot.querySelector('lightning-textarea'),
-        CALLBACK + '?code=issued&state=' + url.searchParams.get('state')
+        CALLBACK + '?code=issued'
     );
     await tick();
     button(element, 'トークンを発行').click();
@@ -254,10 +287,10 @@ test('画面から離れた後に前の交換結果が届いても再表示し�
             finishExchange = resolve;
         })
     );
-    const { element, url } = await startAuthorization();
+    const { element } = await startAuthorization();
     setInput(
         element.shadowRoot.querySelector('lightning-textarea'),
-        CALLBACK + '?code=issued&state=' + url.searchParams.get('state')
+        CALLBACK + '?code=issued'
     );
     await tick();
     button(element, 'トークンを発行').click();

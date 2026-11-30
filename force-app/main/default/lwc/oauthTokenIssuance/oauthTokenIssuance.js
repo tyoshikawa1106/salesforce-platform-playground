@@ -24,6 +24,7 @@ export default class OauthTokenIssuance extends LightningElement {
     proof;
     authorizationLink;
     attempt;
+
     code;
     result;
     preparing = false;
@@ -165,6 +166,7 @@ export default class OauthTokenIssuance extends LightningElement {
 
     clearCallback() {
         // PKCE 検証値とコールバックを取引ごとに廃棄
+
         this.attempt = undefined;
         // 以前のコードで発行できないようにする
         this.code = undefined;
@@ -239,10 +241,14 @@ export default class OauthTokenIssuance extends LightningElement {
             this.error = '認可を開始できませんでした。登録済みのコールバック URL を確認してください。';
             return;
         }
-        // ブラウザのリンク操作で別タブを開き、今回の認可に対応する URL を待つ
-        this.clearCallback();
+        // 次のリンクを準備する前に、検証に保持する URL そのものを同期的に開く。
+        event.preventDefault();
+        window.open(link.href, '_blank', 'noopener,noreferrer');
+        this.code = undefined;
+        this.callbackUrl = '';
+
         this.attempt = link;
-        // 同じ PKCE と state を次の認可で再利用しない
+        // 同じ PKCE 検証値 を次の認可で再利用しない
         this.proof = undefined;
         this.error = '';
         this.prepare();
@@ -273,8 +279,7 @@ export default class OauthTokenIssuance extends LightningElement {
             return;
         }
         try {
-            // 登録先と今回の state が一致する認可コードを抽出
-            this.code = readAuthorizationCallback(this.callbackUrl, this.attempt.redirectUri, this.attempt.state);
+            this.code = readAuthorizationCallback(this.callbackUrl, this.attempt.redirectUri);
             // 新しい認可を確認できた時点で前回の結果を消す
             this.clearResult();
         } catch (error) {

@@ -31,9 +31,11 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         List<String> columns = new List<String>(this.definition.rulesFor(info).keySet());
         columns.add('Id');
+        columns.add(SandboxMaskingService.phoneStateField(info.getSObjectType()));
         String filter = this.definition.recordFilter(this.objectName);
         if (this.objectName == 'Account' && this.definition.hasPersonAccounts()) {
             columns.add('IsPersonAccount');
+            columns.add(SandboxMaskingService.PERSON_STATE_FIELD);
         }
         return this.selector.records(this.objectName, filter, String.join(columns, ','));
     }

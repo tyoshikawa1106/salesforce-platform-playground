@@ -8,16 +8,14 @@ function encodeBase64Url(bytes) {
     return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-// 認可操作ごとに使い捨ての state と PKCE の組を用意
+// 認可操作ごとに使い捨ての PKCE 検証値を用意
 export async function createAuthorizationProof(crypto) {
     // PKCE 検証値に十分なエントロピーを確保
     const verifier = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     // 認可リクエストには検証値そのものを含めずダイジェストを送る
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-    // 貼り付けた応答を今回の認可に結び付ける状態を発行
-    const state = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     // 認可と交換にそれぞれ使う値を一つの操作として保持
-    return { verifier, challenge: encodeBase64Url(new Uint8Array(digest)), state };
+    return { verifier, challenge: encodeBase64Url(new Uint8Array(digest)) };
 }
 
 // 貼り付けで扱えるコールバック URL かを判定
@@ -49,7 +47,6 @@ export function createAuthorizationUrl(origin, { clientId, redirectUri }, proof)
         response_type: 'code',
         client_id: clientId,
         redirect_uri: redirectUri,
-        state: proof.state,
         code_challenge: proof.challenge,
         code_challenge_method: 'S256'
     });
@@ -60,7 +57,7 @@ export function createAuthorizationUrl(origin, { clientId, redirectUri }, proof)
 }
 
 // 認可先から戻った URL を登録済みのコールバックと操作状態に照合
-export function readAuthorizationCallback(value, redirectUri, state) {
+export function readAuthorizationCallback(value, redirectUri) {
     // コールバック先の比較に利用する登録済み URL を解析
     const callback = parseWebUrl(redirectUri);
     // 貼り付けた URL からクエリを抽出
@@ -90,13 +87,7 @@ export function readAuthorizationCallback(value, redirectUri, state) {
         // コピーし直すか認可をやり直すための案内を表示
         throw new Error('URL から認可コードを読み取れません。アドレスバーの URL 全体を貼り付けてください。');
     }
-    // 今回の認可以外の応答を拒否
-    const states = received.searchParams.getAll('state');
-    // 一つの状態が今回の認可と完全一致することを確認
-    if (states.length !== 1 || states[0] !== state) {
-        // 別タブや過去の認可から取得したコードによる交換を防止
-        throw new Error('今回の認可に対応する URL ではありません。認可を開始したタブの URL を確認してください。');
-    }
+    // コードは交換時に Salesforce がこの操作の PKCE 検証値と照合する。
     // URLSearchParams が一度だけデコードした値を交換に使用
     return codes[0];
 }

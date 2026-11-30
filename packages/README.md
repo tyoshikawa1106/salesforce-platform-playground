@@ -103,8 +103,7 @@ sf project deploy start --metadata-dir packages/admin-tools --target-org <alias>
 
 アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「設定変更履歴エクスプローラー」を追加します。
 
-- 利用者への設定：導入先の権限セット等で `SetupAuditTrailExplorer` タブを表示し、`SetupAuditTrailExplorerController` の実行を許可。
-- 利用条件：「設定変更履歴の参照」（`ViewSetupAuditTrail`）も必要。
+- 利用者に権限セット `LwcSetupAuditTrailExplorer` を割り当てます。この権限セットでタブ表示、Apex 実行、設定変更履歴の参照を許可します。
 
 ## ユーザー作成アシスタント
 
