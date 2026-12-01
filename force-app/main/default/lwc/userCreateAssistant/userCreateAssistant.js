@@ -296,6 +296,12 @@ export default class UserCreateAssistant extends LightningElement {
         }
     }
 
+    get errorItems() {
+        // 複数の理由を、通知の中で個別に読み上げられるリストにする
+        const lines = this.displayedError?.split('\n');
+        return lines?.length > 1 ? lines : undefined;
+    }
+
     get displayedError() {
         return this.sourceProfileIds ? this.errorMessage : this.profileError;
     }

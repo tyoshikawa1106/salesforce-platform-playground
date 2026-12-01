@@ -39,6 +39,7 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | [UserCreateAssistantSelector](../../force-app/main/default/classes/UserCreateAssistantSelector.cls)         | ユーザーと割り当ての照会           | [UserCreateAssistantSelectorTest](../../force-app/main/default/classes/UserCreateAssistantSelectorTest.cls)         |
 | [UserCreateAssistantFieldCatalog](../../force-app/main/default/classes/UserCreateAssistantFieldCatalog.cls) | 組織の User 項目定義と編集可否     | [UserCreateAssistantFieldCatalogTest](../../force-app/main/default/classes/UserCreateAssistantFieldCatalogTest.cls) |
 | [UserCreateAssistantFieldInput](../../force-app/main/default/classes/UserCreateAssistantFieldInput.cls)     | 入力値の検証と型変換               | [UserCreateAssistantFieldInputTest](../../force-app/main/default/classes/UserCreateAssistantFieldInputTest.cls)     |
+| [UserCreateAssistantSaveErrors](../../force-app/main/default/classes/UserCreateAssistantSaveErrors.cls)     | 複数の保存エラーを修正案内に集約   | [UserCreateAssistantSaveErrorsTest](../../force-app/main/default/classes/UserCreateAssistantSaveErrorsTest.cls)     |
 | [UserCreateAssistantWrapper](../../force-app/main/default/classes/UserCreateAssistantWrapper.cls)           | フォームと保存要求                 | [UserCreateAssistantWrapperTest](../../force-app/main/default/classes/UserCreateAssistantWrapperTest.cls)           |
 
 ### 言語・地域

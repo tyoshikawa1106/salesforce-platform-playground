@@ -185,6 +185,32 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
+    /** Salesforce の複数エラーと組織内の重複確認を、修正案内としてまとめる */
+    @IsTest
+    static void listsSaveErrorsAndConfirmedUsernameConflict() {
+        User source = buildUser('使用中');
+        System.runAs(testUser) {
+            insert source;
+            // 組織の残り枠に依存せず、同じユーザーへの複数エラー応答を再現
+            Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED"},{"statusCode":"STRING_TOO_LONG","fields":["Alias"]}]}',
+                Database.SaveResult.class
+            );
+            Test.startTest();
+            try {
+                UserCreateAssistantController.checkUserResult(rejected, 'target', source);
+                Assert.fail('複数エラーで保存を拒否する');
+            } catch (AuraHandledException e) {
+                List<String> reasons = e.getMessage().split('\n');
+                Assert.areEqual(3, reasons.size(), 'DML の2件と実在する重複の理由を通知');
+                Assert.isTrue(reasons[0].contains('ライセンス'), '最初の DML エラー');
+                Assert.isTrue(reasons[1].contains('文字数'), '2件目の DML エラー');
+                Assert.isTrue(reasons[2].contains('ユーザー名'), '照合で確認した重複');
+            }
+            Test.stopTest();
+        }
+    }
+
     /** グループ割り当てに失敗したら作成・無効化を戻し、引き継ぎを外すと再試行できる */
     @IsTest
     static void retriesWithoutGroupAfterAssignmentFailure() {

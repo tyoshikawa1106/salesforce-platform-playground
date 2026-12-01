@@ -26,7 +26,12 @@
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p lwc:if={errorHeading}><strong>{errorHeading}</strong></p>
-                <p>{displayedError}</p>
+                <ul lwc:if={errorItems} class="slds-list_dotted">
+                    <template for:each={errorItems} for:item="reason">
+                        <li key={reason}>{reason}</li>
+                    </template>
+                </ul>
+                <p lwc:else>{displayedError}</p>
             </div>
         </div>
         <template lwc:if={sourceProfileIds}>
