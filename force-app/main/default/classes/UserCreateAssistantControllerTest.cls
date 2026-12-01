@@ -155,7 +155,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail('同じユーザー名で新規作成できない');
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(), '再試行できるエラーを返す');
+                Assert.isTrue(e.getMessage().contains('「新規ユーザー」の「ユーザー名」'), '重複時は新規側で変更する項目を通知');
             }
             Test.stopTest();
             User original = [SELECT IsActive, LastName FROM User WHERE Id = :source.Id];
@@ -163,6 +163,52 @@ private with sharing class UserCreateAssistantControllerTest {
             Assert.areEqual(source.LastName, original.LastName, '途中で行った氏名変更も取り消す');
         }
 
+    }
+
+    /** 入力桁数を超えた値は保存せず、入力値を含まない修正方法を返す */
+    @IsTest
+    static void explainsOversizedInput() {
+        User source = buildUser('コピー元');
+        Map<String, Object> target = buildTarget('入力確認');
+        target.put('Alias', 'overlong-alias');
+        System.runAs(testUser) {
+            insert source;
+            Test.startTest();
+            try {
+                UserCreateAssistantController.saveUser(buildRequest(source, target));
+                Assert.fail('桁数を超えた別名で作成できない');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('文字数を減らし'), '入力を修正できる理由を表示');
+                Assert.isFalse(e.getMessage().contains('overlong-alias'), '入力値は通知に含めない');
+            }
+            Test.stopTest();
+        }
+    }
+
+    /** Salesforce の複数エラーと組織内の重複確認を、修正案内としてまとめる */
+    @IsTest
+    static void listsSaveErrorsAndConfirmedUsernameConflict() {
+        User source = buildUser('使用中');
+        System.runAs(testUser) {
+            insert source;
+            // 組織の残り枠に依存せず、同じユーザーへの複数エラー応答を再現
+            Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED"},{"statusCode":"STRING_TOO_LONG","fields":["Alias"]}]}',
+                Database.SaveResult.class
+            );
+            Test.startTest();
+            try {
+                UserCreateAssistantController.checkUserResult(rejected, 'target', source);
+                Assert.fail('複数エラーで保存を拒否する');
+            } catch (AuraHandledException e) {
+                List<String> reasons = e.getMessage().split('\n');
+                Assert.areEqual(3, reasons.size(), 'DML の2件と実在する重複の理由を通知');
+                Assert.isTrue(reasons[0].contains('ライセンス'), '最初の DML エラー');
+                Assert.isTrue(reasons[1].contains('文字数'), '2件目の DML エラー');
+                Assert.isTrue(reasons[2].contains('ユーザー名'), '照合で確認した重複');
+            }
+            Test.stopTest();
+        }
     }
 
     /** グループ割り当てに失敗したら作成・無効化を戻し、引き継ぎを外すと再試行できる */

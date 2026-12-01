@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import SetupAuditTrailExportModal from 'c/setupAuditTrailExportModal';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
@@ -20,6 +20,35 @@ const COUNT_FORMAT = new Intl.NumberFormat('ja-JP');
 
 // 履歴の検索・分析とCSV出力の操作を受け付ける。
 export default class SetupAuditTrailExplorer extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get accessErrorLines() {
+        return multipleErrorLines(this.accessError);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get downloadErrorLines() {
+        return multipleErrorLines(this.downloadError);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    // 履歴と分析の失敗は選択中のタブに応じてヘッダー直下に表示する
+    get visibleListError() {
+        return this.tab === 'list' && this.error;
+    }
+
+    get visibleAnalysisError() {
+        return this.tab === 'chart' && this.analysisError;
+    }
+
+    get analysisErrorLines() {
+        return multipleErrorLines(this.analysisError);
+    }
+
     // 履歴一覧の列構成を表に渡す。
     columns;
     // 同じ項目定義からCSV用の7列の見出しを保持する。
@@ -1345,7 +1374,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                 }
                 // 月別・全期間で直前に存在を確認した続きが消えた場合は、部分CSVを保存しない。
                 if (period !== 'results' && cursor.nextId && result.records.length === 0) {
-                    throw new Error('続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。');
+                    throw new ScreenInputError('続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。');
                 }
                 yield result;
                 cursor = pageCursor(result);
@@ -1380,7 +1409,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         // 確認時の一致件数と出力件数が違う場合は保存前に知らせる。
         if (selection && rows !== selection.count) {
             // 検索条件を再確認できる文面をモーダル内に表示する。
-            throw new Error('確認時と出力時の件数が異なります。履歴を再検索してください。');
+            throw new ScreenInputError('確認時と出力時の件数が異なります。履歴を再検索してください。');
         }
         // 中断されずに確認画面が閉じるまでBlobのまま保持する。
         return { blob: new Blob(chunks, { type: 'application/octet-stream' }), fileName: auditCsvFileName(prefix + monthPart, new Date()) };

@@ -213,12 +213,15 @@ test('一回の認可で state が戻らなくても元の PKCE 検証値を交�
 test('戻り先に独自の state があっても PKCE 交換に進み、Salesforce の拒否を成功扱いしない', async () => {
     exchangeCode.mockResolvedValue({ errorMessage: '認可コードの交換に失敗しました。' });
     const { element, url } = await startAuthorization();
+    const page = element.shadowRoot.querySelector('main');
+    page.scrollIntoView = jest.fn();
     expect(url.searchParams.has('state')).toBe(false);
     setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued&state=external');
     await tick();
     button(element, 'トークンを発行').click();
     await tick();
     await tick();
+    expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(exchangeCode).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('交換に失敗');
     expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();

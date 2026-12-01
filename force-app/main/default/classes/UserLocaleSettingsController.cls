@@ -41,13 +41,31 @@ public with sharing class UserLocaleSettingsController {
                 // 再試行可能な入力エラーを返却
                 return wrapper;
             }
-            // 言語と地域を単一レコードで原子的に更新
-            Database.update(wrapper.record, AccessLevel.USER_MODE);
-            // 保存済みの値を返却
-            return wrapper;
+            // 検証済みの本人の設定だけを保存
+            return updateSettings(wrapper);
         } catch (Exception e) {
             // 内部の例外本文を公開しない
             throw new AuraHandledException('保存できませんでした。権限を確認して再実行してください。');
         }
+    }
+
+    /** 検証済みの設定を保存し、DML の拒否を画面の入力エラーと同じ形式で返す
+     * @param wrapper 本人に適用する言語と地域
+     * @return 保存した設定、または更新が拒否された場合の案内
+     */
+    @TestVisible
+    private static UserLocaleSettingsWrapper updateSettings(UserLocaleSettingsWrapper wrapper) {
+        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(User.SObjectType, '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。');
+        try {
+            // 同じ更新について返された全項目の保存拒否を確認
+            Database.SaveResult result = Database.update(wrapper.record, false, AccessLevel.USER_MODE);
+            if (!result.isSuccess()) {
+                wrapper.errorMessage = issues.describe(result.getErrors());
+            }
+        } catch (DmlException e) {
+            // 個別結果を受け取れない拒否も同じ表示契約で返す
+            wrapper.errorMessage = issues.describe(e);
+        }
+        return wrapper;
     }
 }

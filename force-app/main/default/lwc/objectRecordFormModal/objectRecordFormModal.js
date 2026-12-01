@@ -1,3 +1,4 @@
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './objectRecordFormModalLogic';
 import { api } from 'lwc';
@@ -6,6 +7,11 @@ import { createCompletionResult, createSaveError } from './objectRecordFormModal
 
 // 標準モーダルのフォーカス管理下でレコード保存とアップロードを処理
 export default class ObjectRecordFormModal extends LightningModal {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -64,6 +70,7 @@ export default class ObjectRecordFormModal extends LightningModal {
             // 再試行で以前のエラーを残さない
             this.errorMessage = undefined;
             // 保存完了まで送信ボタンを無効化
+            this.revealSaveProgress = true;
             this.isSaving = true;
         } catch (boundaryError) {
             // 利用者の入力や応答本文を含めず処理場所を表示
@@ -72,6 +79,14 @@ export default class ObjectRecordFormModal extends LightningModal {
             // 入力検証で失敗したら修正後の再送信を許可する
             this.isSaving = false;
             this.reportClientError(boundaryError, 'handleSubmit', 'ui-event');
+        }
+    }
+
+    // 長い入力フォームでもモーダル先頭の進捗を開始時に一度だけ表示
+    renderedCallback() {
+        if (this.revealSaveProgress) {
+            this.revealSaveProgress = false;
+            scrollToScreenStart(this.refs?.bodyStart);
         }
     }
 
@@ -107,8 +122,8 @@ export default class ObjectRecordFormModal extends LightningModal {
             this.isSaving = false;
             // UI APIのメッセージがなければ対象名を含む案内へフォールバック
             this.errorMessage = createSaveError(event.detail, this.objectLabel);
-            // 標準フォームの保存失敗にも処理場所を補足
-            this.reportClientError(event.detail, 'handleError', 'record-save');
+            // 項目やレコードの拒否理由はモーダル内の通知に集約する
+            if (!event.detail?.output) this.reportClientError(event.detail, 'handleError', 'record-save');
         } catch (boundaryError) {
             // 利用者の入力や応答本文を含めず処理場所を表示
             this.reportClientError(boundaryError, 'handleError', 'ui-event');

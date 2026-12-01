@@ -1,6 +1,20 @@
 <template>
     <lightning-modal-header label="CSV出力"></lightning-modal-header>
     <lightning-modal-body>
+        <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div class="slds-media__body slds-hyphenate">
+                <template lwc:if={errorPreview}>
+                    <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                    <ul class="slds-list_dotted">
+                        <template for:each={errorPreview.reasons} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                </template>
+                <template lwc:else>{error}</template>
+            </div>
+        </div>
         <p lwc:if={exporting}>{range}</p>
         <p lwc:else>{confirmation}<br />表計算ソフトで開く場合は、各列を文字列として取り込んでください。</p>
         <p lwc:if={filters} class="slds-m-top_small">{filters}</p>
@@ -10,10 +24,6 @@
                 <lightning-spinner size="small" alternative-text="CSVを作成中"></lightning-spinner>
             </span>
         </div>
-        <p lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <span class="slds-media__body slds-hyphenate">{error}</span>
-        </p>
     </lightning-modal-body>
     <lightning-modal-footer>
         <lightning-button label="キャンセル" onclick={handleCancel}></lightning-button>

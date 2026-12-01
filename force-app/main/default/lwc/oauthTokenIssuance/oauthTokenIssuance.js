@@ -1,3 +1,4 @@
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getFieldValue, getRecord } from 'lightning/uiRecordApi';
 import CURRENT_USER_ID from '@salesforce/user/Id';
@@ -14,6 +15,11 @@ import {
 } from './oauthTokenIssuanceLogic';
 
 export default class OauthTokenIssuance extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorPreview() {
+        return errorNoticePreview(this.error);
+    }
+
     clientId = '';
     redirectUri = '';
     clientSecret = '';
@@ -134,7 +140,16 @@ export default class OauthTokenIssuance extends LightningElement {
         return this.result?.instanceUrl || this.origin || (this.preparing ? '確認中' : '確認できませんでした');
     }
 
-    async prepare() {
+    // 発行操作の失敗が現在の画面上部に表示されたときだけ、その通知を見える位置に戻す。
+    async showIssueError(message) {
+        this.error = message;
+        await Promise.resolve();
+        if (this.isConnected && this.error === message && this.template.querySelector('main > [role="alert"]')) {
+            scrollToScreenStart(this.template.querySelector('main'));
+        }
+    }
+
+    async prepare(retry = false) {
         // 準備と離脱・再接続の順序を識別
         const generation = ++this.generation;
         // 安全な認可リンクを生成できるまで開始操作を止める
@@ -157,7 +172,9 @@ export default class OauthTokenIssuance extends LightningElement {
             this.proof = proof.value;
         } else if (!this.attempt && !this.exchanging) {
             // 進行中の認可がない場合に準備のやり直しを案内
-            this.error = '認可の準備ができませんでした。利用権限を確認し、もう一度準備してください。';
+            const message = '認可の準備ができませんでした。利用権限を確認し、もう一度準備してください。';
+            if (retry) this.showIssueError(message);
+            else this.error = message;
         }
         // ブラウザが前の認可リンクを開いたあと、次のリンクへ差し替える
         this.updateAuthorizationLink();
@@ -216,7 +233,7 @@ export default class OauthTokenIssuance extends LightningElement {
             // 次の試行に前回の準備エラーを持ち越さない
             this.error = '';
             // 別タブを同期的に開けるよう、先に PKCE を準備
-            this.prepare();
+            this.prepare(true);
             // 準備後のクリックで認可を開始
             return;
         }
@@ -229,7 +246,7 @@ export default class OauthTokenIssuance extends LightningElement {
         // 空白のみの入力でも認可を送らない
         if (!valid || !config.clientId || !config.redirectUri) {
             // 必須値を確認するよう案内
-            this.error = 'コンシューマー鍵とコールバック URL を入力してください。';
+            this.showIssueError('コンシューマー鍵とコールバック URL を入力してください。');
             // 認可操作を開始しない
             event.preventDefault();
             return;
@@ -238,7 +255,7 @@ export default class OauthTokenIssuance extends LightningElement {
         const link = this.authorizationLink;
         if (!link || event.currentTarget.getAttribute('href') !== link.href) {
             event.preventDefault();
-            this.error = '認可を開始できませんでした。登録済みのコールバック URL を確認してください。';
+            this.showIssueError('認可を開始できませんでした。登録済みのコールバック URL を確認してください。');
             return;
         }
         // 次のリンクを準備する前に、検証に保持する URL そのものを同期的に開く。
@@ -284,10 +301,11 @@ export default class OauthTokenIssuance extends LightningElement {
             this.clearResult();
         } catch (error) {
             // 入力値をエラーメッセージへ差し込まない
-            this.error =
+            this.showIssueError(
                 error instanceof TypeError
                     ? '認可後の URL 全体を貼り付けてください。'
-                    : error.message;
+                    : error.message
+            );
         }
     }
 
@@ -325,13 +343,13 @@ export default class OauthTokenIssuance extends LightningElement {
                 this.result = result;
             } else {
                 // Apex で安全な文言に変換済みの理由を表示
-                this.error = result?.errorMessage || 'トークンを取得できませんでした。もう一度認可してください。';
+                this.showIssueError(result?.errorMessage || 'トークンを取得できませんでした。もう一度認可してください。');
             }
         } catch {
             // 離脱前の操作の失敗を表示しない
             if (generation === this.generation) {
                 // ログや原文のエラーに含まれる認証情報を表示しない
-                this.error = 'トークンを取得できませんでした。もう一度認可してください。';
+                this.showIssueError('トークンを取得できませんでした。もう一度認可してください。');
             }
         } finally {
             // 現在の操作のロックだけを解除

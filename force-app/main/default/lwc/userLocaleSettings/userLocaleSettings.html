@@ -11,9 +11,25 @@
                 <lightning-spinner alternative-text="処理中" size="small"></lightning-spinner>
             </template>
             <template lwc:if={errorMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
+                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
+                    <div class="slds-media__body slds-hyphenate">
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
+                </div>
+            </template>
+            <template lwc:if={showReadOnlyMessage}>
+                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <span class="slds-media__body slds-hyphenate">言語・地域を変更する権限がありません。</span>
                 </p>
             </template>
             <template lwc:if={showRetry}>
@@ -34,12 +50,6 @@
                         <dd>{localeLabel}</dd>
                     </dl>
                 </template>
-            </template>
-            <template lwc:if={showReadOnlyMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_small">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">言語・地域を変更する権限がありません。</span>
-                </p>
             </template>
         </div>
     </lightning-card>

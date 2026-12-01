@@ -236,10 +236,13 @@ describe('外部クライアントアプリ認証管理', () => {
     });
     it.each(['rotated', 'expired', 'unknown'])('残存する%sは手動整理まで生成を止める', async (state) => {
         const element = await createComponent();
+        const page = element.shadowRoot.querySelector('main');
+        page.scrollIntoView = jest.fn();
         await select(element);
         execute.mockResolvedValueOnce({ stages: [{ id: 'old', state }, stage] });
         button(element).click();
         await flush();
+        expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
         expect(actions()).toEqual(['stages']);
         expect(ExternalClientAppCredentialModal.open).not.toHaveBeenCalled();
         expect(element.shadowRoot.textContent).toContain(state === 'unknown' ? '標準設定画面で状態を確認' : state === 'expired' ? '期限切れの資格情報' : '手動で削除してから適用');

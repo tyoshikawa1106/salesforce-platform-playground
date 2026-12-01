@@ -1,3 +1,4 @@
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountDeleteLogic';
 import { LightningElement } from 'lwc';
@@ -8,6 +9,16 @@ import { createDeleteView } from './accountDeleteLogic';
 
 // 取引先一括削除の確認・受付・結果表示を管理
 export default class AccountDelete extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get viewBlockmessagePreview() {
+        return errorNoticePreview(this.view?.blockMessage);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -132,6 +143,7 @@ export default class AccountDelete extends LightningElement {
                     // 状態変更なしで元の画面へ戻る
                     return;
                 }
+                scrollToScreenStart(this.template.querySelector('main'));
                 // この操作が送信した受付だけを完了時に解放する。
                 requested = true;
                 // 最終的な環境・権限・重複判定をApexへ委譲

@@ -240,7 +240,11 @@ describe('c-case-related-case-list', () => {
         await flushPromises();
         const tab = element.shadowRoot.querySelectorAll('lightning-tab')[tabIndex];
         expect(getTabText(tab)).not.toContain('OLD-CASE');
-        expect(getTabText(tab)).toContain('問い合わせを読み込めませんでした。');
+        tab.dispatchEvent(new CustomEvent('active'));
+        await flushPromises();
+        const alert = element.shadowRoot.querySelector('lightning-card > [role="alert"]:not([data-client-error])');
+        expect(alert.textContent).toContain(tabIndex ? '会社の問い合わせ' : '顧客の問い合わせ');
+        expect(tab.querySelector('[role="alert"]')).toBeNull();
     });
 
     afterEach(() => {
@@ -505,6 +509,9 @@ describe('c-case-related-case-list', () => {
 
         expect(getTabTiles(contactTab)).toHaveLength(1);
         expect(getTileCaseLink(getTabTiles(contactTab)[0])).toBeNull();
+        expect(element.shadowRoot.textContent).not.toContain('会社の問い合わせを読み込めませんでした。');
+        element.shadowRoot.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
+        await flushPromises();
         expect(element.shadowRoot.textContent).toContain(
             '会社の問い合わせを読み込めませんでした。'
         );

@@ -92,7 +92,8 @@ public with sharing class UserCreateAssistantController {
                 // 元ユーザーの他の値は更新対象に含めない
                 User original = service.prepareUser(sources, request.sourceValuesJson, UserCreateAssistantFieldInput.Side.SOURCE);
                 // 元のユーザー名や利用枠を空けてからユーザーを作成
-                update as user original;
+                Database.SaveResult updated = Database.update(original, false, AccessLevel.USER_MODE);
+                checkUserResult(updated, stage, original);
             } else {
                 // 参照専用時は元ユーザーの更新要求を拒否
                 new UserCreateAssistantFieldInput().checkSourceUnchanged(request.sourceValuesJson);
@@ -100,7 +101,8 @@ public with sharing class UserCreateAssistantController {
             // ライセンスと必須入力を Salesforce 側でも確認
             stage = 'target';
             // 固定値を含むユーザーを実行者権限で作成
-            insert as user target;
+            Database.SaveResult created = Database.insert(target, false, AccessLevel.USER_MODE);
+            checkUserResult(created, stage, target);
             // 引き継げる割り当てが存在する場合だけ新規ユーザーの自動付与と照合
             if (!assignments.isEmpty()) {
                 stage = 'grant';
@@ -111,7 +113,8 @@ public with sharing class UserCreateAssistantController {
                 // 期限と二重割り当てを確認
                 grants = service.createAssignments(request, assignments, existing);
                 // いずれかに失敗すると全処理を取り消す
-                insert as user grants;
+                List<Database.SaveResult> assigned = Database.insert(grants, false, AccessLevel.USER_MODE);
+                checkGrantResults(assigned, grants);
             }
             // 権限付与まで成功した新規ユーザーだけに標準のリセット通知を要求
             stage = 'email';
@@ -147,64 +150,65 @@ public with sharing class UserCreateAssistantController {
         if (e instanceof AuraHandledException) {
             return (AuraHandledException)e;
         }
-        // 通知と権限付与の失敗は、操作に応じた再試行方法を案内
-        switch on stage {
-            when 'email' {
-                return new AuraHandledException('パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。');
-            }
-            when 'grant' {
-                String kind = getGrantKind(e, grants);
-                return new AuraHandledException(kind + ' の引き継ぎに失敗しました。必要なライセンスと割り当て権限を確認するか、該当する引き継ぎをオフにしてください。');
-            }
+        // 通知の失敗はユーザー本体の入力エラーと区別
+        if (stage == 'email') {
+            return new AuraHandledException('パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。');
         }
-        // Salesforce の内部メッセージを公開せず原因を分類
+        // 操作全体が拒否された場合も、例外に含まれる行情報をすべて確認
         if (e instanceof DmlException) {
-            return getUserDmlError((DmlException)e, stage);
+            return new UserCreateAssistantSaveErrors(stage).fromException((DmlException)e, grants);
+        }
+        // 割り当ての取得時など、個別結果がない場合は両方の種類を案内
+        if (stage == 'grant') {
+            return new AuraHandledException(UserCreateAssistantSaveErrors.grantMessage(null));
         }
         // 入力の型違いと権限による拒否から復帰できる案内
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
     }
 
-    private static String getGrantKind(Exception e, List<PermissionSetAssignment> grants) {
-        // 特定の行を識別できない取得・権限エラー
-        if (!(e instanceof DmlException) || ((DmlException)e).getNumDml() == 0) {
-            return '権限セットまたは権限セットグループ';
+    /** 単一ユーザーに対する全エラーを保存段階と合わせて通知
+     * @param result Salesforce が返した個別の保存結果
+     * @param stage コピー元の更新または新規ユーザーの作成
+     * @param record 実際に保存を試みたユーザー
+     */
+    @TestVisible
+    private static void checkUserResult(Database.SaveResult result, String stage, User record) {
+        // 正常時は追加の照会を行わない
+        if (result.isSuccess()) {
+            return;
         }
-        // エラー情報に対応する割り当てを確認
-        Integer index = ((DmlException)e).getDmlIndex(0);
-        // 不明な行を誤認しない
-        if (index < 0 || index >= grants.size()) {
-            return '権限セットまたは権限セットグループ';
+        // 同じユーザーの保存で返された全項目のエラーを取り出す
+        UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors(stage);
+        for (Database.Error failure : result.getErrors()) {
+            issues.addUserError(String.valueOf(failure.getStatusCode()), failure.getFields());
         }
-        // 個人情報を含めず権限の種類のみを返却
-        return grants[index].PermissionSetGroupId == null ? '権限セット' : '権限セットグループ';
+        // ライセンス枠で検証が打ち切られた場合に限り、コピー元の更新後の名前を照合
+        if (issues.needsUsernameCheck()) {
+            try {
+                if (selector.isUsernameInUse(record.Username)) {
+                    issues.addUserError('DUPLICATE_USERNAME', null);
+                }
+            } catch (QueryException e) {
+                // 補足の照会が拒否されても、確定済みの保存理由を失わない
+                throw issues.toException();
+            }
+        }
+        // 保存済みのコピー元変更も含めて呼び出し元で取り消す
+        throw issues.toException();
     }
 
-    private static AuraHandledException getUserDmlError(DmlException e, String stage) {
-        // コピー元の変更失敗と新規ユーザーの登録失敗を区別
-        String action = stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
-        // エラー文に含まれるユーザー名・メール・IDは公開しない
-        String code = String.valueOf(e.getDmlType(0));
-        // ユーザーライセンスの枠不足は権限引き継ぎの解除では解消しない
-        if (code.contains('LICENSE')) {
-            return new AuraHandledException(action + '利用可能なユーザーライセンス数を確認してください。');
+    private static void checkGrantResults(List<Database.SaveResult> results, List<PermissionSetAssignment> grants) {
+        // 部分成功した割り当ても含め、1件でも失敗したら全操作を取り消す
+        UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors('grant');
+        for (Integer i = 0; i < results.size(); i++) {
+            // 成功行のエラー一覧は空。失敗行は Salesforce が返した全理由を確認
+            for (Database.Error failure : results[i].getErrors()) {
+                issues.addGrantError(grants[i], String.valueOf(failure.getStatusCode()));
+            }
         }
-        // 無効化だけではユーザー名の一意制約を解除できない
-        if (code == 'DUPLICATE_USERNAME') {
-            String side = stage == 'source' ? 'コピー元ユーザー' : '新規ユーザー';
-            return new AuraHandledException('このユーザー名はすでに使われています。「' + side + '」の「ユーザー名」に別の未使用の値を入力してください。');
+        if (issues.hasMessages()) {
+            throw issues.toException();
         }
-        // 他の一意項目の重複も入力内容から修正できるよう案内
-        if (code.contains('DUPLICATE')) {
-            return new AuraHandledException(action + 'ニックネームなど、一意である必要がある項目の重複を確認してください。');
-        }
-        // 組織の入力規則に違反した項目はユーザーが変更して再試行
-        if (code == 'FIELD_CUSTOM_VALIDATION_EXCEPTION') {
-            return new AuraHandledException(action + '組織の入力規則を確認してください。ユーザー名の変更が制限されている場合は、新規側に別のユーザー名を入力してください。');
-        }
-        // 無効化の制約や入力・権限による拒否を知らせる
-        List<String> details = new List<String>{code};
-        details.addAll(e.getDmlFieldNames(0) ?? new List<String>());
-        return new AuraHandledException(action + 'Salesforce エラー（' + String.join(details, ' / ') + '）。入力値、管理権限、ユーザーの利用条件を確認してください。');
     }
+
 }

@@ -1,3 +1,4 @@
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './testDataDeleteLogic';
 import { LightningElement } from 'lwc';
@@ -9,6 +10,16 @@ import { createView, getAvailableObjectNames } from './testDataDeleteLogic';
 
 // 全件削除の確認、受付、残件数の再取得を制御
 export default class TestDataDelete extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get viewBlockmessagePreview() {
+        return errorNoticePreview(this.view?.blockMessage);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -169,6 +180,7 @@ export default class TestDataDelete extends LightningElement {
                     // 削除要求を送らない
                     return;
                 }
+                scrollToScreenStart(this.template.querySelector('main'));
                 // 新しい受付を過去のジョブで完了扱いしない
                 this.acceptedJobId = '';
                 // 要求送信後の通信失敗は受付不明にする

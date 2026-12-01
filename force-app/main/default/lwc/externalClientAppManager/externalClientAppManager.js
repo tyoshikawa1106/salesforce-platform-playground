@@ -1,3 +1,4 @@
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
@@ -20,6 +21,11 @@ const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認
 
 // 本人の認証と選択中アプリに対する操作順序を管理する
 export default class ExternalClientAppManager extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorPreview() {
+        return errorNoticePreview(this.error);
+    }
+
     // 認証確認が終わるまで操作領域を隠す
     authenticationStatus = 'CHECKING';
     // Salesforceが発行した標準認証開始先だけを使用する
@@ -215,6 +221,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             }
             // 応答消失時に認証済みのまま操作させない
+            scrollToScreenStart(this.template.querySelector('main'));
             submitted = true;
             // 解除処理へ進む時点で入力領域を隠す
             this.authenticationStatus = 'CHECKING';
@@ -245,6 +252,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 this.authenticationStatus = 'UNAVAILABLE';
             }
             // 秘密を含まない固定案内を表示する
+            scrollToScreenStart(this.template.querySelector('main'));
             this.error = '認証の解除結果を確認できません。画面を再読み込みして確認してください。';
         } finally {
             // 中止・失敗時も操作中の表示を終える
@@ -525,6 +533,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (!this.pageConnected || operationVersion !== this.operationVersion) return;
             // キャンセル時は削除APIを呼び出さない
             if (!confirmed) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // 結果不明時に古い表示から再削除させない
             this.stagesLoaded = false;
             // 指定した一件だけを削除する
@@ -561,6 +570,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 古い要求の失敗を別の画面接続へ反映しない
             if (!this.pageConnected || operationVersion !== this.operationVersion) return;
             // 自動再送せずAPIによる状態再取得へ案内する
+            scrollToScreenStart(this.template.querySelector('main'));
             this.error = '削除の完了を確認できません。アプリを選択し直して現在の状態を確認してください。';
         } finally {
             // 本人による次の操作を受け付ける
@@ -599,6 +609,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 整理が必要な資格情報がある場合は変更前に停止する
             if (blockingMessage) {
                 this.error = blockingMessage;
+                scrollToScreenStart(this.template.querySelector('main'));
                 return;
             }
             // 入力検証をモーダル内で完了させる
@@ -611,6 +622,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (!this.pageConnected || operationVersion !== this.operationVersion) return;
             // 入力の一致を確認して閉じた場合だけ操作を開始する
             if (!confirmationId) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // 未適用だけを整理し、適用済みの旧コンシューマ鍵と秘密は保持する
             const pending = rows.filter((row) => row.state?.toLowerCase() === 'active');
             // 未適用がある場合だけ一意に特定して削除する
@@ -707,6 +719,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 結果不明の一覧から変更を繰り返させない
             this.stagesLoaded = false;
             // 工程名と再取得手順だけを表示する
+            scrollToScreenStart(this.template.querySelector('main'));
             this.error = `${phase}の完了を確認できません。処理を停止しました。アプリを選択し直して現在の状態を確認してください。資格情報が変更されている可能性があるため、状態を確認するまで再実行しないでください。`;
         } finally {
             // 自動再送せず、本人による次の実行を受け付ける

@@ -82,17 +82,38 @@ public with sharing class AccountDataQualityScanController {
             // Cursor 件数を初期値にした待機中スキャンを作成
             DataQualityScan__c scanRecord = service.createPendingScan(accountCursor.getNumRecords(), UserInfo.getUserId());
             // 待機中スキャンを利用者権限で保存
-            insert as user scanRecord;
+            insertScanRecord(scanRecord);
             // Cursor 分割処理を非同期キューへ登録
             new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id).enqueueInitialJob();
             // 非同期登録直後の待機状態を画面へ返却
             AccountDataQualityScanWrapper wrapper = service.createViewModel(scanRecord);
             // 受付した同じスキャンを返却
             return wrapper;
+        } catch (AuraHandledException e) {
+            // 受付時の保存拒否を画面にそのまま返す
+            throw e;
         } catch (AccountDataQualityScanService.ScanException e) {
             throw createAuraHandledException(e.getMessage());
         } catch (Exception e) {
             throw createAuraHandledException('スキャンを開始できませんでした。権限を確認してもう一度お試しください。');
+        }
+    }
+
+    /** 開始要求が競合した場合も受付を一件に限定する
+     * @param scanRecord 新規に受け付けるスキャン
+     */
+    @TestVisible
+    private static void insertScanRecord(DataQualityScan__c scanRecord) {
+        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(DataQualityScan__c.SObjectType, 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。');
+        // 実行中キーの重複は先行スキャンの完了後に再実行できる
+        issues.guidance.put(StatusCode.DUPLICATE_VALUE, '受付情報が重複しています。実行中のスキャンを確認し、完了後にもう一度お試しください。');
+        try {
+            Database.SaveResult result = Database.insert(scanRecord, false, AccessLevel.USER_MODE);
+            if (!result.isSuccess()) {
+                throw createAuraHandledException(issues.describe(result.getErrors()));
+            }
+        } catch (DmlException e) {
+            throw createAuraHandledException(issues.describe(e));
         }
     }
 

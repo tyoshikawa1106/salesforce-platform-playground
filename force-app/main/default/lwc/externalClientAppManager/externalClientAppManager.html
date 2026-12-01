@@ -25,21 +25,46 @@
                 </div>
             </div>
         </header>
-        <template lwc:if={showAuthenticationStatus}>
+        <template lwc:if={error}>
             <div
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={errorPreview}>
+                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorPreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{error}</template>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={showAuthenticationStatus}>
+            <div lwc:if={authenticationUrl}
                 class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap"
                 role="status"
             >
-                <span lwc:if={authenticationUrl}>Salesforce APIを使用します。認証ボタンをクリックしてください。</span>
-                <span lwc:elseif={busy}>{authenticationProgress}</span>
+                <span>Salesforce APIを使用します。認証ボタンをクリックしてください。</span>
                 <a
-                    lwc:if={authenticationUrl}
                     class="slds-button slds-button_brand"
                     href={authenticationUrl}
                     target="_self"
                     onclick={handleAuthenticationStart}
                     >認証</a
                 >
+            </div>
+            <div lwc:elseif={busy} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+                <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
+                    <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
+                </span>
+                <div class="slds-media__body slds-hyphenate">
+                    <strong>{authenticationProgress}</strong>
+                </div>
             </div>
         </template>
         <template lwc:if={authenticationReady}>
@@ -272,15 +297,6 @@
                     </section>
                 </template>
             </template>
-        </template>
-        <template lwc:if={error}>
-            <div
-                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_medium"
-                role="alert"
-            >
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                <div class="slds-media__body slds-hyphenate"><p>{error}</p></div>
-            </div>
         </template>
     </main>
 </template>

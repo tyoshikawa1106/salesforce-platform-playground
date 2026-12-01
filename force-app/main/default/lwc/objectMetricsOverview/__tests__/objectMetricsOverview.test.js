@@ -213,7 +213,7 @@ describe('c-object-metrics-overview', () => {
         await flushPromises();
         element.shadowRoot.querySelector('.c-count-card-button').click();
         await flushPromises();
-        refreshApex.mockRejectedValueOnce(new Error('件数の再取得に失敗'));
+        refreshApex.mockRejectedValueOnce({ body: { message: '件数の再取得に失敗' } });
         const child = element.shadowRoot.querySelector('c-object-record-search');
         child.dispatchEvent(new CustomEvent('recordschanged'));
         await flushPromises();

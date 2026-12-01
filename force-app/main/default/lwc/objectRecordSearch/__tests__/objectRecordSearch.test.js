@@ -110,7 +110,7 @@ describe('c-object-record-search', () => {
         deleteRecords.mockResolvedValue({
             requestedCount: 2,
             deletedCount: 1,
-            errors: ['1 件は削除できませんでした。']
+            errors: ['削除条件を確認してください。', '操作権限を確認してください。']
         });
 
         searchRecords.emit(searchResponse);
@@ -128,11 +128,13 @@ describe('c-object-record-search', () => {
             expect.objectContaining({
                 detail: expect.objectContaining({
                     title: '一部削除できませんでした',
-                    message: '1 件は削除できませんでした。',
+                    message: '削除条件を確認してください。\n操作権限を確認してください。',
                     variant: 'warning'
                 })
             })
         );
+        expect([...element.shadowRoot.querySelectorAll('[role="alert"] li')].map(item => item.textContent))
+            .toEqual(['削除条件を確認してください。', '操作権限を確認してください。']);
     });
 
     it('does not show a success toast when no requested row was deleted', async () => {
@@ -370,7 +372,7 @@ describe('c-object-record-search', () => {
         element.addEventListener('lightning__showtoast', toast);
         element.addEventListener('recordschanged', changed);
         deleteRecords.mockResolvedValueOnce({ requestedCount: 1, deletedCount: 1, errors: [] });
-        refreshApex.mockRejectedValueOnce(new Error('一覧の再取得に失敗'));
+        refreshApex.mockRejectedValueOnce({ body: { message: '一覧の再取得に失敗' } });
         searchRecords.emit(searchResponse);
         await flushPromises();
         element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
@@ -398,7 +400,7 @@ describe('c-object-record-search', () => {
         await flushPromises();
         expect(refreshApex).toHaveBeenCalledTimes(1);
         expect(findButton(element, '検索').disabled).toBe(true);
-        rejectRefresh(new Error('再取得エラー'));
+        rejectRefresh({ body: { message: '再取得エラー' } });
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得エラー');
         expect(button.disabled).toBe(false);

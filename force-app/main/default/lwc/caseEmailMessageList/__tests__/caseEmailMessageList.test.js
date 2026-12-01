@@ -111,11 +111,11 @@ describe('c-case-email-message-list', () => {
         getEmailMessages.mockRejectedValueOnce(new Error('read failed'));
         getEmailMessageCount.emit(2);
         await flushPromises();
-        expect(element.shadowRoot.textContent).toContain('read failed');
+        expect(element.shadowRoot.textContent).toContain('メールメッセージを読み込めませんでした。');
         getEmailMessageCount.emit(2);
         await flushPromises();
         expect(getEmailMessages).toHaveBeenCalledTimes(1);
-        expect(element.shadowRoot.textContent).toContain('read failed');
+        expect(element.shadowRoot.textContent).toContain('メールメッセージを読み込めませんでした。');
         expect(element.shadowRoot.textContent).not.toContain('このケースに紐づくメールメッセージはありません');
         // 利用者の更新操作で一覧を取得できたら通常表示へ戻る
         getEmailMessages.mockResolvedValueOnce(initialPage);
@@ -123,7 +123,7 @@ describe('c-case-email-message-list', () => {
         await flushPromises();
         await flushPromises();
         expect(element.shadowRoot.textContent).toContain('受信メール');
-        expect(element.shadowRoot.textContent).not.toContain('read failed');
+        expect(element.shadowRoot.textContent).not.toContain('メールメッセージを読み込めませんでした。');
     });
 
     it.each(['initial', 'more'])('preserves count errors after an in-flight %s page and recovers on refresh', async (phase) => {
@@ -454,7 +454,7 @@ describe('c-case-email-message-list', () => {
     it('keeps loaded email messages when loading the next page fails', async () => {
         const element = createComponent();
         await emitCountAndPage(3, initialPage);
-        getEmailMessages.mockRejectedValueOnce(new Error('取得失敗'));
+        getEmailMessages.mockRejectedValueOnce({ body: { message: '取得失敗' } });
 
         const loadMoreButton = element.shadowRoot.querySelector('lightning-button');
         loadMoreButton.dispatchEvent(new CustomEvent('click'));

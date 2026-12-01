@@ -1,24 +1,24 @@
 <template>
-    <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <p>画面処理でエラーが発生しました。</p>
-                <template lwc:if={clientError.code}>
-                    <p data-error-code>エラーコード：{clientError.code}</p>
-                </template>
-                <p data-error-location>処理場所：{clientError.location}</p>
-                <p data-error-type>エラー種別：{clientError.errorType}</p>
-                <template lwc:if={clientError.reason}>
-                    <p data-error-reason>理由：{clientError.reason}</p>
-                </template>
-            </div>
-        </div>
-    </template>
     <lightning-card
         icon-name="standard:account"
         title="取引先データ品質スキャン"
     >
+        <template lwc:if={clientError}>
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <p>画面処理でエラーが発生しました。</p>
+                    <template lwc:if={clientError.code}>
+                        <p data-error-code>エラーコード：{clientError.code}</p>
+                    </template>
+                    <p data-error-location>処理場所：{clientError.location}</p>
+                    <p data-error-type>エラー種別：{clientError.errorType}</p>
+                    <template lwc:if={clientError.reason}>
+                        <p data-error-reason>理由：{clientError.reason}</p>
+                    </template>
+                </div>
+            </div>
+        </template>
         <div slot="actions" class="slds-button-group" role="group">
             <lightning-button-icon
                 alternative-text="スキャン状態を更新"
@@ -46,18 +46,44 @@
         </template>
         <template lwc:elseif={errorMessage}>
             <div class="slds-m-around_medium">
-                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error" role="alert">
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <div class="slds-media__body slds-hyphenate"><span>{errorMessage}</span></div>
+                    <div class="slds-media__body slds-hyphenate">
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
                 </div>
             </div>
         </template>
         <template lwc:elseif={hasScan}>
             <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+                <template lwc:if={viewModel.hasError}>
+                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                        <div class="slds-media__body slds-hyphenate">
+                            <template lwc:if={viewModelErrormessagePreview}>
+                                <p lwc:if={viewModelErrormessagePreview.summary}>{viewModelErrormessagePreview.summary}</p>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={viewModelErrormessagePreview.reasons} for:item="reason">
+                                        <li key={reason}>{reason}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>{viewModel.errorMessage}</template>
+                        </div>
+                    </div>
+                </template>
                 <div class="slds-grid slds-wrap slds-gutters_small">
                     <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
                         <span class="slds-text-title">ステータス</span>
-                        <p class="slds-text-heading_small">{viewModel.statusLabel}</p>
+                        <p class="slds-m-top_xx-small"><span class="slds-badge">{viewModel.statusLabel}</span></p>
                     </div>
                     <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
                         <span class="slds-text-title">開始日時</span>
@@ -142,12 +168,6 @@
                     </div>
                 </div>
 
-                <template lwc:if={viewModel.hasError}>
-                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_medium" role="alert">
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <div class="slds-media__body slds-hyphenate">{viewModel.errorMessage}</div>
-                    </div>
-                </template>
             </div>
         </template>
         <template lwc:else>

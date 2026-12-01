@@ -179,7 +179,7 @@ describe('c-account-data-quality-scan', () => {
         await flushPromises();
         expect(toast.mock.calls.map(([event]) => event.detail.variant)).toEqual(['success']);
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得エラー');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('スキャン状態を取得できませんでした。');
         expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
         refreshApex.mockImplementationOnce(async () => {
             getLatestScan.emit({ ...runningScan, status: 'Completed' });

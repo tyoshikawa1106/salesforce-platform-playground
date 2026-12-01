@@ -32,6 +32,7 @@ Salesforce アプリの「OAuth トークン発行」の次に配置する、新
 | `UserCreateAssistantController`   | [UserCreateAssistantControllerTest](../../../../force-app/main/default/classes/UserCreateAssistantControllerTest.cls)     |
 | `UserCreateAssistantFieldCatalog` | [UserCreateAssistantFieldCatalogTest](../../../../force-app/main/default/classes/UserCreateAssistantFieldCatalogTest.cls) |
 | `UserCreateAssistantFieldInput`   | [UserCreateAssistantFieldInputTest](../../../../force-app/main/default/classes/UserCreateAssistantFieldInputTest.cls)     |
+| `UserCreateAssistantSaveErrors`   | [UserCreateAssistantSaveErrorsTest](../../../../force-app/main/default/classes/UserCreateAssistantSaveErrorsTest.cls)     |
 | `UserCreateAssistantSelector`     | [UserCreateAssistantSelectorTest](../../../../force-app/main/default/classes/UserCreateAssistantSelectorTest.cls)         |
 | `UserCreateAssistantService`      | [UserCreateAssistantServiceTest](../../../../force-app/main/default/classes/UserCreateAssistantServiceTest.cls)           |
 | `UserCreateAssistantWrapper`      | [UserCreateAssistantWrapperTest](../../../../force-app/main/default/classes/UserCreateAssistantWrapperTest.cls)           |
@@ -84,11 +85,12 @@ WITH USER_MODE
 
 ## エラー判定
 
-- 作成前の確認画面は「コピー元ユーザー」「新規ユーザー」「権限の引き継ぎ」の順に表示します。両側に氏名・メール・ユーザー名を示し、作成後の状態は「有効」の読み取り専用チェックボックスで示します。新規側にはリセットメールの送信有無を表示します。［保存］、［キャンセル］、Esc で確認画面を閉じるとページ先頭に戻ります。保存中の状態と作成結果は見出しの直下に表示します。キャンセルした場合は入力内容を保持します。
-- 確認画面で作成を確定したときに左右のユーザー名を比較し、同じ場合は新規側のユーザー名欄に理由を表示します。エラーの概要はページ見出しの直下に表示し、通知へフォーカスを移します。
+- 作成前の確認画面は「コピー元ユーザー」「新規ユーザー」「権限の引き継ぎ」の順に表示します。両側に氏名・メール・ユーザー名を示し、作成後の状態は「有効」の読み取り専用チェックボックスで示します。新規側にはリセットメールの送信有無を表示します。［保存］、［キャンセル］、Esc で確認画面を閉じるとページ先頭に戻ります。利用権限の確認中、コピー元ユーザーの読み込み中、保存中は、見出しの直下に小さなスピナーと処理内容を表示します。作成結果も同じ位置に表示します。キャンセルした場合は入力内容を保持します。
+- 確認画面で作成を確定したときに左右のユーザー名を比較し、同じ場合は新規側のユーザー名欄に理由を表示します。エラーの概要はページ見出しの直下に表示し、通知へフォーカスを移します。エラー通知の上下には 1.5rem の余白を設けます。
 - コピー元では変更した項目だけを画面で検証して送信します。新規ユーザー側はすべての編集欄を検証します。
 - 元ユーザーの更新、新規作成、権限割り当ては同じトランザクションで行います。どれかが失敗すると、元ユーザーの無効化を含めて取り消します。
 - 確認画面の確定から保存要求を1回送ります。確認画面は項目ごとに行を分けて表示し、確定すると入力エラー、保存中、または保存結果を表示します。保存結果にユーザー ID がない場合、通信が切れた場合は、再実行前に設定のユーザー一覧で作成結果を確認するよう案内します。応答を待っている間は再送を防ぎ、その後に確定結果が届けば画面に反映します。保存失敗時は入力とチェック状態を保持します。権限割り当てでライセンスが不足した場合は、該当する引き継ぎをオフにして再試行できます。ユーザーライセンス自体の枠不足はユーザー作成時に通知します。
+- ユーザー保存を Salesforce が拒否した場合は、コピー元の更新・新規作成のどちらで失敗したかと、重複、文字数、必須項目、入力規則などに応じた修正方法を表示します。異なる修正方法が複数ある場合は同じ通知に一覧表示します。新規作成がライセンス枠不足で拒否された場合は、コピー元の更新後、ロールバック前に、実行者から見える同じ組織のユーザー名と照合します。使用中であれば重複も併記します。対象項目を特定できた場合は参照可能な表示ラベルを使います。未処理例外や汎用のサーバーエラーを受け取った場合は、再実行前に設定のユーザー一覧で作成結果を確認するよう案内します。
 - コピー元の切り替え中は前の取得結果を無視します。保存中はフォームをロックし、二重送信を防ぎます。保存中に連動候補の取得が失敗しても、作成に成功した場合は成功結果だけを表示します。保存も失敗した場合はフォームを閉じ、保存と候補取得の両方のエラーを同じ通知に表示します。
 
 ## 処理詳細

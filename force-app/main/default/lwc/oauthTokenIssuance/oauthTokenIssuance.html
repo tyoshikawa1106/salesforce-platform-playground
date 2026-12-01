@@ -12,6 +12,22 @@
                 </div>
             </div>
         </header>
+        <template lwc:if={error}>
+            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={errorPreview}>
+                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorPreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{error}</template>
+                </div>
+            </div>
+        </template>
 
         <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label="API 接続情報">
             <dl>
@@ -27,12 +43,6 @@
         </section>
 
         <div class="slds-box slds-theme_default">
-            <template lwc:if={error}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{error}</span>
-                </p>
-            </template>
 
             <h2 class="slds-text-heading_small">アプリケーション情報</h2>
             <lightning-input

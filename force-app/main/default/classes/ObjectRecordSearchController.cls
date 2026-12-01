@@ -200,7 +200,11 @@ public with sharing class ObjectRecordSearchController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            throw createHandledException(DELETE_ERROR_MESSAGE);
+            // 拒否理由がある DML 例外だけを操作全体の案内より詳しく表示する
+            String message = e instanceof DmlException
+                ? new UserCreateAssistantSaveErrors.RecordErrors(null, DELETE_ERROR_MESSAGE).describe((DmlException) e)
+                : DELETE_ERROR_MESSAGE;
+            throw createHandledException(message);
         }
     }
 

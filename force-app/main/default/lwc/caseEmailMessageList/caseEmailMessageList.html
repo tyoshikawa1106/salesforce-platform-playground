@@ -1,21 +1,21 @@
 <template>
-    <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <p>画面処理でエラーが発生しました。</p>
-                <template lwc:if={clientError.code}>
-                    <p data-error-code>エラーコード：{clientError.code}</p>
-                </template>
-                <p data-error-location>処理場所：{clientError.location}</p>
-                <p data-error-type>エラー種別：{clientError.errorType}</p>
-                <template lwc:if={clientError.reason}>
-                    <p data-error-reason>理由：{clientError.reason}</p>
-                </template>
-            </div>
-        </div>
-    </template>
     <lightning-card title={cardTitle}>
+        <template lwc:if={clientError}>
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <p>画面処理でエラーが発生しました。</p>
+                    <template lwc:if={clientError.code}>
+                        <p data-error-code>エラーコード：{clientError.code}</p>
+                    </template>
+                    <p data-error-location>処理場所：{clientError.location}</p>
+                    <p data-error-type>エラー種別：{clientError.errorType}</p>
+                    <template lwc:if={clientError.reason}>
+                        <p data-error-reason>理由：{clientError.reason}</p>
+                    </template>
+                </div>
+            </div>
+        </template>
         <lightning-button-icon
             slot="actions"
             alternative-text="再読み込み"
@@ -37,24 +37,44 @@
             </template>
 
             <template lwc:if={errorMessage}>
-                <p
-                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error"
+                <div
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                     role="alert"
                 >
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p>
+                    <div class="slds-media__body slds-hyphenate">
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
+                </div>
             </template>
 
             <template lwc:elseif={hasEmailMessages}>
                 <template lwc:if={loadMoreErrorMessage}>
-                    <p
-                        class="slds-scoped-notification slds-media slds-media_center slds-theme_error"
+                    <div
+                        class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                         role="alert"
                     >
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <span class="slds-media__body slds-hyphenate">{loadMoreErrorMessage}</span>
-                    </p>
+                        <div class="slds-media__body slds-hyphenate">
+                            <template lwc:if={loadMoreErrorMessagePreview}>
+                                <p lwc:if={loadMoreErrorMessagePreview.summary}>{loadMoreErrorMessagePreview.summary}</p>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={loadMoreErrorMessagePreview.reasons} for:item="reason">
+                                        <li key={reason}>{reason}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>{loadMoreErrorMessage}</template>
+                        </div>
+                    </div>
                 </template>
 
                 <p lwc:if={showCountMismatch} class="slds-p-bottom_small slds-text-color_weak" role="status">

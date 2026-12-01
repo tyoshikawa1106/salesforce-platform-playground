@@ -1,3 +1,4 @@
+import { getApexMessage } from 'c/salesforceApiUtils';
 import { createLogDetails } from 'c/lwcLoggerUtils';
 // 保存とアップロードの結果を親の成功通知へ変換
 export function createCompletionResult({ recordId, objectLabel, files }) {
@@ -14,7 +15,7 @@ export function createCompletionResult({ recordId, objectLabel, files }) {
 
 // 詳細がない保存エラーにも操作対象を含む案内を生成
 export function createSaveError(detail, objectLabel) {
-    return detail?.message ?? `${objectLabel}を保存できませんでした。`;
+    return getApexMessage({ body: detail }, `${objectLabel}を保存できませんでした。`);
 }
 // エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
 export function clientErrorDetails(error, operation, phase) {

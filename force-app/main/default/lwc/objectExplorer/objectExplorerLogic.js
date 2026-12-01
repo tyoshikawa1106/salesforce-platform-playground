@@ -48,6 +48,27 @@ export function classifySummary(edits) {
     return result;
 }
 
+// ヘッダーの通知では、CSVと保存の明細を合わせて先頭5件と総件数を案内する。
+export function classificationErrorGroups(csvErrors, saveErrors) {
+    const limit = 5;
+    const groups = [];
+    const csvRows = csvErrors.slice(0, limit).map(error => ({ key: error.line, text: `${error.line}行目：${error.message}` }));
+    if (csvRows.length) {
+        groups.push({ label: 'CSVの検証エラー', rows: csvRows });
+    }
+    const failedFields = saveErrors.slice(0, limit - csvRows.length).map(error => ({
+        key: error.apiName, text: `${error.label}（${error.apiName}）：${error.message}`
+    }));
+    if (failedFields.length) {
+        groups.push({ label: '保存失敗の詳細', title: '保存できなかった項目', rows: failedFields });
+    }
+    const total = csvErrors.length + saveErrors.length;
+    if (total > limit) {
+        groups[0].summary = `全${total}件のうち先頭${limit}件を表示しています。`;
+    }
+    return groups;
+}
+
 // Apexで監査項目を除外済みの関連から、参照元の種類だけを切り替える
 export function visibleRelations(data, kind = 'standard') {
     // 空応答も正常な初期状態として扱う

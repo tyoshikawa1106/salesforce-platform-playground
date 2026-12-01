@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { reduceErrors } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './accountDataQualityScanLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -18,6 +18,16 @@ const LOAD_ERROR_MESSAGE =
 
 // 取引先データ品質スキャンの開始と状態表示を管理
 export default class AccountDataQualityScan extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get viewModelErrormessagePreview() {
+        return errorNoticePreview(this.viewModel?.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -142,6 +152,7 @@ export default class AccountDataQualityScan extends LightningElement {
                 return;
             }
 
+            scrollToScreenStart(this.template.querySelector('lightning-card'));
             // 開始完了まで操作を抑止
             this.isStarting = true;
             // 新しい操作前に以前のエラーを解除
@@ -171,7 +182,7 @@ export default class AccountDataQualityScan extends LightningElement {
             // 開始失敗時は画面とトーストの両方へ理由を表示
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
-                this.reportClientError(error, 'handleStart', 'processing');
+                if (!getApexMessage(error)) this.reportClientError(error, 'handleStart', 'processing');
                 // Salesforceエラーを利用者向け文言へ変換
                 this.errorMessage = reduceErrors(
                     error,
@@ -183,7 +194,7 @@ export default class AccountDataQualityScan extends LightningElement {
                         // 失敗内容を示す見出しを設定
                         title: START_ERROR_TITLE,
                         // 画面と同じ安全なエラー文言を設定
-                        message: this.errorMessage,
+                        message: errorNoticeText(this.errorMessage),
                         // エラートーストとして表示
                         variant: 'error'
                     })

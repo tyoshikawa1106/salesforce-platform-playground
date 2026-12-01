@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { reduceErrors } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -31,6 +31,16 @@ const INITIAL_SEARCH_STATE = createInitialSearchState();
 
 // 権限に応じた汎用レコード検索と標準レコード操作を管理
 export default class ObjectRecordSearch extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get deleteNoticeMessagePreview() {
+        return errorNoticePreview(this.deleteNotice?.message);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -83,6 +93,7 @@ export default class ObjectRecordSearch extends LightningElement {
     errorTitle;
     // 検索失敗時の利用者向けメッセージを保持
     errorMessage;
+    deleteNotice;
     // 一括削除中の操作抑止状態を保持
     isDeleting = false;
     // 再取得中の検索・保存・削除操作を抑止
@@ -135,6 +146,7 @@ export default class ObjectRecordSearch extends LightningElement {
 
     // 画面離脱時にレイアウト待機を終了
     disconnectedCallback() {
+        this.deleteNotice = undefined;
         // 操作・取得・描画の入口で自画面の例外を捕捉
         try {
             // 待機解除より先に離脱を記録し、モーダル起動を防ぐ
@@ -476,6 +488,7 @@ export default class ObjectRecordSearch extends LightningElement {
 
     // 利用者操作で現在の検索結果を再取得
     async handleRefresh() {
+        this.deleteNotice = undefined;
         // 操作・取得・描画の入口で自画面の例外を捕捉
         try {
             // wire未取得または別操作中の重複更新を拒否
@@ -520,6 +533,7 @@ export default class ObjectRecordSearch extends LightningElement {
 
     // 入力中の検索語を確定して1ページ目から検索
     handleSearch() {
+        this.deleteNotice = undefined;
         // 操作・取得・描画の入口で自画面の例外を捕捉
         try {
             // 進行中の検索や保存に重なる検索要求を拒否
@@ -637,6 +651,7 @@ export default class ObjectRecordSearch extends LightningElement {
 
     // datatableの現在選択行を一括削除対象へ反映
     handleRowSelection(event) {
+        this.deleteNotice = undefined;
         // 操作・取得・描画の入口で自画面の例外を捕捉
         try {
             // Wrapper行からレコードIDだけを抽出して保持
@@ -693,8 +708,10 @@ export default class ObjectRecordSearch extends LightningElement {
                 return;
             }
 
+            scrollToScreenStart(this.template.querySelector('lightning-card'));
             // 削除完了まで重複操作を抑止
             this.isDeleting = true;
+            this.deleteNotice = undefined;
             // Apex削除、結果通知、一覧更新を1つの処理単位で実行
             try {
                 // カタログキーと選択IDをApex削除処理へ渡す
@@ -720,26 +737,21 @@ export default class ObjectRecordSearch extends LightningElement {
                         result.deletedCount > 0
                             ? '一部削除できませんでした'
                             : '削除できませんでした';
-                    // 行単位エラーを改行区切りのトーストへ変換
-                    this.showToast(
-                        warningTitle,
-                        createToastMessage(
-                            result.errors,
-                            '一部のレコードを削除できませんでした。'
-                        ),
-                        'warning'
-                    );
+                    // 再取得後も失敗理由を読み返せるよう画面に残す
+                    const message = createToastMessage(result.errors, '一部のレコードを削除できませんでした。');
+                    this.deleteNotice = { title: warningTitle, message };
+                    this.showToast(warningTitle, message, 'warning');
                 }
                 // 削除後の一覧を再取得して親件数を更新
                 await this.refreshRecordsAndNotifyChange();
             // Apex削除失敗時は一覧をエラー状態へ移行
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
-                this.reportClientError(error, 'handleDeleteSelected', 'processing');
+                if (!getApexMessage(error)) this.reportClientError(error, 'handleDeleteSelected', 'processing');
                 // 削除処理全体の失敗を画面上のエラーへ反映
                 this.errorMessage = reduceErrors(
                     error,
-                    'レコード一覧を読み込めませんでした。'
+                    '削除結果を確認できませんでした。一覧を再読み込みして対象レコードを確認してください。'
                 );
                 // 同じ利用者向け文言をトーストでも通知
                 this.showToast('削除に失敗しました', this.errorMessage, 'error');
@@ -801,7 +813,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 // トースト見出しを設定
                 title,
                 // 利用者向け本文を設定
-                message,
+                message: errorNoticeText(message),
                 // success、warning、errorの表示種別を設定
                 variant
             })

@@ -14,7 +14,7 @@
         </header>
 
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -28,6 +28,25 @@
                     </template>
                 </div>
             </div>
+        </template>
+        <template lwc:if={errorMessage}>
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={errorMessagePreview}>
+                        <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{errorMessage}</template>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={message}>
+            <p role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">{message}</p>
         </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
@@ -86,13 +105,6 @@
                 ></lightning-button>
             </div>
             <p class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
-            <template lwc:if={errorMessage}
-                ><p class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p></template
-            >
-            <template lwc:if={message}><p class="slds-m-bottom_small" role="status">{message}</p></template>
             <template lwc:if={busy}
                 ><lightning-spinner alternative-text="処理中" size="small"></lightning-spinner
             ></template>
@@ -197,7 +209,17 @@
                                     <td class="slds-align-top">
                                         <span>{row.status}</span
                                         ><template lwc:if={row.error}
-                                            ><p class="slds-form-element__help slds-text-color_error" role="alert">{row.error}</p></template
+                                            ><div class="slds-form-element__help slds-text-color_error" role="alert"><div>
+                                                <template lwc:if={row.errorPreview}>
+                                                    <p lwc:if={row.errorPreview.summary}>{row.errorPreview.summary}</p>
+                                                    <ul class="slds-list_dotted">
+                                                        <template for:each={row.errorPreview.reasons} for:item="reason">
+                                                            <li key={reason}>{reason}</li>
+                                                        </template>
+                                                    </ul>
+                                                </template>
+                                                <template lwc:else>{row.error}</template>
+                                            </div></div></template
                                         >
                                     </td>
                                 </tr>

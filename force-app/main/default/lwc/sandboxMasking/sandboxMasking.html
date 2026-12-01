@@ -13,11 +13,24 @@
             </div>
         </header>
 
+        <template lwc:if={error}>
+            <div class="slds-scoped-notification slds-theme_error slds-m-vertical_medium" role="alert"><div>
+                <template lwc:if={errorPreview}>
+                    <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                    <ul class="slds-list_dotted">
+                        <template for:each={errorPreview.reasons} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                </template>
+                <template lwc:else>{error}</template>
+            </div></div>
+        </template>
+        <template lwc:if={message}>
+            <p role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">{message}</p>
+        </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <template lwc:if={busy}><lightning-spinner alternative-text="処理中" size="small"></lightning-spinner></template>
-            <template lwc:if={error}>
-                <div class="slds-scoped-notification slds-theme_error slds-var-m-bottom_small" role="alert">{error}</div>
-            </template>
             <p>取引先、取引先責任者、リードの順に処理します。空欄はそのまま保持します。入力済みの町名・番地・建物名は「◯◯◯◯ ◯◯◯◯」に置換し、都道府県・市区町村・郵便番号を保持します。</p>
             <template for:each={targets} for:item="target">
                 <section key={target.name} class="slds-var-m-top_medium">
@@ -40,7 +53,6 @@
             <div class="slds-var-m-top_medium">
                 <lightning-button label="マスキングを実行" variant="brand" onclick={handleRun} disabled={runDisabled}></lightning-button>
             </div>
-            <template lwc:if={message}><p class="slds-var-m-top_small" role="status">{message}</p></template>
         </div>
     </main>
 </template>

@@ -14,7 +14,7 @@
         </header>
 
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -29,23 +29,43 @@
                 </div>
             </div>
         </template>
+        <template lwc:if={view.blockMessage}>
+            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={viewBlockmessagePreview}>
+                        <p lwc:if={viewBlockmessagePreview.summary}>{viewBlockmessagePreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={viewBlockmessagePreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{view.blockMessage}</template>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={errorMessage}>
+            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={errorMessagePreview}>
+                        <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{errorMessage}</template>
+                </div>
+            </div>
+        </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <p>一覧のオブジェクトの全レコードを、表示順に削除します。手動作成したデータも対象です。</p>
             <p>
                 実行ユーザーが照会できるファイルを、全バージョンまとめて削除します。標準価格表・ユーザー・権限セットなどの設定は削除しません。
             </p>
-            <template lwc:if={view.blockMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_small">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{view.blockMessage}</span>
-                </p>
-            </template>
-            <template lwc:if={errorMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_small">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p>
-            </template>
             <div class="slds-m-vertical_medium">
                 <lightning-button
                     label="全件削除"
@@ -64,7 +84,7 @@
                 <lightning-spinner alternative-text="実行条件・件数を確認中" size="small"></lightning-spinner>
             </template>
             <div aria-live="polite" class="slds-m-bottom_medium">
-                <p>現在の状態: {view.status}</p>
+                <p class="slds-m-bottom_x-small"><span class="slds-text-title">現在の状態: </span><span class="slds-badge">{view.status}</span></p>
                 <template lwc:if={acceptedJobId}>
                     <p>受付ジョブID: {acceptedJobId}</p>
                     <p>{view.jobStatus}</p>

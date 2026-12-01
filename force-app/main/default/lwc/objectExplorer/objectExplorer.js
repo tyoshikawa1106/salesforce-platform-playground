@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage, reduceErrors } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
@@ -18,7 +18,7 @@ import resolveClassifyOwners from '@salesforce/apex/ObjectExplorerController.res
 import searchObjects from '@salesforce/apex/ObjectExplorerController.searchObjects';
 import getObjectInfo from '@salesforce/apex/ObjectExplorerController.getObjectInfo';
 import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAudit';
-import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classifySaveErrors, clientErrorDetails, classifyOwnerBatches, mergeClassifyOwners, csvFields, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv, structureFieldView, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, createOwnerOptions, classifyInput, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
+import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classificationErrorGroups, classifySaveErrors, clientErrorDetails, classifyOwnerBatches, mergeClassifyOwners, csvFields, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv, structureFieldView, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, createOwnerOptions, classifyInput, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
 // 固定ヘッダー内で一度に表示する項目数
 const FIELD_PAGE_SIZE = 400;
@@ -48,6 +48,32 @@ function buildCsvBlob(groups, current, progress) {
 
 // 起点の探索と選択オブジェクトの詳細を制御
 export default class ObjectExplorer extends LightningElement {
+    // 現在の表示モードに関係する案内を一つの通知内に並べる。
+    get screenErrorMessages() {
+        const messages = [
+            { key: 'candidates', text: this.candidateError },
+            { key: 'object', text: this.error },
+            { key: 'classification', text: this.detail && this.isClassify && this.classifyNoticeIsError && this.classifyNotice },
+            { key: 'audit', text: this.detail && this.auditNotice }
+        ];
+        return messages.filter(message => message.text).map(message => ({ ...message, lines: multipleErrorLines(message.text) }));
+    }
+
+    // 概要がなくても、行別の理由や診断情報があれば通知する。
+    get hasScreenErrors() {
+        return Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors);
+    }
+
+    // 分類画面に残っている行エラーを通知の表示順でまとめる。
+    get classificationErrorGroups() {
+        return this.detail && this.isClassify ? classificationErrorGroups(this.csvErrors, this.saveErrors) : [];
+    }
+
+    // 分類の進捗と成功はステータスとして表示する。
+    get showClassifyNotice() {
+        return this.detail && this.isClassify && !this.classifyNoticeIsError && !this.saveInProgress && Boolean(this.classifyNotice);
+    }
+
     // 認証を画面全体で共有し、秘密やトークンは保持しない
     apiAuthenticationStatus = 'CHECKING';
     // 確認失敗と未認証の公開案内を分けて表示
@@ -165,6 +191,7 @@ export default class ObjectExplorer extends LightningElement {
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
             // キャンセルや画面終了後は資格情報を変更しない
             if (!confirmed || version !== this.connectionVersion || !this.componentConnected) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // ここから先の通信失敗では解除済みかどうかを断定しない
             submitted = true;
             // 実行ユーザー本人の固定した資格情報だけを解除する
@@ -277,7 +304,7 @@ export default class ObjectExplorer extends LightningElement {
     classifyDataReady = false;
     // 保存処理中は編集と画面遷移を固定
     saving = false;
-    // 確認ダイアログとは分離して実際の保存中だけ固定表示
+    // 保存確認後から完了まで進捗通知を表示
     saveInProgress = false;
     // 保存要求ごとの確認済み成功数
     saveSuccessCount = 0;
@@ -377,6 +404,11 @@ export default class ObjectExplorer extends LightningElement {
     renderedCallback() {
         // 画面イベントの例外をコンポーネント外へ伝播させない
         try {
+            // 保存ボタンから離れたヘッダー直下の通知を開始時に一度だけ表示
+            if (this.revealSaveProgress) {
+                this.revealSaveProgress = false;
+                scrollToScreenStart(this.template.querySelector('main'));
+            }
             // 選択先の一覧がDOMへ反映された後に移動
             if (this.revealFields && this.detail) {
                 // 再描画のたびに画面を移動しない
@@ -524,7 +556,7 @@ export default class ObjectExplorer extends LightningElement {
                 }
                 // 復帰後の新しい確認を受け付ける
                 this.saving = false;
-                // 古い処理の固定スピナーを残さない
+                // 終了した処理の進捗通知を閉じる
                 this.saveInProgress = false;
                 // 対象の再選択を可能にする
                 this.busy = false;
@@ -1671,7 +1703,10 @@ export default class ObjectExplorer extends LightningElement {
             link.click();
         } catch (error) {
             // モーダル自体やダウンロードの失敗を親画面で通知する。
-            if (!controller.signal.aborted) this.reportClientError(error, 'handleExportCsv', 'ui-event');
+            if (!controller.signal.aborted && this.componentConnected) {
+                this.reportClientError(error, 'handleExportCsv', 'ui-event');
+                scrollToScreenStart(this.template.querySelector('main'));
+            }
         } finally {
             // 古い処理で新しい出力のロックを解除しない。
             if (this.exportController === controller) this.exportController = undefined;
@@ -1703,6 +1738,7 @@ export default class ObjectExplorer extends LightningElement {
             this.csvErrors = [];
             // ファイルを読む段階も処理中と通知
             this.setClassifyNotice('CSVを確認しています…');
+            scrollToScreenStart(this.template.querySelector('main'));
             try {
                 // 過大なファイルをブラウザの状態へ展開しない
                 if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) { throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`); }
@@ -1788,7 +1824,7 @@ export default class ObjectExplorer extends LightningElement {
     // 未確定の入力をCSVの確定値として出力しない
     get csvExportDisabled() { return this.busy || !this.detail || (this.isClassify && (!this.classifyDataReady || this.hasInputErrors)); }
     // エラー一覧は空の場合に描画しない
-    get hasCsvErrors() { return this.csvErrors.length > 0; }
+    get hasCsvErrors() { return this.detail && this.isClassify && this.csvErrors.length > 0; }
     // 変更内容を確認して少数ずつ保存
     async handleSaveClassifyData() {
         // 再接続後の新しい操作とこの保存を区別する
@@ -1806,6 +1842,7 @@ export default class ObjectExplorer extends LightningElement {
             // 保存対象がない場合や入力エラーを無反応のままにしない
             if (!this.detail || this.saveDisabled) {
                 // 保存できない理由を既存の案内領域へ表示
+                scrollToScreenStart(this.template.querySelector('main'));
                 this.setClassifyNotice(this.hasInputErrors ? '入力エラーを修正してから保存してください。' : '保存できる変更がありません。対象と分類の取得状態・編集権限を確認してください。', true);
                 // 確認なしで保存処理を開始しない
                 return;
@@ -1838,7 +1875,9 @@ export default class ObjectExplorer extends LightningElement {
             if (!confirmed) { this.setClassifyNotice('保存をキャンセルしました。'); return; }
             // 保存開始後は未実行と案内せず確認済みの件数を表示
             phase = 'saving';
-            // 確認済みの保存をスクロール位置に依存せず案内
+            // 接続確認を待つ間も確定済み件数を表示
+            this.setClassifyNotice(`0 / ${changes.length}項目を処理済み…`);
+            this.revealSaveProgress = true;
             this.saveInProgress = true;
             // 固定したオブジェクトと変更内容を少数ずつ順に処理
             await this.saveClassifyRows(detail.apiName, changes, operationVersion);
@@ -1864,7 +1903,7 @@ export default class ObjectExplorer extends LightningElement {
             if (ownsSaveLock && operationVersion === this.connectionVersion) {
                 // 保存処理の操作ロックを解除
                 this.saving = false;
-                // 成功・部分失敗・例外のすべてで固定表示を終了
+                // 保存結果が確定したら進捗通知を閉じる
                 this.saveInProgress = false;
                 // 次の編集を許可
                 this.busy = false;
@@ -1914,11 +1953,11 @@ export default class ObjectExplorer extends LightningElement {
     // 非表示行も含む保存失敗の理由を一覧へ公開
     get saveErrors() { return this.isClassify ? classifySaveErrors(this.classifyEdits, this.detail?.fields) : []; }
     // エラーがあるときだけ一覧を表示
-    get hasSaveErrors() { return this.saveErrors.length > 0; }
+    get hasSaveErrors() { return this.detail && this.saveErrors.length > 0; }
     // 空状態のセルを表示モードの列数へ合わせる
     get fieldColumnCount() { return this.isReference ? 6 : 8; }
     // 分類の取得・保存中だけ見出し右側へ処理中を表示
-    get showClassifySpinner() { return this.isClassify && this.busy; }
+    get showClassifySpinner() { return this.isClassify && this.busy && !this.saveInProgress; }
     // 選択肢と画面見出しで同じモード名を使用
     get modeLabel() { return this.modeOptions.find((option) => option.value === this.mode)?.label || ''; }
     // 読取モードでは編集列を描画しない

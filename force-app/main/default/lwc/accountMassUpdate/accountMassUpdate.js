@@ -1,3 +1,4 @@
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountMassUpdateLogic';
 import { LightningElement, wire } from 'lwc';
@@ -11,6 +12,11 @@ import saveAccounts from '@salesforce/apex/AccountMassUpdateController.saveAccou
 import { MASTER_RECORD_TYPE_ID, applyEdit, buildRows, buildSaveRequest, retainFailedChanges, validateSearch } from './accountMassUpdateLogic';
 
 export default class AccountMassUpdate extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -330,6 +336,7 @@ export default class AccountMassUpdate extends LightningElement {
             if (!valid) {
                 return;
             }
+            scrollToScreenStart(this.template.querySelector('main'));
             // 保存中の編集を止める
             this.busy = true;
             // 前の操作のエラーを解除
@@ -359,10 +366,10 @@ export default class AccountMassUpdate extends LightningElement {
                 await this.refreshAfterSave(result.successIds);
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
-                this.reportClientError(error, 'handleSave', 'processing');
+                if (!getApexMessage(error)) this.reportClientError(error, 'handleSave', 'processing');
                 // 不確実な応答では入力を保持し再検索を案内
                 this.errorMessage =
-                    error.message || '保存結果を確認できませんでした。再検索して現在の値を確認してください。';
+                    getApexMessage(error, '保存結果を確認できませんでした。再検索して現在の値を確認してください。');
             } finally {
                 // 部分失敗でも残りの編集を再開
                 this.busy = false;

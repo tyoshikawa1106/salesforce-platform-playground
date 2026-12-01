@@ -1423,11 +1423,16 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
     expect(load.request).toHaveBeenCalledTimes(3);
     expect(history.querySelector('lightning-datatable').data[0].Id).toBe('first');
     expect(history.querySelector('[role="alert"]')).toBeNull();
-    expect(chart.querySelector('[role="alert"]').textContent).toContain('集計エラー');
-    load.request.mockResolvedValueOnce({ buckets: [] });
+    expect(root.querySelector('main > [role="alert"]')).toBeNull();
+    load.request.mockRejectedValue({ status: 503 });
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();
-    expect(chart.querySelector('[role="alert"]')).toBeNull();
+    const notification = root.querySelector('header + [role="alert"]');
+    expect(notification.textContent).toContain('月全体の分析を取得できませんでした。');
+    load.request.mockResolvedValueOnce({ buckets: [] });
+    notification.querySelector('lightning-button').click();
+    await flush();
+    expect(root.querySelector('main > [role="alert"]')).toBeNull();
     expect(chart.textContent).toContain('この月の設定変更履歴はありません。');
 });
 

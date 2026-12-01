@@ -1,8 +1,18 @@
 <template>
     <lightning-modal-header label={label}></lightning-modal-header>
     <lightning-modal-body>
+        <div lwc:ref="bodyStart" aria-hidden="true"></div>
+        <div lwc:if={isSaving} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
+                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
+            </span>
+            <div class="slds-media__body slds-hyphenate">
+                <strong>レコードを保存中です。</strong>
+                <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
+            </div>
+        </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -30,10 +40,20 @@
         </template>
         <template lwc:else>
             <template lwc:if={errorMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error">
+                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p>
+                    <div class="slds-media__body slds-hyphenate">
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
+                </div>
             </template>
             <lightning-record-edit-form
                 object-api-name={objectApiName}
@@ -43,7 +63,6 @@
                 onsuccess={handleSuccess}
                 onerror={handleError}
             >
-                <lightning-messages></lightning-messages>
                 <template for:each={formSections} for:item="section">
                     <section
                         key={section.key}
@@ -69,7 +88,6 @@
                     </section>
                 </template>
                 <div class="slds-p-top_medium">
-                    <p lwc:if={isSaving} role="status" class="slds-m-bottom_x-small">保存中です。先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
                     <lightning-button label={dismissLabel} onclick={handleCancel}></lightning-button>
                     <lightning-button
                         class="slds-m-left_x-small"

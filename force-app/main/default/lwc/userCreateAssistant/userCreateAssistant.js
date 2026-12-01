@@ -1,3 +1,4 @@
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import USER_OBJECT from '@salesforce/schema/User';
@@ -15,6 +16,11 @@ const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピ�
 
 // 参照元の選択から入力、割り当てを含む作成までを制御
 export default class UserCreateAssistant extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get displayedErrorPreview() {
+        return errorNoticePreview(this.displayedError);
+    }
+
     // 同姓同名の利用者をユーザー名でも検索
     matchingInfo = { primaryField: { fieldPath: 'Name' }, additionalFields: [{ fieldPath: 'Username' }] };
     // Apex の保存条件と同じ社内プロファイルで検索する
@@ -58,7 +64,7 @@ export default class UserCreateAssistant extends LightningElement {
 
     handleAccessDenial(error) {
         // 実行中に権限を失った場合も、入力中のユーザー情報を画面から取り除く
-        const message = error?.body?.message;
+        const message = getApexMessage(error);
         if (!message?.startsWith(ACCESS_ERROR_PREFIX)) return false;
         this.profileRequest += 1;
         this.sourceProfileIds = undefined;
@@ -199,7 +205,7 @@ export default class UserCreateAssistant extends LightningElement {
             }
         } catch (error) {
             // 別のユーザーに対する失敗を表示しない
-            if (request === this.generation && !this.handleAccessDenial(error)) this.showError(error?.body?.message || 'コピー元ユーザーを読み込めませんでした。');
+            if (request === this.generation && !this.handleAccessDenial(error)) this.showError(getApexMessage(error) || 'コピー元ユーザーを読み込めませんでした。');
         } finally {
             // 現在の要求の完了時だけ読み込み表示を終了
             if (request === this.generation && !this.dependencyRecordTypeId) this.loading = false;
@@ -313,8 +319,11 @@ export default class UserCreateAssistant extends LightningElement {
         return this.deactivateSource ? 'コピー元を無効化してユーザーを作成' : 'ユーザーを作成';
     }
 
-    get showSaveProgress() {
-        return this.saving && !this.errorMessage;
+    get progressMessage() {
+        // 表示中の処理に対応する通知を一つだけ返す
+        if (this.saving && !this.errorMessage) return 'ユーザーを保存中です。';
+        if (this.checkingAccess) return '利用権限を確認しています。';
+        return this.sourceProfileIds && this.loading ? 'ユーザー情報を読み込み中です。' : '';
     }
 
     get errorHeading() {
@@ -339,8 +348,8 @@ export default class UserCreateAssistant extends LightningElement {
         this.errorMessage = message;
         await Promise.resolve();
         if (this.errorMessage === message && this.isConnected) {
-            this.refs?.errorSummary?.focus();
-            this.refs?.errorSummary?.scrollIntoView?.({ block: 'center' });
+            this.refs?.errorSummary?.focus({ preventScroll: true });
+            scrollToScreenStart(this.refs?.background);
         }
     }
 
@@ -367,7 +376,7 @@ export default class UserCreateAssistant extends LightningElement {
         const invalidChoices = this.panels.flatMap(panel => panel.rows.flatMap(line => line.cells
             .filter(cell => cell.invalidChoice).map(cell => panel.label + 'の「' + cell.label + '」')));
         if (invalidChoices.length) {
-            this.showError(invalidChoices.join('、') + ' に選択対象外の値があります。選び直すか解除してください。');
+            this.showError(invalidChoices.map(label => label + ' に選択対象外の値があります。選び直すか解除してください。').join('\n'));
             return true;
         }
         return false;
@@ -405,7 +414,7 @@ export default class UserCreateAssistant extends LightningElement {
         if (invalid.length) {
             // コピー元・新規のどちらにある項目かを示す
             const labels = invalid.map(input => (input.dataset.side === 'source' ? 'コピー元' : '新規') + 'の「' + input.label + '」');
-            this.showError(labels.join('、') + ' の入力内容を確認してください。');
+            this.showError(labels.map(label => label + ' の入力内容を確認してください。').join('\n'));
             // サーバーへの作成要求を保留
             return;
         }
@@ -431,7 +440,7 @@ export default class UserCreateAssistant extends LightningElement {
         await Promise.resolve();
         this.refs?.pageTitle?.focus({ preventScroll: true });
         // Lightning ページ内で実際にスクロールしているコンテナを先頭へ戻す。
-        this.refs?.background?.scrollIntoView?.({ block: 'start' });
+        scrollToScreenStart(this.refs?.background);
     }
 
     handleConfirmationKey(event) {
@@ -491,7 +500,7 @@ export default class UserCreateAssistant extends LightningElement {
             if (this.handleAccessDenial(error)) return;
             // 入力とチェック状態を維持して再試行できるようにする
             const transportFailure = error?.errorType === 'networkResponse' || [0, 408, 502, 503, 504].includes(error?.status);
-            const message = (!transportFailure && error?.body?.message) || UNKNOWN_SAVE_RESULT;
+            const message = (!transportFailure && getApexMessage(error)) || UNKNOWN_SAVE_RESULT;
             // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示する
             if (!this.dependencyRecordTypeId && this.fields.some(field => field.controllerName)) {
                 this.panels = undefined;

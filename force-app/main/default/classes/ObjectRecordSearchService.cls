@@ -308,6 +308,7 @@ public with sharing class ObjectRecordSearchService {
             // DML結果がない要求ごとに画面表示用エラーを追加
             errors.add(DELETE_ROW_ERROR_MESSAGE);
         }
+        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(null, DELETE_ROW_ERROR_MESSAGE);
         for (Database.DeleteResult deleteResult : safeDeleteResults) {
             // 成功件数とユーザー向けエラーを DML 結果から集計
             Boolean isDeleteSuccessful = deleteResult.isSuccess();
@@ -315,7 +316,7 @@ public with sharing class ObjectRecordSearchService {
                 deletedCount++;
                 continue;
             }
-            errors.add(DELETE_ROW_ERROR_MESSAGE);
+            errors.add(issues.describe(deleteResult.getErrors()));
         }
 
         return new ObjectRecordSearchDeleteWrapper(

@@ -59,6 +59,17 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
+     * ライセンス不足で作成を拒否された時点のユーザー名を照合
+     * @param username 作成しようとしたユーザー名
+     * @return 実行者から参照できる使用中のユーザー名なら true
+     */
+    public Boolean isUsernameInUse(String username) {
+        // 無効なユーザーの名前も再利用できないため、有効状態では絞らない
+        List<User> matches = [SELECT Id FROM User WHERE Username = :username WITH USER_MODE LIMIT 1];
+        return !matches.isEmpty();
+    }
+
+    /**
      * 現在有効な権限セット・グループの直接割り当てを取得
      * @param userId 対象ユーザー
      * @return プロファイルに由来する権限を除いた割り当て
