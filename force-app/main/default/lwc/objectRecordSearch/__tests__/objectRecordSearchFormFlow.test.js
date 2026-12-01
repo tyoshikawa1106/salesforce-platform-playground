@@ -584,7 +584,7 @@ describe('c-object-record-search form flows', () => {
         const toast = jest.fn();
         element.addEventListener('recordschanged', changed);
         element.addEventListener('lightning__showtoast', toast);
-        refreshApex.mockRejectedValueOnce(new Error('一覧の再取得に失敗'));
+        refreshApex.mockRejectedValueOnce({ body: { message: '一覧の再取得に失敗' } });
         if (operation === 'save') {
             await openNewRecordForm(element);
             getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('success'));

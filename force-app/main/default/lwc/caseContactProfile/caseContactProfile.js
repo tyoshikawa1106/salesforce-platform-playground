@@ -1,3 +1,4 @@
+import { multipleErrorLines } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './caseContactProfileLogic';
 import { LightningElement, api, wire } from 'lwc';
@@ -62,6 +63,11 @@ const RELATED_LIST_MAX_COUNT = 1999;
 export default class CaseContactProfile extends NavigationMixin(
     LightningElement
 ) {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessageLines() {
+        return multipleErrorLines(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 

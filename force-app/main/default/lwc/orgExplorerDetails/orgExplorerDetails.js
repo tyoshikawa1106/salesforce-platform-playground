@@ -1,6 +1,12 @@
+import { multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement, api } from 'lwc';
 // 親が取得した所属一覧を読み取り専用で表示する。
 export default class OrgExplorerDetails extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
     // 見出しの括弧内に選択対象を表示する。
     @api targetLabel = '';
     // ロール所属と上司配下の表示を切り替える。

@@ -1,3 +1,4 @@
+import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails, safeClientDiagnostic } from './orgExplorerLogic';
 import { LightningElement, api } from 'lwc';
@@ -26,6 +27,11 @@ import {
 
 // 画面操作、非同期要求、選択同期を一つの入口で調整する。
 export default class OrgExplorer extends NavigationMixin(LightningElement) {
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 
@@ -258,7 +264,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         // 別用途の成功でこの失敗を消さないよう出所を保持する。
         this._errorSource = source;
         // 内部例外の構造を持ち出さず再取得の操作を案内する。
-        this.error = `${error?.body?.message || '通信に失敗しました。更新してお試しください。'} 表示条件を切り替えて再取得してください。`;
+        this.error = `${getApexMessage(error, '通信に失敗しました。更新してお試しください。')} 表示条件を切り替えて再取得してください。`;
     }
     // 現在の成功応答だけを反映し、同じ取得元の失敗を解除する。
     accepted(response, source = 'structure') {
@@ -561,7 +567,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 this.reportClientError(error, 'loadMemberPage', 'processing');
                 // 生のナビゲーションエラーを公開しない。
-                this.memberError = error?.body?.message || (response
+                this.memberError = getApexMessage(error, response
                     ? 'メンバーのリンクを生成できませんでした。対象を選択し直してください。'
                     : '所属ユーザーを取得できませんでした。通信状態を確認して再試行してください。');
                 // 前のページ境界を再利用しない。

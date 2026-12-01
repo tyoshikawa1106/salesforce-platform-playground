@@ -22,15 +22,29 @@
             </div>
         </header>
 
-        <p lwc:if={accessError} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
+        <div lwc:if={accessError} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <span class="slds-media__body slds-hyphenate">{accessError}</span>
-        </p>
+            <div class="slds-media__body slds-hyphenate">
+                <ul lwc:if={accessErrorLines} class="slds-list_dotted">
+                    <template for:each={accessErrorLines} for:item="reason">
+                        <li key={reason}>{reason}</li>
+                    </template>
+                </ul>
+                <template lwc:else>{accessError}</template>
+            </div>
+        </div>
         <div lwc:elseif={accessGranted} class="slds-box slds-theme_default">
-            <p lwc:if={downloadError} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
+            <div lwc:if={downloadError} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                <span class="slds-media__body slds-hyphenate">{downloadError}</span>
-            </p>
+                <div class="slds-media__body slds-hyphenate">
+                    <ul lwc:if={downloadErrorLines} class="slds-list_dotted">
+                        <template for:each={downloadErrorLines} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                    <template lwc:else>{downloadError}</template>
+                </div>
+            </div>
             <div class="c-month-navigation slds-m-bottom_medium slds-p-bottom_small slds-border_bottom">
                 <lightning-button label="前月" icon-name="utility:chevronleft" data-step="-1"
                     disabled={previousMonthDisabled} onclick={moveMonth}></lightning-button>
@@ -107,7 +121,7 @@
                                                                 </span>
                                                             </div>
                                                             <div lwc:elseif={optionsError} class="slds-p-horizontal_small slds-p-vertical_x-small">
-                                                                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error">
+                                                                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                                                                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                                                                     <span class="slds-media__body slds-hyphenate">絞り込み候補を取得できませんでした。</span>
                                                                 </p>
@@ -125,9 +139,16 @@
                             <lightning-button class="slds-m-top_small slds-show_inline-block" label="検索" variant="brand" onclick={search}></lightning-button>
                         </section>
                         <template lwc:if={error}>
-                            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_small">
+                            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                                <div class="slds-media__body slds-hyphenate">{error}</div>
+                                <div class="slds-media__body slds-hyphenate">
+                                    <ul lwc:if={errorLines} class="slds-list_dotted">
+                                        <template for:each={errorLines} for:item="reason">
+                                            <li key={reason}>{reason}</li>
+                                        </template>
+                                    </ul>
+                                    <template lwc:else>{error}</template>
+                                </div>
                             </div>
                             <lightning-button label="再試行" onclick={retryRead}></lightning-button>
                         </template>
@@ -165,9 +186,16 @@
                     <lightning-tab label="分析" value="chart" onactive={activateTab}>
                         <div class="c-tab-results slds-is-relative">
                             <template lwc:if={analysisError}>
-                                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_small">
+                                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                                    <div class="slds-media__body slds-hyphenate">{analysisError}</div>
+                                    <div class="slds-media__body slds-hyphenate">
+                                        <ul lwc:if={analysisErrorLines} class="slds-list_dotted">
+                                            <template for:each={analysisErrorLines} for:item="reason">
+                                                <li key={reason}>{reason}</li>
+                                            </template>
+                                        </ul>
+                                        <template lwc:else>{analysisError}</template>
+                                    </div>
                                 </div>
                                 <lightning-button label="再試行" onclick={readAnalysis}></lightning-button>
                             </template>

@@ -1423,7 +1423,7 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
     expect(load.request).toHaveBeenCalledTimes(3);
     expect(history.querySelector('lightning-datatable').data[0].Id).toBe('first');
     expect(history.querySelector('[role="alert"]')).toBeNull();
-    expect(chart.querySelector('[role="alert"]').textContent).toContain('集計エラー');
+    expect(chart.querySelector('[role="alert"]').textContent).toContain('月全体の分析を取得できませんでした。');
     load.request.mockResolvedValueOnce({ buckets: [] });
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();

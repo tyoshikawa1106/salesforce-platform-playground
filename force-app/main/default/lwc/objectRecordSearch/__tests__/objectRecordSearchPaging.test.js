@@ -38,7 +38,7 @@ describe('c-object-record-search paging and sorting', () => {
         await flushPromises();
         searchRecords.emit({ ...searchResponse, pageNumber: 2, hasNextPage: false });
         await flushPromises();
-        refreshApex.mockRejectedValueOnce(new Error('再取得エラー'));
+        refreshApex.mockRejectedValueOnce({ body: { message: '再取得エラー' } });
         const button = element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]');
         button.click();
         await flushPromises();

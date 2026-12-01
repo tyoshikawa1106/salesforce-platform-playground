@@ -1,3 +1,4 @@
+import { getApexMessage } from 'c/salesforceApiUtils';
 // 表示名とAPI名を併記し、キーボードの強調位置を候補へ反映する
 export function applicationOptions(applications = [], activeIndex = -1) {
     // 選択値にはIDを使い、表示に必要な公開属性だけを渡す
@@ -14,7 +15,7 @@ export function applicationOptions(applications = [], activeIndex = -1) {
 // Apexが公開した案内だけを画面へ表示する
 export function errorMessage(error) {
     // JavaScript例外や生の通信本文は公開しない
-    return error?.body?.message || '処理結果を確認できません。再実行せず、現在の状態を確認してください。';
+    return getApexMessage(error, '処理結果を確認できません。再実行せず、現在の状態を確認してください。');
 }
 
 // ステージの公開属性と状態に応じた説明だけを表示する

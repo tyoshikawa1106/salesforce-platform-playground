@@ -1,3 +1,4 @@
+import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getSettings from '@salesforce/apex/UserLocaleSettingsController.getSettings';
 import saveSettings from '@salesforce/apex/UserLocaleSettingsController.saveSettings';
@@ -5,6 +6,11 @@ import { createOptions, selectDefaultLocale, getDisplayLabel, createSaveRequest 
 
 // 本人の言語・地域の参照、編集、保存を制御
 export default class UserLocaleSettings extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessageLines() {
+        return multipleErrorLines(this.errorMessage);
+    }
+
     // 保存済みの設定を保持
     settings = { language: '', locale: '', canEdit: false };
     // 表示順に整えた言語候補を保持
@@ -92,11 +98,11 @@ export default class UserLocaleSettings extends LightningElement {
             this.settings = settings;
             // 取得済みの参照表示へ遷移
             this.isLoaded = true;
-        } catch {
+        } catch (error) {
             // 現在の接続に対する失敗だけを表示
             if (this.isConnected && version === this.operationVersion) {
                 // 内部例外を公開せず再試行を案内
-                this.errorMessage = '言語・地域を取得できませんでした。再読み込みしてください。';
+                this.errorMessage = getApexMessage(error, '言語・地域を取得できませんでした。再読み込みしてください。');
             }
         } finally {
             // 古い応答で新しい取得中状態を解除しない
@@ -194,12 +200,12 @@ export default class UserLocaleSettings extends LightningElement {
             this.isEditing = false;
             // 標準画面の表示言語・地域を更新
             window.location.reload();
-        } catch {
+        } catch (error) {
             // 現在の接続に対する失敗だけを表示
             if (this.isConnected && version === this.operationVersion) {
                 // 再読み込み失敗と保存失敗を区別
                 this.errorMessage = this.isEditing
-                    ? '保存できませんでした。権限を確認して再実行してください。'
+                    ? getApexMessage(error, '保存結果を確認できませんでした。再読み込みして現在の言語・地域を確認してください。')
                     : '保存しました。画面を再読み込みしてください。';
             }
         } finally {

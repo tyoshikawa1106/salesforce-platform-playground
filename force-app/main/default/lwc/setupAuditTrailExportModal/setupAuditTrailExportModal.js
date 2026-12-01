@@ -1,10 +1,15 @@
-import { getApexMessage, reduceErrors } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { confirmationText } from './setupAuditTrailExportModalLogic';
 
 // 確認、取得進捗、失敗時の再試行を一つの標準モーダル内で扱う。
 export default class SetupAuditTrailExportModal extends LightningModal {
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
     // 項目CSVではオブジェクト名、種類と対象件数を受け取る。
     @api exportSubject;
     // 確認対象の月と期間を呼び出し時点に固定する。

@@ -1,3 +1,4 @@
+import { multipleErrorLines } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './caseRelatedCaseListLogic';
 import { LightningElement, api, wire } from 'lwc';
@@ -61,6 +62,11 @@ const RELATED_CASE_SORT = ['-Case.CreatedDate'];
 export default class CaseRelatedCaseList extends NavigationMixin(
     LightningElement
 ) {
+    // 複数の修正理由を通知の表示順で返す
+    get caseErrorMessageLines() {
+        return multipleErrorLines(this.caseErrorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 

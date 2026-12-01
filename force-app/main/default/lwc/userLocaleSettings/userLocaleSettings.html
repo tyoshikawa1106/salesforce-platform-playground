@@ -11,10 +11,17 @@
                 <lightning-spinner alternative-text="処理中" size="small"></lightning-spinner>
             </template>
             <template lwc:if={errorMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
+                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p>
+                    <div class="slds-media__body slds-hyphenate">
+                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
+                            <template for:each={errorMessageLines} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
+                </div>
             </template>
             <template lwc:if={showRetry}>
                 <lightning-button label="再読み込み" onclick={handleRetry}></lightning-button>
@@ -36,7 +43,7 @@
                 </template>
             </template>
             <template lwc:if={showReadOnlyMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_small">
+                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                     <span class="slds-media__body slds-hyphenate">言語・地域を変更する権限がありません。</span>
                 </p>

@@ -1,3 +1,4 @@
+import { ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
 import { createLogDetails } from 'c/lwcLoggerUtils';
 // レコードタイプ未指定の既存行にはUI API共通のMasterを使用
 export const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
@@ -48,7 +49,7 @@ export function buildSaveRequest(records, changes) {
     const entries = Object.entries(changes);
     // クライアント側でも更新上限を強制
     if (!entries.length || entries.length > 200) {
-        throw new Error('変更件数は1〜200件にしてください。');
+        throw new ScreenInputError('変更件数は1〜200件にしてください。');
     }
     // 変更値と読取時点の日時を別々に送信
     const request = { changes: [], versions: {} };
@@ -58,7 +59,7 @@ export function buildSaveRequest(records, changes) {
         const original = originals.get(id);
         // 不正な状態で保存を実行しない
         if (!original || !original.LastModifiedDate || ('OwnerId' in fields && !fields.OwnerId)) {
-            throw new Error('所有者と更新前の情報を確認してください。');
+            throw new ScreenInputError('所有者と更新前の情報を確認してください。');
         }
         // Apexへ渡す項目を許可リストに限定
         const record = { Id: id };
@@ -109,6 +110,7 @@ export function buildRows(records, changes, errors, editableFields, picklists, b
             rowClass: change ? 'c-row-changed' : '',
             status: change ? '変更あり' : '',
             error: errors[row.Id] || '',
+            errorLines: multipleErrorLines(errors[row.Id]),
             ownerLabel: `${row.Name}の所有者`,
             industryLabel: `${row.Name}の業種`,
             typeLabel: `${row.Name}の種別`,

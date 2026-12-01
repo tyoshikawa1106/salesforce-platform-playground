@@ -1,3 +1,4 @@
+import { multipleErrorLines } from 'c/salesforceApiUtils';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
@@ -20,6 +21,11 @@ const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認
 
 // 本人の認証と選択中アプリに対する操作順序を管理する
 export default class ExternalClientAppManager extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
     // 認証確認が終わるまで操作領域を隠す
     authenticationStatus = 'CHECKING';
     // Salesforceが発行した標準認証開始先だけを使用する

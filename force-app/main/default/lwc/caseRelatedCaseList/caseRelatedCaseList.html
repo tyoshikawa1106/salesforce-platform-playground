@@ -1,6 +1,6 @@
 <template>
     <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p>画面処理でエラーが発生しました。</p>
@@ -27,16 +27,23 @@
 
         <template lwc:elseif={caseErrorMessage}>
             <div
-                class="slds-scoped-notification slds-media slds-media_center slds-theme_error"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                 role="alert"
             >
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                <div class="slds-media__body slds-hyphenate">{caseErrorMessage}</div>
+                <div class="slds-media__body slds-hyphenate">
+                    <ul lwc:if={caseErrorMessageLines} class="slds-list_dotted">
+                        <template for:each={caseErrorMessageLines} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                    <template lwc:else>{caseErrorMessage}</template>
+                </div>
             </div>
         </template>
 
         <template lwc:elseif={hasLayoutError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">ケースの項目情報を読み込めませんでした。</div>
             </div>
@@ -64,7 +71,7 @@
                         </template>
                         <template lwc:elseif={contactCasesHaveError}>
                             <div
-                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error"
+                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                                 role="alert"
                             >
                                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -228,7 +235,7 @@
                         </template>
                         <template lwc:elseif={accountCasesHaveError}>
                             <div
-                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error"
+                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                                 role="alert"
                             >
                                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

@@ -62,10 +62,27 @@ public with sharing class AccountMassUpdateController {
             // 判定結果を呼び出し元へ返却
             return wrapper;
         } catch (Exception e) {
-            // 更新結果を返せない場合に保存済みと未保存を曖昧にしない
-            Database.rollback(savepoint);
-            // 内部例外を安全な案内へ変換
-            throw new AuraHandledException('保存できませんでした。時間をおいて再実行してください。');
+            throw rollbackSave(savepoint, e);
         }
+    }
+
+    /** 一括更新で結果を返せなかった場合、部分的な変更を取り消して操作時の案内を返す
+     * @param savepoint 保存前の状態
+     * @param cause 保存結果の確定を妨げた例外
+     * @return 表示用メッセージを持つ例外
+     */
+    @TestVisible
+    private static AuraHandledException rollbackSave(Savepoint savepoint, Exception cause) {
+        Database.rollback(savepoint);
+        String message = '保存できませんでした。時間をおいて再実行してください。';
+        if (cause instanceof DmlException) {
+            UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(
+                Account.SObjectType, '保存できませんでした。入力内容と更新権限を確認してください。'
+            );
+            message = issues.describe((DmlException) cause);
+        }
+        AuraHandledException handled = new AuraHandledException(message);
+        handled.setMessage(message);
+        return handled;
     }
 }

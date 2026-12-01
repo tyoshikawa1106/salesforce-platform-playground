@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { reduceErrors } from 'c/salesforceApiUtils';
+import { reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectMetricsOverviewLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -11,6 +11,11 @@ import {
 
 // 主要オブジェクトの件数カードと検索画面の切り替えを管理
 export default class ObjectMetricsOverview extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorMessageLines() {
+        return multipleErrorLines(this.errorMessage);
+    }
+
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
     clientError;
 

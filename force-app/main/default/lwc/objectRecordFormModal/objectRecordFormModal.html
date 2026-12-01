@@ -2,7 +2,7 @@
     <lightning-modal-header label={label}></lightning-modal-header>
     <lightning-modal-body>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -30,10 +30,17 @@
         </template>
         <template lwc:else>
             <template lwc:if={errorMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error">
+                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">{errorMessage}</span>
-                </p>
+                    <div class="slds-media__body slds-hyphenate">
+                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
+                            <template for:each={errorMessageLines} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
+                </div>
             </template>
             <lightning-record-edit-form
                 object-api-name={objectApiName}

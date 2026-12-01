@@ -22,16 +22,18 @@
             </div>
         </div>
         <div lwc:if={displayedError} role="alert" tabindex="-1" lwc:ref="errorSummary"
-            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_medium">
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p lwc:if={errorHeading}><strong>{errorHeading}</strong></p>
-                <ul lwc:if={errorItems} class="slds-list_dotted">
-                    <template for:each={errorItems} for:item="reason">
-                        <li key={reason}>{reason}</li>
-                    </template>
-                </ul>
-                <p lwc:else>{displayedError}</p>
+                <div>
+                    <ul lwc:if={displayedErrorLines} class="slds-list_dotted">
+                        <template for:each={displayedErrorLines} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                    <template lwc:else>{displayedError}</template>
+                </div>
             </div>
         </div>
         <template lwc:if={sourceProfileIds}>

@@ -120,4 +120,29 @@ private with sharing class AccountMassUpdateControllerTest {
         }
     }
 
+    /** 結果を確定できない保存では変更を取り消し、DML とその他の例外を案内し分ける */
+    @IsTest
+    static void rollsBackIncompleteSaveAndReportsCause() {
+        System.runAs(testUser) {
+            Account record = new Account(Name = '更新前');
+            insert record;
+            Test.startTest();
+            Savepoint beforeSave = Database.setSavepoint();
+            record.Name = '更新後';
+            update record;
+            try {
+                insert as user new Account();
+                Assert.fail('必須項目のない保存を拒否する');
+            } catch (DmlException e) {
+                String reason = AccountMassUpdateController.rollbackSave(beforeSave, e).getMessage();
+                Assert.isTrue(reason.contains('必須項目'), 'DML の公開可能な修正方法を返す');
+            }
+            Account restored = [SELECT Name FROM Account WHERE Id = :record.Id WITH USER_MODE];
+            Assert.areEqual('更新前', restored.Name, '失敗前に成功した変更も取り消す');
+            Savepoint beforeRetry = Database.setSavepoint();
+            String unexpected = AccountMassUpdateController.rollbackSave(beforeRetry, new IllegalArgumentException('private')).getMessage();
+            Test.stopTest();
+            Assert.areEqual('保存できませんでした。時間をおいて再実行してください。', unexpected, '内部例外には安全な案内を返す');
+        }
+    }
 }

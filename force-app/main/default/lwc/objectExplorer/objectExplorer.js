@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage, reduceErrors } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
@@ -48,6 +48,26 @@ function buildCsvBlob(groups, current, progress) {
 
 // 起点の探索と選択オブジェクトの詳細を制御
 export default class ObjectExplorer extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get candidateErrorLines() {
+        return multipleErrorLines(this.candidateError);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get classifyNoticeLines() {
+        return multipleErrorLines(this.classifyNotice);
+    }
+
+    // 複数の修正理由を通知の表示順で返す
+    get auditNoticeLines() {
+        return multipleErrorLines(this.auditNotice);
+    }
+
     // 認証を画面全体で共有し、秘密やトークンは保持しない
     apiAuthenticationStatus = 'CHECKING';
     // 確認失敗と未認証の公開案内を分けて表示

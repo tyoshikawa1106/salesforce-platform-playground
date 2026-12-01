@@ -1,6 +1,6 @@
 <template>
     <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p>画面処理でエラーが発生しました。</p>
@@ -46,9 +46,16 @@
         </template>
         <template lwc:elseif={errorMessage}>
             <div class="slds-m-around_medium">
-                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error" role="alert">
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <div class="slds-media__body slds-hyphenate"><span>{errorMessage}</span></div>
+                    <div class="slds-media__body slds-hyphenate">
+                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
+                            <template for:each={errorMessageLines} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                        <template lwc:else>{errorMessage}</template>
+                    </div>
                 </div>
             </div>
         </template>
@@ -143,9 +150,16 @@
                 </div>
 
                 <template lwc:if={viewModel.hasError}>
-                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-top_medium" role="alert">
+                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <div class="slds-media__body slds-hyphenate">{viewModel.errorMessage}</div>
+                        <div class="slds-media__body slds-hyphenate">
+                            <ul lwc:if={viewModelErrormessageLines} class="slds-list_dotted">
+                                <template for:each={viewModelErrormessageLines} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                            <template lwc:else>{viewModel.errorMessage}</template>
+                        </div>
                     </div>
                 </template>
             </div>

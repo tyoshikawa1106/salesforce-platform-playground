@@ -55,17 +55,17 @@ public with sharing class UserLocaleSettingsController {
      */
     @TestVisible
     private static UserLocaleSettingsWrapper updateSettings(UserLocaleSettingsWrapper wrapper) {
+        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(User.SObjectType, '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。');
         try {
-            // 言語と地域を単一レコードで原子的に更新
-            Database.update(wrapper.record, AccessLevel.USER_MODE);
-            // 保存済みの値を返却
-            return wrapper;
+            // 同じ更新について返された全項目の保存拒否を確認
+            Database.SaveResult result = Database.update(wrapper.record, false, AccessLevel.USER_MODE);
+            if (!result.isSuccess()) {
+                wrapper.errorMessage = issues.describe(result.getErrors());
+            }
         } catch (DmlException e) {
-            // 入力済みの選択を保ったまま、再試行と管理者確認を区別する
-            wrapper.errorMessage = e.getNumDml() > 0 && e.getDmlType(0) == StatusCode.UNABLE_TO_LOCK_ROW
-                ? 'ほかの更新が完了してから、もう一度保存してください。'
-                : '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。';
-            return wrapper;
+            // 個別結果を受け取れない拒否も同じ表示契約で返す
+            wrapper.errorMessage = issues.describe(e);
         }
+        return wrapper;
     }
 }

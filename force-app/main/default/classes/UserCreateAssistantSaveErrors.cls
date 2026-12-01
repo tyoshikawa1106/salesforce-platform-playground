@@ -161,4 +161,77 @@ public with sharing class UserCreateAssistantSaveErrors {
             return labels.isEmpty() ? '' : '対象項目は「' + String.join(labels, '」「') + '」です。';
         }
     }
+
+    /** 画面からの書き込みで返った理由を、入力値や内部 ID を含まない修正案内に変換 */
+    public class RecordErrors {
+        private final Schema.SObjectType objectType;
+        private final String fallback;
+        // その画面だけが判断できる理由は、呼び出し元が指定する
+        public Map<StatusCode, String> guidance { get; private set; }
+
+        /** 操作固有の案内と参照可能な項目定義を指定
+         * @param objectType 対象のオブジェクト。対象項目を表示しない操作では null
+         * @param fallback 理由を特定できない場合の利用者向け案内
+         */
+        public RecordErrors(Schema.SObjectType objectType, String fallback) {
+            this.objectType = objectType;
+            this.fallback = fallback;
+            guidance = new Map<StatusCode, String>{
+                StatusCode.UNABLE_TO_LOCK_ROW => 'ほかの更新が完了してから、もう一度実行してください。',
+                StatusCode.INSUFFICIENT_ACCESS_OR_READONLY => 'レコードの操作権限を確認してください。',
+                StatusCode.INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY => '参照先レコードへのアクセス権を確認してください。',
+                StatusCode.REQUIRED_FIELD_MISSING => '必須項目を入力してください。',
+                StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION => '組織の入力規則を確認して、入力内容を修正してください。',
+                StatusCode.DUPLICATE_VALUE => '重複している値を変更してください。',
+                StatusCode.DELETE_FAILED => '関連レコードと削除条件を確認してください。',
+                StatusCode.INVALID_CROSS_REFERENCE_KEY => '参照先の値とアクセス権を確認してください。',
+                StatusCode.INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST => '有効な選択肢を選び直してください。',
+                StatusCode.STRING_TOO_LONG => '入力した文字数を減らしてください。'
+            };
+        }
+
+        /** レコード単位の拒否理由をすべて表示順に返す
+         * @param errors 個別の保存・削除結果のエラー
+         * @return 異なる修正案内を改行で区切ったメッセージ
+         */
+        public String describe(List<Database.Error> errors) {
+            List<String> messages = new List<String>();
+            for (Database.Error error : errors ?? new List<Database.Error>()) {
+                addMessage(messages, error.getStatusCode(), error.getFields());
+            }
+            return messages.isEmpty() ? fallback : String.join(messages, '\n');
+        }
+
+        /** 操作全体を拒否された場合も、例外内のすべての行を確認
+         * @param e 個別の結果を返す前に発生した DML 例外
+         * @return 画面へ返せる修正案内
+         */
+        public String describe(DmlException e) {
+            List<String> messages = new List<String>();
+            for (Integer i = 0; i < e.getNumDml(); i++) {
+                addMessage(messages, e.getDmlType(i), e.getDmlFieldNames(i));
+            }
+            return messages.isEmpty() ? fallback : String.join(messages, '\n');
+        }
+
+        private void addMessage(List<String> messages, StatusCode code, List<String> names) {
+            // Salesforce の例外本文に含まれるレコード値は画面へ持ち出さない
+            String reason = guidance.get(code) ?? fallback;
+            List<String> labels = new List<String>();
+            if (objectType != null && names != null && !names.isEmpty()) {
+                Map<String, Schema.SObjectField> fields = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+                for (String name : names) {
+                    Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
+                    if (field?.isAccessible() == true) {
+                        labels.add(field.getLabel());
+                    }
+                }
+            }
+            String message = (labels.isEmpty() ? '' : '「' + String.join(labels, '」「') + '」：') + reason + '（' + String.valueOf(code) + '）';
+            // 同じ項目に対する同じ修正方法は一度だけ案内
+            if (!messages.contains(message)) {
+                messages.add(message);
+            }
+        }
+    }
 }

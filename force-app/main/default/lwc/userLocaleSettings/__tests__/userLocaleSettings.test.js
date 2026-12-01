@@ -145,7 +145,7 @@ describe('c-user-locale-settings', () => {
         const element = await edit();
         button(element, '保存').click();
         await flush();
-        expect(element.shadowRoot.textContent).toContain('保存できませんでした');
+        expect(element.shadowRoot.textContent).toContain('保存結果を確認できませんでした');
         expect(element.shadowRoot.textContent).not.toContain('private details');
         expect(combo(element, 'locale').value).toBe('en_GB');
         button(element, '保存').click();

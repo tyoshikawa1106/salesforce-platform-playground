@@ -1,3 +1,4 @@
+import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import preview from '@salesforce/apex/SandboxMaskingController.preview';
@@ -6,6 +7,11 @@ import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 import { createSections } from './sandboxMaskingLogic';
 
 export default class SandboxMasking extends LightningElement {
+    // 複数の修正理由を通知の表示順で返す
+    get errorLines() {
+        return multipleErrorLines(this.error);
+    }
+
     targets = [];
     total = 0;
     busy = false;
@@ -47,8 +53,7 @@ export default class SandboxMasking extends LightningElement {
             if (version === this.version) apply(result);
         } catch (error) {
             if (version === this.version) {
-                this.error = error?.body?.exceptionType ? '処理に失敗しました。実行権限と対象項目を確認してください。' :
-                    error?.body?.message || '処理に失敗しました。';
+                this.error = getApexMessage(error, '処理に失敗しました。実行状況と権限を確認してください。');
             }
         } finally {
             if (version === this.version) this.busy = false;

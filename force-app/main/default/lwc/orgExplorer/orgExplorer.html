@@ -1,6 +1,6 @@
 <template>
     <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small" role="alert">
+        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p>画面処理でエラーが発生しました。</p>
@@ -61,10 +61,17 @@
                 </div>
             </div>
         </header>
-        <template lwc:if={error}><p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-bottom_small">
+        <template lwc:if={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <span class="slds-media__body slds-hyphenate">{error}</span>
-        </p></template>
+            <div class="slds-media__body slds-hyphenate">
+                <ul lwc:if={errorLines} class="slds-list_dotted">
+                    <template for:each={errorLines} for:item="reason">
+                        <li key={reason}>{reason}</li>
+                    </template>
+                </ul>
+                <template lwc:else>{error}</template>
+            </div>
+        </div></template>
         <div class="c-layout">
             <section class="c-panel slds-no-space slds-box slds-theme_default c-chart slds-is-relative slds-grid slds-grid_vertical" aria-label="組織図">
                 <h2 class="slds-no-flex slds-m-bottom_small">組織図</h2>
