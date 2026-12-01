@@ -48,27 +48,25 @@ function buildCsvBlob(groups, current, progress) {
 
 // 起点の探索と選択オブジェクトの詳細を制御
 export default class ObjectExplorer extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
-    get candidateErrorLines() {
-        return multipleErrorLines(this.candidateError);
+    // 現在の表示モードに関係する案内を一つの通知内に並べる。
+    get screenErrorMessages() {
+        const messages = [
+            { key: 'candidates', text: this.candidateError },
+            { key: 'object', text: this.error },
+            { key: 'classification', text: this.detail && this.isClassify && this.classifyNoticeIsError && this.classifyNotice },
+            { key: 'audit', text: this.detail && this.auditNotice }
+        ];
+        return messages.filter(message => message.text).map(message => ({ ...message, lines: multipleErrorLines(message.text) }));
     }
 
-    // 複数の修正理由を通知の表示順で返す
-    get errorLines() {
-        return multipleErrorLines(this.error);
+    // 概要がなくても、行別の理由や診断情報があれば通知する。
+    get hasScreenErrors() {
+        return Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors);
     }
 
-    // 複数の修正理由を通知の表示順で返す
+    // 分類の進捗と成功はステータスとして表示する。
     get showClassifyNotice() {
-        return !this.saveInProgress && Boolean(this.classifyNotice);
-    }
-    get classifyNoticeLines() {
-        return multipleErrorLines(this.classifyNotice);
-    }
-
-    // 複数の修正理由を通知の表示順で返す
-    get auditNoticeLines() {
-        return multipleErrorLines(this.auditNotice);
+        return this.detail && this.isClassify && !this.classifyNoticeIsError && !this.saveInProgress && Boolean(this.classifyNotice);
     }
 
     // 認証を画面全体で共有し、秘密やトークンは保持しない
@@ -1821,7 +1819,7 @@ export default class ObjectExplorer extends LightningElement {
     // 未確定の入力をCSVの確定値として出力しない
     get csvExportDisabled() { return this.busy || !this.detail || (this.isClassify && (!this.classifyDataReady || this.hasInputErrors)); }
     // エラー一覧は空の場合に描画しない
-    get hasCsvErrors() { return this.csvErrors.length > 0; }
+    get hasCsvErrors() { return this.detail && this.isClassify && this.csvErrors.length > 0; }
     // 変更内容を確認して少数ずつ保存
     async handleSaveClassifyData() {
         // 再接続後の新しい操作とこの保存を区別する
@@ -1950,7 +1948,7 @@ export default class ObjectExplorer extends LightningElement {
     // 非表示行も含む保存失敗の理由を一覧へ公開
     get saveErrors() { return this.isClassify ? classifySaveErrors(this.classifyEdits, this.detail?.fields) : []; }
     // エラーがあるときだけ一覧を表示
-    get hasSaveErrors() { return this.saveErrors.length > 0; }
+    get hasSaveErrors() { return this.detail && this.saveErrors.length > 0; }
     // 空状態のセルを表示モードの列数へ合わせる
     get fieldColumnCount() { return this.isReference ? 6 : 8; }
     // 分類の取得・保存中だけ見出し右側へ処理中を表示
