@@ -809,10 +809,13 @@ it('画面離脱でCSVの取込確認を中断して未保存入力を維持す�
 it('認証解除をキャンセルした場合は資格情報と未保存入力を保持する', async () => {
     const element = createComponent();
     await editClassify(element);
+    const page = element.shadowRoot.querySelector('main');
+    page.scrollIntoView = jest.fn();
     LightningConfirm.open.mockResolvedValueOnce(false);
     element.shadowRoot.querySelector('[data-authentication-revoke]').click();
     await flush();
     expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('未保存') }));
+    expect(page.scrollIntoView).not.toHaveBeenCalled();
     expect(revokeApiAuthentication).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]').disabled).toBe(false);
@@ -820,6 +823,8 @@ it('認証解除をキャンセルした場合は資格情報と未保存入力�
 it('認証解除を確認した場合だけ解除して認証案内に戻る', async () => {
     const element = createComponent();
     await flush();
+    const page = element.shadowRoot.querySelector('main');
+    page.scrollIntoView = jest.fn();
     let confirm;
     LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { confirm = resolve; }));
     element.shadowRoot.querySelector('[data-authentication-revoke]').click();
@@ -829,6 +834,7 @@ it('認証解除を確認した場合だけ解除して認証案内に戻る', a
     getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED', message: 'Salesforce APIを使用します。認証ボタンをクリックしてください。' });
     confirm(true);
     await flush();
+    expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(revokeApiAuthentication).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
     expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();

@@ -188,6 +188,7 @@ export default class ObjectExplorer extends LightningElement {
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
             // キャンセルや画面終了後は資格情報を変更しない
             if (!confirmed || version !== this.connectionVersion || !this.componentConnected) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // ここから先の通信失敗では解除済みかどうかを断定しない
             submitted = true;
             // 実行ユーザー本人の固定した資格情報だけを解除する
@@ -1699,7 +1700,10 @@ export default class ObjectExplorer extends LightningElement {
             link.click();
         } catch (error) {
             // モーダル自体やダウンロードの失敗を親画面で通知する。
-            if (!controller.signal.aborted) this.reportClientError(error, 'handleExportCsv', 'ui-event');
+            if (!controller.signal.aborted && this.componentConnected) {
+                this.reportClientError(error, 'handleExportCsv', 'ui-event');
+                scrollToScreenStart(this.template.querySelector('main'));
+            }
         } finally {
             // 古い処理で新しい出力のロックを解除しない。
             if (this.exportController === controller) this.exportController = undefined;
@@ -1731,6 +1735,7 @@ export default class ObjectExplorer extends LightningElement {
             this.csvErrors = [];
             // ファイルを読む段階も処理中と通知
             this.setClassifyNotice('CSVを確認しています…');
+            scrollToScreenStart(this.template.querySelector('main'));
             try {
                 // 過大なファイルをブラウザの状態へ展開しない
                 if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) { throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`); }
@@ -1834,6 +1839,7 @@ export default class ObjectExplorer extends LightningElement {
             // 保存対象がない場合や入力エラーを無反応のままにしない
             if (!this.detail || this.saveDisabled) {
                 // 保存できない理由を既存の案内領域へ表示
+                scrollToScreenStart(this.template.querySelector('main'));
                 this.setClassifyNotice(this.hasInputErrors ? '入力エラーを修正してから保存してください。' : '保存できる変更がありません。対象と分類の取得状態・編集権限を確認してください。', true);
                 // 確認なしで保存処理を開始しない
                 return;
