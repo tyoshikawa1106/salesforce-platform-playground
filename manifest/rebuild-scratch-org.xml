@@ -214,6 +214,14 @@
         <members>UserLocaleSettingsServiceTest</members>
         <members>UserLocaleSettingsWrapper</members>
         <members>UserLocaleSettingsWrapperTest</members>
+        <members>LoginHistoryExplorerController</members>
+        <members>LoginHistoryExplorerControllerTest</members>
+        <members>LoginHistoryExplorerSelector</members>
+        <members>LoginHistoryExplorerSelectorTest</members>
+        <members>LoginHistoryExplorerService</members>
+        <members>LoginHistoryExplorerServiceTest</members>
+        <members>LoginHistoryExplorerWrapper</members>
+        <members>LoginHistoryExplorerWrapperTest</members>
         <members>SetupAuditTrailExplorerController</members>
         <members>SetupAuditTrailExplorerControllerTest</members>
         <members>SetupAuditTrailExplorerSelector</members>
@@ -965,6 +973,7 @@
         <members>userLocaleSettings</members>
         <members>userCreateAssistant</members>
         <members>setupAuditTrailChart</members>
+        <members>loginHistoryExplorer</members>
         <members>setupAuditTrailExplorer</members>
         <members>setupAuditTrailExportModal</members>
         <name>LightningComponentBundle</name>
@@ -1046,6 +1055,7 @@
         <members>LwcObjectRecordSearch</members>
         <members>LwcOrgExplorer</members>
         <members>LwcSandboxMasking</members>
+        <members>LwcSetupAuditTrailExplorer</members>
         <members>LwcTestDataDelete</members>
         <members>LwcUserCreateAssistant</members>
         <members>LwcUserLocaleSettings</members>
@@ -1335,6 +1345,7 @@
         <members>TestDataDelete</members>
         <members>OrgExplorer</members>
         <members>ObjectExplorer</members>
+        <members>LoginHistoryExplorer</members>
         <members>SetupAuditTrailExplorer</members>
         <members>UserCreateAssistant</members>
         <name>CustomTab</name>

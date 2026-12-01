@@ -4,6 +4,10 @@
         <application>Salesforce</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <classAccesses>
+        <apexClass>LoginHistoryExplorerController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Salesforce Application User</label>
     <objectPermissions>
@@ -172,6 +176,10 @@
     </tabSettings>
     <tabSettings>
         <tab>SetupAuditTrailExplorer</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>LoginHistoryExplorer</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

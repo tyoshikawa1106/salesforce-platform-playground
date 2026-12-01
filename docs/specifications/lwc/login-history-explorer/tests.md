@@ -1,0 +1,13 @@
+# ログイン履歴エクスプローラーのテスト
+
+[機能仕様](index.md)
+
+| 対象                                                                                                                    | 主な確認内容                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [LoginHistoryExplorerControllerTest](../../../../force-app/main/default/classes/LoginHistoryExplorerControllerTest.cls) | 実効権限の確認、件数と明細の基準時刻、破損した検索条件の拒否                                                                |
+| [LoginHistoryExplorerSelectorTest](../../../../force-app/main/default/classes/LoginHistoryExplorerSelectorTest.cls)     | 月・ユーザー・種別を指定した明細と件数の照会                                                                                |
+| [LoginHistoryExplorerServiceTest](../../../../force-app/main/default/classes/LoginHistoryExplorerServiceTest.cls)       | 月外の日付と不完全なページ境界の拒否、うるう日、状況不一致ページの境界、権限を確認できない場合                              |
+| [LoginHistoryExplorerWrapperTest](../../../../force-app/main/default/classes/LoginHistoryExplorerWrapperTest.cls)       | 空ページの初期値                                                                                                            |
+| LWC Jest                                                                                                                | 月切替時の応答逆転、権限エラー、ヘッダー直下の単一通知と5件上限、同一ページの再試行、分析からの検索、CSV の件数とデータ変換 |
+
+画面操作は [コンポーネントのテスト](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorer.test.js)、日付境界・集計・CSV 形式は [表示ロジックのテスト](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorerLogic.test.js) で検証します。

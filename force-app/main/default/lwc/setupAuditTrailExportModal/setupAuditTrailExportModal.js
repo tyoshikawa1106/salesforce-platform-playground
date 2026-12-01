@@ -90,7 +90,7 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     // 取得の前後で同じ出力範囲を案内する。
     get confirmation() {
         // 件数の未確定とゼロ件を区別する。
-        return this.exportSubject ? this.exportSubject + 'をCSV出力しますか？' : confirmationText(this.period, this.range, this.selection?.count);
+        return this.exportSubject && this.period !== 'results' ? this.exportSubject + 'をCSV出力しますか？' : confirmationText(this.period, this.range, this.selection?.count);
     }
 
     // 取得中と検索結果が未確定または空のときは実行できない。

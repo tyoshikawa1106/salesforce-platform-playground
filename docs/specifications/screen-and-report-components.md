@@ -22,6 +22,7 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | [取引先一括更新](lwc/account-mass-update/index.md)                  | `accountMassUpdate`                                     |
 | [組織エクスプローラー](lwc/org-explorer/index.md)                   | `orgExplorer`                                           |
 | [オブジェクトエクスプローラー](lwc/object-explorer/index.md)        | `objectExplorer`                                        |
+| [ログイン履歴エクスプローラー](lwc/login-history-explorer/index.md) | `loginHistoryExplorer`                                  |
 | [取引先情報PDF](visualforce/account-pdf/index.md)                   | `Account.PdfExport` → `accountPdfExport` → `AccountPdf` |
 | [言語・地域](lwc/user-locale-settings/index.md)                     | `userLocaleSettings`                                    |
 | [ユーザー作成アシスタント](lwc/user-create-assistant/index.md)      | `userCreateAssistant`                                   |

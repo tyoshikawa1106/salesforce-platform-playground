@@ -1,0 +1,176 @@
+import { createElement } from 'lwc';
+import Explorer from 'c/loginHistoryExplorer';
+import ExportModal from 'c/setupAuditTrailExportModal';
+import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
+import load from '@salesforce/apex/LoginHistoryExplorerController.load';
+import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
+
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.initialize', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
+
+const cutoff = '2026-11-01T12:00:00Z';
+const labels = Object.fromEntries(['Username', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application'].map(field => [field, field]));
+const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
+const page = { cutoff, records: [row], usernames: { user: 'sample' } };
+const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
+const mount = () => document.body.appendChild(createElement('c-login-history-explorer', { is: Explorer }));
+const button = (root, label) => [...root.querySelectorAll('lightning-button')].find(element => element.label === label);
+
+beforeEach(() => {
+    initialize.mockReset().mockResolvedValue({ cutoff, labels });
+    load.mockReset().mockResolvedValue(page);
+    countMatches.mockReset();
+});
+afterEach(() => {
+    document.body.replaceChildren();
+    jest.restoreAllMocks();
+});
+
+it('keeps history and exports closed until access is confirmed and allows retry', async () => {
+    initialize.mockRejectedValueOnce({ body: { message: 'ログイン履歴の監視権限が必要です。' } });
+    const root = mount().shadowRoot;
+    await flush();
+    expect(root.querySelector('[role="alert"]').textContent).toContain('監視権限');
+    expect(load).not.toHaveBeenCalled();
+    expect(root.querySelector('[data-period]')).toBeNull();
+    button(root, '再読み込み').click();
+    await flush();
+    expect(root.querySelector('lightning-datatable').data[0].Username).toBe('sample');
+    await expect(root.host).toBeAccessible();
+});
+
+it('pages by time and id, and ignores a late response from another month', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'first', nextTime: cutoff });
+    const root = mount().shadowRoot;
+    await flush();
+    let finish;
+    load.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    button(root, '次へ').click();
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, nextTime: cutoff, nextId: 'first' });
+    button(root, '前月').click();
+    await flush();
+    finish({ ...page, records: [] });
+    await flush();
+    expect(root.querySelector('lightning-datatable').data).toHaveLength(1);
+    expect(button(root, '前へ').disabled).toBe(true);
+});
+
+it('opens the selected analysis group as a history search', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const analysis = [...root.querySelectorAll('lightning-tab')].find(tab => tab.value === 'analysis');
+    analysis.dispatchEvent(new CustomEvent('active'));
+    await flush();
+    const chart = root.querySelector('c-setup-audit-trail-chart');
+    chart.shadowRoot.querySelector('button[aria-label="Success 1件"]').click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, status: 'Success' });
+});
+
+it('uses applied filters and checks the confirmed count before saving a results export', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
+    button(root, '検索結果をCSV出力').click();
+    const options = modal.mock.lastCall[0];
+    countMatches.mockResolvedValue(2);
+    const selection = await options.prepareSelection();
+    expect(JSON.parse(countMatches.mock.lastCall[0].request)).toMatchObject({ cutoff });
+    const progress = jest.fn();
+    await expect(options.buildFile(selection, () => true, progress)).rejects.toThrow('件数が変わりました');
+    expect(progress).toHaveBeenCalledWith(1);
+});
+
+it('drops responses received after disconnect and recovers from temporary list failures', async () => {
+    let reject;
+    load.mockImplementationOnce(() => new Promise((resolve, fail) => { reject = fail; }));
+    const element = mount();
+    await flush();
+    element.remove();
+    load.mockRejectedValueOnce(new Error('temporary'));
+    document.body.appendChild(element);
+    await flush();
+    reject({ body: { message: 'ログイン履歴の監視権限が必要です。' } });
+    await flush();
+    expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('履歴を取得できません');
+    button(element.shadowRoot, '検索').click();
+    await flush();
+    expect(element.shadowRoot.querySelector('lightning-datatable')).toBeTruthy();
+});
+
+it('skips empty status batches and counts matching pages before exporting', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const status = root.querySelector('[data-field="status"]');
+    status.value = 'Success';
+    status.dispatchEvent(new CustomEvent('change'));
+    const emptyBatch = { ...page, records: [], nextId: 'boundary', nextTime: cutoff };
+    load.mockResolvedValueOnce(emptyBatch).mockResolvedValueOnce(page);
+    button(root, '検索').click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'boundary', status: 'Success', cutoff });
+    expect(root.querySelector('lightning-datatable').data[0].Id).toBe('first');
+    const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
+    button(root, '検索結果をCSV出力').click();
+    const options = modal.mock.lastCall[0];
+    load.mockResolvedValueOnce(emptyBatch).mockResolvedValueOnce(page);
+    const selection = await options.prepareSelection(() => true);
+    expect(selection).toEqual({ count: 1 });
+    expect(countMatches).not.toHaveBeenCalled();
+    const progress = jest.fn();
+    await options.buildFile(selection, () => true, progress);
+    expect(progress).toHaveBeenLastCalledWith(1);
+});
+
+it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the login history subject for %s and stops a canceled export', async (period, label) => {
+    const root = mount().shadowRoot;
+    await flush();
+    const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
+    button(root, label).click();
+    const options = modal.mock.lastCall[0];
+    expect(options.exportSubject).toContain('ログイン履歴');
+    load.mockResolvedValueOnce({ ...page, nextId: 'next', nextTime: cutoff });
+    let active = true;
+    const progress = jest.fn(() => { active = false; });
+    load.mockClear();
+    await options.buildFile(undefined, () => active, progress);
+    const query = JSON.parse(load.mock.lastCall[0].request);
+    expect(Boolean(query.allHistory)).toBe(period === 'all');
+    expect(load).toHaveBeenCalledTimes(1);
+});
+
+it('ページ取得の複数理由をヘッダー直下の1枠にまとめ、同じ境界で再試行する', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'first', nextTime: cutoff });
+    const root = mount().shadowRoot;
+    await flush();
+    const reasons = ['理由1', '理由2', '理由3', '理由4', '理由5', '理由6', '理由1'];
+    load.mockRejectedValueOnce({ body: reasons.map(message => ({ message })) });
+    button(root, '次へ').click();
+    await flush();
+    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    const alert = root.querySelector('header').nextElementSibling;
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.classList.contains('slds-scoped-notification')).toBe(true);
+    expect([...alert.querySelectorAll('li')].map(line => line.textContent)).toEqual(reasons.slice(0, 5));
+    expect(alert.textContent).toContain('全6件');
+    const failed = load.mock.lastCall[0];
+    button(root, '再試行').click();
+    await flush();
+    expect(load.mock.lastCall[0]).toEqual(failed);
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
+it('分析の内部例外は操作別の案内に変換し、履歴タブでは非表示にする', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    load.mockRejectedValueOnce({ body: { exceptionType: 'System.QueryException', message: 'internal-query' } });
+    const [list, analysis] = root.querySelectorAll('lightning-tab');
+    analysis.dispatchEvent(new CustomEvent('active'));
+    await flush();
+    expect(root.querySelector('[role="alert"]').textContent).toContain('分析を取得できませんでした');
+    expect(root.textContent).not.toContain('internal-query');
+    list.dispatchEvent(new CustomEvent('active'));
+    await flush();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+});

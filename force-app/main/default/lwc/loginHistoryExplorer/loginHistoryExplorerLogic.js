@@ -1,0 +1,87 @@
+import TIME_ZONE from '@salesforce/i18n/timeZone';
+
+// 一覧と CSV の列順を一致させる。
+const FIELDS = ['LoginTime', 'Username', 'LoginType', 'Status', 'SourceIp', 'Application', 'Browser', 'Platform'];
+// 対象月・日別集計・CSV の日時を Salesforce 利用者のタイムゾーンに揃える。
+const CLOCK = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+});
+
+// ブラウザーの言語に依存しない検索日付と表示時刻を作る。
+export function localTime(date) {
+    // 日時の区切り文字は固定し、タイムゾーン変換は Intl に任せる。
+    const p = Object.fromEntries(CLOCK.formatToParts(date).map(part => [part.type, part.value]));
+    // ソートと日単位の絞り込みに同じ年月日を使う。
+    return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + p.second;
+}
+
+// 年の境界を越えて対象月を移動する。
+export function shiftMonth(month, delta) {
+    // 月末の日数による繰り上がりを避けて月初から移動する。
+    const date = new Date(month + '-01T00:00:00Z');
+    // 表示月には UTC の年月だけを利用する。
+    date.setUTCMonth(date.getUTCMonth() + delta);
+    return date.toISOString().slice(0, 7);
+}
+
+// 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
+export function searchRequest(month, filters, cutoff) {
+    // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
+    return { monthStart: month + '-01', cutoff, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) };
+}
+
+// Salesforce の項目ラベルから表の列定義を作る。
+export function columnsFor(labels) {
+    // 日時は画面・CSV ともに利用者の現地時刻に変換済みの文字列を使う。
+    return FIELDS.map(fieldName => ({ fieldName, label: labels[fieldName], type: 'text', hideDefaultActions: true }));
+}
+
+// 明細行に、閲覧可能なユーザーの表示名と現地時刻を補う。
+export function displayRows({ records, usernames }) {
+    // 参照先が不可視の履歴は取得できた ID で識別できるようにする。
+    return records.map(row => ({ ...row, LoginTime: localTime(new Date(row.LoginTime)), Username: usernames[row.UserId] || row.UserId }));
+}
+
+// 全ページを保持せず、分類ごとの件数だけを積み上げる。
+export function addToGroups(totals, page) {
+    // 日別のキーは検索に使うローカル日付と一致させる。
+    for (const row of page.records) {
+        // ユーザー名が同一でも ID 単位で集計する。
+        const dimensions = { userId: row.UserId, day: localTime(new Date(row.LoginTime)).slice(0, 10), loginType: row.LoginType, status: row.Status };
+        // 空欄も集計件数に含める。
+        for (const [key, value] of Object.entries(dimensions)) {
+            // 分類内で同じ値の履歴だけをまとめる。
+            const groups = totals[key];
+            // ユーザー以外の表示名は取得値をそのまま使う。
+            const label = key === 'userId' ? page.usernames[value] || value : value;
+            // 空欄の棒は件数のみ表示する。
+            groups.set(value, { label: label || '-', count: (groups.get(value)?.count || 0) + 1, filter: value ? { [key]: value } : null });
+        }
+    }
+}
+
+// 履歴の検索条件を引き継げる順序付きのグラフを作る。
+export function chartGroups(totals, labels) {
+    // 日付だけは新しい順、ほかの分類は件数順にする。
+    const titles = { userId: labels.Username, day: '日付', loginType: labels.LoginType, status: labels.Status };
+    // 共通グラフの入力形式に合わせる。
+    return Object.entries(titles).map(([key, title]) => ({
+        key, title, rows: [...totals[key].values()].sort((a, b) => (key === 'day' ? b.label.localeCompare(a.label) : b.count - a.count || a.label.localeCompare(b.label)))
+    }));
+}
+
+// 引用符・改行を含むセルも単一の CSV 項目として保存する。
+export function csvLine(row) {
+    // null の値は空欄で表現する。
+    return FIELDS.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
+}
+
+// 対象月と出力時刻をファイル名から判別できるようにする。
+export function csvFilename(period, month, date) {
+    // 全期間出力では対象月を含めない。
+    const scope = period === 'all' ? 'All' : (period === 'results' ? 'SearchResults' : 'Monthly') + month.replace('-', '');
+    // 実行ユーザーの日時にミリ秒を加える。
+    const stamp = localTime(date).replace(/\D/g, '') + String(date.getMilliseconds()).padStart(3, '0');
+    return 'LoginHistory' + scope + '_' + stamp + '.csv';
+}
