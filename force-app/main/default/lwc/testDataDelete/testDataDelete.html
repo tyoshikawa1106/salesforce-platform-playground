@@ -29,37 +29,37 @@
                 </div>
             </div>
         </template>
+        <template lwc:if={view.blockMessage}>
+            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <ul lwc:if={viewBlockmessageLines} class="slds-list_dotted">
+                        <template for:each={viewBlockmessageLines} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                    <template lwc:else>{view.blockMessage}</template>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={errorMessage}>
+            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <ul lwc:if={errorMessageLines} class="slds-list_dotted">
+                        <template for:each={errorMessageLines} for:item="reason">
+                            <li key={reason}>{reason}</li>
+                        </template>
+                    </ul>
+                    <template lwc:else>{errorMessage}</template>
+                </div>
+            </div>
+        </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <p>一覧のオブジェクトの全レコードを、表示順に削除します。手動作成したデータも対象です。</p>
             <p>
                 実行ユーザーが照会できるファイルを、全バージョンまとめて削除します。標準価格表・ユーザー・権限セットなどの設定は削除しません。
             </p>
-            <template lwc:if={view.blockMessage}>
-                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <div class="slds-media__body slds-hyphenate">
-                        <ul lwc:if={viewBlockmessageLines} class="slds-list_dotted">
-                            <template for:each={viewBlockmessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
-                        <template lwc:else>{view.blockMessage}</template>
-                    </div>
-                </div>
-            </template>
-            <template lwc:if={errorMessage}>
-                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <div class="slds-media__body slds-hyphenate">
-                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
-                            <template for:each={errorMessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
-                        <template lwc:else>{errorMessage}</template>
-                    </div>
-                </div>
-            </template>
             <div class="slds-m-vertical_medium">
                 <lightning-button
                     label="全件削除"

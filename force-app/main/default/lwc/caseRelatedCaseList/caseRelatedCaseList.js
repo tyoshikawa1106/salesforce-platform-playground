@@ -62,7 +62,29 @@ const RELATED_CASE_SORT = ['-Case.CreatedDate'];
 export default class CaseRelatedCaseList extends NavigationMixin(
     LightningElement
 ) {
-    // 複数の修正理由を通知の表示順で返す
+    // 最初に表示する顧客タブを見出しのエラーと同期する
+    activeTab = 'contact';
+
+    // 選択中のリストの取得エラーをカード見出しの下に表示する
+    handleActiveTab(event) {
+        this.activeTab = event.target.value;
+    }
+
+    get activeTabError() {
+        if (this.activeTab === 'account') {
+            return this.accountCasesHaveError && '会社の問い合わせを読み込めませんでした。';
+        }
+        return this.contactCasesHaveError && '顧客の問い合わせを読み込めませんでした。';
+    }
+
+    get showContactEmpty() {
+        return !this.contactCasesHaveError;
+    }
+
+    get showAccountEmpty() {
+        return !this.accountCasesHaveError;
+    }
+
     get caseErrorMessageLines() {
         return multipleErrorLines(this.caseErrorMessage);
     }

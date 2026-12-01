@@ -36,6 +36,15 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     }
 
     // 複数の修正理由を通知の表示順で返す
+    // 履歴と分析の失敗は選択中のタブに応じてヘッダー直下に表示する
+    get visibleListError() {
+        return this.tab === 'list' && this.error;
+    }
+
+    get visibleAnalysisError() {
+        return this.tab === 'chart' && this.analysisError;
+    }
+
     get analysisErrorLines() {
         return multipleErrorLines(this.analysisError);
     }

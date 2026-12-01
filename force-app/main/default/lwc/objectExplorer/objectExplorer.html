@@ -39,19 +39,8 @@
             <p role="status">{apiAuthenticationProgress}</p>
         </template>
         <template lwc:if={apiAuthenticationReady}>
-        <div class="slds-box slds-theme_default slds-m-bottom_medium">
-            <lightning-radio-group
-                class="c-mode slds-show"
-                label="表示モード"
-                options={modeOptions}
-                value={mode}
-                type="button"
-                onchange={handleMode}
-                disabled={busy}
-            ></lightning-radio-group>
-        </div>
         <template lwc:if={candidateError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <ul lwc:if={candidateErrorLines} class="slds-list_dotted">
@@ -64,7 +53,7 @@
             </div>
         </template>
         <template lwc:if={error}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <ul lwc:if={errorLines} class="slds-list_dotted">
@@ -77,7 +66,7 @@
             </div>
         </template>
         <template lwc:if={clientError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error c-client-error slds-m-vertical_medium" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error c-client-error slds-m-vertical_large" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -88,6 +77,69 @@
                 </div>
             </div>
         </template>
+        <template lwc:if={detail}>
+            <template lwc:if={isClassify}>
+                <div lwc:if={classifyNoticeIsError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <div class="slds-media__body slds-hyphenate">
+                        <ul lwc:if={classifyNoticeLines} class="slds-list_dotted">
+                            <template for:each={classifyNoticeLines} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                        <template lwc:else>{classifyNotice}</template>
+                    </div>
+                </div>
+                <p lwc:elseif={classifyNotice} class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_large" role="status">{classifyNotice}</p>
+                <template lwc:if={hasCsvErrors}>
+                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error c-csv-errors slds-scrollable slds-m-vertical_large" aria-label="CSVの検証エラー" role="alert">
+                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                        <ul class="slds-media__body slds-hyphenate">
+                            <template for:each={csvErrors} for:item="error">
+                                <li key={error.line}>{error.line}行目：{error.message}</li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </template>
+            <template lwc:if={hasSaveErrors}>
+                <section class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert" aria-label="保存失敗の詳細">
+                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <div class="slds-media__body slds-hyphenate">
+                        <p>保存できなかった項目</p>
+                        <ul>
+                            <template for:each={saveErrors} for:item="failure">
+                                <li key={failure.apiName}>{failure.label}（{failure.apiName}）：{failure.message}</li>
+                            </template>
+                        </ul>
+                    </div>
+                </section>
+            </template>
+            <template lwc:if={auditNotice}>
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <div class="slds-media__body slds-hyphenate">
+                        <ul lwc:if={auditNoticeLines} class="slds-list_dotted">
+                            <template for:each={auditNoticeLines} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                        <template lwc:else>{auditNotice}</template>
+                    </div>
+                </div>
+            </template>
+        </template>
+        <div class="slds-box slds-theme_default slds-m-bottom_medium">
+            <lightning-radio-group
+                class="c-mode slds-show"
+                label="表示モード"
+                options={modeOptions}
+                value={mode}
+                type="button"
+                onchange={handleMode}
+                disabled={busy}
+            ></lightning-radio-group>
+        </div>
         <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label={modeLabel}>
             <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
                 <h2>{modeLabel}</h2>
@@ -324,56 +376,6 @@
                         </div>
                     </template>
                 </div>
-                <template lwc:if={isClassify}>
-                    <div lwc:if={classifyNoticeIsError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <div class="slds-media__body slds-hyphenate">
-                            <ul lwc:if={classifyNoticeLines} class="slds-list_dotted">
-                                <template for:each={classifyNoticeLines} for:item="reason">
-                                    <li key={reason}>{reason}</li>
-                                </template>
-                            </ul>
-                            <template lwc:else>{classifyNotice}</template>
-                        </div>
-                    </div>
-                    <p lwc:else class="slds-scoped-notification slds-scoped-notification_light slds-m-bottom_small" role="status">{classifyNotice}</p>
-                    <template lwc:if={hasCsvErrors}>
-                        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error c-csv-errors slds-scrollable slds-m-vertical_medium" aria-label="CSVの検証エラー" role="alert">
-                            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                            <ul class="slds-media__body slds-hyphenate">
-                                <template for:each={csvErrors} for:item="error">
-                                    <li key={error.line}>{error.line}行目：{error.message}</li>
-                                </template>
-                            </ul>
-                        </div>
-                    </template>
-                </template>
-                <template lwc:if={hasSaveErrors}>
-                    <section class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert" aria-label="保存失敗の詳細">
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <div class="slds-media__body slds-hyphenate">
-                            <p>保存できなかった項目</p>
-                            <ul>
-                                <template for:each={saveErrors} for:item="failure">
-                                    <li key={failure.apiName}>{failure.label}（{failure.apiName}）：{failure.message}</li>
-                                </template>
-                            </ul>
-                        </div>
-                    </section>
-                </template>
-                <template lwc:if={auditNotice}>
-                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                        <div class="slds-media__body slds-hyphenate">
-                            <ul lwc:if={auditNoticeLines} class="slds-list_dotted">
-                                <template for:each={auditNoticeLines} for:item="reason">
-                                    <li key={reason}>{reason}</li>
-                                </template>
-                            </ul>
-                            <template lwc:else>{auditNotice}</template>
-                        </div>
-                    </div>
-                </template>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
                     <table class="slds-table slds-table_cell-buffer slds-table_bordered">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>

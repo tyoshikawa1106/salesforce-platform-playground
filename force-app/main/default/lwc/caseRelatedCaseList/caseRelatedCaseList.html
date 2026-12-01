@@ -1,21 +1,21 @@
 <template>
-    <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <p>画面処理でエラーが発生しました。</p>
-                <template lwc:if={clientError.code}>
-                    <p data-error-code>エラーコード：{clientError.code}</p>
-                </template>
-                <p data-error-location>処理場所：{clientError.location}</p>
-                <p data-error-type>エラー種別：{clientError.errorType}</p>
-                <template lwc:if={clientError.reason}>
-                    <p data-error-reason>理由：{clientError.reason}</p>
-                </template>
-            </div>
-        </div>
-    </template>
     <lightning-card title="最近の問い合わせ" icon-name="standard:case">
+        <template lwc:if={clientError}>
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <p>画面処理でエラーが発生しました。</p>
+                    <template lwc:if={clientError.code}>
+                        <p data-error-code>エラーコード：{clientError.code}</p>
+                    </template>
+                    <p data-error-location>処理場所：{clientError.location}</p>
+                    <p data-error-type>エラー種別：{clientError.errorType}</p>
+                    <template lwc:if={clientError.reason}>
+                        <p data-error-reason>理由：{clientError.reason}</p>
+                    </template>
+                </div>
+            </div>
+        </template>
         <template lwc:if={isLoadingCase}>
             <div class="slds-is-relative slds-p-around_medium">
                 <lightning-spinner
@@ -27,7 +27,7 @@
 
         <template lwc:elseif={caseErrorMessage}>
             <div
-                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large"
                 role="alert"
             >
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -43,22 +43,27 @@
         </template>
 
         <template lwc:elseif={hasLayoutError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">ケースの項目情報を読み込めませんでした。</div>
             </div>
         </template>
 
         <template lwc:else>
+            <div lwc:if={activeTabError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">{activeTabError}</div>
+            </div>
             <div
                 class="c-related-case-tabs slds-p-horizontal_medium slds-p-bottom_medium"
             >
                 <lightning-tabset
                     variant="standard"
+                    active-tab-value={activeTab}
                     heading-label="関連する問い合わせケース"
                     heading-level="3"
                 >
-                    <lightning-tab label="顧客" value="contact">
+                    <lightning-tab label="顧客" value="contact" onactive={handleActiveTab}>
                         <template lwc:if={isLoadingContactCases}>
                             <div
                                 class="slds-is-relative slds-p-vertical_medium"
@@ -67,15 +72,6 @@
                                     alternative-text="顧客の問い合わせを読み込み中"
                                     size="small"
                                 ></lightning-spinner>
-                            </div>
-                        </template>
-                        <template lwc:elseif={contactCasesHaveError}>
-                            <div
-                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
-                                role="alert"
-                            >
-                                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                                <div class="slds-media__body slds-hyphenate">顧客の問い合わせを読み込めませんでした。</div>
                             </div>
                         </template>
                         <template lwc:elseif={hasContactCases}>
@@ -213,7 +209,7 @@
                                 </template>
                             </ul>
                         </template>
-                        <template lwc:else>
+                        <template lwc:elseif={showContactEmpty}>
                             <p
                                 class="slds-p-vertical_small slds-text-color_weak"
                             >
@@ -222,7 +218,7 @@
                         </template>
                     </lightning-tab>
 
-                    <lightning-tab label="会社" value="account">
+                    <lightning-tab label="会社" value="account" onactive={handleActiveTab}>
                         <template lwc:if={isLoadingAccountCases}>
                             <div
                                 class="slds-is-relative slds-p-vertical_medium"
@@ -231,15 +227,6 @@
                                     alternative-text="会社の問い合わせを読み込み中"
                                     size="small"
                                 ></lightning-spinner>
-                            </div>
-                        </template>
-                        <template lwc:elseif={accountCasesHaveError}>
-                            <div
-                                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
-                                role="alert"
-                            >
-                                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                                <div class="slds-media__body slds-hyphenate">会社の問い合わせを読み込めませんでした。</div>
                             </div>
                         </template>
                         <template lwc:elseif={hasAccountCases}>
@@ -377,7 +364,7 @@
                                 </template>
                             </ul>
                         </template>
-                        <template lwc:else>
+                        <template lwc:elseif={showAccountEmpty}>
                             <p
                                 class="slds-p-vertical_small slds-text-color_weak"
                             >

@@ -212,7 +212,7 @@ describe('取引先一括更新画面', () => {
             changes: [{ Id: record.Id, Rating: 'Cold' }],
             versions: { [record.Id]: record.LastModifiedDate }
         });
-        expect(element.shadowRoot.textContent).toContain('1件を保存しました');
+        expect(element.shadowRoot.querySelector('main > [role="status"]').textContent).toContain('1件を保存しました');
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').value).toBe('Cold');
         expect(element.shadowRoot.textContent).toContain('未保存の変更：0件');
     });
@@ -270,7 +270,7 @@ describe('取引先一括更新画面', () => {
         searchAccounts.mockRejectedValueOnce(new Error('refresh failed'));
         button(element, '変更を保存').click();
         await flush();
-        expect(element.shadowRoot.textContent).toContain('1件を保存しました');
+        expect(element.shadowRoot.querySelector('main > [role="status"]').textContent).toContain('1件を保存しました');
         expect(element.shadowRoot.textContent).toContain('再取得に失敗');
         expect(element.shadowRoot.textContent).not.toContain('条件に一致する法人取引先はありません');
         expect(button(element, '変更を保存').disabled).toBe(true);

@@ -1,20 +1,4 @@
 <template>
-    <template lwc:if={clientError}>
-        <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <p>画面処理でエラーが発生しました。</p>
-                <template lwc:if={clientError.code}>
-                    <p data-error-code>エラーコード：{clientError.code}</p>
-                </template>
-                <p data-error-location>処理場所：{clientError.location}</p>
-                <p data-error-type>エラー種別：{clientError.errorType}</p>
-                <template lwc:if={clientError.reason}>
-                    <p data-error-reason>理由：{clientError.reason}</p>
-                </template>
-            </div>
-        </div>
-    </template>
     <main class="slds-p-around_medium">
         <header class="slds-page-header slds-m-bottom_medium">
             <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
@@ -61,7 +45,23 @@
                 </div>
             </div>
         </header>
-        <template lwc:if={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+        <template lwc:if={clientError}>
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <p>画面処理でエラーが発生しました。</p>
+                    <template lwc:if={clientError.code}>
+                        <p data-error-code>エラーコード：{clientError.code}</p>
+                    </template>
+                    <p data-error-location>処理場所：{clientError.location}</p>
+                    <p data-error-type>エラー種別：{clientError.errorType}</p>
+                    <template lwc:if={clientError.reason}>
+                        <p data-error-reason>理由：{clientError.reason}</p>
+                    </template>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <ul lwc:if={errorLines} class="slds-list_dotted">
