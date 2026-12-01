@@ -55,19 +55,17 @@
                         <p lwc:else>{message.text}</p>
                     </div>
                 </template>
-                <ul lwc:if={hasCsvErrors} class="c-csv-errors slds-scrollable slds-list_dotted" aria-label="CSVの検証エラー">
-                    <template for:each={csvErrors} for:item="error">
-                        <li key={error.line}>{error.line}行目：{error.message}</li>
-                    </template>
-                </ul>
-                <section lwc:if={hasSaveErrors} aria-label="保存失敗の詳細">
-                    <p>保存できなかった項目</p>
-                    <ul class="slds-list_dotted">
-                        <template for:each={saveErrors} for:item="failure">
-                            <li key={failure.apiName}>{failure.label}（{failure.apiName}）：{failure.message}</li>
-                        </template>
-                    </ul>
-                </section>
+                <template for:each={classificationErrorGroups} for:item="group">
+                    <section key={group.label} aria-label={group.label}>
+                        <p lwc:if={group.summary}>{group.summary}</p>
+                        <p lwc:if={group.title}>{group.title}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={group.rows} for:item="row">
+                                <li key={row.key}>{row.text}</li>
+                            </template>
+                        </ul>
+                    </section>
+                </template>
                 <div lwc:if={clientError} class="c-client-error">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>エラーコード：{clientError.code}</p>

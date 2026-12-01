@@ -783,17 +783,18 @@ it('再接続前の破棄確認で分類入力やモードを変更しない', a
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
 });
 
-it('分類CSVの概要とすべての行エラーをヘッダー直下の一つの通知に表示する', async () => {
+it.each([5, 6])('分類CSVのエラー%d件でもヘッダー直下の通知は先頭5件まで表示する', async (count) => {
     const element = createComponent();
     await flush();
     await editClassify(element);
     const input = element.shadowRoot.querySelector('.c-csv-import lightning-input');
-    const csv = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\nContact,Name,,,,\nLead,Name,,,,';
+    const header = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId';
+    const csv = [header, ...Array(count).fill('Contact,Name,,,,')].join('\n');
     Object.defineProperty(input, 'files', { value: [new File([csv], 'classify.csv')] });
     input.dispatchEvent(new CustomEvent('change'));
     await new Promise(resolve => {
         const observer = new MutationObserver(() => {
-            if (element.shadowRoot.querySelector('.c-csv-errors')) {
+            if (element.shadowRoot.querySelector('[aria-label="CSVの検証エラー"]')) {
                 observer.disconnect();
                 resolve();
             }
@@ -804,10 +805,10 @@ it('分類CSVの概要とすべての行エラーをヘッダー直下の一つ�
     expect(alerts).toHaveLength(1);
     expect(alerts[0].previousElementSibling.tagName).toBe('HEADER');
     expect(alerts[0].textContent).toContain('CSVにエラーがあります。');
-    expect([...alerts[0].querySelectorAll('li')].map(row => row.textContent)).toEqual([
-        '2行目：選択中のオブジェクトとObjectApiNameが一致しません。',
-        '3行目：選択中のオブジェクトとObjectApiNameが一致しません。'
-    ]);
+    expect([...alerts[0].querySelectorAll('li')].map(row => row.textContent)).toEqual(
+        [2, 3, 4, 5, 6].map(line => `${line}行目：選択中のオブジェクトとObjectApiNameが一致しません。`)
+    );
+    expect(alerts[0].textContent.includes('全6件のうち先頭5件を表示しています。')).toBe(count === 6);
     await expect(element).toBeAccessible();
 });
 

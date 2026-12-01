@@ -254,3 +254,14 @@ it('公開API診断は固定書式の許可されたコードだけを抽出す�
     expect(apiDiagnosticCode('[OE-ORG-MISMATCH] 不一致')).toBe('OE-ORG-MISMATCH');
     for (const value of [null, { code: 'PRIVATE' }, '[OE-API-HTTP-999]', '[PRIVATE_TOKEN]']) expect(apiDiagnosticCode(value)).toBe('');
 });
+
+it('CSVと保存失敗が同時に残っても明細は合わせて5件までにする', () => {
+    const { classificationErrorGroups } = require('../objectExplorerLogic');
+    const csv = [{ line: 2, message: '列数を確認' }];
+    const failed = Array.from({ length: 6 }, (_, i) => ({ apiName: `F${i}`, label: `項目${i}`, message: '保存失敗' }));
+    const [csvGroup, saveGroup] = classificationErrorGroups(csv, failed);
+    expect(csvGroup.summary).toBe('全7件のうち先頭5件を表示しています。');
+    expect(csvGroup.rows).toHaveLength(1);
+    expect(saveGroup.rows.map(row => row.key)).toEqual(['F0', 'F1', 'F2', 'F3']);
+    expect(classificationErrorGroups([], failed)[0].rows).toHaveLength(5);
+});

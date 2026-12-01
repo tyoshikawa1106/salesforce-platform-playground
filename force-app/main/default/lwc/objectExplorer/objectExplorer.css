@@ -50,7 +50,6 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-filter-toolbar { gap: var(--slds-g-spacing-4, 1rem); }
 .c-filter-toolbar .c-filters { flex: 0 1 var(--slds-g-sizing-15, 20rem); }
 .c-csv-label { gap: var(--slds-g-spacing-1, .25rem); }
-.c-csv-errors { max-height: var(--slds-g-sizing-14, 15rem); }
 
 /* 作成日・最終更新日のユーザーリンクだけ本文と同じ黒色にする */
 .c-audit-value a { color: inherit; text-decoration: underline; }
