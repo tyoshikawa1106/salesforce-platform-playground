@@ -159,7 +159,11 @@ public with sharing class UserCreateAssistantController {
         }
         // Salesforce の内部メッセージを公開せず原因を分類
         if (e instanceof DmlException) {
-            return getUserDmlError((DmlException)e, stage);
+            String message = new UserSaveFailure((DmlException)e, stage).getMessage();
+            // Apex と画面に同じ案内を伝える
+            AuraHandledException error = new AuraHandledException(message);
+            error.setMessage(message);
+            return error;
         }
         // 入力の型違いと権限による拒否から復帰できる案内
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
@@ -173,38 +177,69 @@ public with sharing class UserCreateAssistantController {
         // エラー情報に対応する割り当てを確認
         Integer index = ((DmlException)e).getDmlIndex(0);
         // 不明な行を誤認しない
-        if (index < 0 || index >= grants.size()) {
+        if (index < 0 || index >= grants.size() || index == null) {
             return '権限セットまたは権限セットグループ';
         }
         // 個人情報を含めず権限の種類のみを返却
         return grants[index].PermissionSetGroupId == null ? '権限セット' : '権限セットグループ';
     }
 
-    private static AuraHandledException getUserDmlError(DmlException e, String stage) {
-        // コピー元の変更失敗と新規ユーザーの登録失敗を区別
-        String action = stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
-        // エラー文に含まれるユーザー名・メール・IDは公開しない
-        String code = String.valueOf(e.getDmlType(0));
-        // ユーザーライセンスの枠不足は権限引き継ぎの解除では解消しない
-        if (code.contains('LICENSE')) {
-            return new AuraHandledException(action + '利用可能なユーザーライセンス数を確認してください。');
+    /** コピー元更新と新規作成の失敗を、入力値を含まない案内にする */
+    private class UserSaveFailure {
+        private final String action;
+        private final String side;
+        private final String code;
+        private final List<String> names;
+
+        UserSaveFailure(DmlException e, String stage) {
+            // 更新と作成で入力を見直すパネルを区別
+            side = stage == 'source' ? 'コピー元ユーザー' : '新規ユーザー';
+            action = stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
+            // 行情報がない拒否でも、例外の変換中に別の例外を発生させない
+            if (e.getNumDml() > 0) {
+                code = String.valueOf(e.getDmlType(0));
+                names = e.getDmlFieldNames(0);
+            }
         }
-        // 無効化だけではユーザー名の一意制約を解除できない
-        if (code == 'DUPLICATE_USERNAME') {
-            String side = stage == 'source' ? 'コピー元ユーザー' : '新規ユーザー';
-            return new AuraHandledException('このユーザー名はすでに使われています。「' + side + '」の「ユーザー名」に別の未使用の値を入力してください。');
+
+        String getMessage() {
+            // 入力値を公開せず、該当操作と修正方法を示す
+            if (code == 'DUPLICATE_USERNAME') {
+                return action + 'このユーザー名はすでに使われています。「' + side + '」の「ユーザー名」に別の未使用の値を入力してください。';
+            }
+            // ライセンスの枠不足は入力値の変更では解消しない
+            if (code?.contains('LICENSE') == true) {
+                return action + '利用可能なユーザーライセンス数を確認してください。';
+            }
+            // Describe で現在の利用者が参照できる項目だけを追加
+            return action + describeRejectedFields() + getGuidance();
         }
-        // 他の一意項目の重複も入力内容から修正できるよう案内
-        if (code.contains('DUPLICATE')) {
-            return new AuraHandledException(action + 'ニックネームなど、一意である必要がある項目の重複を確認してください。');
+
+        private String getGuidance() {
+            // 制約ごとに再入力または管理者への確認方法を案内
+            switch on code {
+                when 'DUPLICATE_COMM_NICKNAME' { return 'ニックネームに別の未使用の値を入力してください。'; }
+                when 'DUPLICATE_VALUE', 'DUPLICATES_DETECTED' { return '一意である必要がある項目に別の値を入力してください。'; }
+                when 'FIELD_CUSTOM_VALIDATION_EXCEPTION' { return '組織の入力規則を確認して入力内容を修正してください。'; }
+                when 'STRING_TOO_LONG' { return '入力した文字数を減らしてください。'; }
+                when 'REQUIRED_FIELD_MISSING' { return '必須項目を入力してください。'; }
+                when 'INVALID_EMAIL_ADDRESS' { return 'メールアドレスの形式を確認してください。'; }
+                when 'UNABLE_TO_LOCK_ROW' { return 'ほかの更新が完了してから、もう一度保存してください。'; }
+                when else { return '入力内容、ユーザーの管理権限、コピー元の利用条件を確認してください。'; }
+            }
         }
-        // 組織の入力規則に違反した項目はユーザーが変更して再試行
-        if (code == 'FIELD_CUSTOM_VALIDATION_EXCEPTION') {
-            return new AuraHandledException(action + '組織の入力規則を確認してください。ユーザー名の変更が制限されている場合は、新規側に別のユーザー名を入力してください。');
+
+        private String describeRejectedFields() {
+            // Salesforce が特定した項目名は、画面で確認できる表示名に変換
+            List<String> labels = new List<String>();
+            for (String name : names ?? new List<String>()) {
+                Schema.DescribeFieldResult field = UserCreateAssistantFieldCatalog.getUserField(name);
+                if (field?.isAccessible() == true) {
+                    labels.add(field.getLabel());
+                }
+            }
+            // 項目を絞れない場合は操作全体への案内を使う
+            return labels.isEmpty() ? '' : '対象項目は「' + String.join(labels, '」「') + '」です。';
         }
-        // 無効化の制約や入力・権限による拒否を知らせる
-        List<String> details = new List<String>{code};
-        details.addAll(e.getDmlFieldNames(0) ?? new List<String>());
-        return new AuraHandledException(action + 'Salesforce エラー（' + String.join(details, ' / ') + '）。入力値、管理権限、ユーザーの利用条件を確認してください。');
     }
 }

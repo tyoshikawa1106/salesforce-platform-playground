@@ -572,8 +572,10 @@ it('画面の入力検証が例外になった場合は保存前の失敗を表�
 it.each([
     new TypeError('offline'),
     {status:0, body:{message:'network error'}},
-    {status:504, body:{message:'gateway timeout'}}
-])('通信エラーでは作成失敗を断定せず、ユーザー一覧の確認を案内する', async error => {
+    {status:504, body:{message:'gateway timeout'}},
+    {status:500, body:{message:'internal-value', exceptionType:'System.DmlException', stackTrace:'Class.Internal'}},
+    {status:500, body:{message:'An internal server error has occurred. Error ID: internal-value'}}
+])('結果を判定できない応答では、内部情報を出さずユーザー一覧の確認を案内する', async error => {
     getForm.mockResolvedValue({fields});
     saveUser.mockRejectedValueOnce(error);
     const root = (await mount()).shadowRoot;
@@ -582,6 +584,7 @@ it.each([
     const alert = root.querySelector('[role="alert"]');
     expect(alert.textContent).toContain('設定の［ユーザー］');
     expect(alert.textContent).not.toContain('作成できませんでした');
+    expect(alert.textContent).not.toContain('internal-value');
     expect(saveUser).toHaveBeenCalledTimes(1);
 });
 

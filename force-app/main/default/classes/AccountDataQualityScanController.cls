@@ -82,17 +82,38 @@ public with sharing class AccountDataQualityScanController {
             // Cursor 件数を初期値にした待機中スキャンを作成
             DataQualityScan__c scanRecord = service.createPendingScan(accountCursor.getNumRecords(), UserInfo.getUserId());
             // 待機中スキャンを利用者権限で保存
-            insert as user scanRecord;
+            insertScanRecord(scanRecord);
             // Cursor 分割処理を非同期キューへ登録
             new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id).enqueueInitialJob();
             // 非同期登録直後の待機状態を画面へ返却
             AccountDataQualityScanWrapper wrapper = service.createViewModel(scanRecord);
             // 受付した同じスキャンを返却
             return wrapper;
+        } catch (AuraHandledException e) {
+            // 受付時の保存拒否を画面にそのまま返す
+            throw e;
         } catch (AccountDataQualityScanService.ScanException e) {
             throw createAuraHandledException(e.getMessage());
         } catch (Exception e) {
             throw createAuraHandledException('スキャンを開始できませんでした。権限を確認してもう一度お試しください。');
+        }
+    }
+
+    /** 開始要求が競合した場合も受付を一件に限定する
+     * @param scanRecord 新規に受け付けるスキャン
+     */
+    @TestVisible
+    private static void insertScanRecord(DataQualityScan__c scanRecord) {
+        try {
+            // 作成拒否の原因をスキャン受付の DML に限定
+            insert as user scanRecord;
+        } catch (DmlException e) {
+            // 同時要求が先に保存した場合は、実行中のスキャンを再確認
+            if (e.getNumDml() > 0 && e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
+                assertCanStartScan();
+            }
+            // 作成権限や入力規則による拒否を案内
+            throw createAuraHandledException('スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。');
         }
     }
 

@@ -155,7 +155,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail('同じユーザー名で新規作成できない');
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(), '再試行できるエラーを返す');
+                Assert.isTrue(e.getMessage().contains('「新規ユーザー」の「ユーザー名」'), '重複時は新規側で変更する項目を通知');
             }
             Test.stopTest();
             User original = [SELECT IsActive, LastName FROM User WHERE Id = :source.Id];
@@ -163,6 +163,26 @@ private with sharing class UserCreateAssistantControllerTest {
             Assert.areEqual(source.LastName, original.LastName, '途中で行った氏名変更も取り消す');
         }
 
+    }
+
+    /** 入力桁数を超えた値は保存せず、入力値を含まない修正方法を返す */
+    @IsTest
+    static void explainsOversizedInput() {
+        User source = buildUser('コピー元');
+        Map<String, Object> target = buildTarget('入力確認');
+        target.put('Alias', 'overlong-alias');
+        System.runAs(testUser) {
+            insert source;
+            Test.startTest();
+            try {
+                UserCreateAssistantController.saveUser(buildRequest(source, target));
+                Assert.fail('桁数を超えた別名で作成できない');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('文字数を減らし'), '入力を修正できる理由を表示');
+                Assert.isFalse(e.getMessage().contains('overlong-alias'), '入力値は通知に含めない');
+            }
+            Test.stopTest();
+        }
     }
 
     /** グループ割り当てに失敗したら作成・無効化を戻し、引き継ぎを外すと再試行できる */

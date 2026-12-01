@@ -5,7 +5,7 @@ import CURRENT_USER_ID from '@salesforce/user/Id';
 import getSourceProfileIds from '@salesforce/apex/UserCreateAssistantController.getSourceProfileIds';
 import getForm from '@salesforce/apex/UserCreateAssistantController.getForm';
 import saveUser from '@salesforce/apex/UserCreateAssistantController.saveUser';
-import { buildConfirmationSections, buildFieldLines, buildPanel, getDraftValue, initialTargetValues } from './userCreateAssistantLogic';
+import { buildConfirmationSections, buildFieldLines, buildPanel, getDraftValue, getHandledMessage, initialTargetValues } from './userCreateAssistantLogic';
 
 const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 const ACCESS_ERROR_PREFIX = '利用権限の確認：';
@@ -58,7 +58,7 @@ export default class UserCreateAssistant extends LightningElement {
 
     handleAccessDenial(error) {
         // 実行中に権限を失った場合も、入力中のユーザー情報を画面から取り除く
-        const message = error?.body?.message;
+        const message = getHandledMessage(error);
         if (!message?.startsWith(ACCESS_ERROR_PREFIX)) return false;
         this.profileRequest += 1;
         this.sourceProfileIds = undefined;
@@ -199,7 +199,7 @@ export default class UserCreateAssistant extends LightningElement {
             }
         } catch (error) {
             // 別のユーザーに対する失敗を表示しない
-            if (request === this.generation && !this.handleAccessDenial(error)) this.showError(error?.body?.message || 'コピー元ユーザーを読み込めませんでした。');
+            if (request === this.generation && !this.handleAccessDenial(error)) this.showError(getHandledMessage(error) || 'コピー元ユーザーを読み込めませんでした。');
         } finally {
             // 現在の要求の完了時だけ読み込み表示を終了
             if (request === this.generation && !this.dependencyRecordTypeId) this.loading = false;
@@ -491,7 +491,7 @@ export default class UserCreateAssistant extends LightningElement {
             if (this.handleAccessDenial(error)) return;
             // 入力とチェック状態を維持して再試行できるようにする
             const transportFailure = error?.errorType === 'networkResponse' || [0, 408, 502, 503, 504].includes(error?.status);
-            const message = (!transportFailure && error?.body?.message) || UNKNOWN_SAVE_RESULT;
+            const message = (!transportFailure && getHandledMessage(error)) || UNKNOWN_SAVE_RESULT;
             // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示する
             if (!this.dependencyRecordTypeId && this.fields.some(field => field.controllerName)) {
                 this.panels = undefined;

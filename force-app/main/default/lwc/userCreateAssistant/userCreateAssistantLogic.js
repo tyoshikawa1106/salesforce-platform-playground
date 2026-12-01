@@ -1,3 +1,13 @@
+import { getApexMessage } from 'c/salesforceApiUtils';
+
+// Apex が画面向けに処理したエラーだけを表示候補にする
+export function getHandledMessage(error) {
+    // 未処理の Apex 例外を除外し、基盤が返す汎用障害文も復帰案内に置き換える
+    const message = getApexMessage(error);
+    if (typeof message !== 'string' || /^(?:Script-thrown exception|An internal server error has occurred|内部サーバーエラーが発生しました)/i.test(message)) return undefined;
+    return message;
+}
+
 // コピー元から新規側に固定で引き継ぐユーザー設定
 const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる

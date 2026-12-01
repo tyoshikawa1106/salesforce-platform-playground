@@ -39,6 +39,21 @@ private class UserLocaleSettingsControllerTest {
 
     }
 
+    /** 更新対象を保存できなかった場合は、成功扱いにせず入力値を保持 */
+    @IsTest
+    static void returnsRejectedUpdate() {
+        System.runAs(testUser) {
+            UserLocaleSettingsWrapper prepared = new UserLocaleSettingsWrapper();
+            prepared.language = 'ja';
+            prepared.locale = 'ja_JP';
+            Test.startTest();
+            UserLocaleSettingsWrapper result = UserLocaleSettingsController.updateSettings(prepared);
+            Test.stopTest();
+            Assert.isTrue(result.errorMessage.contains('更新権限'), '更新失敗の確認事項を返す');
+            Assert.areEqual('ja_JP', result.locale, '更新を拒否された選択値を保持する');
+        }
+    }
+
     /** 不正な入力ではDMLを行わない */
     @IsTest
     static void rejectsInvalidInput() {
