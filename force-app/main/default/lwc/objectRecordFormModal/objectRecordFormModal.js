@@ -1,4 +1,4 @@
-import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './objectRecordFormModalLogic';
 import { api } from 'lwc';
@@ -8,8 +8,8 @@ import { createCompletionResult, createSaveError } from './objectRecordFormModal
 // 標準モーダルのフォーカス管理下でレコード保存とアップロードを処理
 export default class ObjectRecordFormModal extends LightningModal {
     // 複数の修正理由を通知の表示順で返す
-    get errorMessageLines() {
-        return multipleErrorLines(this.errorMessage);
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
     }
 
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
@@ -122,7 +122,7 @@ export default class ObjectRecordFormModal extends LightningModal {
             this.isSaving = false;
             // UI APIのメッセージがなければ対象名を含む案内へフォールバック
             this.errorMessage = createSaveError(event.detail, this.objectLabel);
-            // 項目やレコードの拒否理由は標準フォームと通知に表示済み
+            // 項目やレコードの拒否理由はモーダル内の通知に集約する
             if (!event.detail?.output) this.reportClientError(event.detail, 'handleError', 'record-save');
         } catch (boundaryError) {
             // 利用者の入力や応答本文を含めず処理場所を表示

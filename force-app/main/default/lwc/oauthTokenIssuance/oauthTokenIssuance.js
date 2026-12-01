@@ -1,4 +1,4 @@
-import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getFieldValue, getRecord } from 'lightning/uiRecordApi';
 import CURRENT_USER_ID from '@salesforce/user/Id';
@@ -16,8 +16,8 @@ import {
 
 export default class OauthTokenIssuance extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get errorLines() {
-        return multipleErrorLines(this.error);
+    get errorPreview() {
+        return errorNoticePreview(this.error);
     }
 
     clientId = '';

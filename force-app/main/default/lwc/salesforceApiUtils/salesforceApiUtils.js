@@ -37,6 +37,22 @@ export function multipleErrorLines(message) {
     return lines.length > 1 ? [...new Set(lines)] : undefined;
 }
 
+// 同じ理由をまとめた後で、通知に描画する明細と総件数を決める。
+export function errorNoticePreview(message, limit = 5) {
+    const reasons = multipleErrorLines(message);
+    if (!reasons) return undefined;
+    return {
+        reasons: reasons.slice(0, limit),
+        summary: reasons.length > limit ? `全${reasons.length.toLocaleString('ja-JP')}件のうち先頭${limit}件を表示しています。` : ''
+    };
+}
+
+// テキストのみのトーストにも、画面と同じ上限を適用する。
+export function errorNoticeText(message) {
+    const preview = errorNoticePreview(message);
+    return preview ? [preview.summary, ...preview.reasons].filter(Boolean).join('\n') : message;
+}
+
 // 複数の応答、項目、行で重複した案内を初出順にまとめる
 export function getErrorMessages(errors, fallbackMessage) {
     const messages = new Set();

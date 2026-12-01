@@ -171,14 +171,15 @@ it.each([[['Green'], 'Green'], [[], '']])('複数選択の初期値から %j に
     expect(JSON.parse(request.targetValuesJson)).toEqual({Colors__c:stored});
     expect(JSON.parse(request.sourceValuesJson)).toEqual({});
 });
-it('同じ保存で返った理由を一つの通知内に一覧表示する', async () => {
-    const reasons = ['利用可能なライセンス数を確認してください。', '未使用のユーザー名を入力してください。'];
+it.each([2, 7])('同じ保存で返った%d件の理由を一つの通知内に最大5件表示する', async count => {
+    const reasons = Array.from({ length: count }, (_, index) => `保存失敗の理由${index + 1}`);
     getForm.mockResolvedValue({fields});
     saveUser.mockRejectedValueOnce({body: {message: reasons.join('\n')}});
     const root = (await mount()).shadowRoot;
     select(root, 'source'); await flush();
     await submit(root); await flush();
-    expect([...root.querySelectorAll('[role="alert"] li')].map(item => item.textContent)).toEqual(reasons);
+    expect([...root.querySelectorAll('[role="alert"] li')].map(item => item.textContent)).toEqual(reasons.slice(0, 5));
+    expect(root.querySelector('[role="alert"]').textContent.includes('全7件のうち先頭5件')).toBe(count === 7);
     expect(saveUser).toHaveBeenCalledTimes(1);
 });
 it('左右の初期状態と引き継ぎを表示し、保存エラー後も入力を保持して該当する割り当てだけ外せる', async () => {

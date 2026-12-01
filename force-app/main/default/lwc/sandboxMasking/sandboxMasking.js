@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import preview from '@salesforce/apex/SandboxMaskingController.preview';
@@ -8,8 +8,8 @@ import { createSections } from './sandboxMaskingLogic';
 
 export default class SandboxMasking extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get errorLines() {
-        return multipleErrorLines(this.error);
+    get errorPreview() {
+        return errorNoticePreview(this.error);
     }
 
     targets = [];

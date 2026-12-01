@@ -39,11 +39,14 @@
                 <div class="slds-media__body slds-hyphenate">
                     <h2>{deleteNotice.title}</h2>
                     <div>
-                        <ul lwc:if={deleteNoticeMessageLines} class="slds-list_dotted">
-                            <template for:each={deleteNoticeMessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
+                        <template lwc:if={deleteNoticeMessagePreview}>
+                            <p lwc:if={deleteNoticeMessagePreview.summary}>{deleteNoticeMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={deleteNoticeMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
                         <template lwc:else>{deleteNotice.message}</template>
                     </div>
                 </div>
@@ -58,11 +61,14 @@
                 <div class="slds-media__body slds-hyphenate">
                     <h2>{errorTitle}</h2>
                     <div>
-                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
-                            <template for:each={errorMessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
                         <template lwc:else>{errorMessage}</template>
                     </div>
                 </div>

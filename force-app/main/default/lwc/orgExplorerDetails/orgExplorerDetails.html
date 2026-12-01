@@ -16,11 +16,14 @@
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
-                    <ul lwc:if={errorLines} class="slds-list_dotted">
-                        <template for:each={errorLines} for:item="reason">
-                            <li key={reason}>{reason}</li>
-                        </template>
-                    </ul>
+                    <template lwc:if={errorPreview}>
+                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorPreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
                     <template lwc:else>{error}</template>
                 </div>
             </div></template>

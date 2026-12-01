@@ -32,11 +32,14 @@
             >
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
-                    <ul lwc:if={caseErrorMessageLines} class="slds-list_dotted">
-                        <template for:each={caseErrorMessageLines} for:item="reason">
-                            <li key={reason}>{reason}</li>
-                        </template>
-                    </ul>
+                    <template lwc:if={caseErrorMessagePreview}>
+                        <p lwc:if={caseErrorMessagePreview.summary}>{caseErrorMessagePreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={caseErrorMessagePreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
                     <template lwc:else>{caseErrorMessage}</template>
                 </div>
             </div>

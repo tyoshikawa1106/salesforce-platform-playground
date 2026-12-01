@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -32,13 +32,13 @@ const INITIAL_SEARCH_STATE = createInitialSearchState();
 // 権限に応じた汎用レコード検索と標準レコード操作を管理
 export default class ObjectRecordSearch extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get deleteNoticeMessageLines() {
-        return multipleErrorLines(this.deleteNotice?.message);
+    get deleteNoticeMessagePreview() {
+        return errorNoticePreview(this.deleteNotice?.message);
     }
 
     // 複数の修正理由を通知の表示順で返す
-    get errorMessageLines() {
-        return multipleErrorLines(this.errorMessage);
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
     }
 
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
@@ -813,7 +813,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 // トースト見出しを設定
                 title,
                 // 利用者向け本文を設定
-                message,
+                message: errorNoticeText(message),
                 // success、warning、errorの表示種別を設定
                 variant
             })

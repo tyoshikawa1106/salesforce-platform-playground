@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import USER_OBJECT from '@salesforce/schema/User';
@@ -17,8 +17,8 @@ const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピ�
 // 参照元の選択から入力、割り当てを含む作成までを制御
 export default class UserCreateAssistant extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get displayedErrorLines() {
-        return multipleErrorLines(this.displayedError);
+    get displayedErrorPreview() {
+        return errorNoticePreview(this.displayedError);
     }
 
     // 同姓同名の利用者をユーザー名でも検索
@@ -376,7 +376,7 @@ export default class UserCreateAssistant extends LightningElement {
         const invalidChoices = this.panels.flatMap(panel => panel.rows.flatMap(line => line.cells
             .filter(cell => cell.invalidChoice).map(cell => panel.label + 'の「' + cell.label + '」')));
         if (invalidChoices.length) {
-            this.showError(invalidChoices.join('、') + ' に選択対象外の値があります。選び直すか解除してください。');
+            this.showError(invalidChoices.map(label => label + ' に選択対象外の値があります。選び直すか解除してください。').join('\n'));
             return true;
         }
         return false;
@@ -414,7 +414,7 @@ export default class UserCreateAssistant extends LightningElement {
         if (invalid.length) {
             // コピー元・新規のどちらにある項目かを示す
             const labels = invalid.map(input => (input.dataset.side === 'source' ? 'コピー元' : '新規') + 'の「' + input.label + '」');
-            this.showError(labels.join('、') + ' の入力内容を確認してください。');
+            this.showError(labels.map(label => label + ' の入力内容を確認してください。').join('\n'));
             // サーバーへの作成要求を保留
             return;
         }

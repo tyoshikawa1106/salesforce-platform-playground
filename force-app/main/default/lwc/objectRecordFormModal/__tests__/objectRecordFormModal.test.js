@@ -35,3 +35,20 @@ it('検証処理で例外になった場合はフォームの標準送信を止�
     document.body.replaceChildren();
     jest.restoreAllMocks();
 });
+
+it('レコード保存時の項目エラーをポップアップ内で先頭5件と総件数にまとめる', async () => {
+    const modal = createElement('c-object-record-form-modal', { is: ObjectRecordFormModal });
+    document.body.appendChild(modal);
+    try {
+        const reasons = Array.from({ length: 6 }, (_, i) => ({ message: `項目${i + 1}を確認してください。` }));
+        const detail = { output: { fieldErrors: { Name: reasons } } };
+        modal.shadowRoot.querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('error', { detail }));
+        await Promise.resolve();
+        const alert = modal.shadowRoot.querySelector('[role="alert"]');
+        expect(modal.shadowRoot.querySelector('lightning-messages')).toBeNull();
+        expect(alert.textContent).toContain('全6件のうち先頭5件を表示しています。');
+        expect([...alert.querySelectorAll('li')].map(item => item.textContent)).toEqual(reasons.slice(0, 5).map(reason => reason.message));
+    } finally {
+        modal.remove();
+    }
+});

@@ -43,11 +43,14 @@
                 >
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
-                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
-                            <template for:each={errorMessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
                         <template lwc:else>{errorMessage}</template>
                     </div>
                 </div>
@@ -61,11 +64,14 @@
                     >
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                         <div class="slds-media__body slds-hyphenate">
-                            <ul lwc:if={loadMoreErrorMessageLines} class="slds-list_dotted">
-                                <template for:each={loadMoreErrorMessageLines} for:item="reason">
-                                    <li key={reason}>{reason}</li>
-                                </template>
-                            </ul>
+                            <template lwc:if={loadMoreErrorMessagePreview}>
+                                <p lwc:if={loadMoreErrorMessagePreview.summary}>{loadMoreErrorMessagePreview.summary}</p>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={loadMoreErrorMessagePreview.reasons} for:item="reason">
+                                        <li key={reason}>{reason}</li>
+                                    </template>
+                                </ul>
+                            </template>
                             <template lwc:else>{loadMoreErrorMessage}</template>
                         </div>
                     </div>

@@ -1,4 +1,4 @@
-import { getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, errorNoticePreview } from 'c/salesforceApiUtils';
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { confirmationText } from './setupAuditTrailExportModalLogic';
@@ -6,8 +6,8 @@ import { confirmationText } from './setupAuditTrailExportModalLogic';
 // 確認、取得進捗、失敗時の再試行を一つの標準モーダル内で扱う。
 export default class SetupAuditTrailExportModal extends LightningModal {
     // 複数の修正理由を通知の表示順で返す
-    get errorLines() {
-        return multipleErrorLines(this.error);
+    get errorPreview() {
+        return errorNoticePreview(this.error, this.exportSubject ? undefined : Infinity);
     }
 
     // 項目CSVではオブジェクト名、種類と対象件数を受け取る。

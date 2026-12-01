@@ -1,4 +1,4 @@
-import { getApexMessage, getErrorMessages, multipleErrorLines, reduceErrors, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, getErrorMessages, errorNoticePreview, errorNoticeText, multipleErrorLines, reduceErrors, scrollToScreenStart } from 'c/salesforceApiUtils';
 
 describe('Salesforce API応答のメッセージ整形', () => {
     it('ApexとUI APIの異なる応答形式を入力順で表示する', () => {
@@ -41,6 +41,15 @@ describe('Salesforce API応答のメッセージ整形', () => {
         expect(multipleErrorLines('確認してください')).toBeUndefined();
         expect(multipleErrorLines('権限を確認\r\n権限を確認')).toEqual(['権限を確認']);
         expect(multipleErrorLines(' 入力を確認 \n\n権限を確認')).toEqual(['入力を確認', '権限を確認']);
+    });
+
+    it('重複を除いた6件以上の理由を5件と総件数にまとめる', () => {
+        const reasons = ['理由1', '理由2', '理由3', '理由4', '理由5', '理由6'];
+        const message = [...reasons, reasons[0]].join('\n');
+        expect(errorNoticePreview(message)).toEqual({ reasons: reasons.slice(0, 5), summary: '全6件のうち先頭5件を表示しています。' });
+        expect(errorNoticePreview(reasons.slice(0, 5).join('\n')).summary).toBe('');
+        expect(errorNoticeText(message).split('\n')).toEqual(['全6件のうち先頭5件を表示しています。', ...reasons.slice(0, 5)]);
+        expect(errorNoticePreview(message, Infinity)).toEqual({ reasons, summary: '' });
     });
 
     it('項目・レコード両方の修正理由を初出順で返す', () => {

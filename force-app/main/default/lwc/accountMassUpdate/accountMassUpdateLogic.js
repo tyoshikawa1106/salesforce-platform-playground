@@ -1,4 +1,4 @@
-import { ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
+import { ScreenInputError, errorNoticePreview } from 'c/salesforceApiUtils';
 import { createLogDetails } from 'c/lwcLoggerUtils';
 // レコードタイプ未指定の既存行にはUI API共通のMasterを使用
 export const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
@@ -110,7 +110,7 @@ export function buildRows(records, changes, errors, editableFields, picklists, b
             rowClass: change ? 'c-row-changed' : '',
             status: change ? '変更あり' : '',
             error: errors[row.Id] || '',
-            errorLines: multipleErrorLines(errors[row.Id]),
+            errorPreview: errorNoticePreview(errors[row.Id]),
             ownerLabel: `${row.Name}の所有者`,
             industryLabel: `${row.Name}の業種`,
             typeLabel: `${row.Name}の種別`,

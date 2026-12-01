@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getSettings from '@salesforce/apex/UserLocaleSettingsController.getSettings';
 import saveSettings from '@salesforce/apex/UserLocaleSettingsController.saveSettings';
@@ -7,8 +7,8 @@ import { createOptions, selectDefaultLocale, getDisplayLabel, createSaveRequest 
 // 本人の言語・地域の参照、編集、保存を制御
 export default class UserLocaleSettings extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get errorMessageLines() {
-        return multipleErrorLines(this.errorMessage);
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
     }
 
     // 保存済みの設定を保持

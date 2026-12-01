@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './accountDataQualityScanLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -19,13 +19,13 @@ const LOAD_ERROR_MESSAGE =
 // 取引先データ品質スキャンの開始と状態表示を管理
 export default class AccountDataQualityScan extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get errorMessageLines() {
-        return multipleErrorLines(this.errorMessage);
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
     }
 
     // 複数の修正理由を通知の表示順で返す
-    get viewModelErrormessageLines() {
-        return multipleErrorLines(this.viewModel?.errorMessage);
+    get viewModelErrormessagePreview() {
+        return errorNoticePreview(this.viewModel?.errorMessage);
     }
 
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
@@ -194,7 +194,7 @@ export default class AccountDataQualityScan extends LightningElement {
                         // 失敗内容を示す見出しを設定
                         title: START_ERROR_TITLE,
                         // 画面と同じ安全なエラー文言を設定
-                        message: this.errorMessage,
+                        message: errorNoticeText(this.errorMessage),
                         // エラートーストとして表示
                         variant: 'error'
                     })

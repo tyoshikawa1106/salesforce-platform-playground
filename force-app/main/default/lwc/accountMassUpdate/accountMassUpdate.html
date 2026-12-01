@@ -33,11 +33,14 @@
             <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
-                    <ul lwc:if={errorMessageLines} class="slds-list_dotted">
-                        <template for:each={errorMessageLines} for:item="reason">
-                            <li key={reason}>{reason}</li>
-                        </template>
-                    </ul>
+                    <template lwc:if={errorMessagePreview}>
+                        <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
                     <template lwc:else>{errorMessage}</template>
                 </div>
             </div>
@@ -207,11 +210,14 @@
                                         <span>{row.status}</span
                                         ><template lwc:if={row.error}
                                             ><div class="slds-form-element__help slds-text-color_error" role="alert"><div>
-                                                <ul lwc:if={row.errorLines} class="slds-list_dotted">
-                                                    <template for:each={row.errorLines} for:item="reason">
-                                                        <li key={reason}>{reason}</li>
-                                                    </template>
-                                                </ul>
+                                                <template lwc:if={row.errorPreview}>
+                                                    <p lwc:if={row.errorPreview.summary}>{row.errorPreview.summary}</p>
+                                                    <ul class="slds-list_dotted">
+                                                        <template for:each={row.errorPreview.reasons} for:item="reason">
+                                                            <li key={reason}>{reason}</li>
+                                                        </template>
+                                                    </ul>
+                                                </template>
                                                 <template lwc:else>{row.error}</template>
                                             </div></div></template
                                         >

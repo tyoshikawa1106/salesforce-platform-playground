@@ -57,11 +57,14 @@
                 >
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                     <div class="slds-media__body slds-hyphenate"><div>
-                        <ul lwc:if={errorMessageLines} class="slds-list_dotted">
-                            <template for:each={errorMessageLines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
+                        <template lwc:if={errorMessagePreview}>
+                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
                         <template lwc:else>{errorMessage}</template>
                     </div></div>
                 </div>

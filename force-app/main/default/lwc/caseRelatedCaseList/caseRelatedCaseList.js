@@ -1,4 +1,4 @@
-import { multipleErrorLines } from 'c/salesforceApiUtils';
+import { errorNoticePreview } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './caseRelatedCaseListLogic';
 import { LightningElement, api, wire } from 'lwc';
@@ -85,8 +85,8 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         return !this.accountCasesHaveError;
     }
 
-    get caseErrorMessageLines() {
-        return multipleErrorLines(this.caseErrorMessage);
+    get caseErrorMessagePreview() {
+        return errorNoticePreview(this.caseErrorMessage);
     }
 
     // 診断表示は失敗時だけ生成し、成功ログは保持しない

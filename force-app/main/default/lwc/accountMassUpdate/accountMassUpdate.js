@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountMassUpdateLogic';
 import { LightningElement, wire } from 'lwc';
@@ -13,8 +13,8 @@ import { MASTER_RECORD_TYPE_ID, applyEdit, buildRows, buildSaveRequest, retainFa
 
 export default class AccountMassUpdate extends LightningElement {
     // 複数の修正理由を通知の表示順で返す
-    get errorMessageLines() {
-        return multipleErrorLines(this.errorMessage);
+    get errorMessagePreview() {
+        return errorNoticePreview(this.errorMessage);
     }
 
     // 診断表示は失敗時だけ生成し、成功ログは保持しない
