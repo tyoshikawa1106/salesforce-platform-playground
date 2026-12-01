@@ -14,6 +14,7 @@ private class LoginHistoryExplorerSelectorTest {
             criteria.startAt = criteria.endAt.addMonths(-1);
             criteria.userId = UserInfo.getUserId();
             criteria.loginType = 'Application';
+            criteria.sourceIp = '192.0.2.1';
             criteria.status = 'Success';
             List<LoginHistory> records = selector.getRecords(criteria, 2);
             Integer count = selector.countRecords(criteria);

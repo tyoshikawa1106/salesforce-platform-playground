@@ -1,5 +1,15 @@
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 
+// 調査結果ではイベントに記録された接続元と監査キーを並べて確認する。
+export const EVENT_COLUMNS = [
+    { label: '日時', fieldName: 'EventDate', type: 'date', typeAttributes: {
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: TIME_ZONE
+    } },
+    ...Object.entries({ Username: 'ユーザー名', Status: '状況', SourceIp: 'IPアドレス', LoginKey: 'ログインキー',
+        SessionKey: 'セッションキー', Country: '国', Application: 'アプリケーション', Browser: 'ブラウザー', Platform: 'OS'
+    }).map(([fieldName, label]) => ({ fieldName, label, type: 'text', wrapText: true }))
+];
+
 // 一覧と CSV の列順を一致させる。
 const FIELDS = ['LoginTime', 'Username', 'LoginType', 'Status', 'SourceIp', 'Application', 'Browser', 'Platform'];
 // 対象月・日別集計・CSV の日時を Salesforce 利用者のタイムゾーンに揃える。

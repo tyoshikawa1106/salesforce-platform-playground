@@ -13,6 +13,11 @@ public with sharing class LoginHistoryExplorerWrapper {
     // すべてのページで同じ上限を使う。
     @AuraEnabled public Datetime cutoff { get; set; }
 
+    // 指定条件に一致した監査イベントの一覧。
+    @AuraEnabled public List<SObject> events { get; set; }
+    // 同時刻に発生したイベントの続きを識別する。
+    @AuraEnabled public String eventIdentifier { get; set; }
+
     /** 空のページを作る。 */
     public LoginHistoryExplorerWrapper() {
         this.records = new List<LoginHistory>();

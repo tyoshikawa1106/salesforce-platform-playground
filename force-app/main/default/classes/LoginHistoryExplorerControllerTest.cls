@@ -33,4 +33,13 @@ private class LoginHistoryExplorerControllerTest {
             Test.stopTest();
         }
     }
+    /** 過去月のイベント照会で権限、空結果と同時刻の再開位置を確認する */
+    @IsTest
+    static void readsInvestigationPage() {
+        String request = '{"monthStart":"2000-01-01","sourceIp":"192.0.2.1","eventFilter":{"eventTime":"2000-01-15T00:00:00Z","eventIdentifier":"sample"}}';
+        System.runAs(testUser) {
+            LoginHistoryExplorerWrapper result = LoginHistoryExplorerController.searchEvents(request);
+            Assert.isTrue(result.events.isEmpty(), 'イベントがない期間は空のページを返す');
+        }
+    }
 }

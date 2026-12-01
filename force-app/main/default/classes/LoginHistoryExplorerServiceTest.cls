@@ -35,4 +35,20 @@ private class LoginHistoryExplorerServiceTest {
             Test.stopTest();
         }
     }
+    /** 同一イベントの全条件を照合し、キーの大文字小文字と未記録値を区別する */
+    @IsTest
+    static void filtersAuditEvents() {
+        System.runAs(testUser) {
+            LoginHistoryExplorerService.Criteria criteria = service.readCriteria('{"monthStart":"2024-02-01","sourceIp":"192.0.2.1","eventFilter":{"loginKey":"AbC","sessionKey":"Sess"}}');
+            Assert.isTrue(service.canScanEvents(criteria), 'キーを指定した月を検索できる');
+            String sample = '{"attributes":{"type":"LoginEvent"},"LoginKey":"AbC","SessionKey":"Sess","SourceIp":"192.0.2.1","EventDate":"2024-02-01T00:00:00Z","EventIdentifier":"event-a"}';
+            List<SObject> events = (List<SObject>)JSON.deserialize('[' + sample + ',' + sample.replace('AbC','abc') + ']', List<SObject>.class);
+            LoginHistoryExplorerWrapper first = service.matchEvents(events, criteria, 1);
+            Assert.areEqual(1, first.events.size(), '全条件を満たすイベントを返す');
+            Assert.areEqual('event-a', first.eventIdentifier, '同時刻の続行境界を返す');
+            Assert.areEqual(1, service.matchEvents(events, criteria, 2).events.size(), '別の大文字小文字のキーを除く');
+            criteria.eventFilter.sessionKey = 'other';
+            Assert.isTrue(service.matchEvents(events, criteria, 2).events.isEmpty(), '異なるセッションを除く');
+        }
+    }
 }

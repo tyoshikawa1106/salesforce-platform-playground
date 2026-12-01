@@ -8,12 +8,23 @@ public with sharing class LoginHistoryExplorerService {
         public Id userId;
         public String loginType;
         public String status;
+        public String sourceIp;
+        public EventFilter eventFilter;
         public Id nextId;
         public Datetime nextTime;
         public Datetime cutoff;
         public Datetime startAt;
         public Datetime endAt;
         public Boolean analysis;
+    }
+
+    /** イベント照合専用の条件と同時刻内の索引境界 */
+    public class EventFilter {
+        public String loginKey;
+        public String sessionKey;
+        public Id loginHistoryId;
+        public Datetime eventTime;
+        public String eventIdentifier;
     }
 
     /** 実行ユーザーの実効権限を判定する。
@@ -63,6 +74,52 @@ public with sharing class LoginHistoryExplorerService {
             criteria.endAt = periodEnd;
         }
         return criteria;
+    }
+
+    /** 月内の索引境界と調査条件を検証
+     * @param criteria 期間を確定した検索条件
+     * @return イベント照合を開始または再開できるか
+     */
+    public Boolean canScanEvents(Criteria criteria) {
+        // 全期間走査と片側だけのページ境界を受け付けない
+        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null)
+            && (criteria.eventFilter.eventTime == null ? String.isBlank(criteria.eventFilter.eventIdentifier) :
+                String.isNotBlank(criteria.eventFilter.eventIdentifier) && criteria.eventFilter.eventTime >= criteria.startAt && criteria.eventFilter.eventTime < criteria.endAt);
+    }
+
+    /** 調査条件が同一イベントで完全一致した行を返す
+     * @param events 索引順に先読みしたイベント
+     * @param criteria ログインキーとセッションキーの条件
+     * @param size 先読みを含まない処理件数
+     * @return 一致した各イベントと走査の再開位置
+     */
+    public LoginHistoryExplorerWrapper matchEvents(List<SObject> events, Criteria criteria, Integer size) {
+        // 空の検索結果にも走査の基準時刻を返す
+        LoginHistoryExplorerWrapper result = new LoginHistoryExplorerWrapper();
+        result.events = new List<SObject>();
+        result.cutoff = criteria.cutoff;
+        // 条件に合わなかった末尾行も次の境界に使用する
+        for (Integer i = 0; i < Math.min(size, events.size()); i++) {
+            SObject item = events[i];
+            // 一方が未指定の場合は、もう一方のキーだけで判定する
+            if (matchesEvent(item, criteria)) {
+                result.events.add(item);
+            }
+        }
+        // 続きが実在する場合だけ次ページを案内する
+        if (events.size() > size) {
+            result.nextTime = (Datetime)events[size - 1].get('EventDate');
+            result.eventIdentifier = (String)events[size - 1].get('EventIdentifier');
+        }
+        return result;
+    }
+
+    // 指定されたすべての条件が一つのイベントで成立するかを判定する
+    private Boolean matchesEvent(SObject item, Criteria criteria) {
+        return (criteria.eventFilter.loginHistoryId == null || criteria.eventFilter.loginHistoryId == (Id)item.get('LoginHistoryId'))
+                && (String.isBlank(criteria.sourceIp) || criteria.sourceIp.equalsIgnoreCase((String)item.get('SourceIp')))
+                && (String.isBlank(criteria.eventFilter.loginKey) || criteria.eventFilter.loginKey.equals((String)item.get('LoginKey')))
+                && (String.isBlank(criteria.eventFilter.sessionKey) || criteria.eventFilter.sessionKey.equals((String)item.get('SessionKey')));
     }
 
     /** 一括でログイン名を照会するため対象 ID をまとめる。

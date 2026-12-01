@@ -34,6 +34,26 @@ public with sharing class LoginHistoryExplorerController {
         return wrapper;
     }
 
+    /** 指定条件に一致するログインイベントを1ページから抽出
+     * @param request キーと月内のイベント索引境界
+     * @return 照合済みのイベントと次の照合位置
+     */
+    @AuraEnabled
+    public static LoginHistoryExplorerWrapper searchEvents(String request) {
+        // 既存の履歴監視権限に加えてイベントの実効参照権限を照会時に適用する
+        requireAccess();
+        LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
+        if (!service.canScanEvents(criteria)) {
+            throw new AuraHandledException('対象月とログイン調査の検索条件を確認してください。');
+        }
+        try {
+            List<SObject> events = selector.getEvents(criteria, PAGE_SIZE + 1);
+            return service.matchEvents(events, criteria, PAGE_SIZE);
+        } catch (QueryException error) {
+            throw new AuraHandledException('ログインイベントを取得できませんでした。イベントの利用可否と参照権限を確認して再試行してください。');
+        }
+    }
+
     /** 一覧と同じ条件・基準時刻で出力前の件数を取得する。
      * @param request ページ境界を含まない検索条件。
      * @return 一致件数。

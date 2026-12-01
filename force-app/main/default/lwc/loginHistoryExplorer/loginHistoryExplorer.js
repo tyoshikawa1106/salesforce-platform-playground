@@ -1,10 +1,11 @@
 import { LightningElement } from 'lwc';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
+import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.searchEvents';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { createExportCancellation, errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -57,6 +58,7 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     // 閲覧中のタブに関係する理由をヘッダー直下にまとめる。
     get visibleError() {
+        if (this.tab === 'investigation') return this.accessError || this.eventError;
         return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error);
     }
 
@@ -90,6 +92,14 @@ export default class LoginHistoryExplorer extends LightningElement {
     invalidate() {
         // 以前の月・接続からの応答を識別する。
         this.generation++;
+        // 月変更・切断・権限失効時は調査対象と表示済みデータを破棄する。
+        this.eventVersion++;
+        this.eventDraft = {};
+        this.eventRequest = undefined;
+        this.eventRows = [];
+        this.eventCursor = undefined;
+        this.eventError = undefined;
+        this.eventBusy = false;
         // 開いている確認画面とページ取得を中断する。
         this.exportController?.abort();
         // 終了したモーダルへの参照を外す。
@@ -152,7 +162,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 項目の表示言語を実行ユーザーに合わせる。
             this.labels = result.labels;
             // 一覧の列と CSV の項目順を対応付ける。
-            this.columns = columnsFor(result.labels);
+            this.columns = [...columnsFor(result.labels), { type: 'action', typeAttributes: {
+                rowActions: [{ label: 'このログインを調査', name: 'investigate' }]
+            } }];
             // 月全体の検索の起点をサーバー時刻で固定する。
             this.cutoff = result.cutoff;
             // 選択中のタブに応じて分析も再取得する。
@@ -253,6 +265,103 @@ export default class LoginHistoryExplorer extends LightningElement {
     retryPage() {
         // 失敗した境界から同じページを読み直す。
         this.readPage(this.failedPage);
+    }
+
+    // 対象月の LoginEvent に限定して検索する。
+    eventDraft = {};
+    eventRows = [];
+    eventVersion = 0;
+    eventBusy = false;
+    eventColumns = EVENT_COLUMNS;
+    eventRequest;
+    eventCursor;
+    eventError;
+
+    get showHistoryExport() {
+        return this.labels && this.tab !== 'investigation';
+    }
+
+    get noEventFilter() {
+        return !Object.values(this.eventDraft).some(value => value?.trim());
+    }
+
+    get relatedHistory() {
+        return this.eventRequest?.eventFilter.loginHistoryId;
+    }
+
+    get noEvents() {
+        return this.eventRequest && !this.eventBusy && !this.eventError && !this.eventRows.length;
+    }
+
+    get eventActionLabel() {
+        return this.eventError ? '再試行' : '続きを表示';
+    }
+
+    get moreEvents() {
+        return !this.eventBusy && (this.eventCursor || (this.eventError && this.eventRequest));
+    }
+
+    changeEventFilter(event) {
+        // 入力中の変更で進行中の照合条件を書き換えない。
+        this.eventDraft = { ...this.eventDraft, [event.currentTarget.dataset.eventField]: event.target.value };
+    }
+
+    searchEvents() {
+        // キーの内部は変更せず入力時の前後空白だけを除く。
+        const filters = Object.fromEntries(Object.entries(this.eventDraft).map(([key, value]) => [key, value.trim()]));
+        if (!this.noEventFilter) this.beginInvestigation(filters);
+    }
+
+    investigateRow(event) {
+        // 一覧で選んだ履歴に紐づくイベントに限定する。
+        this.eventDraft = {};
+        this.tab = 'investigation';
+        this.beginInvestigation({ loginHistoryId: event.detail.row.Id });
+    }
+
+    beginInvestigation(filters) {
+        // 新しい検索で前回の未完了の応答と境界を無効にする。
+        this.eventVersion++;
+        this.eventRows = [];
+        this.eventCursor = undefined;
+        this.eventBusy = false;
+        const { sourceIp, ...eventFilter } = filters;
+        this.eventRequest = searchRequest(this.month, { sourceIp, eventFilter }, null);
+        this.readEvents();
+    }
+
+    async readEvents() {
+        if (this.eventBusy || !this.eventRequest) return;
+        const version = this.eventVersion;
+        this.eventBusy = true;
+        this.eventError = undefined;
+        try {
+            await this.readNextEventBatch(version);
+        } catch (error) {
+            if (version === this.eventVersion) {
+                // 権限・照会エラーを0件として扱わない。
+                this.fail(error, 'ログインイベントを取得できませんでした。再試行してください。', 'eventError');
+            }
+        } finally {
+            if (version === this.eventVersion) this.eventBusy = false;
+        }
+    }
+
+    // 空の照合ページは通過し、次の一致行または終端まで取得する。
+    async readNextEventBatch(version) {
+        const eventFilter = { ...this.eventRequest.eventFilter, ...this.eventCursor };
+        const page = await searchLoginEvents({ request: JSON.stringify({ ...this.eventRequest, eventFilter }) });
+        // 対象月の変更や再検索より遅く届いた応答は破棄する。
+        if (version !== this.eventVersion) return;
+        // 以降のページでも初回照会の上限時刻を維持する。
+        this.eventRequest = { ...this.eventRequest, cutoff: page.cutoff };
+        // 再試行では未処理の境界から再開する。
+        this.eventCursor = page.eventIdentifier ? { eventIdentifier: page.eventIdentifier, eventTime: page.nextTime } : undefined;
+        if (page.events.length) {
+            this.eventRows = [...this.eventRows, ...page.events];
+        } else if (this.eventCursor) {
+            await this.readNextEventBatch(version);
+        }
     }
 
     async readPage(number) {
@@ -401,7 +510,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         // すでに開いている出力確認を二重に開始しない。
         if (this.exportController) return;
         // 選んだ操作から対象月・検索結果・全期間を判別する。
-        const period = event.currentTarget.dataset.period;
+        const period = event.currentTarget.dataset.period || event.detail.value;
         // 新しい出力では前回の通知を取り下げる。
         this.downloadError = undefined;
         // モーダルに離脱と権限失効を伝える。

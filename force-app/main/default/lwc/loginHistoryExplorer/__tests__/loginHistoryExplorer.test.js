@@ -3,8 +3,10 @@ import Explorer from 'c/loginHistoryExplorer';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
+import searchEvents from '@salesforce/apex/LoginHistoryExplorerController.searchEvents';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.searchEvents', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.initialize', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
@@ -127,7 +129,12 @@ it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the lo
     const root = mount().shadowRoot;
     await flush();
     const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
-    button(root, label).click();
+    expect(button(root, 'CSV出力 (全期間)')).toBeUndefined();
+    if (period === 'all') {
+        root.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+    } else {
+        button(root, label).click();
+    }
     const options = modal.mock.lastCall[0];
     expect(options.exportSubject).toContain('ログイン履歴');
     load.mockResolvedValueOnce({ ...page, nextId: 'next', nextTime: cutoff });
@@ -172,5 +179,44 @@ it('分析の内部例外は操作別の案内に変換し、履歴タブでは�
     expect(root.textContent).not.toContain('internal-query');
     list.dispatchEvent(new CustomEvent('active'));
     await flush();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
+
+it.each(['sourceIp', 'loginKey', 'sessionKey'])('調査条件 %s を単独で検索し、空のページの続きも表示する', async field => {
+    const root = mount().shadowRoot;
+    await flush();
+    const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
+    tab.dispatchEvent(new CustomEvent('active'));
+    const input = root.querySelector('[data-event-field="' + field + '"]');
+    input.value = 'sample';
+    input.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    searchEvents.mockResolvedValueOnce({ events: [], cutoff, nextTime: cutoff, eventIdentifier: 'cursor' })
+        .mockResolvedValueOnce({ events: [{ EventIdentifier: 'E1', LoginKey: 'sample' }], cutoff });
+    button(root, 'イベントを検索').click();
+    await flush();
+    const request = JSON.parse(searchEvents.mock.lastCall[0].request);
+    expect({ ...request, ...request.eventFilter }).toMatchObject({ [field]: 'sample', eventTime: cutoff, eventIdentifier: 'cursor' });
+    expect(tab.querySelector('lightning-datatable').data[0].EventIdentifier).toBe('E1');
+    expect(button(root, 'CSV出力')).toBeUndefined();
+});
+
+it('履歴から関連するイベントを調査し、照会失敗を0件と区別する', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    searchEvents.mockRejectedValueOnce({ body: { message: 'イベントの参照権限を確認してください。' } });
+    root.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { row } }));
+    await flush();
+    expect(JSON.parse(searchEvents.mock.lastCall[0].request)).toMatchObject({ eventFilter: { loginHistoryId: row.Id } });
+    expect(root.querySelector('[role="alert"]').textContent).toContain('参照権限');
+    expect(root.textContent).not.toContain('該当するログインイベントはありません');
+});
+it('0件の場合は条件変更を案内しページ操作を隠す', async () => {
+    load.mockResolvedValueOnce({ ...page, records: [] });
+    const root = mount().shadowRoot;
+    await flush();
+    expect(root.querySelector('[role="status"]').textContent).toContain('対象月または検索条件を変更');
+    expect(button(root, '次へ')).toBeUndefined();
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });
