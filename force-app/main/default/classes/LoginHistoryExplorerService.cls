@@ -16,6 +16,25 @@ public with sharing class LoginHistoryExplorerService {
         public Datetime startAt;
         public Datetime endAt;
         public Boolean analysis;
+
+        /** 同じユーザーとIPの候補検索を月内の前後1分に限定
+         * @return 検証済みの期間と検索条件。ユーザー・IPの欠落または範囲外の場合は null
+         */
+        public Criteria applyNearbyWindow() {
+            Datetime center = eventFilter.nearTime;
+            if (userId == null || String.isBlank(sourceIp) || center < startAt || center > endAt) {
+                return null;
+            }
+            Datetime lower = center.addMinutes(-1);
+            Datetime upper = center.addMinutes(1);
+            if (lower > startAt) {
+                startAt = lower;
+            }
+            if (upper < endAt) {
+                endAt = upper;
+            }
+            return this;
+        }
     }
 
     /** イベント照合専用の条件と同時刻内の索引境界 */
@@ -23,6 +42,7 @@ public with sharing class LoginHistoryExplorerService {
         public String loginKey;
         public String sessionKey;
         public Id loginHistoryId;
+        public Datetime nearTime;
         public Datetime eventTime;
         public String eventIdentifier;
     }
@@ -53,7 +73,11 @@ public with sharing class LoginHistoryExplorerService {
         if (criteria.allHistory == true) {
             return criteria;
         }
-        return applyMonth(criteria);
+        Criteria monthly = applyMonth(criteria);
+        if (monthly != null && monthly.eventFilter?.nearTime != null) {
+            return monthly.applyNearbyWindow();
+        }
+        return monthly;
     }
 
     /** 日付を検証して月または日の範囲に絞る。
@@ -116,7 +140,8 @@ public with sharing class LoginHistoryExplorerService {
 
     // 指定されたすべての条件が一つのイベントで成立するかを判定する
     private Boolean matchesEvent(SObject item, Criteria criteria) {
-        return (criteria.eventFilter.loginHistoryId == null || criteria.eventFilter.loginHistoryId == (Id)item.get('LoginHistoryId'))
+        return (criteria.userId == null || criteria.userId == (Id)item.get('UserId'))
+                && (criteria.eventFilter.loginHistoryId == null || criteria.eventFilter.loginHistoryId == (Id)item.get('LoginHistoryId'))
                 && (String.isBlank(criteria.sourceIp) || criteria.sourceIp.equalsIgnoreCase((String)item.get('SourceIp')))
                 && (String.isBlank(criteria.eventFilter.loginKey) || criteria.eventFilter.loginKey.equals((String)item.get('LoginKey')))
                 && (String.isBlank(criteria.eventFilter.sessionKey) || criteria.eventFilter.sessionKey.equals((String)item.get('SessionKey')));

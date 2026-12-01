@@ -68,6 +68,8 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     renderedCallback() {
+        const start = this.refs?.start;
+        if (start) start.style.setProperty('--c-history-page-inset', Math.max(0, Math.ceil(start.getBoundingClientRect().top + window.scrollY)) + 'px');
         // 操作失敗で新しく表示された通知だけにフォーカスする。
         if (this.focusNotice && this.refs?.notice) {
             // 再描画時に入力中のフォーカスを奪わない。
@@ -95,6 +97,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 月変更・切断・権限失効時は調査対象と表示済みデータを破棄する。
         this.eventVersion++;
         this.eventDraft = {};
+        this.selectedLogin = undefined;
         this.eventRequest = undefined;
         this.eventRows = [];
         this.eventCursor = undefined;
@@ -138,6 +141,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.labels = undefined;
         // 前月の集計を再利用しない。
         this.charts = undefined;
+        this.monthTotal = undefined;
         // 新しい月の集計を開始できるようにする。
         this.analyzing = false;
         // 再確認中は以前の権限エラーを取り下げる。
@@ -206,36 +210,47 @@ export default class LoginHistoryExplorer extends LightningElement {
         return this.busy || this.noRows || Boolean(this.error);
     }
 
-    get monthStart() {
-        // 選択できる日付の下限を対象月の初日にする。
-        return this.month + '-01';
+    get monthHeading() {
+        const [year, month] = this.month.split('-');
+        const heading = year + '年' + Number(month) + '月';
+        return this.monthTotal == null ? heading : heading + '（' + this.monthTotal.toLocaleString('ja-JP') + '件）';
     }
 
-    get monthEnd() {
-        // 翌月初日の前日を日付選択の上限とする。
-        const next = new Date(shiftMonth(this.month, 1) + '-01T00:00:00Z');
-        // 翌月の前日へ戻し、うるう年にも対応する。
-        next.setUTCDate(0);
-        // 入力欄には時刻を含まない上限を渡す。
-        return next.toISOString().slice(0, 10);
+    get selectedDay() {
+        return this.draft.day || '';
+    }
+
+    get dateOptions() {
+        const end = new Date(shiftMonth(this.month, 1) + '-01T00:00:00Z');
+        end.setUTCDate(0);
+        const days = end.getUTCDate();
+        return [{ label: 'すべて', value: '' }, ...Array.from({ length: days }, (_, index) => {
+            const value = this.month + '-' + String(days - index).padStart(2, '0');
+            return { label: value, value };
+        })];
+    }
+
+    get hasPreviousPage() {
+        return this.pageNumber > 1;
+    }
+
+    get rowNumberOffset() {
+        return (this.pageNumber - 1) * 1000;
+    }
+
+    get pageSummary() {
+        if (this.resultTotal == null) return this.pageNumber + ' ページ';
+        return this.pageNumber + ' / ' + Math.ceil(this.resultTotal / 1000) + 'ページ';
     }
 
     changeFilter(event) {
         // 標準ルックアップでは選択レコード ID、その他は入力値を読む。
         const key = event.currentTarget.dataset.field;
         // ほかの条件を維持して編集された項目だけを取り込む。
-        this.draft = { ...this.draft, [key]: key === 'userId' ? event.detail.recordId : event.target.value };
+        this.draft = { ...this.draft, [key]: key === 'userId' ? event.detail.recordId : (event.detail?.value ?? event.target.value) };
     }
 
     search() {
-        // 不正な日付のまま別の条件を検索しない。
-        const day = this.template.querySelector('[data-field="day"]');
-        // 月外や入力途中の日付を検索対象にしない。
-        if (day?.validity?.valid === false) {
-            // 入力欄の直下で修正箇所を示す。
-            day.reportValidity();
-            return;
-        }
         // 手動での再検索は最初のページ取得時の組織時刻を使う。
         this.applyFilters(null);
     }
@@ -253,6 +268,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.rows = [];
         // 新しい検索は先頭から開く。
         this.pageNumber = 1;
+        this.resultTotal = undefined;
         // 確定した条件で最初の履歴を取得する。
         await this.readPage(1);
     }
@@ -309,14 +325,41 @@ export default class LoginHistoryExplorer extends LightningElement {
     searchEvents() {
         // キーの内部は変更せず入力時の前後空白だけを除く。
         const filters = Object.fromEntries(Object.entries(this.eventDraft).map(([key, value]) => [key, value.trim()]));
-        if (!this.noEventFilter) this.beginInvestigation(filters);
+        if (!this.noEventFilter) {
+            this.selectedLogin = undefined;
+            this.beginInvestigation(filters);
+        }
     }
 
     investigateRow(event) {
         // 一覧で選んだ履歴に紐づくイベントに限定する。
         this.eventDraft = {};
         this.tab = 'investigation';
-        this.beginInvestigation({ loginHistoryId: event.detail.row.Id });
+        this.selectedLogin = event.detail.row;
+        this.beginInvestigation({ loginHistoryId: this.selectedLogin.Id });
+    }
+
+    get canSearchNearby() {
+        return this.relatedHistory && this.selectedLogin?.SourceIp && this.selectedLogin?.loginInstant;
+    }
+
+    get nearbySearch() {
+        return this.eventRequest?.eventFilter.nearTime;
+    }
+
+    get eventEmptyTitle() {
+        if (this.relatedHistory) return '選択した履歴IDに紐づくログインイベントはありません。';
+        if (this.nearbySearch) return '同じユーザー・IPの前後1分に候補はありません。';
+        return '該当するログインイベントはありません。';
+    }
+
+    get showEventFilterHint() {
+        return !this.relatedHistory && !this.nearbySearch;
+    }
+
+    searchNearby() {
+        const { SourceIp, UserId, loginInstant } = this.selectedLogin;
+        this.beginInvestigation({ sourceIp: SourceIp, userId: UserId, nearTime: loginInstant });
     }
 
     beginInvestigation(filters) {
@@ -325,8 +368,8 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.eventRows = [];
         this.eventCursor = undefined;
         this.eventBusy = false;
-        const { sourceIp, ...eventFilter } = filters;
-        this.eventRequest = searchRequest(this.month, { sourceIp, eventFilter }, null);
+        const { sourceIp, userId, ...eventFilter } = filters;
+        this.eventRequest = searchRequest(this.month, { sourceIp, userId, eventFilter }, null);
         this.readEvents();
     }
 
@@ -393,6 +436,14 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.next = page.nextId ? { nextId: page.nextId, nextTime: page.nextTime } : undefined;
             // 戻った後も同じ順序でページ移動できるようにする。
             this.boundaries[number] = this.next;
+            if (!this.next) {
+                this.resultTotal = this.rowNumberOffset + this.rows.length;
+            } else if (number === 1 && !request.status) {
+                const total = await countMatches({ request: JSON.stringify({ ...request, cutoff: page.cutoff }) });
+                if (!current()) return;
+                this.resultTotal = total;
+            }
+            if (!Object.values(this.applied).some(Boolean)) this.monthTotal = this.resultTotal;
         } catch (error) {
             // 古い検索のエラーで現在の一覧を隠さない。
             if (current()) {
@@ -542,7 +593,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             };
             // 対象確認と進捗の表示には共通の標準モーダルを使う。
             const confirmed = await ExportModal.open({
-                size: 'small', period, month: this.month, ownerSignal: controller.signal,
+                size: 'small', label: 'CSV出力', period, month: this.month, ownerSignal: controller.signal,
                 exportSubject: (period === 'all' ? '取得可能な全期間' : this.month) + 'のログイン履歴',
                 filters: period === 'results' ? Object.values(this.applied).filter(Boolean).join(' / ') : undefined,
                 prepareSelection: current => guarded(async () => {

@@ -1,17 +1,27 @@
 <template>
     <main lwc:ref="start" class="slds-p-around_medium">
-        <header class="slds-page-header slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center">
-            <h1 class="slds-page-header__title">
-                <lightning-icon icon-name="standard:user" alternative-text="" class="slds-m-right_small"></lightning-icon>
-                ログイン履歴エクスプローラー
-            </h1>
-            <lightning-button-group lwc:if={showHistoryExport}>
-                <lightning-button label="CSV出力" title="対象月をCSV出力" data-period="month" onclick={openExport}></lightning-button>
-                <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right" onselect={openExport}>
-                    <lightning-menu-item value="all" label="CSV出力 (全期間)"></lightning-menu-item>
-                </lightning-button-menu>
-            </lightning-button-group>
+        <header class="slds-page-header slds-m-bottom_medium">
+            <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
+                <div class="slds-media slds-media_center slds-col">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
+                    </div>
+                    <div class="slds-media__body">
+                        <h1 class="slds-page-header__title">ログイン履歴エクスプローラー</h1>
+                    </div>
+                </div>
+                <div lwc:if={showHistoryExport} class="slds-page-header__col-actions">
+                    <lightning-button-group>
+                        <lightning-button label="CSV出力" title="対象月をCSV出力" data-period="month" onclick={openExport}></lightning-button>
+                        <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right"
+                            onselect={openExport}>
+                            <lightning-menu-item value="all" label="CSV出力 (全期間)"></lightning-menu-item>
+                        </lightning-button-menu>
+                    </lightning-button-group>
+                </div>
+            </div>
         </header>
+
         <div lwc:if={visibleError} role="alert" tabindex="-1" lwc:ref="notice"
             class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -26,32 +36,24 @@
             </div>
         </div>
         <lightning-button lwc:if={accessError} label="再読み込み" onclick={startMonth}></lightning-button>
-        <div lwc:elseif={labels} class="slds-box slds-theme_default slds-m-top_medium">
-            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium">
+        <div lwc:elseif={labels} class="slds-box slds-theme_default">
+            <div class="c-month-navigation slds-m-bottom_medium slds-p-bottom_small slds-border_bottom">
                 <lightning-button label="前月" icon-name="utility:chevronleft" data-step="-1" onclick={moveMonth}></lightning-button>
-                <h2 class="slds-text-heading_small" aria-live="polite">{month}</h2>
+                <h2 class="slds-text-heading_small" aria-live="polite">{monthHeading}</h2>
                 <lightning-button label="次月" icon-name="utility:chevronright" icon-position="right" data-step="1" disabled={latestMonth} onclick={moveMonth}></lightning-button>
             </div>
             <a data-download hidden></a>
             <lightning-tabset active-tab-value={tab}>
                 <lightning-tab label="履歴" value="list" onactive={activateTab}>
-                    <section aria-label="検索条件" class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-end slds-m-bottom_medium">
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input type="date" label="日付" data-field="day" value={draft.day} min={monthStart} max={monthEnd} onchange={changeFilter}></lightning-input>
-                        </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small">
+                    <section aria-label="検索条件" class="slds-box slds-box_small slds-m-bottom_small">
+                        <div class="c-filters">
+                            <lightning-combobox label="日付" data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
                             <lightning-record-picker object-api-name="User" label="ユーザー" data-field="userId" value={draft.userId} onchange={changeFilter}></lightning-record-picker>
+                            <lightning-input type="search" label={labels.LoginType} data-field="loginType" value={draft.loginType} onchange={changeFilter}></lightning-input>
+                            <lightning-input type="search" label={labels.Status} data-field="status" value={draft.status} onchange={changeFilter}></lightning-input>
+                            <lightning-input type="search" label="IPアドレス" data-field="sourceIp" value={draft.sourceIp} onchange={changeFilter}></lightning-input>
                         </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label={labels.LoginType} data-field="loginType" value={draft.loginType} onchange={changeFilter}></lightning-input>
-                        </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label={labels.Status} data-field="status" value={draft.status} onchange={changeFilter}></lightning-input>
-                        </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label="IPアドレス" data-field="sourceIp" value={draft.sourceIp} onchange={changeFilter}></lightning-input>
-                        </div>
-                        <lightning-button variant="brand" label="検索" class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-top_x-small" onclick={search}></lightning-button>
+                        <lightning-button variant="brand" label="検索" class="slds-m-top_small slds-show_inline-block" onclick={search}></lightning-button>
                     </section>
                     <div lwc:if={busy} class="c-table slds-is-relative">
                         <lightning-spinner alternative-text="履歴を取得中です。" size="small"></lightning-spinner>
@@ -63,14 +65,14 @@
                         <p class="slds-text-color_weak slds-m-top_xx-small">対象月または検索条件を変更してください。</p>
                     </div>
                     <section lwc:else class="c-table" aria-label="ログイン履歴">
-                        <lightning-datatable key-field="Id" data={rows} columns={columns} onrowaction={investigateRow} hide-checkbox-column></lightning-datatable>
+                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={rows} columns={columns} onrowaction={investigateRow} hide-checkbox-column></lightning-datatable>
                     </section>
-                    <div lwc:if={rows.length} class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center slds-m-top_small">
-                        <div>
-                            <lightning-button label="前へ" data-step="-1" disabled={previousDisabled} onclick={movePage}></lightning-button>
-                            <span class="slds-m-horizontal_small" aria-live="polite">{pageNumber} ページ</span>
-                            <lightning-button label="次へ" data-step="1" disabled={nextDisabled} onclick={movePage}></lightning-button>
-                        </div>
+                    <div lwc:if={rows.length} class="c-history-footer slds-m-top_small">
+                        <nav aria-label="履歴のページ送り" class="c-pagination slds-grid slds-grid_align-center slds-grid_vertical-align-center">
+                            <lightning-button lwc:if={hasPreviousPage} label="前へ" data-step="-1" disabled={previousDisabled} onclick={movePage}></lightning-button>
+                            <span class="slds-m-horizontal_small" aria-live="polite">{pageSummary}</span>
+                            <lightning-button lwc:if={next} label="次へ" data-step="1" disabled={nextDisabled} onclick={movePage}></lightning-button>
+                        </nav>
                         <lightning-button label="検索結果をCSV出力" data-period="results" disabled={exportDisabled} onclick={openExport}></lightning-button>
                     </div>
                 </lightning-tab>
@@ -82,29 +84,27 @@
                     <c-setup-audit-trail-chart lwc:elseif={charts} groups={charts} onselectfilter={selectFilter}></c-setup-audit-trail-chart>
                 </lightning-tab>
                 <lightning-tab label="ログイン調査" value="investigation" onactive={activateTab}>
-                    <p class="slds-text-color_weak">IPアドレス、ログインキー、セッションキーのいずれかを入力してください。</p>
-                    <section aria-label="ログイン調査の条件" class="slds-grid slds-wrap slds-gutters_small slds-grid_vertical-align-end">
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label="IPアドレス" value={eventDraft.sourceIp} data-event-field="sourceIp" onchange={changeEventFilter}></lightning-input>
+                    <section aria-label="ログイン調査の条件" class="slds-box slds-box_small slds-m-bottom_small">
+                        <p class="slds-text-color_weak slds-m-bottom_x-small">IPアドレス、ログインキー、セッションキーのいずれかを入力してください。</p>
+                        <div class="c-filters">
+                            <lightning-input type="search" label="IPアドレス" value={eventDraft.sourceIp} data-event-field="sourceIp" onchange={changeEventFilter}></lightning-input>
+                            <lightning-input type="search" label="ログインキー" value={eventDraft.loginKey} data-event-field="loginKey" onchange={changeEventFilter}></lightning-input>
+                            <lightning-input type="search" label="セッションキー" value={eventDraft.sessionKey} data-event-field="sessionKey" onchange={changeEventFilter}></lightning-input>
                         </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label="ログインキー" value={eventDraft.loginKey} data-event-field="loginKey" onchange={changeEventFilter}></lightning-input>
-                        </div>
-                        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4 slds-p-top_x-small">
-                            <lightning-input label="セッションキー" value={eventDraft.sessionKey} data-event-field="sessionKey" onchange={changeEventFilter}></lightning-input>
-                        </div>
-                        <lightning-button class="slds-col slds-p-top_x-small" variant="brand" label="イベントを検索" disabled={noEventFilter} onclick={searchEvents}></lightning-button>
+                        <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="イベントを検索" disabled={noEventFilter} onclick={searchEvents}></lightning-button>
                     </section>
                     <p lwc:if={relatedHistory} class="slds-m-top_small">選択したログイン履歴に関連するイベント</p>
-                    <section lwc:if={eventRows.length} aria-label="ログイン調査結果" class="c-table slds-m-top_medium">
+                    <p lwc:if={nearbySearch} class="slds-m-top_small">対象月内で、同じユーザー・IPの前後1分に記録された候補</p>
+                    <section lwc:if={eventRows.length} aria-label="ログイン調査結果" class="c-event-table slds-m-top_medium">
                         <lightning-datatable key-field="EventIdentifier" data={eventRows} columns={eventColumns} hide-checkbox-column></lightning-datatable>
                     </section>
                     <div lwc:if={eventBusy} class="slds-is-relative slds-p-around_large">
                         <lightning-spinner alternative-text="ログインイベントを検索中です。" size="small"></lightning-spinner>
                     </div>
                     <div lwc:elseif={noEvents} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large slds-m-top_medium">
-                        <p class="slds-text-heading_small">該当するログインイベントはありません。</p>
-                        <p class="slds-text-color_weak">対象月または検索条件を変更してください。</p>
+                        <p class="slds-text-heading_small">{eventEmptyTitle}</p>
+                        <lightning-button lwc:if={canSearchNearby} class="slds-show_inline-block slds-m-top_small" label="同じユーザー・IPの前後1分を調べる" onclick={searchNearby}></lightning-button>
+                        <p lwc:elseif={showEventFilterHint} class="slds-text-color_weak">対象月または検索条件を変更してください。</p>
                     </div>
                     <lightning-button lwc:if={moreEvents} class="slds-m-top_small slds-show_inline-block" label={eventActionLabel} onclick={readEvents}></lightning-button>
                 </lightning-tab>

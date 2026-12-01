@@ -51,4 +51,23 @@ private class LoginHistoryExplorerServiceTest {
             Assert.isTrue(service.matchEvents(events, criteria, 2).events.isEmpty(), '異なるセッションを除く');
         }
     }
+
+    /** 候補は選択した時刻、ユーザー、IPのすべてに限定する */
+    @IsTest
+    static void restrictsNearbyCandidates() {
+        System.runAs(testUser) {
+            Map<String, Object> input = new Map<String, Object>{
+                'monthStart' => '2024-02-01', 'sourceIp' => '192.0.2.1',
+                'eventFilter' => new Map<String, Object>{'nearTime' => '2024-02-10T12:00:00Z'}
+            };
+            Assert.isNull(service.readCriteria(JSON.serialize(input)), 'ユーザーのない候補検索は拒否');
+            input.put('userId', testUser.Id);
+            LoginHistoryExplorerService.Criteria criteria = service.readCriteria(JSON.serialize(input));
+            Assert.areEqual(criteria.eventFilter.nearTime.addMinutes(-1), criteria.startAt, '下限は1分前');
+            Assert.areEqual(criteria.eventFilter.nearTime.addMinutes(1), criteria.endAt, '上限は1分後');
+            String sample = '{"attributes":{"type":"LoginEvent"},"SourceIp":"192.0.2.1","UserId":"' + testUser.Id + '"}';
+            List<SObject> events = (List<SObject>)JSON.deserialize('[' + sample + ',' + sample.replace('"' + testUser.Id + '"', 'null') + ']', List<SObject>.class);
+            Assert.areEqual(1, service.matchEvents(events, criteria, 2).events.size(), '同じIPの別ユーザーを除外');
+        }
+    }
 }

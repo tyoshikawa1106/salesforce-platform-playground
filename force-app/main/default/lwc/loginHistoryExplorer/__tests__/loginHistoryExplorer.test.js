@@ -55,7 +55,7 @@ it('pages by time and id, and ignores a late response from another month', async
     finish({ ...page, records: [] });
     await flush();
     expect(root.querySelector('lightning-datatable').data).toHaveLength(1);
-    expect(button(root, '前へ').disabled).toBe(true);
+    expect(button(root, '前へ')).toBeUndefined();
 });
 
 it('opens the selected analysis group as a history search', async () => {
@@ -219,4 +219,68 @@ it('0件の場合は条件変更を案内しページ操作を隠す', async () 
     expect(root.querySelector('[role="status"]').textContent).toContain('対象月または検索条件を変更');
     expect(button(root, '次へ')).toBeUndefined();
     expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
+it('履歴を月の件数・連番・日付選択付きで表示し、直接一致がない場合は別条件で候補を照合する', async () => {
+    load.mockResolvedValueOnce({ ...page, records: [{ ...row, SourceIp: '192.0.2.1' }] });
+    const root = mount().shadowRoot;
+    await flush();
+    expect(root.querySelector('header lightning-icon').iconName).toBe('standard:record_update');
+    expect(root.querySelector('h2').textContent).toContain('月（1件）');
+    expect(root.querySelector('[data-field="day"]').options[0].label).toBe('すべて');
+    const table = root.querySelector('lightning-datatable');
+    expect(table.showRowNumberColumn).toBe(true);
+    searchEvents.mockResolvedValue({ events: [], cutoff });
+    table.dispatchEvent(new CustomEvent('rowaction', { detail: { row: table.data[0] } }));
+    await flush();
+    expect(root.textContent).toContain('選択した履歴IDに紐づく');
+    button(root, '同じユーザー・IPの前後1分を調べる').click();
+    await flush();
+    expect(JSON.parse(searchEvents.mock.lastCall[0].request)).toMatchObject({
+        eventFilter: { nearTime: cutoff }, userId: row.UserId, sourceIp: '192.0.2.1'
+    });
+    expect(root.textContent).toContain('同じユーザー・IPの前後1分に候補はありません');
+});
+
+it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保存リンクを起動する', async period => {
+    const root = mount().shadowRoot;
+    await flush();
+    countMatches.mockResolvedValue(1);
+    jest.spyOn(ExportModal, 'open').mockImplementation(async options => {
+        expect(options.label).toBe('CSV出力');
+        const selection = period === 'results' ? await options.prepareSelection(() => true) : undefined;
+        await options.buildFile(selection, () => true, jest.fn());
+        return true;
+    });
+    const link = root.querySelector('a[data-download]');
+    const save = jest.spyOn(link, 'click').mockImplementation(() => {});
+    const previous = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const makeUrl = jest.fn(() => 'blob:sample');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: makeUrl });
+    try {
+        if (period === 'all') {
+            root.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+        } else {
+            root.querySelector('[data-period="' + period + '"]').click();
+        }
+        await flush();
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(link.download).toMatch(/^LoginHistory.*[.]csv$/);
+        const bytes = await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(new Uint8Array(reader.result));
+            reader.readAsArrayBuffer(makeUrl.mock.calls[0][0]);
+        });
+        expect(Array.from(bytes.slice(0, 3))).toEqual([239, 187, 191]);
+        expect(Buffer.from(bytes).toString('utf8')).toContain('"sample"');
+    } finally {
+        if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
+        else delete URL.createObjectURL;
+        // jsdomにはブラウザーのBlob URL解放機能がないため、切断時だけ補う。
+        const revoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+        Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
+        root.host.remove();
+        if (revoke) Object.defineProperty(URL, 'revokeObjectURL', revoke);
+        else delete URL.revokeObjectURL;
+    }
 });

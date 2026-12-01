@@ -12,4 +12,4 @@
 
 画面操作は [コンポーネントのテスト](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorer.test.js)、日付境界・集計・CSV 形式は [表示ロジックのテスト](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorerLogic.test.js) で検証します。
 
-ログイン調査はIPアドレス・ログインキー・セッションキーそれぞれの単独検索、同時指定時の完全一致、索引境界、履歴からの関連イベント照会、権限エラーと0件表示の区別を確認します。全期間CSVはヘッダーのメニューから選択します。
+ログイン調査はIPアドレス・ログインキー・セッションキーそれぞれの単独検索、同時指定時の完全一致、索引境界、履歴からの関連イベント照会、直接一致がない場合の前後1分の候補検索、別ユーザーの除外、権限エラーと0件表示の区別を確認します。全期間CSVはヘッダーのメニューから選択します。

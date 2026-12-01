@@ -61,7 +61,7 @@ public with sharing class LoginHistoryExplorerSelector {
      */
     public List<SObject> getEvents(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
         // LoginEvent が利用可能な組織だけで、利用者の権限で照会する
-        String fields = 'SELECT LoginHistoryId, LoginKey, SessionKey, EventDate, EventIdentifier, SourceIp, Username, Status, Application, Browser, Platform, Country FROM LoginEvent WHERE ';
+        String fields = 'SELECT UserId, LoginHistoryId, LoginKey, SessionKey, EventDate, EventIdentifier, SourceIp, Username, Status, Application, Browser, Platform, Country FROM LoginEvent WHERE ';
         String order = ' ORDER BY EventDate DESC, EventIdentifier ASC LIMIT :remaining';
         Map<String, Object> binds = new Map<String, Object>{'startAt'=>criteria.startAt, 'endAt'=>criteria.endAt, 'remaining'=>fetchSize};
         List<SObject> rows = new List<SObject>();

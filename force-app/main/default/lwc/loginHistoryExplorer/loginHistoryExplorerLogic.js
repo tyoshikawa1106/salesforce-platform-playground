@@ -2,12 +2,12 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 
 // 調査結果ではイベントに記録された接続元と監査キーを並べて確認する。
 export const EVENT_COLUMNS = [
-    { label: '日時', fieldName: 'EventDate', type: 'date', typeAttributes: {
+    { label: '日時', fieldName: 'EventDate', type: 'date', initialWidth: 175, hideDefaultActions: true, typeAttributes: {
         year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: TIME_ZONE
     } },
     ...Object.entries({ Username: 'ユーザー名', Status: '状況', SourceIp: 'IPアドレス', LoginKey: 'ログインキー',
         SessionKey: 'セッションキー', Country: '国', Application: 'アプリケーション', Browser: 'ブラウザー', Platform: 'OS'
-    }).map(([fieldName, label]) => ({ fieldName, label, type: 'text', wrapText: true }))
+    }).map(([fieldName, label]) => ({ fieldName, label, type: 'text', wrapText: true, hideDefaultActions: true }))
 ];
 
 // 一覧と CSV の列順を一致させる。
@@ -44,13 +44,16 @@ export function searchRequest(month, filters, cutoff) {
 // Salesforce の項目ラベルから表の列定義を作る。
 export function columnsFor(labels) {
     // 日時は画面・CSV ともに利用者の現地時刻に変換済みの文字列を使う。
-    return FIELDS.map(fieldName => ({ fieldName, label: labels[fieldName], type: 'text', hideDefaultActions: true }));
+    const widths = { LoginTime: 150, Username: 220, LoginType: 175, Status: 160, SourceIp: 145, Application: 135, Browser: 115, Platform: 120 };
+    return FIELDS.map(fieldName => ({
+        fieldName, label: labels[fieldName], type: 'text', initialWidth: widths[fieldName], wrapText: true, hideDefaultActions: true
+    }));
 }
 
 // 明細行に、閲覧可能なユーザーの表示名と現地時刻を補う。
 export function displayRows({ records, usernames }) {
     // 参照先が不可視の履歴は取得できた ID で識別できるようにする。
-    return records.map(row => ({ ...row, LoginTime: localTime(new Date(row.LoginTime)), Username: usernames[row.UserId] || row.UserId }));
+    return records.map(row => ({ ...row, loginInstant: row.LoginTime, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/'), Username: usernames[row.UserId] || row.UserId }));
 }
 
 // 全ページを保持せず、分類ごとの件数だけを積み上げる。
