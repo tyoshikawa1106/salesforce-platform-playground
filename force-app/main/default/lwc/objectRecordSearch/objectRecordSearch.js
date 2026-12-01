@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -708,6 +708,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 return;
             }
 
+            scrollToScreenStart(this.template.querySelector('lightning-card'));
             // 削除完了まで重複操作を抑止
             this.isDeleting = true;
             this.deleteNotice = undefined;

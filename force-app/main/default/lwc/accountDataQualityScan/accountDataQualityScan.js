@@ -1,5 +1,5 @@
 import { recordLog } from 'c/lwcLoggerUtils';
-import { getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './accountDataQualityScanLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -152,6 +152,7 @@ export default class AccountDataQualityScan extends LightningElement {
                 return;
             }
 
+            scrollToScreenStart(this.template.querySelector('lightning-card'));
             // 開始完了まで操作を抑止
             this.isStarting = true;
             // 新しい操作前に以前のエラーを解除

@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines } from 'c/salesforceApiUtils';
+import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
@@ -403,7 +403,7 @@ export default class ObjectExplorer extends LightningElement {
             // 保存ボタンから離れたヘッダー直下の通知を開始時に一度だけ表示
             if (this.revealSaveProgress) {
                 this.revealSaveProgress = false;
-                this.refs?.saveProgress?.scrollIntoView?.({ block: 'nearest' });
+                scrollToScreenStart(this.template.querySelector('main'));
             }
             // 選択先の一覧がDOMへ反映された後に移動
             if (this.revealFields && this.detail) {

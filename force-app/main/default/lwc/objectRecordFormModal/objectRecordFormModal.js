@@ -1,4 +1,4 @@
-import { multipleErrorLines } from 'c/salesforceApiUtils';
+import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './objectRecordFormModalLogic';
 import { api } from 'lwc';
@@ -86,7 +86,7 @@ export default class ObjectRecordFormModal extends LightningModal {
     renderedCallback() {
         if (this.revealSaveProgress) {
             this.revealSaveProgress = false;
-            this.refs?.saveProgress?.scrollIntoView?.({ block: 'nearest' });
+            scrollToScreenStart(this.refs?.bodyStart);
         }
     }
 

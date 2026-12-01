@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountMassUpdateLogic';
 import { LightningElement, wire } from 'lwc';
@@ -336,6 +336,7 @@ export default class AccountMassUpdate extends LightningElement {
             if (!valid) {
                 return;
             }
+            scrollToScreenStart(this.template.querySelector('main'));
             // 保存中の編集を止める
             this.busy = true;
             // 前の操作のエラーを解除

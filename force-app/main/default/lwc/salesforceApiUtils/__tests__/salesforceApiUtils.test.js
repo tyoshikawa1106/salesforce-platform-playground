@@ -1,4 +1,4 @@
-import { getApexMessage, getErrorMessages, multipleErrorLines, reduceErrors } from 'c/salesforceApiUtils';
+import { getApexMessage, getErrorMessages, multipleErrorLines, reduceErrors, scrollToScreenStart } from 'c/salesforceApiUtils';
 
 describe('Salesforce API応答のメッセージ整形', () => {
     it('ApexとUI APIの異なる応答形式を入力順で表示する', () => {
@@ -59,5 +59,22 @@ describe('Salesforce API応答のメッセージ整形', () => {
 
         expect(reduceErrors(response, '代替案内')).toBe('APIの案内');
         expect(response.body).toBe(body);
+    });
+});
+
+describe('保存時の先頭へのスクロール', () => {
+    it.each([[false, 'smooth'], [true, 'instant']])('動きを減らす設定 %s を尊重する', (matches, behavior) => {
+        const original = window.matchMedia;
+        const start = document.createElement('main');
+        start.scrollIntoView = jest.fn();
+        try {
+            window.matchMedia = jest.fn().mockReturnValue({ matches });
+            scrollToScreenStart(start);
+            expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+            expect(start.scrollIntoView).toHaveBeenCalledWith({ block: 'start', inline: 'nearest', behavior });
+        } finally {
+            if (original) window.matchMedia = original;
+            else delete window.matchMedia;
+        }
     });
 });

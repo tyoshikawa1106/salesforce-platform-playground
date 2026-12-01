@@ -1,4 +1,4 @@
-import { multipleErrorLines } from 'c/salesforceApiUtils';
+import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
@@ -531,6 +531,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (!this.pageConnected || operationVersion !== this.operationVersion) return;
             // キャンセル時は削除APIを呼び出さない
             if (!confirmed) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // 結果不明時に古い表示から再削除させない
             this.stagesLoaded = false;
             // 指定した一件だけを削除する
@@ -617,6 +618,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (!this.pageConnected || operationVersion !== this.operationVersion) return;
             // 入力の一致を確認して閉じた場合だけ操作を開始する
             if (!confirmationId) return;
+            scrollToScreenStart(this.template.querySelector('main'));
             // 未適用だけを整理し、適用済みの旧コンシューマ鍵と秘密は保持する
             const pending = rows.filter((row) => row.state?.toLowerCase() === 'active');
             // 未適用がある場合だけ一意に特定して削除する

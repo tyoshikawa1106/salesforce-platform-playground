@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getSettings from '@salesforce/apex/UserLocaleSettingsController.getSettings';
 import saveSettings from '@salesforce/apex/UserLocaleSettingsController.saveSettings';
@@ -172,6 +172,7 @@ export default class UserLocaleSettings extends LightningElement {
         // 候補外の値をサーバーへ送信しない
         const request = createSaveRequest(this.language, this.locale, this.languageOptions, this.localeOptions);
         // 項目を修正できる形で入力エラーを表示
+        scrollToScreenStart(this.template.querySelector('lightning-card'));
         this.errorMessage = request.errorMessage;
         // 不正な入力は保存しない
         if (this.errorMessage) return;

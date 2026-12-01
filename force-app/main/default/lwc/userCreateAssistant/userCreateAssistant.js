@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import USER_OBJECT from '@salesforce/schema/User';
@@ -348,8 +348,8 @@ export default class UserCreateAssistant extends LightningElement {
         this.errorMessage = message;
         await Promise.resolve();
         if (this.errorMessage === message && this.isConnected) {
-            this.refs?.errorSummary?.focus();
-            this.refs?.errorSummary?.scrollIntoView?.({ block: 'center' });
+            this.refs?.errorSummary?.focus({ preventScroll: true });
+            scrollToScreenStart(this.refs?.background);
         }
     }
 
@@ -440,7 +440,7 @@ export default class UserCreateAssistant extends LightningElement {
         await Promise.resolve();
         this.refs?.pageTitle?.focus({ preventScroll: true });
         // Lightning ページ内で実際にスクロールしているコンテナを先頭へ戻す。
-        this.refs?.background?.scrollIntoView?.({ block: 'start' });
+        scrollToScreenStart(this.refs?.background);
     }
 
     handleConfirmationKey(event) {

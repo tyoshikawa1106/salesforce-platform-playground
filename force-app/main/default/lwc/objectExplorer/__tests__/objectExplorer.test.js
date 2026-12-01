@@ -862,6 +862,8 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     const element = createComponent();
     await flush();
     await editClassify(element);
+    const start = element.shadowRoot.querySelector('main');
+    start.scrollIntoView = jest.fn();
     let confirm;
     let finishAuthentication;
     let complete;
@@ -871,9 +873,11 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     await flush();
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => { finishAuthentication = resolve; }));
+    expect(start.scrollIntoView).not.toHaveBeenCalled();
     confirm(true);
     await flush();
     const progress = element.shadowRoot.querySelector('[data-save-progress]');
+    expect(start.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(progress.textContent).toContain('保存しています…');
     expect(progress.previousElementSibling.tagName).toBe('HEADER');
     expect(progress.querySelector('lightning-spinner').size).toBe('x-small');

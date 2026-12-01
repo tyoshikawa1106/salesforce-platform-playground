@@ -1,7 +1,8 @@
 <template>
     <lightning-modal-header label={label}></lightning-modal-header>
     <lightning-modal-body>
-        <div lwc:if={isSaving} role="status" lwc:ref="saveProgress" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+        <div lwc:ref="bodyStart" aria-hidden="true"></div>
+        <div lwc:if={isSaving} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
             <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
                 <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
             </span>

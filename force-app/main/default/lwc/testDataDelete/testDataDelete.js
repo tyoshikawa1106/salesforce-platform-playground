@@ -1,4 +1,4 @@
-import { multipleErrorLines } from 'c/salesforceApiUtils';
+import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './testDataDeleteLogic';
 import { LightningElement } from 'lwc';
@@ -180,6 +180,7 @@ export default class TestDataDelete extends LightningElement {
                     // 削除要求を送らない
                     return;
                 }
+                scrollToScreenStart(this.template.querySelector('main'));
                 // 新しい受付を過去のジョブで完了扱いしない
                 this.acceptedJobId = '';
                 // 要求送信後の通信失敗は受付不明にする

@@ -1,4 +1,4 @@
-import { multipleErrorLines } from 'c/salesforceApiUtils';
+import { multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountDeleteLogic';
 import { LightningElement } from 'lwc';
@@ -143,6 +143,7 @@ export default class AccountDelete extends LightningElement {
                     // 状態変更なしで元の画面へ戻る
                     return;
                 }
+                scrollToScreenStart(this.template.querySelector('main'));
                 // この操作が送信した受付だけを完了時に解放する。
                 requested = true;
                 // 最終的な環境・権限・重複判定をApexへ委譲

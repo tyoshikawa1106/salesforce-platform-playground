@@ -1,4 +1,4 @@
-import { getApexMessage, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import preview from '@salesforce/apex/SandboxMaskingController.preview';
@@ -66,6 +66,7 @@ export default class SandboxMasking extends LightningElement {
 
     async handleRun() {
         if (this.runDisabled) return;
+        scrollToScreenStart(this.template.querySelector('main'));
         this.submitting = true;
         try {
             await this.request(() => startRun(), () => {

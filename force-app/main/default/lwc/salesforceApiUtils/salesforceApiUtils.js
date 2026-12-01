@@ -86,3 +86,12 @@ export function createExportCancellation() {
         }
     };
 }
+
+// Lightning のスクロール領域内で操作した画面の先頭を表示する。
+export function scrollToScreenStart(start) {
+    if (!start?.scrollIntoView) return;
+    // スクロール先には Lightning のページまたはモーダル本文の上余白も含める。
+    start.style.scrollMarginBlockStart = 'var(--slds-g-spacing-4, 1rem)';
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    start.scrollIntoView({ block: 'start', inline: 'nearest', behavior: reducedMotion ? 'instant' : 'smooth' });
+}
