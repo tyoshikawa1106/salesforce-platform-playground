@@ -70,6 +70,7 @@ export default class ObjectRecordFormModal extends LightningModal {
             // 再試行で以前のエラーを残さない
             this.errorMessage = undefined;
             // 保存完了まで送信ボタンを無効化
+            this.revealSaveProgress = true;
             this.isSaving = true;
         } catch (boundaryError) {
             // 利用者の入力や応答本文を含めず処理場所を表示
@@ -78,6 +79,14 @@ export default class ObjectRecordFormModal extends LightningModal {
             // 入力検証で失敗したら修正後の再送信を許可する
             this.isSaving = false;
             this.reportClientError(boundaryError, 'handleSubmit', 'ui-event');
+        }
+    }
+
+    // 長い入力フォームでもモーダル先頭の進捗を開始時に一度だけ表示
+    renderedCallback() {
+        if (this.revealSaveProgress) {
+            this.revealSaveProgress = false;
+            this.refs?.saveProgress?.scrollIntoView?.({ block: 'nearest' });
         }
     }
 

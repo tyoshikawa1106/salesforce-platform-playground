@@ -5,7 +5,14 @@
             <slot name="actions"></slot>
         </div>
         <template lwc:if={targetLabel}>
-            <template lwc:if={loading}><p role="status">所属ユーザーを読み込み中…</p></template>
+            <div lwc:if={loading} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+                <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
+                    <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
+                </span>
+                <div class="slds-media__body slds-hyphenate">
+                    <strong>所属ユーザーを読み込み中…</strong>
+                </div>
+            </div>
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">

@@ -78,7 +78,7 @@
                 <lightning-spinner alternative-text="実行条件・件数を確認中" size="small"></lightning-spinner>
             </template>
             <div aria-live="polite" class="slds-m-bottom_medium">
-                <p>現在の状態: {view.status}</p>
+                <p class="slds-m-bottom_x-small"><span class="slds-text-title">現在の状態: </span><span class="slds-badge">{view.status}</span></p>
                 <template lwc:if={acceptedJobId}>
                     <p>受付ジョブID: {acceptedJobId}</p>
                     <p>{view.jobStatus}</p>

@@ -59,6 +59,9 @@ export default class ObjectExplorer extends LightningElement {
     }
 
     // 複数の修正理由を通知の表示順で返す
+    get showClassifyNotice() {
+        return !this.saveInProgress && Boolean(this.classifyNotice);
+    }
     get classifyNoticeLines() {
         return multipleErrorLines(this.classifyNotice);
     }
@@ -297,7 +300,7 @@ export default class ObjectExplorer extends LightningElement {
     classifyDataReady = false;
     // 保存処理中は編集と画面遷移を固定
     saving = false;
-    // 確認ダイアログとは分離して実際の保存中だけ固定表示
+    // 保存確認後から完了まで進捗通知を表示
     saveInProgress = false;
     // 保存要求ごとの確認済み成功数
     saveSuccessCount = 0;
@@ -397,6 +400,11 @@ export default class ObjectExplorer extends LightningElement {
     renderedCallback() {
         // 画面イベントの例外をコンポーネント外へ伝播させない
         try {
+            // 保存ボタンから離れたヘッダー直下の通知を開始時に一度だけ表示
+            if (this.revealSaveProgress) {
+                this.revealSaveProgress = false;
+                this.refs?.saveProgress?.scrollIntoView?.({ block: 'nearest' });
+            }
             // 選択先の一覧がDOMへ反映された後に移動
             if (this.revealFields && this.detail) {
                 // 再描画のたびに画面を移動しない
@@ -544,7 +552,7 @@ export default class ObjectExplorer extends LightningElement {
                 }
                 // 復帰後の新しい確認を受け付ける
                 this.saving = false;
-                // 古い処理の固定スピナーを残さない
+                // 終了した処理の進捗通知を閉じる
                 this.saveInProgress = false;
                 // 対象の再選択を可能にする
                 this.busy = false;
@@ -1858,7 +1866,9 @@ export default class ObjectExplorer extends LightningElement {
             if (!confirmed) { this.setClassifyNotice('保存をキャンセルしました。'); return; }
             // 保存開始後は未実行と案内せず確認済みの件数を表示
             phase = 'saving';
-            // 確認済みの保存をスクロール位置に依存せず案内
+            // 接続確認を待つ間も確定済み件数を表示
+            this.setClassifyNotice(`0 / ${changes.length}項目を処理済み…`);
+            this.revealSaveProgress = true;
             this.saveInProgress = true;
             // 固定したオブジェクトと変更内容を少数ずつ順に処理
             await this.saveClassifyRows(detail.apiName, changes, operationVersion);
@@ -1884,7 +1894,7 @@ export default class ObjectExplorer extends LightningElement {
             if (ownsSaveLock && operationVersion === this.connectionVersion) {
                 // 保存処理の操作ロックを解除
                 this.saving = false;
-                // 成功・部分失敗・例外のすべてで固定表示を終了
+                // 保存結果が確定したら進捗通知を閉じる
                 this.saveInProgress = false;
                 // 次の編集を許可
                 this.busy = false;
@@ -1938,7 +1948,7 @@ export default class ObjectExplorer extends LightningElement {
     // 空状態のセルを表示モードの列数へ合わせる
     get fieldColumnCount() { return this.isReference ? 6 : 8; }
     // 分類の取得・保存中だけ見出し右側へ処理中を表示
-    get showClassifySpinner() { return this.isClassify && this.busy; }
+    get showClassifySpinner() { return this.isClassify && this.busy && !this.saveInProgress; }
     // 選択肢と画面見出しで同じモード名を使用
     get modeLabel() { return this.modeOptions.find((option) => option.value === this.mode)?.label || ''; }
     // 読取モードでは編集列を描画しない

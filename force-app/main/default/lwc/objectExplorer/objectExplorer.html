@@ -1,17 +1,6 @@
 <template>
     <a data-download hidden></a>
     <main class="slds-p-around_medium">
-        <template lwc:if={saveInProgress}>
-            <div class="c-save-progress slds-is-fixed slds-grid slds-grid_vertical-align-center slds-grid_align-center" role="status" aria-live="polite" aria-label="保存しています…">
-                <div class="c-save-progress-content slds-p-around_x-large slds-text-align_center">
-                    <div class="c-save-progress-spinner slds-is-relative">
-                        <lightning-spinner alternative-text="保存処理中" size="large"></lightning-spinner>
-                    </div>
-                    <p>保存しています…</p>
-                    <p>{classifyNotice}</p>
-                </div>
-            </div>
-        </template>
         <header class="slds-page-header slds-m-bottom_medium">
             <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col slds-no-space">
@@ -29,15 +18,29 @@
                 </div>
             </div>
         </header>
-        <template lwc:if={apiAuthenticationRequired}>
+        <div lwc:if={saveInProgress} role="status" lwc:ref="saveProgress" data-save-progress class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
+                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
+            </span>
+            <div class="slds-media__body slds-hyphenate">
+                <strong>データ分類を保存しています…</strong>
+                <p>{classifyNotice}</p>
+            </div>
+        </div>
+        <template lwc:elseif={apiAuthenticationRequired}>
             <div class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap" role="status">
                 <span>{apiAuthenticationMessage}</span>
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <template lwc:if={apiAuthenticationPending}>
-            <p role="status">{apiAuthenticationProgress}</p>
-        </template>
+        <div lwc:elseif={apiAuthenticationPending} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
+            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
+                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
+            </span>
+            <div class="slds-media__body slds-hyphenate">
+                <strong>{apiAuthenticationProgress}</strong>
+            </div>
+        </div>
         <template lwc:if={apiAuthenticationReady}>
         <template lwc:if={candidateError}>
             <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
@@ -90,7 +93,7 @@
                         <template lwc:else>{classifyNotice}</template>
                     </div>
                 </div>
-                <p lwc:elseif={classifyNotice} class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium" role="status">{classifyNotice}</p>
+                <p lwc:elseif={showClassifyNotice} class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium" role="status">{classifyNotice}</p>
                 <template lwc:if={hasCsvErrors}>
                     <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error c-csv-errors slds-scrollable slds-m-vertical_medium" aria-label="CSVの検証エラー" role="alert">
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

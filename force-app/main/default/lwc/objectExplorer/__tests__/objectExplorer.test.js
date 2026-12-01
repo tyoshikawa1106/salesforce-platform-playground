@@ -117,14 +117,14 @@ it('分類保存の確認中から操作を止め、確定した変更だけを�
     await flush();
     expect(save.disabled).toBe(true);
     expect(saveClassifyData).not.toHaveBeenCalled();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     confirm(true);
     await flush();
     const request = saveClassifyData.mock.calls[0][0];
     expect(request.objectName).toBe('Account');
     expect(JSON.parse(request.changesJson)).toEqual([{ apiName: 'Name', original: { complianceGroup: '', securityClassification: '', businessStatus: '', ownerId: '' }, draft: { complianceGroup: '', securityClassification: '', businessStatus: 'Active', ownerId: '' } }]);
     expect(element.shadowRoot.textContent).toContain('1項目のデータ分類を保存しました');
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     expect(save.disabled).toBe(true);
 });
 it('保存失敗では変更を保持して再操作できる', async () => {
@@ -858,26 +858,35 @@ it('解除確認の表示に失敗した場合は認証と入力を維持する'
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
 });
 
-it('確認後の保存中だけ固定スピナーを表示し、拒否後は解除して入力を保持する', async () => {
+it('確認後の保存中だけヘッダー直下の進捗通知を表示し、拒否後は解除して入力を保持する', async () => {
     const element = createComponent();
     await flush();
     await editClassify(element);
     let confirm;
+    let finishAuthentication;
     let complete;
     LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
     saveClassifyData.mockImplementationOnce(() => new Promise((resolve) => { complete = resolve; }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
+    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => { finishAuthentication = resolve; }));
     confirm(true);
     await flush();
-    const progress = element.shadowRoot.querySelector('.c-save-progress');
+    const progress = element.shadowRoot.querySelector('[data-save-progress]');
     expect(progress.textContent).toContain('保存しています…');
-    expect(progress.querySelector('lightning-spinner').size).toBe('large');
+    expect(progress.previousElementSibling.tagName).toBe('HEADER');
+    expect(progress.querySelector('lightning-spinner').size).toBe('x-small');
+    expect(progress.textContent).toContain('0 / 1項目');
+    expect(element.shadowRoot.textContent).not.toContain('分類を変更すると行がハイライト');
     await expect(element).toBeAccessible();
+    expect(saveClassifyData).not.toHaveBeenCalled();
+    finishAuthentication({ status: 'AUTHENTICATED' });
+    await flush();
+    expect(saveClassifyData).toHaveBeenCalledTimes(1);
     complete([{ apiName: 'Name', success: false, message: '更新拒否' }]);
     await flush();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
     expect(element.shadowRoot.querySelector('.c-save-bar lightning-button').disabled).toBe(false);
 });
@@ -892,13 +901,13 @@ it('保存をキャンセルした場合はAPIを呼ばず、診断も進捗も�
     expect(saveClassifyData).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     expect(element.shadowRoot.textContent).not.toContain('保存の確認画面を開いています');
     expect(element.shadowRoot.textContent).toContain('保存をキャンセルしました');
     expect(element.shadowRoot.querySelector('.c-save-bar lightning-button').disabled).toBe(false);
 });
 
-it('保存要求が例外で失敗しても固定スピナーと操作ロックを解除する', async () => {
+it('保存要求が例外で失敗してもヘッダー直下の進捗通知と操作ロックを解除する', async () => {
     const element = createComponent();
     await flush();
     await editClassify(element);
@@ -907,10 +916,10 @@ it('保存要求が例外で失敗しても固定スピナーと操作ロック�
     saveClassifyData.mockImplementationOnce(() => new Promise((resolve, reject) => { fail = reject; }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).not.toBeNull();
     fail({ body: { message: 'API応答を確認できませんでした' } });
     await flush();
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
     expect(element.shadowRoot.querySelector('.c-save-bar lightning-button').disabled).toBe(false);
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
     expect(element.shadowRoot.textContent).toContain('処理を中断しました');
@@ -949,7 +958,7 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         await flush();
         expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks + 1);
         expect(saveClassifyData).toHaveBeenCalledTimes(1);
-        expect(element.shadowRoot.querySelector('.c-save-progress')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('[data-save-progress]')).not.toBeNull();
         finishFirst();
         // 保存のPromise連鎖と描画が完了するまでイベントループを一巡させる
         await new Promise(setImmediate);
@@ -959,7 +968,7 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         expect(sent.map((change) => change.apiName)).toEqual(fields.map((field) => field.apiName));
         expect(saveClassifyData.mock.calls.every(([request]) => JSON.parse(request.changesJson).length <= 10)).toBe(true);
         expect(element.shadowRoot.textContent).toContain('保存結果：成功1000件・失敗1件');
-        expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+        expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
         saveClassifyData.mockClear();
         element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
         await flush();
@@ -978,7 +987,7 @@ it('保存開始時の接続確認に失敗したら更新を送信しない', a
     await flush();
     expect(saveClassifyData).not.toHaveBeenCalled();
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
-    expect(element.shadowRoot.querySelector('.c-save-progress')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
 });
 
 

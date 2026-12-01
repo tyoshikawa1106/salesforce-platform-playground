@@ -319,8 +319,11 @@ export default class UserCreateAssistant extends LightningElement {
         return this.deactivateSource ? 'コピー元を無効化してユーザーを作成' : 'ユーザーを作成';
     }
 
-    get showSaveProgress() {
-        return this.saving && !this.errorMessage;
+    get progressMessage() {
+        // 表示中の処理に対応する通知を一つだけ返す
+        if (this.saving && !this.errorMessage) return 'ユーザーを保存中です。';
+        if (this.checkingAccess) return '利用権限を確認しています。';
+        return this.sourceProfileIds && this.loading ? 'ユーザー情報を読み込み中です。' : '';
     }
 
     get errorHeading() {

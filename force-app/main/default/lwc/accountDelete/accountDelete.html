@@ -82,7 +82,7 @@
             <div aria-live="polite" class="slds-m-top_medium">
                 <template lwc:if={view.jobId}><p>ジョブID: {view.jobId}</p></template>
                 <template lwc:if={view.hasRun}>
-                    <p>処理状態: {view.status}</p>
+                    <p class="slds-m-bottom_x-small"><span class="slds-text-title">処理状態: </span><span class="slds-badge">{view.status}</span></p>
                     <p>削除件数は結果メールを確認してください。ジョブの完了は全件の削除成功を意味しません。</p>
                 </template>
             </div>

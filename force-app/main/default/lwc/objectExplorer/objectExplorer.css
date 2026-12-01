@@ -54,8 +54,3 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 
 /* 作成日・最終更新日のユーザーリンクだけ本文と同じ黒色にする */
 .c-audit-value a { color: inherit; text-decoration: underline; }
-
-/* スクロール中も保存状態を画面中央に保持し、操作ロックの理由を表示 */
-.c-save-progress { inset: 0; z-index: 9000; pointer-events: none; }
-.c-save-progress-content { border-radius: var(--slds-g-radius-border-2, .25rem); background: var(--slds-g-color-surface-1, #fff); color: var(--slds-g-color-on-surface-2, #444); box-shadow: var(--slds-g-shadow-1, 0 2px 4px rgba(0, 0, 0, .1)); font-size: var(--slds-g-font-scale-3, 1.25rem); }
-.c-save-progress-spinner { height: var(--slds-g-sizing-11, 4rem); }
