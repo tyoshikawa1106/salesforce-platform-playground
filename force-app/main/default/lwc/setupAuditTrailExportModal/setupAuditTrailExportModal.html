@@ -1,7 +1,7 @@
 <template>
     <lightning-modal-header label="CSV出力"></lightning-modal-header>
     <lightning-modal-body>
-        <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
+        <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <ul lwc:if={errorLines} class="slds-list_dotted">

@@ -12,9 +12,9 @@
                 </div>
             </div>
         </header>
-        <p lwc:if={showSaveProgress} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_large">保存中です。</p>
+        <p lwc:if={showSaveProgress} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">保存中です。</p>
         <div lwc:if={createdUrl} role="status" tabindex="-1" lwc:ref="created"
-            class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_large">
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body">
                 <strong>ユーザーを作成しました。</strong>
@@ -22,7 +22,7 @@
             </div>
         </div>
         <div lwc:if={displayedError} role="alert" tabindex="-1" lwc:ref="errorSummary"
-            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large">
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p lwc:if={errorHeading}><strong>{errorHeading}</strong></p>

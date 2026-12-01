@@ -1,7 +1,7 @@
 <template>
     <lightning-card title="最近の問い合わせ" icon-name="standard:case">
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -27,7 +27,7 @@
 
         <template lwc:elseif={caseErrorMessage}>
             <div
-                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                 role="alert"
             >
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -43,14 +43,14 @@
         </template>
 
         <template lwc:elseif={hasLayoutError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">ケースの項目情報を読み込めませんでした。</div>
             </div>
         </template>
 
         <template lwc:else>
-            <div lwc:if={activeTabError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div lwc:if={activeTabError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">{activeTabError}</div>
             </div>

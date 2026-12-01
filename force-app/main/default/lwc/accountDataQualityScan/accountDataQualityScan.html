@@ -4,7 +4,7 @@
         title="取引先データ品質スキャン"
     >
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -46,7 +46,7 @@
         </template>
         <template lwc:elseif={errorMessage}>
             <div class="slds-m-around_medium">
-                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <ul lwc:if={errorMessageLines} class="slds-list_dotted">
@@ -62,7 +62,7 @@
         <template lwc:elseif={hasScan}>
             <div class="slds-p-horizontal_medium slds-p-bottom_medium">
                 <template lwc:if={viewModel.hasError}>
-                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                         <div class="slds-media__body slds-hyphenate">
                             <ul lwc:if={viewModelErrormessageLines} class="slds-list_dotted">

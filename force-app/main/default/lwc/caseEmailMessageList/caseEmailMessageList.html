@@ -1,7 +1,7 @@
 <template>
     <lightning-card title={cardTitle}>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -38,7 +38,7 @@
 
             <template lwc:if={errorMessage}>
                 <div
-                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                     role="alert"
                 >
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -56,7 +56,7 @@
             <template lwc:elseif={hasEmailMessages}>
                 <template lwc:if={loadMoreErrorMessage}>
                     <div
-                        class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large"
+                        class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                         role="alert"
                     >
                         <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

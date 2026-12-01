@@ -2,7 +2,7 @@
     <lightning-card title={title} icon-name="utility:table">
         <slot name="notifications"></slot>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_large" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -35,7 +35,7 @@
         </div>
 
         <template lwc:if={deleteNotice}>
-            <div class="slds-scoped-notification slds-media slds-theme_warning slds-m-horizontal_medium slds-m-vertical_large" role="alert">
+            <div class="slds-scoped-notification slds-media slds-theme_warning slds-m-horizontal_medium slds-m-vertical_medium" role="alert">
                 <div class="slds-media__body slds-hyphenate">
                     <h2>{deleteNotice.title}</h2>
                     <div>
@@ -51,7 +51,7 @@
         </template>
         <template lwc:if={errorMessage}>
             <div
-                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_large"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium"
                 role="alert"
             >
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
