@@ -11,7 +11,7 @@ Sandbox作成・更新後の初期化処理で、未完了ToDo削除の日次ジ
 | [PrepareMySandbox](../../../../../force-app/main/default/classes/PrepareMySandbox.cls)         | [PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls)         |
 | [SandboxApexScheduler](../../../../../force-app/main/default/classes/SandboxApexScheduler.cls) | [SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) |
 
-登録先は[未完了ToDo削除の定期実行](../task-cleanup/index.md)です。自動プロセスユーザーがSandboxで起動したバッチは、所有者を問わず期限を過ぎた未完了ToDoを通常削除します。対象条件と権限判定は[削除バッチの仕様](../../batches/task-cleanup/index.md)を参照してください。
+登録先は[未完了ToDo削除の定期実行](../task-cleanup/index.md)です。自動プロセスユーザーが実行する場合も、[削除バッチ](../../batches/task-cleanup/index.md)は実行者の共有範囲と権限でToDoを照会・削除します。
 
 ## 起動条件・入力
 
