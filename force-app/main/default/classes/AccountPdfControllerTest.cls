@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF の Visualforce 入口テスト
+ * 取引先 PDF 出力のテスト
  */
 @IsTest
 private with sharing class AccountPdfControllerTest {

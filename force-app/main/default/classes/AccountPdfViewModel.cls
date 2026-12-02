@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF に表示する文字列
+ * 取引先 PDF の表示項目
  */
 public with sharing class AccountPdfViewModel {
     // PDF の空項目表示
@@ -16,7 +16,7 @@ public with sharing class AccountPdfViewModel {
     public String description { get; set; }
 
     /**
-     * 全項目を共通の空値表示で初期化
+     * 未入力項目の表示値
      */
     public AccountPdfViewModel() {
         this.accountName = EMPTY_VALUE;

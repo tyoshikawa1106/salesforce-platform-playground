@@ -17,88 +17,88 @@ const INVALID_ACCOUNT_MESSAGE =
 const OPEN_ERROR_MESSAGE =
     'PDFを開けませんでした。時間をおいてもう一度お試しください。';
 
-// 画面を持たないレコードアクションを例外境界内で実行
+// 取引先 PDF 出力
 export default class AccountPdfExport extends NavigationMixin(
     LightningElement
 ) {
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
-    // レコードページから対象取引先を受け取る
+    // レコードページの取引先 ID
     @api recordId;
 
-    // URL生成と別タブ起動中の重複を抑止
+    // PDF を開くまでの二重実行防止
     isExecuting = false;
 
-    // アクションを二重実行せず、終了時は必ず再操作を可能にする
+    // 取引先 PDF の表示
     @api
     async invoke() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // PDF 出力を開始できない場合はトーストで通知
         try {
             // 連続クリックの二重実行を拒否
             if (this.isExecuting) {
-                // 進行中の処理を維持
+                // 実行中なら今回の呼び出しを終了
                 return;
             }
 
-            // 次の操作では前回の診断を持ち越さない
+            // 前回のエラーをクリア
             this.clientError = undefined;
-            // 非同期処理を開始する前に操作をロック
+            // PDF を開くまで再実行を抑止
             this.isExecuting = true;
-            // URL生成とブラウザ処理の失敗を同じ操作として捕捉
+            // PDF を開けなかった場合はエラーを通知
             try {
-                // 他オブジェクトや未指定のIDでPDFを開かない
+                // 取引先 ID が無効ならエラーを表示
                 if (!isAccountRecordId(this.recordId)) {
-                    // 入力不足を例外診断とは分けて案内
+                    // 取引先を特定できないことを通知
                     this.showError(INVALID_ACCOUNT_MESSAGE);
                     // URL生成を行わず終了
                     return;
                 }
 
-                // 対象レコードだけを含む遷移情報を生成
+                // 取引先 ID から PDF ページの参照を作成
                 const pageReference = createPdfPageReference(this.recordId);
-                // Salesforce標準のURL生成を待機
+                // ページ参照から遷移先 URL を取得
                 const pdfUrl = await this[NavigationMixin.GenerateUrl](
                     pageReference
                 );
-                // 認証情報を渡さず同じSalesforceのPDFを別タブへ開く
+                // PDF ページの URL を別タブで開く
                 window.open(pdfUrl, '_blank', 'noopener,noreferrer');
             } catch (caughtError) {
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // PDF を開く処理のエラーを記録
                 this.reportClientError(caughtError, 'invoke', 'processing');
-                // 画面のないアクションではエラートーストで処理場所も表示
+                // PDF を開けなかったことをトーストで通知
                 this.showError(OPEN_ERROR_MESSAGE);
             } finally {
-                // 成功・失敗とも再操作を許可
+                // PDF 出力の実行中フラグを解除
                 this.isExecuting = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // クイックアクションのエラーを記録
             this.reportClientError(boundaryError, 'invoke', 'ui-event');
-            // 外側の準備処理で失敗した場合も利用者へ通知
+            // 出力を開始できなかったことをトーストで通知
             this.showError(OPEN_ERROR_MESSAGE);
         }
     }
 
-    // 画面のないアクションではエラー時だけ標準トーストを送信
+    // PDF 出力エラーの通知
     showError(message) {
-        // 診断がある場合だけ固定の処理場所と種類を補足
+        // 診断がある場合はメッセージに処理箇所とエラー種別を追加
         this.dispatchEvent(
             new ShowToastEvent({
                 title: ERROR_TITLE,

@@ -40,7 +40,7 @@ private with sharing class AccountPdfSelectorTest {
     }
 
     /**
-     * null ID は問い合わせない
+     * 取引先 ID 未指定時の照会省略
      */
     @IsTest
     static void shouldReturnEmptyListWhenAccountIdIsNull() {

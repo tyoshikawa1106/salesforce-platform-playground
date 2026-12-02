@@ -1,21 +1,21 @@
 /**
- * 取引先 PDF の入力検証と表示値作成
+ * 取引先 PDF の入力検証と表示値
  */
 public with sharing class AccountPdfService {
-    // 不正な URL パラメーターを安全に案内
+    // 取引先 ID が無効な場合のメッセージ
     private static final String INVALID_ACCOUNT_MESSAGE =
         '取引先を確認できませんでした。取引先レコードからもう一度お試しください。';
-    // 権限外と不存在を区別せず安全に案内
+    // 未登録と参照権限不足に共通のメッセージ
     private static final String UNAVAILABLE_ACCOUNT_MESSAGE =
         '取引先情報を表示できませんでした。参照権限を確認してください。';
     // PDF の空項目表示
     private static final String EMPTY_VALUE = '―';
 
     /**
-     * URL パラメーターが取引先 ID かを検証
+     * URL に指定された取引先 ID の検証
      *
-     * @param accountIdParameter URL から受け取った取引先 ID
-     * @return 取引先 ID の検証結果
+     * @param accountIdParameter PDF ページの URL パラメーターで受け取った取引先 ID の文字列
+     * @return 有効な場合は取引先 ID、空欄・形式不正・他オブジェクトの ID の場合はエラーメッセージ
      */
     public AccountIdValidationResult validateAccountId(String accountIdParameter) {
         if (String.isBlank(accountIdParameter)) {
@@ -34,34 +34,34 @@ public with sharing class AccountPdfService {
     }
 
     /**
-     * 取引先から PDF 表示モデルを作成
+     * 取引先の PDF 表示データ
      *
-     * @param accounts 利用者権限で取得した取引先一覧
-     * @return 空値表現と住所改行を統一した表示モデルの作成結果
+     * @param accounts PDF に表示する取引先の検索結果（先頭の 1 件を使用）
+     * @return 取引先の PDF 表示項目。検索結果が null または空なら表示用のエラーメッセージ
      */
     public ViewModelResult createViewModel(List<Account> accounts) {
-        // 取得結果が空の場合は不存在と権限外を区別せず拒否
+        // 取得結果が空なら、未登録と権限不足に共通のメッセージを返す
         if (accounts == null || accounts.isEmpty()) {
             return new ViewModelResult(false, null, UNAVAILABLE_ACCOUNT_MESSAGE);
         }
 
-        // 単一レコード用 SOQL の先頭結果を表示対象として確定
+        // 検索結果の先頭の取引先を PDF に使用
         Account accountRecord = accounts[0];
-        // PDF へ返す表示値を非 null の ViewModel へ集約
+        // 取引先の PDF 表示項目を初期化
         AccountPdfViewModel viewModel = new AccountPdfViewModel();
-        // 取引先名の空値を PDF 共通表現へ統一
+        // 取引先名が未入力なら「―」を表示
         viewModel.accountName = normalizeValue(accountRecord.Name);
-        // 取引先番号の空値を PDF 共通表現へ統一
+        // 取引先番号が未入力なら「―」を表示
         viewModel.accountNumber = normalizeValue(accountRecord.AccountNumber);
-        // 種別の空値を PDF 共通表現へ統一
+        // 種別が未入力なら「―」を表示
         viewModel.accountType = normalizeValue(accountRecord.Type);
-        // 業種の空値を PDF 共通表現へ統一
+        // 業種が未入力なら「―」を表示
         viewModel.industry = normalizeValue(accountRecord.Industry);
-        // 電話の空値を PDF 共通表現へ統一
+        // 電話が未入力なら「―」を表示
         viewModel.phone = normalizeValue(accountRecord.Phone);
-        // Web サイトの空値を PDF 共通表現へ統一
+        // Web サイトが未入力なら「―」を表示
         viewModel.website = normalizeValue(accountRecord.Website);
-        // 請求先住所を改行済みの表示値へ変換
+        // 請求先の郵便番号・所在地・国を改行で区切る
         viewModel.billingAddress = formatAddress(
             new List<String>{
                 accountRecord.BillingPostalCode,
@@ -70,7 +70,7 @@ public with sharing class AccountPdfService {
                 accountRecord.BillingCountry
             }
         );
-        // 納入先住所を改行済みの表示値へ変換
+        // 納入先の郵便番号・所在地・国を改行で区切る
         viewModel.shippingAddress = formatAddress(
             new List<String>{
                 accountRecord.ShippingPostalCode,
@@ -79,9 +79,9 @@ public with sharing class AccountPdfService {
                 accountRecord.ShippingCountry
             }
         );
-        // 説明の空値を PDF 共通表現へ統一
+        // 説明が未入力なら「―」を表示
         viewModel.description = normalizeValue(accountRecord.Description);
-        // 完成した PDF 表示モデルを呼び出し元へ返却
+        // 取引先の表示項目を成功結果として返す
         return new ViewModelResult(true, viewModel, '');
     }
 
