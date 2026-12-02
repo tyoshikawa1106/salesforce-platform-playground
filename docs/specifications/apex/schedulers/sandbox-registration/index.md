@@ -8,13 +8,14 @@ Sandbox作成・更新後の初期化処理で、未完了ToDo削除の日次ジ
 
 | Apex本体                                                                                       | 対応テスト                                                                                             |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [PrepareMySandbox](../../../../../force-app/main/default/classes/PrepareMySandbox.cls)         | [PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls)         |
 | [SandboxApexScheduler](../../../../../force-app/main/default/classes/SandboxApexScheduler.cls) | [SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) |
 
 登録先は[未完了ToDo削除の定期実行](../task-cleanup/index.md)です。
 
 ## 起動条件・入力
 
-Sandbox作成時に指定する `SandboxPostCopy` 実装の `runApexClass` メソッドから呼び出します。
+Sandboxの作成・更新時に、実行するApexクラスとして `PrepareMySandbox` を指定します。コピーが完了すると、Salesforceの自動プロセスユーザーが `runApexClass` を実行し、次のメソッドを呼び出します。
 
 ```apex
 SandboxApexScheduler.scheduleAll();
@@ -36,4 +37,6 @@ Sandbox区分が有効な組織で、`TaskCleanupBatchScheduler` をジョブ名
 
 ## テストコードと確認内容
 
-同名テストは、登録時刻・タイムゾーン、再実行時の件数、発火するバッチ、日本時間の既存ジョブの維持、Sandbox区分による登録可否を確認します。
+`PrepareMySandboxTest` は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出し、実行組織のSandbox区分と既存の登録状況に応じたジョブ件数を確認します。
+
+`SandboxApexSchedulerTest` は、登録時刻・タイムゾーン、再実行時の件数、発火するバッチ、日本時間の既存ジョブの維持、Sandbox区分による登録可否を確認します。
