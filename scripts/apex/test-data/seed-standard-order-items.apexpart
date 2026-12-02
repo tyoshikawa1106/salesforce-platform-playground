@@ -1,4 +1,4 @@
-// 注文と標準価格表の商品を関連付けた注文明細を作成
+// 注文明細のテストデータ作成
 List<PricebookEntry> pricebookEntries = [
     SELECT Id, UnitPrice
     FROM PricebookEntry
@@ -22,6 +22,6 @@ for (Integer i = 1; i <= Math.min(countPerObject, orders.size()); i += 1) {
     PricebookEntry entry = pricebookEntries[Math.mod(sequence - 1, pricebookEntries.size())];
     records.add(new OrderItem(OrderId = order.Id, PricebookEntryId = entry.Id, Quantity = 1 + Math.mod(sequence, 4), UnitPrice = entry.UnitPrice, ServiceDate = order.EffectiveDate.addDays(Math.mod(sequence, 30)), Description = '初回注文に含まれる検証用注文明細。'));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('OrderItem', Database.insert(records, false));

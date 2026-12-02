@@ -1,10 +1,10 @@
-// 取引先seed単体で使用する件数、識別用接頭辞、実行キーを定義
+// 取引先のテストデータ作成
 Integer countPerObject = 50;
 String seedPrefix = '[TEST]';
 String seedRunKey = Datetime.now().formatGmt('yyyyMMddHHmmss');
 String seedLike = seedPrefix + '%';
 
-// 優先候補が利用可能なら順番に選び、なければ有効値から選択
+// 有効な選択リスト値の選択
 String pick(Schema.DescribeFieldResult fieldDescribe, List<String> preferred, Integer sequence) {
     List<String> fallbackValues = new List<String>();
     List<String> preferredValues = new List<String>();
@@ -191,7 +191,7 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
     );
 }
 
-// DML結果を集計し、成功件数と失敗理由をデータ投入スクリプトへ返す
+// 保存結果から作成件数と失敗理由を集計
 Database.SaveResult[] results = Database.insert(accounts, duplicateRuleOptions);
 Integer successCount = 0;
 List<String> errors = new List<String>();

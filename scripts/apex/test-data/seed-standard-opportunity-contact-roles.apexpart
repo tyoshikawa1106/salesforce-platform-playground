@@ -1,4 +1,4 @@
-// 商談へ主要な取引先責任者を割り当てる
+// 商談の取引先責任者の役割のテストデータ作成
 List<Contact> contacts = [SELECT Id FROM Contact WHERE LastName LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<Opportunity> opportunities = [SELECT Id FROM Opportunity WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 
@@ -13,6 +13,6 @@ List<OpportunityContactRole> records = new List<OpportunityContactRole>();
 for (Integer i = 0; i < Math.min(countPerObject, opportunities.size()); i += 1) {
     records.add(new OpportunityContactRole(OpportunityId = opportunities[i].Id, ContactId = contacts[Math.mod(i, contacts.size())].Id, Role = role, IsPrimary = true));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('OpportunityContactRole', Database.insert(records, false));

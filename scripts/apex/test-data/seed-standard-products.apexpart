@@ -1,4 +1,4 @@
-// 表示確認に使用する商品分類、商品名、価格、説明を定義
+// 商品のテストデータ作成
 String pad3(Integer value) { return String.valueOf(value).leftPad(3, '0'); }
 String quantityUnit = pick(Product2.QuantityUnitOfMeasure.getDescribe(), new List<String>{ 'Each', 'Hours' });
 List<String> definitions = new List<String>{
@@ -51,7 +51,7 @@ for (String code : codes) {
     product.IsActive = true;
     product.Description = parts[4];
 }
-// 新規分と既存分を分けて保存し、それぞれの結果を記録
+// 新規レコードは追加、登録済みレコードは更新し、結果を個別に記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Product2 insert', Database.insert(inserts, false));
 logResults('Product2 update', Database.update(updates, false));

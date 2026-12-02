@@ -1,4 +1,4 @@
-// 商談と同じ標準価格表の商品を商談商品として追加
+// 商談商品のテストデータ作成
 List<Opportunity> opportunities = [SELECT Id FROM Opportunity WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<PricebookEntry> pricebookEntries = [
     SELECT Id, UnitPrice, Product2.Name
@@ -19,6 +19,6 @@ for (Integer i = 0; i < Math.min(countPerObject, opportunities.size()); i += 1) 
     PricebookEntry entry = pricebookEntries[Math.mod(i, pricebookEntries.size())];
     records.add(new OpportunityLineItem(OpportunityId = opportunities[i].Id, PricebookEntryId = entry.Id, Quantity = 1 + Math.mod(i + 1, 4), UnitPrice = entry.UnitPrice, ServiceDate = Date.today().addDays(10 + Math.mod(i + 1, 180)), Description = entry.Product2.Name.replace(seedPrefix, '').trim() + ' の検証用商談商品。'));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('OpportunityLineItem', Database.insert(records, false));

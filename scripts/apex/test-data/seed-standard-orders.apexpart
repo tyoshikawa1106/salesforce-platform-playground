@@ -1,4 +1,4 @@
-// 契約、請求先担当者、標準価格表を関連付けたドラフト注文を作成
+// 注文のテストデータ作成
 List<Contact> contacts = [SELECT Id, AccountId FROM Contact WHERE LastName LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<PricebookEntry> pricebookEntries = [
     SELECT Pricebook2Id
@@ -41,6 +41,6 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
     Date effectiveDate = contract.StartDate.addDays(Math.mod(sequence, 30));
     records.add(new Order(AccountId = contract.AccountId, ContractId = contract.Id, BillToContactId = contact.Id, ShipToContactId = contact.Id, Pricebook2Id = pricebookEntries[Math.mod(sequence - 1, pricebookEntries.size())].Pricebook2Id, Type = types[Math.mod(sequence - 1, types.size())], EffectiveDate = effectiveDate, Status = status, Description = '初回導入分の注文。'));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Order', Database.insert(records, false));

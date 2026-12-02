@@ -1,4 +1,4 @@
-// 取引先と取引先責任者へ関連付けた問い合わせケースを作成
+// ケースのテストデータ作成
 List<Account> accounts = [SELECT Id, Name FROM Account WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<Contact> contacts = [SELECT Id, FirstName, LastName FROM Contact WHERE LastName LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 
@@ -19,6 +19,6 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
     Account account = accounts[Math.mod(sequence - 1, accounts.size())];
     records.add(new Case(Subject = seedPrefix + ' ' + subjects[Math.mod(sequence - 1, subjects.size())], AccountId = account.Id, ContactId = contact.Id, Type = pickAt(Case.Type.getDescribe(), new List<String>{ 'Question', 'Problem', 'Feature Request', 'Other' }, sequence), Origin = origin, Status = status, Priority = pickAt(Case.Priority.getDescribe(), new List<String>{ 'Medium', 'High', 'Low' }, sequence), Reason = pickAt(Case.Reason.getDescribe(), new List<String>{ 'Installation', 'Performance', 'Other' }, sequence), SuppliedName = contact.LastName.replace(seedPrefix, '').trim() + ' ' + contact.FirstName, SuppliedEmail = testEmail(sequence), SuppliedCompany = account.Name.replace(seedPrefix, '').trim(), Description = '製品に関する問い合わせの検証用ケース。'));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Case', Database.insert(records, false));

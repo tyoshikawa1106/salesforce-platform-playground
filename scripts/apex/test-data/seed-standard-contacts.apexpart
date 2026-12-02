@@ -1,4 +1,4 @@
-// 直近に作成した合成取引先へ、表示確認用の取引先責任者を追加
+// 取引先責任者のテストデータ作成
 List<Account> accounts = [SELECT Id FROM Account WHERE Name LIKE :seedLike ORDER BY CreatedDate DESC LIMIT :countPerObject];
 if (accounts.isEmpty()) {
     System.assert(false, 'Run standard-objects-accounts before contacts.');
@@ -36,6 +36,6 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
         Description = '四半期レビューと導入拡大の相談窓口。'
     ));
 }
-// 重複ルールによる一部失敗を許可し、結果を共通形式で記録
+// 重複した行は失敗理由を記録し、残りの行を保存
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Contact', Database.insert(records, options));

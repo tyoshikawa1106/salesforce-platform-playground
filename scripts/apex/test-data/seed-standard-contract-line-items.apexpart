@@ -1,4 +1,4 @@
-// 組織で利用可能なサービス系オブジェクトを実行時に確認
+// 契約品目のテストデータ作成
 Map<String, Schema.SObjectType> gd = Schema.getGlobalDescribe();
 // 契約品目に必要な標準価格表、サービス契約、資産を取得
 List<PricebookEntry> pricebookEntries = [
