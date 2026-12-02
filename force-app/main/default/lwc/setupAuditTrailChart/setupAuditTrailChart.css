@@ -45,6 +45,14 @@
     font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
 }
 
+.c-window {
+    overflow-anchor: none;
+}
+
+.c-window .c-chart-row {
+    height: var(--slds-g-sizing-9, 2rem);
+}
+
 .c-axis {
     overflow-y: auto;
     scrollbar-gutter: stable;

@@ -307,7 +307,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.optionsError = undefined;
         try {
             const groups = this.optionSeed?.groups || emptyFilterGroups();
-            const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor, analysis: true };
+            const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor };
             await this.visitPages(request, current, page => collectFilterValues(groups, page));
             if (current()) {
                 this.monthChoices = sortedFilterValues(groups);
@@ -586,7 +586,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 集計には検索欄の絞り込みを適用しない。
             this.analysisCutoff = this.searchCutoff || this.cutoff;
             this.analysisCount = 0;
-            const request = { ...searchRequest(this.month, {}, this.analysisCutoff), analysis: true };
+            const request = searchRequest(this.month, {}, this.analysisCutoff);
             // ページを消費するたびに分類別件数へ加算する。
             await this.visitPages(request, current, page => {
                 addToGroups(totals, page);
@@ -690,8 +690,8 @@ export default class LoginHistoryExplorer extends LightningElement {
                     if (!needsRecordMatch(request)) return { count: await countMatches({ request: JSON.stringify(request) }) };
                     // 再試行時は先頭から件数を計算する。
                     let count = 0;
-                    // 表示列の照合時は軽量な列だけを取得して照合する。
-                    await this.visitPages({ ...request, analysis: true }, current, page => {
+                    // 照合に一致した行だけを件数に加える。
+                    await this.visitPages(request, current, page => {
                         // このページで一致した件数を加算する。
                         count += page.records.length;
                     });

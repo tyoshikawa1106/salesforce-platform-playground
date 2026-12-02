@@ -1,5 +1,7 @@
 import { api, LightningElement } from 'lwc';
 
+const WINDOW_SIZE = 40;
+const WINDOW_BUFFER = 8;
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const NUMBER_FORMAT = new Intl.NumberFormat('ja-JP');
 
@@ -104,17 +106,51 @@ export default class SetupAuditTrailChart extends LightningElement {
         this.selections = new Map();
         // 親画面で確定した分類順と行順を維持する。
         this.loginGroups = groups || [];
-        this.charts = this.loginGroups.map(({ key, title, rows }) => this.makeChart(key, title, rows));
+        this.charts = this.loginGroups.map(group => {
+            const peak = group.rows.reduce((value, row) => Math.max(value, row.count), 0);
+            return this.loginChart(group, peak, 0);
+        });
     }
 
-    makeChart(key, title, rows, describeRow = () => ({})) {
+    loginChart(group, peak, start) {
+        const virtual = group.rows.length > WINDOW_SIZE;
+        const rows = virtual ? group.rows.slice(start, start + WINDOW_SIZE) : group.rows;
+        const chart = this.makeChart(group.key, group.title, rows, undefined, peak, start);
+        if (virtual) {
+            chart.start = start;
+            chart.peak = peak;
+            chart.scrollClass = 'c-chart-scroll c-window';
+            chart.before = 'height:calc(' + start + ' * var(--slds-g-sizing-9, 2rem))';
+            chart.after = 'height:calc(' + (group.rows.length - start - rows.length) + ' * var(--slds-g-sizing-9, 2rem))';
+        }
+        return chart;
+    }
+
+    scrollChart(event) {
+        const area = event.currentTarget;
+        const index = Number(area.dataset.index);
+        const chart = this.charts[index];
+        if (chart.start == null) return;
+        const height = area.querySelector('.c-chart-row')?.getBoundingClientRect().height;
+        if (!height) return;
+        const group = this.loginGroups[index];
+        const start = Math.max(0, Math.min(group.rows.length - WINDOW_SIZE, Math.floor(area.scrollTop / height) - WINDOW_BUFFER));
+        if (start === chart.start) return;
+        for (const row of chart.rows) this.selections.delete(row.id);
+        const charts = [...this.charts];
+        charts[index] = this.loginChart(group, chart.peak, start);
+        this.charts = charts;
+    }
+
+    makeChart(key, title, rows, describeRow = () => ({}), knownPeak, start = 0) {
         // 最大件数を覆うように整数の間隔で目盛りを作る。
-        const peak = rows.reduce((value, row) => Math.max(value, row.count), 0);
+        const peak = knownPeak ?? rows.reduce((value, row) => Math.max(value, row.count), 0);
         const step = Math.max(1, Math.ceil(peak / 4));
         const max = step * 4;
         return {
             key,
             title,
+            scrollClass: 'c-chart-scroll',
             hasRows: rows.length > 0,
             // 最長の件数が最大の棒の右にも収まるよう、全行で同じ余白を使う。
             countSpace: '--c-count-space:' + NUMBER_FORMAT.format(peak).length + 'ch',
@@ -123,7 +159,7 @@ export default class SetupAuditTrailChart extends LightningElement {
                 label: NUMBER_FORMAT.format(index * step)
             })),
             rows: rows.map((row, index) => {
-                const id = key + '-' + index;
+                const id = key + '-' + (start + index);
                 const formattedCount = NUMBER_FORMAT.format(row.count);
                 if (row.filter) {
                     this.selections.set(id, row.filter);

@@ -32,6 +32,10 @@ public with sharing class LoginHistoryExplorerSelector {
                 terms.add('LoginTime >= :startAt');
                 this.binds.put('startAt', criteria.startAt);
             }
+            if (criteria.recordId != null) {
+                terms.add('Id = :recordId');
+                this.binds.put('recordId', criteria.recordId);
+            }
             if (criteria.userId != null) {
                 terms.add('UserId = :userId');
                 this.binds.put('userId', criteria.userId);
@@ -71,21 +75,11 @@ public with sharing class LoginHistoryExplorerSelector {
     /** 月内または全期間の履歴を日時・ID降順で取得する。
      * @param criteria 確定した検索条件。
      * @param fetchSize 先読みを含む最大取得数。
-     * @return 分析時は集計対象項目だけの履歴。
+     * @return 参照可能な各項目を含む履歴。
      */
     public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
         QueryFilter filter = new QueryFilter(criteria);
-        String fields = 'Id, LoginTime, UserId, LoginType, Status, SourceIp';
-        if (criteria.analysis != true) {
-            fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
-        } else {
-            Map<String, String> readable = getFieldLabels();
-            for (String column : new List<String>{ 'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol' }) {
-                if (readable.containsKey(column)) {
-                    fields += ', ' + column;
-                }
-            }
-        }
+        String fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
         filter.binds.put('fetchSize', fetchSize);
         return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC, Id DESC LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);
     }

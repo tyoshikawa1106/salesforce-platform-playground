@@ -1,10 +1,16 @@
 /** 検索期間の確定と、ログイン履歴のページ境界・表示名の組み立てを担当する。 */
 public with sharing class LoginHistoryExplorerService {
+    private static final List<String> MATCH_COLUMNS = new List<String>{
+        'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol',
+        'ForwardedForIp', 'CountryIso', 'AuthMethodReference', 'AuthContextClassRef', 'CipherSuite',
+        'ApiType', 'ApiVersion', 'ClientVersion', 'OptionsIsGet', 'OptionsIsPost', 'AuthenticationServiceId', 'LoginGeoId'
+    };
+
     /** 月別検索・全期間出力の条件。startAt と endAt はサーバーで確定する。 */
     public class Criteria {
         public Date monthStart;
         public Date day;
-        public HistoryFilter historyFilter;
+        public Map<String, String> historyFilter;
         public Boolean allHistory;
         public Id userId;
         public String loginType;
@@ -15,19 +21,27 @@ public with sharing class LoginHistoryExplorerService {
         public Datetime cutoff;
         public Datetime startAt;
         public Datetime endAt;
-        public Boolean analysis;
+        public Id recordId;
         public Boolean includeUserLabels;
 
         /** SOQL で条件に指定できない履歴項目をまとめる。
          * @return 指定された列と完全一致させる値。
          */
         public Map<String, String> historyTerms() {
-            return populatedTerms(new Map<String, String>{
-                'Status' => status, 'Application' => historyFilter?.application,
-                'Browser' => historyFilter?.browser, 'Platform' => historyFilter?.platform,
-                'LoginUrl' => historyFilter?.loginUrl, 'LoginSubType' => historyFilter?.loginSubType,
-                'TlsProtocol' => historyFilter?.tlsProtocol
-            });
+            Map<String, String> terms = new Map<String, String>();
+            if (String.isNotBlank(status)) {
+                terms.put('Status', status.trim());
+            }
+            if (historyFilter != null) {
+                for (String column : MATCH_COLUMNS) {
+                    String key = column.substring(0, 1).toLowerCase() + column.substring(1);
+                    String value = historyFilter.get(key);
+                    if (String.isNotBlank(value)) {
+                        terms.put(column, value.trim());
+                    }
+                }
+            }
+            return terms;
         }
 
         /** 日付を検証して月または日の範囲に絞る。
@@ -50,29 +64,10 @@ public with sharing class LoginHistoryExplorerService {
         }
     }
 
-    /** 履歴一覧の追加の表示列条件。 */
-    public class HistoryFilter {
-        public String application;
-        public String browser;
-        public String platform;
-        public String loginUrl;
-        public String loginSubType;
-        public String tlsProtocol;
-    }
-
-    private static Map<String, String> populatedTerms(Map<String, String> values) {
-        Map<String, String> terms = new Map<String, String>();
-        for (String column : values.keySet()) {
-            if (String.isNotBlank(values.get(column))) {
-                terms.put(column, values.get(column).trim());
-            }
-        }
-        return terms;
-    }
-
     private static Boolean matchesTerms(SObject row, Map<String, String> terms) {
         for (String column : terms.keySet()) {
-            if (!terms.get(column).equalsIgnoreCase((String)row.get(column))) {
+            Object value = row.get(column);
+            if (value == null || !terms.get(column).equals(String.valueOf(value))) {
                 return false;
             }
         }

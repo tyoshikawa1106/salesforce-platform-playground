@@ -1,6 +1,6 @@
 <template>
     <div class="c-charts">
-        <template for:each={charts} for:item="chart">
+        <template for:each={charts} for:item="chart" for:index="chartIndex">
             <section key={chart.key} class="c-chart slds-grid slds-grid_vertical" style={chart.countSpace} aria-label={chart.title}>
                 <h2 class="c-title slds-text-heading_small slds-p-horizontal_medium slds-p-vertical_small">{chart.title}</h2>
                 <div lwc:if={chart.hasRows} class="c-chart-body slds-grid slds-grid_vertical slds-p-horizontal_medium slds-p-vertical_small">
@@ -12,7 +12,8 @@
                             </template>
                         </div>
                     </div>
-                    <div class="c-chart-scroll" tabindex="0" role="group" aria-label={chart.title}>
+                    <div class={chart.scrollClass} data-index={chartIndex} onscroll={scrollChart} tabindex="0" role="group" aria-label={chart.title}>
+                        <div lwc:if={chart.before} style={chart.before} aria-hidden="true"></div>
                         <template for:each={chart.rows} for:item="row">
                             <div key={row.id} class="c-chart-row">
                                 <div class="slds-truncate slds-p-vertical_xx-small" title={row.tooltip}>
@@ -30,6 +31,7 @@
                                 </div>
                             </div>
                         </template>
+                        <div lwc:if={chart.after} style={chart.after} aria-hidden="true"></div>
                     </div>
                 </div>
                 <p lwc:else class="slds-p-around_medium slds-text-color_weak">集計対象の値がありません。</p>

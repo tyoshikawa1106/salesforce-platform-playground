@@ -10,7 +10,7 @@ jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ defau
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
 
 const cutoff = '2026-11-01T12:00:00Z';
-const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol'].map(field => [field, field]));
+const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol', 'CountryIso', 'OptionsIsPost'].map(field => [field, field]));
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
 const page = { cutoff, records: [row], usernames: { user: 'sample' }, displayNames: { user: '山田 太郎' } };
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
@@ -94,6 +94,24 @@ it.each([
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, historyFilter: { [field]: 'example' } });
     expect(root.querySelector(`input[data-field="${field}"]`).value).toBe('example');
+});
+
+it('日付・国・履歴ID・falseを含む全項目を初期検索と分析に表示する', async () => {
+    const fields = 'LoginTime UserId LoginType Status SourceIp Application Browser Platform ForwardedForIp CountryIso LoginUrl LoginSubType AuthMethodReference AuthContextClassRef TlsProtocol CipherSuite ApiType ApiVersion ClientVersion OptionsIsGet OptionsIsPost AuthenticationServiceId LoginGeoId Id'.split(' ');
+    initialize.mockResolvedValue({ cutoff, labels: Object.fromEntries(fields.map(key => [key, key])) });
+    load.mockResolvedValue({ ...page, records: [{ ...row, OptionsIsPost: false }, { ...row, Id: 'second', OptionsIsPost: true }] });
+    const root = mount().shadowRoot;
+    await flush();
+    expect(root.querySelectorAll('section[aria-label="検索条件"] [data-field]')).toHaveLength(24);
+    const tabs = [...root.querySelectorAll('lightning-tab')];
+    tabs.find(tab => tab.value === 'analysis').dispatchEvent(new CustomEvent('active'));
+    await flush();
+    const chart = root.querySelector('c-setup-audit-trail-chart');
+    expect(chart.groups).toHaveLength(24);
+    expect(chart.groups.every(group => group.rows.reduce((count, item) => count + item.count, 0) === 2)).toBe(true);
+    chart.shadowRoot.querySelector('button[aria-label="false 1件"]').click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request).historyFilter).toEqual({ optionsIsPost: 'false' });
 });
 
 it('selects a user by login name and shows the name with the User icon', async () => {
@@ -333,7 +351,7 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     load.mockResolvedValueOnce({ ...page, records: [{ ...row, Status: 'Later' }] });
     status.click();
     await flush();
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff, analysis: true });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff });
     expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Later', 'Success']);
     status.value = 'Unrecorded';
     status.dispatchEvent(new CustomEvent('input'));
@@ -454,6 +472,6 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     button(root, '検索結果をCSV出力').click();
     const config = modal.mock.lastCall[0];
     expect(await config.prepareSelection(() => true)).toEqual({ count: 1 });
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, analysis: true, includeUserLabels: false });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, includeUserLabels: false });
     expect(config.filters).toContain('Platform：Linux');
 });

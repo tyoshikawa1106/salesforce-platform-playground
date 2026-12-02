@@ -8,6 +8,16 @@ const HISTORY_WIDTHS = {
     ApiType: 120, ApiVersion: 130, ClientVersion: 175, OptionsIsGet: 155, OptionsIsPost: 155,
     AuthenticationServiceId: 175, LoginGeoId: 185, Id: 170
 };
+const FILTER_COLUMNS = {
+    userId: 'UserId', loginType: 'LoginType', status: 'Status',
+    sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform',
+    loginUrl: 'LoginUrl', loginSubType: 'LoginSubType', tlsProtocol: 'TlsProtocol',
+    forwardedForIp: 'ForwardedForIp', countryIso: 'CountryIso', authMethodReference: 'AuthMethodReference',
+    authContextClassRef: 'AuthContextClassRef', cipherSuite: 'CipherSuite', apiType: 'ApiType', apiVersion: 'ApiVersion',
+    clientVersion: 'ClientVersion', optionsIsGet: 'OptionsIsGet', optionsIsPost: 'OptionsIsPost',
+    authenticationServiceId: 'AuthenticationServiceId', loginGeoId: 'LoginGeoId', recordId: 'Id'
+};
+
 // 対象月・日別集計・CSV の日時を Salesforce 利用者のタイムゾーンに揃える。
 const CLOCK = new Intl.DateTimeFormat('en-GB', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -34,10 +44,13 @@ export function shiftMonth(month, delta) {
 // 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
-    const { application, browser, platform, loginUrl, loginSubType, tlsProtocol, ...other } = filters;
-    const specified = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value));
-    const request = { monthStart: month + '-01', cutoff, ...specified(other) };
-    const historyFilter = specified({ application, browser, platform, loginUrl, loginSubType, tlsProtocol });
+    const request = { monthStart: month + '-01', cutoff };
+    const historyFilter = {};
+    for (const [key, value] of Object.entries(filters)) {
+        if (!value) continue;
+        if (['day', 'userId', 'status', 'sourceIp', 'loginType', 'recordId'].includes(key)) request[key] = value;
+        else if (Object.hasOwn(FILTER_COLUMNS, key)) historyFilter[key] = value;
+    }
     if (Object.keys(historyFilter).length) request.historyFilter = historyFilter;
     return request;
 }
@@ -66,26 +79,29 @@ export function displayRow(row, displayNames) {
     return formatted;
 }
 
-const FILTER_COLUMNS = {
-    userId: 'UserId', loginType: 'LoginType', status: 'Status',
-    sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform',
-    loginUrl: 'LoginUrl', loginSubType: 'LoginSubType', tlsProtocol: 'TlsProtocol'
-};
+
 
 // 全ページを保持せず、分類ごとの件数だけを積み上げる。
 export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
+    const dimensions = Object.entries(totals);
     for (const row of page.records) {
         // ユーザー名が同一でも ID 単位で集計する。
         const day = localTime(new Date(row.LoginTime)).slice(0, 10);
         // 空欄も集計件数に含める。
-        for (const [key, groups] of Object.entries(totals)) {
+        for (const [key, groups] of dimensions) {
             // 分類内で同じ値の履歴だけをまとめる。
-            const value = key === 'day' ? day : row[FILTER_COLUMNS[key]];
+            const raw = key === 'day' ? day : row[FILTER_COLUMNS[key]];
+            const value = raw == null ? '' : String(raw);
+            const existing = groups.get(value);
+            if (existing) {
+                existing.count++;
+                continue;
+            }
             // ユーザー以外の表示名は取得値をそのまま使う。
             const label = key === 'userId' ? page.usernames[value] || value : value;
             // 空欄の棒は件数のみ表示する。
-            groups.set(value, { label: label || '-', count: (groups.get(value)?.count || 0) + 1, filter: value ? { [key]: value } : null });
+            groups.set(value, { label: label || '-', count: 1, filter: value ? { [key]: value } : null });
         }
     }
 }
@@ -161,7 +177,8 @@ export function emptyFilterGroups() {
 export function collectFilterValues(groups, page) {
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
         for (const record of page.records) {
-            const value = record[column];
+            const raw = record[column];
+            const value = raw == null ? '' : String(raw);
             if (value && !groups[key].has(value)) {
                 const label = filterLabel(key, value, page.displayNames?.[value] || page.usernames[value]);
                 const code = key === 'userId' ? page.usernames[value] : undefined;
@@ -179,10 +196,7 @@ export function sortedFilterValues(groups) {
 
 export function filterControls(labels, values, choices, active, term, matches, index, start, username) {
     const captions = filterCaptions(labels);
-    // グラフ専用の条件は、対応する棒から履歴を開いたときだけ検索欄に表示する。
-    const visible = Object.entries(captions).filter(([key]) =>
-        !['loginUrl', 'loginSubType', 'tlsProtocol'].includes(key) || Object.hasOwn(values, key));
-    return visible.map(([key, label]) => {
+    return Object.entries(captions).filter(([key]) => labels?.[FILTER_COLUMNS[key]]).map(([key, label]) => {
         const selected = values[key];
         const open = key === active && !selected;
         const listId = key + '-choices';
