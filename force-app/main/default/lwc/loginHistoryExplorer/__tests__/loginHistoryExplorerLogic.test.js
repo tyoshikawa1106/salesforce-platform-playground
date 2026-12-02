@@ -11,11 +11,16 @@ it('uses the Salesforce timezone at the month boundary for dates and export name
 });
 
 it('aggregates pages independently of the list and uses the same local date for drilldown', () => {
-    const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map() };
-    const page = { records: [{ UserId: 'a', LoginTime: '2026-11-30T15:00:00Z', LoginType: 'OAuth', Status: 'Success' }], usernames: { a: 'sample' } };
+    const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map(), sourceIp: new Map() };
+    const page = { records: [{ UserId: 'a', LoginTime: '2026-11-30T15:00:00Z', LoginType: 'OAuth', Status: 'Success', SourceIp: '192.0.2.8' }], usernames: { a: 'sample' } };
     addToGroups(totals, page);
     addToGroups(totals, page);
-    const [users, days] = chartGroups(totals, { Username: 'ユーザー' });
+    const groups = chartGroups(totals, { Username: 'ユーザー', SourceIp: 'アクセス元 IP' });
+    const [users, days] = groups;
+    expect(groups.find(group => group.key === 'sourceIp')).toEqual({
+        key: 'sourceIp', title: 'アクセス元 IP',
+        rows: [{ label: '192.0.2.8', count: 2, filter: { sourceIp: '192.0.2.8' } }]
+    });
     expect(users.rows[0]).toEqual({ label: 'sample', count: 2, filter: { userId: 'a' } });
     expect(days.rows[0].filter).toEqual({ day: '2026-12-01' });
     expect(displayRows({ ...page, usernames: {} })[0].UserId).toBe('a');

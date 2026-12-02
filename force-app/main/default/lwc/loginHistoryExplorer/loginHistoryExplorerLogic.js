@@ -67,7 +67,7 @@ export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
     for (const row of page.records) {
         // ユーザー名が同一でも ID 単位で集計する。
-        const dimensions = { userId: row.UserId, day: localTime(new Date(row.LoginTime)).slice(0, 10), loginType: row.LoginType, status: row.Status };
+        const dimensions = { userId: row.UserId, day: localTime(new Date(row.LoginTime)).slice(0, 10), loginType: row.LoginType, status: row.Status, sourceIp: row.SourceIp };
         // 空欄も集計件数に含める。
         for (const [key, value] of Object.entries(dimensions)) {
             // 分類内で同じ値の履歴だけをまとめる。
@@ -83,7 +83,7 @@ export function addToGroups(totals, page) {
 // 履歴の検索条件を引き継げる順序付きのグラフを作る。
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
-    const titles = { userId: 'ユーザー名', day: '日付', loginType: labels.LoginType, status: labels.Status };
+    const titles = { userId: 'ユーザー名', day: '日付', loginType: labels.LoginType, status: labels.Status, sourceIp: labels.SourceIp };
     // 共通グラフの入力形式に合わせる。
     return Object.entries(titles).map(([key, title]) => ({
         key, title, rows: [...totals[key].values()].sort((a, b) => (key === 'day' ? b.label.localeCompare(a.label) : b.count - a.count || a.label.localeCompare(b.label)))

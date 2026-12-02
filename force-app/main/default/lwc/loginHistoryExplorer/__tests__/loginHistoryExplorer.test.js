@@ -56,16 +56,17 @@ it('pages by time and id, and ignores a late response from another month', async
     expect(button(root, '前へ')).toBeUndefined();
 });
 
-it('opens the selected analysis group as a history search', async () => {
+it.each([['Success', 'status'], ['192.0.2.8', 'sourceIp']])('opens the selected chart value %s as a history search', async (value, field) => {
+    load.mockResolvedValue({ ...page, records: [{ ...row, SourceIp: '192.0.2.8' }] });
     const root = mount().shadowRoot;
     await flush();
     const analysis = [...root.querySelectorAll('lightning-tab')].find(tab => tab.value === 'analysis');
     analysis.dispatchEvent(new CustomEvent('active'));
     await flush();
     const chart = root.querySelector('c-setup-audit-trail-chart');
-    chart.shadowRoot.querySelector('button[aria-label="Success 1件"]').click();
+    chart.shadowRoot.querySelector(`button[aria-label="${value} 1件"]`).click();
     await flush();
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, status: 'Success' });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, [field]: value });
 });
 
 it('uses applied filters and checks the confirmed count before saving a results export', async () => {

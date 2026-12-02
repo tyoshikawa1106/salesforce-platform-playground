@@ -75,7 +75,7 @@ public with sharing class LoginHistoryExplorerSelector {
      */
     public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
         QueryFilter filter = new QueryFilter(criteria);
-        String fields = 'Id, LoginTime, UserId, LoginType, Status';
+        String fields = 'Id, LoginTime, UserId, LoginType, Status, SourceIp';
         if (criteria.analysis != true) {
             fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
         } else if (!criteria.historyTerms().isEmpty()) {

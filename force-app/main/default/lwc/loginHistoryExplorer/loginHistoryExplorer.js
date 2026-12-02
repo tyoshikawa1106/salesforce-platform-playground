@@ -588,7 +588,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.chartError = undefined;
         try {
             // 応答の逆転や離脱後に未完成の集計を表示しない。
-            const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map() };
+            const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map(), sourceIp: new Map() };
             // 集計には検索欄の絞り込みを適用しない。
             this.analysisCutoff = this.searchCutoff || this.cutoff;
             this.analysisCount = 0;
