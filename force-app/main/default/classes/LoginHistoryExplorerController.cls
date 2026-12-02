@@ -44,7 +44,7 @@ public with sharing class LoginHistoryExplorerController {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
         if (!service.canScanEvents(criteria)) {
-            throw new AuraHandledException('対象月とログイン調査の検索条件を確認してください。');
+            throw new AuraHandledException('対象月とイベント調査の検索条件を確認してください。');
         }
         try {
             List<SObject> events = selector.getEvents(criteria, PAGE_SIZE + 1);

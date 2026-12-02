@@ -1,5 +1,4 @@
 import { LightningElement } from 'lwc';
-import TIME_ZONE from '@salesforce/i18n/timeZone';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.searchEvents';
@@ -111,14 +110,9 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.resetOptions();
         this.countError = undefined;
         // 月変更・切断・権限失効時は調査対象と表示済みデータを破棄する。
-        this.eventVersion++;
         this.eventDraft = {};
         this.selectedLogin = undefined;
-        this.eventRequest = undefined;
-        this.eventRows = [];
-        this.eventCursor = undefined;
-        this.eventError = undefined;
-        this.eventBusy = false;
+        this.clearEventSearch();
         // 開いている確認画面とページ取得を中断する。
         this.activeExport?.cancel();
         // 終了したモーダルへの参照を外す。
@@ -238,6 +232,10 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     get selectedDay() {
         return this.draft.day || '';
+    }
+
+    get selectedEventDay() {
+        return this.eventDraft.day || '';
     }
 
     get dateOptions() {
@@ -484,7 +482,6 @@ export default class LoginHistoryExplorer extends LightningElement {
     eventVersion = 0;
     eventBusy = false;
     eventColumns = EVENT_COLUMNS;
-    timeZone = TIME_ZONE;
     eventRequest;
     eventCursor;
     eventError;
@@ -498,10 +495,6 @@ export default class LoginHistoryExplorer extends LightningElement {
             const key = fieldName[0].toLowerCase() + fieldName.slice(1);
             return { key, label, value: this.eventDraft[key] || '' };
         });
-    }
-
-    get noEventFilter() {
-        return !Object.values(this.eventDraft).some(value => value?.trim());
     }
 
     get relatedHistory() {
@@ -522,23 +515,21 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     changeEventFilter(event) {
         // 入力中の変更で進行中の照合条件を書き換えない。
-        this.eventDraft = { ...this.eventDraft, [event.currentTarget.dataset.eventField]: event.target.value };
+        this.eventDraft = { ...this.eventDraft, [event.currentTarget.dataset.eventField]: event.detail?.value ?? event.target.value };
     }
 
     searchEvents() {
-        const dateInput = this.template.querySelector('[data-event-field="instant"]');
-        if (dateInput?.validity?.valid === false) {
-            dateInput.reportValidity();
-            return;
-        }
         // キーの内部は変更せず入力時の前後空白だけを除く。
         const filters = Object.fromEntries(Object.entries(this.eventDraft)
             .filter(([, value]) => value?.trim())
             .map(([key, value]) => [key, value.trim()]));
-        if (!this.noEventFilter) {
-            this.selectedLogin = undefined;
-            this.beginInvestigation(filters);
+        this.selectedLogin = undefined;
+        if (!Object.keys(filters).length) {
+            this.clearEventSearch();
+            this.fail(null, '検索条件を1つ以上指定してください。', 'eventError');
+            return;
         }
+        this.beginInvestigation(filters);
     }
 
     investigateRow(event) {
@@ -572,14 +563,20 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.beginInvestigation({ sourceIp: SourceIp, userId: UserId, nearTime: loginInstant });
     }
 
-    beginInvestigation(filters) {
-        // 新しい検索で前回の未完了の応答と境界を無効にする。
+    clearEventSearch() {
+        // 遅れて届く前回の応答と、その検索の再試行・ページ境界を無効にする。
         this.eventVersion++;
+        this.eventRequest = undefined;
         this.eventRows = [];
         this.eventCursor = undefined;
+        this.eventError = undefined;
         this.eventBusy = false;
-        const { sourceIp, userId, ...eventFilter } = filters;
-        this.eventRequest = searchRequest(this.month, { sourceIp, userId, eventFilter }, null);
+    }
+
+    beginInvestigation(filters) {
+        this.clearEventSearch();
+        const { day, sourceIp, userId, ...eventFilter } = filters;
+        this.eventRequest = searchRequest(this.month, { day, sourceIp, userId, eventFilter }, null);
         this.readEvents();
     }
 

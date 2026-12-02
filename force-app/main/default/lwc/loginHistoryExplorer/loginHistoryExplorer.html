@@ -118,20 +118,19 @@
                         <p lwc:else>この月のログイン履歴はありません。</p>
                     </template>
                 </lightning-tab>
-                <lightning-tab label="ログイン調査" value="investigation" onactive={activateTab}>
-                    <section aria-label="ログイン調査の条件" class="slds-box slds-box_small slds-m-bottom_small">
-                        <p class="slds-text-color_weak slds-m-bottom_x-small">対象月のイベントを検索します。条件を1つ以上入力してください。</p>
+                <lightning-tab label="イベント調査" value="investigation" onactive={activateTab}>
+                    <section aria-label="イベント調査の条件" class="slds-box slds-box_small slds-m-bottom_small">
                         <div class="c-filters">
-                            <lightning-input type="datetime" label="日時" time-style="medium" timezone={timeZone} value={eventDraft.instant} data-event-field="instant" onchange={changeEventFilter}></lightning-input>
+                            <lightning-combobox label="日付" data-event-field="day" value={selectedEventDay} options={dateOptions} onchange={changeEventFilter}></lightning-combobox>
                             <template for:each={eventTextFields} for:item="field">
                                 <lightning-input key={field.key} type="search" label={field.label} value={field.value} data-event-field={field.key} onchange={changeEventFilter}></lightning-input>
                             </template>
                         </div>
-                        <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="イベントを検索" disabled={noEventFilter} onclick={searchEvents}></lightning-button>
+                        <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="イベントを検索" onclick={searchEvents}></lightning-button>
                     </section>
                     <p lwc:if={relatedHistory} class="slds-m-top_small">選択したログイン履歴に関連するイベント</p>
                     <p lwc:if={nearbySearch} class="slds-m-top_small">対象月内で、同じユーザー・IPの前後1分に記録された候補</p>
-                    <section lwc:if={eventRows.length} aria-label="ログイン調査結果" class="c-event-table slds-m-top_medium">
+                    <section lwc:if={eventRows.length} aria-label="イベント調査結果" class="c-event-table slds-m-top_medium">
                         <lightning-datatable key-field="EventIdentifier" data={eventRows} columns={eventColumns} hide-checkbox-column></lightning-datatable>
                     </section>
                     <div lwc:if={eventBusy} class="slds-is-relative slds-p-around_large">

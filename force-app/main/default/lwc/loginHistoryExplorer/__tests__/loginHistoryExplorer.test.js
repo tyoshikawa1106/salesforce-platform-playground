@@ -184,33 +184,54 @@ it('分析の内部例外は操作別の案内に変換し、履歴タブでは�
 });
 
 
-it.each(['instant', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'country', 'application', 'browser', 'platform'])('調査条件 %s を単独で検索し、空のページの続きも表示する', async field => {
+it.each(['day', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'country', 'application', 'browser', 'platform'])('調査条件 %s を単独で検索し、空のページの続きも表示する', async field => {
     const root = mount().shadowRoot;
     await flush();
     const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
     tab.dispatchEvent(new CustomEvent('active'));
     const input = root.querySelector('[data-event-field="' + field + '"]');
-    input.value = 'sample';
-    input.dispatchEvent(new CustomEvent('change'));
+    const value = field === 'day' ? '2026-11-01' : 'sample';
+    input.value = value;
+    input.dispatchEvent(new CustomEvent('change', { detail: { value } }));
     await flush();
     searchEvents.mockResolvedValueOnce({ events: [], cutoff, nextTime: cutoff, eventIdentifier: 'cursor' })
         .mockResolvedValueOnce({ events: [{ EventIdentifier: 'E1', LoginKey: 'sample' }], cutoff });
     button(root, 'イベントを検索').click();
     await flush();
     const request = JSON.parse(searchEvents.mock.lastCall[0].request);
-    expect({ ...request, ...request.eventFilter }).toMatchObject({ [field]: 'sample', eventTime: cutoff, eventIdentifier: 'cursor' });
+    expect({ ...request, ...request.eventFilter }).toMatchObject({ [field]: value, eventTime: cutoff, eventIdentifier: 'cursor' });
     expect(tab.querySelector('lightning-datatable').data[0].EventIdentifier).toBe('E1');
     expect(button(root, 'CSV出力')).toBeUndefined();
 });
 
-it('調査日時を消してユーザー名で再検索したとき、空の日時をApexへ渡さない', async () => {
+it('条件なしのイベント検索はヘッダーにエラーを1件表示し、日付を指定すれば検索できる', async () => {
     const root = mount().shadowRoot;
     await flush();
-    const instant = root.querySelector('[data-event-field="instant"]');
-    instant.value = cutoff;
-    instant.dispatchEvent(new CustomEvent('change'));
-    instant.value = '';
-    instant.dispatchEvent(new CustomEvent('change'));
+    const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
+    tab.dispatchEvent(new CustomEvent('active'));
+    const submit = button(root, 'イベントを検索');
+    expect(submit.disabled).toBeFalsy();
+    const before = searchEvents.mock.calls.length;
+    submit.click();
+    await flush();
+    expect(searchEvents.mock.calls).toHaveLength(before);
+    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(root.querySelector('[role="alert"]').textContent).toContain('検索条件を1つ以上指定してください。');
+    expect(button(root, '再試行')).toBeUndefined();
+    root.querySelector('[data-event-field="day"]').dispatchEvent(new CustomEvent('change', { detail: { value: '2026-11-01' } }));
+    searchEvents.mockResolvedValueOnce({ events: [], cutoff });
+    submit.click();
+    await flush();
+    expect(JSON.parse(searchEvents.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', eventFilter: {} });
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
+it('調査日付を消してユーザー名で再検索したとき、空の日付をApexへ渡さない', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const day = root.querySelector('[data-event-field="day"]');
+    day.dispatchEvent(new CustomEvent('change', { detail: { value: '2026-11-01' } }));
+    day.dispatchEvent(new CustomEvent('change', { detail: { value: '' } }));
     const user = root.querySelector('[data-event-field="username"]');
     user.value = ' sample ';
     user.dispatchEvent(new CustomEvent('change'));
@@ -420,7 +441,7 @@ it('長い月別候補は末尾までキーボードで選択でき、個別に�
     expect(input.value).toBe('');
 });
 
-it('履歴の追加表示列と秒を組み合わせ、空の照合ページを越えて一覧とCSVに同じ条件を渡す', async () => {
+it('履歴の追加表示列と日付を組み合わせ、空の照合ページを越えて一覧とCSVに同じ条件を渡す', async () => {
     const selected = { ...row, Application: 'Browser', Browser: 'Chrome', Platform: 'Linux' };
     load.mockResolvedValue({ ...page, records: [selected] });
     const root = mount().shadowRoot;
@@ -432,20 +453,21 @@ it('履歴の追加表示列と秒を組み合わせ、空の照合ページを�
         root.querySelector('[role="option"]').click();
         await flush();
     };
-    await choose('instant');
+    expect(root.querySelector('[data-field="instant"]')).toBeNull();
+    root.querySelector('[data-field="day"]').dispatchEvent(new CustomEvent('change', { detail: { value: '2026-11-01' } }));
     await choose('application');
     await choose('browser');
     await choose('platform');
     load.mockResolvedValueOnce({ ...page, records: [], nextId: 'more', nextTime: cutoff });
     button(root, '検索').click();
     await flush();
-    const historyFilter = { instant: new Date(cutoff).toISOString(), application: 'Browser', browser: 'Chrome', platform: 'Linux' };
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'more', historyFilter });
+    const historyFilter = { application: 'Browser', browser: 'Chrome', platform: 'Linux' };
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'more', day: '2026-11-01', historyFilter });
     expect(root.querySelector('lightning-datatable').data).toHaveLength(1);
     const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
     button(root, '検索結果をCSV出力').click();
     const config = modal.mock.lastCall[0];
     expect(await config.prepareSelection(() => true)).toEqual({ count: 1 });
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ historyFilter, analysis: true });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, analysis: true });
     expect(config.filters).toContain('Platform：Linux');
 });

@@ -39,7 +39,7 @@ public with sharing class LoginHistoryExplorerService {
             restrictRange(center.addMinutes(-1), center.addMinutes(1));
             return this;
         }
-        // 月・日・照合対象の秒と基準時刻の共通部分を使う。
+        // 対象期間と候補検索の前後1分の共通部分を使う。
         private void restrictRange(Datetime lower, Datetime upper) {
             startAt = lower > startAt ? lower : startAt;
             endAt = upper < endAt ? upper : endAt;
@@ -61,20 +61,12 @@ public with sharing class LoginHistoryExplorerService {
             if (periodEnd < endAt) {
                 endAt = periodEnd;
             }
-            Datetime instant = historyFilter?.instant ?? eventFilter?.instant;
-            if (instant != null) {
-                // 表示上同じ秒のレコードをすべて含め、月・日・取得基準時刻の範囲を維持する。
-                Datetime second = Datetime.newInstanceGmt(instant.dateGmt(), Time.newInstance(
-                    instant.hourGmt(), instant.minuteGmt(), instant.secondGmt(), 0));
-                restrictRange(second, second.addSeconds(1));
-            }
             return this;
         }
     }
 
     /** 履歴一覧の追加の表示列条件。 */
     public class HistoryFilter {
-        public Datetime instant;
         public String application;
         public String browser;
         public String platform;
@@ -82,7 +74,6 @@ public with sharing class LoginHistoryExplorerService {
 
     /** イベント照合専用の条件と同時刻内の索引境界 */
     public class EventFilter {
-        public Datetime instant;
         public String username;
         public String status;
         public String country;
@@ -165,7 +156,7 @@ public with sharing class LoginHistoryExplorerService {
      */
     public Boolean canScanEvents(Criteria criteria) {
         // 全期間走査と片側だけのページ境界を受け付けない
-        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null || criteria.eventFilter.instant != null || !criteria.eventFilter.textTerms().isEmpty())
+        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null || criteria.day != null || !criteria.eventFilter.textTerms().isEmpty())
             && (criteria.eventFilter.eventTime == null ? String.isBlank(criteria.eventFilter.eventIdentifier) :
                 String.isNotBlank(criteria.eventFilter.eventIdentifier) && criteria.eventFilter.eventTime >= criteria.startAt && criteria.eventFilter.eventTime < criteria.endAt);
     }

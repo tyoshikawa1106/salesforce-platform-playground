@@ -52,19 +52,21 @@ private class LoginHistoryExplorerServiceTest {
         }
     }
 
-    /** 表示秒の範囲を使い、複数の履歴列を同じ行で照合する。 */
+    /** 指定日の範囲を使い、複数の履歴列を同じ行で照合する。 */
     @IsTest
     static void matchesDisplayedColumns() {
         System.runAs(testUser) {
-            String request = '{"monthStart":"2024-02-01","historyFilter":{"instant":"2024-02-10T12:34:56.789Z",'
+            String request = '{"monthStart":"2024-02-01","day":"2024-02-10","historyFilter":{'
                 + '"application":"Browser","browser":"Chrome","platform":"Linux"}}';
             LoginHistoryExplorerService.Criteria criteria = service.readCriteria(request);
-            Assert.areEqual(Datetime.newInstanceGmt(2024, 2, 10, 12, 34, 56), criteria.startAt, '表示された秒の開始');
-            Assert.areEqual(criteria.startAt.addSeconds(1), criteria.endAt, '次の秒の直前まで検索する');
+            Assert.areEqual(Datetime.newInstance(2024, 2, 10, 0, 0, 0), criteria.startAt, '利用者の現地日付の開始');
+            Assert.areEqual(Datetime.newInstance(2024, 2, 11, 0, 0, 0), criteria.endAt, '翌日開始を含めない');
             String row = '{"Application":"Browser","Browser":"Chrome","Platform":"Linux"}';
             List<LoginHistory> rows = (List<LoginHistory>)JSON.deserialize('[' + row + ',' + row.replace('Linux','Mac') + ']', List<LoginHistory>.class);
             Assert.areEqual(1, service.buildPage(rows, 2, criteria.historyTerms()).records.size(), '全列が一致する履歴のみ');
             criteria.eventFilter = new LoginHistoryExplorerService.EventFilter();
+            Assert.isTrue(service.canScanEvents(criteria), '日付だけでイベントを検索できる');
+            criteria.day = null;
             criteria.eventFilter.browser = 'Chrome';
             Assert.isTrue(service.canScanEvents(criteria), 'ブラウザーでイベントを検索できる');
             String item = '{"attributes":{"type":"LoginEvent"},"Browser":"Chrome"}';

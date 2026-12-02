@@ -38,10 +38,10 @@ export function shiftMonth(month, delta) {
 // 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
-    const { instant, application, browser, platform, ...other } = filters;
+    const { application, browser, platform, ...other } = filters;
     const specified = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value));
     const request = { monthStart: month + '-01', cutoff, ...specified(other) };
-    const historyFilter = specified({ instant, application, browser, platform });
+    const historyFilter = specified({ application, browser, platform });
     if (Object.keys(historyFilter).length) request.historyFilter = historyFilter;
     return request;
 }
@@ -127,7 +127,7 @@ export function loginHistoryExportSignal() {
 
 // 候補の値と表示名は、対象月に実在する履歴行から組み立てる。
 const FILTER_COLUMNS = {
-    instant: 'LoginTime', userId: 'UserId', loginType: 'LoginType', status: 'Status',
+    userId: 'UserId', loginType: 'LoginType', status: 'Status',
     sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform'
 };
 
@@ -141,7 +141,6 @@ export function filterCaptions(labels) {
 }
 
 export function filterLabel(key, value, username) {
-    if (key === 'instant') return localTime(new Date(value)).replace(/-/g, '/');
     if (key === 'userId') return username || value;
     return value;
 }
@@ -153,17 +152,15 @@ export function emptyFilterGroups() {
 export function collectFilterValues(groups, page) {
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
         for (const record of page.records) {
-            const raw = record[column];
-            if (!raw) continue;
-            const value = key === 'instant' ? new Date(Math.floor(Date.parse(raw) / 1000) * 1000).toISOString() : raw;
-            if (!groups[key].has(value)) groups[key].set(value, filterLabel(key, value, page.usernames[value]));
+            const value = record[column];
+            if (value && !groups[key].has(value)) groups[key].set(value, filterLabel(key, value, page.usernames[value]));
         }
     }
 }
 
 export function sortedFilterValues(groups) {
     return Object.fromEntries(Object.entries(groups).map(([key, group]) => [
-        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => (key === 'instant' ? b.value.localeCompare(a.value) : a.label.localeCompare(b.label, 'ja')))
+        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'ja'))
     ]));
 }
 
