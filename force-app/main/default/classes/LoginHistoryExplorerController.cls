@@ -26,7 +26,7 @@ public with sharing class LoginHistoryExplorerController {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
         List<LoginHistory> records = selector.getRecords(criteria, PAGE_SIZE + 1);
-        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.status);
+        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.historyTerms());
         Set<Id> userIds = service.collectUserIds(wrapper.records);
         List<User> users = selector.getUsers(userIds);
         wrapper.usernames = service.mapUsernames(users);
@@ -62,8 +62,8 @@ public with sharing class LoginHistoryExplorerController {
     public static Integer countMatches(String request) {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
-        if (String.isNotBlank(criteria.status)) {
-            throw new AuraHandledException('状況を指定した件数はページ単位で取得してください。');
+        if (!criteria.historyTerms().isEmpty()) {
+            throw new AuraHandledException('表示列の照合が必要な件数はページ単位で取得してください。');
         }
         Integer count = selector.countRecords(criteria);
         return count;

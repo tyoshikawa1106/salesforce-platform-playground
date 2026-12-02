@@ -184,7 +184,7 @@ it('分析の内部例外は操作別の案内に変換し、履歴タブでは�
 });
 
 
-it.each(['sourceIp', 'loginKey', 'sessionKey'])('調査条件 %s を単独で検索し、空のページの続きも表示する', async field => {
+it.each(['instant', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'country', 'application', 'browser', 'platform'])('調査条件 %s を単独で検索し、空のページの続きも表示する', async field => {
     const root = mount().shadowRoot;
     await flush();
     const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
@@ -401,4 +401,34 @@ it('長い月別候補は末尾までキーボードで選択でき、個別に�
     await flush();
     expect(input.readOnly).toBe(false);
     expect(input.value).toBe('');
+});
+
+it('履歴の追加表示列と秒を組み合わせ、空の照合ページを越えて一覧とCSVに同じ条件を渡す', async () => {
+    const selected = { ...row, Application: 'Browser', Browser: 'Chrome', Platform: 'Linux' };
+    load.mockResolvedValue({ ...page, records: [selected] });
+    const root = mount().shadowRoot;
+    await flush();
+    const choose = async key => {
+        const field = root.querySelector('input[data-field="' + key + '"]');
+        field.click();
+        await flush();
+        root.querySelector('[role="option"]').click();
+        await flush();
+    };
+    await choose('instant');
+    await choose('application');
+    await choose('browser');
+    await choose('platform');
+    load.mockResolvedValueOnce({ ...page, records: [], nextId: 'more', nextTime: cutoff });
+    button(root, '検索').click();
+    await flush();
+    const historyFilter = { instant: new Date(cutoff).toISOString(), application: 'Browser', browser: 'Chrome', platform: 'Linux' };
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'more', historyFilter });
+    expect(root.querySelector('lightning-datatable').data).toHaveLength(1);
+    const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
+    button(root, '検索結果をCSV出力').click();
+    const config = modal.mock.lastCall[0];
+    expect(await config.prepareSelection(() => true)).toEqual({ count: 1 });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ historyFilter, analysis: true });
+    expect(config.filters).toContain('Platform：Linux');
 });

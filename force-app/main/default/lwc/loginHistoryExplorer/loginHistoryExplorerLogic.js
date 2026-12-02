@@ -38,7 +38,12 @@ export function shiftMonth(month, delta) {
 // 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
-    return { monthStart: month + '-01', cutoff, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) };
+    const { instant, application, browser, platform, ...other } = filters;
+    const specified = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value));
+    const request = { monthStart: month + '-01', cutoff, ...specified(other) };
+    const historyFilter = specified({ instant, application, browser, platform });
+    if (Object.keys(historyFilter).length) request.historyFilter = historyFilter;
+    return request;
 }
 
 // Salesforce の項目ラベルから表の列定義を作る。
@@ -121,7 +126,25 @@ export function loginHistoryExportSignal() {
 }
 
 // 候補の値と表示名は、対象月に実在する履歴行から組み立てる。
-const FILTER_COLUMNS = { userId: 'UserId', loginType: 'LoginType', status: 'Status', sourceIp: 'SourceIp' };
+const FILTER_COLUMNS = {
+    instant: 'LoginTime', userId: 'UserId', loginType: 'LoginType', status: 'Status',
+    sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform'
+};
+
+export function needsRecordMatch(request) {
+    return Boolean(request.status || request.historyFilter?.application || request.historyFilter?.browser || request.historyFilter?.platform);
+}
+
+export function filterCaptions(labels) {
+    return Object.fromEntries(Object.entries(FILTER_COLUMNS).map(([key, column]) =>
+        [key, { userId: 'ユーザー', sourceIp: 'IPアドレス' }[key] || labels[column]]));
+}
+
+export function filterLabel(key, value, username) {
+    if (key === 'instant') return localTime(new Date(value)).replace(/-/g, '/');
+    if (key === 'userId') return username || value;
+    return value;
+}
 
 export function emptyFilterGroups() {
     return Object.fromEntries(Object.keys(FILTER_COLUMNS).map(key => [key, new Map()]));
@@ -130,27 +153,29 @@ export function emptyFilterGroups() {
 export function collectFilterValues(groups, page) {
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
         for (const record of page.records) {
-            const value = record[column];
-            if (value) groups[key].set(value, key === 'userId' ? page.usernames[value] || value : value);
+            const raw = record[column];
+            if (!raw) continue;
+            const value = key === 'instant' ? new Date(Math.floor(Date.parse(raw) / 1000) * 1000).toISOString() : raw;
+            if (!groups[key].has(value)) groups[key].set(value, filterLabel(key, value, page.usernames[value]));
         }
     }
 }
 
 export function sortedFilterValues(groups) {
     return Object.fromEntries(Object.entries(groups).map(([key, group]) => [
-        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'ja'))
+        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => (key === 'instant' ? b.value.localeCompare(a.value) : a.label.localeCompare(b.label, 'ja')))
     ]));
 }
 
 export function filterControls(labels, values, choices, active, term, matches, index, start, username) {
-    const captions = { userId: 'ユーザー', loginType: labels.LoginType, status: labels.Status, sourceIp: 'IPアドレス' };
+    const captions = filterCaptions(labels);
     return Object.entries(captions).map(([key, label]) => {
         const selected = values[key];
         const open = key === active;
         const listId = key + '-choices';
         return {
             key, label, open, selected: Boolean(selected), listId, controlledList: open ? listId : undefined, clearLabel: label + 'の選択を解除',
-            text: selected ? choices?.[key]?.find(item => item.value === selected)?.label || (key === 'userId' && username) || selected : open ? term : '',
+            text: selected ? choices?.[key]?.find(item => item.value === selected)?.label || filterLabel(key, selected, username) : open ? term : '',
             activeId: open && index >= 0 ? listId + '-' + index : undefined,
             comboClass: 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
             options: open ? matches.slice(start, start + 30).map((item, offset) => ({

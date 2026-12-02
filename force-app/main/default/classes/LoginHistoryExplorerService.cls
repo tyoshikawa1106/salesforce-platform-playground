@@ -4,6 +4,7 @@ public with sharing class LoginHistoryExplorerService {
     public class Criteria {
         public Date monthStart;
         public Date day;
+        public HistoryFilter historyFilter;
         public Boolean allHistory;
         public Id userId;
         public String loginType;
@@ -17,6 +18,16 @@ public with sharing class LoginHistoryExplorerService {
         public Datetime endAt;
         public Boolean analysis;
 
+        /** SOQL で条件に指定できない履歴項目をまとめる。
+         * @return 指定された列と完全一致させる値。
+         */
+        public Map<String, String> historyTerms() {
+            return populatedTerms(new Map<String, String>{
+                'Status' => status, 'Application' => historyFilter?.application,
+                'Browser' => historyFilter?.browser, 'Platform' => historyFilter?.platform
+            });
+        }
+
         /** 同じユーザーとIPの候補検索を月内の前後1分に限定
          * @return 検証済みの期間と検索条件。ユーザー・IPの欠落または範囲外の場合は null
          */
@@ -25,26 +36,94 @@ public with sharing class LoginHistoryExplorerService {
             if (userId == null || String.isBlank(sourceIp) || center < startAt || center > endAt) {
                 return null;
             }
-            Datetime lower = center.addMinutes(-1);
-            Datetime upper = center.addMinutes(1);
-            if (lower > startAt) {
-                startAt = lower;
+            restrictRange(center.addMinutes(-1), center.addMinutes(1));
+            return this;
+        }
+        // 月・日・照合対象の秒と基準時刻の共通部分を使う。
+        private void restrictRange(Datetime lower, Datetime upper) {
+            startAt = lower > startAt ? lower : startAt;
+            endAt = upper < endAt ? upper : endAt;
+        }
+
+        /** 日付を検証して月または日の範囲に絞る。
+         * @return 指定月との整合が取れた範囲。不正なら null。
+         */
+        public Criteria applyMonth() {
+            Date month = monthStart;
+            if (month == null || month.day() != 1 || (day != null && day.toStartOfMonth() != month)) {
+                return null;
             }
-            if (upper < endAt) {
-                endAt = upper;
+            Date start = day == null ? month : day;
+            Date finish = day == null ? month.addMonths(1) : day.addDays(1);
+            Time midnight = Time.newInstance(0, 0, 0, 0);
+            startAt = Datetime.newInstance(start, midnight);
+            Datetime periodEnd = Datetime.newInstance(finish, midnight);
+            if (periodEnd < endAt) {
+                endAt = periodEnd;
+            }
+            Datetime instant = historyFilter?.instant ?? eventFilter?.instant;
+            if (instant != null) {
+                // 表示上同じ秒のレコードをすべて含め、月・日・取得基準時刻の範囲を維持する。
+                Datetime second = Datetime.newInstanceGmt(instant.dateGmt(), Time.newInstance(
+                    instant.hourGmt(), instant.minuteGmt(), instant.secondGmt(), 0));
+                restrictRange(second, second.addSeconds(1));
             }
             return this;
         }
     }
 
+    /** 履歴一覧の追加の表示列条件。 */
+    public class HistoryFilter {
+        public Datetime instant;
+        public String application;
+        public String browser;
+        public String platform;
+    }
+
     /** イベント照合専用の条件と同時刻内の索引境界 */
     public class EventFilter {
+        public Datetime instant;
+        public String username;
+        public String status;
+        public String country;
+        public String application;
+        public String browser;
+        public String platform;
         public String loginKey;
         public String sessionKey;
         public Id loginHistoryId;
         public Datetime nearTime;
         public Datetime eventTime;
         public String eventIdentifier;
+
+        /** 利用者が指定したイベント表のテキスト列。
+         * @return 監査キー以外の完全一致条件。
+         */
+        public Map<String, String> textTerms() {
+            return populatedTerms(new Map<String, String>{
+                'Username' => username, 'Status' => status, 'Country' => country,
+                'Application' => application, 'Browser' => browser, 'Platform' => platform
+            });
+        }
+    }
+
+    private static Map<String, String> populatedTerms(Map<String, String> values) {
+        Map<String, String> terms = new Map<String, String>();
+        for (String column : values.keySet()) {
+            if (String.isNotBlank(values.get(column))) {
+                terms.put(column, values.get(column).trim());
+            }
+        }
+        return terms;
+    }
+
+    private static Boolean matchesTerms(SObject row, Map<String, String> terms) {
+        for (String column : terms.keySet()) {
+            if (!terms.get(column).equalsIgnoreCase((String)row.get(column))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 実行ユーザーの実効権限を判定する。
@@ -73,31 +152,11 @@ public with sharing class LoginHistoryExplorerService {
         if (criteria.allHistory == true) {
             return criteria;
         }
-        Criteria monthly = applyMonth(criteria);
+        Criteria monthly = criteria.applyMonth();
         if (monthly != null && monthly.eventFilter?.nearTime != null) {
             return monthly.applyNearbyWindow();
         }
         return monthly;
-    }
-
-    /** 日付を検証して月または日の範囲に絞る。
-     * @param criteria 終了時刻を設定した検索条件。
-     * @return 指定月との整合が取れた範囲。不正なら null。
-     */
-    private Criteria applyMonth(Criteria criteria) {
-        Date month = criteria.monthStart;
-        if (month == null || month.day() != 1 || (criteria.day != null && criteria.day.toStartOfMonth() != month)) {
-            return null;
-        }
-        Date start = criteria.day == null ? month : criteria.day;
-        Date finish = criteria.day == null ? month.addMonths(1) : criteria.day.addDays(1);
-        Time midnight = Time.newInstance(0, 0, 0, 0);
-        criteria.startAt = Datetime.newInstance(start, midnight);
-        Datetime periodEnd = Datetime.newInstance(finish, midnight);
-        if (periodEnd < criteria.endAt) {
-            criteria.endAt = periodEnd;
-        }
-        return criteria;
     }
 
     /** 月内の索引境界と調査条件を検証
@@ -106,7 +165,7 @@ public with sharing class LoginHistoryExplorerService {
      */
     public Boolean canScanEvents(Criteria criteria) {
         // 全期間走査と片側だけのページ境界を受け付けない
-        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null)
+        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null || criteria.eventFilter.instant != null || !criteria.eventFilter.textTerms().isEmpty())
             && (criteria.eventFilter.eventTime == null ? String.isBlank(criteria.eventFilter.eventIdentifier) :
                 String.isNotBlank(criteria.eventFilter.eventIdentifier) && criteria.eventFilter.eventTime >= criteria.startAt && criteria.eventFilter.eventTime < criteria.endAt);
     }
@@ -123,10 +182,11 @@ public with sharing class LoginHistoryExplorerService {
         result.events = new List<SObject>();
         result.cutoff = criteria.cutoff;
         // 条件に合わなかった末尾行も次の境界に使用する
+        Map<String, String> terms = criteria.eventFilter.textTerms();
         for (Integer i = 0; i < Math.min(size, events.size()); i++) {
             SObject item = events[i];
             // 一方が未指定の場合は、もう一方のキーだけで判定する
-            if (matchesEvent(item, criteria)) {
+            if (matchesEvent(item, criteria) && matchesTerms(item, terms)) {
                 result.events.add(item);
             }
         }
@@ -162,15 +222,15 @@ public with sharing class LoginHistoryExplorerService {
     /** 表示可能なレコードと次回の開始位置を返す。
      * @param records 上限より1件多く取得した履歴。
      * @param size 1ページの上限。
-     * @param status 状況の完全一致条件。空なら全行。
+     * @param terms 表示列の完全一致条件。空なら全行。
      * @return 次回要求用の境界を含むページ。
      */
-    public LoginHistoryExplorerWrapper buildPage(List<LoginHistory> records, Integer size, String status) {
+    public LoginHistoryExplorerWrapper buildPage(List<LoginHistory> records, Integer size, Map<String, String> terms) {
         LoginHistoryExplorerWrapper wrapper = new LoginHistoryExplorerWrapper();
         for (Integer index = 0; index < Math.min(records.size(), size); index++) {
             LoginHistory row = records[index];
-            // Status は SOQL で絞り込めないため、検索・出力で同じ照合を使う。
-            if (String.isBlank(status) || status.equalsIgnoreCase(row.Status)) {
+            // 一覧・件数・CSV で同一の表示列を照合する。
+            if (matchesTerms(row, terms)) {
                 wrapper.records.add(row);
             }
         }

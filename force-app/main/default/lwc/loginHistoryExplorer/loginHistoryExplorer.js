@@ -1,11 +1,12 @@
 import { LightningElement } from 'lwc';
+import TIME_ZONE from '@salesforce/i18n/timeZone';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.searchEvents';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -449,9 +450,9 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.searchCutoff = cutoff;
         // 編集後の値で進行中の検索条件が変わらないようにする。
         this.applied = { ...this.draft };
-        const captions = { day: '日付', userId: 'ユーザー', loginType: this.labels.LoginType, status: this.labels.Status, sourceIp: 'IPアドレス' };
+        const captions = { day: '日付', ...filterCaptions(this.labels) };
         this.appliedLabels = Object.entries(this.applied).filter(([, value]) => value).map(([key, value]) =>
-            captions[key] + '：' + (key === 'userId' ? this.selectedUsername || value : value)).join(' / ');
+            captions[key] + '：' + filterLabel(key, value, this.selectedUsername)).join(' / ');
         // 別条件の開始位置を破棄する。
         this.boundaries = [null];
         // 応答が返るまで続きを無効にする。
@@ -483,12 +484,20 @@ export default class LoginHistoryExplorer extends LightningElement {
     eventVersion = 0;
     eventBusy = false;
     eventColumns = EVENT_COLUMNS;
+    timeZone = TIME_ZONE;
     eventRequest;
     eventCursor;
     eventError;
 
     get showHistoryExport() {
         return this.labels && this.tab !== 'investigation';
+    }
+
+    get eventTextFields() {
+        return EVENT_COLUMNS.slice(1).map(({ fieldName, label }) => {
+            const key = fieldName[0].toLowerCase() + fieldName.slice(1);
+            return { key, label, value: this.eventDraft[key] || '' };
+        });
     }
 
     get noEventFilter() {
@@ -517,8 +526,13 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     searchEvents() {
+        const dateInput = this.template.querySelector('[data-event-field="instant"]');
+        if (dateInput?.validity?.valid === false) {
+            dateInput.reportValidity();
+            return;
+        }
         // キーの内部は変更せず入力時の前後空白だけを除く。
-        const filters = Object.fromEntries(Object.entries(this.eventDraft).map(([key, value]) => [key, value.trim()]));
+        const filters = Object.fromEntries(Object.entries(this.eventDraft).map(([key, value]) => [key, value?.trim()]));
         if (!this.noEventFilter) {
             this.selectedLogin = undefined;
             this.beginInvestigation(filters);
@@ -616,8 +630,8 @@ export default class LoginHistoryExplorer extends LightningElement {
         try {
             // 日時と ID の組で同一時刻のレコードも順序を維持する。
             const request = { ...searchRequest(this.month, this.applied, this.searchCutoff), ...this.boundaries[number - 1] };
-            // 状況指定時は一致行が表示件数に達するまで照合する。
-            const page = request.status ? await this.readMatchingPage(request, current) : await this.loadHistoryPage(request, current);
+            // 表示列の照合時は一致行が表示件数に達するまで照合する。
+            const page = needsRecordMatch(request) ? await this.readMatchingPage(request, current) : await this.loadHistoryPage(request, current);
             // 無効になった要求を後続処理へ引き継がない。
             if (!current()) return;
             // 次ページと出力も初回と同じ上限に固定する。
@@ -647,7 +661,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.boundaries[number] = this.next;
             if (!this.next) {
                 this.resultTotal = this.rowNumberOffset + this.rows.length;
-            } else if (this.resultTotal == null && !request.status) {
+            } else if (this.resultTotal == null && !needsRecordMatch(request)) {
                 this.readResultCount();
             }
             if (this.resultTotal != null && !Object.values(this.applied).some(Boolean)) this.monthTotal = this.resultTotal;
@@ -664,7 +678,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         }
     }
 
-    // 状況がまれでも表示ページを一致行で満たし、次の一致行がある場合だけ次へ進める。
+    // 一致行が少なくても表示ページを一致行で満たし、次の一致行がある場合だけ次へ進める。
     async readMatchingPage(request, current) {
         // 表示に必要な件数だけを組み立てる。
         const result = { records: [], usernames: {}, cutoff: request.cutoff };
@@ -767,7 +781,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 無効になった要求を後続処理へ引き継がない。
         if (!current()) return;
         // 一覧・分析・出力ごとの完了条件を確認する。
-        if (request.nextId && !request.status && !page.records.length) {
+        if (request.nextId && !needsRecordMatch(request) && !page.records.length) {
             throw new ScreenInputError('続きのログイン履歴を取得できませんでした。もう一度お試しください。');
         }
         const keepReading = consume(page);
@@ -829,10 +843,10 @@ export default class LoginHistoryExplorer extends LightningElement {
                 filters: period === 'results' ? this.appliedLabels : undefined,
                 prepareSelection: current => guarded(async () => {
                     // SOQL だけで確定できる条件は件数照会を使う。
-                    if (!request.status) return { count: await countMatches({ request: JSON.stringify(request) }) };
+                    if (!needsRecordMatch(request)) return { count: await countMatches({ request: JSON.stringify(request) }) };
                     // 再試行時は先頭から件数を計算する。
                     let count = 0;
-                    // 状況指定時は軽量な列だけを取得して照合する。
+                    // 表示列の照合時は軽量な列だけを取得して照合する。
                     await this.visitPages({ ...request, analysis: true }, current, page => {
                         // このページで一致した件数を加算する。
                         count += page.records.length;

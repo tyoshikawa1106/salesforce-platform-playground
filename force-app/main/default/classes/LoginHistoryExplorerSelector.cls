@@ -66,6 +66,9 @@ public with sharing class LoginHistoryExplorerSelector {
         Map<String, Object> binds = new Map<String, Object>{'startAt'=>criteria.startAt, 'endAt'=>criteria.endAt, 'remaining'=>fetchSize};
         List<SObject> rows = new List<SObject>();
         // 日時範囲と識別子の範囲を混ぜず、同時刻の残りを先に取得する
+        if (criteria.startAt >= criteria.endAt) {
+            return rows;
+        }
         if (criteria.eventFilter.eventTime != null) {
             binds.put('endAt', criteria.eventFilter.eventTime);
             binds.put('identifier', criteria.eventFilter.eventIdentifier);
@@ -87,7 +90,7 @@ public with sharing class LoginHistoryExplorerSelector {
     public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
         QueryFilter filter = new QueryFilter(criteria);
         String fields = 'Id, LoginTime, UserId, LoginType, Status';
-        if (criteria.analysis != true) {
+        if (criteria.analysis != true || !criteria.historyTerms().isEmpty()) {
             fields += ', SourceIp, Application, Browser, Platform';
         }
         filter.binds.put('fetchSize', fetchSize);

@@ -25,10 +25,10 @@ private class LoginHistoryExplorerServiceTest {
         System.runAs(testUser) {
             Test.startTest();
             List<LoginHistory> records = (List<LoginHistory>) JSON.deserialize('[{"LoginTime":"2024-01-02T00:00:00Z"},{"LoginTime":"2024-01-01T00:00:00Z"}]', List<LoginHistory>.class);
-            LoginHistoryExplorerWrapper page = service.buildPage(records, 1, null);
+            LoginHistoryExplorerWrapper page = service.buildPage(records, 1, new Map<String, String>());
             Assert.areEqual(1, page.records.size(), '先読みは表示しない。');
             Assert.areEqual(records[0].LoginTime, page.nextTime, '表示末尾を次ページの境界にする。');
-            LoginHistoryExplorerWrapper excluded = service.buildPage(records, 1, 'Success');
+            LoginHistoryExplorerWrapper excluded = service.buildPage(records, 1, new Map<String, String>{'Status' => 'Success'});
             Assert.isTrue(excluded.records.isEmpty(), '該当行がないページも空で返す。');
             Assert.areEqual(records[0].LoginTime, excluded.nextTime, '状況が一致しなくても次の範囲へ進める。');
             Assert.isFalse(service.canMonitor(new List<UserPermissionAccess>()), '権限を確認できないときは拒否する。');
@@ -49,6 +49,27 @@ private class LoginHistoryExplorerServiceTest {
             Assert.areEqual(1, service.matchEvents(events, criteria, 2).events.size(), '別の大文字小文字のキーを除く');
             criteria.eventFilter.sessionKey = 'other';
             Assert.isTrue(service.matchEvents(events, criteria, 2).events.isEmpty(), '異なるセッションを除く');
+        }
+    }
+
+    /** 表示秒の範囲を使い、複数の履歴列を同じ行で照合する。 */
+    @IsTest
+    static void matchesDisplayedColumns() {
+        System.runAs(testUser) {
+            String request = '{"monthStart":"2024-02-01","historyFilter":{"instant":"2024-02-10T12:34:56.789Z",'
+                + '"application":"Browser","browser":"Chrome","platform":"Linux"}}';
+            LoginHistoryExplorerService.Criteria criteria = service.readCriteria(request);
+            Assert.areEqual(Datetime.newInstanceGmt(2024, 2, 10, 12, 34, 56), criteria.startAt, '表示された秒の開始');
+            Assert.areEqual(criteria.startAt.addSeconds(1), criteria.endAt, '次の秒の直前まで検索する');
+            String row = '{"Application":"Browser","Browser":"Chrome","Platform":"Linux"}';
+            List<LoginHistory> rows = (List<LoginHistory>)JSON.deserialize('[' + row + ',' + row.replace('Linux','Mac') + ']', List<LoginHistory>.class);
+            Assert.areEqual(1, service.buildPage(rows, 2, criteria.historyTerms()).records.size(), '全列が一致する履歴のみ');
+            criteria.eventFilter = new LoginHistoryExplorerService.EventFilter();
+            criteria.eventFilter.browser = 'Chrome';
+            Assert.isTrue(service.canScanEvents(criteria), 'ブラウザーでイベントを検索できる');
+            String item = '{"attributes":{"type":"LoginEvent"},"Browser":"Chrome"}';
+            List<SObject> events = (List<SObject>)JSON.deserialize('[' + item + ',' + item.replace('Chrome','Safari') + ']', List<SObject>.class);
+            Assert.areEqual(1, service.matchEvents(events, criteria, 2).events.size(), '同じブラウザーのイベントのみ');
         }
     }
 

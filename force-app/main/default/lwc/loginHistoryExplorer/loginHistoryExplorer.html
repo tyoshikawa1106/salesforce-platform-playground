@@ -120,11 +120,12 @@
                 </lightning-tab>
                 <lightning-tab label="ログイン調査" value="investigation" onactive={activateTab}>
                     <section aria-label="ログイン調査の条件" class="slds-box slds-box_small slds-m-bottom_small">
-                        <p class="slds-text-color_weak slds-m-bottom_x-small">IPアドレス、ログインキー、セッションキーのいずれかを入力してください。</p>
+                        <p class="slds-text-color_weak slds-m-bottom_x-small">対象月のイベントを検索します。条件を1つ以上入力してください。</p>
                         <div class="c-filters">
-                            <lightning-input type="search" label="IPアドレス" value={eventDraft.sourceIp} data-event-field="sourceIp" onchange={changeEventFilter}></lightning-input>
-                            <lightning-input type="search" label="ログインキー" value={eventDraft.loginKey} data-event-field="loginKey" onchange={changeEventFilter}></lightning-input>
-                            <lightning-input type="search" label="セッションキー" value={eventDraft.sessionKey} data-event-field="sessionKey" onchange={changeEventFilter}></lightning-input>
+                            <lightning-input type="datetime" label="日時" time-style="medium" timezone={timeZone} value={eventDraft.instant} data-event-field="instant" onchange={changeEventFilter}></lightning-input>
+                            <template for:each={eventTextFields} for:item="field">
+                                <lightning-input key={field.key} type="search" label={field.label} value={field.value} data-event-field={field.key} onchange={changeEventFilter}></lightning-input>
+                            </template>
                         </div>
                         <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="イベントを検索" disabled={noEventFilter} onclick={searchEvents}></lightning-button>
                     </section>
