@@ -4,6 +4,21 @@
 public with sharing class TaskCleanupBatchSelector {
 
     /**
+     * Sandboxで組織全体を整理できる実行者の判定に使う実効権限
+     * @return 実行ユーザーの権限情報
+     */
+    public List<UserPermissionAccess> getCleanupPermissions() {
+        return [
+            SELECT
+                 PermissionsModifyAllData
+            FROM
+                UserPermissionAccess
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+    }
+
+    /**
      * バッチ開始時の候補
      * @param cutoff 削除対象に含める作成日時の上限
      * @return 実行者が参照できる候補のカーソル

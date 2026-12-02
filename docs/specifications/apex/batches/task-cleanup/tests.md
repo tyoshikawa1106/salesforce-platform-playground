@@ -7,3 +7,5 @@
 | [TaskCleanupBatchTest](../../../../../force-app/main/default/classes/TaskCleanupBatchTest.cls)                 | 非同期バッチで古い未完了ToDoだけがごみ箱に移ること、候補取得後に完了したToDoが残ること、繰り返しシリーズの古い未完了の回だけがごみ箱に移り、親と完了済みの回が残ること |
 | [TaskCleanupBatchSelectorTest](../../../../../force-app/main/default/classes/TaskCleanupBatchSelectorTest.cls) | 境界の1秒前・ちょうど・1秒後、完了済み、別の処理単位、空の候補、繰り返しシリーズ親の扱い                                                                               |
 | [TaskCleanupBatchServiceTest](../../../../../force-app/main/default/classes/TaskCleanupBatchServiceTest.cls)   | うるう日をまたいでも、基準が3暦年前の同時刻になること                                                                                                                  |
+
+自動プロセスユーザーのテストでは、Sandbox区分を内部処理へ渡し、別ユーザーが所有する期限切れToDoの候補取得・通常削除と、期限内または削除直前に完了したToDoの保持を検証します。管理者権限によるSandbox経路、全データ編集権限が未付与または取得結果が空の場合の昇格拒否、実行組織の区分を使用する非同期バッチも検証します。
