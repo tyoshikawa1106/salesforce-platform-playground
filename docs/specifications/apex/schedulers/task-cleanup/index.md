@@ -16,7 +16,53 @@
 
 ## 起動条件・入力
 
-スケジュールを管理するユーザーが、設定の「Apexクラス」から `TaskCleanupBatchScheduler` を指定し、毎日1回の周期と開始時刻を登録します。時刻は登録ユーザーのタイムゾーンに従います。たとえば毎日午前3時にする場合は、スケジュール式 `0 0 3 * * ?` を使えます。
+開発組織 `salesforce-platform-playground` では、`TaskCleanupBatch - Daily 03 JST` が毎日午前3時（日本時間）に起動します。Sandbox作成・更新時に `PrepareMySandbox` を指定した場合は、[Sandbox定期ジョブの一括登録](../sandbox-registration/index.md)が `TaskCleanupBatch - Daily 03` を登録します。自動登録の午前3時は登録ユーザーのタイムゾーンに従います。
+
+### Salesforce CLIでの登録
+
+開発組織で手動登録するときは、先に下記の「登録の確認」を実行します。どちらかの名前のジョブがあれば登録済みです。両方とも0件の場合に、次の匿名Apexを手元のファイル `schedule-task-cleanup.apex` に保存します。
+
+```apex
+System.assertEquals('Asia/Tokyo', UserInfo.getTimeZone().getID());
+String jobName = 'TaskCleanupBatch - Daily 03 JST';
+String scheduleId = System.schedule(
+    jobName,
+    '0 0 3 * * ?',
+    new TaskCleanupBatchScheduler()
+);
+System.assertNotEquals(null, scheduleId);
+```
+
+スケジュール式 `0 0 3 * * ?` は登録ユーザーのタイムゾーンで毎日午前3時を表します。次のコマンドを実行すると、匿名Apexはタイムゾーンが `Asia/Tokyo` の場合にジョブを登録します。
+
+```sh
+sf apex run --target-org salesforce-platform-playground --file schedule-task-cleanup.apex
+```
+
+設定画面から登録する場合は、「Apexクラス」で同じクラス・周期・開始時刻を指定します。
+
+### 登録の確認
+
+```sh
+sf data query --target-org salesforce-platform-playground --query "
+SELECT
+     CronJobDetail.Name
+    ,CronExpression
+    ,TimeZoneSidKey
+    ,State
+    ,NextFireTime
+    ,TimesTriggered
+FROM
+    CronTrigger
+WHERE
+    CronJobDetail.Name IN ('TaskCleanupBatch - Daily 03', 'TaskCleanupBatch - Daily 03 JST')
+AND
+    CronJobDetail.JobType = '7'
+AND
+    State NOT IN ('DELETED', 'COMPLETE')"
+```
+
+確認対象がSandboxの場合は、`--target-org` にそのSandboxの別名を指定します。待機中の日次ジョブが1件で、`State` が `WAITING`、`CronExpression` が `0 0 3 * * ?` であることを確認します。`TimesTriggered` は発火回数で、初回の発火前は `0` です。日本時間で運用する場合は `TimeZoneSidKey` が `Asia/Tokyo` であることも確認します。`NextFireTime` がUTC表示なら、前日の18:00が日本時間の翌日03:00に当たります。
 
 ## エラー判定
 
