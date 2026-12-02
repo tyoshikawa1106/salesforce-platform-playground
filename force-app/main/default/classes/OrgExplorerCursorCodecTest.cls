@@ -180,7 +180,7 @@ private with sharing class OrgExplorerCursorCodecTest {
     }
 
     /**
-     * 未発行の継続値を有効なページ境界として扱わない
+     * 未発行の継続カーソルの拒否
      */
     @IsTest
     static void rejectsMissingCursor() {

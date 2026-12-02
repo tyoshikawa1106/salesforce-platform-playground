@@ -1,5 +1,5 @@
 /**
- * 組織探索の参照可否と公開例外の生成
+ * 組織探索の参照権限と公開エラー
  */
 public with sharing class OrgExplorerAccessPolicy {
 
@@ -14,7 +14,7 @@ public with sharing class OrgExplorerAccessPolicy {
     public Boolean profileEnabled;
 
     /**
-     * 各オブジェクトと照会に使用する項目を確認
+     * 探索対象と項目の参照権限
      */
     public OrgExplorerAccessPolicy() {
         // 標準Userの参照前提をまとめて評価
@@ -56,7 +56,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 許可された標準User項目だけを照会用に選択
+     * 照会対象の標準ユーザー項目
      * @param scope MANAGER_STRUCTURE、MANAGER_SEARCH、ROLE_MEMBERS、MANAGER_MEMBERS
      * @return サーバー定義の固定項目一覧
      */
@@ -102,7 +102,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * ロール名を表示する用途と参照権限を確認
+     * ロール名の参照可否
      * @param scope 構造・候補・一覧の固定用途
      * @return 上司構造または上司メンバーでロール名を参照できる場合にtrue
      */
@@ -112,7 +112,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 所属一覧に表示を許可する列を確定
+     * メンバー一覧の表示列
      * @param scope ROLE_MEMBERSまたはMANAGER_MEMBERS
      * @return 参照可能な固定列キー
      */
@@ -160,7 +160,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 上司カードで参照可能な項目の表示ラベルを取得
+     * 上司カードの項目ラベル
      * @return Userの項目定義に従うラベル、非参照項目は含めない
      */
     public Map<String, String> getCardFieldLabels() {
@@ -183,7 +183,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 一覧で参照可能な項目のSalesforceラベルを取得
+     * メンバー一覧の項目ラベル
      * @param scope ROLE_MEMBERSまたはMANAGER_MEMBERS
      * @return 固定見出しの関連列を除いた許可済みラベル
      */
@@ -192,7 +192,7 @@ public with sharing class OrgExplorerAccessPolicy {
         return getUserFieldLabels(getMemberColumns(scope));
     }
 
-    // カードと一覧で共用するUser項目の対応を一箇所に保持
+    // カード・一覧共通のユーザー項目ラベル
     private Map<String, String> getUserFieldLabels(List<String> fields) {
         // 外部入力ではなく許可済み表示キーから項目定義を参照
         Map<String, Schema.SObjectField> definitions = new Map<String, Schema.SObjectField>{
@@ -221,7 +221,7 @@ public with sharing class OrgExplorerAccessPolicy {
         return fields.containsKey(name) && fields.get(name).getDescribe().isAccessible();
     }
     /**
-     * 要求の検証エラーを公開例外として通知
+     * 入力検証エラーの通知
      * @param code 検証結果、nullまたは空文字は成功
      */
     public static void requireValidRequest(String code) {
@@ -231,7 +231,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 公開APIの失敗を内部情報を含まない例外へ変換
+     * 内部エラーの公開用メッセージ
      * @param error 公開APIで捕捉した例外
      * @return 公開済みの例外、または固定メッセージの例外
      */
@@ -249,7 +249,7 @@ public with sharing class OrgExplorerAccessPolicy {
     }
 
     /**
-     * 安全な公開例外を生成
+     * 公開例外の生成
      * @param code 公開可能な固定エラーコード
      * @return 内部例外や非可視IDを含まないエラー
      */

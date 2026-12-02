@@ -26,7 +26,7 @@ const node = (id, parent = '') => ({
     titleState: 'EMPTY',
     departmentState: 'EMPTY'
 });
-// 複数ページのfixtureを独立した索引として組み立てる。
+// 複数ページのテスト用索引
 const mergePages = (previous, response) => ({ ...previous, ...structurePageNodes(response) });
 const graphFor = (nodes) =>
     createStructureGraph(Object.fromEntries(nodes.map((item) => [item.key, item])), null, 'USER');

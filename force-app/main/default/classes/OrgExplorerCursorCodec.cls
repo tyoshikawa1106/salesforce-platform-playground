@@ -1,10 +1,10 @@
 /**
- * 権限を与えないページ継続位置の厳密な変換
+ * 組織探索の継続カーソル
  */
 public with sharing class OrgExplorerCursorCodec {
 
     /**
-     * 公開権限を持たないページ位置の継続情報
+     * ページの継続位置
      */
     public class Cursor {
 
@@ -30,7 +30,7 @@ public with sharing class OrgExplorerCursorCodec {
         public Datetime expiresAt;
 
         /**
-         * 未発行の継続位置と有効期間を初期化
+         * 継続位置と有効期限の初期化
          */
         public Cursor() {
             // カーソル契約の版を初期化
@@ -57,7 +57,7 @@ public with sharing class OrgExplorerCursorCodec {
     }
 
     /**
-     * 継続値をBase64へ変換
+     * 継続カーソルの Base64 変換
      * @param cursor 可視確認済みIDだけを含む継続情報
      * @return 暗号化や真正性を保証しない位置情報
      */
@@ -67,12 +67,12 @@ public with sharing class OrgExplorerCursorCodec {
     }
 
     /**
-     * 未知のプロパティと型違いを拒否して復元
+     * 継続カーソルの復号と形式検証
      * @param value 長さ検証済みの継続値
      * @return 復元した未検証の位置情報
      */
     public Cursor decode(String value) {
-        // 復元後も利用者・用途・期限を別途照合する
+        // 復元後も利用者・用途・期限を別途照合
         return (Cursor) JSON.deserializeStrict(
             EncodingUtil.base64Decode(value).toString(),
             Cursor.class
@@ -80,7 +80,7 @@ public with sharing class OrgExplorerCursorCodec {
     }
 
     /**
-     * 用途・閲覧者・検索条件と有効期間を照合
+     * 閲覧者・条件・有効期限の照合
      * @param actual 復元した継続情報
      * @param expected 現在の要求から作った比較条件
      * @return 条件が一致して有効な場合だけtrue
@@ -111,7 +111,7 @@ public with sharing class OrgExplorerCursorCodec {
     }
 
     /**
-     * 一覧と検索の境界IDを用途の種別で確認
+     * 用途別の境界 ID の検証
      * @param encoded 元の継続値、初回は空文字
      * @param cursor 条件照合済みの継続値
      * @param expectedType 必須のレコード種別
@@ -122,7 +122,7 @@ public with sharing class OrgExplorerCursorCodec {
         return String.isBlank(encoded) || (cursor?.lastId?.getSObjectType() == expectedType);
     }
     /**
-     * 継続値を復元し、閲覧者・用途・表示条件・有効期間を照合
+     * 継続カーソルの復元と利用可否の検証
      * @param value 符号化された継続値
      * @param expected 現在の要求から生成した照合条件
      * @return 復元または照合に失敗した場合はnull、一致した場合は境界情報

@@ -8,7 +8,7 @@ private with sharing class OrgExplorerSelectorTest {
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
 
     /**
-     * 上司ID集合が未指定なら全ユーザーを照会しない
+     * 上司 ID 未指定時のユーザー照会の省略
      */
     @IsTest
     static void skipsEmptyManagerQueries() {
@@ -74,7 +74,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 複数の上司を固定回数で集計し、所属と親を欠落させない
+     * 複数上司の一括集計と所属・親の保持
      */
     @IsTest
     static void loadsManagersWithoutPerUserQueries() {
@@ -121,7 +121,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 直接所属の人数を表示条件に従って集計し、親とゼロ件を含める
+     * 親ロール・ゼロ件を含む直接所属人数
      */
     @IsTest
     static void countsVisibleRoleMembersWithinPageBudget() {
@@ -228,7 +228,7 @@ private with sharing class OrgExplorerSelectorTest {
         }
     }
 
-    // 一括照会を検証する上司・部下の関連を準備
+    // 一括照会用の上司・部下の作成
     private static Map<String, List<User>> createManagerTeam(User root, UserRole role) {
         List<User> managers = new List<User>();
         for (Integer index = 0; index < 2; index++) {
@@ -296,7 +296,7 @@ private with sharing class OrgExplorerSelectorTest {
         }
     }
 
-    // 階層・所属の検証用ユーザーを未保存で用意
+    // 階層テスト用の未保存ユーザー
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),

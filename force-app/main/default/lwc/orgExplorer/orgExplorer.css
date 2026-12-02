@@ -38,7 +38,7 @@ h2 {
     pointer-events: none;
 }
 
-/* SLDSのページヘッダーにタイトルと操作を配置し、狭い画面では折り返す */
+/* 幅が狭いときはヘッダーの操作ボタンを折り返す */
 .c-page-header-row {
     gap: var(--slds-g-spacing-3, 0.75rem);
 }

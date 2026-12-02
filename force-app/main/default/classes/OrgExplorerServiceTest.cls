@@ -8,7 +8,7 @@ private with sharing class OrgExplorerServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 任意項目と関連ロールの参照不足でカード情報を公開しない
+     * 関連項目・ロールの権限不足時のカード表示制限
      */
     @IsTest
     static void hidesInaccessibleCardFields() {
@@ -102,7 +102,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 上限と同じ件数では継続値を発行しない
+     * 取得上限ちょうどのページでの継続値の省略
      */
     @IsTest
     static void finishesManagerStructureAtPageSize() {
@@ -123,7 +123,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 可視な境界がない未完了の集計でIDを公開しない
+     * 参照可能な境界がない未完了集計の ID 非公開
      */
     @IsTest
     static void rejectsInvisibleManagerStructureAbovePageSize() {
@@ -145,7 +145,7 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
-    // 新規ユーザー2件から、上司ごとに異なる実際の集計結果を作成
+    // 直属人数が異なる上司のテスト用ページ
     private static OrgExplorerService.ManagerPageData createManagerPage(Integer visibleCount) {
         User manager = createUser('境界検証上司');
         manager.IsActive = false;
@@ -265,7 +265,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * ロール構造を読めても所属参照なしでは人数を照会させない
+     * 所属参照権限がない場合の人数照会の拒否
      */
     @IsTest
     static void excludesMemberCountTargetsWithoutMembershipAccess() {
@@ -284,7 +284,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 可視な集計対象だけをゼロ件で補完し、未取得のロールを追加しない
+     * 参照可能な集計対象だけのゼロ件補完
      */
     @IsTest
     static void initializesCountsOnlyForVisibleRoles() {
@@ -303,7 +303,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 上限ちょうどの構造を最終ページとして返す
+     * 取得上限ちょうどの構造の最終ページ判定
      */
     @IsTest
     static void finishesStructureAtConfiguredLimit() {
@@ -342,7 +342,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 大量候補は上限を通知し、全件を画面へ返さない
+     * 上限超過時の候補の絞り込み案内
      */
     @IsTest
     static void limitsRoleLookupCandidates() {
@@ -362,7 +362,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 上限ちょうどの候補では追加の絞り込みを要求しない
+     * 上限ちょうどの候補の表示
      */
     @IsTest
     static void finishesRoleLookupAtConfiguredLimit() {
@@ -377,7 +377,7 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
-    // 階層・所属の検証用ユーザーを未保存で用意
+    // 階層テスト用の未保存ユーザー
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),

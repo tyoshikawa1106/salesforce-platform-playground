@@ -25,29 +25,29 @@ import {
     memberPageLabel
 } from './orgExplorerLogic';
 
-// 画面操作、非同期要求、選択同期を一つの入口で調整する。
+// 組織エクスプローラー
 export default class OrgExplorer extends NavigationMixin(LightningElement) {
-    // 複数の修正理由を通知の表示順で返す
+    // 組織図エラーの要約
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase, diagnosticCode) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = { ...clientErrorDetails(error, operation, phase), ...(diagnosticCode ? safeClientDiagnostic(diagnosticCode) : {}) };
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -56,15 +56,15 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     // [初期値設定] 無効ユーザー表示の初期状態。trueでON、falseでOFFにする。
     includeInactive = false;
 
-    // 検索を実行済みの起点を表示条件として保持する。
+    // 検索を実行済みの起点を表示条件として保持
     rootTarget = null;
     // ルックアップで確定した選択値を表示部品へ渡す。
     candidateTarget = null;
-    // 開いている間だけ直下ロールの表示モデルを保持する。
+    // 開いている間だけ直下ロールの表示モデルを保持
     roleHierarchy = null;
-    // 起点配下へ絞る前の参照可能なロール索引を上位移動に使用する。
+    // 起点配下へ絞る前の参照可能なロール索引を上位移動に使用
     _roleHierarchyNodes = {};
-    // 初期値の適用後は、利用者が選んだ表示範囲を維持する。
+    // 初期値の適用後は、利用者が選んだ表示範囲を維持
     _rootInitialized = false;
     // 候補上限を超える場合は追加の絞り込みを促す。
     lookupHasMore = false;
@@ -74,29 +74,29 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     _initialization = null;
     // ロール階層を初期表示にする。
     mode = 'ROLE';
-    // モードごとの起点を別々に保持する。
+    // モードごとの起点を別々に保持
     _modeSelections = {};
-    // 表示情報は画面メモリだけに保持する。
+    // 表示情報は画面メモリだけに保持
     graph = createGraph();
     // 重い配置計算は入力の変更時だけ実行する。
     model = buildView(this.graph, this.mode);
-    // 列の参照権限は所属一覧の応答ごとに更新する。
+    // 列の参照権限は所属一覧の応答ごとに更新
     memberColumns = [];
-    // 取得失敗とゼロ件を区別する。
+    // 取得失敗とゼロ件を区別
     memberError = '';
-    // 所属ユーザーは選択ロールの一ページだけを保持する。
+    // 所属ユーザーは選択ロールの一ページだけを保持
     memberRows = [];
-    // ユーザー一覧で選択したロールまたは上司を保持する。
+    // ユーザー一覧で選択したロールまたは上司を保持
     memberTarget = null;
-    // 前ページへの移動には取得位置だけを保持する。
+    // 前ページへの移動には取得位置だけを保持
     memberPositions = [0];
-    // 現在のユーザーページを保持する。
+    // 現在のユーザーページを保持
     memberIndex = 0;
-    // 続きの取得位置は成功した応答だけから確定する。
+    // 続きの取得位置は成功した応答だけから確定
     memberNextIndex = 0;
-    // ユーザー一覧だけの標準カーソルを保持する。
+    // ユーザー一覧だけの標準カーソルを保持
     memberPaginationCursor = null;
-    // 一覧と同じ標準カーソルの件数だけをページ表示へ使用する。
+    // 一覧と同じ標準カーソルの件数だけをページ表示へ使用
     memberTotalCount = null;
     // 標準カーソルの取得上限を案内する。
     memberNotice = '';
@@ -106,25 +106,25 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     _memberToken = null;
     // 権限を取得するまで操作を開始しない。
     capabilities = null;
-    // 固定メッセージだけを表示する。
+    // 固定メッセージだけを表示
     error = '';
-    // 候補検索の復旧で構造取得の失敗を消さないよう、表示元を区別する。
+    // 候補検索の復旧で構造取得の失敗を消さないよう、表示元を区別
     _errorSource = '';
-    // 検索入力は画面遷移後も保持する。
+    // 検索入力は画面遷移後も保持
     term = '';
-    // 可視検索結果だけを画面メモリに保持する。
+    // 可視検索結果だけを画面メモリに保持
     results = [];
-    // 初期状態と検索結果なしを区別する。
+    // 初期状態と検索結果なしを区別
     searched = false;
-    // 検索要求の状態を部品へ通知する。
+    // 検索要求の状態を部品へ通知
     searching = false;
     // モード変更後の古い応答を無効にする。
     _generation = 0;
     // 同じ範囲の要求順序を管理する。
     _sequences = new Map();
-    // 実際のネットワーク並列数を制限する。
+    // 実際のネットワーク並列数を制限
     _active = 0;
-    // 実行待ちの要求を保持する。
+    // 実行待ちの要求を保持
     _queue = [];
     // 要求の相関キーを画面内で一意にする。
     _serial = 0;
@@ -137,22 +137,22 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     // 画面終了後に状態を書き戻さない。
     _disposed = false;
 
-    // 最初の表示だけ権限と起点を確認する。
+    // 組織図の初期表示
     connectedCallback() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 組織図の初期表示中の例外を捕捉
         try {
             // 同じ要素の再接続でも新しい要求を受け付ける。
             this._disposed = false;
             // 既存の認証状態で初期表示を読み込む。
             this.initialize();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 組織図の初期表示で発生したエラーを記録
             this.reportClientError(boundaryError, 'connectedCallback', 'lifecycle');
         }
     }
-    // 保留検索を画面終了後に送らない。
+    // 画面離脱時の要求の無効化
     disconnectedCallback() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 画面離脱時の要求の無効化中の例外を捕捉
         try {
             // 遅延処理を停止する。
             clearTimeout(this._searchTimer);
@@ -160,21 +160,21 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this._disposed = true;
             // すべての範囲を古い世代にする。
             this._generation += 1;
-            // 未送信の要求を解放する。
+            // 未送信の要求を解放
             this.pump();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 画面離脱時の要求の無効化で発生したエラーを記録
             this.reportClientError(boundaryError, 'disconnectedCallback', 'lifecycle');
         }
     }
-    // 要求の対応をログイン情報なしで識別する。
+    // 要求 ID の採番
     requestId() {
         // 単調増加の番号で衝突を避ける。
         this._serial += 1;
-        // サーバーの許可文字だけを使用する。
+        // サーバーの許可文字だけを使用
         return `oe-${Date.now()}-${this._serial}`;
     }
-    // 画面条件を切り替える際に全カーソルを破棄する。
+    // 表示条件とカーソルの初期化
     resetContext() {
         // モード・起点・表示条件の変更で旧階層の選択を無効にする。
         this.roleHierarchy = null;
@@ -186,32 +186,32 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this._structureToken = null;
         // 表示条件が異なる古い上司候補を再利用しない。
         this._managerBrowse = null;
-        // 表示条件を切り替えるとメンバー一覧も初期化する。
+        // 表示条件を切り替えるとメンバー一覧も初期化
         this.resetMembers();
         // 前回の失敗表示を消す。
         this.error = '';
-        // 表示条件の変更では前のエラー元も破棄する。
+        // 表示条件の変更では前のエラー元も破棄
         this._errorSource = '';
         // 空の可視集合へ切り替える。
         this.applyGraph(createGraph());
     }
-    // 各APIを同じ並列数と世代チェックで実行する。
+    // 組織情報の取得要求
     request(scope, action, payload) {
-        // この範囲の最新要求番号を確定する。
+        // この範囲の最新要求番号を確定
         const sequence = (this._sequences.get(scope) || 0) + 1;
         // 後から来た要求を優先する。
         this._sequences.set(scope, sequence);
-        // 要求を作成した表示条件を固定する。
+        // 要求を作成した表示条件を固定
         const generation = this._generation;
         // 待機中にも呼び出し元が結果を待てるようにする。
         return new Promise((resolve, reject) => {
-            // リクエスト全体を待機列へ登録する。
+            // リクエスト全体を待機列へ登録
             this._queue.push({ scope, action, payload, sequence, generation, resolve, reject });
-            // 空きがある要求だけを送信する。
+            // 空きがある要求だけを送信
             this.pump();
         });
     }
-    // キューを使って実際のAPI同時送信を二つに抑える。
+    // 取得要求の同時実行制御
     pump() {
         // モード変更後も送信済み要求の完了を待つ。
         while (this._active < 2 && this._queue.length) {
@@ -225,10 +225,10 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             ) {
                 // 呼び出し元の待機を安全に終える。
                 task.resolve(null);
-                // 次の要求を確認する。
+                // 次の要求を確認
                 continue;
             }
-            // 送信から完了まで同時実行枠を保持する。
+            // 送信から完了まで同時実行枠を保持
             this._active += 1;
             // APIの失敗も同じ完了処理へ流す。
             Promise.resolve()
@@ -239,7 +239,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                         task.resolve(this.isCurrentRequest(task) ? response : null);
                     },
                     (error) => {
-                        // Apexの公開例外は現在の要求だけに通知する。
+                        // Apexの公開例外は現在の要求だけに通知
                         if (this.isCurrentRequest(task)) task.reject(error);
                         else task.resolve(null);
                     }
@@ -252,56 +252,56 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 });
         }
     }
-    // 成功と失敗で同じ世代・送信順の条件を適用する。
+    // 取得要求の有効判定
     isCurrentRequest(task) {
         // 終了・世代変更・同じ用途の後続要求がない応答だけを採用する。
         return !this._disposed && task.generation === this._generation && task.sequence === this._sequences.get(task.scope);
     }
-    // Apexが公開したメッセージだけを取得元に対応付けて表示する。
+    // 取得エラーの表示
     showRequestError(error, source = 'structure') {
         // 候補検索の失敗で構造取得の失敗を上書きしない。
         if (source === 'lookup' && this.error && this._errorSource !== 'lookup') return;
-        // 別用途の成功でこの失敗を消さないよう出所を保持する。
+        // 別用途の成功でこの失敗を消さないよう出所を保持
         this._errorSource = source;
         // 内部例外の構造を持ち出さず再取得の操作を案内する。
         this.error = `${getApexMessage(error, '通信に失敗しました。更新してお試しください。')} 表示条件を切り替えて再取得してください。`;
     }
-    // 現在の成功応答だけを反映し、同じ取得元の失敗を解除する。
+    // 最新応答の受け入れ判定
     accepted(response, source = 'structure') {
         // 取り消された応答から表示状態を更新しない。
         if (!response) return false;
-        // 成功した用途に属する失敗だけを解除する。
+        // 成功した用途に属する失敗だけを解除
         if (this._errorSource === source) {
             // 復旧した要求の案内を表示から外す。
             this.error = '';
-            // 復旧済みのエラー出所を解放する。
+            // 復旧済みのエラー出所を解放
             this._errorSource = '';
         }
-        // 呼び出し元へ有効な応答であることを通知する。
+        // 呼び出し元へ有効な応答であることを通知
         return true;
     }
-    // 初期化と更新では権限を再評価する。
+    // 組織図の初期化
     initialize() {
-        // 旧入力のタイマー・要求・候補を同時に破棄する。
+        // 旧入力のタイマー・要求・候補を同時に破棄
         this.resetLookup();
-        // モードとフィルターに属する状態を初期化する。
+        // モードとフィルターに属する状態を初期化
         this.resetContext();
-        // 候補検索が構造取得の完了を同じ要求で確認できるよう共有する。
+        // 候補検索が構造取得の完了を同じ要求で確認できるよう共有
         this._initialization = this.loadContext();
         // 接続時と条件変更時で同じ準備完了を返す。
         return this._initialization;
     }
-    // 権限と初期値の解決後に、現在の表示条件の構造を取得する。
+    // 階層の表示条件の取得
     async loadContext() {
-        // 開始時の表示条件と応答時の表示条件を照合する。
+        // 開始時の表示条件と応答時の表示条件を照合
         const generation = this._generation;
         // 権限と初期起点の取得失敗を画面内で扱う。
         try {
-            // 相関キーだけを送り、各モードの利用可否を取得する。
+            // 相関キーだけを送り、各モードの利用可否を取得
             const response = await this.request('capabilities', getCapabilities, this.requestId());
             // 読み取り権限を確認できた場合だけ表示を進める。
             if (!this.accepted(response)) return;
-            // 現在の権限を画面操作へ反映する。
+            // 現在の権限を画面操作へ反映
             this.capabilities = response;
             // 選択中のモードを利用できない場合は構造取得へ進めない。
             if (this.mode === 'ROLE' ? !response.roleModeEnabled : !response.managerModeEnabled) {
@@ -315,19 +315,19 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             }
             // 初期値の解決に失敗した場合は、構造取得へ進まない。
             if (this.mode === 'ROLE' && !this._rootInitialized && !(await this.initializeDefaultRole())) return;
-            // 選択済みの起点だけを再検証して表示する。
+            // 選択済みの起点だけを再検証して表示
             await this.loadStructure();
         } catch (error) {
             // 旧条件や終了後の失敗を新しい画面へ持ち込まない。
             if (generation === this._generation && !this._disposed) {
                 // 現在の要求の失敗だけを診断表示
                 this.reportClientError(error, 'loadContext', 'processing');
-                // 再取得できる固定の案内へ変換する。
+                // 再取得できる固定の案内へ変換
                 this.showRequestError(error);
             }
         }
     }
-    // 設定された初期ロールを一度だけ選択し、未設定・未存在なら空欄で開始する。
+    // 初期ロールの選択
     async initializeDefaultRole() {
         // 初期値の有無はこの設定だけで切り替える。
         const developerName = this.defaultRootRoleApiName?.trim() || '';
@@ -343,28 +343,28 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             });
             // 通信失敗と古い応答を、初期値なしとして確定しない。
             if (!this.accepted(response)) return false;
-            // 存在しない・参照できない場合は空欄を維持する。
+            // 存在しない・参照できない場合は空欄を維持
             role = response.nodes.length === 1 ? lookupCandidate(response.nodes[0]) : null;
         }
         // 表示範囲とルックアップを同じ初期選択へ揃える。
         this.rootTarget = role;
         // ルックアップと組織図の起点を同じ候補へ揃える。
         this.candidateTarget = role;
-        // 初期選択の表示名を入力欄へ同期する。
+        // 初期選択の表示名を入力欄へ同期
         this.term = role?.label || '';
         // 切り替えや再取得で初期値を繰り返し適用しない。
         this._rootInitialized = true;
         // 初期値の解決を再取得時に繰り返さない。
         return true;
     }
-    // データの変更時だけ配置と表示モデルを再生成する。
+    // 組織図の反映
     applyGraph(graph) {
-        // 元の表示状態を確定する。
+        // 元の表示状態を確定
         this.graph = graph;
         // 取得済みの親子関係から組織図を配置する。
         this.model = buildView(graph, this.mode, this.capabilities?.cardFieldLabels);
     }
-    // 起点は検索候補の選択後にも現在の可視性で再確認する。
+    // 階層データの取得
     async loadStructure() {
         // 全取得が完了するまで部分的な構造を描画しない。
         const token = Symbol('structure');
@@ -374,10 +374,10 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         const state = { token, generation: this._generation, nodes: {}, cursors: new Set() };
         // 全ページの取得失敗を同じ境界で受け止める。
         try {
-            // 深さや末端数によらず件数単位で取得する。
+            // 深さや末端数によらず件数単位で取得
             await this.loadStructurePage(state, '');
         } catch (error) {
-            // 現在の表示条件に属する失敗だけを表示する。
+            // 現在の表示条件に属する失敗だけを表示
             if (this._structureToken === token && state.generation === this._generation && !this._disposed) {
                 // 現在の要求の失敗だけを診断表示
                 this.reportClientError(error, 'loadStructure', 'processing');
@@ -389,7 +389,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (this._structureToken === token) this._structureToken = null;
         }
     }
-    // 1000件単位の構造ページを結合し、最終ページで部分木を構築する。
+    // 階層データのページ取得
     async loadStructurePage(state, cursor) {
         // 起点・表示条件が変わった後は継続しない。
         if (state.generation !== this._generation || this._structureToken !== state.token || this._disposed) return;
@@ -404,7 +404,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         });
         // 古い応答や取得失敗を部分木へ統合しない。
         if (!this.accepted(response) || this._structureToken !== state.token) return;
-        // 表示モデルへ公開していない取得中の索引だけにページ分を追加する。
+        // 表示モデルへ公開していない取得中の索引だけにページ分を追加
         // ロールの継続は可視行を先読みしているため、空なら構造を公開する前に中止する。
         if (cursor && this.mode === 'ROLE' && !response.nodes.length) {
             this.error = '続きのロールを取得できませんでした。表示条件を切り替えて再取得してください。';
@@ -420,14 +420,14 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 不正な継続値では追加照会を行わない。
                 return;
             }
-            // 次の要求前に使用済みの位置を記録する。
+            // 次の要求前に使用済みの位置を記録
             state.cursors.add(response.nextCursor);
             // 同じ要求状態へ次ページを順次統合する。
             await this.loadStructurePage(state, response.nextCursor);
             // 全ページ完了まで部分木を構築しない。
             return;
         }
-        // 表示用の部分木へ絞る前に全階層の上位候補だけを確定する。
+        // 表示用の部分木へ絞る前に全階層の上位候補だけを確定
         if (this.mode === 'MANAGER') this._managerBrowse = managerBrowseCandidates(state.nodes);
         // 部分木の外にいる直属の親も現在の可視性で選択できるようにする。
         if (this.mode === 'ROLE') this._roleHierarchyNodes = state.nodes;
@@ -443,24 +443,24 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 非表示の起点を別のロールへ置き換えない。
             return;
         }
-        // 表示条件の変更で選択を解除した新しい構造を適用する。
+        // 表示条件の変更で選択を解除した新しい構造を適用
         this.applyGraph(graph);
     }
-    // カードの選択を一か所で更新する。
+    // 組織図カードの選択
     handleSelect(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 組織図カードの選択中の例外を捕捉
         try {
-            // 選択キーを表示集合から確認する。
+            // 選択キーを表示集合から確認
             const key = event.detail.key;
             // イベントから未知のノードを追加しない。
             if (!this.graph.nodes[key]) return;
-            // 同じ対象の再クリックではページ位置を維持し、失敗時だけ再試行を許可する。
+            // 同じ対象の再クリックではページ位置を維持し、失敗時だけ再試行を許可
             if (this.graph.selectedKey === key && this.memberTarget?.key === key && !this.memberError) return;
-            // 選択だけでは構造の配置をやり直さず、表示中の座標と線を維持する。
+            // 選択だけでは構造の配置をやり直さず、表示中の座標と線を維持
             this.graph = { ...this.graph, selectedKey: key };
-            // 新旧の選択カードのハイライトと読み上げ情報だけを更新する。
+            // 新旧の選択カードのハイライトと読み上げ情報だけを更新
             this.model = selectView(this.model, key);
-            // 前の対象に属する一覧と未完了の応答を破棄する。
+            // 前の対象に属する一覧と未完了の応答を破棄
             this.resetMembers();
             // ユーザー一覧の起点を選択したロールへ切り替える。
             this.memberTarget =
@@ -472,46 +472,46 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // ユーザー参照が可能な場合だけ所属一覧を照会する。
             if (this.memberTarget && this.membersEnabled) this.loadMemberPage(0, 0);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 組織図カードの選択で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSelect', 'ui-event');
         }
     }
-    // 表示条件変更とカード選択で同じメンバー初期状態へ戻す。
+    // メンバー一覧の初期化
     resetMembers() {
         // 古い応答の適用と読み込み状態の書き戻しを止める。
         this._memberToken = null;
-        // 次の要求が始まるまでは読み込み状態を解除する。
+        // 次の要求が始まるまでは読み込み状態を解除
         this.memberLoading = false;
         // 前の対象に対するページ操作を止める。
         this.memberTarget = null;
         // 別の対象のメンバーを表示し続けない。
         this.memberRows = [];
-        // 列の参照権限は次の応答で確定する。
+        // 列の参照権限は次の応答で確定
         this.memberColumns = [];
         // 前の対象の取得失敗を引き継がない。
         this.memberError = '';
         // 条件が異なる標準カーソルを再利用しない。
         this.memberPaginationCursor = null;
-        // 新しい結果集合は必ず先頭から取得する。
+        // 新しい結果集合は必ず先頭から取得
         this.memberPositions = [0];
         // ページ番号も先頭へ戻す。
         this.memberIndex = 0;
-        // 前の対象の次ページ位置を破棄する。
+        // 前の対象の次ページ位置を破棄
         this.memberNextIndex = 0;
-        // 件数は次の応答で確定する。
+        // 件数は次の応答で確定
         this.memberTotalCount = null;
         // 前の一覧の上限案内を残さない。
         this.memberNotice = '';
     }
-    // 所属一覧は組織図へ統合せず50件単位で取得する。
+    // メンバー一覧のページ取得
     async loadMemberPage(startIndex, index) {
         // 対象ロールがない操作や重複クリックを送らない。
         if (!this.memberTarget || this.memberLoading) return;
         // ページ取得中に別のロールへ切り替わる場合へ備える。
         const role = this.memberTarget;
-        // 要求単位で読み込み中の状態を識別する。
+        // 要求単位で読み込み中の状態を識別
         const token = Symbol('members');
-        // 最新のページ取得を記録する。
+        // 最新のページ取得を記録
         this._memberToken = token;
         // 取得中は前後ページの操作を止める。
         this.memberLoading = true;
@@ -519,15 +519,15 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.memberError = '';
         // 再取得中に旧権限の項目を表示しない。
         this.memberRows = [];
-        // 応答で列権限を再確定する。
+        // 応答で列権限を再確定
         this.memberColumns = [];
         // 失敗や読み込み中に前の上限案内を残さない。
         this.memberNotice = '';
-        // 失敗した場合も現在の要求だけを終了する。
+        // 失敗した場合も現在の要求だけを終了
         let response;
         // 取得とナビゲーション生成の失敗を同じ一覧内で扱う。
         try {
-            // サーバーはロールと利用者権限を毎回確認する。
+            // サーバーはロールと利用者権限を毎回確認
             response = await this.request('members', getPage, {
                 requestId: this.requestId(),
                 mode: this.mode,
@@ -541,30 +541,30 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (this._memberToken !== token || this.memberTarget?.key !== role.key) return;
             // 失敗をゼロ件として表示しない。
             if (!response) return;
-            // 可視確認済みのIDだけから標準URLを生成する。
+            // 可視確認済みのIDだけから標準URLを生成
             const urls = await this.createMemberUrls(response.nodes);
             // URL生成中のロール変更や画面終了後の応答を適用しない。
             if (this._memberToken !== token || this.memberTarget?.key !== role.key || this._disposed) return;
-            // サーバーが許可した列だけを表示する。
+            // サーバーが許可した列だけを表示
             this.memberColumns = memberColumns(response.memberColumns, response.memberColumnLabels);
             // 一覧は追加でなく一ページ分へ置換する。
             this.memberRows = memberView(response.nodes, urls);
             // 成功してからページ位置を進める。
             this.memberIndex = index;
-            // 戻る操作には各ページの開始位置だけを保存する。
+            // 戻る操作には各ページの開始位置だけを保存
             this.memberPositions = [...this.memberPositions.slice(0, index), startIndex];
-            // 初回応答の標準カーソルを前後ページで共有する。
+            // 初回応答の標準カーソルを前後ページで共有
             this.memberPaginationCursor = response.paginationCursor;
             // 構造取得後の人数変更も一覧の結果集合に合わせる。
             this.memberTotalCount = response.memberTotalCount;
-            // 取得上限の案内は成功した応答だけから反映する。
+            // 取得上限の案内は成功した応答だけから反映
             this.memberNotice = response.memberNotice || '';
             // 続きがある場合だけ次へ操作を可能にする。
             this.memberNextIndex = response.hasMore ? response.nextIndex : 0;
         } catch (error) {
             // 旧ロールの失敗を新しい一覧へ表示しない。
             if (this._memberToken === token && !this._disposed) {
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // メンバー一覧のページ取得で発生したエラーを記録
                 this.reportClientError(error, 'loadMemberPage', 'processing');
                 // 生のナビゲーションエラーを公開しない。
                 this.memberError = getApexMessage(error, response
@@ -578,9 +578,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (this._memberToken === token) this.memberLoading = false;
         }
     }
-    // 一ページで必要なユーザープロフィールURLをまとめて生成する。
+    // メンバーのプロフィール URL 生成
     async createMemberUrls(nodes) {
-        // 重複する関連先は同じURLを共有する。
+        // 重複する関連先は同じURLを共有
         const entries = await Promise.all(
             memberProfileIds(nodes).map(async (id) => {
                 // URLの生成は標準のナビゲーションAPIへ委ねる。
@@ -592,9 +592,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         // 生成結果は現在のページだけで利用し永続保存しない。
         return Object.fromEntries(entries);
     }
-    // 一覧の前後移動は現在のロール内だけで行う。
+    // メンバー一覧のページ移動
     handleMemberPage(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // メンバー一覧のページ移動中の例外を捕捉
         try {
             // 固定された方向だけを受け付ける。
             const next = event.currentTarget.dataset.direction === 'next';
@@ -602,32 +602,32 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const index = this.memberIndex + (next ? 1 : -1);
             // 初回より前や続きなしの操作を送らない。
             if (index < 0 || (next && !this.memberNextIndex)) return;
-            // 戻る際も一覧情報を再取得する。
+            // 戻る際も一覧情報を再取得
             this.loadMemberPage(next ? this.memberNextIndex : this.memberPositions[index], index);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // メンバー一覧のページ移動で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleMemberPage', 'ui-event');
         }
     }
-    // メンバー一覧の対象がロールの場合だけ表示起点への切り替えを提示する。
+    // 所属ロールへの移動可否
     get canCenterMemberRole() {
         // 上司モードへロール専用操作を持ち込まない。
         return this.mode === 'ROLE' && this.memberTarget?.kind === 'ROLE';
     }
-    // 取得中と既に同じ起点の場合は重複取得を防ぐ。
+    // 所属ロールへの移動ボタンの無効判定
     get centerMemberRoleDisabled() {
-        // 組織図の起点とメンバー一覧の対象を照合する。
+        // 組織図の起点とメンバー一覧の対象を照合
         return this.busy || this.rootTarget?.targetId === this.memberTarget?.recordId;
     }
-    // メンバー見出しの対象を既存ルックアップと同じ経路で表示起点へ設定する。
+    // 所属ロールを起点とする表示
     handleCenterMemberRole() {
         // 画面操作の失敗を組織図全体へ伝播させない。
         try {
             // 無効な対象や取得中の操作を受け付けない。
             if (!this.canCenterMemberRole || this.centerMemberRoleDisabled) return;
-            // 現在表示できるロールだけを候補形式へ変換する。
+            // 現在表示できるロールだけを候補形式へ変換
             this.candidateTarget = lookupCandidate(this.graph.nodes[this.memberTarget.key]);
-            // ロール名の入力表示と表示起点を同期する。
+            // ロール名の入力表示と表示起点を同期
             this.term = this.candidateTarget.label;
             // 可視性確認と構造の再取得は通常選択の処理を共用する。
             this.applyTargetSelection();
@@ -636,39 +636,39 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.reportClientError(error, 'handleCenterMemberRole', 'ui-event');
         }
     }
-    // 一覧の見出しに現在の選択対象と参照可能な役職を表示する。
+    // 選択中のメンバー一覧の見出し
     get memberTargetLabel() {
         // ロール名は維持し、上司の場合だけ役職を補足する。
         return memberSelectionLabel(this.memberTarget, this.mode);
     }
-    // 途中のページが空でも前後の取得位置へ移動できるようにする。
+    // メンバー一覧のページ切り替え表示
     get showMemberPagination() {
         // 標準カーソルが示す位置と取得済みのページ位置を使う。
         return this.memberRows.length > 0 || this.memberIndex > 0 || Boolean(this.memberNextIndex);
     }
-    // 前ページがない場合や取得中は操作を無効にする。
+    // メンバーの前ページへの移動可否
     get memberPreviousDisabled() {
         // 最初のページより前へ移動させない。
         return this.memberLoading || Boolean(this.memberError) || this.memberIndex === 0;
     }
-    // 続きがない場合や取得中は操作を無効にする。
+    // メンバーの次ページへの移動可否
     get memberNextDisabled() {
-        // 件数の集計なしで継続値から判定する。
+        // 件数の集計なしで継続値から判定
         return this.memberLoading || Boolean(this.memberError) || !this.memberNextIndex;
     }
-    // ページ番号から推測せず、標準カーソルで取得した実際の開始位置を使う。
+    // メンバー一覧の開始行番号
     get memberRowNumberOffset() {
         // 前後移動でも同じ行へ同じ通し番号を付ける。
         return this.memberPositions[this.memberIndex] ?? 0;
     }
-    // ページ表示は成功した取得位置に対応させる。
+    // メンバー一覧のページ表示
     get memberPageLabel() {
         // 一覧の応答件数を使い、構造の取得時点との差を持ち込まない。
         return memberPageLabel(this.memberIndex, this.memberTotalCount, Boolean(this.memberNextIndex));
     }
-    // 古い入力の要求・タイマー・候補表示を一つの状態として解除する。
+    // 検索候補の初期化
     resetLookup() {
-        // 未送信のデバウンスを破棄する。
+        // 未送信のデバウンスを破棄
         clearTimeout(this._searchTimer);
         // 待機中・送信済みの旧候補を表示へ反映させない。
         this._lookupToken = null;
@@ -680,12 +680,12 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.lookupHasMore = false;
         // 次の応答が届くまで候補なしと確定しない。
         this.searched = false;
-        // 取り消した要求の読み込み状態を終了する。
+        // 取り消した要求の読み込み状態を終了
         this.searching = false;
     }
-    // 名前で候補を絞り、空欄への変更は全体表示へ反映する。
+    // 検索語の変更
     handleSearchChange(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索語の変更中の例外を捕捉
         try {
             // 未確定の入力を適用済みの起点から分離する。
             this.term = event.detail.value;
@@ -700,30 +700,30 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 解除した入力を検索語として再利用しない。
                 return;
             }
-            // 同じ表示範囲でも旧入力に属する要求と結果を破棄する。
+            // 同じ表示範囲でも旧入力に属する要求と結果を破棄
             this.resetLookup();
             // 入力が確定するまで候補検索をまとめる。
             // eslint-disable-next-line @lwc/lwc/no-async-operation -- 入力確定を300ms待ち、入力変更・破棄時に解除する
             this._searchTimer = setTimeout(() => this.lookupTargets(), 300);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索語の変更で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSearchChange', 'ui-event');
         }
     }
-    // クリック時は入力状態に応じた候補をすぐに取得する。
+    // 検索候補の展開
     handleLookupOpen(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索候補の展開中の例外を捕捉
         try {
             // 選択解除時のデバウンスとフォーカス要求を重複させない。
             clearTimeout(this._searchTimer);
             // 同じ候補を取得中は二重送信しない。
             if (!this.searching) this.lookupTargets(event.detail?.browse ? '' : this.term.trim());
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索候補の展開で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleLookupOpen', 'ui-event');
         }
     }
-    // 未入力は上位階層から、入力時は名称の前方一致で候補を取得する。
+    // 表示起点の検索
     async lookupTargets(searchTerm = this.term) {
         // 前後空白を検索条件から除く。
         const term = searchTerm.trim();
@@ -734,22 +734,22 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         )
             // 不正な条件では候補要求を発行しない。
             return;
-        // 旧世代の応答を表示しないため記録する。
+        // 旧世代の応答を表示しないため記録
         const generation = this._generation;
         // 同じ入力で再度開いた場合も一つの探索だけを有効にする。
         const token = Symbol('lookup');
-        // 最新の論理要求を記録する。
+        // 最新の論理要求を記録
         this._lookupToken = token;
-        // 候補要求全体の間は読み込み中と通知する。
+        // 候補要求全体の間は読み込み中と通知
         this.searching = true;
-        // 中断や失敗でも最新要求だけが読み込み表示を解除する。
+        // 中断や失敗でも最新要求だけが読み込み表示を解除
         try {
-            // 空欄は最上位だけ、入力時は全階層の名称候補を一回で取得する。
+            // 空欄は最上位だけ、入力時は全階層の名称候補を一回で取得
             await this.loadLookupCandidates({ term, generation, token });
         } catch (error) {
-            // 最新の入力に属する検索失敗だけを処理する。
+            // 最新の入力に属する検索失敗だけを処理
             if (generation === this._generation && this._lookupToken === token && !this._disposed) {
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // 表示起点の検索で発生したエラーを記録
                 this.reportClientError(error, 'lookupTargets', 'processing');
                 // 候補照会の復旧操作を利用者へ案内する。
                 this.showRequestError(error, 'lookup');
@@ -761,7 +761,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (this._lookupToken === token) this.searching = false;
         }
     }
-    // 候補の取得後に入力変更や中断を確認する。
+    // 検索候補の取得
     async loadLookupCandidates(state) {
         // 一つの論理要求の条件を引き継ぐ。
         const { term, generation, token } = state;
@@ -778,7 +778,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             )
                 // 待機中に変わった条件へ古い候補を反映しない。
                 return;
-            // 上位からの候補を追加の通信なしで表示する。
+            // 上位からの候補を追加の通信なしで表示
             this.results = this._managerBrowse.results;
             // 続きは氏名による絞り込みを促す。
             this.lookupHasMore = this._managerBrowse.hasMore;
@@ -787,7 +787,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 取得済みの上司構造を使い、重複照会を発行しない。
             return;
         }
-        // ロールの空欄候補と氏名の前方一致はサーバーで検索する。
+        // ロールの空欄候補と氏名の前方一致はサーバーで検索
         const response = await this.request(
             'lookup',
             this.mode === 'ROLE' ? searchRoles : searchManagers,
@@ -797,45 +797,45 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         );
         // 入力変更・モード変更・後続要求後の結果を使用しない。
         if (generation !== this._generation || this._lookupToken !== token || !response) return;
-        // 復旧した候補検索の失敗表示だけを解除する。
+        // 復旧した候補検索の失敗表示だけを解除
         this.accepted(response, 'lookup');
         // 空欄時の子階層探索を行わず、一回の応答をそのまま候補にする。
         this.results = response.nodes.map(lookupCandidate);
         // 候補が上限を超えた場合は名前の入力を促す。
         this.lookupHasMore = response.hasMore;
-        // 空候補も取得完了として区別する。
+        // 空候補も取得完了として区別
         this.searched = true;
     }
-    // 可視な候補の確定と同時に表示範囲を切り替える。
+    // 表示起点の選択
     handleTargetPick(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 表示起点の選択中の例外を捕捉
         try {
             // 可視な候補以外のIDを受け付けない。
             const target = this.results.find((item) => item.targetId === event.detail.targetId);
             // 古い候補の操作を捨てる。
             if (!target) return;
-            // 選択したIDと名称を保持する。
+            // 選択したIDと名称を保持
             this.candidateTarget = target;
-            // 確定した名称を入力へ表示する。
+            // 確定した名称を入力へ表示
             this.term = target.label;
-            // 選択された値をそのまま表示範囲へ適用する。
+            // 選択された値をそのまま表示範囲へ適用
             this.applyTargetSelection();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 表示起点の選択で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleTargetPick', 'ui-event');
         }
     }
-    // 候補の選択と解除から、確定した表示範囲を適用する。
+    // 選択した起点の反映
     applyTargetSelection() {
-        // 表示条件として適用する起点を確定する。
+        // 表示条件として適用する起点を確定
         this.rootTarget = this.candidateTarget;
-        // 初期設定へ戻さず明示選択を維持する。
+        // 初期設定へ戻さず明示選択を維持
         this._rootInitialized = true;
 
-        // 古い描画と応答を破棄して再取得する。
+        // 古い描画と応答を破棄して再取得
         this.initialize();
     }
-    // 標準モーダルで直下ロールを提示し、確定結果だけを既存の選択処理へ渡す。
+    // 階層一覧の開閉
     async handleHierarchyToggle(event) {
         // 表示や選択の失敗を組織図全体へ伝播させない。
         const generation = this._generation;
@@ -857,11 +857,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 入力値を含めず操作箇所を報告する。
             if (generation === this._generation) this.reportClientError(error, 'handleHierarchyToggle', 'ui-event');
         } finally {
-            // モーダル終了後に次の起動を許可する。
+            // モーダル終了後に次の起動を許可
             if (generation === this._generation) this.roleHierarchy = null;
         }
     }
-    // 一覧に表示中の直下ロールだけを次の起点として採用する。
+    // 階層一覧からの選択
     handleHierarchySelect(key) {
         // 画面イベントの失敗を組織図全体へ伝播させない。
         try {
@@ -869,25 +869,25 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (this.hierarchyDisabled) return;
             // 任意のキーをイベントから追加しない。
             if (!this.roleHierarchy?.children.some((child) => child.key === key)) return;
-            // 既存のルックアップと同じ選択値の形式へ変換する。
+            // 既存のルックアップと同じ選択値の形式へ変換
             this.candidateTarget = lookupCandidate(this._roleHierarchyNodes[key]);
             // 選択名と組織図の起点を同時に切り替える。
             this.term = this.candidateTarget.label;
-            // 通常の選択と同じ可視性確認・構造再取得を使用する。
+            // 通常の選択と同じ可視性確認・構造再取得を使用
             this.applyTargetSelection();
         } catch (error) {
             // 入力値を含めず操作箇所を報告する。
             this.reportClientError(error, 'handleHierarchySelect', 'ui-event');
         }
     }
-    // 確定済みのロール構造だけから階層選択を開始する。
+    // 階層一覧の利用可否
     get hierarchyDisabled() {
         // 選択済みでも取得中や非表示のロールは操作させない。
         return this.mode !== 'ROLE' || this.busy || !this.candidateTarget?.targetId || !this.graph.nodes[`ROLE:${this.candidateTarget.targetId}`];
     }
-    // モードごとの起点を維持し、旧モードの応答を引き継がない。
+    // 階層モードの切り替え
     handleMode(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 階層モードの切り替え中の例外を捕捉
         try {
             // 固定された二つのモードだけを受け付ける。
             const mode = event.currentTarget.dataset.mode;
@@ -906,70 +906,70 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.mode = mode;
             // 前モードの候補を起点として使用しない。
             this.rootTarget = saved?.rootTarget || null;
-            // 選択済みのルックアップ表示を復元する。
+            // 選択済みのルックアップ表示を復元
             this.candidateTarget = saved?.candidateTarget || null;
-            // 名称入力もモードごとに維持する。
+            // 名称入力もモードごとに維持
             this.term = saved?.term || '';
             // 上司階層には初期ロールの解決処理を適用しない。
             this._rootInitialized = mode === 'MANAGER' || Boolean(saved?.initialized);
-            // 取得と描画を新しい世代で開始する。
+            // 取得と描画を新しい世代で開始
             this.initialize();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 階層モードの切り替えで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleMode', 'ui-event');
         }
     }
-    // モードに応じたユーザー一覧の権限を確認する。
+    // メンバー一覧の表示可否
     get membersEnabled() {
         // 上司階層にはロール所属の参照権限を要求しない。
         return this.mode === 'ROLE' ? this.capabilities?.roleMembersEnabled : this.capabilities?.managerModeEnabled;
     }
-    // ユーザー一覧の内容を読み上げにも反映する。
+    // メンバー一覧の見出し
     get memberListLabel() {
         // 両モードで共通の一覧名称を使う。
         return 'メンバー';
     }
-    // ページ移動の読み上げ対象をモードへ合わせる。
+    // メンバー一覧のページ操作ラベル
     get memberPagingLabel() {
         // 一覧の対象名称を共用する。
         return `${this.memberListLabel}のページ操作`;
     }
-    // 起点ルックアップの対象を明示する。
+    // 検索欄の見出し
     get lookupSectionLabel() {
         // ロール選択と上司選択を混同させない。
         return this.mode === 'ROLE' ? '表示ロールを指定' : '表示上司を指定';
     }
-    // 上司モードの選択状態を通知する。
+    // 上司階層の選択状態
     get managerSelected() {
         // 取得モードとボタン表示を一致させる。
         return this.mode === 'MANAGER';
     }
-    // 選択中の階層だけを標準の強調色で表示する。
+    // 上司階層ボタンの CSS クラス
     get managerButtonClass() {
         // 権限による無効化はbuttonのdisabled属性へ委ねる。
         return this.managerSelected ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
     }
-    // 上司項目を参照できない場合は操作を無効にする。
+    // 上司階層への切り替え可否
     get managerDisabled() {
         // ロールの参照権限とは独立して評価する。
         return !this.capabilities?.managerModeEnabled;
     }
-    // 表示条件の切り替えでも適用済みの起点を維持する。
+    // 無効ユーザーの表示切り替え
     handleInactive(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 無効ユーザーの表示切り替え中の例外を捕捉
         try {
-            // 標準トグルの選択状態を表示条件へ反映する。
+            // 標準トグルの選択状態を表示条件へ反映
             this.includeInactive = event.target.checked;
             // 同じ起点で構造と所属一覧を再取得可能にする。
             this.initialize();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 無効ユーザーの表示切り替えで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleInactive', 'ui-event');
         }
     }
-    // 表示の拡大縮小と等倍復帰はCanvasへ委ねる。
+    // 表示領域の変更
     handleViewport(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 表示領域の変更中の例外を捕捉
         try {
             // DOM操作をLogicへ渡さない。
             const canvas = this.template.querySelector('c-org-explorer-canvas');
@@ -986,31 +986,31 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 最上位ロールを上部中央へ配置して等倍へ戻す。
             else if (action === 'reset') canvas.resetZoom();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 表示領域の変更で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleViewport', 'ui-event');
         }
     }
-    // 送信済みの処理があることを通知する。
+    // 組織情報の取得状態
     get busy() {
         // 保留中の操作でも画面を全面ロックしない。
         return this._active > 0 || this._structureToken !== null;
     }
-    // ロール階層の注意書きを切り替える。
+    // ロール階層の選択状態
     get roleSelected() {
         // ロール構造を上司関係と混同しない。
         return this.mode === 'ROLE';
     }
-    // ロール階層の選択状態も標準ボタンの外観へ反映する。
+    // ロール階層ボタンの CSS クラス
     get roleButtonClass() {
         // 選択中のモードをaria-pressedと同じ条件で強調する。
         return this.roleSelected ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
     }
-    // ロール構造の権限を独立して評価する。
+    // ロール階層への切り替え可否
     get roleDisabled() {
         // User参照だけではロールモードを有効化しない。
         return !this.capabilities?.roleModeEnabled;
     }
-    // 子の非同期描画は例外境界へ自動伝播しないため、診断だけを受け取る
+    // 組織図の描画エラー通知
     handleCanvasError(event) {
         // DOMイベントの内容をそのまま記録せず、固定処理名で再構成
         try {
@@ -1030,9 +1030,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             };
             // 旧版の子部品は従来の非同期描画エラーとして扱う
             const [operation, phase] = locations[event.detail?.location] || ['orgExplorerCanvas.handlePointerMove', 'animation-frame'];
-            // 圧縮後の行番号ではなく失敗した操作を特定できるよう表示する
+            // 圧縮後の行番号ではなく失敗した操作を特定できるよう表示
             const code = new Set(['ORG-JS-DOM-TARGET', 'ORG-JS-MODEL', 'ORG-JS-UNEXPECTED']).has(event.detail?.code) ? event.detail.code : 'ORG-JS-UNEXPECTED';
-            // 子から渡された自由文ではなく固定コードの理由だけを表示する
+            // 子から渡された自由文ではなく固定コードの理由だけを表示
             this.reportClientError(error, operation, phase, code);
         } catch (boundaryError) {
             // 不正な通知形式も画面内で捕捉

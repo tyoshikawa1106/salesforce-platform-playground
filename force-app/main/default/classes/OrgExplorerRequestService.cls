@@ -1,10 +1,10 @@
 /**
- * 組織探索の一覧要求・継続位置・候補検索の検証
+ * 階層一覧と起点候補の検索条件
  */
 public with sharing class OrgExplorerRequestService {
 
     /**
-     * 共通入力のサイズと相関キーを確認
+     * 入力サイズと要求キーの検証
      * @param request 型付きの公開要求
      * @param requestId 呼び出し元の相関キー
      * @return 正常時は空文字、不正時は公開エラーコード
@@ -23,7 +23,7 @@ public with sharing class OrgExplorerRequestService {
     }
 
     /**
-     * ロール候補の検索条件と参照権限を確認
+     * ロール候補の検索条件と権限
      * @param request 名称または初期API名の要求
      * @param access 現在の参照可否
      * @return 正常時は空文字、不正時は公開エラーコード
@@ -60,7 +60,7 @@ public with sharing class OrgExplorerRequestService {
     }
 
     /**
-     * ロール検索語の前後空白を除去
+     * ロール検索語の正規化
      * @param term 入力された検索語、nullを許容
      * @return 未入力では空文字、入力時は前後空白のない検索語
      */
@@ -69,7 +69,7 @@ public with sharing class OrgExplorerRequestService {
         return String.isBlank(term) ? '' : term.trim();
     }
     /**
-     * 標準カーソルの取得位置と旧形式の混在を検証
+     * 取得位置と旧形式カーソルの検証
      * @param request 現在のユーザー一覧要求
      * @return 正常時は空文字、不正時は公開コード
      */
@@ -93,7 +93,7 @@ public with sharing class OrgExplorerRequestService {
     }
 
     /**
-     * 残件数以内のページサイズを算出
+     * 残件数に応じたページサイズ
      * @param cursor 標準カーソル
      * @param startIndex 検証済みの取得位置
      * @param pageSize 1〜50の検証済み件数、省略時は50
@@ -104,7 +104,7 @@ public with sharing class OrgExplorerRequestService {
         return Math.min(pageSize ?? 50, Math.max(0, cursor.getNumRecords() - startIndex));
     }
     /**
-     * 上司候補の検索語・表示条件・参照前提を検証
+     * 上司候補の検索条件と権限
      * @param request 氏名前方一致の要求、空欄は不可
      * @param access 現在の参照権限
      * @return 正常時は空文字、それ以外は公開エラーコード
@@ -128,20 +128,20 @@ public with sharing class OrgExplorerRequestService {
         return access.managerEnabled ? '' : 'ACCESS_DENIED';
     }
 
-    // 未指定は通常件数とし、明示された値だけを公開上限内へ限定
+    // メンバーページの取得件数の検証
     private Boolean isMemberPageSizeValid(Integer pageSize) {
         // 境界のない取得や空ページの繰り返しを許可しない
         return pageSize == null || (pageSize >= 1 && pageSize <= 50);
     }
 
-    // 標準カーソルが扱う取得位置の範囲を確認
+    // メンバーカーソルの開始位置の検証
     private Boolean isMemberStartIndexValid(Integer startIndex) {
         // 未指定・負数・上限超過を取得位置に使用しない
         return startIndex != null && startIndex >= 0 && startIndex < 100000;
     }
 
     /**
-     * 階層一覧のモード・範囲・親・参照権限を確認
+     * 階層の表示範囲と参照権限
      * @param request 一覧要求
      * @param access 現在の参照可否
      * @return 正常時は空文字、不正時は公開エラーコード

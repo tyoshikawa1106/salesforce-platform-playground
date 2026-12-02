@@ -137,7 +137,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** ユーザー参照不可では表示列を空にする */
+    /** ユーザーを参照できない場合の空の表示列 */
     @IsTest
     static void omitsAllColumnsWithoutUserAccess() {
 
@@ -188,7 +188,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** 検証失敗を空の成功応答に変換しない */
+    /** 検証失敗時のエラー応答 */
     @IsTest
     static void throwsForInvalidRequest() {
         System.runAs(testUser) {

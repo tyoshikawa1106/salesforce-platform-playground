@@ -1,5 +1,5 @@
 /**
- * 階層・メンバー一覧・検索候補の共通応答
+ * 階層・メンバー・検索候補のページ
  */
 public with sharing class OrgExplorerPageResponse {
 
@@ -41,7 +41,7 @@ public with sharing class OrgExplorerPageResponse {
     public String memberNotice { get; set; }
 
     /**
-     * 一覧と候補を空のページで初期化
+     * 空の一覧ページ
      */
     public OrgExplorerPageResponse() {
         // 表示可能なノードを初期化
@@ -68,7 +68,7 @@ public with sharing class OrgExplorerPageResponse {
         this.memberNotice = '';
     }
     /**
-     * 組織図と階層リストへ公開する可視ノード
+     * 組織図と階層一覧のノード
      */
     public class Node {
 
@@ -125,7 +125,7 @@ public with sharing class OrgExplorerPageResponse {
         public String profileName { get; set; }
 
         /**
-         * 未接続の表示ノードを初期化
+         * 未接続ノードの初期化
          */
         public Node() {
             // 表示集合の一意キーを初期化

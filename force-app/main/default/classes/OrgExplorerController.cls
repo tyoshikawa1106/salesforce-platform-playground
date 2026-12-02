@@ -1,5 +1,5 @@
 /**
- * 読み取り専用の組織エクスプローラー公開API
+ * 組織エクスプローラー
  */
 public with sharing class OrgExplorerController {
 
@@ -11,7 +11,7 @@ public with sharing class OrgExplorerController {
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
 
     /**
-     * 現在の権限で利用可能な階層モードを確認
+     * 利用可能な階層モード
      * @param request 相関キーの文字列、未指定や不正な形式は拒否
      * @return 利用可能なモードと所属一覧の参照可否
      */
@@ -42,7 +42,7 @@ public with sharing class OrgExplorerController {
     }
 
     /**
-     * ロール・上司の構造または直属ユーザーの一ページを取得
+     * 階層・直属メンバーのページ取得
      * @param request モードに対応する固定scope、親、有効条件、継続位置
      * @return 現在の権限で参照できる構造またはユーザー一覧
      */
@@ -72,7 +72,7 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // 構造の継続境界を検証してからモードに対応する照会へ進む
+    // 階層モード別の継続ページ取得
     private static OrgExplorerPageResponse loadStructurePage(
         OrgExplorerPageRequest request,
         OrgExplorerAccessPolicy access
@@ -100,7 +100,7 @@ public with sharing class OrgExplorerController {
     }
 
     /**
-     * 起点ロール候補を階層・名称・初期API名から取得
+     * 起点ロールの候補
      * @param request 未入力候補の親集合、前方一致語、または初期API名
      * @return 参照可能な候補と絞り込み要否
      */
@@ -128,7 +128,7 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // 可視確認済みのロールページに直接所属人数を付加
+    // ロールページへの直接所属人数の追加
     private static OrgExplorerPageResponse loadRolePage(
         OrgExplorerPageRequest request,
         Id lastId,
@@ -146,7 +146,7 @@ public with sharing class OrgExplorerController {
         return response;
     }
 
-    // 階層に依存せず構造を取得し、ページ外の親の可視性も確認
+    // ロール階層ページと参照可能な親の取得
     private static OrgExplorerPageResponse loadRoleStructurePage(OrgExplorerPageRequest request, Id lastId) {
         // 一度に全組織をヒープへ積まず固定件数で取得
         List<UserRole> records = selector.selectRoleStructurePage(lastId);
@@ -160,7 +160,7 @@ public with sharing class OrgExplorerController {
         return response;
     }
 
-    // ロール構造と所属一覧の親を同じ可視性で確認
+    // 親ロール・親ユーザーの参照可否
     private static Boolean isParentVisible(OrgExplorerPageRequest request) {
         // 全ロール取得では親の指定を要求しない
         if (request.parentId == null) {
@@ -179,7 +179,7 @@ public with sharing class OrgExplorerController {
     }
 
     /**
-     * 現在の権限でユーザー一覧と関連先を一括取得
+     * メンバーと関連先の一括取得
      * @param request 親の可視性を確認済みの一覧条件
      * @param access 要求時点の項目権限
      * @return 固定範囲のページと参照可能な列
@@ -247,7 +247,7 @@ public with sharing class OrgExplorerController {
         return response;
     }
     /**
-     * 上司候補を氏名前方一致で検索
+     * 氏名前方一致の上司候補
      * @param request 氏名と有効条件
      * @return 最大50人の可視候補
      */
@@ -282,7 +282,7 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // 上司の構造と表示に必要な関連先をページ単位で一括照会
+    // 上司階層ページと関連先の取得
     private static OrgExplorerPageResponse loadManagerPage(
         OrgExplorerPageRequest request,
         OrgExplorerCursorCodec.Cursor cursor,

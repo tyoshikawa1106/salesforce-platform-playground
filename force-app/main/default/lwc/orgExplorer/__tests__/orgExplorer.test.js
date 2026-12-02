@@ -670,7 +670,7 @@ it.each(['ROLE', 'MANAGER'])('選択した表示対象が構造に存在しな�
     const lookup = element.shadowRoot.querySelector('c-org-explorer-search');
     lookup.dispatchEvent(new CustomEvent('lookupopen', { detail: { browse: mode === 'ROLE' } }));
     if (mode === 'MANAGER') {
-        // 未入力候補ではなく氏名検索から選択した上司が取得時に消えた場合を再現する。
+        // 氏名検索で選択した上司が、詳細取得時には見つからないケース
         lookup.term = '試験';
         lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: '試験' } }));
         lookup.dispatchEvent(new CustomEvent('lookupopen'));

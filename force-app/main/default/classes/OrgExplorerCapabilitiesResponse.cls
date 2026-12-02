@@ -1,5 +1,5 @@
 /**
- * 利用可能な階層モードと制御値
+ * 組織図の階層モードと画面設定
  */
 public with sharing class OrgExplorerCapabilitiesResponse {
 
@@ -24,7 +24,7 @@ public with sharing class OrgExplorerCapabilitiesResponse {
     public Map<String, String> cardFieldLabels { get; set; }
 
     /**
-     * 取得前の機能情報と画面制御値を初期化
+     * 機能情報と画面設定の初期化
      */
     public OrgExplorerCapabilitiesResponse() {
         // 別要求の項目ラベルを引き継がない

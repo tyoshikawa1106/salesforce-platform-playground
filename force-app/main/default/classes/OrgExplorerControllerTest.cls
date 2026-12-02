@@ -60,7 +60,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 空入力は最上位だけ、名称入力は下位も候補に含める
+     * 空入力と名称検索でのロール候補の範囲
      */
     @IsTest
     static void searchesRootsOrMatchingDescendants() {
@@ -160,7 +160,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 機能情報の取得でログインユーザーを照会しない
+     * 機能情報取得時のユーザー照会の省略
      */
     @IsTest
     static void readsCapabilitiesWithoutCurrentUserQuery() {
@@ -177,7 +177,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 上司参照の権限不足と対象の非存在を安全に扱う
+     * 上司が参照不能・未登録の場合の応答
      */
     @IsTest
     static void rejectsUnavailableManagerParent() {
@@ -394,7 +394,7 @@ private with sharing class OrgExplorerControllerTest {
 
     }
 
-    // 階層ごとの同じ参照確認を一つの索引化へ集約
+    // ID 別の階層ノード索引
     private static Map<Id, OrgExplorerPageResponse.Node> indexNodes(List<OrgExplorerPageResponse.Node> records) {
         Map<Id, OrgExplorerPageResponse.Node> nodes = new Map<Id, OrgExplorerPageResponse.Node>();
         for (OrgExplorerPageResponse.Node node : records) {
@@ -478,7 +478,7 @@ private with sharing class OrgExplorerControllerTest {
         return request;
     }
 
-    // 検証する上司が実際に載るページの開始位置を、その上司の直前の集計キーから求める。
+    // 対象の上司の直前にあるページ境界
     private static Id previousManager(Id managerId) {
         List<User> previous = [SELECT ManagerId FROM User WHERE ManagerId < :managerId ORDER BY ManagerId DESC LIMIT 1];
         return previous.isEmpty() ? null : previous[0].ManagerId;
@@ -495,7 +495,7 @@ private with sharing class OrgExplorerControllerTest {
         return request;
     }
 
-    // 検証に必要な部下数と所属ロールだけを作成対象にする
+    // 指定ロールのテスト用チームの作成
     private static List<User> createTeam(Integer memberCount, UserRole role) {
         User root = createUser('上司検証A');
         root.IsActive = false;
@@ -539,7 +539,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 構造要求へユーザー一覧の途中位置を流用しない
+     * 構造取得へのメンバーカーソル転用の拒否
      */
     @IsTest
     static void rejectsMemberPositionOnStructureRequest() {
@@ -555,7 +555,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 可視な親でも負の取得位置から部下を列挙しない
+     * 負の取得位置での部下の照会拒否
      */
     @IsTest
     static void rejectsNegativePositionForVisibleManager() {
@@ -568,7 +568,7 @@ private with sharing class OrgExplorerControllerTest {
         }
     }
 
-    // 階層・所属の検証用ユーザーを未保存で用意
+    // 階層テスト用の未保存ユーザー
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),
@@ -583,7 +583,7 @@ private with sharing class OrgExplorerControllerTest {
         );
     }
 
-    // 成功応答を返さず、安全な公開例外で通知することを確認
+    // 操作失敗時の公開エラーメッセージ
     private static String getFailureMessage(String action, Object request) {
         try {
             switch on action {

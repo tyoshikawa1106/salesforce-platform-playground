@@ -22,7 +22,7 @@ private with sharing class OrgExplorerPageResponseTest {
         }
     }
 
-    /** 応答間でコレクションを共有しない */
+    /** 応答ごとのコレクションの独立性 */
     @IsTest
     static void keepsCollectionsIndependentBetweenResponses() {
 
