@@ -1,4 +1,6 @@
-/** オブジェクトの項目と直接参照 */
+/**
+ * オブジェクトの項目と直接参照
+ */
 public with sharing class ObjectExplorerService {
 
     // 候補の描画件数を検索処理と同じ上限で制御
@@ -20,10 +22,14 @@ public with sharing class ObjectExplorerService {
         List<Map<String, Object>> results = new List<Map<String, Object>>();
         for (String name : names) {
             Schema.DescribeSObjectResult info = types.get(name).getDescribe(SObjectDescribeOptions.DEFERRED);
-            if (!isSearchMatch(info, needle)) { continue; }
+            if (!isSearchMatch(info, needle)) {
+                continue;
+            }
             // 候補と詳細で同じオブジェクト名を表示
             results.add(new Map<String, Object>{'apiName' => info.getName(), 'label' => getObjectLabel(info)});
-            if (results.size() >= CANDIDATE_LIMIT) { break; }
+            if (results.size() >= CANDIDATE_LIMIT) {
+                break;
+            }
         }
         return results;
     }
@@ -35,7 +41,9 @@ public with sharing class ObjectExplorerService {
      * @return 候補に含める場合true
      */
     private Boolean isSearchMatch(Schema.DescribeSObjectResult info, String needle) {
-        if (!info.isAccessible() || !info.isQueryable() || info.isCustomSetting()) { return false; }
+        if (!info.isAccessible() || !info.isQueryable() || info.isCustomSetting()) {
+            return false;
+        }
         // 表示していない欠落メッセージでは検索に一致させない
         return info.getName().toLowerCase().contains(needle) || getObjectLabel(info).toLowerCase().contains(needle);
     }
@@ -64,22 +72,30 @@ public with sharing class ObjectExplorerService {
         // 項目だけの取得では子関係を遅延評価のままにする
         Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 省略を含む許可済みの取得範囲だけを受け付ける
-        if (!new Set<String>{null, 'reference', 'classify', 'fields'}.contains(mode)) { throw new AuraHandledException('表示モードを選択してください。'); }
+        if (!new Set<String>{null, 'reference', 'classify', 'fields'}.contains(mode)) {
+            throw new AuraHandledException('表示モードを選択してください。');
+        }
         // 省略時は従来の構造表示を維持
         Boolean withRelations = mode == null || mode == 'reference';
         List<Map<String, Object>> fields = new List<Map<String, Object>>();
         List<Map<String, Object>> links = new List<Map<String, Object>>();
         for (Schema.SObjectField token : info.fields.getMap().values()) {
             Schema.DescribeFieldResult field = token.getDescribe();
-            if (!field.isAccessible()) { continue; }
+            if (!field.isAccessible()) {
+                continue;
+            }
             // 項目一覧で使用する属性だけを返す
             fields.add(new Map<String, Object>{'apiName' => field.getName(), 'label' => field.getLabel(),
                 'type' => String.valueOf(field.getType()), 'custom' => field.isCustom(), 'help' => field.getInlineHelpText()});
             // 項目だけの取得では参照先のDescribeと関連モデル生成を省略
-            if (withRelations) { links.addAll(createOutgoingRelations(field)); }
+            if (withRelations) {
+                links.addAll(createOutgoingRelations(field));
+            }
         }
         // 項目だけの取得では参照元の全探索を実行しない
-        if (withRelations) { links.addAll(createIncomingRelations(info)); }
+        if (withRelations) {
+            links.addAll(createIncomingRelations(info));
+        }
         List<Map<String, Object>> relations = groupRelations(links);
         // 選択中の見出しにも候補と同じ名称を使用
         return new Map<String, Object>{'apiName' => info.getName(), 'label' => getObjectLabel(info),
@@ -93,7 +109,9 @@ public with sharing class ObjectExplorerService {
      */
     private List<Map<String, Object>> createOutgoingRelations(Schema.DescribeFieldResult field) {
         // 表示しない監査項目は参照先のDescribeより前に除外
-        if (AUDIT_FIELDS.contains(field.getName())) { return new List<Map<String, Object>>(); }
+        if (AUDIT_FIELDS.contains(field.getName())) {
+            return new List<Map<String, Object>>();
+        }
         // 項目の属性と独立して関係だけを集約
         List<Map<String, Object>> relations = new List<Map<String, Object>>();
         // 多態参照の相手も可視性を一つずつ確認
@@ -101,7 +119,9 @@ public with sharing class ObjectExplorerService {
             // 相手の子関係を取得せず参照可否だけを確認
             Schema.DescribeSObjectResult parent = target.getDescribe(SObjectDescribeOptions.DEFERRED);
             // 不可視なオブジェクトをカードへ含めない
-            if (!parent.isAccessible()) { continue; }
+            if (!parent.isAccessible()) {
+                continue;
+            }
             // 関係の型・項目名と相手を一つの情報へ対応付け
             Map<String, Object> relation = createRelation(parent, field, 'OUT');
             // 元の項目定義の順序で関連を保持
@@ -134,17 +154,25 @@ public with sharing class ObjectExplorerService {
      */
     private List<Map<String, Object>> createIncomingRelation(Schema.ChildRelationship child, Schema.SObjectType origin) {
         // 項目が公開されていない関係を採用しない
-        if (child.getField() == null) { return new List<Map<String, Object>>(); }
+        if (child.getField() == null) {
+            return new List<Map<String, Object>>();
+        }
         // 監査項目は相手のDescribeや参照先一覧を取得する前に除外
         Schema.DescribeFieldResult field = child.getField().getDescribe();
         // 所有者や業務用のユーザー参照はこの除外に含めない
-        if (AUDIT_FIELDS.contains(field.getName())) { return new List<Map<String, Object>>(); }
+        if (AUDIT_FIELDS.contains(field.getName())) {
+            return new List<Map<String, Object>>();
+        }
         // レコード取得なしでオブジェクトの参照可否を確認
         Schema.DescribeSObjectResult related = child.getChildSObject().getDescribe(SObjectDescribeOptions.DEFERRED);
         // 不可視な相手を表示しない
-        if (!related.isAccessible()) { return new List<Map<String, Object>>(); }
+        if (!related.isAccessible()) {
+            return new List<Map<String, Object>>();
+        }
         // 個人取引先などの間接関係を除外
-        if (!field.isAccessible() || !field.getReferenceTo().contains(origin)) { return new List<Map<String, Object>>(); }
+        if (!field.isAccessible() || !field.getReferenceTo().contains(origin)) {
+            return new List<Map<String, Object>>();
+        }
         // 確認済みの直接関係だけをカード用の行へ変換
         return new List<Map<String, Object>>{createRelation(related, field, 'IN')};
     }
@@ -183,7 +211,9 @@ public with sharing class ObjectExplorerService {
             }
             Map<String, Object> link = (Map<String, Object>)((List<Object>)row.get('links'))[0];
             String fieldName = (String)link.get('field');
-            if (fields.get(key).contains(fieldName)) { continue; }
+            if (fields.get(key).contains(fieldName)) {
+                continue;
+            }
             fields.get(key).add(fieldName);
             ((List<Object>)grouped.get(key).get('links')).add(link);
         }

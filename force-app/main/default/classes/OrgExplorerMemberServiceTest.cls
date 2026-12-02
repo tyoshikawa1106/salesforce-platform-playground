@@ -144,7 +144,15 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void exposesOnlyVisibleMemberManager() {
 
         System.runAs(testUser) {
-            List<User> managers = [SELECT Id, Name FROM User WHERE Id = :testUser.Id];
+            List<User> managers = [
+                SELECT
+                     Id
+                    ,Name
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
             Assert.areEqual(1, managers.size(), '上司の参照前提を確認');
             User manager = managers[0];
             User member = new User(Id = testUser.Id, ManagerId = manager.Id);
@@ -213,12 +221,21 @@ private with sharing class OrgExplorerMemberServiceTest {
         }
     }
 
-    /** 参照できない関連先と空カーソルを除外 */
+    /**
+     * 参照できない関連先と空カーソルを除外
+     */
     @IsTest
     static void skipsUnreadableRelationsAndEmptyCursor() {
 
         System.runAs(testUser) {
-            List<User> records = [SELECT Id FROM User WHERE Id = :testUser.Id];
+            List<User> records = [
+                SELECT
+                     Id
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.managerEnabled = false;
             access.membershipEnabled = false;
@@ -238,7 +255,9 @@ private with sharing class OrgExplorerMemberServiceTest {
         }
     }
 
-    /** 可視な上司メンバーのロール名だけを公開 */
+    /**
+     * 可視な上司メンバーのロール名だけを公開
+     */
     @IsTest
     static void exposesRoleNamesOnlyForVisibleManagerMembers() {
 
@@ -306,6 +325,10 @@ private with sharing class OrgExplorerMemberServiceTest {
         }
     }
 
+    /**
+     * メンバー取得要求の準備
+     * @return メンバー取得要求
+     */
     private static OrgExplorerPageRequest memberRequest() {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'member-fields';
@@ -322,14 +345,41 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void buildsMemberPageFromSingleCursorRecord() {
 
         System.runAs(testUser) {
-            List<User> records = [SELECT Id, Name, IsActive, Email, Title, Department, EmployeeNumber, ProfileId FROM User WHERE Id = :testUser.Id];
+            List<User> records = [
+                SELECT
+                     Id
+                    ,Name
+                    ,IsActive
+                    ,Email
+                    ,Title
+                    ,Department
+                    ,EmployeeNumber
+                    ,ProfileId
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
             User member = records[0];
             member.ManagerId = testUser.Id;
             member.UserRoleId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-            List<Profile> profiles = [SELECT Id, Name FROM Profile WHERE Id = :member.ProfileId];
+            List<Profile> profiles = [
+                SELECT
+                     Id
+                    ,Name
+                FROM
+                    Profile
+                WHERE
+                    Id =: member.ProfileId
+            ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             Database.PaginationCursor cursor = Database.getPaginationCursorWithBinds(
-                'SELECT Id FROM User WHERE Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
+                'SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' User ' +
+                'WHERE' +
+                ' Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
             );
             Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
             OrgExplorerMemberService.MemberPageData data = new OrgExplorerMemberService.MemberPageData(records, records, profiles);

@@ -1,4 +1,6 @@
-/** データ所有者の検索と照合 */
+/**
+ * データ所有者の検索と照合
+ */
 public with sharing class ObjectExplorerOwnerService {
 
     /**
@@ -21,9 +23,13 @@ public with sharing class ObjectExplorerOwnerService {
         // 取得順を維持して同じ候補形式へ統合
         List<Object> rows = new List<Object>();
         // IDと表示名を別々の索引で対応付けない
-        for (User record : users) { rows.add(createOwnerChoice(new List<SObject>{record})); }
+        for (User record : users) {
+            rows.add(createOwnerChoice(new List<SObject>{record}));
+        }
         // 公開グループも同じ表示契約を使用
-        for (Group record : groups) { rows.add(createOwnerChoice(new List<SObject>{record})); }
+        for (Group record : groups) {
+            rows.add(createOwnerChoice(new List<SObject>{record}));
+        }
         // 元の検索結果は変更しない
         return rows;
     }
@@ -40,7 +46,9 @@ public with sharing class ObjectExplorerOwnerService {
         // 現在の所有者を一括取得の対象へ追加
         for (Map<String, Object> row : rows.values()) {
             // 未設定には所有者レコードが不要
-            if (row.get('BusinessOwnerId') != null) { ids.add((Id)(String)row.get('BusinessOwnerId')); }
+            if (row.get('BusinessOwnerId') != null) {
+                ids.add((Id)(String)row.get('BusinessOwnerId'));
+            }
         }
         // 編集で明示選択したIDだけを追加
         for (Object item : changes) {
@@ -49,7 +57,9 @@ public with sharing class ObjectExplorerOwnerService {
             // 表示ラベルをIDとして使用しない
             String ownerId = (String)((Map<String, Object>)change.get('draft')).get('ownerId');
             // 明示解除は検索対象に含めない
-            if (ownerId != '') { ids.add((Id)ownerId); }
+            if (ownerId != '') {
+                ids.add((Id)ownerId);
+            }
         }
         // 取得を項目数に比例して増やさない
         return ids;
@@ -92,12 +102,16 @@ public with sharing class ObjectExplorerOwnerService {
         // 明示解除は所有者レコードが空の場合だけ許可
         if (ownerId == '') {
             // 空IDに別レコードが対応していれば拒否
-            if (!owners.isEmpty()) { throw ObjectExplorerAccessPolicy.createException('未設定の所有者に候補が対応しています。更新は行いません。'); }
+            if (!owners.isEmpty()) {
+                throw ObjectExplorerAccessPolicy.createException('未設定の所有者に候補が対応しています。更新は行いません。');
+            }
             // 解除対象にはAPI識別子の照合が不要
             return;
         }
         // 件数とIDの両方で対象の一意性を確認
-        if (owners.size() != 1 || owners[0].Id != (Id)ownerId) { throw ObjectExplorerAccessPolicy.createException('選択した所有者を特定できません。更新は行いません。'); }
+        if (owners.size() != 1 || owners[0].Id != (Id)ownerId) {
+            throw ObjectExplorerAccessPolicy.createException('選択した所有者を特定できません。更新は行いません。');
+        }
         // 同じレコードのAPI識別子が存在することを確認
         validateOwnerIdentifier(owners[0]);
     }
@@ -110,8 +124,12 @@ public with sharing class ObjectExplorerOwnerService {
      */
     public void validateSelectedOwner(String ownerId, List<SObject> owners, String currentOwnerId) {
         validateOwnerReference(ownerId, owners);
-        if (owners.isEmpty()) { return; }
-        if (owners[0] instanceof User && owners[0].get('IsActive') == false && ownerId != currentOwnerId) { throw ObjectExplorerAccessPolicy.createException('無効なユーザーを新しい所有者に指定できません。'); }
+        if (owners.isEmpty()) {
+            return;
+        }
+        if (owners[0] instanceof User && owners[0].get('IsActive') == false && ownerId != currentOwnerId) {
+            throw ObjectExplorerAccessPolicy.createException('無効なユーザーを新しい所有者に指定できません。');
+        }
     }
 
     /**
@@ -122,8 +140,12 @@ public with sharing class ObjectExplorerOwnerService {
      */
     public Map<Id, String> createOwnerLabels(List<User> users, List<Group> groups) {
         Map<Id, String> labels = new Map<Id, String>();
-        for (User record : users) { labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label')); }
-        for (Group record : groups) { labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label')); }
+        for (User record : users) {
+            labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label'));
+        }
+        for (Group record : groups) {
+            labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label'));
+        }
         return labels;
     }
 
@@ -139,8 +161,12 @@ public with sharing class ObjectExplorerOwnerService {
             'businessOwnerUser' => '', 'businessOwnerGroup' => ''};
         if (!owners.isEmpty()) {
             SObject owner = owners[0];
-            if (owner instanceof User) { result.put('businessOwnerUser', owner.get('Username')); }
-            else { result.put('businessOwnerGroup', owner.get('DeveloperName')); }
+            if (owner instanceof User) {
+                result.put('businessOwnerUser', owner.get('Username'));
+            }
+            else {
+                result.put('businessOwnerGroup', owner.get('DeveloperName'));
+            }
         }
         return result;
     }
@@ -151,7 +177,9 @@ public with sharing class ObjectExplorerOwnerService {
      * @return 分離して対応づけない所有者候補
      */
     public Map<String, String> createOwnerChoice(List<SObject> owners) {
-        if (owners.isEmpty()) { return new Map<String, String>{'value' => '', 'label' => '未設定'}; }
+        if (owners.isEmpty()) {
+            return new Map<String, String>{'value' => '', 'label' => '未設定'};
+        }
         SObject owner = owners[0];
         String identifier = (String)owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
         return new Map<String, String>{'value' => String.valueOf(owner.Id), 'label' => (String)owner.get('Name'), 'description' => identifier};
@@ -165,22 +193,29 @@ public with sharing class ObjectExplorerOwnerService {
         // レコードの種類に対応する識別子だけを使用
         String identifier = (String)owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
         // 表示名からの代用や未設定への変換を許可しない
-        if (String.isBlank(identifier)) { throw ObjectExplorerAccessPolicy.createException('所有者のAPI識別子を確認できません。更新は行いません。'); }
+        if (String.isBlank(identifier)) {
+            throw ObjectExplorerAccessPolicy.createException('所有者のAPI識別子を確認できません。更新は行いません。');
+        }
     }
 
-    /** CSV 所有者の照合条件 */
+    /**
+     * CSV 所有者の照合条件
+     */
     public class CsvOwners {
         private ObjectExplorerOwnerService owners = new ObjectExplorerOwnerService();
 
         private final Integer idLimit;
 
-        /** CSV 所有者件数の上限設定 */
+        /**
+         * CSV 所有者件数の上限設定
+         */
         public CsvOwners() {
             // 通常のCSV件数制限を維持
             this.idLimit = 2000;
         }
 
-        /** 上限件数を指定した初期化
+        /**
+         * 上限件数を指定した初期化
          * @param idLimit 正の所有者件数上限
          */
         @TestVisible
@@ -198,13 +233,17 @@ public with sharing class ObjectExplorerOwnerService {
             // JSONの構文と配列形式はID照合より前に確定
             List<Object> values = new ObjectExplorerAccessPolicy().readJsonArray(idsJson, 100000, 'CSVの所有者ID要求が不正です。配列で指定してください。');
             // ブラウザのCSV上限をサーバー側でも適用
-            if (values.size() > this.idLimit) { throw ObjectExplorerAccessPolicy.createException('CSVの所有者IDは' + this.idLimit + '件以内で指定してください。'); }
+            if (values.size() > this.idLimit) {
+                throw ObjectExplorerAccessPolicy.createException('CSVの所有者IDは' + this.idLimit + '件以内で指定してください。');
+            }
             // ID以外の識別名は検索しない
             Set<Id> ids = new Set<Id>();
             // 不正な一件があれば取得全体を拒否
             for (Object value : values) {
                 // 型とレコード種別を同時に確認
-                if (!(value instanceof String) || !Pattern.matches('(005|00G)[A-Za-z0-9]{15}', (String)value)) { throw ObjectExplorerAccessPolicy.createException('所有者にはユーザーまたは公開グループの18桁IDを指定してください。'); }
+                if (!(value instanceof String) || !Pattern.matches('(005|00G)[A-Za-z0-9]{15}', (String)value)) {
+                    throw ObjectExplorerAccessPolicy.createException('所有者にはユーザーまたは公開グループの18桁IDを指定してください。');
+                }
                 // SalesforceのID型で照合する集合へ統一
                 ids.add((Id)(String)value);
             }

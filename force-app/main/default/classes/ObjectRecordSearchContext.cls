@@ -39,7 +39,9 @@ public with sharing class ObjectRecordSearchContext {
         // 動的 SOQL の SELECT 対象を許可済み項目だけに限定
         Set<String> allowedFieldApiNames = getAllowedFieldApiNames();
         // レコードタイプは表示・ソート項目とは分けてフォームに使用
-        if (this.recordTypeReadable) { allowedFieldApiNames.add('RecordTypeId'); }
+        if (this.recordTypeReadable) {
+            allowedFieldApiNames.add('RecordTypeId');
+        }
         return new List<String>(allowedFieldApiNames);
     }
 
@@ -63,6 +65,11 @@ public with sharing class ObjectRecordSearchContext {
         return allowedFieldDescribesByApiName.get(fieldApiName);
     }
 
+    /**
+     * 表示項目のメタデータを検索条件に追加
+     * @param displayFields 表示対象の項目
+     * @param objectDescribe 対象オブジェクトのメタデータ
+     */
     private void addDisplayFieldDescribes(List<ObjectRecordSearchFieldWrapper> displayFields, Schema.DescribeSObjectResult objectDescribe) {
         // 表示設定に残った項目だけを検索・ソート許可 Map に追加
         Map<String, Schema.SObjectField> fieldsByApiName = objectDescribe.fields.getMap();

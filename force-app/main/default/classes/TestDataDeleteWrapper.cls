@@ -1,4 +1,6 @@
-/** テストデータの削除条件と実行状況 */
+/**
+ * テストデータの削除条件と実行状況
+ */
 public with sharing class TestDataDeleteWrapper {
     // 実行先を画面で識別する組織名
     @AuraEnabled
@@ -31,7 +33,9 @@ public with sharing class TestDataDeleteWrapper {
     @AuraEnabled
     public List<AsyncApexJob> jobs { get; set; }
 
-    /** 未確認時の初期値 */
+    /**
+     * 未確認時の初期値
+     */
     public TestDataDeleteWrapper() {
         // 画面の表示用データを自然な既定値で初期化
         this.organizationName = UserInfo.getOrganizationName();

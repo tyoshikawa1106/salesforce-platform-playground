@@ -1,4 +1,6 @@
-/** 一括更新の検索境界・要求検証・同時編集判定テスト */
+/**
+ * 一括更新の検索境界・要求検証・同時編集判定テスト
+ */
 @IsTest
 private with sharing class AccountMassUpdateServiceTest {
 
@@ -6,7 +8,9 @@ private with sharing class AccountMassUpdateServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 日付境界を正規化し不完全なページ境界を拒否 */
+    /**
+     * 日付境界を正規化し不完全なページ境界を拒否
+     */
     @IsTest
     static void normalizesInclusiveDatesAndRejectsInvalidAnchors() {
 
@@ -47,7 +51,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 欠落・重複・上限超過の保存要求を拒否 */
+    /**
+     * 欠落・重複・上限超過の保存要求を拒否
+     */
     @IsTest
     static void rejectsMissingDuplicateAndOversizedRequests() {
         AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
@@ -85,7 +91,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 入力を変更せず変更なし・取得不可・変更行を判定 */
+    /**
+     * 入力を変更せず変更なし・取得不可・変更行を判定
+     */
     @IsTest
     static void handlesUnchangedMissingAndChangedRowsWithoutMutatingInput() {
 
@@ -119,7 +127,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 入力を変更せず表示件数を制限 */
+    /**
+     * 入力を変更せず表示件数を制限
+     */
     @IsTest
     static void boundsPageWithoutChangingInput() {
         AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
@@ -144,7 +154,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 保存結果を成功・失敗へ分け、事前の判定結果を引き継ぐ */
+    /**
+     * 保存結果を成功・失敗へ分け、事前の判定結果を引き継ぐ
+     */
     @IsTest
     static void aggregatesSaveResultsWithoutChangingInput() {
 
@@ -173,7 +185,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 参照不可の判定値では検索と更新の両方を拒否 */
+    /**
+     * 参照不可の判定値では検索と更新の両方を拒否
+     */
     @IsTest
     static void rejectsRequestsWithoutReadAccess() {
 
@@ -188,7 +202,9 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** 更新対象からの null 行の除外 */
+    /**
+     * 更新対象からの null 行の除外
+     */
     @IsTest
     static void rejectsNullChangeWithNullVersionKey() {
         System.runAs(testUser) {

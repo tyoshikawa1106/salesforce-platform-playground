@@ -78,7 +78,17 @@ private with sharing class OrgExplorerControllerTest {
             Test.stopTest();
             Set<Id> rootIds = indexNodes(roots.nodes).keySet();
             Assert.isFalse(rootIds.isEmpty(), '最上位ロールを取得');
-            Assert.areEqual(0, [SELECT COUNT() FROM UserRole WHERE Id IN :rootIds AND ParentRoleId != null], '未入力候補はすべて最上位');
+            Integer userRoleCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    UserRole
+                WHERE
+                    Id IN: rootIds
+                AND
+                    ParentRoleId != null
+            ];
+            Assert.areEqual(0, userRoleCount, '未入力候補はすべて最上位');
             Assert.isFalse(rootIds.contains(child.Id), '未入力では下位を含めない');
             Assert.areEqual(child.Id, matches.nodes[0].recordId, '名称が一致した下位を返す');
         }
@@ -138,7 +148,15 @@ private with sharing class OrgExplorerControllerTest {
             request.pageSize = 2;
             request.parentId = role.Id;
             request.includeInactive = true;
-            List<User> expected = [SELECT Id FROM User WHERE UserRoleId = :role.Id ORDER BY Name, Id];
+            List<User> expected = [
+                SELECT
+                     Id
+                FROM
+                    User
+                WHERE
+                    UserRoleId =: role.Id
+                ORDER BY Name, Id
+            ];
             Test.startTest();
             OrgExplorerPageResponse first = OrgExplorerController.getPage(request);
             request.paginationCursor = (Database.PaginationCursor) JSON.deserialize(
@@ -234,7 +252,14 @@ private with sharing class OrgExplorerControllerTest {
             List<User> team = createTeam(1, null);
             OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
             request.requestId = 'manager-search';
-            List<User> targets = [SELECT Name FROM User WHERE Id = :team[1].Id];
+            List<User> targets = [
+                SELECT
+                     Name
+                FROM
+                    User
+                WHERE
+                    Id =: team[1].Id
+            ];
             Assert.areEqual(1, targets.size(), '検索対象の氏名を取得');
             User target = targets[0];
             Test.startTest();
@@ -316,7 +341,14 @@ private with sharing class OrgExplorerControllerTest {
             team[1].IsActive = true;
             team[2].IsActive = true;
             update new List<User>{ team[1], team[2] };
-            List<User> records = [SELECT Name FROM User WHERE Id = :team[1].Id];
+            List<User> records = [
+                SELECT
+                     Name
+                FROM
+                    User
+                WHERE
+                    Id =: team[1].Id
+            ];
             OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
             search.requestId = 'active-search';
             search.term = '  ' + records[0].Name + '  ';
@@ -394,7 +426,11 @@ private with sharing class OrgExplorerControllerTest {
 
     }
 
-    // ID 別の階層ノード索引
+    /**
+     * ID 別の階層ノード索引
+     * @param records 入力レコード一覧
+     * @return ID 別の階層ノード索引
+     */
     private static Map<Id, OrgExplorerPageResponse.Node> indexNodes(List<OrgExplorerPageResponse.Node> records) {
         Map<Id, OrgExplorerPageResponse.Node> nodes = new Map<Id, OrgExplorerPageResponse.Node>();
         for (OrgExplorerPageResponse.Node node : records) {
@@ -403,6 +439,12 @@ private with sharing class OrgExplorerControllerTest {
         return nodes;
     }
 
+    /**
+     * 組織図の次ページの取得
+     * @param request 操作要求と対象条件
+     * @param previous 直前のページの結果
+     * @return 組織図の次ページ
+     */
     private static OrgExplorerPageResponse readNextPage(
         OrgExplorerPageRequest request,
         OrgExplorerPageResponse previous
@@ -415,6 +457,11 @@ private with sharing class OrgExplorerControllerTest {
         return OrgExplorerController.getPage(request);
     }
 
+    /**
+     * メンバー一覧のページ境界の確認
+     * @param pages 検証するページ一覧
+     * @param expected 期待するメンバー一覧
+     */
     private static void assertMemberPages(List<OrgExplorerPageResponse> pages, List<User> expected) {
         Set<Id> actual = new Set<Id>();
         List<Id> actualOrder = new List<Id>();
@@ -453,6 +500,12 @@ private with sharing class OrgExplorerControllerTest {
         Assert.isFalse(pages[pages.size() - 1].hasMore, '末尾で次ページを公開しない');
     }
 
+    /**
+     * 無効なユーザーのテストデータ
+     * @param count 準備するレコードの件数
+     * @param managerId 上司ユーザーのID
+     * @return 無効なユーザーのテストデータ
+     */
     private static List<User> createInactiveUsers(Integer count, Id managerId) {
         List<User> users = new List<User>();
         for (Integer index = 0; index < count; index++) {
@@ -464,10 +517,21 @@ private with sharing class OrgExplorerControllerTest {
         return users;
     }
 
+    /**
+     * テスト用レコードIDの生成
+     * @param objectType 対象のオブジェクト型
+     * @return テスト用レコードID
+     */
     private static Id fakeId(Schema.SObjectType objectType) {
         return Id.valueOf(objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
     }
 
+    /**
+     * 上司別メンバー取得要求の準備
+     * @param scope 取得対象の範囲
+     * @param parentId 親ノードのID
+     * @return 上司別メンバー取得要求
+     */
     private static OrgExplorerPageRequest managerRequest(String scope, Id parentId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'manager-page';
@@ -478,12 +542,31 @@ private with sharing class OrgExplorerControllerTest {
         return request;
     }
 
-    // 対象の上司の直前にあるページ境界
+    /**
+     * 対象の上司の直前にあるページ境界
+     * @param managerId 上司ユーザーのID
+     * @return 対象の上司の直前にあるページ境界
+     */
     private static Id previousManager(Id managerId) {
-        List<User> previous = [SELECT ManagerId FROM User WHERE ManagerId < :managerId ORDER BY ManagerId DESC LIMIT 1];
+        List<User> previous = [
+            SELECT
+                 ManagerId
+            FROM
+                User
+            WHERE
+                ManagerId <: managerId
+            ORDER BY ManagerId DESC
+            LIMIT 1
+        ];
         return previous.isEmpty() ? null : previous[0].ManagerId;
     }
 
+    /**
+     * 取得結果から組織構造を復元
+     * @param afterId 前ページ末尾のID
+     * @param activityFilter ユーザーの有効状態の絞り込み条件
+     * @return 取得結果から組織構造を復元
+     */
     private static OrgExplorerPageRequest structureFrom(Id afterId, String activityFilter) {
         OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
         request.includeInactive = activityFilter == 'ALL';
@@ -495,7 +578,12 @@ private with sharing class OrgExplorerControllerTest {
         return request;
     }
 
-    // 指定ロールのテスト用チームの作成
+    /**
+     * 指定ロールのテスト用チームの作成
+     * @param memberCount 準備するメンバー数
+     * @param role 対象のロール
+     * @return 指定ロールのテスト用チーム
+     */
     private static List<User> createTeam(Integer memberCount, UserRole role) {
         User root = createUser('上司検証A');
         root.IsActive = false;
@@ -522,6 +610,12 @@ private with sharing class OrgExplorerControllerTest {
         return team;
     }
 
+    /**
+     * 組織構造の取得要求
+     * @param rootId 組織図の起点ID
+     * @param firstRoleId 起点となるロールID
+     * @return 組織構造の取得要求
+     */
     private static OrgExplorerPageRequest structureRequest(Id rootId, Id firstRoleId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'structure-test';
@@ -530,7 +624,16 @@ private with sharing class OrgExplorerControllerTest {
         request.parentId = rootId;
         request.includeInactive = true;
         // 既存ロールの総数によらず、作成したロールから始まるページを検証する。
-        for (UserRole previous : [SELECT Id FROM UserRole WHERE Id < :firstRoleId ORDER BY Id DESC LIMIT 1]) {
+        for (UserRole previous : [
+            SELECT
+                 Id
+            FROM
+                UserRole
+            WHERE
+                Id <: firstRoleId
+            ORDER BY Id DESC
+            LIMIT 1
+        ]) {
             OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
             cursor.lastId = previous.Id;
             request.cursor = new OrgExplorerCursorCodec().encode(cursor);
@@ -568,7 +671,11 @@ private with sharing class OrgExplorerControllerTest {
         }
     }
 
-    // 階層テスト用の未保存ユーザー
+    /**
+     * 階層テスト用の未保存ユーザー
+     * @param lastName テストユーザーの姓
+     * @return 階層テスト用の未保存ユーザー
+     */
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),
@@ -583,14 +690,27 @@ private with sharing class OrgExplorerControllerTest {
         );
     }
 
-    // 操作失敗時の公開エラーメッセージ
+    /**
+     * 操作失敗時の公開エラーメッセージ
+     * @param action 実行する操作
+     * @param request 操作要求と対象条件
+     * @return 操作失敗時の公開エラーメッセージ
+     */
     private static String getFailureMessage(String action, Object request) {
         try {
             switch on action {
-                when 'CAPABILITIES' { OrgExplorerController.getCapabilities((String) request); }
-                when 'ROLES' { OrgExplorerController.searchRoles((OrgExplorerSearchRequest) request); }
-                when 'MANAGERS' { OrgExplorerController.searchManagers((OrgExplorerSearchRequest) request); }
-                when else { OrgExplorerController.getPage((OrgExplorerPageRequest) request); }
+                when 'CAPABILITIES' {
+                    OrgExplorerController.getCapabilities((String) request);
+                }
+                when 'ROLES' {
+                    OrgExplorerController.searchRoles((OrgExplorerSearchRequest) request);
+                }
+                when 'MANAGERS' {
+                    OrgExplorerController.searchManagers((OrgExplorerSearchRequest) request);
+                }
+                when else {
+                    OrgExplorerController.getPage((OrgExplorerPageRequest) request);
+                }
             }
             Assert.fail('不正な要求は公開例外で拒否する');
         } catch (AuraHandledException error) {

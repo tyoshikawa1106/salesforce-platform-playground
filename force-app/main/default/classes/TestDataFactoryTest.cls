@@ -52,7 +52,17 @@ private with sharing class TestDataFactoryTest {
             User actual = TestDataFactory.createUser('Factory saved', TestDataFactory.SaveMode.INSERT_RECORD);
             Test.stopTest();
             Assert.isNotNull(actual.Id, '保存モードではユーザーを登録');
-            Assert.areEqual(0, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :actual.Id AND PermissionSet.IsOwnedByProfile = false], '権限セットは未割当');
+            Integer assignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: actual.Id
+                AND
+                    PermissionSet.IsOwnedByProfile = false
+            ];
+            Assert.areEqual(0, assignmentCount, '権限セットは未割当');
         }
     }
 
@@ -69,7 +79,17 @@ private with sharing class TestDataFactoryTest {
             TestDataFactory.assignPermissionSet(testUser.Id, access.Name);
             TestDataFactory.assignPermissionSet(testUser.Id, access.Name);
             Test.stopTest();
-            Assert.areEqual(1, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :testUser.Id AND PermissionSetId = :access.Id], '再呼び出しでも指定権限セットを一度だけ付与');
+            Integer assignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: testUser.Id
+                AND
+                    PermissionSetId =: access.Id
+            ];
+            Assert.areEqual(1, assignmentCount, '再呼び出しでも指定権限セットを一度だけ付与');
         }
     }
 
@@ -87,9 +107,12 @@ private with sharing class TestDataFactoryTest {
 
             Test.stopTest();
             Account queriedAccount = [
-                SELECT Name
-                FROM Account
-                WHERE Id = :savedAccount.Id
+                SELECT
+                     Name
+                FROM
+                    Account
+                WHERE
+                    Id =: savedAccount.Id
                 LIMIT 1
             ];
             Assert.isNull(

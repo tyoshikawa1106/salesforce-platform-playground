@@ -1,10 +1,15 @@
-/** OAuth トークン応答と秘密値を含む要求の扱い */
+/**
+ * OAuth トークン応答と秘密値を含む要求の扱い
+ */
 @IsTest
 private with sharing class OAuthTokenIssuanceServiceTest {
     private static final String REDIRECT_URI = 'https://example.test/return?view=setup';
     private static final String CODE = 'code+test&=';
     private static final String VERIFIER = 'A'.repeat(43);
 
+    /**
+     * PKCEによる交換とIDトークンの返却
+     */
     @IsTest
     static void exchangesCodeWithPkceAndReturnsOptionalIdToken() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -25,6 +30,9 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         }
     }
 
+    /**
+     * シークレットと任意トークンがない場合の交換
+     */
     @IsTest
     static void allowsExchangeWithoutSecretOrOptionalTokens() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -41,6 +49,9 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         }
     }
 
+    /**
+     * 不正な検証値を送信前に拒否
+     */
     @IsTest
     static void rejectsInvalidVerifierWithoutCallout() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -54,6 +65,9 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         }
     }
 
+    /**
+     * OAuth失敗時の機密情報の除外
+     */
     @IsTest
     static void omitsSensitiveDetailsFromOAuthFailures() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -71,7 +85,9 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         }
     }
 
-    /** JSON オブジェクト以外の応答のエラー表示 */
+    /**
+     * JSON オブジェクト以外の応答のエラー表示
+     */
     @IsTest
     static void rejectsNonObjectTokenResponse() {
 
@@ -103,7 +119,9 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         };
     }
 
-    /** Salesforce トークンエンドポイントの代替応答 */
+    /**
+     * Salesforce トークンエンドポイントの代替応答
+     */
     private class TokenResponse implements HttpCalloutMock {
         private final Integer statusCode;
         private final String body;

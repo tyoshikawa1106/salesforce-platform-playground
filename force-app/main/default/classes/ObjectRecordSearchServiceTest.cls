@@ -390,6 +390,11 @@ private with sharing class ObjectRecordSearchServiceTest {
         Assert.areEqual(1, result.errors.size(), 'DML 失敗行ごとに利用者向けエラーを返す必要あり');
     }
 
+    /**
+     * 照会要求のテスト入力
+     * @param request 操作要求と対象条件
+     * @return 照会要求のテスト入力
+     */
     private static ObjectRecordSearchQueryPlan.SearchQueryRequest createQueryRequest(ObjectRecordSearchRequestWrapper request) {
         ObjectRecordSearchContext context = createAccountContext(service);
         ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context, request);
@@ -398,6 +403,11 @@ private with sharing class ObjectRecordSearchServiceTest {
         return result.searchQueryRequest;
     }
 
+    /**
+     * 取引先を対象とする検索条件の準備
+     * @param service テスト対象のサービス
+     * @return 取引先を対象とする検索条件
+     */
     private static ObjectRecordSearchContext createAccountContext(ObjectRecordSearchService service) {
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'accounts'
@@ -422,6 +432,12 @@ private with sharing class ObjectRecordSearchServiceTest {
         );
     }
 
+    /**
+     * レコード検索要求の準備
+     * @param metricKey 対象の指標キー
+     * @param searchTerm 入力された検索語
+     * @return レコード検索要求
+     */
     private static ObjectRecordSearchRequestWrapper createSearchRequest(String metricKey, String searchTerm) {
         ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
         request.metricKey = metricKey;
@@ -429,7 +445,9 @@ private with sharing class ObjectRecordSearchServiceTest {
         return request;
     }
 
-    /** 取得済みメタデータの欠落と権限不足を区別 */
+    /**
+     * 取得済みメタデータの欠落と権限不足を区別
+     */
     @IsTest
     static void rejectsUnavailableSearchMetadata() {
 

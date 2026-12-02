@@ -1,13 +1,18 @@
-/** Salesforce API の応答解析とエラー表示 */
+/**
+ * Salesforce API の応答解析とエラー表示
+ */
 public with sharing class SalesforceApiProtocol {
     // エラーが発生した要求だけで構築し、項目別の拒否が続いても再利用
     private static Set<String> allowedCodes;
-    /** 現在の組織の HTTPS 認証 URL の復元
+    /**
+     * 現在の組織の HTTPS 認証 URL の復元
      * @param value 標準認証APIの応答
      * @return 同じ組織の認証開始URL。確認できない場合はnull
      */
     public static String organizationAuthenticationUrl(String value) {
-        if (String.isBlank(value)) { return null; }
+        if (String.isBlank(value)) {
+            return null;
+        }
         String prefix = Url.getOrgDomainUrl().toExternalForm() + '/';
         // URL全体がエンコードされた場合だけ復元し、クエリ内のstateなどは再デコードしない。
         if (value.startsWithIgnoreCase('https%3a%2f%2f')) {
@@ -52,7 +57,9 @@ public with sharing class SalesforceApiProtocol {
             // REST固有コードを含む従来の公開範囲を維持
             allowedCodes = new Set<String>{'INVALID_SESSION_ID', 'API_DISABLED_FOR_ORG', 'INSUFFICIENT_ACCESS', 'INSUFFICIENT_ACCESS_OR_READONLY', 'INVALID_FIELD', 'INVALID_TYPE', 'MALFORMED_QUERY', 'INVALID_OPERATION', 'REQUEST_LIMIT_EXCEEDED', 'NOT_FOUND', 'FIELD_INTEGRITY_EXCEPTION', 'INVALID_CROSS_REFERENCE_KEY', 'DUPLICATE_VALUE', 'INVALID_TYPE_FOR_OPERATION', 'UNKNOWN_EXCEPTION', 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST', 'CANNOT_MODIFY_MANAGED_OBJECT', 'JSON_PARSER_ERROR'};
             // 手動一覧にない公式の業務・定義エラーも公開可能にする
-            for (System.StatusCode code : System.StatusCode.values()) { allowedCodes.add(String.valueOf(code)); }
+            for (System.StatusCode code : System.StatusCode.values()) {
+                allowedCodes.add(String.valueOf(code));
+            }
         }
         // 実際のAPIコードと診断側の未認識を区別
         return allowedCodes.contains(value) ? value : 'UNRECOGNIZED_API_ERROR_CODE';
@@ -65,14 +72,22 @@ public with sharing class SalesforceApiProtocol {
      */
     private static String publicCode(String body) {
         // 巨大な本文の再解析や任意の識別子の公開を避ける
-        if (String.isBlank(body) || body.length() > 20000) { return ''; }
+        if (String.isBlank(body) || body.length() > 20000) {
+            return '';
+        }
         try {
             Object decoded = JSON.deserializeUntyped(body);
-            if (!(decoded instanceof List<Object>)) { return ''; }
+            if (!(decoded instanceof List<Object>)) {
+                return '';
+            }
             List<Object> records = (List<Object>)decoded;
-            if (records.isEmpty() || !(records[0] instanceof Map<String, Object>)) { return ''; }
+            if (records.isEmpty() || !(records[0] instanceof Map<String, Object>)) {
+                return '';
+            }
             Object value = ((Map<String, Object>)records[0]).get('errorCode');
-            if (value instanceof String) { return ' Salesforceコード：' + safeCode((String)value); }
+            if (value instanceof String) {
+                return ' Salesforceコード：' + safeCode((String)value);
+            }
         } catch (Exception error) {
             // 不正な本文でも元のHTTP番号による診断を維持
             return '';
@@ -93,7 +108,9 @@ public with sharing class SalesforceApiProtocol {
         return '[OE-API-CONNECTION] API接続を確認できませんでした。認証設定または通信経路を確認してください。更新要求後の場合は最新状態を再取得してください。';
     }
 
-    /** エラーの公開区分 */
+    /**
+     * エラーの公開区分
+     */
     public enum Publication { CONTROLLED, INTERNAL }
 
     /**
@@ -129,56 +146,73 @@ public with sharing class SalesforceApiProtocol {
         return 'Metadata APIが更新を拒否しました（' + safeCode + '）。対象項目・分類値・APIの制約を確認してください。';
     }
 
-    /** 応答行と必須項目の検証
+    /**
+     * 応答行と必須項目の検証
      * @param value 未検証の応答行
      * @param keys 必須の文字列属性、空集合なら行の型だけを確認
      * @return 必須値が揃う場合true、任意属性のnullは許容
      */
     public static Boolean hasRequiredText(Object value, Set<String> keys) {
         // nullや別型をMapとして参照しない
-        if (!(value instanceof Map<String, Object>) || keys == null) { return false; }
+        if (!(value instanceof Map<String, Object>) || keys == null) {
+            return false;
+        }
         Map<String, Object> row = (Map<String, Object>)value;
         for (String key : keys) {
             // 必須属性だけに空白判定を適用
             Object item = row.get(key);
-            if (!(item instanceof String) || String.isBlank((String)item)) { return false; }
+            if (!(item instanceof String) || String.isBlank((String)item)) {
+                return false;
+            }
         }
         return true;
     }
 
-    /** REST 応答の対象 ID の照合 */
+    /**
+     * REST 応答の対象 ID の照合
+     */
     public class RecordReader {
-        /** 日時取得結果のレコード変換
+        /**
+         * 日時取得結果のレコード変換
          * @param response Tooling APIの応答
          * @return 必須IDを確認した行、任意の日時・ユーザーIDはnullを許容
          */
         public List<Map<String, Object>> readAuditRecords(Map<String, Object> response) {
             // 未完了の一部応答を全件取得として扱わない
-            if (response?.get('done') != true || !(response.get('records') instanceof List<Object>)) { throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。'); }
+            if (response?.get('done') != true || !(response.get('records') instanceof List<Object>)) {
+                throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。');
+            }
             // 後で要求ID・重複・欠落を確認できる形で保持
             List<Map<String, Object>> records = new List<Map<String, Object>>();
             // レコードの識別子を保ったまま型を統一
             for (Object value : (List<Object>)response.get('records')) {
                 // 任意の日時・ユーザーIDは維持し、行と必須IDだけを検証
                 Boolean valid = SalesforceApiProtocol.hasRequiredText(value, new Set<String>{ 'Id' });
-                if (!valid) { throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の行または識別子を確認できませんでした。'); }
+                if (!valid) {
+                    throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の行または識別子を確認できませんでした。');
+                }
                 records.add((Map<String, Object>)value);
             }
             // 表示値への加工は全件照合の後に行う
             return records;
         }
 
-        /** JSON オブジェクトと空の成功応答の解析
+        /**
+         * JSON オブジェクトと空の成功応答の解析
          * @param body 外部APIの本文
          * @return nullを含まないオブジェクト応答
          */
         public Map<String, Object> readResponse(String body) {
             try {
                 // HTTP成功とJSON形式の正常性を別々に確認
-                if (String.isBlank(body)) { return new Map<String, Object>(); }
+                if (String.isBlank(body)) {
+                    return new Map<String, Object>();
+                }
                 Object decoded = JSON.deserializeUntyped(body);
                 // JSONのnullや別型を有効なオブジェクト応答として返さない
-                if (!(decoded instanceof Map<String, Object>)) { throw new SalesforceApiClient.IntegrationException('API応答の形式が不正です。'); }
+                if (!(decoded instanceof Map<String, Object>)) {
+                    throw new SalesforceApiClient.IntegrationException('API応答の形式が不正です。');
+                }
                 return (Map<String, Object>)decoded;
             } catch (Exception error) {
                 // 応答本文は公開せず形式不正だけを通知
@@ -186,7 +220,8 @@ public with sharing class SalesforceApiProtocol {
             }
         }
 
-        /** JSON 配列の形式と長さの検証
+        /**
+         * JSON 配列の形式と長さの検証
          * @param inputJson 未検証JSON
          * @param maxLength 許可する最大文字数
          * @param message 固定の公開案内
@@ -196,11 +231,19 @@ public with sharing class SalesforceApiProtocol {
             AuraHandledException failure = new AuraHandledException(message);
             failure.setMessage(message);
             // 空入力を解析しない
-            if (String.isBlank(inputJson) || inputJson.length() > maxLength) { throw failure; }
+            if (String.isBlank(inputJson) || inputJson.length() > maxLength) {
+                throw failure;
+            }
             Object parsed;
-            try { parsed = JSON.deserializeUntyped(inputJson); }
-            catch (JSONException e) { throw failure; }
-            if (!(parsed instanceof List<Object>)) { throw failure; }
+            try {
+                parsed = JSON.deserializeUntyped(inputJson);
+            }
+            catch (JSONException e) {
+                throw failure;
+            }
+            if (!(parsed instanceof List<Object>)) {
+                throw failure;
+            }
             return (List<Object>)parsed;
         }
 
@@ -213,20 +256,29 @@ public with sharing class SalesforceApiProtocol {
          */
         public Map<String, Object> requireQueryRecord(Map<String, Object> response, String idField, String expectedId) {
             // 必須の比較条件を省略した照合は受け付けない
-            if (String.isBlank(idField) || String.isBlank(expectedId)) { throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。'); }
+            if (String.isBlank(idField) || String.isBlank(expectedId)) {
+                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
+            }
             Map<String, Object> record = readSingleRecord(response);
             Boolean identified = hasRequiredText(record, new Set<String>{ idField });
-            if (!identified || (String)record.get(idField) != expectedId) { throw new SalesforceApiClient.IntegrationException('[OE-API-ID-MISMATCH] API応答の識別子が確認対象と一致しません。'); }
+            if (!identified || (String)record.get(idField) != expectedId) {
+                throw new SalesforceApiClient.IntegrationException('[OE-API-ID-MISMATCH] API応答の識別子が確認対象と一致しません。');
+            }
             return record;
         }
-        /** API 応答の行・件数・型の検証
+        /**
+         * API 応答の行・件数・型の検証
          * @param response 未検証のクエリ応答
          * @return 非nullの一件の行
          */
         private Map<String, Object> readSingleRecord(Map<String, Object> response) {
-            if (!(response?.get('records') instanceof List<Object>)) { throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。'); }
+            if (!(response?.get('records') instanceof List<Object>)) {
+                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
+            }
             List<Object> records = (List<Object>)response.get('records');
-            if (records.size() != 1 || !(records[0] instanceof Map<String, Object>)) { throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。'); }
+            if (records.size() != 1 || !(records[0] instanceof Map<String, Object>)) {
+                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
+            }
             return (Map<String, Object>)records[0];
         }
 

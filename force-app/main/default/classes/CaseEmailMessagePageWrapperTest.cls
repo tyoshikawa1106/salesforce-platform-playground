@@ -47,7 +47,13 @@ private with sharing class CaseEmailMessagePageWrapperTest {
             Test.startTest();
 
             paginationCursor = Database.getPaginationCursorWithBinds(
-                'SELECT Id FROM Case WHERE Id IN :caseIds ORDER BY Id',
+                'SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' Case ' +
+                'WHERE' +
+                ' Id IN :caseIds ' +
+                'ORDER BY Id',
                 new Map<String, Object>{ 'caseIds' => caseIds },
                 AccessLevel.USER_MODE
             );

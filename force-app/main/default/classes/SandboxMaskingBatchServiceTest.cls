@@ -1,7 +1,11 @@
-/** マスキングの置換値・集計・通知テスト */
+/**
+ * マスキングの置換値・集計・通知テスト
+ */
 @IsTest
 private class SandboxMaskingBatchServiceTest {
-    /** 主住所別の採番と空欄・未知の都道府県の扱い */
+    /**
+     * 主住所別の採番と空欄・未知の都道府県の扱い
+     */
     @IsTest
     static void assignsRegionalPhoneNumbers() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -27,6 +31,9 @@ private class SandboxMaskingBatchServiceTest {
         }
     }
 
+    /**
+     * 項目の置換値とバッチ結果の集計
+     */
     @IsTest
     static void verifiesBatchServiceBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -47,7 +54,16 @@ private class SandboxMaskingBatchServiceTest {
             Assert.areEqual('0300000002', repeated[0].get('Phone'));
             Assert.areEqual('0300000003', repeated[1].get('Phone'));
             update as user new Contact(Id=source.Id, Phone=masked.Phone);
-            Assert.areEqual(masked.Phone, [SELECT Phone FROM Contact WHERE Id=:source.Id WITH USER_MODE].Phone);
+            Contact queriedContact = [
+                SELECT
+                     Phone
+                FROM
+                    Contact
+                WHERE
+                    Id=: source.Id
+                WITH USER_MODE
+            ];
+            Assert.areEqual(masked.Phone, queriedContact.Phone);
             Assert.isNull(masked.Description);
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
             SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);

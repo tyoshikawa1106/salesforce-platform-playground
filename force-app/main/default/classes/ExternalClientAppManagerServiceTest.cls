@@ -1,4 +1,6 @@
-/** 資格情報管理の入力・状態検証と公開情報の選別 */
+/**
+ * 資格情報管理の入力・状態検証と公開情報の選別
+ */
 @IsTest
 private with sharing class ExternalClientAppManagerServiceTest {
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
@@ -9,7 +11,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
     private static final String CONSUMER_ID = '888' + '0'.repeat(11) + '1';
     private static final String STAGE_ID = '0ug' + '0'.repeat(11) + '1';
 
-    /** 不正な操作・ID・確認値を処理前に拒否 */
+    /**
+     * 不正な操作・ID・確認値を処理前に拒否
+     */
     @IsTest
     static void validatesRequestBoundaries() {
         System.runAs(testUser) {
@@ -26,14 +30,21 @@ private with sharing class ExternalClientAppManagerServiceTest {
                 null, new Map<String, String>{ 'action' => 'deleteStage', 'stageId' => STAGE_ID },
                 new Map<String, String>{ 'action' => 'apply', 'stageId' => STAGE_ID, 'stageState' => 'unknown' }
             }) {
-                try { service.requireRequest(invalid); Assert.fail('不正値を拒否'); }
-                catch (ExternalClientAppManagerService.ValidationException e) { Assert.isTrue(e.getMessage().contains('操作'), '欠落・不正値の理由を通知'); }
+                try {
+                    service.requireRequest(invalid);
+                    Assert.fail('不正値を拒否');
+                }
+                catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('操作'), '欠落・不正値の理由を通知');
+                }
             }
             Test.stopTest();
         }
     }
 
-    /** 未適用だけを適用対象とし、適用後のID・状態・件数を照合 */
+    /**
+     * 未適用だけを適用対象とし、適用後のID・状態・件数を照合
+     */
     @IsTest
     static void validatesAppliedStageResults() {
         System.runAs(testUser) {
@@ -75,7 +86,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
-    /** 残存ステージを拒否し、生成・適用した同じIDと状態を確認 */
+    /**
+     * 残存ステージを拒否し、生成・適用した同じIDと状態を確認
+     */
     @IsTest
     static void validatesGenerationResults() {
         System.runAs(testUser) {
@@ -130,7 +143,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
-    /** 部分応答からも管理対象の公開属性だけを返し、一覧欠落は拒否 */
+    /**
+     * 部分応答からも管理対象の公開属性だけを返し、一覧欠落は拒否
+     */
     @IsTest
     static void validatesPublishedCollections() {
         System.runAs(testUser) {
@@ -194,12 +209,27 @@ private with sharing class ExternalClientAppManagerServiceTest {
                 new Map<String, Object>{ 'records' => new List<Object>{ null }, 'consumers' => new List<Object>{ null }, 'stagedCredentials' => new List<Object>{ null } },
                 new Map<String, Object>{ 'records' => new List<Object>{ new Map<String, Object>() }, 'consumers' => new List<Object>{ new Map<String, Object>() }, 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => '   ' } } }
             }) {
-                try { view.applications(invalid); Assert.fail('不正値を拒否'); }
-                catch (ExternalClientAppManagerService.ValidationException e) { Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知'); }
-                try { view.consumers(invalid); Assert.fail('不正値を拒否'); }
-                catch (ExternalClientAppManagerService.ValidationException e) { Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知'); }
-                try { view.stages(invalid); Assert.fail('不正値を拒否'); }
-                catch (ExternalClientAppManagerService.ValidationException e) { Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知'); }
+                try {
+                    view.applications(invalid);
+                    Assert.fail('不正値を拒否');
+                }
+                catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知');
+                }
+                try {
+                    view.consumers(invalid);
+                    Assert.fail('不正値を拒否');
+                }
+                catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知');
+                }
+                try {
+                    view.stages(invalid);
+                    Assert.fail('不正値を拒否');
+                }
+                catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('API応答'), '欠落・不正値の理由を通知');
+                }
             }
             List<Object> valid = view.stages(new Map<String, Object>{ 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null } } });
             Assert.isNull(((Map<String, Object>)valid[0]).get('expirationDate'), '任意の期限なしを維持');
@@ -207,7 +237,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
-    /** 15桁と18桁の同一IDを許可し、不一致を拒否 */
+    /**
+     * 15桁と18桁の同一IDを許可し、不一致を拒否
+     */
     @IsTest
     static void validatesConfirmationId() {
         System.runAs(testUser) {
@@ -255,7 +287,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
-    /** 応答URLに依存せず対象IDから固定パスを構築 */
+    /**
+     * 応答URLに依存せず対象IDから固定パスを構築
+     */
     @IsTest
     static void constructsStagePathWithoutReturnedUrl() {
         System.runAs(testUser) {
@@ -299,10 +333,17 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
+    /**
+     * アプリの状態に対応するテスト行
+     * @param state 入力する状態
+     * @return アプリの状態に対応するテスト行
+     */
     private static List<Object> rows(String state) {
         return new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => state } };
     }
-    /** 権限の判定値と現在の公開入口を照合 */
+    /**
+     * 権限の判定値と現在の公開入口を照合
+     */
     @IsTest
     static void enforcesFeatureAccessArgument() {
 
@@ -326,7 +367,9 @@ private with sharing class ExternalClientAppManagerServiceTest {
         }
     }
 
-    /** 画面で確認したステージと操作後の同一IDを検証 */
+    /**
+     * 画面で確認したステージと操作後の同一IDを検証
+     */
     @IsTest
     static void checksStageAndOperationResults() {
 

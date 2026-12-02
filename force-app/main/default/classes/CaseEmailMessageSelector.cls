@@ -4,11 +4,23 @@
 public with sharing class CaseEmailMessageSelector {
     // UI で表示する最古メールを最大 100,000 件へ制限
     private static final String EMAIL_MESSAGE_QUERY =
-        'SELECT Id, ParentId, Subject, FromAddress, ToAddress, MessageDate, ' +
-        'Incoming, TextBody, CreatedDate ' +
-        'FROM EmailMessage ' +
-        'WHERE ParentId = :caseId ' +
-        'ORDER BY MessageDate ASC NULLS LAST, CreatedDate ASC, Id ASC ' +
+        'SELECT' +
+        ' Id' +
+        ', ParentId' +
+        ', Subject' +
+        ', FromAddress' +
+        ', ToAddress' +
+        ', MessageDate' +
+        ', Incoming' +
+        ', TextBody' +
+        ', CreatedDate ' +
+        'FROM' +
+        ' EmailMessage ' +
+        'WHERE' +
+        ' ParentId = :caseId ' +
+        'ORDER BY MessageDate ASC NULLS LAST' +
+        ', CreatedDate ASC' +
+        ', Id ASC ' +
         'LIMIT 100000';
 
     /**
@@ -23,9 +35,12 @@ public with sharing class CaseEmailMessageSelector {
         }
 
         return [
-            SELECT COUNT()
-            FROM EmailMessage
-            WHERE ParentId = :caseId
+            SELECT
+                 COUNT()
+            FROM
+                EmailMessage
+            WHERE
+                ParentId =: caseId
             WITH USER_MODE
         ];
     }

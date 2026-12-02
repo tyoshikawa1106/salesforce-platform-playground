@@ -164,6 +164,11 @@ public with sharing class AccountDataQualityScanService {
         return scanRecord != null && scanRecord.Status__c == STATUS_COMPLETED;
     }
 
+    /**
+     * 未入力項目の集計
+     * @param accounts 対象の取引先一覧
+     * @return 未入力項目の集計
+     */
     private static ChunkCounts countMissingValues(List<Account> accounts) {
         ChunkCounts result = new ChunkCounts();
         for (Account accountRecord : accounts) {
@@ -186,6 +191,11 @@ public with sharing class AccountDataQualityScanService {
         return result;
     }
 
+    /**
+     * 請求先住所の不足判定
+     * @param accountRecord 判定対象の取引先
+     * @return 請求先住所の不足判定
+     */
     private static Boolean isBillingAddressIncomplete(Account accountRecord) {
         return String.isBlank(accountRecord.BillingStreet) ||
             String.isBlank(accountRecord.BillingCity) ||
@@ -194,6 +204,10 @@ public with sharing class AccountDataQualityScanService {
             String.isBlank(accountRecord.BillingCountry);
     }
 
+    /**
+     * 処理を継続できるスキャンの検証
+     * @param scanRecord 進行状況を判定するスキャン
+     */
     private static void validateProcessableScan(DataQualityScan__c scanRecord) {
         if (scanRecord == null) {
             throw new ScanException('スキャン管理レコードがありません。');
@@ -204,6 +218,10 @@ public with sharing class AccountDataQualityScanService {
         }
     }
 
+    /**
+     * スキャン完了時の集計結果の確定
+     * @param scanRecord 進行状況を判定するスキャン
+     */
     private static void completeScan(DataQualityScan__c scanRecord) {
         scanRecord.Status__c = STATUS_COMPLETED;
         scanRecord.Completed_At__c = System.now();
@@ -211,6 +229,11 @@ public with sharing class AccountDataQualityScanService {
         scanRecord.Active_Key__c = null;
     }
 
+    /**
+     * スキャンの進捗率の算出
+     * @param scanRecord 進行状況を判定するスキャン
+     * @return スキャンの進捗率
+     */
     private static Decimal calculateProgress(DataQualityScan__c scanRecord) {
         Decimal totalCount = scanRecord.Total_Count__c ?? 0;
         Decimal processedCount = scanRecord.Processed_Count__c ?? 0;
@@ -221,10 +244,18 @@ public with sharing class AccountDataQualityScanService {
         return Math.min(progressPercent, 100).setScale(0);
     }
 
+    /**
+     * 件数の整数への変換
+     * @param value 判定または変換する値
+     * @return 件数の整数への変換
+     */
     private static Integer toInteger(Decimal value) {
         return value == null ? 0 : value.intValue();
     }
 
+    /**
+     * 処理単位ごとの品質チェック件数
+     */
     private class ChunkCounts {
         public Integer missingPhoneCount = 0;
         public Integer missingIndustryCount = 0;

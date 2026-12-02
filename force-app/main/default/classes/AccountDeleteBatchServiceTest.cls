@@ -1,4 +1,6 @@
-/** 取引先削除の実行判定・集計・通知テスト */
+/**
+ * 取引先削除の実行判定・集計・通知テスト
+ */
 @IsTest
 private with sharing class AccountDeleteBatchServiceTest {
 
@@ -10,15 +12,26 @@ private with sharing class AccountDeleteBatchServiceTest {
      * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
-        List<CustomPermission> permissions = [SELECT Id FROM CustomPermission WHERE DeveloperName = 'RunAccountDelete'];
+        if (FeatureManagement.checkPermission('RunAccountDelete')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'RunAccountDelete'
+        ];
         PermissionSet access = new PermissionSet(Name = 'AccountDeleteTestAccess', Label = '取引先削除テスト用');
         insert access;
         insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
         insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
     }
 
-    /** 実行可能時に前回の拒否理由を解除 */
+    /**
+     * 実行可能時に前回の拒否理由を解除
+     */
     @IsTest
     static void clearsPreviousErrorWhenExecutionIsAllowed() {
 
@@ -39,7 +52,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 権限判定値だけで拒否理由と判定の優先順位を確認 */
+    /**
+     * 権限判定値だけで拒否理由と判定の優先順位を確認
+     */
     @IsTest
     static void rejectsMissingPermissionsFromConditions() {
 
@@ -57,7 +72,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 現在の組織環境に応じた実行可否 */
+    /**
+     * 現在の組織環境に応じた実行可否
+     */
     @IsTest
     static void matchesPublicConditionsToCurrentEnvironment() {
         setupDeleteAccess();
@@ -79,7 +96,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 部分成功を集計 */
+    /**
+     * 部分成功を集計
+     */
     @IsTest
     static void preservesPartialSuccess() {
 
@@ -109,11 +128,19 @@ private with sharing class AccountDeleteBatchServiceTest {
             Assert.areEqual(0, current.successCount, '引数の成功件数を変更しない');
             Assert.areEqual(0, current.failureCount, '引数の失敗件数を変更しない');
             Assert.isTrue(current.recordErrors.isEmpty(), '引数のSetを変更しない');
-            Assert.areEqual(0, [SELECT COUNT() FROM Account], '正常レコードの削除を維持');
+            Integer accountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+            ];
+            Assert.areEqual(0, accountCount, '正常レコードの削除を維持');
         }
     }
 
-    /** 引数の集計値だけを累積 */
+    /**
+     * 引数の集計値だけを累積
+     */
     @IsTest
     static void accumulatesOnlyProvidedState() {
 
@@ -137,7 +164,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 対象なしの完了結果を通知 */
+    /**
+     * 対象なしの完了結果を通知
+     */
     @IsTest
     static void notifiesZeroCountDuringFinish() {
 
@@ -161,7 +190,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** nullのジョブ一覧では通知不可 */
+    /**
+     * nullのジョブ一覧では通知不可
+     */
     @IsTest
     static void rejectsNotificationForNullJobs() {
 
@@ -175,7 +206,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 空のジョブ一覧では通知不可 */
+    /**
+     * 空のジョブ一覧では通知不可
+     */
     @IsTest
     static void rejectsNotificationForEmptyJobs() {
 
@@ -189,7 +222,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 未処理レコード件数を推測せず障害を通知 */
+    /**
+     * 未処理レコード件数を推測せず障害を通知
+     */
     @IsTest
     static void reportsJobFailureWithoutGuessingRecordCount() {
 
@@ -210,7 +245,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 本番相当の環境で開始と実行を拒否し、詳細上限まで失敗を記録 */
+    /**
+     * 本番相当の環境で開始と実行を拒否し、詳細上限まで失敗を記録
+     */
     @IsTest
     static void rejectsProductionEnvironmentAndCountsBlockedScope() {
         AccountDeleteBatchService blockedService = new AccountDeleteBatchService(2);
@@ -250,7 +287,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 詳細上限の直前・ちょうど・超過を失敗3件で確認 */
+    /**
+     * 詳細上限の直前・ちょうど・超過を失敗3件で確認
+     */
     @IsTest
     static void limitsRecordDetailsWithoutLosingFailureCounts() {
         AccountDeleteBatchService boundedService = new AccountDeleteBatchService(2);
@@ -288,7 +327,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 法人取引先と個人取引先を一緒に削除 */
+    /**
+     * 法人取引先と個人取引先を一緒に削除
+     */
     @IsTest
     static void deletesPersonAndBusinessAccountsTogether() {
 
@@ -303,7 +344,15 @@ private with sharing class AccountDeleteBatchServiceTest {
                 return;
             }
             List<SObject> recordTypes = Database.query(
-                'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true LIMIT 1'
+                'SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' RecordType ' +
+                'WHERE' +
+                ' SObjectType = \'Account\' ' +
+                'AND' +
+                ' IsPersonType = true ' +
+                'LIMIT 1'
             );
             Assert.isFalse(recordTypes.isEmpty(), '有効環境には個人取引先レコードタイプが必要');
             Account person = new Account();
@@ -312,7 +361,12 @@ private with sharing class AccountDeleteBatchServiceTest {
             insert person;
             Id personId = person.Id;
             List<SObject> people = Database.queryWithBinds(
-                'SELECT PersonContactId FROM Account WHERE Id = :personId',
+                'SELECT' +
+                ' PersonContactId ' +
+                'FROM' +
+                ' Account ' +
+                'WHERE' +
+                ' Id = :personId',
                 new Map<String, Object>{ 'personId' => personId },
                 AccessLevel.USER_MODE
             );
@@ -326,13 +380,23 @@ private with sharing class AccountDeleteBatchServiceTest {
             Test.stopTest();
             Assert.areEqual(2, wrapper.successCount, '関連Contact分は加算しない');
             Assert.areEqual(0, wrapper.failureCount, '混在しても正常削除');
-            List<Contact> contacts = [SELECT IsDeleted FROM Contact WHERE Id = :contactId ALL ROWS];
+            List<Contact> contacts = [
+                SELECT
+                     IsDeleted
+                FROM
+                    Contact
+                WHERE
+                    Id =: contactId
+                ALL ROWS
+            ];
             Assert.areEqual(1, contacts.size(), '対応Contactの削除状態を確認');
             Assert.isTrue(contacts[0].IsDeleted, '対応Contactも連動削除');
         }
     }
 
-    /** 取引先名の重複を除き理由を箇条書き表示 */
+    /**
+     * 取引先名の重複を除き理由を箇条書き表示
+     */
     @IsTest
     static void formatsRecordNameOnceAndListsReasons() {
 
@@ -355,7 +419,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 結合した理由の文字数を制限 */
+    /**
+     * 結合した理由の文字数を制限
+     */
     @IsTest
     static void limitsCombinedReasonLength() {
 
@@ -380,7 +446,9 @@ private with sharing class AccountDeleteBatchServiceTest {
         return results;
     }
 
-    /** 開始拒否理由の通知 */
+    /**
+     * 開始拒否理由の通知
+     */
     @IsTest
     static void notifiesRejectedStart() {
 

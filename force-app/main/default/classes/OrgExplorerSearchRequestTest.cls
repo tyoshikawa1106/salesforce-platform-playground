@@ -6,7 +6,9 @@ private with sharing class OrgExplorerSearchRequestTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 未設定の検索要求を初期化 */
+    /**
+     * 未設定の検索要求を初期化
+     */
     @IsTest
     static void initializesUnassignedState() {
 

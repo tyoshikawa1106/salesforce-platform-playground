@@ -1,11 +1,14 @@
-/** 外部クライアントアプリの資格情報管理 */
+/**
+ * 外部クライアントアプリの資格情報管理
+ */
 public with sharing class ExternalClientAppManagerController {
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();
     private static ExternalClientAppManagerService.View view = new ExternalClientAppManagerService.View();
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
 
-    /** 本人の管理用 API 認証状態
+    /**
+     * 本人の管理用 API 認証状態
      * @return 認証済み・要認証・確認不能の区分
      */
     @AuraEnabled
@@ -24,7 +27,8 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
-    /** 標準認証 URL の取得
+    /**
+     * 標準認証 URL の取得
      * @return 機能利用権限を持つ本人の認証開始URL
      */
     @AuraEnabled
@@ -39,7 +43,9 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
-    /** 本人の管理用 API 認証の解除 */
+    /**
+     * 本人の管理用 API 認証の解除
+     */
     @AuraEnabled
     public static void revokeAuthentication() {
         try {
@@ -51,7 +57,8 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
-    /** 対象アプリの資格情報ステージ操作
+    /**
+     * 対象アプリの資格情報ステージ操作
      * @param input action、対象アプリID、確認ID・API名、適用・削除時はステージIDと状態
      * @return 秘密を含まない一覧、または変更前拒否・完了・結果未確認の区分
      */
@@ -90,6 +97,12 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
+    /**
+     * 外部クライアントアプリ操作の実行
+     * @param path APIのリクエストパス
+     * @param input 操作に渡す入力値
+     * @return 外部クライアントアプリ操作の実行
+     */
     private static Map<String, Object> executeOperation(String path, Map<String, String> input) {
         // 変更の直前に最新のステージを確認
         List<Object> rows = readStages(path);
@@ -132,12 +145,22 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
+    /**
+     * 準備済み認証情報の取得
+     * @param path APIのリクエストパス
+     * @return 準備済み認証情報
+     */
     private static List<Object> readStages(String path) {
         // 生のAPI応答はController内で公開項目に変換
         Map<String, Object> response = client.request(path, 'GET', null);
         return view.stages(response);
     }
 
+    /**
+     * 操作失敗を画面へ返す例外の作成
+     * @param message 利用者に伝えるメッセージ
+     * @return 操作失敗を画面へ返す例外
+     */
     private static AuraHandledException failure(String message) {
         // 自ら生成した固定案内だけを画面へ返す
         AuraHandledException error = new AuraHandledException(message);

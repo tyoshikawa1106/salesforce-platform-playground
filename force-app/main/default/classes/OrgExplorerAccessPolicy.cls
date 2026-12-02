@@ -192,7 +192,11 @@ public with sharing class OrgExplorerAccessPolicy {
         return getUserFieldLabels(getMemberColumns(scope));
     }
 
-    // カード・一覧共通のユーザー項目ラベル
+    /**
+     * カード・一覧共通のユーザー項目ラベル
+     * @param fields 処理対象の項目定義
+     * @return カード・一覧共通のユーザー項目ラベル
+     */
     private Map<String, String> getUserFieldLabels(List<String> fields) {
         // 外部入力ではなく許可済み表示キーから項目定義を参照
         Map<String, Schema.SObjectField> definitions = new Map<String, Schema.SObjectField>{
@@ -216,6 +220,12 @@ public with sharing class OrgExplorerAccessPolicy {
         return labels;
     }
 
+    /**
+     * 項目の参照可否の判定
+     * @param fields 処理対象の項目定義
+     * @param name 対象項目のAPI名
+     * @return 項目の参照可否の判定結果
+     */
     private Boolean canRead(Map<String, Schema.SObjectField> fields, String name) {
         // Describeで取得可能な項目だけを許可
         return fields.containsKey(name) && fields.get(name).getDescribe().isAccessible();

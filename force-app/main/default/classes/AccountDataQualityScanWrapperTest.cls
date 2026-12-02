@@ -28,7 +28,9 @@ private with sharing class AccountDataQualityScanWrapperTest {
         Assert.areEqual(0, result.progressPercent, 'nullの進捗率はゼロへ変換する必要あり');
         Assert.areEqual('', result.errorMessage, 'nullのエラー文言は空文字列へ変換する必要あり');
     }
-    /** 権限不足の案内を空の集計結果に付加 */
+    /**
+     * 権限不足の案内を空の集計結果に付加
+     */
     @IsTest
     static void initializesAccessErrorWithoutScanData() {
 

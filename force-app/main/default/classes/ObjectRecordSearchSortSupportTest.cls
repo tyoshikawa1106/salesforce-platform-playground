@@ -98,6 +98,10 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         );
     }
 
+    /**
+     * 取引先を対象とする検索条件の準備
+     * @return 取引先を対象とする検索条件
+     */
     private static ObjectRecordSearchContext createAccountContext() {
         ObjectRecordSearchService service = new ObjectRecordSearchService();
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
@@ -125,6 +129,10 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         );
     }
 
+    /**
+     * 説明項目を含む取引先の検索条件
+     * @return 説明項目を含む取引先の検索条件
+     */
     private static ObjectRecordSearchContext createAccountContextWithDescription() {
         ObjectRecordSearchService service = new ObjectRecordSearchService();
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
@@ -156,7 +164,9 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         );
     }
 
-    /** 内部状態のないソート要求は検索前に拒否 */
+    /**
+     * 内部状態のないソート要求は検索前に拒否
+     */
     @IsTest
     static void rejectsMissingSearchContext() {
 

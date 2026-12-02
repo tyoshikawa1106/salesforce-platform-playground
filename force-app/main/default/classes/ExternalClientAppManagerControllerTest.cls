@@ -1,4 +1,6 @@
-/** 資格情報更新の公開入口・工程結果・秘密非公開 */
+/**
+ * 資格情報更新の公開入口・工程結果・秘密非公開
+ */
 @IsTest
 private with sharing class ExternalClientAppManagerControllerTest {
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
@@ -8,22 +10,45 @@ private with sharing class ExternalClientAppManagerControllerTest {
     private static final String OTHER_STAGE_ID = '0ug' + '0'.repeat(11) + '2';
     private static final String CONSUMER_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID;
     private static final String STAGE_PATH = CONSUMER_PATH + '/' + CONSUMER_ID + '/staged';
-    private static final String APPLICATION_QUERY = 'SELECT Id,DeveloperName,MasterLabel,DistributionState FROM ExternalClientApplication'
-        + ' WHERE DistributionState = \'Local\' AND DeveloperName != \'ExternalClientAppManager\'';
+    private static final String APPLICATION_QUERY = 'SELECT' +
+        ' Id' +
+        ',DeveloperName' +
+        ',MasterLabel' +
+        ',DistributionState ' +
+        'FROM' +
+        ' ExternalClientApplication'
+        +
+            ' WHERE' +
+            ' DistributionState = \'Local\' ' +
+            'AND' +
+            ' DeveloperName != \'ExternalClientAppManager\'';
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 既存の権限セット名へ依存せず機能利用権限を準備 */
+    /**
+     * 既存の権限セット名へ依存せず機能利用権限を準備
+     */
     private static void grantFeatureAccess() {
-        if (FeatureManagement.checkPermission('ManageExternalClientAppCredentials')) { return; }
-        List<CustomPermission> permissions = [SELECT Id FROM CustomPermission WHERE DeveloperName = 'ManageExternalClientAppCredentials'];
+        if (FeatureManagement.checkPermission('ManageExternalClientAppCredentials')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'ManageExternalClientAppCredentials'
+        ];
         PermissionSet access = new PermissionSet(Name = 'ExternalClientManagerTestAccess', Label = '外部クライアント管理テスト');
         insert access;
         insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
         insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
     }
 
-    /** 読み取り時の応答項目 */
+    /**
+     * 読み取り時の応答項目
+     */
     @IsTest
     static void readsStagesWithoutMutation() {
         grantFeatureAccess();
@@ -43,7 +68,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 対象・確認 ID が無効な変更要求の拒否 */
+    /**
+     * 対象・確認 ID が無効な変更要求の拒否
+     */
     @IsTest
     static void rejectsUnconfirmedApplicationTargets() {
         grantFeatureAccess();
@@ -51,7 +78,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
         System.runAs(testUser) {
             Test.startTest();
 
-            RequestQueue differentIdRequests = applicationQueue(APPLICATION_QUERY + ' AND Id = \'' + APP_ID + '\'');
+            RequestQueue differentIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
+                ' Id = \'' + APP_ID + '\'');
             Map<String, String> differentIdInput = input('generate');
             differentIdInput.put('confirmationId', OTHER_APP_ID);
             Test.setMock(HttpCalloutMock.class, differentIdRequests);
@@ -60,7 +88,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Assert.areEqual('notStarted', differentIdResult.get('state'), '操作結果を確認');
             Assert.isFalse(JSON.serialize(differentIdResult).contains('PRIVATE'), '内部情報は非公開');
 
-            RequestQueue missingIdRequests = applicationQueue(APPLICATION_QUERY + ' AND Id = \'' + APP_ID + '\'');
+            RequestQueue missingIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
+                ' Id = \'' + APP_ID + '\'');
             Map<String, String> missingIdInput = input('generate');
             missingIdInput.put('confirmationId', null);
             Test.setMock(HttpCalloutMock.class, missingIdRequests);
@@ -69,7 +98,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Assert.areEqual('notStarted', missingIdResult.get('state'), '操作結果を確認');
             Assert.isFalse(JSON.serialize(missingIdResult).contains('PRIVATE'), '内部情報は非公開');
 
-            RequestQueue differentNameRequests = applicationQueue(APPLICATION_QUERY + ' AND Id = \'' + APP_ID + '\'');
+            RequestQueue differentNameRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
+                ' Id = \'' + APP_ID + '\'');
             Map<String, String> differentNameInput = input('generate');
             differentNameInput.put('confirmation', 'Other');
             Test.setMock(HttpCalloutMock.class, differentNameRequests);
@@ -81,7 +111,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 生成後の一覧未取得時の結果判定 */
+    /**
+     * 生成後の一覧未取得時の結果判定
+     */
     @IsTest
     static void rejectsInconsistentGenerationResults() {
         grantFeatureAccess();
@@ -123,7 +155,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 適用後の ID・状態の不一致 */
+    /**
+     * 適用後の ID・状態の不一致
+     */
     @IsTest
     static void rejectsInconsistentApplicationResults() {
         grantFeatureAccess();
@@ -175,7 +209,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 削除後の対象ステージの残存 */
+    /**
+     * 削除後の対象ステージの残存
+     */
     @IsTest
     static void rejectsUnconfirmedDeletion() {
         grantFeatureAccess();
@@ -199,7 +235,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 変更後の一覧取得に失敗したら結果不明として停止 */
+    /**
+     * 変更後の一覧取得に失敗したら結果不明として停止
+     */
     @IsTest
     static void stopsAfterVerificationReadFailures() {
         grantFeatureAccess();
@@ -248,7 +286,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 更新要求失敗時の再送・後続操作の抑止 */
+    /**
+     * 更新要求失敗時の再送・後続操作の抑止
+     */
     @IsTest
     static void stopsAfterMutationFailures() {
         grantFeatureAccess();
@@ -294,7 +334,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 残存ステージの検証結果を公開し、生成APIを呼ばずに停止 */
+    /**
+     * 残存ステージの検証結果を公開し、生成APIを呼ばずに停止
+     */
     @IsTest
     static void rejectsGenerationWithRemainingStage() {
         grantFeatureAccess();
@@ -313,7 +355,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 生成・適用・削除は各一回の変更と事後確認で完了 */
+    /**
+     * 生成・適用・削除は各一回の変更と事後確認で完了
+     */
     @IsTest
     static void executesOneMutationPerOperation() {
         grantFeatureAccess();
@@ -362,7 +406,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** アプリ検索結果での鍵・秘密の非公開 */
+    /**
+     * アプリ検索結果での鍵・秘密の非公開
+     */
     @IsTest
     static void listsWithoutCredentials() {
         grantFeatureAccess();
@@ -381,14 +427,19 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 検索語を候補取得のラベル・API名条件へ渡す */
+    /**
+     * 検索語を候補取得のラベル・API名条件へ渡す
+     */
     @IsTest
     static void searchesApplicationLabelsAndNames() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
             RequestQueue mock = applicationQueue(
-                APPLICATION_QUERY + ' AND (MasterLabel LIKE \'%Target%\' OR DeveloperName LIKE \'%Target%\')'
+                APPLICATION_QUERY + ' AND' +
+                    ' (MasterLabel LIKE \'%Target%\' ' +
+                    'OR' +
+                    ' DeveloperName LIKE \'%Target%\')'
             );
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
@@ -401,7 +452,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 適用済みステージへの再適用を変更前に拒否 */
+    /**
+     * 適用済みステージへの再適用を変更前に拒否
+     */
     @IsTest
     static void rejectsRotatedApply() {
         grantFeatureAccess();
@@ -418,7 +471,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 確認後に状態が変わったステージの削除拒否 */
+    /**
+     * 確認後に状態が変わったステージの削除拒否
+     */
     @IsTest
     static void rejectsStaleStage() {
         grantFeatureAccess();
@@ -435,7 +490,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 参照APIの権限拒否を設定案内へ変換して停止 */
+    /**
+     * 参照APIの権限拒否を設定案内へ変換して停止
+     */
     @IsTest
     static void rejectsForbiddenBeforeMutation() {
         grantFeatureAccess();
@@ -454,7 +511,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 接続先の本人性を確認できなければ変更を拒否 */
+    /**
+     * 接続先の本人性を確認できなければ変更を拒否
+     */
     @IsTest
     static void rejectsWrongIdentity() {
         grantFeatureAccess();
@@ -477,7 +536,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 一覧取得失敗時の内部情報の非公開 */
+    /**
+     * 一覧取得失敗時の内部情報の非公開
+     */
     @IsTest
     static void rejectsReadFailureSafely() {
         grantFeatureAccess();
@@ -498,7 +559,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 廃止した一括操作を公開入口で拒否 */
+    /**
+     * 廃止した一括操作を公開入口で拒否
+     */
     @IsTest
     static void rejectsLegacyCombinedAction() {
         grantFeatureAccess();
@@ -518,7 +581,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 接続状態と独立して標準認証URLを取得 */
+    /**
+     * 接続状態と独立して標準認証URLを取得
+     */
     @IsTest
     static void providesStandardAuthenticationUrl() {
         grantFeatureAccess();
@@ -538,7 +603,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 接続状態の確認失敗を公開用の案内へ変換 */
+    /**
+     * 接続状態の確認失敗を公開用の案内へ変換
+     */
     @IsTest
     static void hidesAuthenticationApiFailure() {
         grantFeatureAccess();
@@ -559,7 +626,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 本人の管理用資格情報の解除を標準APIへ委譲 */
+    /**
+     * 本人の管理用資格情報の解除を標準APIへ委譲
+     */
     @IsTest
     static void revokesOwnManagementAuthentication() {
         grantFeatureAccess();
@@ -574,7 +643,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 認証解除失敗時の内部例外の非公開 */
+    /**
+     * 認証解除失敗時の内部例外の非公開
+     */
     @IsTest
     static void hidesRevokeFailure() {
         grantFeatureAccess();
@@ -592,7 +663,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 認証URLの取得失敗を固定の案内へ変換 */
+    /**
+     * 認証URLの取得失敗を固定の案内へ変換
+     */
     @IsTest
     static void hidesAuthenticationUrlFailure() {
         grantFeatureAccess();
@@ -611,17 +684,21 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 標準認証APIの呼び出し境界を固定 */
+    /**
+     * 標準認証APIの呼び出し境界を固定
+     */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
         private Boolean fail;
         private Boolean revoked = false;
-        /** 成功・失敗を指定
+        /**
+         * 成功・失敗を指定
          * @param fail 標準APIの例外を再現するか
          */
         private CredentialMock(Boolean fail) {
             this.fail = fail;
         }
-        /** 未設定時の模擬応答
+        /**
+         * 未設定時の模擬応答
          * @return 標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
@@ -630,14 +707,19 @@ private with sharing class ExternalClientAppManagerControllerTest {
             }
             return ConnectApi.CredentialAuthenticationStatus.NotConfigured;
         }
-        /** 模擬の標準URL
+        /**
+         * 模擬の標準URL
          * @return 現在組織のURL
          */
         public override String getUrl() {
-            if (fail) { throw new CalloutException('PRIVATE'); }
+            if (fail) {
+                throw new CalloutException('PRIVATE');
+            }
             return Url.getOrgDomainUrl().toExternalForm() + '/auth';
         }
-        /** 実資格情報を解除せず呼び出しを記録 */
+        /**
+         * 実資格情報を解除せず呼び出しを記録
+         */
         public override void revoke() {
             if (fail) {
                 throw new CalloutException('PRIVATE');
@@ -646,6 +728,12 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
+    /**
+     * APIモック応答の生成
+     * @param status HTTPステータスコード
+     * @param body HTTP応答本文
+     * @return APIモック応答
+     */
     private static HttpResponse response(Integer status, String body) {
         HttpResponse result = new HttpResponse();
         result.setStatusCode(status);
@@ -653,10 +741,21 @@ private with sharing class ExternalClientAppManagerControllerTest {
         return result;
     }
 
+    /**
+     * 操作を指定したテスト入力
+     * @param action 実行する操作
+     * @return 操作を指定したテスト入力
+     */
     private static Map<String, String> input(String action) {
         return stageInput(action, 'active');
     }
 
+    /**
+     * 認証情報を準備するテスト入力
+     * @param action 実行する操作
+     * @param state 入力する状態
+     * @return 認証情報を準備するテスト入力
+     */
     private static Map<String, String> stageInput(String action, String state) {
         return new Map<String, String>{
             'action' => action,
@@ -668,6 +767,11 @@ private with sharing class ExternalClientAppManagerControllerTest {
         };
     }
 
+    /**
+     * 認証情報の準備要求の本文
+     * @param state 入力する状態
+     * @return 認証情報の準備要求の本文
+     */
     private static String stageBody(String state) {
         List<Object> rows = new List<Object>();
         if (state != null) {
@@ -678,6 +782,11 @@ private with sharing class ExternalClientAppManagerControllerTest {
         return JSON.serialize(new Map<String, Object>{ 'stagedCredentials' => rows });
     }
 
+    /**
+     * アプリ一覧取得用のテスト応答
+     * @param query 実行対象のクエリ
+     * @return アプリ一覧取得用のテスト応答
+     */
     private static RequestQueue applicationQueue(String query) {
         RequestQueue mock = new RequestQueue();
         mock.add('GET', '/services/data/v68.0/', response(200, '{}'));
@@ -697,7 +806,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         mock.add(
             'GET',
             '/services/data/v68.0/tooling/query/?q=' + EncodingUtil.urlEncode(
-                query + ' ORDER BY DeveloperName LIMIT 200',
+                query +
+                    ' ORDER BY DeveloperName ' +
+                    'LIMIT 200',
                 'UTF-8'
             ),
             response(
@@ -720,8 +831,13 @@ private with sharing class ExternalClientAppManagerControllerTest {
         return mock;
     }
 
+    /**
+     * 認証情報用テスト応答の準備
+     * @return 認証情報用テスト応答
+     */
     private static RequestQueue consumerQueue() {
-        RequestQueue mock = applicationQueue(APPLICATION_QUERY + ' AND Id = \'' + APP_ID + '\'');
+        RequestQueue mock = applicationQueue(APPLICATION_QUERY + ' AND' +
+            ' Id = \'' + APP_ID + '\'');
         mock.add(
             'GET',
             CONSUMER_PATH,
@@ -739,18 +855,26 @@ private with sharing class ExternalClientAppManagerControllerTest {
         return mock;
     }
 
+    /**
+     * 認証情報の準備に使うテスト応答
+     * @param body HTTP応答本文
+     * @return 認証情報の準備に使うテスト応答
+     */
     private static RequestQueue stageQueue(String body) {
         RequestQueue mock = consumerQueue();
         mock.add('GET', STAGE_PATH, response(200, body));
         return mock;
     }
 
-    /** 期待する通信一件の契約と模擬応答 */
+    /**
+     * 期待する通信一件の契約と模擬応答
+     */
     private class ExpectedRequest {
         private String method;
         private String path;
         private HttpResponse response;
-        /** 検証する要求と返す応答を設定
+        /**
+         * 検証する要求と返す応答を設定
          * @param method HTTPメソッド
          * @param path 組織内パス
          * @param response 模擬応答
@@ -762,20 +886,32 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 想定外の要求・順序・再送を検出する通信モック */
+    /**
+     * 想定外の要求・順序・再送を検出する通信モック
+     */
     private class RequestQueue implements HttpCalloutMock {
         private List<ExpectedRequest> expected = new List<ExpectedRequest>();
         private Integer consumed = 0;
 
+        /**
+         * 想定するHTTP要求と応答を順番に登録
+         * @param method HTTPメソッド
+         * @param path APIのリクエストパス
+         * @param response 処理に使用する応答
+         */
         private void add(String method, String path, HttpResponse response) {
             expected.add(new ExpectedRequest(method, path, response));
         }
 
+        /**
+         * 想定したHTTP要求がすべて実行されたことの確認
+         */
         private void assertConsumed() {
             Assert.areEqual(expected.size(), consumed, '予定した要求だけを順番に実行');
         }
 
-        /** 接続先・本文・送信順の照合と模擬応答
+        /**
+         * 接続先・本文・送信順の照合と模擬応答
          * @param request 実行されたHTTP要求
          * @return 次の模擬応答
          */

@@ -1,12 +1,17 @@
-/** 外部クライアントアプリ管理用の REST 通信 */
+/**
+ * 外部クライアントアプリ管理用の REST 通信
+ */
 public with sharing class ExternalClientAppManagerApiClient {
     // 標準認証APIの境界だけをテストで置き換える
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
 
-    /** 標準認証 API */
+    /**
+     * 標準認証 API
+     */
     public virtual class CredentialAccess {
-        /** 本人の認証状態
+        /**
+         * 本人の認証状態
          * @return 標準APIの認証状態
          */
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
@@ -17,7 +22,8 @@ public with sharing class ExternalClientAppManagerApiClient {
                 )
                 ?.authenticationStatus;
         }
-        /** 標準認証 URL
+        /**
+         * 標準認証 URL
          * @return 現在組織の認証開始URL
          */
         public virtual String getUrl() {
@@ -27,7 +33,9 @@ public with sharing class ExternalClientAppManagerApiClient {
             input.returnUrl = '/lightning/n/ExternalClientAppManager';
             return ConnectApi.NamedCredentials.getOAuthCredentialAuthUrl(input)?.authenticationUrl;
         }
-        /** 本人の管理用資格情報の解除 */
+        /**
+         * 本人の管理用資格情報の解除
+         */
         public virtual void revoke() {
             ConnectApi.NamedCredentials.deleteCredential(
                 'ExternalClientAppManager',
@@ -37,23 +45,37 @@ public with sharing class ExternalClientAppManagerApiClient {
         }
     }
 
-    /** 管理対象アプリの検索と選択済み ID の照合
+    /**
+     * 管理対象アプリの検索と選択済み ID の照合
      * @param term ラベルまたはAPI名の検索語
      * @param appId 選択済みアプリのID。未選択時はnull
      * @return 加工前のアプリ一覧
      */
     public Map<String, Object> listApplications(String term, String appId) {
-        String query = 'SELECT Id,DeveloperName,MasterLabel,DistributionState FROM ExternalClientApplication'
-            + ' WHERE DistributionState = \'Local\' AND DeveloperName != \'ExternalClientAppManager\'';
+        String query = 'SELECT' +
+            ' Id' +
+            ',DeveloperName' +
+            ',MasterLabel' +
+            ',DistributionState ' +
+            'FROM' +
+            ' ExternalClientApplication'
+            +
+                ' WHERE' +
+                ' DistributionState = \'Local\' ' +
+                'AND' +
+                ' DeveloperName != \'ExternalClientAppManager\'';
         // 更新時と再接続時は検索候補の先頭200件ではなく対象IDを照合
         if (String.isNotBlank(appId)) {
-            query += ' AND Id = \'' + String.escapeSingleQuotes(appId) + '\'';
+            query += ' AND' +
+                ' Id = \'' + String.escapeSingleQuotes(appId) + '\'';
         } else if (String.isNotBlank(term)) {
             // 検索語の記号をSOQL構文やワイルドカードとして扱わない
             String pattern = '%' + String.escapeSingleQuotes(term.trim()).replace('%', '\\%').replace('_', '\\_') + '%';
-            query += ' AND (MasterLabel LIKE \'' + pattern + '\' OR DeveloperName LIKE \'' + pattern + '\')';
+            query += ' AND' +
+                ' (MasterLabel LIKE \'' + pattern + '\' OR DeveloperName LIKE \'' + pattern + '\')';
         }
-        query += ' ORDER BY DeveloperName LIMIT 200';
+        query += ' ORDER BY DeveloperName ' +
+            'LIMIT 200';
         return request(
             '/services/data/v68.0/tooling/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'),
             'GET',
@@ -61,7 +83,8 @@ public with sharing class ExternalClientAppManagerApiClient {
         );
     }
 
-    /** 対象アプリのコンシューマー一覧
+    /**
+     * 対象アプリのコンシューマー一覧
      * @param appId 所属確認済みのアプリID
      * @return 加工前のコンシューマー一覧
      */
@@ -69,7 +92,8 @@ public with sharing class ExternalClientAppManagerApiClient {
         return request('/services/data/v68.0/apps/oauth/credentials/' + appId, 'GET', null);
     }
 
-    /** 管理用接続の認証状態と本人確認
+    /**
+     * 管理用接続の認証状態と本人確認
      * @return 認証済み・未認証・確認不能の区分
      */
     public String getAuthenticationStatus() {
@@ -89,7 +113,8 @@ public with sharing class ExternalClientAppManagerApiClient {
         }
     }
 
-    /** 標準 OAuth 認証 URL
+    /**
+     * 標準 OAuth 認証 URL
      * @return 現在組織のHTTPS認証開始URL
      */
     public String getAuthenticationUrl() {
@@ -101,7 +126,9 @@ public with sharing class ExternalClientAppManagerApiClient {
         return authenticationUrl;
     }
 
-    /** 本人の管理用接続の解除 */
+    /**
+     * 本人の管理用接続の解除
+     */
     public void revokeAuthentication() {
         // 接続設定や他ユーザーの資格情報を変更しない
         credentialAccess.revoke();
@@ -151,6 +178,11 @@ public with sharing class ExternalClientAppManagerApiClient {
         return parseResponse(response.getBody());
     }
 
+    /**
+     * 外部クライアントアプリAPIの応答解析
+     * @param body HTTP応答本文
+     * @return 外部クライアントアプリAPIの応答解析
+     */
     private Map<String, Object> parseResponse(String body) {
         // 本文のない成功は呼び出し側の状態確認へ委ねる
         if (String.isBlank(body)) {
@@ -169,7 +201,9 @@ public with sharing class ExternalClientAppManagerApiClient {
         throw new CalloutException('API応答の形式を確認できません。');
     }
 
-    /** 接続先組織と実行ユーザーの照合 */
+    /**
+     * 接続先組織と実行ユーザーの照合
+     */
     public void verifyIdentity() {
         // 期限切れ時に401を返すREST APIで標準トークン更新を先に実行
         request('/services/data/v68.0/', 'GET', null);
@@ -183,7 +217,8 @@ public with sharing class ExternalClientAppManagerApiClient {
             throw new CalloutException('API認証の組織またはユーザーが一致しません。');
         }
     }
-    /** アクセス拒否と通信エラーの表示
+    /**
+     * アクセス拒否と通信エラーの表示
      * @param error API処理の例外
      * @return 秘密を含まない固定の案内
      */
@@ -194,6 +229,11 @@ public with sharing class ExternalClientAppManagerApiClient {
         return '資格情報へのアクセスを確認できません。管理用API認証と接続先・管理権限を確認してください。';
     }
 
+    /**
+     * 操作要求の必須項目の検証
+     * @param path APIのリクエストパス
+     * @param method HTTPメソッド
+     */
     private void requireRequest(String path, String method) {
         // 検索条件を除き、この機能が使用する固定のAPIパスと照合
         String resourcePath = path?.substringBefore('?');

@@ -1,4 +1,6 @@
-/** テストデータの削除順とバッチ集計 */
+/**
+ * テストデータの削除順とバッチ集計
+ */
 public with sharing class TestDataDeleteBatchWrapper {
 
     public List<String> objectNames;
@@ -14,7 +16,9 @@ public with sharing class TestDataDeleteBatchWrapper {
     // 現在のトランザクションで検証した対象の存在を示す。
     public transient Boolean targetObjectExists;
 
-    /** 子から親への削除計画の初期化 */
+    /**
+     * 子から親への削除計画の初期化
+     */
     public TestDataDeleteBatchWrapper() {
         // ファイルは全バージョンを含むContentDocument単位で削除
         this.objectNames = new TestDataDeleteService().getObjectNames();

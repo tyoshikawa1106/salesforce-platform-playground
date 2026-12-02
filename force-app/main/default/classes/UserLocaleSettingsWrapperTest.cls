@@ -1,10 +1,14 @@
-/** 言語・地域設定の初期状態の検証 */
+/**
+ * 言語・地域設定の初期状態の検証
+ */
 @IsTest
 private class UserLocaleSettingsWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 初期状態の編集可否と更新対象 */
+    /**
+     * 初期状態の編集可否と更新対象
+     */
     @IsTest
     static void initializesEmptySettings() {
 

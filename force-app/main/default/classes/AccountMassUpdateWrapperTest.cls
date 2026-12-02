@@ -1,10 +1,14 @@
-/** 画面応答の初期状態テスト */
+/**
+ * 画面応答の初期状態テスト
+ */
 @IsTest
 private with sharing class AccountMassUpdateWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 空の応答を初期化 */
+    /**
+     * 空の応答を初期化
+     */
     @IsTest
     static void initializesEmptyResponse() {
 

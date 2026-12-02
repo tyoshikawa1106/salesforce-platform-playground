@@ -1,4 +1,6 @@
-/** 法人取引先の検索と更新対象のロック */
+/**
+ * 法人取引先の検索と更新対象のロック
+ */
 public with sharing class AccountMassUpdateSelector {
 
     /**
@@ -15,7 +17,8 @@ public with sharing class AccountMassUpdateSelector {
         return records;
     }
 
-    /** 個人取引先の利用設定に応じた検索条件
+    /**
+     * 個人取引先の利用設定に応じた検索条件
      * @param wrapper 検証済みの検索条件
      * @return 検索クエリと入力値のバインド
      */
@@ -24,16 +27,28 @@ public with sharing class AccountMassUpdateSelector {
         // 引数を変更せずクエリとバインドを返却
         SearchQuery plan = new SearchQuery();
         // 任意フィルターが未指定でも法人のみを問い合わせ
-        String query = 'SELECT Id, Name, OwnerId, Industry, Type, Rating';
+        String query = 'SELECT' +
+            ' Id' +
+            ', Name' +
+            ', OwnerId' +
+            ', Industry' +
+            ', Type' +
+            ', Rating';
         // 検証済みの組織機能に対応する固定項目だけを追加
         if (wrapper.recordTypesEnabled) {
             query += ', RecordTypeId';
         }
         // 標準の監査日時をページ境界と競合検出に使用
-        query += ', CreatedDate, LastModifiedDate FROM Account WHERE Id != null';
+        query += ', CreatedDate' +
+            ', LastModifiedDate ' +
+            'FROM' +
+            ' Account ' +
+            'WHERE' +
+            ' Id != null';
         // 個人取引先機能のない組織にも対応
         if (wrapper.personAccountsEnabled) {
-            query += ' AND IsPersonAccount = false';
+            query += ' AND' +
+                ' IsPersonAccount = false';
         }
         // ワイルドカード文字を通常文字として検索
         if (String.isNotBlank(wrapper.searchTerm)) {
@@ -41,26 +56,36 @@ public with sharing class AccountMassUpdateSelector {
                 'term',
                 '%' + wrapper.searchTerm.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
             );
-            query += ' AND Name LIKE :term';
+            query += ' AND' +
+                ' Name LIKE :term';
         }
         // 開始日の現地時刻午前零時を含める
         if (wrapper.startAt != null) {
             plan.binds.put('startAt', wrapper.startAt);
-            query += ' AND CreatedDate >= :startAt';
+            query += ' AND' +
+                ' CreatedDate >= :startAt';
         }
         // 終了日の翌日午前零時を含めない
         if (wrapper.endBefore != null) {
             plan.binds.put('endBefore', wrapper.endBefore);
-            query += ' AND CreatedDate < :endBefore';
+            query += ' AND' +
+                ' CreatedDate < :endBefore';
         }
         // 同一作成日時の行もIDで安定して分割
         if (wrapper.afterId != null) {
             plan.binds.put('afterCreated', wrapper.afterCreated);
             plan.binds.put('afterId', wrapper.afterId);
-            query += ' AND (CreatedDate < :afterCreated OR (CreatedDate = :afterCreated AND Id < :afterId))';
+            query += ' AND' +
+                ' (CreatedDate < :afterCreated ' +
+                'OR' +
+                ' (CreatedDate = :afterCreated ' +
+                'AND' +
+                ' Id < :afterId))';
         }
         // OFFSET上限に依存せず表示分だけ取得
-        query += ' ORDER BY CreatedDate DESC, Id DESC LIMIT 201';
+        query += ' ORDER BY CreatedDate DESC' +
+            ', Id DESC ' +
+            'LIMIT 201';
         // 入力値を埋め込まないクエリを呼び出し元へ返す
         plan.query = query;
         // 実行に必要な計画全体を返す
@@ -90,17 +115,29 @@ public with sharing class AccountMassUpdateSelector {
         // 権限を適用した取得結果を返却
         return records;
     }
-    /** 個人取引先を除くロック条件
+    /**
+     * 個人取引先を除くロック条件
      * @param wrapper 検証済みの対象範囲
      * @return 更新対象をロックするクエリ
      */
     @TestVisible
     private String createLockQuery(AccountMassUpdateWrapper wrapper) {
         // 同時編集確認とDMLの間の変更をロックで防止
-        String query = 'SELECT Id, OwnerId, Industry, Type, Rating, LastModifiedDate FROM Account WHERE Id IN :recordIds';
+        String query = 'SELECT' +
+            ' Id' +
+            ', OwnerId' +
+            ', Industry' +
+            ', Type' +
+            ', Rating' +
+            ', LastModifiedDate ' +
+            'FROM' +
+            ' Account ' +
+            'WHERE' +
+            ' Id IN :recordIds';
         // 改ざんされた個人取引先IDを対象から除外
         if (wrapper.personAccountsEnabled) {
-            query += ' AND IsPersonAccount = false';
+            query += ' AND' +
+                ' IsPersonAccount = false';
         }
         // DMLまで同じトランザクションでロックを保持
         query += ' FOR UPDATE';
@@ -108,7 +145,9 @@ public with sharing class AccountMassUpdateSelector {
         return query;
     }
 
-    /** 検索 SOQL とバインド値 */
+    /**
+     * 検索 SOQL とバインド値
+     */
     public class SearchQuery {
         public String query = '';
         public Map<String, Object> binds = new Map<String, Object>();

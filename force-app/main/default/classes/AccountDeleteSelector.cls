@@ -1,4 +1,6 @@
-/** 実行ユーザーの取引先削除ジョブ */
+/**
+ * 実行ユーザーの取引先削除ジョブ
+ */
 public with sharing class AccountDeleteSelector {
 
     /**
@@ -9,15 +11,28 @@ public with sharing class AccountDeleteSelector {
     public List<AsyncApexJob> getJobs(Id jobId) {
         // 指定IDの有無にかかわらず実行者とバッチ種別を限定
         Map<String, Object> binds = new Map<String, Object>{ 'requestedBy' => UserInfo.getUserId() };
-        String query = 'SELECT Id, Status, NumberOfErrors FROM AsyncApexJob' +
-            ' WHERE CreatedById = :requestedBy AND ApexClass.Name = \'AccountDeleteBatch\' AND JobType = \'BatchApex\'';
+        String query = 'SELECT' +
+            ' Id' +
+            ', Status' +
+            ', NumberOfErrors ' +
+            'FROM' +
+            ' AsyncApexJob' +
+            ' WHERE' +
+            ' CreatedById = :requestedBy ' +
+            'AND' +
+            ' ApexClass.Name = \'AccountDeleteBatch\' ' +
+            'AND' +
+            ' JobType = \'BatchApex\'';
         // 追跡中は新しいジョブが作成されても検索対象を変えない
         if (jobId != null) {
-            query += ' AND Id = :jobId';
+            query += ' AND' +
+                ' Id = :jobId';
             binds.put('jobId', jobId);
         }
         // ID未指定の初回表示では最新一件を選ぶ
-        query += ' ORDER BY CreatedDate DESC, Id DESC LIMIT 1';
+        query += ' ORDER BY CreatedDate DESC' +
+            ', Id DESC ' +
+            'LIMIT 1';
         return Database.queryWithBinds(query, binds, AccessLevel.SYSTEM_MODE);
     }
 
@@ -28,12 +43,16 @@ public with sharing class AccountDeleteSelector {
     public List<AsyncApexJob> getActiveJobs() {
         // 他ユーザーのジョブ情報は画面へ公開せず重複判定のみに使用
         return [
-            SELECT Id
-            FROM AsyncApexJob
+            SELECT
+                 Id
+            FROM
+                AsyncApexJob
             WHERE
                 ApexClass.Name = 'AccountDeleteBatch'
-                AND JobType = 'BatchApex'
-                AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+            AND
+                JobType = 'BatchApex'
+            AND
+                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
             WITH SYSTEM_MODE
             LIMIT 1
         ];

@@ -1,4 +1,6 @@
-/** バッチによる全件削除、部分失敗、対象外保護を検証 */
+/**
+ * バッチによる全件削除、部分失敗、対象外保護を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteBatchTest {
 
@@ -6,12 +8,20 @@ private with sharing class TestDataDeleteBatchTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    private static Boolean deletionAllowed = service.getEnvironment(
-        [SELECT IsSandbox, OrganizationType, TrialExpirationDate FROM Organization LIMIT 1]
-    ) == TestDataDeleteService.Environment.DEVELOPMENT;
+    private static List<Organization> organizations = [
+        SELECT
+             IsSandbox
+            ,OrganizationType
+            ,TrialExpirationDate
+        FROM
+            Organization
+        LIMIT 1
+    ];
+    private static Boolean deletionAllowed = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT;
     private static String environmentError = deletionAllowed ? '' : '開発組織と「すべてのデータの編集」権限が必要です。';
 
-    /** 保持された状態から停止理由と完了位置を確認
+    /**
+     * 保持された状態から停止理由と完了位置を確認
      * @param batch 検証するバッチの実行後状態
      * @return 保持された計画と集計値
      */
@@ -20,22 +30,27 @@ private with sharing class TestDataDeleteBatchTest {
         return (TestDataDeleteBatchWrapper) JSON.deserialize(JSON.serialize(state.get('wrapper')), TestDataDeleteBatchWrapper.class);
     }
 
-    /** テスト内の標準ジョブをfinishへ渡すコンテキスト */
+    /**
+     * テスト内の標準ジョブをfinishへ渡すコンテキスト
+     */
     private class Context implements Database.BatchableContext {
         private Id jobId;
-        /** 標準ジョブをfinish用に保持
+        /**
+         * 標準ジョブをfinish用に保持
          * @param jobId テスト内の標準ジョブ
          */
         private Context(Id jobId) {
             this.jobId = jobId;
         }
-        /** 現在のジョブを返却
+        /**
+         * 現在のジョブを返却
          * @return テスト対象のジョブ
          */
         public Id getJobId() {
             return this.jobId;
         }
-        /** 子ワーカーなしのコンテキストを表現
+        /**
+         * 子ワーカーなしのコンテキストを表現
          * @return 子ワーカージョブなし
          */
         public Id getChildJobId() {
@@ -43,7 +58,9 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 最後の段階は後続を作らずメールを一度だけ送る */
+    /**
+     * 最後の段階は後続を作らずメールを一度だけ送る
+     */
     @IsTest
     static void finalStageSendsOneMailWithoutNextJob() {
 
@@ -58,13 +75,19 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(environmentError, state.errorMessage, '正常終了と環境による途中停止を区別');
             Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position, '許可時だけ最終段階を完了');
             Assert.areEqual(1, Limits.getEmailInvocations(), '全体終了で一通だけ送信');
+            Integer batchJobCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    AsyncApexJob
+                WHERE
+                    ApexClass.Name = 'TestDataDeleteBatch'
+                AND
+                    JobType = 'BatchApex'
+            ];
             Assert.areEqual(
                 1,
-                [
-                    SELECT COUNT()
-                    FROM AsyncApexJob
-                    WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex'
-                ],
+                batchJobCount,
                 '後続は起動しない'
             );
             System.abortJob(jobId);
@@ -72,7 +95,9 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 完了後に次の段階を一つだけ登録 */
+    /**
+     * 完了後に次の段階を一つだけ登録
+     */
     @IsTest
     static void finishEnqueuesExactlyOneNextStage() {
 
@@ -87,9 +112,16 @@ private with sharing class TestDataDeleteBatchTest {
             batch.finish(new Context(currentJob));
             Assert.areEqual(environmentError, readState(batch).errorMessage, '次段階の受付前に環境判定を適用');
             List<AsyncApexJob> next = [
-                SELECT Id
-                FROM AsyncApexJob
-                WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex' AND Id != :currentJob
+                SELECT
+                     Id
+                FROM
+                    AsyncApexJob
+                WHERE
+                    ApexClass.Name = 'TestDataDeleteBatch'
+                AND
+                    JobType = 'BatchApex'
+                AND
+                    Id !=: currentJob
             ];
             Assert.areEqual(deletionAllowed ? 1 : 0, next.size(), '許可された環境でだけ次の親へ一ジョブ登録');
             Assert.areEqual(deletionAllowed ? 0 : 1, Limits.getEmailInvocations(), '環境拒否の場合だけ途中停止を通知');
@@ -100,12 +132,16 @@ private with sharing class TestDataDeleteBatchTest {
                 Assert.isTrue(deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError, '重複または環境拒否の理由を区別');
             }
             System.abortJob(currentJob);
-            if (deletionAllowed) { System.abortJob(next[0].Id); }
+            if (deletionAllowed) {
+                System.abortJob(next[0].Id);
+            }
             Test.stopTest();
         }
     }
 
-    /** 子レコードが残っている場合の親削除の抑止 */
+    /**
+     * 子レコードが残っている場合の親削除の抑止
+     */
     @IsTest
     static void remainingChildPreventsParentLaunch() {
 
@@ -122,13 +158,19 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(environmentError, readState(batch).errorMessage, '残件数確認と環境拒否を区別');
             Assert.areEqual(current.position, readState(batch).position, '途中停止では親へ進めない');
             Assert.areEqual(1, Limits.getEmailInvocations(), '残件がある場合も一通だけ通知');
+            Integer batchJobCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    AsyncApexJob
+                WHERE
+                    ApexClass.Name = 'TestDataDeleteBatch'
+                AND
+                    JobType = 'BatchApex'
+            ];
             Assert.areEqual(
                 1,
-                [
-                    SELECT COUNT()
-                    FROM AsyncApexJob
-                    WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex'
-                ],
+                batchJobCount,
                 '親ジョブを作成しない'
             );
             System.abortJob(jobId);
@@ -136,7 +178,9 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 一スコープで全取引先を削除 */
+    /**
+     * 一スコープで全取引先を削除
+     */
     @IsTest
     static void deletesAllAccountsInSingleScope() {
 
@@ -151,8 +195,22 @@ private with sharing class TestDataDeleteBatchTest {
             if (deletionAllowed) {
                 Id jobId = Database.executeBatch(new TestDataDeleteBatch(plan), 2);
                 Test.stopTest();
-                Assert.areEqual(0, [SELECT COUNT() FROM Account], '識別プレフィックスなしでも全件削除');
-                List<AsyncApexJob> jobs = [SELECT Status, NumberOfErrors FROM AsyncApexJob WHERE Id = :jobId];
+                Integer accountCount = [
+                    SELECT
+                         COUNT()
+                    FROM
+                        Account
+                ];
+                Assert.areEqual(0, accountCount, '識別プレフィックスなしでも全件削除');
+                List<AsyncApexJob> jobs = [
+                    SELECT
+                         Status
+                        ,NumberOfErrors
+                    FROM
+                        AsyncApexJob
+                    WHERE
+                        Id =: jobId
+                ];
                 Assert.areEqual('Completed', jobs[0].Status, '最終オブジェクトで正常終了');
                 Assert.areEqual(0, jobs[0].NumberOfErrors, 'スコープ例外なし');
             } else {
@@ -165,13 +223,21 @@ private with sharing class TestDataDeleteBatchTest {
                 }
                 batch.execute(null, accounts);
                 Test.stopTest();
-                Assert.areEqual(2, [SELECT COUNT() FROM Account], '許可外環境では取引先を保持');
+                Integer remainingAccountCount = [
+                    SELECT
+                         COUNT()
+                    FROM
+                        Account
+                ];
+                Assert.areEqual(2, remainingAccountCount, '許可外環境では取引先を保持');
                 Assert.areEqual(environmentError, readState(batch).errorMessage, 'スコープも同じ理由で停止');
             }
         }
     }
 
-    /** 子を分割削除しても親を保持 */
+    /**
+     * 子を分割削除しても親を保持
+     */
     @IsTest
     static void deletesTwoScopesAndPreservesParentUntilChildrenAreGone() {
 
@@ -190,16 +256,40 @@ private with sharing class TestDataDeleteBatchTest {
             TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
             Test.startTest();
             batch.execute(null, firstScope);
-            Assert.areEqual(deletionAllowed ? 1 : 2, [SELECT COUNT() FROM Contact], '許可時だけ最初のスコープを削除');
-            Assert.areEqual(1, [SELECT COUNT() FROM Account], '子の残存中は親を保持');
+            Integer contactCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Contact
+            ];
+            Assert.areEqual(deletionAllowed ? 1 : 2, contactCount, '許可時だけ最初のスコープを削除');
+            Integer accountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+            ];
+            Assert.areEqual(1, accountCount, '子の残存中は親を保持');
             TestDataDeleteBatch restored = (TestDataDeleteBatch) JSON.deserialize(
                 JSON.serialize(batch),
                 TestDataDeleteBatch.class
             );
             restored.execute(null, secondScope);
             Test.stopTest();
-            Assert.areEqual(deletionAllowed ? 0 : 2, [SELECT COUNT() FROM Contact], '許可時だけ二つ目のスコープまで削除');
-            Assert.areEqual(1, [SELECT COUNT() FROM Account], 'Contact処理でAccountを削除しない');
+            Integer remainingContactCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Contact
+            ];
+            Assert.areEqual(deletionAllowed ? 0 : 2, remainingContactCount, '許可時だけ二つ目のスコープまで削除');
+            Integer remainingAccountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+            ];
+            Assert.areEqual(1, remainingAccountCount, 'Contact処理でAccountを削除しない');
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
             Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'), '実行したスコープだけを集計');
@@ -209,7 +299,9 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 部分失敗をスコープ間で保持 */
+    /**
+     * 部分失敗をスコープ間で保持
+     */
     @IsTest
     static void preservesPartialFailureAcrossScopes() {
 
@@ -236,12 +328,20 @@ private with sharing class TestDataDeleteBatchTest {
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
             Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'), '成功をスコープ間で累積');
             Assert.areEqual(environmentError, result.get('errorMessage'), 'DML部分失敗と環境による停止を区別');
-            Assert.areEqual(deletionAllowed ? 0 : 2, [SELECT COUNT() FROM Account], '拒否された場合は未削除レコードを保持');
+            Integer accountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+            ];
+            Assert.areEqual(deletionAllowed ? 0 : 2, accountCount, '拒否された場合は未削除レコードを保持');
             Assert.areEqual(deletionAllowed ? 1 : 0, result.get('failureCount'), '環境拒否をDML失敗として集計しない');
         }
     }
 
-    /** 無効な削除計画の DML 抑止 */
+    /**
+     * 無効な削除計画の DML 抑止
+     */
     @IsTest
     static void rejectsInvalidPlanBeforeDml() {
 
@@ -262,7 +362,13 @@ private with sharing class TestDataDeleteBatchTest {
             batch.finish(null);
             Assert.areEqual(1, Limits.getEmailInvocations(), '途中停止を一回通知');
             Test.stopTest();
-            Assert.areEqual(1, [SELECT COUNT() FROM Account], '不正な計画ではスコープを削除しない');
+            Integer accountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+            ];
+            Assert.areEqual(1, accountCount, '不正な計画ではスコープを削除しない');
         }
     }
 }

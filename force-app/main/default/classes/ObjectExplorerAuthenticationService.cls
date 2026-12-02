@@ -1,4 +1,6 @@
-/** API 認証状態と認証 URL の検証 */
+/**
+ * API 認証状態と認証 URL の検証
+ */
 public with sharing class ObjectExplorerAuthenticationService {
     /**
      * 認証状態の画面表示
@@ -28,7 +30,9 @@ public with sharing class ObjectExplorerAuthenticationService {
         Map<String, Object> state = createAuthenticationState(null);
         if (error instanceof SalesforceApiClient.IntegrationException) {
             String reason = error.getMessage();
-            if (reason.startsWith('[OE-AUTH-401]')) { return createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.NotConfigured); }
+            if (reason.startsWith('[OE-AUTH-401]')) {
+                return createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.NotConfigured);
+            }
             if (reason.startsWith('[OE-ORG-MISMATCH]')) {
                 state.put('message', '認証先の組織が一致しません。指定ログイン情報 InternalSalesforceApi の接続先と、認証した組織を確認してください。');
             } else if (reason.startsWith('[OE-API-HTTP-403]')) {
@@ -47,7 +51,9 @@ public with sharing class ObjectExplorerAuthenticationService {
         // 現在組織のHTTPSオリジンとパス境界を固定し、他ホストやユーザー情報を拒否
         String authenticationUrl = SalesforceApiProtocol.organizationAuthenticationUrl(value);
         // 標準URLだけを受け付け、値やクエリ文字列は診断へ含めない
-        if (authenticationUrl == null) { throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。'); }
+        if (authenticationUrl == null) {
+            throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。');
+        }
         // 認証情報を記録せず利用者のリンクへ渡す
         return authenticationUrl;
     }

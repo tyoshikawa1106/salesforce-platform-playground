@@ -1,9 +1,13 @@
-/** 設定変更履歴の検索条件と表示データのテスト */
+/**
+ * 設定変更履歴の検索条件と表示データのテスト
+ */
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 専用権限の不足・取得失敗時の参照拒否 */
+    /**
+     * 専用権限の不足・取得失敗時の参照拒否
+     */
     @IsTest
     static void requiresAuditTrailPermission() {
         System.runAs(testUser) {
@@ -21,6 +25,11 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 監査履歴へのアクセス拒否理由
+     * @param permissions 実行ユーザーの権限情報
+     * @return 監査履歴へのアクセス拒否理由
+     */
     private static String accessError(List<UserPermissionAccess> permissions) {
         try {
             SetupAuditTrailExplorerService.requireAccess(permissions);
@@ -30,6 +39,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 重複を除いたセクション候補の生成
+     */
     @IsTest
     static void includesDistinctSectionOptions() {
         System.runAs(testUser) {
@@ -43,7 +55,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
-    /** ログイン名がない作成者の氏名・ID による候補表示 */
+    /**
+     * ログイン名がない作成者の氏名・ID による候補表示
+     */
     @IsTest
     static void keepsNamedCreatorWithoutUsername() {
         System.runAs(testUser) {
@@ -60,6 +74,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 不正な検索日の拒否
+     */
     @IsTest
     static void rejectsInvalidDay() {
         System.runAs(testUser) {
@@ -72,6 +89,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 不完全なページカーソルの拒否
+     */
     @IsTest
     static void rejectsIncompleteCursor() {
         System.runAs(testUser) {
@@ -84,6 +104,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 監査履歴ページの集計と次カーソル
+     */
     @IsTest
     static void summarizesPageAndReturnsCursor() {
         System.runAs(testUser) {
@@ -105,6 +128,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 一致するセクションのないページでのカーソル維持
+     */
     @IsTest
     static void keepsSourceCursorAcrossEmptySectionPage() {
         System.runAs(testUser) {
@@ -124,7 +150,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
-    /** 文字数上限に達した行の日時・ID の引き継ぎ */
+    /**
+     * 文字数上限に達した行の日時・ID の引き継ぎ
+     */
     @IsTest
     static void capsCsvPagesWithoutDroppingTheNextCursor() {
         System.runAs(testUser) {
@@ -161,6 +189,9 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
+    /**
+     * 上限内のCSVページの取得
+     */
     @IsTest
     static void permitsFullCsvPageWhenBelowBudget() {
         System.runAs(testUser) {

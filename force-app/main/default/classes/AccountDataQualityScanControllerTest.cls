@@ -40,9 +40,15 @@ private with sharing class AccountDataQualityScanControllerTest {
 
             Test.stopTest();
             savedScan = [
-                SELECT Status__c, Total_Count__c, Processed_Count__c, Requested_By__c
-                FROM DataQualityScan__c
-                WHERE Id = :startResult.scanId
+                SELECT
+                     Status__c
+                    ,Total_Count__c
+                    ,Processed_Count__c
+                    ,Requested_By__c
+                FROM
+                    DataQualityScan__c
+                WHERE
+                    Id =: startResult.scanId
             ];
         }
 
@@ -84,7 +90,9 @@ private with sharing class AccountDataQualityScanControllerTest {
         }
     }
 
-    /** 同時開始要求の一意キー競合 */
+    /**
+     * 同時開始要求の一意キー競合
+     */
     @IsTest
     static void explainsDuplicateActiveKeyDuringInsert() {
         System.runAs(testUser) {
@@ -138,7 +146,9 @@ private with sharing class AccountDataQualityScanControllerTest {
         Assert.areEqual(100, result.progressPercent, '完了済みスキャンは進捗100パーセントにする必要あり');
     }
 
-    /** 参照権限不足なら履歴取得前に終了 */
+    /**
+     * 参照権限不足なら履歴取得前に終了
+     */
     @IsTest
     static void rejectsGetLatestScanWithoutReadAccess() {
         System.runAs(testUser) {
@@ -152,7 +162,9 @@ private with sharing class AccountDataQualityScanControllerTest {
         }
     }
 
-    /** 参照権限不足なら開始前に終了 */
+    /**
+     * 参照権限不足なら開始前に終了
+     */
     @IsTest
     static void rejectsStartScanWithoutReadAccess() {
         System.runAs(testUser) {

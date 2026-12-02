@@ -252,12 +252,25 @@ private with sharing class AccountDataQualityScanQueueableTest {
         }
     }
 
+    /**
+     * テスト対象スキャンの再取得
+     * @param scanId 対象スキャンのID
+     * @return テスト対象スキャン
+     */
     private static DataQualityScan__c getScan(Id scanId) {
         return [
-            SELECT Status__c, Active_Key__c, Processed_Count__c, Missing_Phone_Count__c,
-                Missing_Website_Count__c, Completed_At__c, Error_Message__c
-            FROM DataQualityScan__c
-            WHERE Id = :scanId
+            SELECT
+                 Status__c
+                ,Active_Key__c
+                ,Processed_Count__c
+                ,Missing_Phone_Count__c
+                ,Missing_Website_Count__c
+                ,Completed_At__c
+                ,Error_Message__c
+            FROM
+                DataQualityScan__c
+            WHERE
+                Id =: scanId
         ];
     }
 
@@ -276,7 +289,9 @@ private with sharing class AccountDataQualityScanQueueableTest {
         return scan;
     }
 
-    /** 継続カーソル消失時の集計停止 */
+    /**
+     * 継続カーソル消失時の集計停止
+     */
     @IsTest
     static void rejectsMissingCursorDuringExecution() {
 

@@ -1,11 +1,15 @@
-/** ユーザー画面の入力型と書き込み制限の検証 */
+/**
+ * ユーザー画面の入力型と書き込み制限の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantFieldInputTest {
 
     private static UserCreateAssistantFieldInput input = new UserCreateAssistantFieldInput();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** クライアントからの固定項目の書き換え要求を拒否 */
+    /**
+     * クライアントからの固定項目の書き換え要求を拒否
+     */
     @IsTest
     static void rejectsClientProvidedProfile() {
         User source = new User(Id = testUser.Id, ProfileId = UserInfo.getProfileId());
@@ -29,7 +33,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** フォーム外の項目・表記違いの項目名の拒否 */
+    /**
+     * フォーム外の項目・表記違いの項目名の拒否
+     */
     @IsTest
     static void rejectsUndisplayedAndNoncanonicalFields() {
         System.runAs(testUser) {
@@ -47,7 +53,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
         }
     }
 
-    /** 参照モードの要求に含まれたコピー元変更を拒否 */
+    /**
+     * 参照モードの要求に含まれたコピー元変更を拒否
+     */
     @IsTest
     static void rejectsSourceChangesWithoutDeactivation() {
 
@@ -64,7 +72,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** すべての入力が空なら、新規ユーザーの必須値を拒否 */
+    /**
+     * すべての入力が空なら、新規ユーザーの必須値を拒否
+     */
     @IsTest
     static void rejectsMissingRequiredInput() {
         User source = new User(Id = testUser.Id, ProfileId = UserInfo.getProfileId());
@@ -82,7 +92,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** Salesforce 項目の精度による整数・小数の変換 */
+    /**
+     * Salesforce 項目の精度による整数・小数の変換
+     */
     @IsTest
     static void convertsNumericInputs() {
 
@@ -97,7 +109,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** 日付・日時・時刻の精度とタイムゾーンを維持 */
+    /**
+     * 日付・日時・時刻の精度とタイムゾーンを維持
+     */
     @IsTest
     static void convertsDateAndTimeInputs() {
 
@@ -114,7 +128,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** 時刻の範囲・形式が不正な入力を保存対象から除外 */
+    /**
+     * 時刻の範囲・形式が不正な入力を保存対象から除外
+     */
     @IsTest
     static void rejectsMalformedTime() {
 
@@ -131,7 +147,9 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** コピー元で編集した文字列・参照値・項目クリアを適用 */
+    /**
+     * コピー元で編集した文字列・参照値・項目クリアを適用
+     */
     @IsTest
     static void appliesSourceValuesAndExplicitClear() {
         User record = new User(Department = '変更前', LastName = '元の姓');

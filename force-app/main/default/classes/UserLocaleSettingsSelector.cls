@@ -1,4 +1,6 @@
-/** ログインユーザーの設定照会 */
+/**
+ * ログインユーザーの設定照会
+ */
 public with sharing class UserLocaleSettingsSelector {
 
     /**
@@ -10,9 +12,14 @@ public with sharing class UserLocaleSettingsSelector {
         Id currentUserId = UserInfo.getUserId();
         // 必要な設定項目だけを取得
         List<User> records = [
-            SELECT Id, LanguageLocaleKey, LocaleSidKey
-            FROM User
-            WHERE Id = :currentUserId
+            SELECT
+                 Id
+                ,LanguageLocaleKey
+                ,LocaleSidKey
+            FROM
+                User
+            WHERE
+                Id =: currentUserId
             WITH USER_MODE
             LIMIT 1
         ];

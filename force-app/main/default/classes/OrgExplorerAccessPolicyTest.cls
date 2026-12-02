@@ -6,7 +6,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 参照できない任意項目を除外 */
+    /**
+     * 参照できない任意項目を除外
+     */
     @IsTest
     static void excludesUnavailableOptionalFields() {
 
@@ -33,7 +35,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** 非公開の連絡先項目をノード検索から除外 */
+    /**
+     * 非公開の連絡先項目をノード検索から除外
+     */
     @IsTest
     static void keepsPrivateContactFieldsOutOfNodeQueries() {
 
@@ -98,7 +102,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** 範囲に必要な項目とロール列だけを選択 */
+    /**
+     * 範囲に必要な項目とロール列だけを選択
+     */
     @IsTest
     static void selectsOnlyFieldsAndRoleColumnsNeededByScope() {
 
@@ -137,7 +143,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** ユーザーを参照できない場合の空の表示列 */
+    /**
+     * ユーザーを参照できない場合の空の表示列
+     */
     @IsTest
     static void omitsAllColumnsWithoutUserAccess() {
 
@@ -188,7 +196,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** 検証失敗時のエラー応答 */
+    /**
+     * 検証失敗時のエラー応答
+     */
     @IsTest
     static void throwsForInvalidRequest() {
         System.runAs(testUser) {
@@ -203,7 +213,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
         }
     }
 
-    /** 内部例外を固定メッセージへ変換し、公開済み例外を保持 */
+    /**
+     * 内部例外を固定メッセージへ変換し、公開済み例外を保持
+     */
     @IsTest
     static void convertsInternalErrorsWithoutDetails() {
         System.runAs(testUser) {

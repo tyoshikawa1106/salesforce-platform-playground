@@ -1,21 +1,36 @@
-/** テストデータ削除対象とジョブの照会 */
+/**
+ * テストデータ削除対象とジョブの照会
+ */
 public with sharing class TestDataDeleteBatchSelector {
-    /** 削除の環境判定に必要な組織情報
+    /**
+     * 削除の環境判定に必要な組織情報
      * @return 組織種別とScratchの有効期限
      */
     public List<Organization> getOrganizations() {
         // 利用者の設定参照権限に依存せず組織種別を取得
-        return [SELECT IsSandbox, OrganizationType, TrialExpirationDate FROM Organization WITH SYSTEM_MODE LIMIT 1];
+        return [
+            SELECT
+                 IsSandbox
+                ,OrganizationType
+                ,TrialExpirationDate
+            FROM
+                Organization
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
     }
 
-    /** 実行ユーザーの実効権限
+    /**
+     * 実行ユーザーの実効権限
      * @return 合成済み実効権限
      */
     public List<UserPermissionAccess> getPermissions() {
         // プロファイル・権限セット・グループの合成結果を使用
         return [
-            SELECT PermissionsModifyAllData
-            FROM UserPermissionAccess
+            SELECT
+                 PermissionsModifyAllData
+            FROM
+                UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -29,7 +44,13 @@ public with sharing class TestDataDeleteBatchSelector {
      */
     public Database.QueryLocator getRecords(String objectName, String recordFilter) {
         // Contactの個人取引先分はAccount削除に連動させ、アーカイブ済み活動も含める
-        String query = 'SELECT Id FROM ' + objectName + ' WHERE ' + recordFilter + ' ALL ROWS';
+        String query = 'SELECT' +
+            ' Id ' +
+            'FROM ' +
+            objectName +
+            ' WHERE ' +
+            recordFilter +
+            ' ALL ROWS';
         return Database.getQueryLocatorWithBinds(query, new Map<String, Object>(), AccessLevel.USER_MODE);
     }
 
@@ -41,9 +62,15 @@ public with sharing class TestDataDeleteBatchSelector {
     public List<AsyncApexJob> getJob(Id jobId) {
         // 標準ジョブの未処理例外をfinishで確認
         return [
-            SELECT Id, NumberOfErrors
-            FROM AsyncApexJob
-            WHERE Id = :jobId AND ApexClass.Name = 'TestDataDeleteBatch'
+            SELECT
+                 Id
+                ,NumberOfErrors
+            FROM
+                AsyncApexJob
+            WHERE
+                Id =: jobId
+            AND
+                ApexClass.Name = 'TestDataDeleteBatch'
             WITH SYSTEM_MODE
         ];
     }
@@ -56,13 +83,18 @@ public with sharing class TestDataDeleteBatchSelector {
     public List<AsyncApexJob> getOtherActiveJobs(Id jobId) {
         // startでの再判定により受付直後の同時起動も削除前に拒否
         return [
-            SELECT Id
-            FROM AsyncApexJob
+            SELECT
+                 Id
+            FROM
+                AsyncApexJob
             WHERE
                 ApexClass.Name = 'TestDataDeleteBatch'
-                AND JobType = 'BatchApex'
-                AND Id != :jobId
-                AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+            AND
+                JobType = 'BatchApex'
+            AND
+                Id !=: jobId
+            AND
+                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -76,7 +108,13 @@ public with sharing class TestDataDeleteBatchSelector {
      */
     public Integer getRemaining(String objectName, String recordFilter) {
         // 個人取引先のContactは親削除前の停止条件から除く
-        String query = 'SELECT COUNT() FROM ' + objectName + ' WHERE ' + recordFilter + ' ALL ROWS';
+        String query = 'SELECT' +
+            ' COUNT() ' +
+            'FROM ' +
+            objectName +
+            ' WHERE ' +
+            recordFilter +
+            ' ALL ROWS';
         return Database.countQueryWithBinds(query, new Map<String, Object>(), AccessLevel.USER_MODE);
     }
 }

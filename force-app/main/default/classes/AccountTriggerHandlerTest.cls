@@ -64,25 +64,48 @@ private with sharing class AccountTriggerHandlerTest {
         );
     }
 
+    /**
+     * テスト対象の取引先の再取得
+     * @param accountRecord 判定対象の取引先
+     * @return テスト対象の取引先の再取得
+     */
     private static Account getAccount(Account accountRecord) {
         return getAccountsById(new List<Account>{ accountRecord })
             .get(accountRecord.Id);
     }
 
+    /**
+     * ID別の取引先取得
+     * @param accounts 対象の取引先一覧
+     * @return ID別の取引先取得
+     */
     private static Map<Id, Account> getAccountsById(List<Account> accounts) {
         List<Account> insertedAccounts = getAccounts(accounts);
         return new Map<Id, Account>(insertedAccounts);
     }
 
+    /**
+     * テスト対象の取引先一覧の取得
+     * @param accounts 対象の取引先一覧
+     * @return テスト対象の取引先一覧
+     */
     private static List<Account> getAccounts(List<Account> accounts) {
         Set<Id> accountIds = getAccountIds(accounts);
         return [
-            SELECT Name
-            FROM Account
-            WHERE Id IN :accountIds
+            SELECT
+                 Name
+            FROM
+                Account
+            WHERE
+                Id IN: accountIds
         ];
     }
 
+    /**
+     * テスト対象の取引先IDの取得
+     * @param accounts 対象の取引先一覧
+     * @return テスト対象の取引先ID
+     */
     private static Set<Id> getAccountIds(List<Account> accounts) {
         Set<Id> accountIds = new Set<Id>();
         for (Account accountRecord : accounts) {

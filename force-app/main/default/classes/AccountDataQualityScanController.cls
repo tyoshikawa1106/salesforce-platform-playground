@@ -28,7 +28,8 @@ public with sharing class AccountDataQualityScanController {
         return getLatestScanForAccess(canReadScan);
     }
 
-    /** 参照権限に応じたスキャン結果の取得
+    /**
+     * 参照権限に応じたスキャン結果の取得
      * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
      * @return 最新スキャンの進捗と結果。履歴がなければ null、参照権限がなければ権限エラー
      */
@@ -65,7 +66,8 @@ public with sharing class AccountDataQualityScanController {
         return startScanForAccess(canReadScan);
     }
 
-    /** 参照権限に応じたスキャンの受付
+    /**
+     * 参照権限に応じたスキャンの受付
      * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
      * @return 受付直後の待機中スキャン。参照権限がなければ権限エラー
      */
@@ -99,7 +101,8 @@ public with sharing class AccountDataQualityScanController {
         }
     }
 
-    /** スキャン開始要求の重複防止
+    /**
+     * スキャン開始要求の重複防止
      * @param scanRecord 新規に受け付けるスキャン
      */
     @TestVisible
@@ -117,6 +120,9 @@ public with sharing class AccountDataQualityScanController {
         }
     }
 
+    /**
+     * 品質チェックを開始できる条件の検証
+     */
     private static void assertCanStartScan() {
         DataQualityScan__c activeScan;
         try {
@@ -135,6 +141,11 @@ public with sharing class AccountDataQualityScanController {
         }
     }
 
+    /**
+     * 画面に返す例外の生成
+     * @param message 利用者に伝えるメッセージ
+     * @return 画面に返す例外
+     */
     private static AuraHandledException createAuraHandledException(String message) {
         AuraHandledException exceptionRecord = new AuraHandledException(message);
         exceptionRecord.setMessage(message);

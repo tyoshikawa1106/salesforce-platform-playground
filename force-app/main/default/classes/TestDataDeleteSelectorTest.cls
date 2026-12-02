@@ -1,4 +1,6 @@
-/** 指定ジョブと対象の残存確認を検証 */
+/**
+ * 指定ジョブと対象の残存確認を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteSelectorTest {
 
@@ -6,7 +8,9 @@ private with sharing class TestDataDeleteSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** ジョブ ID 未指定時の最新ジョブ照会の省略 */
+    /**
+     * ジョブ ID 未指定時の最新ジョブ照会の省略
+     */
     @IsTest
     static void nullJobDoesNotSelectLatest() {
 
@@ -19,7 +23,9 @@ private with sharing class TestDataDeleteSelectorTest {
         }
     }
 
-    /** 名称で絞り込まず全レコードを集計 */
+    /**
+     * 名称で絞り込まず全レコードを集計
+     */
     @IsTest
     static void countsAllNames() {
 
@@ -35,7 +41,9 @@ private with sharing class TestDataDeleteSelectorTest {
             Assert.isTrue(active.isEmpty(), '未起動');
         }
     }
-    /** 登録済みジョブを実行せず検索条件を確認 */
+    /**
+     * 登録済みジョブを実行せず検索条件を確認
+     */
     @IsTest
     static void queriesRegisteredDeleteJob() {
 

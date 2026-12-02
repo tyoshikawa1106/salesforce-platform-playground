@@ -5,9 +5,20 @@ public with sharing class AccountDataQualityScanSelector {
 
     // 品質判定に必要な取引先項目だけを固定順で取得するSOQL
     private static final String ACCOUNT_CURSOR_QUERY =
-        'SELECT Id, Phone, Industry, BillingStreet, BillingCity, BillingState, ' +
-        'BillingPostalCode, BillingCountry, Website, AccountNumber ' +
-        'FROM Account ORDER BY Id';
+        'SELECT' +
+        ' Id' +
+        ', Phone' +
+        ', Industry' +
+        ', BillingStreet' +
+        ', BillingCity' +
+        ', BillingState' +
+        ', BillingPostalCode' +
+        ', BillingCountry' +
+        ', Website' +
+        ', AccountNumber ' +
+        'FROM' +
+        ' Account ' +
+        'ORDER BY Id';
 
     /**
      * 参照可能な取引先のカーソル作成
@@ -45,9 +56,13 @@ public with sharing class AccountDataQualityScanSelector {
     public List<DataQualityScan__c> getActiveScans() {
         // Account を対象にした実行中スキャンだけを取得
         return [
-            SELECT Id, Status__c
-            FROM DataQualityScan__c
-            WHERE Active_Key__c = :AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
+            SELECT
+                 Id
+                ,Status__c
+            FROM
+                DataQualityScan__c
+            WHERE
+                Active_Key__c =: AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
             WITH USER_MODE
             LIMIT 1
         ];
@@ -61,12 +76,21 @@ public with sharing class AccountDataQualityScanSelector {
     public List<DataQualityScan__c> getLatestScans() {
         // 利用者が参照できる直近スキャンだけを取得
         return [
-            SELECT Id, Status__c, Total_Count__c, Processed_Count__c,
-                Missing_Phone_Count__c, Missing_Industry_Count__c,
-                Missing_Address_Count__c, Missing_Website_Count__c,
-                Missing_Account_Number_Count__c, Started_At__c,
-                Completed_At__c, Error_Message__c
-            FROM DataQualityScan__c
+            SELECT
+                 Id
+                ,Status__c
+                ,Total_Count__c
+                ,Processed_Count__c
+                ,Missing_Phone_Count__c
+                ,Missing_Industry_Count__c
+                ,Missing_Address_Count__c
+                ,Missing_Website_Count__c
+                ,Missing_Account_Number_Count__c
+                ,Started_At__c
+                ,Completed_At__c
+                ,Error_Message__c
+            FROM
+                DataQualityScan__c
             WITH USER_MODE
             ORDER BY CreatedDate DESC
             LIMIT 1
@@ -86,13 +110,24 @@ public with sharing class AccountDataQualityScanSelector {
         }
         // 指定 ID のスキャン管理レコードだけを取得
         return [
-            SELECT Id, Status__c, Active_Key__c, Total_Count__c, Processed_Count__c,
-                Missing_Phone_Count__c, Missing_Industry_Count__c,
-                Missing_Address_Count__c, Missing_Website_Count__c,
-                Missing_Account_Number_Count__c, Started_At__c,
-                Completed_At__c, Error_Message__c
-            FROM DataQualityScan__c
-            WHERE Id = :scanId
+            SELECT
+                 Id
+                ,Status__c
+                ,Active_Key__c
+                ,Total_Count__c
+                ,Processed_Count__c
+                ,Missing_Phone_Count__c
+                ,Missing_Industry_Count__c
+                ,Missing_Address_Count__c
+                ,Missing_Website_Count__c
+                ,Missing_Account_Number_Count__c
+                ,Started_At__c
+                ,Completed_At__c
+                ,Error_Message__c
+            FROM
+                DataQualityScan__c
+            WHERE
+                Id =: scanId
             WITH USER_MODE
             LIMIT 1
         ];

@@ -22,8 +22,11 @@ public with sharing class OrgEnvironment {
         if (!hasCachedIsSandbox) {
             // 判定に必要な組織情報を 1 件取得
             List<Organization> organizations = [
-                SELECT IsSandbox, OrganizationType
-                FROM Organization
+                SELECT
+                     IsSandbox
+                    ,OrganizationType
+                FROM
+                    Organization
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];
@@ -46,6 +49,12 @@ public with sharing class OrgEnvironment {
         return isAllowedDevelopmentType(isSandbox(), cachedOrganizationType);
     }
 
+    /**
+     * 開発用途の組織種別の判定
+     * @param sandbox Sandboxとして扱うか
+     * @param organizationType 組織の種別
+     * @return 開発用途の組織種別の判定結果
+     */
     @TestVisible
     private static Boolean isAllowedDevelopmentType(Boolean sandbox, String organizationType) {
         // Scratch Orgを含むSandbox区分とDeveloper Editionだけを許可

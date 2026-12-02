@@ -1,11 +1,15 @@
-/** コピー元と有効な割り当ての照会範囲の検証 */
+/**
+ * コピー元と有効な割り当ての照会範囲の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantSelectorTest {
 
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 実行中の管理者に適用される設定参照・ユーザー管理権限を照会 */
+    /**
+     * 実行中の管理者に適用される設定参照・ユーザー管理権限を照会
+     */
     @IsTest
     static void readsCurrentUserPermissions() {
 
@@ -20,7 +24,9 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /** 取引先責任者の有無にかかわらず社外ライセンスを候補から除く */
+    /**
+     * 取引先責任者の有無にかかわらず社外ライセンスを候補から除く
+     */
     @IsTest
     static void excludesExternalProfiles() {
 
@@ -29,7 +35,15 @@ private with sharing class UserCreateAssistantSelectorTest {
             Set<Id> allowed = selector.getSourceProfileIds();
             Test.stopTest();
             Assert.isTrue(allowed.contains(UserInfo.getProfileId()), '実行中の社内管理者を候補に含める');
-            for (Profile item : [SELECT Id, UserLicense.LicenseDefinitionKey FROM Profile WHERE UserType != 'Standard']) {
+            for (Profile item : [
+                SELECT
+                     Id
+                    ,UserLicense.LicenseDefinitionKey
+                FROM
+                    Profile
+                WHERE
+                    UserType != 'Standard'
+            ]) {
                 Assert.areEqual(item.UserLicense.LicenseDefinitionKey == 'CSN_User', allowed.contains(item.Id),
                     '社内の Chatter Free を許可し、外部およびシステムのプロファイルを除く');
             }
@@ -37,7 +51,9 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /** 表示項目と保存に必要な固定項目を同じユーザーから取得 */
+    /**
+     * 表示項目と保存に必要な固定項目を同じユーザーから取得
+     */
     @IsTest
     static void loadsSelectedUserForDisplayAndSave() {
 
@@ -55,7 +71,9 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /** ユーザー・参照項目未指定時の照会省略 */
+    /**
+     * ユーザー・参照項目未指定時の照会省略
+     */
     @IsTest
     static void skipsQueriesForMissingConditions() {
 
@@ -71,7 +89,9 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /** 元ユーザーの直接割り当てだけを取得 */
+    /**
+     * 元ユーザーの直接割り当てだけを取得
+     */
     @IsTest
     static void selectsOnlyAssignmentsOfSourceUser() {
 

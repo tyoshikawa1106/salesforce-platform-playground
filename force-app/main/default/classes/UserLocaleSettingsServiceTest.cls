@@ -1,11 +1,15 @@
-/** 言語・地域の候補と保存条件の検証 */
+/**
+ * 言語・地域の候補と保存条件の検証
+ */
 @IsTest
 private class UserLocaleSettingsServiceTest {
 
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 候補外の現在値の保持 */
+    /**
+     * 候補外の現在値の保持
+     */
     @IsTest
     static void preservesCurrentSettings() {
 
@@ -22,7 +26,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** null の取得結果の失敗判定 */
+    /**
+     * null の取得結果の失敗判定
+     */
     @IsTest
     static void rejectsNullRecords() {
 
@@ -36,7 +42,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 空の取得結果の失敗判定 */
+    /**
+     * 空の取得結果の失敗判定
+     */
     @IsTest
     static void rejectsEmptyRecords() {
 
@@ -50,7 +58,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 更新対象と項目を本人の設定に限定 */
+    /**
+     * 更新対象と項目を本人の設定に限定
+     */
     @IsTest
     static void buildsOnlyAllowedFields() {
 
@@ -65,7 +75,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 更新権限不足時のレコード生成の抑止 */
+    /**
+     * 更新権限不足時のレコード生成の抑止
+     */
     @IsTest
     static void rejectsMissingPermission() {
         UserLocaleSettingsWrapper options = new UserLocaleSettingsWrapper();
@@ -80,7 +92,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 未入力の言語を拒否 */
+    /**
+     * 未入力の言語を拒否
+     */
     @IsTest
     static void rejectsNullLanguage() {
 
@@ -93,7 +107,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 候補外の言語を拒否 */
+    /**
+     * 候補外の言語を拒否
+     */
     @IsTest
     static void rejectsUnknownLanguage() {
 
@@ -106,7 +122,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 未入力の地域を拒否 */
+    /**
+     * 未入力の地域を拒否
+     */
     @IsTest
     static void rejectsEmptyLocale() {
 
@@ -119,7 +137,9 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 候補外の地域を拒否 */
+    /**
+     * 候補外の地域を拒否
+     */
     @IsTest
     static void rejectsUnknownLocale() {
 

@@ -1,4 +1,6 @@
-/** 分類の競合検出・更新準備・保存結果 */
+/**
+ * 分類の競合検出・更新準備・保存結果
+ */
 @IsTest
 private with sharing class ObjectExplorerClassifyServiceTest {
 
@@ -8,7 +10,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 送信成功は再取得による確認まで保留 */
+    /**
+     * 送信成功は再取得による確認まで保留
+     */
     @IsTest
     static void keepsSuccessfulResultsPendingVerification() {
 
@@ -27,7 +31,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 複数値の比較と分類以外の保持 */
+    /**
+     * 複数値の比較と分類以外の保持
+     */
     @IsTest
     static void normalizesAndPreservesMetadata() {
 
@@ -50,7 +56,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 編集中の分類変更を拒否 */
+    /**
+     * 編集中の分類変更を拒否
+     */
     @IsTest
     static void rejectsConcurrentClassify() {
 
@@ -67,7 +75,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** ユーザーとグループの同時指定を拒否 */
+    /**
+     * ユーザーとグループの同時指定を拒否
+     */
     @IsTest
     static void rejectsTwoOwners() {
 
@@ -87,7 +97,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 標準項目の更新準備と保存後照合 */
+    /**
+     * 標準項目の更新準備と保存後照合
+     */
     @IsTest
     static void preparesAndVerifiesStandardField() {
 
@@ -118,7 +130,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** カスタム項目の非分類属性を保持 */
+    /**
+     * カスタム項目の非分類属性を保持
+     */
     @IsTest
     static void preservesCustomDefinition() {
 
@@ -144,7 +158,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** API応答の別項目へのマッピングを拒否 */
+    /**
+     * API応答の別項目へのマッピングを拒否
+     */
     @IsTest
     static void rejectsDifferentDefinition() {
 
@@ -162,7 +178,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 所有者の競合を拒否 */
+    /**
+     * 所有者の競合を拒否
+     */
     @IsTest
     static void rejectsChangedOwner() {
 
@@ -180,7 +198,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 更新後の値不一致を拒否 */
+    /**
+     * 更新後の値不一致を拒否
+     */
     @IsTest
     static void rejectsVerificationMismatch() {
 
@@ -203,7 +223,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 部分結果の保持と例外の安全な公開 */
+    /**
+     * 部分結果の保持と例外の安全な公開
+     */
     @IsTest
     static void keepsPartialResultsAndSafeErrors() {
 
@@ -242,7 +264,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 分類の未設定値の正規化と保存済み空白値の保持 */
+    /**
+     * 分類の未設定値の正規化と保存済み空白値の保持
+     */
     @IsTest
     static void preservesEmptyAndWhitespaceClassificationValues() {
 
@@ -259,7 +283,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
 
     }
 
-    /** 一括更新の通信失敗を変更行だけへ反映し確定済み・変更なしを保持 */
+    /**
+     * 一括更新の通信失敗を変更行だけへ反映し確定済み・変更なしを保持
+     */
     @IsTest
     static void preservesCompletedAndUnchangedFieldsWhenUpdateFails() {
         ObjectExplorerClassifyService.FieldContext pending = context(false);
@@ -293,7 +319,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
 
     }
 
-    /** 結果未確定を拒否 */
+    /**
+     * 結果未確定を拒否
+     */
     @IsTest
     static void rejectsUnfinishedResult() {
 
@@ -308,6 +336,10 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Test.stopTest();
         }
     }
+    /**
+     * 分類項目の入力値の準備
+     * @return 分類項目の入力値
+     */
     private static Map<String, Object> values() {
         return new Map<String, Object>{
             'complianceGroup' => '',
@@ -316,6 +348,11 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             'ownerId' => ''
         };
     }
+    /**
+     * 分類項目のテスト条件
+     * @param custom カスタム項目かどうか
+     * @return 分類項目のテスト条件
+     */
     private static ObjectExplorerClassifyService.FieldContext context(Boolean custom) {
         ObjectExplorerClassifyService.FieldContext value = new ObjectExplorerClassifyService.FieldContext();
         value.objectName = 'Account';
@@ -328,6 +365,10 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         value.change = new Map<String, Object>{ 'original' => values(), 'draft' => values() };
         return value;
     }
+    /**
+     * 標準項目を表すテスト行
+     * @return 標準項目を表すテスト行
+     */
     private static Map<String, Object> nativeRow() {
         return new Map<String, Object>{
             'QualifiedApiName' => 'Name',
@@ -339,7 +380,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         };
     }
 
-    /** 個別更新が必要なカスタム項目だけを入力順で選択 */
+    /**
+     * 個別更新が必要なカスタム項目だけを入力順で選択
+     */
     @IsTest
     static void selectsOnlyChangedPendingCustomFields() {
         ObjectExplorerClassifyService.FieldContext changed = context(true);
@@ -366,7 +409,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 編集開始時の分類がnullなら保存準備を拒否 */
+    /**
+     * 編集開始時の分類がnullなら保存準備を拒否
+     */
     @IsTest
     static void rejectsMissingOriginalClassification() {
 
@@ -383,7 +428,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 編集後の分類がnullなら保存準備を拒否 */
+    /**
+     * 編集後の分類がnullなら保存準備を拒否
+     */
     @IsTest
     static void rejectsMissingDraftClassification() {
 
@@ -400,7 +447,9 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 事前検証失敗時の他項目の保存準備 */
+    /**
+     * 事前検証失敗時の他項目の保存準備
+     */
     @IsTest
     static void preparesFieldsWithIndividualFailures() {
 

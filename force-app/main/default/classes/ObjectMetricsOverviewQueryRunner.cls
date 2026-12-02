@@ -32,7 +32,8 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
         return executeWithBudget(countQueries, Limits.getLimitQueries() - Limits.getQueries());
     }
 
-    /** 残り SOQL 回数に応じた件数照会
+    /**
+     * 残り SOQL 回数に応じた件数照会
      * @param countQueries 検証済みの取得計画
      * @param remainingQueryCount 実行できるSOQLの残り枠
      * @return 計画と同じ順序の取得状態付き件数

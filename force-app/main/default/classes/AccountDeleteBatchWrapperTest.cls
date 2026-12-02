@@ -1,10 +1,14 @@
-/** バッチ集計結果の初期値とコピーの独立性を確認 */
+/**
+ * バッチ集計結果の初期値とコピーの独立性を確認
+ */
 @IsTest
 private with sharing class AccountDeleteBatchWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 空の結果を初期化 */
+    /**
+     * 空の結果を初期化
+     */
     @IsTest
     static void initializesEmptyResult() {
 
@@ -19,7 +23,9 @@ private with sharing class AccountDeleteBatchWrapperTest {
         }
     }
 
-    /** 可変状態を共有せず複製 */
+    /**
+     * 可変状態を共有せず複製
+     */
     @IsTest
     static void copiesWithoutSharingMutableState() {
 

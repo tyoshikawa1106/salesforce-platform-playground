@@ -1,4 +1,6 @@
-/** 取引先の一括削除テスト */
+/**
+ * 取引先の一括削除テスト
+ */
 @IsTest
 private with sharing class AccountDeleteControllerTest {
 
@@ -8,15 +10,26 @@ private with sharing class AccountDeleteControllerTest {
      * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
-        List<CustomPermission> permissions = [SELECT Id FROM CustomPermission WHERE DeveloperName = 'RunAccountDelete'];
+        if (FeatureManagement.checkPermission('RunAccountDelete')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'RunAccountDelete'
+        ];
         PermissionSet access = new PermissionSet(Name = 'AccountDeleteControllerAccess', Label = 'AccountDeleteController テスト');
         insert access;
         insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
         insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
     }
 
-    /** 実行状態の取得と削除受付 */
+    /**
+     * 実行状態の取得と削除受付
+     */
     @IsTest
     static void readsAndStarts() {
         setupDeleteAccess();
@@ -45,7 +58,9 @@ private with sharing class AccountDeleteControllerTest {
         }
     }
 
-    /** 実行中ジョブとの重複を拒否 */
+    /**
+     * 実行中ジョブとの重複を拒否
+     */
     @IsTest
     static void rejectsDuplicateJob() {
         setupDeleteAccess();

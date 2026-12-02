@@ -47,6 +47,11 @@ public with sharing class ObjectRecordSearchController {
         return controller.getObjectConfigForMetricKey(metricKey);
     }
 
+    /**
+     * 指標キーに対応するオブジェクト設定
+     * @param metricKey 対象の指標キー
+     * @return 指標キーに対応するオブジェクト設定
+     */
     private ObjectRecordSearchConfigWrapper getObjectConfigForMetricKey(String metricKey) {
         try {
             // 表示キーと権限に応じた検索画面の準備結果を取得
@@ -83,7 +88,8 @@ public with sharing class ObjectRecordSearchController {
         return controller.searchRecordsForRequest(request, ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE);
     }
 
-    /** ページ範囲を指定した検索
+    /**
+     * ページ範囲を指定した検索
      * @param request 検索条件とページ指定
      * @param fetchSize 内部で指定する1〜50件の取得件数
      * @return 取得した行と継続位置
@@ -156,6 +162,12 @@ public with sharing class ObjectRecordSearchController {
         return controller.deleteSelectedRecords(metricKey, recordIds);
     }
 
+    /**
+     * 選択したレコードの削除
+     * @param metricKey 対象の指標キー
+     * @param recordIds 操作対象のレコードID一覧
+     * @return 選択したレコードの削除
+     */
     private ObjectRecordSearchDeleteWrapper deleteSelectedRecords(String metricKey, List<Id> recordIds) {
         try {
             // 削除対象オブジェクトの権限と表示設定を確定
@@ -208,12 +220,23 @@ public with sharing class ObjectRecordSearchController {
         }
     }
 
+    /**
+     * 操作に失敗した理由の取得
+     * @param errorCode 操作のエラーコード
+     * @param fallbackMessage 詳細を取得できない場合のメッセージ
+     * @return 操作に失敗した理由
+     */
     private static String getErrorMessage(ObjectRecordSearchService.ErrorCode errorCode, String fallbackMessage) {
         // 定義済みの失敗理由だけを利用者向け案内へ変換
         String errorMessage = ERROR_MESSAGES_BY_CODE.get(errorCode);
         return errorMessage ?? fallbackMessage;
     }
 
+    /**
+     * 画面に返すエラーの生成
+     * @param message 利用者に伝えるメッセージ
+     * @return 画面に返すエラー
+     */
     private static AuraHandledException createHandledException(String message) {
         // ApexテストとLWC応答で同じ安全な案内を参照可能にする
         AuraHandledException handledException = new AuraHandledException(message);

@@ -1,4 +1,6 @@
-/** 設定変更履歴の明細と集計結果 */
+/**
+ * 設定変更履歴の明細と集計結果
+ */
 public class SetupAuditTrailExplorerWrapper {
     @AuraEnabled public List<SetupAuditTrail> records { get; set; }
     @AuraEnabled public List<Bucket> buckets { get; set; }
@@ -20,7 +22,9 @@ public class SetupAuditTrailExplorerWrapper {
         buckets = new List<Bucket>();
     }
 
-    /** 日・ユーザー・操作・名前空間・代理ユーザー別の変更件数 */
+    /**
+     * 日・ユーザー・操作・名前空間・代理ユーザー別の変更件数
+     */
     public class Bucket {
         @AuraEnabled public String day { get; set; }
         @AuraEnabled public Id userId { get; set; }

@@ -1,4 +1,6 @@
-/** テストデータの子から親への一括削除 */
+/**
+ * テストデータの子から親への一括削除
+ */
 public with sharing class TestDataDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
     private TestDataDeleteService definitionService = new TestDataDeleteService();
     private TestDataDeleteBatchService service = new TestDataDeleteBatchService();
@@ -34,7 +36,12 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         // 組織に存在しないoptional objectでは空のカーソルを使用
         String objectName = this.wrapper.objectNames[this.wrapper.position];
         if (!this.wrapper.targetObjectExists) {
-            return Database.getQueryLocator('SELECT Id FROM Account WHERE Id = null');
+            return Database.getQueryLocator('SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' Account ' +
+                'WHERE' +
+                ' Id = null');
         }
         // 連動削除と価格の依存順序に対応する抽出条件を使用
         String recordFilter = this.service.getStageRecordFilter(this.wrapper);
@@ -93,7 +100,8 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         Database.executeBatch(new TestDataDeleteBatch(this.wrapper), 200);
     }
 
-    /** 結果通知メールの送信と受付確認
+    /**
+     * 結果通知メールの送信と受付確認
      * @param outcome 完了または途中停止
      * @param detail 終了結果の説明
      */
@@ -109,7 +117,8 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         }
     }
 
-    /** トランザクションごとの実効権限確認
+    /**
+     * トランザクションごとの実効権限確認
      * @return 実行条件を確認した集計値
      */
     private TestDataDeleteBatchWrapper checkCurrentAccess() {
@@ -123,7 +132,9 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         return result;
     }
 
-    /** ジョブ停止理由の通知例外 */
+    /**
+     * ジョブ停止理由の通知例外
+     */
     public class DeleteRunException extends Exception {
     }
 }

@@ -83,6 +83,10 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
         Assert.isFalse(wrapper.hasNextPage, 'カーソルなしの状態は次ページなしとして扱う必要あり');
     }
 
+    /**
+     * 検索設定のテスト入力
+     * @return 検索設定のテスト入力
+     */
     private static ObjectRecordSearchConfigWrapper createConfigWrapper() {
         Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
             SObjectDescribeOptions.DEFERRED

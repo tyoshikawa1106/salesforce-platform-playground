@@ -1,6 +1,11 @@
-/** マスキングバッチの集計結果テスト */
+/**
+ * マスキングバッチの集計結果テスト
+ */
 @IsTest
 private class SandboxMaskingBatchWrapperTest {
+    /**
+     * マスキング結果の初期状態
+     */
     @IsTest
     static void verifiesBatchWrapperBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

@@ -198,6 +198,11 @@ private with sharing class AccountDataQualityScanServiceTest {
         Assert.isFalse(canStartWithActiveScan, '保存済みの実行中スキャンがあれば開始を拒否する必要あり');
     }
 
+    /**
+     * 必須の品質チェック項目を満たす取引先の準備
+     * @param accountName 取引先名
+     * @return 必須の品質チェック項目を満たす取引先
+     */
     private static Account createCompleteAccount(String accountName) {
         Account accountRecord = new Account();
         accountRecord.Name = accountName;
@@ -213,7 +218,9 @@ private with sharing class AccountDataQualityScanServiceTest {
         return accountRecord;
     }
 
-    /** 初期化・表示変換・完了判定を保存せず確認 */
+    /**
+     * 初期化・表示変換・完了判定を保存せず確認
+     */
     @IsTest
     static void createsAndPresentsScanState() {
 
@@ -245,7 +252,9 @@ private with sharing class AccountDataQualityScanServiceTest {
         }
     }
 
-    /** 管理レコード未取得時の更新拒否と失敗記録の戻り値 */
+    /**
+     * 管理レコード未取得時の更新拒否と失敗記録の戻り値
+     */
     @IsTest
     static void handlesMissingScanWithoutDml() {
 

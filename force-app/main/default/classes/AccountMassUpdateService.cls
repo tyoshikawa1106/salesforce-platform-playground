@@ -1,16 +1,21 @@
-/** 法人取引先の一括更新条件と結果 */
+/**
+ * 法人取引先の一括更新条件と結果
+ */
 public with sharing class AccountMassUpdateService {
 
     // 保存要求とページ表示で共用する不変の件数上限
     private final Integer recordLimit;
 
-    /** 一括更新件数の初期設定 */
+    /**
+     * 一括更新件数の初期設定
+     */
     public AccountMassUpdateService() {
         // 公開入口の保存・表示上限を維持
         this.recordLimit = 200;
     }
 
-    /** 上限件数を指定した初期化
+    /**
+     * 上限件数を指定した初期化
      * @param recordLimit 正の保存・表示上限
      */
     @TestVisible
@@ -31,7 +36,8 @@ public with sharing class AccountMassUpdateService {
         return prepareSearchWithAccess(request, canRead);
     }
 
-    /** 取得済み権限による検索要求の検証
+    /**
+     * 取得済み権限による検索要求の検証
      * @param request 取引先名・作成日・次ページの開始位置を含む検索条件
      * @param canRead 取引先の参照可否
      * @return 正規化した検索条件、または検索できない理由
@@ -108,7 +114,8 @@ public with sharing class AccountMassUpdateService {
         return prepareSaveWithAccess(changes, versions, canRead);
     }
 
-    /** 取得済み権限による更新要求の検証
+    /**
+     * 取得済み権限による更新要求の検証
      * @param changes 取引先 ID と画面で変更した項目を含む更新行
      * @param versions 取引先 ID ごとの、画面で読み込んだ時点の LastModifiedDate
      * @param canRead 取引先の参照可否
@@ -245,7 +252,8 @@ public with sharing class AccountMassUpdateService {
         return wrapper;
     }
 
-    /** 編集可能な取引先項目の取得
+    /**
+     * 編集可能な取引先項目の取得
      * @param canRead 取引先の参照可否
      * @return 権限情報または拒否理由
      */
@@ -280,6 +288,13 @@ public with sharing class AccountMassUpdateService {
         return wrapper;
     }
 
+    /**
+     * 取引先の変更内容の検証
+     * @param change 入力された変更内容
+     * @param versions 更新対象のバージョン情報
+     * @param wrapper 処理条件と対象データ
+     * @return 取引先の変更内容の検証
+     */
     private String validateChange(Account change, Map<Id, Datetime> versions, AccountMassUpdateWrapper wrapper) {
         // nullレコードと更新前バージョン欠落を拒否
         if (versions.get(change?.Id) == null) {
