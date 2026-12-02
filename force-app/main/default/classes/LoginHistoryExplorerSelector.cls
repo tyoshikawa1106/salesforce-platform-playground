@@ -82,6 +82,20 @@ public with sharing class LoginHistoryExplorerSelector {
         return rows;
     }
 
+    /** 履歴本体から参照できる列を、明細の照会・一覧・CSV のすべてに使う。
+     * @return 項目API名と実行ユーザーの言語のラベル。
+     */
+    public Map<String, String> getFieldLabels() {
+        Map<String, String> labels = new Map<String, String>();
+        for (Schema.SObjectField field : LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().values()) {
+            Schema.DescribeFieldResult definition = field.getDescribe();
+            if (definition.isAccessible()) {
+                labels.put(definition.getName(), definition.getLabel());
+            }
+        }
+        return labels;
+    }
+
     /** 月内または全期間の履歴を日時・ID降順で取得する。
      * @param criteria 確定した検索条件。
      * @param fetchSize 先読みを含む最大取得数。
@@ -90,8 +104,10 @@ public with sharing class LoginHistoryExplorerSelector {
     public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
         QueryFilter filter = new QueryFilter(criteria);
         String fields = 'Id, LoginTime, UserId, LoginType, Status';
-        if (criteria.analysis != true || !criteria.historyTerms().isEmpty()) {
-            fields += ', SourceIp, Application, Browser, Platform';
+        if (criteria.analysis != true) {
+            fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
+        } else if (!criteria.historyTerms().isEmpty()) {
+            fields += ', Application, Browser, Platform';
         }
         filter.binds.put('fetchSize', fetchSize);
         return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC, Id DESC LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);

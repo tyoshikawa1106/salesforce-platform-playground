@@ -5,7 +5,7 @@ import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.s
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -857,13 +857,14 @@ export default class LoginHistoryExplorer extends LightningElement {
                     // 再試行では先頭ページから BOM 付きの CSV を組み直す。
                     request.cutoff ??= (await initialize()).cutoff;
                     if (!current()) return;
-                    const parts = ['\uFEFF', csvLine(this.labels)];
+                    const fields = historyFields(this.labels);
+                    const parts = ['\uFEFF', csvLine(this.labels, fields)];
                     // 再試行時は先頭から件数を計算する。
                     let count = 0;
                     // 空の照合ページも越えて続きを調べる。
                     await this.visitPages(request, current, page => {
                         // ページを CSV に変換して元の明細を解放する。
-                        parts.push(displayRows(page).map(csvLine).join(''));
+                        parts.push(displayRows(page).map(row => csvLine(row, fields)).join(''));
                         // このページで一致した件数を加算する。
                         count += page.records.length;
                         // 完了した行数をモーダルに通知する。

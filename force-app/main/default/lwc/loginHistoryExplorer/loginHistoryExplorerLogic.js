@@ -10,8 +10,14 @@ export const EVENT_COLUMNS = [
     }).map(([fieldName, label]) => ({ fieldName, label, type: 'text', wrapText: true, hideDefaultActions: true }))
 ];
 
-// 一覧と CSV の列順を一致させる。
-const FIELDS = ['LoginTime', 'Username', 'LoginType', 'Status', 'SourceIp', 'Application', 'Browser', 'Platform'];
+// よく確認する履歴列を先頭に並べ、組織で追加された項目は末尾に表示する。
+const HISTORY_WIDTHS = {
+    LoginTime: 150, UserId: 170, LoginType: 175, Status: 160, SourceIp: 145, Application: 135,
+    Browser: 115, Platform: 120, ForwardedForIp: 185, CountryIso: 100, LoginUrl: 230, LoginSubType: 155,
+    AuthMethodReference: 180, AuthContextClassRef: 200, TlsProtocol: 140, CipherSuite: 200,
+    ApiType: 120, ApiVersion: 130, ClientVersion: 175, OptionsIsGet: 155, OptionsIsPost: 155,
+    AuthenticationServiceId: 175, LoginGeoId: 185, Id: 170
+};
 // 対象月・日別集計・CSV の日時を Salesforce 利用者のタイムゾーンに揃える。
 const CLOCK = new Intl.DateTimeFormat('en-GB', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -46,19 +52,24 @@ export function searchRequest(month, filters, cutoff) {
     return request;
 }
 
+// CSV に含める履歴本体の全項目を、一覧の表示状態から独立して確定する。
+export function historyFields(labels) {
+    const known = Object.keys(HISTORY_WIDTHS).filter(name => Object.hasOwn(labels, name));
+    const additional = Object.keys(labels).filter(name => !Object.hasOwn(HISTORY_WIDTHS, name)).sort();
+    return [...known, ...additional];
+}
+
 // Salesforce の項目ラベルから表の列定義を作る。
 export function columnsFor(labels) {
-    // 日時は画面・CSV ともに利用者の現地時刻に変換済みの文字列を使う。
-    const widths = { LoginTime: 150, Username: 220, LoginType: 175, Status: 160, SourceIp: 145, Application: 135, Browser: 115, Platform: 120 };
-    return FIELDS.map(fieldName => ({
-        fieldName, label: labels[fieldName], type: 'text', initialWidth: widths[fieldName], wrapText: true, hideDefaultActions: true
+    return historyFields(labels).map(fieldName => ({
+        fieldName, label: labels[fieldName], type: 'text', initialWidth: HISTORY_WIDTHS[fieldName] || 160,
+        wrapText: true, hideDefaultActions: true
     }));
 }
 
-// 明細行に、閲覧可能なユーザーの表示名と現地時刻を補う。
-export function displayRows({ records, usernames }) {
-    // 参照先が不可視の履歴は取得できた ID で識別できるようにする。
-    return records.map(row => ({ ...row, loginInstant: row.LoginTime, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/'), Username: usernames[row.UserId] || row.UserId }));
+// 調査用の元の日時を保持し、表示とCSV用には実行ユーザーの現地時刻を使う。
+export function displayRows({ records }) {
+    return records.map(row => ({ ...row, loginInstant: row.LoginTime, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') }));
 }
 
 // 全ページを保持せず、分類ごとの件数だけを積み上げる。
@@ -82,7 +93,7 @@ export function addToGroups(totals, page) {
 // 履歴の検索条件を引き継げる順序付きのグラフを作る。
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
-    const titles = { userId: labels.Username, day: '日付', loginType: labels.LoginType, status: labels.Status };
+    const titles = { userId: 'ユーザー名', day: '日付', loginType: labels.LoginType, status: labels.Status };
     // 共通グラフの入力形式に合わせる。
     return Object.entries(titles).map(([key, title]) => ({
         key, title, rows: [...totals[key].values()].sort((a, b) => (key === 'day' ? b.label.localeCompare(a.label) : b.count - a.count || a.label.localeCompare(b.label)))
@@ -90,9 +101,9 @@ export function chartGroups(totals, labels) {
 }
 
 // 引用符・改行を含むセルも単一の CSV 項目として保存する。
-export function csvLine(row) {
+export function csvLine(row, fields) {
     // null の値は空欄で表現する。
-    return FIELDS.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
+    return fields.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
 }
 
 // 対象月と出力時刻をファイル名から判別できるようにする。

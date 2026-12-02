@@ -21,12 +21,15 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 
 ## アクセスするデータ・項目
 
-標準の LoginHistory から LoginTime、UserId、LoginType、Status、SourceIp、Application、Browser、Platform を読みます。UserId は参照できる User.Username に置き換え、参照できない場合は取得済みの ID を表示します。一覧と CSV には Salesforce の項目ラベルを使います。
+履歴の一覧と月別・全期間・検索結果の CSV は、実行ユーザーが参照できる LoginHistory 自身の全項目を同じ順序で表示・出力します。列見出しには組織の項目ラベルを使います。ユーザー列には UserId の値を出力します。検索のユーザー候補とユーザー別集計には従来どおり User.Username を使います。
 
 明細照会の例を示します。対象日・ユーザー・種別を指定した場合は対応する条件を追加します。全期間出力では開始日時の下限を外します。続きはログイン日時が前ページ末尾より前、または同時刻で ID が小さい履歴です。分析時は日時・ユーザー・種別・状況・ID だけを取得します。
 
 ```sql
-SELECT Id, LoginTime, UserId, LoginType, Status, SourceIp, Application, Browser, Platform
+SELECT Id, LoginTime, UserId, LoginType, Status, SourceIp, Application, Browser, Platform,
+       ForwardedForIp, CountryIso, LoginUrl, LoginSubType, AuthMethodReference, AuthContextClassRef,
+       TlsProtocol, CipherSuite, ApiType, ApiVersion, ClientVersion, OptionsIsGet, OptionsIsPost,
+       AuthenticationServiceId, LoginGeoId
 FROM LoginHistory
 WHERE LoginTime >= :startAt AND LoginTime < :endAt
 WITH USER_MODE

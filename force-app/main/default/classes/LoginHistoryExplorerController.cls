@@ -12,7 +12,7 @@ public with sharing class LoginHistoryExplorerController {
     public static LoginHistoryExplorerWrapper initialize() {
         requireAccess();
         LoginHistoryExplorerWrapper wrapper = new LoginHistoryExplorerWrapper();
-        wrapper.labels = service.getLabels();
+        wrapper.labels = selector.getFieldLabels();
         wrapper.cutoff = System.now();
         return wrapper;
     }

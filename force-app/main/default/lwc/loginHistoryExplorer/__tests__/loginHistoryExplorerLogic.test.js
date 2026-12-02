@@ -1,4 +1,4 @@
-import { addToGroups, chartGroups, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from '../loginHistoryExplorerLogic';
+import { addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from '../loginHistoryExplorerLogic';
 
 jest.mock('@salesforce/i18n/timeZone', () => ({ default: 'Asia/Tokyo' }), { virtual: true });
 
@@ -18,6 +18,14 @@ it('aggregates pages independently of the list and uses the same local date for 
     const [users, days] = chartGroups(totals, { Username: 'ユーザー' });
     expect(users.rows[0]).toEqual({ label: 'sample', count: 2, filter: { userId: 'a' } });
     expect(days.rows[0].filter).toEqual({ day: '2026-12-01' });
-    expect(displayRows({ ...page, usernames: {} })[0].Username).toBe('a');
-    expect(csvLine({ Status: 'a,"b"\nc' })).toBe('"","","","a,""b""\nc","","","",""\n');
+    expect(displayRows({ ...page, usernames: {} })[0].UserId).toBe('a');
+});
+
+it('uses the same native fields for the table, CSV headers and values including false and blank', () => {
+    const labels = { OptionsIsPost: 'POST', Status: '状況', Id: 'ID', ForwardedForIp: '転送元', FutureField: '追加項目' };
+    const fields = columnsFor(labels).map(column => column.fieldName);
+    expect(fields).toEqual(['Status', 'ForwardedForIp', 'OptionsIsPost', 'Id', 'FutureField']);
+    expect(csvLine(labels, fields)).toBe('"状況","転送元","POST","ID","追加項目"\n');
+    expect(csvLine({ Id: 'row', Username: 'other object', OptionsIsPost: false, Status: 'a,"b"\nc' }, fields))
+        .toBe('"a,""b""\nc","","false","row",""\n');
 });

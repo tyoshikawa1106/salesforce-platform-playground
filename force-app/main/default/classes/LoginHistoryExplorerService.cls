@@ -244,19 +244,4 @@ public with sharing class LoginHistoryExplorerService {
         }
         return names;
     }
-
-    /** 表示順は画面側で管理し、見出しには標準項目の翻訳を使う。
-     * @return API 名と項目ラベルの対応。
-     */
-    public Map<String, String> getLabels() {
-        Map<String, String> labels = new Map<String, String>();
-        for (Schema.SObjectField field : new List<Schema.SObjectField>{
-            LoginHistory.LoginTime, User.Username, LoginHistory.LoginType, LoginHistory.Status,
-            LoginHistory.SourceIp, LoginHistory.Application, LoginHistory.Browser, LoginHistory.Platform
-        }) {
-            Schema.DescribeFieldResult definition = field.getDescribe();
-            labels.put(definition.getName(), definition.getLabel());
-        }
-        return labels;
-    }
 }

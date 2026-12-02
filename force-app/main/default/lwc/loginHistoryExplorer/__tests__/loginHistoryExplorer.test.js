@@ -12,7 +12,7 @@ jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ defau
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
 
 const cutoff = '2026-11-01T12:00:00Z';
-const labels = Object.fromEntries(['Username', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application'].map(field => [field, field]));
+const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application'].map(field => [field, field]));
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
 const page = { cutoff, records: [row], usernames: { user: 'sample' } };
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
@@ -38,7 +38,7 @@ it('keeps history and exports closed until access is confirmed and allows retry'
     expect(root.querySelector('[data-period]')).toBeNull();
     button(root, '再読み込み').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').data[0].Username).toBe('sample');
+    expect(root.querySelector('lightning-datatable').data[0].UserId).toBe('user');
     await expect(root.host).toBeAccessible();
 });
 
@@ -311,7 +311,7 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
             reader.readAsArrayBuffer(makeUrl.mock.calls[0][0]);
         });
         expect(Array.from(bytes.slice(0, 3))).toEqual([239, 187, 191]);
-        expect(Buffer.from(bytes).toString('utf8')).toContain('"sample"');
+        expect(Buffer.from(bytes).toString('utf8')).toContain('"user"');
     } finally {
         if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
         else delete URL.createObjectURL;
