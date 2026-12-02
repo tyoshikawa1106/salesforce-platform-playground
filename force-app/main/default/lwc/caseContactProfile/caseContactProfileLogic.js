@@ -2,7 +2,7 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 // 未設定または参照不可の値に使う代替表示
 const UNAVAILABLE_VALUE = '-';
 
-// UI APIから抽出したCase項目をプロフィール表示状態へ変換
+// プロフィールの表示データ作成
 export function createProfile({
     contactId,
     caseAccountId,
@@ -89,16 +89,16 @@ export function createProfile({
     };
 }
 
-// 問い合わせ件数を空欄なしの表示値へ変換
+// ケース件数の表示形式
 export function formatCaseCount(caseCount) {
     // 未取得時だけ共通の代替値を表示
     return Number.isInteger(caseCount) ? caseCount : UNAVAILABLE_VALUE;
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'caseContactProfile.js', operation, phase, errorType, stack: error?.stack });
 }

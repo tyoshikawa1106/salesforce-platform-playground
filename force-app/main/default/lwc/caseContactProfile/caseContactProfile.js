@@ -59,31 +59,31 @@ const CASES_RELATED_LIST_ID = 'Cases';
 // UI APIが正確な件数として返す取得上限
 const RELATED_LIST_MAX_COUNT = 1999;
 
-// Caseレコードページに顧客と会社のプロフィールを表示
+// ケースの取引先責任者プロフィール
 export default class CaseContactProfile extends NavigationMixin(
     LightningElement
 ) {
-    // 複数の修正理由を通知の表示順で返す
+    // プロフィール取得エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -122,14 +122,14 @@ export default class CaseContactProfile extends NavigationMixin(
     // Accountの問い合わせ件数が取得上限を超えた状態を保持
     accountCaseCountHasMore = false;
 
-    // 表示中Caseと参照可能なプロフィール項目を取得
+    // ケース情報の取得
     @wire(getRecord, {
         recordId: '$recordId',
         fields: REQUIRED_FIELDS,
         optionalFields: OPTIONAL_FIELDS
     })
     wiredCase({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 取得成功時は関連先の変更を判定して表示を更新
             if (data) {
@@ -172,19 +172,19 @@ export default class CaseContactProfile extends NavigationMixin(
                     '取引先責任者のプロフィールを読み込めませんでした。時間をおいてもう一度お試しください。';
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredCase', 'wire');
         }
     }
 
-    // Contactに紐づく問い合わせ件数をUI APIから取得
+    // 取引先責任者のケース件数取得
     @wire(getRelatedListCount, {
         parentRecordId: '$contactId',
         relatedListId: CASES_RELATED_LIST_ID,
         maxCount: RELATED_LIST_MAX_COUNT
     })
     wiredContactCaseCount({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 取得成功時は件数と上限超過状態を反映
             if (data) {
@@ -200,19 +200,19 @@ export default class CaseContactProfile extends NavigationMixin(
                 this.resetContactCaseCount();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredContactCaseCount', 'wire');
         }
     }
 
-    // Accountに紐づく問い合わせ件数をUI APIから取得
+    // 取引先のケース件数取得
     @wire(getRelatedListCount, {
         parentRecordId: '$accountId',
         relatedListId: CASES_RELATED_LIST_ID,
         maxCount: RELATED_LIST_MAX_COUNT
     })
     wiredAccountCaseCount({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 取得成功時は件数と上限超過状態を反映
             if (data) {
@@ -228,150 +228,150 @@ export default class CaseContactProfile extends NavigationMixin(
                 this.resetAccountCaseCount();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredAccountCaseCount', 'wire');
         }
     }
 
-    // Caseの初回レスポンス前だけローディングを表示
+    // プロフィールの読み込み状態
     get isLoading() {
         // 取得完了状態をテンプレート用の判定へ反転
         return !this.hasLoaded;
     }
 
-    // 表示中Caseに設定されたContact IDを取得
+    // 取引先責任者 ID
     get contactId() {
         // Logicが解決したContact IDをwireとURL生成へ使用
         return this.profile.contactId;
     }
 
-    // Caseへ直接設定されたAccount IDを取得
+    // ケースの取引先 ID
     get caseAccountId() {
         // Logicが保持するCase直接設定のAccount IDを返却
         return this.profile.caseAccountId;
     }
 
-    // Contactが所属するAccount IDを取得
+    // 取引先責任者の所属先 ID
     get contactAccountId() {
         // Logicが保持するContact所属先のAccount IDを返却
         return this.profile.contactAccountId;
     }
 
-    // 会社表示に使う優先Account IDを取得
+    // 表示対象の取引先 ID
     get accountId() {
         // Logicが優先順位に従って解決したAccount IDを返却
         return this.profile.accountId;
     }
 
-    // ContactまたはWeb-to-Case入力の顧客名を表示
+    // 問い合わせ元の氏名
     get contactName() {
         // LogicがContactまたはWeb入力から解決した顧客名を返却
         return this.profile.contactName;
     }
 
-    // ContactまたはWeb-to-Case入力のメールアドレスを取得
+    // メールアドレス
     get contactEmail() {
         // LogicがContactまたはWeb入力から解決したメールを返却
         return this.profile.contactEmail;
     }
 
-    // メールアドレスを空欄なしの表示値へ変換
+    // メールアドレスの表示値
     get contactEmailText() {
         // Logicが空欄なしに整形したメール表示値を返却
         return this.profile.contactEmailText;
     }
 
-    // ContactまたはWeb-to-Case入力の電話番号を取得
+    // 電話番号
     get contactPhone() {
         // LogicがContactまたはWeb入力から解決した電話番号を返却
         return this.profile.contactPhone;
     }
 
-    // 電話番号を空欄なしの表示値へ変換
+    // 電話番号の表示値
     get contactPhoneText() {
         // Logicが空欄なしに整形した電話表示値を返却
         return this.profile.contactPhoneText;
     }
 
-    // Contactに登録された携帯電話番号を取得
+    // 携帯電話番号
     get contactMobilePhone() {
         // LogicがContact設定時だけ採用した携帯電話番号を返却
         return this.profile.contactMobilePhone;
     }
 
-    // 携帯電話番号を空欄なしの表示値へ変換
+    // 携帯電話番号の表示値
     get contactMobilePhoneText() {
         // Logicが空欄なしに整形した携帯電話表示値を返却
         return this.profile.contactMobilePhoneText;
     }
 
-    // Contactに登録されたFAX番号を取得
+    // FAX 番号
     get contactFax() {
         // LogicがContact設定時だけ採用したFAX番号を返却
         return this.profile.contactFax;
     }
 
-    // FAX番号を空欄なしの表示値へ変換
+    // FAX 番号の表示値
     get contactFaxText() {
         // Logicが空欄なしに整形したFAX表示値を返却
         return this.profile.contactFaxText;
     }
 
-    // Case、Contact、Web入力の順で会社名を取得
+    // 会社名
     get companyName() {
         // Logicが会社優先順位に従って解決した表示名を返却
         return this.profile.companyName;
     }
 
-    // CaseまたはContact経由の会社Webサイトを取得
+    // Web サイト URL
     get website() {
         // Logicが会社優先順位に従って解決したWebサイトを返却
         return this.profile.website;
     }
 
-    // 会社Webサイトを空欄なしの表示値へ変換
+    // Web サイトの表示値
     get websiteText() {
         // Logicが空欄なしに整形したWebサイト表示値を返却
         return this.profile.websiteText;
     }
 
-    // Contactに登録された部署を表示
+    // 部署
     get department() {
         // LogicがContact設定有無を反映した部署表示値を返却
         return this.profile.department;
     }
 
-    // Contactに登録された役職を表示
+    // 役職
     get title() {
         // LogicがContact設定有無を反映した役職表示値を返却
         return this.profile.title;
     }
 
-    // Contact問い合わせ件数を正常取得できたか判定
+    // 取引先責任者のケース件数の取得状態
     get hasContactCaseCount() {
         // 0件を有効値として扱える整数判定を使用
         return Number.isInteger(this.contactCaseCount);
     }
 
-    // Contact問い合わせ件数を表示用の値へ変換
+    // 取引先責任者のケース件数表示
     get contactCaseCountText() {
         // Contact件数の表示値生成をLogicへ委譲
         return formatCaseCount(this.contactCaseCount);
     }
 
-    // Account問い合わせ件数を正常取得できたか判定
+    // 取引先のケース件数の取得状態
     get hasAccountCaseCount() {
         // 0件を有効値として扱える整数判定を使用
         return Number.isInteger(this.accountCaseCount);
     }
 
-    // Account問い合わせ件数を表示用の値へ変換
+    // 取引先のケース件数表示
     get accountCaseCountText() {
         // Account件数の表示値生成をLogicへ委譲
         return formatCaseCount(this.accountCaseCount);
     }
 
-    // UI APIレコードからLogicへ渡すプロフィール入力を抽出
+    // レコードからのプロフィール作成
     createProfileFromRecord(record) {
         // Schema参照を実値へ変換してLogicへまとめて渡す
         return createProfile({
@@ -435,7 +435,7 @@ export default class CaseContactProfile extends NavigationMixin(
         });
     }
 
-    // ContactまたはAccount変更時に対応する件数とリンクを初期化
+    // 参照先変更時の関連情報の初期化
     resetRelatedStateWhenParentChanges(
         previousContactId,
         previousAccountId
@@ -456,7 +456,7 @@ export default class CaseContactProfile extends NavigationMixin(
         }
     }
 
-    // ContactとAccountの問い合わせ件数状態をまとめて初期化
+    // 関連ケース件数の初期化
     resetCaseCounts() {
         // Contact側の件数と上限状態を初期化
         this.resetContactCaseCount();
@@ -464,7 +464,7 @@ export default class CaseContactProfile extends NavigationMixin(
         this.resetAccountCaseCount();
     }
 
-    // Contact問い合わせ件数の表示状態を初期化
+    // 取引先責任者のケース件数の初期化
     resetContactCaseCount() {
         // 未取得状態として件数を破棄
         this.contactCaseCount = undefined;
@@ -472,7 +472,7 @@ export default class CaseContactProfile extends NavigationMixin(
         this.contactCaseCountHasMore = false;
     }
 
-    // Account問い合わせ件数の表示状態を初期化
+    // 取引先のケース件数の初期化
     resetAccountCaseCount() {
         // 未取得状態として件数を破棄
         this.accountCaseCount = undefined;
@@ -480,7 +480,7 @@ export default class CaseContactProfile extends NavigationMixin(
         this.accountCaseCountHasMore = false;
     }
 
-    // 最新のContactとAccountに対応するレコードURLを更新
+    // レコードリンクの更新
     async updateRecordUrls() {
         // 呼び出し元が待機しない非同期処理もこの画面で捕捉
         try {
@@ -507,7 +507,7 @@ export default class CaseContactProfile extends NavigationMixin(
         }
     }
 
-    // Lightning Experienceに適した標準レコードURLを生成
+    // レコード URL の生成
     generateRecordUrl(recordId, objectApiName) {
         // 対象IDがない場合はリンクなしとして即時解決
         if (!recordId) {
