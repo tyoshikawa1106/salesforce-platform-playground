@@ -1,8 +1,8 @@
-/** API要求・応答の純粋な変換と機密情報を含まない固定診断 */
+/** Salesforce API の応答解析とエラー表示 */
 public with sharing class SalesforceApiProtocol {
     // エラーが発生した要求だけで構築し、項目別の拒否が続いても再利用
     private static Set<String> allowedCodes;
-    /** 標準APIが返す認証URLの外側のエンコードを復元し、現在組織のHTTPS URLだけを返す。
+    /** 現在の組織の HTTPS 認証 URL の復元
      * @param value 標準認証APIの応答
      * @return 同じ組織の認証開始URL。確認できない場合はnull
      */
@@ -22,7 +22,7 @@ public with sharing class SalesforceApiProtocol {
     }
 
     /**
-     * 応答本文を含まないHTTP診断を作成
+     * 応答本文を除いた HTTP 診断
      * @param response HTTP失敗の応答
      * @return 固定エラーコードとHTTP番号を含む公開メッセージ
      */
@@ -42,7 +42,7 @@ public with sharing class SalesforceApiProtocol {
     }
 
     /**
-     * RESTとSOAPのエラーコードを公式の列挙値と固定のRESTコードへ限定
+     * REST・SOAP エラーコードの検証
      * @param value 応答に含まれる未検証のコード
      * @return 公式コード、未登録の値はUNRECOGNIZED_API_ERROR_CODE
      */
@@ -59,7 +59,7 @@ public with sharing class SalesforceApiProtocol {
     }
 
     /**
-     * APIの自由文や未知のコードを除き、許可済みコードだけを公開
+     * 画面公開用のエラーコード
      * @param body エラー応答、画面とログへ本文を渡さない
      * @return Salesforceエラーコードの固定表記、取得不可時は空文字
      */
@@ -74,14 +74,14 @@ public with sharing class SalesforceApiProtocol {
             Object value = ((Map<String, Object>)records[0]).get('errorCode');
             if (value instanceof String) { return ' Salesforceコード：' + safeCode((String)value); }
         } catch (Exception error) {
-            // 不正な本文でも元のHTTP番号による診断を維持する
+            // 不正な本文でも元のHTTP番号による診断を維持
             return '';
         }
         return '';
     }
 
     /**
-     * 接続例外本文を公開せず、既知の待ち時間超過だけを分類
+     * 通信タイムアウトの判定
      * @param detail 通信例外の本文、固定文言の判定にのみ使用
      * @return 値を含まない固定メッセージ
      */
@@ -93,11 +93,11 @@ public with sharing class SalesforceApiProtocol {
         return '[OE-API-CONNECTION] API接続を確認できませんでした。認証設定または通信経路を確認してください。更新要求後の場合は最新状態を再取得してください。';
     }
 
-    /** エラー本文を公開できるかの固定区分 */
+    /** エラーの公開区分 */
     public enum Publication { CONTROLLED, INTERNAL }
 
     /**
-     * 呼出元が公開可否を検証した理由だけを画面用例外へ変換
+     * 公開用の画面例外
      * @param error 元の例外、未知の本文は公開しない
      * @param stage 固定の処理段階
      * @param policy 呼出元で確認した公開区分
@@ -111,7 +111,7 @@ public with sharing class SalesforceApiProtocol {
     }
 
     /**
-     * APIの拒否理由を認証情報を含まない固定形式へ変換
+     * API 拒否理由の表示形式
      * @param result 同じ項目と照合済みの失敗結果
      * @return 検証済みエラーコードだけを含む案内
      */
@@ -129,7 +129,7 @@ public with sharing class SalesforceApiProtocol {
         return 'Metadata APIが更新を拒否しました（' + safeCode + '）。対象項目・分類値・APIの制約を確認してください。';
     }
 
-    /** API応答行の存在・型と必須文字列を確認
+    /** 応答行と必須項目の検証
      * @param value 未検証の応答行
      * @param keys 必須の文字列属性、空集合なら行の型だけを確認
      * @return 必須値が揃う場合true、任意属性のnullは許容
@@ -146,9 +146,9 @@ public with sharing class SalesforceApiProtocol {
         return true;
     }
 
-    /** REST応答の対象識別子を検証 */
+    /** REST 応答の対象 ID の照合 */
     public class RecordReader {
-        /** 完了した日時応答の必須IDを確認して行へ変換
+        /** 日時取得結果のレコード変換
          * @param response Tooling APIの応答
          * @return 必須IDを確認した行、任意の日時・ユーザーIDはnullを許容
          */
@@ -168,25 +168,25 @@ public with sharing class SalesforceApiProtocol {
             return records;
         }
 
-        /** 本文なしの成功を空Mapへ変換し、JSON null・別型を拒否
+        /** JSON オブジェクトと空の成功応答の解析
          * @param body 外部APIの本文
          * @return nullを含まないオブジェクト応答
          */
         public Map<String, Object> readResponse(String body) {
             try {
-                // HTTP成功とJSON形式の正常性を別々に確認する
+                // HTTP成功とJSON形式の正常性を別々に確認
                 if (String.isBlank(body)) { return new Map<String, Object>(); }
                 Object decoded = JSON.deserializeUntyped(body);
                 // JSONのnullや別型を有効なオブジェクト応答として返さない
                 if (!(decoded instanceof Map<String, Object>)) { throw new SalesforceApiClient.IntegrationException('API応答の形式が不正です。'); }
                 return (Map<String, Object>)decoded;
             } catch (Exception error) {
-                // 応答本文は公開せず形式不正だけを通知する
+                // 応答本文は公開せず形式不正だけを通知
                 throw new SalesforceApiClient.IntegrationException('[OE-API-RESPONSE] API応答をオブジェクト形式で読み取れませんでした。');
             }
         }
 
-        /** 配列入力の空・長さ・構文・型を確認
+        /** JSON 配列の形式と長さの検証
          * @param inputJson 未検証JSON
          * @param maxLength 許可する最大文字数
          * @param message 固定の公開案内
@@ -205,7 +205,7 @@ public with sharing class SalesforceApiProtocol {
         }
 
         /**
-         * APIクエリが期待した対象を一件だけ返したことを確認
+         * API の単一取得結果の照合
          * @param response クエリ応答
          * @param idField 照合する識別子の属性名
          * @param expectedId 呼び出し元で確定した対象識別子
@@ -219,7 +219,7 @@ public with sharing class SalesforceApiProtocol {
             if (!identified || (String)record.get(idField) != expectedId) { throw new SalesforceApiClient.IntegrationException('[OE-API-ID-MISMATCH] API応答の識別子が確認対象と一致しません。'); }
             return record;
         }
-        /** 応答の配列・件数・行の型を確定
+        /** API 応答の行・件数・型の検証
          * @param response 未検証のクエリ応答
          * @return 非nullの一件の行
          */

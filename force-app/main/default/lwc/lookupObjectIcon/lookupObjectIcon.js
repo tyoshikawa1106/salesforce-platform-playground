@@ -1,13 +1,13 @@
 import { LightningElement, api, wire } from 'lwc';
 import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 
-// UI APIにアイコンがない参照先は、その用途に対応するSLDSアイコンで表示する。
+// UI APIにアイコンがない参照先は、その用途に対応するSLDSアイコンで表示
 const FALLBACK_ICONS = {
     User: 'standard:user', UserRole: 'standard:hierarchy', Group: 'standard:groups',
     ExternalClientApplication: 'standard:connected_apps'
 };
 
-// ルックアップの選択先に対応する組織のテーマ画像を表示する。
+// オブジェクトアイコン
 export default class LookupObjectIcon extends LightningElement {
     // 検索条件などオブジェクト定義のない値は未指定のまま扱う。
     @api objectApiName;
@@ -19,44 +19,44 @@ export default class LookupObjectIcon extends LightningElement {
     // 読み込めなかった画像は繰り返し要求しない。
     failedUrl;
 
-    // 同じオブジェクトを表示する複数の欄でLightning Data Serviceのキャッシュを共有する。
+    // 同じオブジェクトを表示する複数の欄でLightning Data Serviceのキャッシュを共有
     @wire(getObjectInfo, { objectApiName: '$objectApiName' }) objectInfo;
 
-    // 切り替え中に前のオブジェクトの画像を表示しない。
+    // アイコンのテーマ情報
     get theme() {
-        // 現在の選択と一致した定義だけを使用する。
+        // 現在の選択と一致した定義だけを使用
         return this.objectInfo?.data?.apiName === this.objectApiName ? this.objectInfo?.data?.themeInfo : undefined;
     }
 
-    // テーマ情報がない場合は代替アイコンに切り替える。
+    // アイコン画像 URL
     get iconUrl() {
-        // Salesforceが返した画像URLを使用する。
+        // Salesforceが返した画像URLを使用
         const url = this.theme?.iconUrl;
         // 画像の配信に失敗したときも標準の代替を使う。
         return url !== this.failedUrl ? url : undefined;
     }
 
-    // 画像を取得できなかったときは入力欄に壊れた画像を残さない。
+    // 画像取得失敗時の代替表示
     handleImageError(event) {
         // 失敗した画像のURLだけを代替表示の対象にする。
         this.failedUrl = event.currentTarget.getAttribute('src');
     }
 
-    // テーマの色を白抜きの画像の背景へ適用する。
+    // アイコン画像のスタイル
     get imageStyle() {
         // 色が未定義の場合も画像の輪郭を識別できるようにする。
         return this.theme?.color ? `background-color: #${this.theme.color}` : undefined;
     }
 
-    // 画像と代替アイコンの表示寸法をそろえる。
+    // アイコン画像の CSS クラス
     get imageClass() {
-        // SLDSのアイコン用クラスでサイズと角丸を適用する。
+        // SLDSのアイコン用クラスでサイズと角丸を適用
         return `slds-icon slds-icon_container slds-icon-standard-default slds-icon_${this.size}`;
     }
 
-    // 定義未取得・未対応・画像未設定でもルックアップの操作を継続できる。
+    // 代替アイコン
     get fallbackIcon() {
-        // 種別固有の代替がなければレンチのカスタムアイコンを表示する。
+        // 種別固有の代替がなければレンチのカスタムアイコンを表示
         return FALLBACK_ICONS[this.objectApiName] || 'custom:custom19';
     }
 }
