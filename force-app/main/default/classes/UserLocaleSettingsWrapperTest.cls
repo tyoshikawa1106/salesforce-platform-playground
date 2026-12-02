@@ -4,7 +4,7 @@ private class UserLocaleSettingsWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 初期状態で編集や更新対象を持たない */
+    /** 初期状態の編集可否と更新対象 */
     @IsTest
     static void initializesEmptySettings() {
 

@@ -5,7 +5,7 @@ private class UserLocaleSettingsServiceTest {
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 現在値を候補に合わせて勝手に変更しない */
+    /** 候補外の現在値の保持 */
     @IsTest
     static void preservesCurrentSettings() {
 
@@ -22,7 +22,7 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** nullの取得結果を明示的な失敗にする */
+    /** null の取得結果の失敗判定 */
     @IsTest
     static void rejectsNullRecords() {
 
@@ -36,7 +36,7 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 空の取得結果を明示的な失敗にする */
+    /** 空の取得結果の失敗判定 */
     @IsTest
     static void rejectsEmptyRecords() {
 
@@ -65,7 +65,7 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /** 更新権限がなければレコードを生成しない */
+    /** 更新権限不足時のレコード生成の抑止 */
     @IsTest
     static void rejectsMissingPermission() {
         UserLocaleSettingsWrapper options = new UserLocaleSettingsWrapper();

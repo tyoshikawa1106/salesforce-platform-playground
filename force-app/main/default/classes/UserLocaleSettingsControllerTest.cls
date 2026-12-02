@@ -54,7 +54,7 @@ private class UserLocaleSettingsControllerTest {
         }
     }
 
-    /** 不正な入力ではDMLを行わない */
+    /** 無効な入力の DML 抑止 */
     @IsTest
     static void rejectsInvalidInput() {
 

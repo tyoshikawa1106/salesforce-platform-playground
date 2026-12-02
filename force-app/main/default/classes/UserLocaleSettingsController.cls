@@ -1,11 +1,11 @@
-/** ログインユーザーの言語・地域設定の取得と保存の入口 */
+/** ログインユーザーの言語・地域設定 */
 public with sharing class UserLocaleSettingsController {
 
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
     private static UserLocaleSettingsSelector selector = new UserLocaleSettingsSelector();
 
     /**
-     * 本人の最新設定と利用可能な候補を取得
+     * 本人の設定と選択候補
      * @return 言語・地域の現在値と候補、編集可否
      */
     @AuraEnabled
@@ -25,7 +25,7 @@ public with sharing class UserLocaleSettingsController {
     }
 
     /**
-     * 本人の言語・地域だけを利用者権限で一括保存
+     * 利用者権限での言語・地域設定の保存
      * @param language 保存する言語コード
      * @param locale 保存する地域コード
      * @return 保存値または入力・権限エラー、成功後は画面の再読み込みが必要
@@ -49,7 +49,7 @@ public with sharing class UserLocaleSettingsController {
         }
     }
 
-    /** 検証済みの設定を保存し、DML の拒否を画面の入力エラーと同じ形式で返す
+    /** 設定の保存結果と入力エラー
      * @param wrapper 本人に適用する言語と地域
      * @return 保存した設定、または更新が拒否された場合の案内
      */

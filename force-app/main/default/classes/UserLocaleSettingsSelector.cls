@@ -1,8 +1,8 @@
-/** ログインユーザーの言語・地域設定の取得 */
+/** ログインユーザーの設定照会 */
 public with sharing class UserLocaleSettingsSelector {
 
     /**
-     * 利用者権限で本人の設定だけを取得
+     * 本人の言語・地域設定
      * @return 本人の設定、参照できる対象がなければ空リスト
      */
     public List<User> getCurrentUser() {
