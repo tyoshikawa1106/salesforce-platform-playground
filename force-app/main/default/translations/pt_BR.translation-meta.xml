@@ -17,6 +17,10 @@
         <name>ExternalClientAppManager</name>
     </customTabs>
     <customTabs>
+        <label><!-- ログイン履歴エクスプローラー --></label>
+        <name>LoginHistoryExplorer</name>
+    </customTabs>
+    <customTabs>
         <label><!-- OAuth トークン発行 --></label>
         <name>OAuthTokenIssuance</name>
     </customTabs>
