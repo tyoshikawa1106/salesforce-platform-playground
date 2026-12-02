@@ -1,5 +1,5 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
-// Apex状態値に対応する日本語表示
+// Apex のスキャン状態に対応する表示名
 const STATUS_LABELS = Object.freeze({
     // Queueable登録直後の待機状態
     Pending: '待機中',
@@ -13,11 +13,11 @@ const STATUS_LABELS = Object.freeze({
 // 新しい開始を拒否する状態値
 const ACTIVE_STATUSES = new Set(['Pending', 'Running']);
 
-// Apex応答を画面表示と操作判定に必要な値へ変換
+// スキャン結果の表示データ作成
 export function createScanViewModel(scan, isBusy = false) {
     // 履歴がない場合は結果領域を生成しない
     if (!scan) {
-        // 操作中でない初期状態だけ開始可能にする最小モデルを返さない
+        // 表示するスキャンがなければ null を返す
         return null;
     }
 
@@ -39,7 +39,7 @@ export function createScanViewModel(scan, isBusy = false) {
         status,
         // 未知状態も識別できる表示名へ変換
         statusLabel: STATUS_LABELS[status] ?? status,
-        // 対象総件数を数値へ正規化
+        // 件数は数値で表示し、値がなければ 0 とする
         totalCount: Number(scan.totalCount ?? 0),
         // 処理済み件数を数値へ正規化
         processedCount: Number(scan.processedCount ?? 0),
@@ -71,11 +71,11 @@ export function createScanViewModel(scan, isBusy = false) {
         hasError: Boolean(scan.errorMessage)
     };
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'accountDataQualityScan.js', operation, phase, errorType, stack: error?.stack });
 }

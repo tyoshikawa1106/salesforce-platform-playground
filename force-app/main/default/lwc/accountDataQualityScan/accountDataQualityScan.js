@@ -16,34 +16,34 @@ const START_ERROR_TITLE = 'スキャンを開始できません';
 const LOAD_ERROR_MESSAGE =
     'スキャン状態を取得できませんでした。権限設定を確認してください。';
 
-// 取引先データ品質スキャンの開始と状態表示を管理
+// 取引先データ品質スキャン
 export default class AccountDataQualityScan extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // スキャンエラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 複数の修正理由を通知の表示順で返す
+    // スキャン結果のエラー要約
     get viewModelErrormessagePreview() {
         return errorNoticePreview(this.viewModel?.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -60,10 +60,10 @@ export default class AccountDataQualityScan extends LightningElement {
     // refreshApexへ渡すwireレスポンス全体を保持
     wiredLatestScanResult;
 
-    // Apexから直近スキャンを取得して画面状態へ反映
+    // 最新スキャンの取得
     @wire(getLatestScan)
     wiredLatestScan(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 最新スキャンの取得中の例外を捕捉
         try {
             // 後続の手動更新に使えるwireレスポンスを保存
             this.wiredLatestScanResult = result;
@@ -82,12 +82,12 @@ export default class AccountDataQualityScan extends LightningElement {
                 this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 最新スキャンの取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'wiredLatestScan', 'wire');
         }
     }
 
-    // 権限不足では過去の集計を消し、通常応答では最新の結果へ復帰
+    // スキャン結果の反映
     applyScanResponse(data) {
         // 専用項目で権限不足を識別し、エラー文言の一致判定を避ける
         this.accessErrorMessage = data?.accessErrorMessage || undefined;
@@ -97,19 +97,19 @@ export default class AccountDataQualityScan extends LightningElement {
         this.errorMessage = this.accessErrorMessage;
     }
 
-    // 現在状態をテンプレート表示用モデルへ変換
+    // スキャンの表示データ
     get viewModel() {
         // 状態値、進捗、操作可否をLogicで一度に組み立て
         return createScanViewModel(this.scan, this.isBusy);
     }
 
-    // 表示対象のスキャンがあるか判定
+    // スキャン結果の有無
     get hasScan() {
         // 表示モデルが生成済みの場合だけ結果領域を表示
         return Boolean(this.viewModel);
     }
 
-    // 初回wire応答を待っているか判定
+    // 初回読み込み状態
     get isLoading() {
         // 成功、失敗、明示エラーのいずれもない間だけ読込中とする
         return (
@@ -119,13 +119,13 @@ export default class AccountDataQualityScan extends LightningElement {
         );
     }
 
-    // 開始または状態更新中か判定
+    // 処理中の判定
     get isBusy() {
         // いずれかのサーバー処理中は操作を抑止
         return this.isStarting || this.isRefreshing;
     }
 
-    // スキャン開始ボタンの無効状態を返却
+    // 開始ボタンの無効判定
     get isStartDisabled() {
         // 初回読込中またはサーバー処理中は新しい開始を許可しない
         if (this.isLoading || this.isBusy || this.accessErrorMessage) {
@@ -136,15 +136,15 @@ export default class AccountDataQualityScan extends LightningElement {
         return this.viewModel ? !this.viewModel.canStart : false;
     }
 
-    // 状態更新ボタンの無効状態を返却
+    // 更新ボタンの無効判定
     get isRefreshDisabled() {
         // 初回読込中またはサーバー処理中は更新を許可しない
         return this.isLoading || this.isBusy;
     }
 
-    // 利用者操作から新しいスキャンを開始
+    // スキャン開始
     async handleStart() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // スキャン開始中の例外を捕捉
         try {
             // 現在状態で開始できない要求は処理しない
             if (this.isStartDisabled) {
@@ -205,14 +205,14 @@ export default class AccountDataQualityScan extends LightningElement {
                 this.isStarting = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // スキャン開始で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleStart', 'ui-event');
         }
     }
 
-    // 利用者操作から最新の進捗を再取得
+    // スキャン結果の再読み込み
     async handleRefresh() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // スキャン結果の再読み込み中の例外を捕捉
         try {
             // wire初期化前または操作中の更新要求は処理しない
             if (!this.wiredLatestScanResult || this.isBusy) {
@@ -231,12 +231,12 @@ export default class AccountDataQualityScan extends LightningElement {
                 this.isRefreshing = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // スキャン結果の再読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRefresh', 'ui-event');
         }
     }
 
-    // 最新状態の取得失敗を開始操作の失敗と区別して表示
+    // 最新スキャンの再取得
     async refreshLatestScan() {
         // wire初期化前は再取得しない
         if (!this.wiredLatestScanResult) {
@@ -250,7 +250,7 @@ export default class AccountDataQualityScan extends LightningElement {
             // 通信エラーは解除し、最新応答の権限不足は表示し続ける
             this.errorMessage = this.accessErrorMessage;
         } catch (error) {
-            // 例外本文を記録せず、失敗した処理だけを通知
+            // 最新スキャンの再取得で発生したエラーを記録
             this.reportClientError(error, 'refreshLatestScan', 'processing');
             // 開始成功を取り消さず再取得だけの失敗を表示
             this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);

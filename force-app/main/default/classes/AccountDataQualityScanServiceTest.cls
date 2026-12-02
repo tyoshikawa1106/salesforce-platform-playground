@@ -245,7 +245,7 @@ private with sharing class AccountDataQualityScanServiceTest {
         }
     }
 
-    /** 管理レコードなしの更新は拒否し、失敗記録は空値を返す */
+    /** 管理レコード未取得時の更新拒否と失敗記録の戻り値 */
     @IsTest
     static void handlesMissingScanWithoutDml() {
 

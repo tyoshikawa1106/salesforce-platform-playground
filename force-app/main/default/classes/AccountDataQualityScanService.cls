@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質の判定とスキャン状態遷移
+ * 取引先データ品質の判定とスキャン集計
  */
 public with sharing class AccountDataQualityScanService {
 
@@ -19,9 +19,9 @@ public with sharing class AccountDataQualityScanService {
     public static final String SAFE_FAILURE_MESSAGE = 'スキャン処理に失敗しました。時間をおいて再実行してください。';
 
     /**
-     * スキャン利用に必要な取引先と管理レコードの参照権限を確認
+     * スキャン対象の参照権限確認
      *
-     * @return 両オブジェクトを参照できる場合はtrue
+     * @return 取引先とスキャン管理レコードの両方を参照できる場合は true
      */
     public Boolean canReadScan() {
         // 参照権限だけを確認し、関連定義の一括読み込みを避ける
@@ -30,7 +30,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * Cursor件数を初期値にした待機中スキャンを作成
+     * スキャン管理レコードの初期化
      *
      * @param totalCount Cursor作成時の対象総件数
      * @param requestedById スキャンを開始した利用者ID
@@ -54,7 +54,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * 単一取得用の検索結果からスキャン管理レコードを確定
+     * スキャン管理レコードの特定
      *
      * @param scans Selector が返したスキャン一覧
      * @return 先頭のスキャン、存在しない場合は空のスキャン管理レコード
@@ -71,7 +71,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * 新しいスキャンを開始できるかを判定
+     * スキャンの開始可否
      *
      * @param activeScan 現在の実行中スキャン、存在しない場合は空のスキャン管理レコード
      * @return 保存済みの実行中スキャンがない場合は true
@@ -82,7 +82,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * 1回のCursor取得結果を累積値と次状態へ反映
+     * 区間ごとの累積件数と進捗の更新
      *
      * @param scanRecord 更新対象のスキャン管理レコード
      * @param accounts 今回取得した取引先
@@ -114,7 +114,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * スキャンを安全なエラー文言付きの失敗状態へ変更
+     * スキャン失敗の記録
      *
      * @param scanRecord 更新対象のスキャン管理レコード
      * @param errorMessage 利用者へ表示できるエラー文言
@@ -140,7 +140,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * 管理レコードをLWC表示値へ変換
+     * スキャン結果の表示データ
      *
      * @param scanRecord 表示対象のスキャン管理レコード
      * @return 進捗率を含む表示値、対象がない場合はnull
@@ -155,7 +155,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * スキャンが完了状態か判定
+     * スキャンの完了判定
      *
      * @param scanRecord 判定対象のスキャン管理レコード
      * @return 完了状態の場合はtrue
@@ -234,7 +234,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * スキャン状態または入力が処理条件を満たさない場合の例外
+     * スキャンの入力・状態エラー
      */
     public class ScanException extends Exception {
     }

@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャンLWCのApex入口
+ * 取引先データ品質スキャン
  */
 public with sharing class AccountDataQualityScanController {
 
@@ -14,11 +14,11 @@ public with sharing class AccountDataQualityScanController {
     private static AccountDataQualityScanSelector selector = new AccountDataQualityScanSelector();
 
     /**
-     * 直近のスキャン状態と集計結果を取得
+     * 最新のスキャン結果
      *
      * 読み取り専用であり、開始操作後はLWCから再取得が必要
      *
-     * @return 直近スキャンの表示値、実行履歴がない場合はnull、参照権限不足時は案内のみ
+     * @return 最新スキャンの進捗と結果。履歴がなければ null、参照権限がなければ権限エラー
      */
     @AuraEnabled(cacheable=true)
     public static AccountDataQualityScanWrapper getLatestScan() {
@@ -28,9 +28,9 @@ public with sharing class AccountDataQualityScanController {
         return getLatestScanForAccess(canReadScan);
     }
 
-    /** 取得済みの参照権限から直近スキャン取得を制御
-     * @param canReadScan 実行ユーザーの参照権限判定
-     * @return 実行結果または参照権限不足の案内
+    /** 参照権限に応じたスキャン結果の取得
+     * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
+     * @return 最新スキャンの進捗と結果。履歴がなければ null、参照権限がなければ権限エラー
      */
     @TestVisible
     private static AccountDataQualityScanWrapper getLatestScanForAccess(Boolean canReadScan) {
@@ -41,11 +41,11 @@ public with sharing class AccountDataQualityScanController {
         try {
             // 直近スキャンの未加工検索結果を取得
             List<DataQualityScan__c> latestScans = selector.getLatestScans();
-            // 単一スキャンへの変換を Service へ委譲
+            // 照会結果から対象のスキャンを特定
             DataQualityScan__c latestScan = service.getFirstScan(latestScans);
             // 取得したスキャンを画面表示値へ変換
             AccountDataQualityScanWrapper wrapper = service.createViewModel(latestScan);
-            // 判定済みの表示値を返却
+            // 最新スキャンの進捗と結果を返す
             return wrapper;
         } catch (Exception e) {
             throw createAuraHandledException('スキャン状態を取得できませんでした。権限設定を確認してください。');
@@ -53,9 +53,9 @@ public with sharing class AccountDataQualityScanController {
     }
 
     /**
-     * 取引先データ品質スキャンを開始
+     * スキャンの開始
      *
-     * @return 非同期実行を登録した待機中スキャンの表示値、参照権限不足時は案内のみ
+     * @return 受付直後の待機中スキャン。参照権限がなければ権限エラー
      */
     @AuraEnabled
     public static AccountDataQualityScanWrapper startScan() {
@@ -65,9 +65,9 @@ public with sharing class AccountDataQualityScanController {
         return startScanForAccess(canReadScan);
     }
 
-    /** 取得済みの参照権限からスキャン開始を制御
-     * @param canReadScan 実行ユーザーの参照権限判定
-     * @return 実行結果または参照権限不足の案内
+    /** 参照権限に応じたスキャンの受付
+     * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
+     * @return 受付直後の待機中スキャン。参照権限がなければ権限エラー
      */
     @TestVisible
     private static AccountDataQualityScanWrapper startScanForAccess(Boolean canReadScan) {
@@ -99,7 +99,7 @@ public with sharing class AccountDataQualityScanController {
         }
     }
 
-    /** 開始要求が競合した場合も受付を一件に限定する
+    /** スキャン開始要求の重複防止
      * @param scanRecord 新規に受け付けるスキャン
      */
     @TestVisible
@@ -122,7 +122,7 @@ public with sharing class AccountDataQualityScanController {
         try {
             // 実行中スキャンの未加工検索結果を取得
             List<DataQualityScan__c> activeScans = selector.getActiveScans();
-            // 単一スキャンへの変換を Service へ委譲
+            // 照会結果から対象のスキャンを特定
             activeScan = service.getFirstScan(activeScans);
         } catch (Exception e) {
             throw createAuraHandledException('スキャンを開始できませんでした。権限を確認してもう一度お試しください。');
