@@ -1,4 +1,4 @@
-/** 検索期間の確定と、ログイン履歴のページ境界・表示名の組み立てを担当する。 */
+/** ログイン履歴の期間・ページ境界・表示値 */
 public with sharing class LoginHistoryExplorerService {
     private static final List<String> MATCH_COLUMNS = new List<String>{
         'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol',
@@ -6,7 +6,7 @@ public with sharing class LoginHistoryExplorerService {
         'ApiType', 'ApiVersion', 'ClientVersion', 'OptionsIsGet', 'OptionsIsPost', 'AuthenticationServiceId', 'LoginGeoId'
     };
 
-    /** 月別検索・全期間出力の条件。startAt と endAt はサーバーで確定する。 */
+    /** 月別検索・全期間出力の期間条件 */
     public class Criteria {
         public Date monthStart;
         public Date day;
@@ -19,13 +19,14 @@ public with sharing class LoginHistoryExplorerService {
         public Id nextId;
         public Datetime nextTime;
         public Datetime cutoff;
+        // サーバーで確定した検索範囲。開始時刻を含み、終了時刻は含まない
         public Datetime startAt;
         public Datetime endAt;
         public Id recordId;
         public Boolean includeUserLabels;
 
-        /** SOQL で条件に指定できない履歴項目をまとめる。
-         * @return 指定された列と完全一致させる値。
+        /** SOQL 取得後に照合する履歴項目
+         * @return ログイン履歴の項目 API 名と、各項目に完全一致させる値の対応
          */
         public Map<String, String> historyTerms() {
             Map<String, String> terms = new Map<String, String>();
@@ -44,7 +45,7 @@ public with sharing class LoginHistoryExplorerService {
             return terms;
         }
 
-        /** 日付を検証して月または日の範囲に絞る。
+        /** 月別・日別の検索期間
          * @return 指定月との整合が取れた範囲。不正なら null。
          */
         public Criteria applyMonth() {
@@ -74,17 +75,17 @@ public with sharing class LoginHistoryExplorerService {
         return true;
     }
 
-    /** 実行ユーザーの実効権限を判定する。
+    /** ログイン履歴の参照権限
      * @param permissions 現在のセッションの権限。
-     * @return 組織のログイン履歴を監視できるか。
+     * @return ログイン履歴の監視権限またはユーザー管理権限がある場合は true
      */
     public Boolean canMonitor(List<UserPermissionAccess> permissions) {
         return !permissions.isEmpty() && (permissions[0].PermissionsMonitorLoginHistory || permissions[0].PermissionsManageUsers);
     }
 
-    /** 外部入力を検証し、利用者のタイムゾーンで半開区間を決める。
-     * @param request JSON 化した条件。
-     * @return 不正な条件は null、それ以外は検証済みの条件。
+    /** 利用者のタイムゾーンでの検索期間判定
+     * @param request 対象期間・絞り込み条件・続きの日時と ID を含む検索条件の JSON
+     * @return 検索期間を設定した条件。条件が null、ページ境界が片方だけ、または対象月と日付が矛盾する場合は null
      */
     public Criteria readCriteria(String request) {
         Criteria criteria = (Criteria) JSON.deserialize(request, Criteria.class);
@@ -103,8 +104,8 @@ public with sharing class LoginHistoryExplorerService {
         return criteria.applyMonth();
     }
 
-    /** 一括でログイン名を照会するため対象 ID をまとめる。
-     * @param records 取得ページ。
+    /** 履歴に含まれるユーザー ID の抽出
+     * @param records 1 ページ分のログイン履歴
      * @return 重複を除いたユーザー ID。
      */
     public Set<Id> collectUserIds(List<LoginHistory> records) {
@@ -115,17 +116,17 @@ public with sharing class LoginHistoryExplorerService {
         return ids;
     }
 
-    /** 表示可能なレコードと次回の開始位置を返す。
+    /** 履歴の表示行と次ページの開始位置
      * @param records 上限より1件多く取得した履歴。
-     * @param size 1ページの上限。
-     * @param terms 表示列の完全一致条件。空なら全行。
-     * @return 次回要求用の境界を含むページ。
+     * @param size 先読み分を除いた、今回の照合対象件数の上限
+     * @param terms ログイン履歴の項目 API 名と完全一致させる値。空なら全行が対象
+     * @return 条件に一致した履歴。続きがある場合は、絞り込み前の最終行の日時と ID を含む
      */
     public LoginHistoryExplorerWrapper buildPage(List<LoginHistory> records, Integer size, Map<String, String> terms) {
         LoginHistoryExplorerWrapper wrapper = new LoginHistoryExplorerWrapper();
         for (Integer index = 0; index < Math.min(records.size(), size); index++) {
             LoginHistory row = records[index];
-            // 一覧・件数・CSV で同一の表示列を照合する。
+            // 一覧・件数・CSV で同一の表示列を照合
             if (matchesTerms(row, terms)) {
                 wrapper.records.add(row);
             }
@@ -138,9 +139,9 @@ public with sharing class LoginHistoryExplorerService {
         return wrapper;
     }
 
-    /** ユーザーの氏名とログイン名を同じ参照 ID に対応付ける。
-     * @param users 閲覧できるユーザー。
-     * @param page ルックアップとグラフに返すページ。
+    /** ユーザー ID 別の氏名とログイン名
+     * @param users 履歴に含まれ、実行ユーザーが参照できるユーザー
+     * @param page ユーザー ID 別の氏名とログイン名を書き込むページ
      */
     public void setUserLabels(List<User> users, LoginHistoryExplorerWrapper page) {
         for (User person : users) {

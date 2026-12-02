@@ -1,15 +1,15 @@
-/** ログイン履歴と表示用ユーザー情報を実行ユーザーの権限で照会する。 */
+/** ログイン履歴とユーザー情報の照会 */
 public with sharing class LoginHistoryExplorerSelector {
-    /** 付与元を問わず実効権限を取得する。
+    /** 実行ユーザーの実効権限
      * @return 現在のユーザーに適用される権限。
      */
     public List<UserPermissionAccess> getPermissions() {
         return [SELECT PermissionsMonitorLoginHistory, PermissionsManageUsers FROM UserPermissionAccess WITH USER_MODE LIMIT 1];
     }
 
-    /** 履歴の対象ユーザーを一括取得する。
+    /** 履歴に含まれるユーザーの一括取得
      * @param ids ページに含まれるユーザー ID。
-     * @return 参照できるユーザーのログイン名。
+     * @return 参照可能なユーザーの ID・氏名・ログイン名。対象 ID がなければ空リスト
      */
     public List<User> getUsers(Set<Id> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -18,11 +18,11 @@ public with sharing class LoginHistoryExplorerSelector {
         return [SELECT Id, Name, Username FROM User WHERE Id IN :ids WITH USER_MODE];
     }
 
-    /** 件数と明細で同一の絞り込みを適用する。 */
+    /** 件数と明細に共通の検索条件 */
     private class QueryFilter {
         public String clause;
         public Map<String, Object> binds;
-        /** 検証済みの期間と検索値から bind 条件を作る。
+        /** 検証済み条件の SOQL バインド値
          * @param criteria サービスで検証した検索条件。
          */
         public QueryFilter(LoginHistoryExplorerService.Criteria criteria) {
@@ -58,8 +58,8 @@ public with sharing class LoginHistoryExplorerSelector {
         }
     }
 
-    /** 履歴本体から参照できる列を、明細の照会・一覧・CSV のすべてに使う。
-     * @return 項目API名と実行ユーザーの言語のラベル。
+    /** 参照可能な履歴項目と表示ラベル
+     * @return ログイン履歴の項目 API 名と実行ユーザーの言語での表示ラベルの対応
      */
     public Map<String, String> getFieldLabels() {
         Map<String, String> labels = new Map<String, String>();
@@ -72,7 +72,7 @@ public with sharing class LoginHistoryExplorerSelector {
         return labels;
     }
 
-    /** 月内または全期間の履歴を日時・ID降順で取得する。
+    /** 日時・ID 降順のログイン履歴
      * @param criteria 確定した検索条件。
      * @param fetchSize 先読みを含む最大取得数。
      * @return 参照可能な各項目を含む履歴。
@@ -84,7 +84,7 @@ public with sharing class LoginHistoryExplorerSelector {
         return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC, Id DESC LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);
     }
 
-    /** 検索結果 CSV の確認件数を取得する。
+    /** 検索結果 CSV の対象件数
      * @param criteria 検索時点の条件。
      * @return 一致した履歴数。
      */

@@ -1,6 +1,6 @@
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 
-// よく確認する履歴列を先頭に並べ、組織で追加された項目は末尾に表示する。
+// よく確認する履歴列を先頭に並べ、組織で追加された項目は末尾に表示
 const HISTORY_WIDTHS = {
     LoginTime: 150, UserId: 170, LoginType: 175, Status: 160, SourceIp: 145, Application: 135,
     Browser: 115, Platform: 120, ForwardedForIp: 185, CountryIso: 100, LoginUrl: 230, LoginSubType: 155,
@@ -24,7 +24,7 @@ const CLOCK = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
 });
 
-// ブラウザーの言語に依存しない検索日付と表示時刻を作る。
+// ローカル日時の表示
 export function localTime(date) {
     // 日時の区切り文字は固定し、タイムゾーン変換は Intl に任せる。
     const p = Object.fromEntries(CLOCK.formatToParts(date).map(part => [part.type, part.value]));
@@ -32,16 +32,16 @@ export function localTime(date) {
     return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + p.second;
 }
 
-// 年の境界を越えて対象月を移動する。
+// 対象月の移動
 export function shiftMonth(month, delta) {
-    // 月末の日数による繰り上がりを避けて月初から移動する。
+    // 月末の日数による繰り上がりを避けて月初から移動
     const date = new Date(month + '-01T00:00:00Z');
     // 表示月には UTC の年月だけを利用する。
     date.setUTCMonth(date.getUTCMonth() + delta);
     return date.toISOString().slice(0, 7);
 }
 
-// 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
+// 履歴の検索条件
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
     const request = { monthStart: month + '-01', cutoff };
@@ -55,14 +55,14 @@ export function searchRequest(month, filters, cutoff) {
     return request;
 }
 
-// CSV に含める履歴本体の全項目を、一覧の表示状態から独立して確定する。
+// 履歴の表示項目
 export function historyFields(labels) {
     const known = Object.keys(HISTORY_WIDTHS).filter(name => Object.hasOwn(labels, name));
     const additional = Object.keys(labels).filter(name => !Object.hasOwn(HISTORY_WIDTHS, name)).sort();
     return [...known, ...additional];
 }
 
-// Salesforce の項目ラベルから表の列定義を作る。
+// 一覧の列定義
 export function columnsFor(labels) {
     return historyFields(labels).map(fieldName => ({
         fieldName: fieldName === 'UserId' ? 'userDisplayName' : fieldName,
@@ -72,7 +72,7 @@ export function columnsFor(labels) {
     }));
 }
 
-// 表示とCSV用には実行ユーザーの現地時刻を使う。
+// 履歴の表示行
 export function displayRow(row, displayNames) {
     const formatted = { ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') };
     if (displayNames) formatted.userDisplayName = displayNames[row.UserId] || row.UserId;
@@ -81,12 +81,12 @@ export function displayRow(row, displayNames) {
 
 
 
-// 全ページを保持せず、分類ごとの件数だけを積み上げる。
+// グラフ集計への加算
 export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
     const dimensions = Object.entries(totals);
     for (const row of page.records) {
-        // ユーザー名が同一でも ID 単位で集計する。
+        // ユーザー名が同一でも ID 単位で集計
         const day = localTime(new Date(row.LoginTime)).slice(0, 10);
         // 空欄も集計件数に含める。
         for (const [key, groups] of dimensions) {
@@ -100,13 +100,13 @@ export function addToGroups(totals, page) {
             }
             // ユーザー以外の表示名は取得値をそのまま使う。
             const label = key === 'userId' ? page.usernames[value] || value : value;
-            // 空欄の棒は件数のみ表示する。
+            // 空欄の棒は件数のみ表示
             groups.set(value, { label: label || '-', count: 1, filter: value ? { [key]: value } : null });
         }
     }
 }
 
-// 履歴の検索条件を引き継げる順序付きのグラフを作る。
+// グラフ用の集計結果
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
     const titles = { userId: 'ユーザー名', day: '日付' };
@@ -119,13 +119,13 @@ export function chartGroups(totals, labels) {
     }));
 }
 
-// 引用符・改行を含むセルも単一の CSV 項目として保存する。
+// CSV の行作成
 export function csvLine(row, fields) {
     // null の値は空欄で表現する。
     return fields.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
 }
 
-// 対象月と出力時刻をファイル名から判別できるようにする。
+// CSV ファイル名
 export function csvFilename(period, month, date) {
     // 全期間出力では対象月を含めない。
     const scope = period === 'all' ? 'All' : (period === 'results' ? 'SearchResults' : 'Monthly') + month.replace('-', '');
@@ -134,7 +134,7 @@ export function csvFilename(period, month, date) {
     return 'LoginHistory' + scope + '_' + stamp + '.csv';
 }
 
-// 履歴画面が開いた1件のCSV確認を、月変更・画面離脱・権限失効時に閉じる。
+// エクスポートの中断通知
 export function loginHistoryExportSignal() {
     let aborted = false;
     let closeModal;
@@ -155,7 +155,7 @@ export function loginHistoryExportSignal() {
     };
 }
 
-// 候補の値と表示名は、対象月に実在する履歴行から組み立てる。
+// レコード単位の照合要否
 export function needsRecordMatch(request) {
     return Boolean(request.status || Object.keys(request.historyFilter || {}).length);
 }

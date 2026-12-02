@@ -1,9 +1,9 @@
-/** ログイン履歴のControllerの振る舞いを検証する。 */
+/** ログイン履歴検索のテスト */
 @IsTest
 private class LoginHistoryExplorerControllerTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 一覧と件数に同じ基準時刻を適用する。 */
+    /** 一覧と件数の基準時刻の一致 */
     @IsTest
     static void readsHistoryWithSameCutoff() {
         System.runAs(testUser) {
@@ -19,7 +19,7 @@ private class LoginHistoryExplorerControllerTest {
         }
     }
 
-    /** 壊れた条件を公開 API で拒否する。 */
+    /** 無効な検索条件の拒否 */
     @IsTest
     static void rejectsInvalidRequest() {
         System.runAs(testUser) {

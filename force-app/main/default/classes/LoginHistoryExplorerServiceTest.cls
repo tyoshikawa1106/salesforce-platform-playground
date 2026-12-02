@@ -1,10 +1,10 @@
-/** ログイン履歴のServiceの振る舞いを検証する。 */
+/** ログイン履歴の期間・ページ境界テスト */
 @IsTest
 private class LoginHistoryExplorerServiceTest {
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 検索期間と境界の組み合わせを確認する。 */
+    /** 検索期間とページ境界の検証 */
     @IsTest
     static void rejectsIncompleteDates() {
         System.runAs(testUser) {
@@ -19,7 +19,7 @@ private class LoginHistoryExplorerServiceTest {
         }
     }
 
-    /** 先読みと権限なしの判定を確認する。 */
+    /** 次ページの先読みと参照権限の判定 */
     @IsTest
     static void limitsPageAndUsesLastVisibleRecord() {
         System.runAs(testUser) {
@@ -35,7 +35,7 @@ private class LoginHistoryExplorerServiceTest {
             Test.stopTest();
         }
     }
-    /** 指定日の範囲を使い、複数の履歴列を同じ行で照合する。 */
+    /** 指定日・複数項目の行単位の照合 */
     @IsTest
     static void matchesDisplayedColumns() {
         System.runAs(testUser) {
