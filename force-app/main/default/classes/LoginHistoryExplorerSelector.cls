@@ -54,34 +54,6 @@ public with sharing class LoginHistoryExplorerSelector {
         }
     }
 
-    /** イベント索引の日時降順・識別子昇順で続きから照合対象を読む
-     * @param criteria 月または日と前ページの境界
-     * @param fetchSize 先読みを含む取得件数
-     * @return キー照合に必要な項目だけを含むイベント
-     */
-    public List<SObject> getEvents(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
-        // LoginEvent が利用可能な組織だけで、利用者の権限で照会する
-        String fields = 'SELECT UserId, LoginHistoryId, LoginKey, SessionKey, EventDate, EventIdentifier, SourceIp, Username, Status, Application, Browser, Platform, Country FROM LoginEvent WHERE ';
-        String order = ' ORDER BY EventDate DESC, EventIdentifier ASC LIMIT :remaining';
-        Map<String, Object> binds = new Map<String, Object>{'startAt'=>criteria.startAt, 'endAt'=>criteria.endAt, 'remaining'=>fetchSize};
-        List<SObject> rows = new List<SObject>();
-        // 日時範囲と識別子の範囲を混ぜず、同時刻の残りを先に取得する
-        if (criteria.startAt >= criteria.endAt) {
-            return rows;
-        }
-        if (criteria.eventFilter.eventTime != null) {
-            binds.put('endAt', criteria.eventFilter.eventTime);
-            binds.put('identifier', criteria.eventFilter.eventIdentifier);
-            rows = Database.queryWithBinds(fields + 'EventDate = :endAt AND EventIdentifier > :identifier' + order, binds, AccessLevel.USER_MODE);
-        }
-        // 残りの枠には、境界より古いイベントだけを取得する
-        if (rows.size() < fetchSize) {
-            binds.put('remaining', fetchSize - rows.size());
-            rows.addAll(Database.queryWithBinds(fields + 'EventDate >= :startAt AND EventDate < :endAt' + order, binds, AccessLevel.USER_MODE));
-        }
-        return rows;
-    }
-
     /** 履歴本体から参照できる列を、明細の照会・一覧・CSV のすべてに使う。
      * @return 項目API名と実行ユーザーの言語のラベル。
      */

@@ -68,11 +68,6 @@
     font-size: var(--c-history-font-size);
 }
 
-.c-event-table {
-    max-height: 65vh;
-    overflow: auto;
-}
-
 .c-lookup-list {
     overflow-anchor: none;
 }

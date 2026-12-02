@@ -1,15 +1,5 @@
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 
-// 調査結果ではイベントに記録された接続元と監査キーを並べて確認する。
-export const EVENT_COLUMNS = [
-    { label: '日時', fieldName: 'EventDate', type: 'date', initialWidth: 175, hideDefaultActions: true, typeAttributes: {
-        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: TIME_ZONE
-    } },
-    ...Object.entries({ Username: 'ユーザー名', Status: '状況', SourceIp: 'IPアドレス', LoginKey: 'ログインキー',
-        SessionKey: 'セッションキー', Country: '国', Application: 'アプリケーション', Browser: 'ブラウザー', Platform: 'OS'
-    }).map(([fieldName, label]) => ({ fieldName, label, type: 'text', wrapText: true, hideDefaultActions: true }))
-];
-
 // よく確認する履歴列を先頭に並べ、組織で追加された項目は末尾に表示する。
 const HISTORY_WIDTHS = {
     LoginTime: 150, UserId: 170, LoginType: 175, Status: 160, SourceIp: 145, Application: 135,
@@ -67,9 +57,9 @@ export function columnsFor(labels) {
     }));
 }
 
-// 調査用の元の日時を保持し、表示とCSV用には実行ユーザーの現地時刻を使う。
+// 表示とCSV用には実行ユーザーの現地時刻を使う。
 export function displayRows({ records }) {
-    return records.map(row => ({ ...row, loginInstant: row.LoginTime, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') }));
+    return records.map(row => ({ ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') }));
 }
 
 // 全ページを保持せず、分類ごとの件数だけを積み上げる。

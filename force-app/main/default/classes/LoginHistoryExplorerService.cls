@@ -10,7 +10,6 @@ public with sharing class LoginHistoryExplorerService {
         public String loginType;
         public String status;
         public String sourceIp;
-        public EventFilter eventFilter;
         public Id nextId;
         public Datetime nextTime;
         public Datetime cutoff;
@@ -26,23 +25,6 @@ public with sharing class LoginHistoryExplorerService {
                 'Status' => status, 'Application' => historyFilter?.application,
                 'Browser' => historyFilter?.browser, 'Platform' => historyFilter?.platform
             });
-        }
-
-        /** 同じユーザーとIPの候補検索を月内の前後1分に限定
-         * @return 検証済みの期間と検索条件。ユーザー・IPの欠落または範囲外の場合は null
-         */
-        public Criteria applyNearbyWindow() {
-            Datetime center = eventFilter.nearTime;
-            if (userId == null || String.isBlank(sourceIp) || center < startAt || center > endAt) {
-                return null;
-            }
-            restrictRange(center.addMinutes(-1), center.addMinutes(1));
-            return this;
-        }
-        // 対象期間と候補検索の前後1分の共通部分を使う。
-        private void restrictRange(Datetime lower, Datetime upper) {
-            startAt = lower > startAt ? lower : startAt;
-            endAt = upper < endAt ? upper : endAt;
         }
 
         /** 日付を検証して月または日の範囲に絞る。
@@ -70,32 +52,6 @@ public with sharing class LoginHistoryExplorerService {
         public String application;
         public String browser;
         public String platform;
-    }
-
-    /** イベント照合専用の条件と同時刻内の索引境界 */
-    public class EventFilter {
-        public String username;
-        public String status;
-        public String country;
-        public String application;
-        public String browser;
-        public String platform;
-        public String loginKey;
-        public String sessionKey;
-        public Id loginHistoryId;
-        public Datetime nearTime;
-        public Datetime eventTime;
-        public String eventIdentifier;
-
-        /** 利用者が指定したイベント表のテキスト列。
-         * @return 監査キー以外の完全一致条件。
-         */
-        public Map<String, String> textTerms() {
-            return populatedTerms(new Map<String, String>{
-                'Username' => username, 'Status' => status, 'Country' => country,
-                'Application' => application, 'Browser' => browser, 'Platform' => platform
-            });
-        }
     }
 
     private static Map<String, String> populatedTerms(Map<String, String> values) {
@@ -143,59 +99,7 @@ public with sharing class LoginHistoryExplorerService {
         if (criteria.allHistory == true) {
             return criteria;
         }
-        Criteria monthly = criteria.applyMonth();
-        if (monthly != null && monthly.eventFilter?.nearTime != null) {
-            return monthly.applyNearbyWindow();
-        }
-        return monthly;
-    }
-
-    /** 月内の索引境界と調査条件を検証
-     * @param criteria 期間を確定した検索条件
-     * @return イベント照合を開始または再開できるか
-     */
-    public Boolean canScanEvents(Criteria criteria) {
-        // 全期間走査と片側だけのページ境界を受け付けない
-        return criteria.startAt != null && criteria.eventFilter != null
-            && (criteria.eventFilter.eventTime == null ? String.isBlank(criteria.eventFilter.eventIdentifier) :
-                String.isNotBlank(criteria.eventFilter.eventIdentifier) && criteria.eventFilter.eventTime >= criteria.startAt && criteria.eventFilter.eventTime < criteria.endAt);
-    }
-
-    /** 調査条件が同一イベントで完全一致した行を返す
-     * @param events 索引順に先読みしたイベント
-     * @param criteria ログインキーとセッションキーの条件
-     * @param size 先読みを含まない処理件数
-     * @return 一致した各イベントと走査の再開位置
-     */
-    public LoginHistoryExplorerWrapper matchEvents(List<SObject> events, Criteria criteria, Integer size) {
-        // 空の検索結果にも走査の基準時刻を返す
-        LoginHistoryExplorerWrapper result = new LoginHistoryExplorerWrapper();
-        result.events = new List<SObject>();
-        result.cutoff = criteria.cutoff;
-        // 条件に合わなかった末尾行も次の境界に使用する
-        Map<String, String> terms = criteria.eventFilter.textTerms();
-        for (Integer i = 0; i < Math.min(size, events.size()); i++) {
-            SObject item = events[i];
-            // 一方が未指定の場合は、もう一方のキーだけで判定する
-            if (matchesEvent(item, criteria) && matchesTerms(item, terms)) {
-                result.events.add(item);
-            }
-        }
-        // 続きが実在する場合だけ次ページを案内する
-        if (events.size() > size) {
-            result.nextTime = (Datetime)events[size - 1].get('EventDate');
-            result.eventIdentifier = (String)events[size - 1].get('EventIdentifier');
-        }
-        return result;
-    }
-
-    // 指定されたすべての条件が一つのイベントで成立するかを判定する
-    private Boolean matchesEvent(SObject item, Criteria criteria) {
-        return (criteria.userId == null || criteria.userId == (Id)item.get('UserId'))
-                && (criteria.eventFilter.loginHistoryId == null || criteria.eventFilter.loginHistoryId == (Id)item.get('LoginHistoryId'))
-                && (String.isBlank(criteria.sourceIp) || criteria.sourceIp.equalsIgnoreCase((String)item.get('SourceIp')))
-                && (String.isBlank(criteria.eventFilter.loginKey) || criteria.eventFilter.loginKey.equals((String)item.get('LoginKey')))
-                && (String.isBlank(criteria.eventFilter.sessionKey) || criteria.eventFilter.sessionKey.equals((String)item.get('SessionKey')));
+        return criteria.applyMonth();
     }
 
     /** 一括でログイン名を照会するため対象 ID をまとめる。
