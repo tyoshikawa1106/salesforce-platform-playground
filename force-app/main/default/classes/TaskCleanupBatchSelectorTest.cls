@@ -1,11 +1,15 @@
-/** 未完了ToDoの候補と削除直前の抽出テスト */
+/**
+ * 未完了ToDoの候補と削除直前の抽出テスト
+ */
 @IsTest
 private with sharing class TaskCleanupBatchSelectorTest {
 
     private static TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 境界時刻・完了状態・処理単位の識別 */
+    /**
+     * 境界時刻・完了状態・処理単位の識別
+     */
     @IsTest
     static void selectsOnlyEligibleTasksWithinScope() {
         Datetime cutoff = Datetime.now().addYears(-3);
@@ -42,7 +46,9 @@ private with sharing class TaskCleanupBatchSelectorTest {
         }
     }
 
-    /** 完了済みの回まで連動削除するシリーズ親を保護 */
+    /**
+     * 完了済みの回まで連動削除するシリーズ親を保護
+     */
     @IsTest
     static void excludesRecurringSeriesParent() {
         Date firstDay = Date.today();

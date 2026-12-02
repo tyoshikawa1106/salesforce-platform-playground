@@ -1,10 +1,14 @@
-/** 未完了ToDo削除の日次起動テスト */
+/**
+ * 未完了ToDo削除の日次起動テスト
+ */
 @IsTest
 private with sharing class TaskCleanupBatchSchedulerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 日次スケジュールの発火で削除バッチを一件登録 */
+    /**
+     * 日次スケジュールの発火で削除バッチを一件登録
+     */
     @IsTest
     static void enqueuesOneBatchOnDailySchedule() {
         System.runAs(testUser) {

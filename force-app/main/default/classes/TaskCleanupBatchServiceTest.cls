@@ -1,10 +1,14 @@
-/** 未完了ToDoの保管期限のテスト */
+/**
+ * 未完了ToDoの保管期限のテスト
+ */
 @IsTest
 private with sharing class TaskCleanupBatchServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** うるう日をまたいでも3暦年前の同時刻を使用 */
+    /**
+     * うるう日をまたいでも3暦年前の同時刻を使用
+     */
     @IsTest
     static void preservesTimeAcrossLeapYear() {
         Datetime startedAt = Datetime.newInstanceGMT(2026, 3, 1, 12, 34, 56);

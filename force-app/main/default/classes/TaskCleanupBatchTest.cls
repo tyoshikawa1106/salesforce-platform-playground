@@ -1,10 +1,14 @@
-/** 未完了ToDoの一括削除テスト */
+/**
+ * 未完了ToDoの一括削除テスト
+ */
 @IsTest
 private with sharing class TaskCleanupBatchTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 非同期バッチを通した通常削除と対象外の保持 */
+    /**
+     * 非同期バッチを通した通常削除と対象外の保持
+     */
     @IsTest
     static void softDeletesOnlyExpiredOpenTasks() {
         Task expired = new Task(Subject = '削除対象');
@@ -25,7 +29,9 @@ private with sharing class TaskCleanupBatchTest {
         }
     }
 
-    /** シリーズ内の未完了の回だけをごみ箱へ移動 */
+    /**
+     * シリーズ内の未完了の回だけをごみ箱へ移動
+     */
     @IsTest
     static void preservesSeriesAndClosedSibling() {
         Date firstDay = Date.today();
@@ -60,7 +66,9 @@ private with sharing class TaskCleanupBatchTest {
         }
     }
 
-    /** 開始時に未完了でも削除直前に完了していれば保持 */
+    /**
+     * 開始時に未完了でも削除直前に完了していれば保持
+     */
     @IsTest
     static void keepsTaskClosedAfterStart() {
         Task candidate = new Task(Subject = '開始後に完了');

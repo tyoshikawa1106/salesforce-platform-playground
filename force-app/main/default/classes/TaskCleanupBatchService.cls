@@ -1,4 +1,6 @@
-/** 未完了ToDoの保管期限 */
+/**
+ * 未完了ToDoの保管期限
+ */
 public with sharing class TaskCleanupBatchService {
 
     /**
