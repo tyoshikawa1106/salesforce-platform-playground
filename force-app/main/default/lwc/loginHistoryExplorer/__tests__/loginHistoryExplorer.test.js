@@ -203,6 +203,23 @@ it.each(['instant', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 
     expect(button(root, 'CSV出力')).toBeUndefined();
 });
 
+it('調査日時を消してユーザー名で再検索したとき、空の日時をApexへ渡さない', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const instant = root.querySelector('[data-event-field="instant"]');
+    instant.value = cutoff;
+    instant.dispatchEvent(new CustomEvent('change'));
+    instant.value = '';
+    instant.dispatchEvent(new CustomEvent('change'));
+    const user = root.querySelector('[data-event-field="username"]');
+    user.value = ' sample ';
+    user.dispatchEvent(new CustomEvent('change'));
+    searchEvents.mockResolvedValueOnce({ events: [], cutoff });
+    await flush();
+    button(root, 'イベントを検索').click();
+    expect(JSON.parse(searchEvents.mock.lastCall[0].request).eventFilter).toEqual({ username: 'sample' });
+});
+
 it('履歴から関連するイベントを調査し、照会失敗を0件と区別する', async () => {
     const root = mount().shadowRoot;
     await flush();

@@ -532,7 +532,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             return;
         }
         // キーの内部は変更せず入力時の前後空白だけを除く。
-        const filters = Object.fromEntries(Object.entries(this.eventDraft).map(([key, value]) => [key, value?.trim()]));
+        const filters = Object.fromEntries(Object.entries(this.eventDraft)
+            .filter(([, value]) => value?.trim())
+            .map(([key, value]) => [key, value.trim()]));
         if (!this.noEventFilter) {
             this.selectedLogin = undefined;
             this.beginInvestigation(filters);
