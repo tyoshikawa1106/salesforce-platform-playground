@@ -27,9 +27,11 @@ public with sharing class LoginHistoryExplorerController {
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
         List<LoginHistory> records = selector.getRecords(criteria, PAGE_SIZE + 1);
         LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.historyTerms());
-        Set<Id> userIds = service.collectUserIds(wrapper.records);
-        List<User> users = selector.getUsers(userIds);
-        service.setUserLabels(users, wrapper);
+        if (criteria.includeUserLabels != false) {
+            Set<Id> userIds = service.collectUserIds(wrapper.records);
+            List<User> users = selector.getUsers(userIds);
+            service.setUserLabels(users, wrapper);
+        }
         wrapper.cutoff = criteria.cutoff;
         return wrapper;
     }

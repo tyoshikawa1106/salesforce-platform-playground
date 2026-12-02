@@ -1,4 +1,4 @@
-import { addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from '../loginHistoryExplorerLogic';
+import { addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from '../loginHistoryExplorerLogic';
 
 jest.mock('@salesforce/i18n/timeZone', () => ({ default: 'Asia/Tokyo' }), { virtual: true });
 
@@ -23,7 +23,7 @@ it('aggregates pages independently of the list and uses the same local date for 
     });
     expect(users.rows[0]).toEqual({ label: 'sample', count: 2, filter: { userId: 'a' } });
     expect(days.rows[0].filter).toEqual({ day: '2026-12-01' });
-    expect(displayRows({ ...page, usernames: {} })[0].UserId).toBe('a');
+    expect(displayRow(page.records[0]).UserId).toBe('a');
 });
 
 it('uses the same native fields for the table, CSV headers and values including false and blank', () => {

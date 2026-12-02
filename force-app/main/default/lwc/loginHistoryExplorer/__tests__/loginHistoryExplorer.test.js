@@ -193,6 +193,7 @@ it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the lo
     load.mockClear();
     await options.buildFile(undefined, () => active, progress);
     const query = JSON.parse(load.mock.lastCall[0].request);
+    expect(query.includeUserLabels).toBe(false);
     expect(Boolean(query.allHistory)).toBe(period === 'all');
     expect(load).toHaveBeenCalledTimes(1);
 });
@@ -325,7 +326,7 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     load.mockResolvedValueOnce({ ...page, records: [{ ...row, Status: 'Later' }] });
     status.click();
     await flush();
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff, analysis: true });
     expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Later', 'Success']);
     status.value = 'Unrecorded';
     status.dispatchEvent(new CustomEvent('input'));
@@ -446,6 +447,6 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     button(root, '検索結果をCSV出力').click();
     const config = modal.mock.lastCall[0];
     expect(await config.prepareSelection(() => true)).toEqual({ count: 1 });
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, analysis: true });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, analysis: true, includeUserLabels: false });
     expect(config.filters).toContain('Platform：Linux');
 });

@@ -16,6 +16,7 @@ public with sharing class LoginHistoryExplorerService {
         public Datetime startAt;
         public Datetime endAt;
         public Boolean analysis;
+        public Boolean includeUserLabels;
 
         /** SOQL で条件に指定できない履歴項目をまとめる。
          * @return 指定された列と完全一致させる値。

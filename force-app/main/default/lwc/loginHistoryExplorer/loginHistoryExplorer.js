@@ -4,7 +4,7 @@ import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -198,14 +198,6 @@ export default class LoginHistoryExplorer extends LightningElement {
         return this.month >= localTime(new Date()).slice(0, 7);
     }
 
-    get previousDisabled() {
-        return this.busy || this.pageNumber <= 1;
-    }
-
-    get nextDisabled() {
-        return this.busy || !this.next;
-    }
-
     get noRows() {
         // 成功した空結果に専用の案内を出す。
         return !this.rows.length;
@@ -315,10 +307,11 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.optionsError = undefined;
         try {
             const groups = this.optionSeed?.groups || emptyFilterGroups();
-            const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor };
+            const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor, analysis: true };
             await this.visitPages(request, current, page => collectFilterValues(groups, page));
             if (current()) {
                 this.monthChoices = sortedFilterValues(groups);
+                this.optionSeed = undefined;
                 this.matchOptions();
             }
         } catch (error) {
@@ -375,8 +368,9 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     applyChoice(value) {
-        if (!this.matches.some(item => item.value === value)) return;
-        if (this.lookupField === 'userId') this.selectedUsername = this.matches.find(item => item.value === value).label;
+        const selected = this.matches.find(item => item.value === value);
+        if (!selected) return;
+        if (this.lookupField === 'userId') this.selectedUsername = selected.label;
         this.draft = { ...this.draft, [this.lookupField]: value };
         this.closeLookup();
     }
@@ -486,9 +480,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 次ページと出力も初回と同じ上限に固定する。
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示する。
-            this.rows = displayRows(page).map(row => ({
-                ...row, userDisplayName: page.displayNames?.[row.UserId] || row.UserId
-            }));
+            this.rows = page.records.map(row => displayRow(row, page.displayNames ?? {}));
             this.visibleRows = this.rows.slice(0, 50);
             if (number === 1) {
                 const unfiltered = !Object.values(this.applied).some(Boolean);
@@ -532,7 +524,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     // 一致行が少なくても表示ページを一致行で満たし、次の一致行がある場合だけ次へ進める。
     async readMatchingPage(request, current) {
         // 表示に必要な件数だけを組み立てる。
-        const result = { records: [], usernames: {}, displayNames: {}, cutoff: request.cutoff };
+        const result = { records: [], displayNames: {}, cutoff: request.cutoff };
         // 空の照合ページも越えて続きを調べる。
         await this.visitPages(request, current, page => {
             // 初回の明細取得で決まった時刻を維持する。
@@ -544,7 +536,6 @@ export default class LoginHistoryExplorer extends LightningElement {
                 // 元の日時・ID 順に一致行を追加する。
                 result.records.push(row);
                 // 表示行に関係する参照先だけを残す。
-                result.usernames[row.UserId] = page.usernames[row.UserId];
                 result.displayNames[row.UserId] = page.displayNames?.[row.UserId];
             }
             // 次の一致行が実在する場合に次ページを許可する。
@@ -668,6 +659,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 再試行でも同じ範囲と基準時刻で出力する。
         const request = period === 'all' ? { allHistory: true } :
             searchRequest(this.month, period === 'results' ? this.applied : {}, period === 'results' ? this.searchCutoff : null);
+        request.includeUserLabels = false;
         // 再試行でも元の対象月と出力日時を保つ。
         const fileName = csvFilename(period, this.month, new Date());
         // モーダルが正常終了した場合だけ保存する。
@@ -717,7 +709,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                     // 空の照合ページも越えて続きを調べる。
                     await this.visitPages(request, current, page => {
                         // ページを CSV に変換して元の明細を解放する。
-                        parts.push(displayRows(page).map(row => csvLine(row, fields)).join(''));
+                        parts.push(page.records.map(row => csvLine(displayRow(row), fields)).join(''));
                         // このページで一致した件数を加算する。
                         count += page.records.length;
                         // 完了した行数をモーダルに通知する。

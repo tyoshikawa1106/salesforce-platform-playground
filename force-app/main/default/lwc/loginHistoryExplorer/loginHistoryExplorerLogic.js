@@ -60,8 +60,10 @@ export function columnsFor(labels) {
 }
 
 // 表示とCSV用には実行ユーザーの現地時刻を使う。
-export function displayRows({ records }) {
-    return records.map(row => ({ ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') }));
+export function displayRow(row, displayNames) {
+    const formatted = { ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') };
+    if (displayNames) formatted.userDisplayName = displayNames[row.UserId] || row.UserId;
+    return formatted;
 }
 
 const FILTER_COLUMNS = {

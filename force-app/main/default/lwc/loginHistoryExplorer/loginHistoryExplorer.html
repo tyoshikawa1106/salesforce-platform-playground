@@ -106,10 +106,10 @@
                     </section>
                     <div lwc:if={rows.length} class="c-history-footer slds-m-top_small">
                         <nav aria-label="履歴のページ送り" class="c-pagination slds-grid slds-grid_align-center slds-grid_vertical-align-center">
-                            <lightning-button lwc:if={hasPreviousPage} label="前へ" data-step="-1" disabled={previousDisabled} onclick={movePage}></lightning-button>
+                            <lightning-button lwc:if={hasPreviousPage} label="前へ" data-step="-1" disabled={busy} onclick={movePage}></lightning-button>
                             <span class="slds-m-horizontal_small" aria-live="polite">{pageSummary}</span>
                             <lightning-button lwc:if={countError} label="件数を再取得" onclick={readResultCount}></lightning-button>
-                            <lightning-button lwc:if={next} label="次へ" data-step="1" disabled={nextDisabled} onclick={movePage}></lightning-button>
+                            <lightning-button lwc:if={next} label="次へ" data-step="1" disabled={busy} onclick={movePage}></lightning-button>
                         </nav>
                         <lightning-button label="検索結果をCSV出力" data-period="results" disabled={exportDisabled} onclick={openExport}></lightning-button>
                     </div>
