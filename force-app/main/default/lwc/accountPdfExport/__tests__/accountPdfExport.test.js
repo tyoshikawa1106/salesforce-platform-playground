@@ -4,6 +4,9 @@ import AccountPdfExport from 'c/accountPdfExport';
 const ACCOUNT_RECORD_ID = '001000000000001AAA';
 const GENERATED_PDF_URL = 'https://www.example.com';
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 const createComponent = () => {
     const element = createElement('c-account-pdf-export', {
         is: AccountPdfExport

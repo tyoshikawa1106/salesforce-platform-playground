@@ -1,4 +1,6 @@
-/** 取引先削除の受付判定 */
+/**
+ * 取引先削除の受付判定
+ */
 public with sharing class AccountDeleteService {
 
     /**
@@ -16,7 +18,8 @@ public with sharing class AccountDeleteService {
         return getBlockMessageForConditions(developmentEnvironment, canUseFeature, info.isAccessible() && info.isDeletable());
     }
 
-    /** 環境・権限による開始判定
+    /**
+     * 環境・権限による開始判定
      * @param developmentEnvironment 開発環境か
      * @param canUseFeature 機能利用権限があるか
      * @param canReadAndDelete 取引先の参照と削除の両方が許可されているか

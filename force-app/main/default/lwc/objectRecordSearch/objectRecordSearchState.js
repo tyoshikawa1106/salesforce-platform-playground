@@ -8,7 +8,9 @@ export const DEFAULT_SORTED_BY = 'recordUrl';
 // 初期表示を昇順で統一
 export const DEFAULT_SORT_DIRECTION = 'asc';
 
-// ページ情報の初期化
+/**
+ * ページ情報の初期化
+ */
 export function createInitialPaginationState() {
     // 履歴と次ページ情報を持たない1ページ目を返却
     return {
@@ -27,7 +29,9 @@ export function createInitialPaginationState() {
     };
 }
 
-// 検索結果のページ情報
+/**
+ * 検索結果のページ情報
+ */
 export function createPaginationStateFromResponse(data, currentPageSize) {
     // 応答値を優先し、不足値には現在値または既定値を補完
     return {
@@ -45,7 +49,9 @@ export function createPaginationStateFromResponse(data, currentPageSize) {
     };
 }
 
-// 前ページの位置
+/**
+ * 前ページの位置
+ */
 export function createPreviousPageState({ pageNumber, pagePositionHistory }) {
     // 現在ページへ進む際に追加した末尾の取得位置を除外
     const previousHistory = pagePositionHistory.slice(0, -1);
@@ -60,7 +66,9 @@ export function createPreviousPageState({ pageNumber, pagePositionHistory }) {
     };
 }
 
-// 次ページの位置
+/**
+ * 次ページの位置
+ */
 export function createNextPageState({
     pageNumber,
     pagePositionHistory,
@@ -77,13 +85,17 @@ export function createNextPageState({
     };
 }
 
-// ソート方向の正規化
+/**
+ * ソート方向の正規化
+ */
 export function normalizeSortDirection(sortDirection) {
     // descだけを降順とし、それ以外は安全な昇順へ統一
     return sortDirection === 'desc' ? 'desc' : 'asc';
 }
 
-// 権限に関する案内の作成
+/**
+ * 権限に関する案内の作成
+ */
 export function createAccessMessages({
     config,
     formCapabilityMessage,
@@ -169,7 +181,9 @@ export function createAccessMessages({
     return messages;
 }
 
-// 案内の追加
+/**
+ * 案内の追加
+ */
 function addMessage(messages, key, message) {
     // 表示内容がある場合だけテンプレート用項目を作成
     if (message) {

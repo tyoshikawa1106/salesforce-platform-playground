@@ -1,6 +1,8 @@
 const OAUTH_CALLBACK_KEYS = ['code', 'state', 'error', 'error_description'];
 
-// Base64URL エンコード
+/**
+ * Base64URL エンコード
+ */
 function encodeBase64Url(bytes) {
     // 短いバイト配列を Base64 エンコーダーの入力に変換
     const binary = String.fromCharCode(...bytes);
@@ -8,7 +10,9 @@ function encodeBase64Url(bytes) {
     return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-// PKCE の検証値とチャレンジ生成
+/**
+ * PKCE の検証値とチャレンジ生成
+ */
 export async function createAuthorizationProof(crypto) {
     // PKCE 検証値に十分なエントロピーを確保
     const verifier = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
@@ -18,7 +22,9 @@ export async function createAuthorizationProof(crypto) {
     return { verifier, challenge: encodeBase64Url(new Uint8Array(digest)) };
 }
 
-// Web URL の解析
+/**
+ * Web URL の解析
+ */
 function parseWebUrl(value) {
     // スキームとホストを含む URL だけを解析
     const url = new URL(value);
@@ -31,7 +37,9 @@ function parseWebUrl(value) {
     return url;
 }
 
-// 認可 URL の生成
+/**
+ * 認可 URL の生成
+ */
 export function createAuthorizationUrl(origin, { clientId, redirectUri }, proof) {
     // コールバックに使える URL 形式か認可前に確認
     const callback = parseWebUrl(redirectUri);
@@ -56,7 +64,9 @@ export function createAuthorizationUrl(origin, { clientId, redirectUri }, proof)
     return authorizationUrl.href;
 }
 
-// 認可コールバックの解析
+/**
+ * 認可コールバックの解析
+ */
 export function readAuthorizationCallback(value, redirectUri) {
     // コールバック先の比較に利用する登録済み URL を解析
     const callback = parseWebUrl(redirectUri);
@@ -92,7 +102,9 @@ export function readAuthorizationCallback(value, redirectUri) {
     return codes[0];
 }
 
-// トークンの表示行
+/**
+ * トークンの表示行
+ */
 export function getTokenRows(result, copyFeedback) {
     // 任意のリフレッシュトークンは空の場合も表示
     const rows = [
@@ -112,7 +124,9 @@ export function getTokenRows(result, copyFeedback) {
     }));
 }
 
-// 実行ユーザーの表示名
+/**
+ * 実行ユーザーの表示名
+ */
 export function formatExecutionUser(name, username, userRecord) {
     // 未取得の場合は読み込み中と取得できなかった状態を区別
     if (!name || !username) {

@@ -255,7 +255,9 @@ private with sharing class CaseEmailMessageServiceTest {
         Assert.areEqual(0, result.fetchSize, 'Cursor の終端では追加取得しない必要あり');
     }
 
-    /** カーソル未指定時の入力条件の維持 */
+    /**
+     * カーソル未指定時の入力条件の維持
+     */
     @IsTest
     static void preservesQueryWithoutCursor() {
         CaseEmailMessageService.PageQuery source = new CaseEmailMessageService.PageQuery();

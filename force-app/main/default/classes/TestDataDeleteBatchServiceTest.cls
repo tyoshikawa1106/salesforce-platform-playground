@@ -1,4 +1,6 @@
-/** 環境・権限・部分失敗・継続条件を検証 */
+/**
+ * 環境・権限・部分失敗・継続条件を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteBatchServiceTest {
 
@@ -6,7 +8,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 価格の段階と次の対象をまたいでも全体件数を保持 */
+    /**
+     * 価格の段階と次の対象をまたいでも全体件数を保持
+     */
     @IsTest
     static void preservesTotalsAcrossPricePhasesForFinalMail() {
 
@@ -35,7 +39,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 正常終了時のメール本文 */
+    /**
+     * 正常終了時のメール本文
+     */
     @IsTest
     static void buildsCompletedMail() {
 
@@ -54,6 +60,11 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
+    /**
+     * 削除権限のテスト条件
+     * @param allowed 実行を許可するか
+     * @return 削除権限のテスト条件
+     */
     private static List<UserPermissionAccess> access(Boolean allowed) {
         return new List<UserPermissionAccess>{
             (UserPermissionAccess) JSON.deserialize(
@@ -63,7 +74,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         };
     }
 
-    /** 本番環境を拒否 */
+    /**
+     * 本番環境を拒否
+     */
     @IsTest
     static void deniesProduction() {
 
@@ -81,7 +94,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 実効権限不足を拒否 */
+    /**
+     * 実効権限不足を拒否
+     */
     @IsTest
     static void deniesMissingPermission() {
 
@@ -98,7 +113,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 変更された削除計画を拒否 */
+    /**
+     * 変更された削除計画を拒否
+     */
     @IsTest
     static void rejectsModifiedPlan() {
 
@@ -113,7 +130,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 実行可能な取引先削除段階を許可 */
+    /**
+     * 実行可能な取引先削除段階を許可
+     */
     @IsTest
     static void acceptsAccountStage() {
 
@@ -129,7 +148,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 全ファイル照会権限なしでもファイル削除段階を許可 */
+    /**
+     * 全ファイル照会権限なしでもファイル削除段階を許可
+     */
     @IsTest
     static void acceptsFilesWithoutQueryAllFiles() {
 
@@ -144,7 +165,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 未処理のスコープ例外で後続を停止 */
+    /**
+     * 未処理のスコープ例外で後続を停止
+     */
     @IsTest
     static void stopsOnScopeException() {
 
@@ -159,7 +182,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 残存レコードがあれば後続を停止 */
+    /**
+     * 残存レコードがあれば後続を停止
+     */
     @IsTest
     static void stopsOnRemainingRows() {
 
@@ -174,7 +199,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 部分失敗を集計して後続を停止 */
+    /**
+     * 部分失敗を集計して後続を停止
+     */
     @IsTest
     static void stopsOnPartialFailure() {
 
@@ -202,7 +229,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 一段階だけ進め集計を初期化 */
+    /**
+     * 一段階だけ進め集計を初期化
+     */
     @IsTest
     static void advancesOnlyOneObject() {
 
@@ -218,7 +247,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** カスタム価格の次に標準価格へ進む */
+    /**
+     * カスタム価格の次に標準価格へ進む
+     */
     @IsTest
     static void advancesFromCustomPricesToStandardPrices() {
 
@@ -238,7 +269,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
 
     }
 
-    /** 標準価格の次に商品へ進む */
+    /**
+     * 標準価格の次に商品へ進む
+     */
     @IsTest
     static void advancesFromStandardPricesToProducts() {
 
@@ -254,7 +287,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
 
     }
-    /** 拒否済みの計画と組織に存在しない機能を区別 */
+    /**
+     * 拒否済みの計画と組織に存在しない機能を区別
+     */
     @IsTest
     static void preservesRejectionAndChecksOptionalMetadata() {
 
@@ -271,7 +306,9 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 価格削除の順序と完了時の継続可否を確認 */
+    /**
+     * 価格削除の順序と完了時の継続可否を確認
+     */
     @IsTest
     static void createsStageFiltersAndAllowsCompletedScope() {
 

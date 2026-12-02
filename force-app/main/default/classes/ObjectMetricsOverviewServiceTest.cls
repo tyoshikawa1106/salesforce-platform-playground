@@ -136,7 +136,8 @@ private with sharing class ObjectMetricsOverviewServiceTest {
 
         Integer countQueryCount = countQueries.size();
         String query = countQueries[0].query;
-        Boolean targetsAccount = query.contains('FROM Account');
+        Boolean targetsAccount = query.contains('FROM' +
+            ' Account');
         Boolean usesUserMode = query.contains('WITH USER_MODE');
         Boolean hasDisplayLimit = query.contains('LIMIT 50000');
         Assert.areEqual(1, countQueryCount, 'Account の取得計画を 1 件作成する必要あり');
@@ -291,7 +292,9 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         );
         return metricValues;
     }
-    /** メタデータの存在と権限を別々に検証 */
+    /**
+     * メタデータの存在と権限を別々に検証
+     */
     @IsTest
     static void skipsUnavailableOrUnreadableObjects() {
         System.runAs(testUser) {

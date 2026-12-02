@@ -43,6 +43,9 @@ const countResponse = {
 };
 countResponse.metrics = countResponse.metrics.map((metric) => ({ ...metric, available: true }));
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 function createComponent() {
     const element = createElement('c-object-metrics-overview', {
         is: ObjectMetricsOverview
@@ -51,6 +54,9 @@ function createComponent() {
     return element;
 }
 
+/**
+ * 保留中の Promise の完了を待つ
+ */
 async function flushPromises() {
     await Promise.resolve();
 }
@@ -109,7 +115,9 @@ describe('c-object-metrics-overview', () => {
         expect(board.querySelector('article')).toBeNull();
 
         let resolveRefresh;
-        refreshApex.mockReturnValueOnce(new Promise((resolve) => { resolveRefresh = resolve; }));
+        refreshApex.mockReturnValueOnce(new Promise((resolve) => {
+            resolveRefresh = resolve;
+        }));
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         expect(board.querySelectorAll('article lightning-spinner')).toHaveLength(27);
@@ -230,7 +238,10 @@ describe('c-object-metrics-overview', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('取得失敗の案内と診断の処理位置を表示する', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -254,7 +265,9 @@ describe('処理場所付きエラー表示', () => {
 
 it('画面切替後のスクロール例外を未処理のPromise拒否にしない', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(window, 'scrollTo').mockImplementation(() => { throw new TypeError('private'); });
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => {
+        throw new TypeError('private');
+    });
     const element = createElement('c-object-metrics-overview', { is: ObjectMetricsOverview });
     document.body.appendChild(element);
     getObjectMetrics.emit(countResponse);

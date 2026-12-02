@@ -391,7 +391,9 @@ describe('c-object-record-search', () => {
     it('手動再取得中の重複操作を抑止し失敗後は再試行できる', async () => {
         const element = createComponent();
         let rejectRefresh;
-        refreshApex.mockImplementationOnce(() => new Promise((resolve, reject) => { rejectRefresh = reject; }));
+        refreshApex.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            rejectRefresh = reject;
+        }));
         searchRecords.emit(searchResponse);
         await flushPromises();
         const button = element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]');
@@ -415,7 +417,10 @@ describe('c-object-record-search', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

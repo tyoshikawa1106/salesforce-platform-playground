@@ -1,4 +1,6 @@
-/** OAuth トークン発行 */
+/**
+ * OAuth トークン発行
+ */
 public with sharing class OAuthTokenIssuanceController {
     private static final OAuthTokenIssuanceService SERVICE = new OAuthTokenIssuanceService();
 

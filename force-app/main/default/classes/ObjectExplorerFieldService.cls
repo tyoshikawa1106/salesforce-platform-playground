@@ -1,4 +1,6 @@
-/** 項目のデータ型・分類・監査情報 */
+/**
+ * 項目のデータ型・分類・監査情報
+ */
 public with sharing class ObjectExplorerFieldService {
 
     /**
@@ -17,7 +19,9 @@ public with sharing class ObjectExplorerFieldService {
             // 同名の実在する項目だけを対象にする
             Schema.DescribeFieldResult field = fields.get(definition.QualifiedApiName)?.getDescribe();
             // 参照可能なカスタム項目だけを採用
-            if (field?.isAccessible() != true || !field.isCustom()) { continue; }
+            if (field?.isAccessible() != true || !field.isCustom()) {
+                continue;
+            }
             addAuditTarget(targets, field.getName(), definition.DurableId);
         }
         // 呼出元でHTTP取得対象を確定
@@ -57,7 +61,9 @@ public with sharing class ObjectExplorerFieldService {
             // 検証済み項目IDからAPI名を解決
             String apiName = targets.get((Id)String.valueOf(record.get('Id')));
             // 別項目と重複した応答を拒否
-            if (apiName == null || result.containsKey(apiName)) { throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の対応を確認できませんでした。'); }
+            if (apiName == null || result.containsKey(apiName)) {
+                throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の対応を確認できませんでした。');
+            }
             // 更新者・作成者を名前ではなく応答のIDで照合
             User creator = visibleUsers.get((Id)(String)record.get('CreatedById'));
             // 閲覧できないUserのIDや名前を公開しない
@@ -71,7 +77,9 @@ public with sharing class ObjectExplorerFieldService {
                 'lastModifiedByName' => modifier?.Name});
         }
         // 未取得の項目を未設定として扱わない
-        if (result.size() != targets.size()) { throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。'); }
+        if (result.size() != targets.size()) {
+            throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。');
+        }
         // 全件を照合した表示値だけを返却
         return result;
     }
@@ -82,7 +90,9 @@ public with sharing class ObjectExplorerFieldService {
      */
     public Set<Id> collectAuditUserIds(List<Map<String, Object>> records) {
         // Userの参照権限・名前のFLSがなければ人物照会を行わない
-        if (!Schema.User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() || !Schema.User.Name.getDescribe().isAccessible()) { return new Set<Id>(); }
+        if (!Schema.User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() || !Schema.User.Name.getDescribe().isAccessible()) {
+            return new Set<Id>();
+        }
         // 項目数にかかわらず人物IDを重複排除
         Set<Id> ids = new Set<Id>();
         // 作成者・更新者は同じ項目応答のIDだけを使用
@@ -108,7 +118,8 @@ public with sharing class ObjectExplorerFieldService {
         return createAuditBatchesWithSize(ids, 200);
     }
 
-    /** 上限件数による ID の分割
+    /**
+     * 上限件数による ID の分割
      * @param ids ネイティブ定義の項目ID
      * @param auditBatchSize 正の照会単位件数
      * @return 分割したID集合
@@ -122,9 +133,13 @@ public with sharing class ObjectExplorerFieldService {
         // 取得順の区切りで照会単位を作成
         for (Id fieldId : ids) {
             // カスタム項目以外のIDを拒否
-            if (!String.valueOf(fieldId).startsWith('00N')) { throw ObjectExplorerAccessPolicy.createException('カスタム項目の識別子を確認してください。'); }
+            if (!String.valueOf(fieldId).startsWith('00N')) {
+                throw ObjectExplorerAccessPolicy.createException('カスタム項目の識別子を確認してください。');
+            }
             // 分割件数に達した場合だけ次の要求を作成
-            if (Math.mod(position, auditBatchSize) == 0) { batches.add(new Set<Id>()); }
+            if (Math.mod(position, auditBatchSize) == 0) {
+                batches.add(new Set<Id>());
+            }
             // 同じIDを一回だけ要求
             batches[batches.size() - 1].add(fieldId);
             // 次のIDが分割境界に達したか判定できる位置へ進める
@@ -142,9 +157,20 @@ public with sharing class ObjectExplorerFieldService {
         // 型付きIDだけを照会条件へ使用
         List<String> ids = new List<String>();
         // 表示名やAPI名の推測をクエリへ含めない
-        for (Id fieldId : fieldIds) { ids.add('\'' + String.valueOf(fieldId) + '\''); }
+        for (Id fieldId : fieldIds) {
+            ids.add('\'' + String.valueOf(fieldId) + '\'');
+        }
         // 認証値やMetadata本文を取得せず日時とユーザー名だけを要求
-        return 'SELECT Id, CreatedDate, CreatedById, LastModifiedDate, LastModifiedById FROM CustomField WHERE Id IN (' + String.join(ids, ',') + ')';
+        return 'SELECT' +
+            ' Id' +
+            ', CreatedDate' +
+            ', CreatedById' +
+            ', LastModifiedDate' +
+            ', LastModifiedById ' +
+            'FROM' +
+            ' CustomField ' +
+            'WHERE' +
+            ' Id IN (' + String.join(ids, ',') + ')';
     }
 
     /**
@@ -213,7 +239,9 @@ public with sharing class ObjectExplorerFieldService {
             // 参照できる項目のDescribeだけを一回取得
             Schema.DescribeFieldResult field = fields.get(record.QualifiedApiName)?.getDescribe();
             // 存在しない項目も不可視項目と同じ条件で除外
-            if (field?.isAccessible() != true) { continue; }
+            if (field?.isAccessible() != true) {
+                continue;
+            }
             // 参照可否と編集対象の判定を区別
             Boolean editable = ObjectExplorerAccessPolicy.isEditable(info, field);
             // 同じ項目の分類・所有者・編集状態をまとめる
@@ -236,7 +264,9 @@ public with sharing class ObjectExplorerFieldService {
         // 所有者の重複を要求単位で排除
         Set<Id> ids = new Set<Id>();
         // 未設定を含めて重複排除してからnullだけを除外
-        for (FieldDefinition record : records) { ids.add(record.BusinessOwnerId); }
+        for (FieldDefinition record : records) {
+            ids.add(record.BusinessOwnerId);
+        }
         // 所有者照会には有効なIDだけを渡す
         ids.remove(null);
         // 全行の所有者を一括で照会する条件を返却

@@ -1,4 +1,6 @@
-/** 取引先検索のページ境界・日付範囲・法人限定テスト */
+/**
+ * 取引先検索のページ境界・日付範囲・法人限定テスト
+ */
 @IsTest
 private with sharing class AccountMassUpdateSelectorTest {
 
@@ -7,7 +9,9 @@ private with sharing class AccountMassUpdateSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 作成日時が同じ行を重複せずページ取得 */
+    /**
+     * 作成日時が同じ行を重複せずページ取得
+     */
     @IsTest
     static void pagesEqualCreatedDatesWithoutDuplicates() {
 
@@ -52,7 +56,9 @@ private with sharing class AccountMassUpdateSelectorTest {
         }
     }
 
-    /** 検索の制御文字をエスケープし空IDを短絡 */
+    /**
+     * 検索の制御文字をエスケープし空IDを短絡
+     */
     @IsTest
     static void escapesWildcardsAndShortCircuitsEmptyIds() {
 
@@ -81,14 +87,24 @@ private with sharing class AccountMassUpdateSelectorTest {
         }
     }
 
-    /** 個人取引先を検索とロックから除外 */
+    /**
+     * 個人取引先を検索とロックから除外
+     */
     @IsTest
     static void excludesPersonAccountsFromSearchAndLock() {
 
         System.runAs(testUser) {
             List<RecordType> personTypes = new List<RecordType>();
             if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
-                personTypes = Database.query('SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true LIMIT 1');
+                personTypes = Database.query('SELECT' +
+                    ' Id ' +
+                    'FROM' +
+                    ' RecordType ' +
+                    'WHERE' +
+                    ' SObjectType = \'Account\' ' +
+                    'AND' +
+                    ' IsPersonType = true ' +
+                    'LIMIT 1');
             }
             // 個人取引先未有効の組織では法人検索の分岐を確認
             if (personTypes.isEmpty()) {
@@ -128,7 +144,9 @@ private with sharing class AccountMassUpdateSelectorTest {
             Assert.areEqual(1, locked.size(), '個人IDの改ざんを拒否');
         }
     }
-    /** 機能判定値に応じてレコードタイプと個人取引先の条件を生成 */
+    /**
+     * 機能判定値に応じてレコードタイプと個人取引先の条件を生成
+     */
     @IsTest
     static void buildsQueriesForEnabledAccountFeatures() {
 
@@ -141,8 +159,11 @@ private with sharing class AccountMassUpdateSelectorTest {
             String locking = selector.createLockQuery(request);
             Test.stopTest();
             Assert.isTrue(search.contains(', RecordTypeId'), '有効時だけレコードタイプを取得');
-            Assert.isTrue(search.contains('AND IsPersonAccount = false'), '検索から個人取引先を除外');
-            Assert.isTrue(locking.contains('AND IsPersonAccount = false FOR UPDATE'), 'ロック時も法人だけを対象にする');
+            Assert.isTrue(search.contains('AND' +
+                ' IsPersonAccount = false'), '検索から個人取引先を除外');
+            Assert.isTrue(locking.contains('AND' +
+                ' IsPersonAccount = false ' +
+                'FOR UPDATE'), 'ロック時も法人だけを対象にする');
         }
     }
 

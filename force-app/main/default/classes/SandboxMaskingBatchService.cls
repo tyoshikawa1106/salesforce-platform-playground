@@ -1,4 +1,6 @@
-/** マスキングの置換値・集計・通知 */
+/**
+ * マスキングの置換値・集計・通知
+ */
 public with sharing class SandboxMaskingBatchService {
     private static final Map<String, String> PREFIXES = new Map<String, String>{
         '北海道' => '011', '青森県' => '017', '岩手県' => '019', '宮城県' => '022', '秋田県' => '018',
@@ -15,7 +17,8 @@ public with sharing class SandboxMaskingBatchService {
     private static final Set<String> AREA_CODES = new Set<String>(PREFIXES.values());
     @TestVisible private Map<String, Integer> lastSequence = new Map<String, Integer>();
 
-    /** 入力済み項目のマスキング更新レコード
+    /**
+     * 入力済み項目のマスキング更新レコード
      * @param scope 今回の処理対象レコード
      * @param rules 項目 API 名ごとの置換方法
      * @param objectType 検証済みの対象型
@@ -37,6 +40,13 @@ public with sharing class SandboxMaskingBatchService {
         return updates;
     }
 
+    /**
+     * マスキング対象の項目値の組み立て
+     * @param source 置換元のレコード
+     * @param rules 項目ごとのマスキング規則
+     * @param objectType 対象のオブジェクト型
+     * @return マスキング対象の項目値
+     */
     private SObject maskedFields(SObject source, Map<String, String> rules, Schema.SObjectType objectType) {
         SObject target = objectType.newSObject();
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
@@ -57,6 +67,11 @@ public with sharing class SandboxMaskingBatchService {
         return target;
     }
 
+    /**
+     * 地域に対応する電話番号の市外局番
+     * @param state 入力する状態
+     * @return 地域に対応する電話番号の市外局番
+     */
     private String resolvePrefix(String state) {
         if (String.isBlank(state)) {
             return '03';
@@ -65,18 +80,44 @@ public with sharing class SandboxMaskingBatchService {
         return prefix == null ? '0X' : prefix;
     }
 
+    /**
+     * 置換方式に対応するマスキング値
+     * @param method 実行する処理の種類
+     * @param recordId 対象レコードのID
+     * @param prefix 使用する接頭辞
+     * @return 置換方式に対応するマスキング値
+     */
     private String replacement(String method, Id recordId, String prefix) {
         switch on method {
-            when 'RECORD_ID' { return String.valueOf(recordId); }
-            when 'TEXT' { return 'テスト' + String.valueOf(recordId); }
-            when 'EMAIL' { return String.valueOf(recordId).toLowerCase() + '@example.com'; }
-            when 'PHONE' { return nextPhone(prefix); }
-            when 'FIRST_NAME' { return '****'; }
-            when 'STREET' { return '◯◯◯◯ ◯◯◯◯'; }
-            when else { throw new SandboxMaskingService.MaskingException('使用できない置換方法です。'); }
+            when 'RECORD_ID' {
+                return String.valueOf(recordId);
+            }
+            when 'TEXT' {
+                return 'テスト' + String.valueOf(recordId);
+            }
+            when 'EMAIL' {
+                return String.valueOf(recordId).toLowerCase() + '@example.com';
+            }
+            when 'PHONE' {
+                return nextPhone(prefix);
+            }
+            when 'FIRST_NAME' {
+                return '****';
+            }
+            when 'STREET' {
+                return '◯◯◯◯ ◯◯◯◯';
+            }
+            when else {
+                throw new SandboxMaskingService.MaskingException('使用できない置換方法です。');
+            }
         }
     }
 
+    /**
+     * マスキング後の電話番号の生成
+     * @param prefix 使用する接頭辞
+     * @return マスキング後の電話番号
+     */
     private String nextPhone(String prefix) {
         Integer previous = this.lastSequence.get(prefix);
         Integer sequence = previous == null ? 1 : previous + 1;
@@ -94,7 +135,8 @@ public with sharing class SandboxMaskingBatchService {
         return prefix + suffix;
     }
 
-    /** 成否とエラーコード別の件数
+    /**
+     * 成否とエラーコード別の件数
      * @param current 前のスコープまでの集計
      * @param results 個々のレコードの更新結果
      * @return 結果を加えた集計値
@@ -121,7 +163,8 @@ public with sharing class SandboxMaskingBatchService {
         return wrapper;
     }
 
-    /** オブジェクト別の通知本文
+    /**
+     * オブジェクト別の通知本文
      * @param objectName 対象オブジェクト API 名
      * @param wrapper 成功・失敗とエラー別件数
      * @return レコード値を含まない結果
@@ -140,7 +183,8 @@ public with sharing class SandboxMaskingBatchService {
         return String.join(lines, '\n');
     }
 
-    /** マスキングの総件数と内訳
+    /**
+     * マスキングの総件数と内訳
      * @param results 完了した対象別の集計値
      * @return 確定した成功・失敗件数と未集計ブロック数
      */
@@ -160,7 +204,8 @@ public with sharing class SandboxMaskingBatchService {
         return String.join(sections, '\n\n');
     }
 
-    /** 実行者へのマスキング結果通知
+    /**
+     * 実行者へのマスキング結果通知
      * @param summary オブジェクト別の結果
      */
     public void notifyUser(String summary) {

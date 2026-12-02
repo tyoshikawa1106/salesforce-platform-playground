@@ -9,9 +9,13 @@ import {
     normalizeMetricItems
 } from './objectMetricsOverviewLogic';
 
-// オブジェクト別レコード件数
+/**
+ * オブジェクト別レコード件数
+ */
 export default class ObjectMetricsOverview extends LightningElement {
-    // 件数取得エラーの要約
+    /**
+     * 件数取得エラーの要約
+     */
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
@@ -19,17 +23,22 @@ export default class ObjectMetricsOverview extends LightningElement {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -46,7 +55,9 @@ export default class ObjectMetricsOverview extends LightningElement {
     // refreshApexへ渡すwireレスポンス全体を保持
     wiredObjectMetricsResult;
 
-    // オブジェクト別件数の取得
+    /**
+     * オブジェクト別件数の取得
+     */
     @wire(getObjectMetrics)
     wiredObjectMetrics(result) {
         // オブジェクト別件数の取得中の例外を捕捉
@@ -80,25 +91,33 @@ export default class ObjectMetricsOverview extends LightningElement {
         }
     }
 
-    // 件数カードの一覧
+    /**
+     * 件数カードの一覧
+     */
     get countCards() {
         // 最新の読込状態を含む表示カード生成をLogicへ委譲
         return createCountCards(this.metricItems, this.isBusy);
     }
 
-    // カードからの移動可否
+    /**
+     * カードからの移動可否
+     */
     get disableCardNavigation() {
         // 件数応答でカードの対象が確定してから検索画面へ遷移可能にする
         return this.metricItems.length === 0;
     }
 
-    // 件数取得の処理状態
+    /**
+     * 件数取得の処理状態
+     */
     get isBusy() {
         // いずれかの読込処理中は操作を抑止
         return this.isLoading || this.isRefreshing;
     }
 
-    // 初回読み込み状態
+    /**
+     * 初回読み込み状態
+     */
     get isLoading() {
         // データ、エラー、明示エラーのいずれもない間だけ読込中とする
         return (
@@ -108,7 +127,9 @@ export default class ObjectMetricsOverview extends LightningElement {
         );
     }
 
-    // 件数の再読み込み
+    /**
+     * 件数の再読み込み
+     */
     async handleRefresh() {
         // 件数の再読み込み中の例外を捕捉
         try {
@@ -146,7 +167,9 @@ export default class ObjectMetricsOverview extends LightningElement {
         }
     }
 
-    // 件数カードからのレコード検索
+    /**
+     * 件数カードからのレコード検索
+     */
     handleCardClick(event) {
         // 件数カードからのレコード検索中の例外を捕捉
         try {
@@ -160,7 +183,9 @@ export default class ObjectMetricsOverview extends LightningElement {
         }
     }
 
-    // ダッシュボードへの復帰
+    /**
+     * ダッシュボードへの復帰
+     */
     handleBackToDashboard() {
         // ダッシュボードへの復帰中の例外を捕捉
         try {
@@ -174,7 +199,9 @@ export default class ObjectMetricsOverview extends LightningElement {
         }
     }
 
-    // 画面先頭へのスクロール
+    /**
+     * 画面先頭へのスクロール
+     */
     scrollToTop() {
         // DOM更新後のマイクロタスクでスクロールを実行
         Promise.resolve().then(() => {

@@ -1,10 +1,14 @@
-/** ログイン履歴の期間・ページ境界テスト */
+/**
+ * ログイン履歴の期間・ページ境界テスト
+ */
 @IsTest
 private class LoginHistoryExplorerServiceTest {
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 検索期間とページ境界の検証 */
+    /**
+     * 検索期間とページ境界の検証
+     */
     @IsTest
     static void rejectsIncompleteDates() {
         System.runAs(testUser) {
@@ -19,7 +23,9 @@ private class LoginHistoryExplorerServiceTest {
         }
     }
 
-    /** 次ページの先読みと参照権限の判定 */
+    /**
+     * 次ページの先読みと参照権限の判定
+     */
     @IsTest
     static void limitsPageAndUsesLastVisibleRecord() {
         System.runAs(testUser) {
@@ -35,7 +41,9 @@ private class LoginHistoryExplorerServiceTest {
             Test.stopTest();
         }
     }
-    /** 指定日・複数項目の行単位の照合 */
+    /**
+     * 指定日・複数項目の行単位の照合
+     */
     @IsTest
     static void matchesDisplayedColumns() {
         System.runAs(testUser) {

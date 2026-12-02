@@ -1,6 +1,11 @@
-/** 認可先の取得とコード交換のテスト */
+/**
+ * 認可先の取得とコード交換のテスト
+ */
 @IsTest
 private with sharing class OAuthTokenIssuanceControllerTest {
+    /**
+     * 現在の組織の接続元を返却
+     */
     @IsTest
     static void returnsCurrentOrganizationOrigin() {
         User currentUser = new User(Id = UserInfo.getUserId());
@@ -13,6 +18,9 @@ private with sharing class OAuthTokenIssuanceControllerTest {
         }
     }
 
+    /**
+     * 認可情報の不足を送信前に検知
+     */
     @IsTest
     static void reportsMissingAuthorizationBeforeCallout() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

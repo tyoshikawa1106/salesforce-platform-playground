@@ -1,10 +1,14 @@
-/** 固定診断コードと機密情報を公開しない変換 */
+/**
+ * 固定診断コードと機密情報を公開しない変換
+ */
 @IsTest
 private with sharing class SalesforceApiProtocolTest {
     private static SalesforceApiProtocol.RecordReader reader = new SalesforceApiProtocol.RecordReader();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 標準認証URLの復元と接続先の制限を確認 */
+    /**
+     * 標準認証URLの復元と接続先の制限を確認
+     */
     @IsTest
     static void normalizesOnlyCurrentOrganizationAuthenticationUrls() {
         System.runAs(testUser) {
@@ -20,7 +24,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 業務エラーの公開メッセージ */
+    /**
+     * 業務エラーの公開メッセージ
+     */
     @IsTest
     static void preservesPublicBusinessFailure() {
         System.runAs(testUser) {
@@ -33,7 +39,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 連携エラーの公開メッセージ */
+    /**
+     * 連携エラーの公開メッセージ
+     */
     @IsTest
     static void preservesPublicIntegrationFailure() {
         System.runAs(testUser) {
@@ -45,7 +53,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 想定外の例外メッセージの非公開 */
+    /**
+     * 想定外の例外メッセージの非公開
+     */
     @IsTest
     static void hidesUnexpectedFailure() {
         System.runAs(testUser) {
@@ -57,7 +67,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** サーバーエラーと認証・権限エラーの区別 */
+    /**
+     * サーバーエラーと認証・権限エラーの区別
+     */
     @IsTest
     static void distinguishesServerFailure() {
         System.runAs(testUser) {
@@ -74,7 +86,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** API応答の許可済みコードだけを公開 */
+    /**
+     * API応答の許可済みコードだけを公開
+     */
     @IsTest
     static void exposesKnownCodeOnly() {
         System.runAs(testUser) {
@@ -90,7 +104,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 定義更新の公式エラーコードを未知扱いせず本文は秘匿 */
+    /**
+     * 定義更新の公式エラーコードを未知扱いせず本文は秘匿
+     */
     @IsTest
     static void exposesDefinitionValidationCode() {
         System.runAs(testUser) {
@@ -111,7 +127,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 未知のコードを固定表記に置換 */
+    /**
+     * 未知のコードを固定表記に置換
+     */
     @IsTest
     static void hidesUnknownCode() {
         System.runAs(testUser) {
@@ -122,7 +140,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 接続エラーと認証失敗の区別 */
+    /**
+     * 接続エラーと認証失敗の区別
+     */
     @IsTest
     static void keepsConnectionFailureUnclassified() {
         System.runAs(testUser) {
@@ -134,7 +154,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 接続先の件数と識別子を検証 */
+    /**
+     * 接続先の件数と識別子を検証
+     */
     @IsTest
     static void rejectsWrongOrganization() {
         System.runAs(testUser) {
@@ -160,7 +182,9 @@ private with sharing class SalesforceApiProtocolTest {
             Test.stopTest();
         }
     }
-    /** 既知のタイムアウトの分類と API 本文の非公開 */
+    /**
+     * 既知のタイムアウトの分類と API 本文の非公開
+     */
     @IsTest
     static void handlesTimeoutAndMissingErrorCode() {
 
@@ -179,7 +203,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 対象が一致する単一レコードの取得 */
+    /**
+     * 対象が一致する単一レコードの取得
+     */
     @IsTest
     static void returnsConfirmedRecord() {
 
@@ -192,7 +218,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 応答・配列・行の欠落を照合前に拒否 */
+    /**
+     * 応答・配列・行の欠落を照合前に拒否
+     */
     @IsTest
     static void rejectsNullQueryResponseAndRows() {
         System.runAs(testUser) {
@@ -212,7 +240,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 空白の照合属性・期待値・応答 ID の拒否 */
+    /**
+     * 空白の照合属性・期待値・応答 ID の拒否
+     */
     @IsTest
     static void rejectsBlankQueryIdentifiers() {
         System.runAs(testUser) {
@@ -244,7 +274,9 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** REST応答を非nullのMapへ制限し、空本文の成功を維持 */
+    /**
+     * REST応答を非nullのMapへ制限し、空本文の成功を維持
+     */
     @IsTest
     static void validatesResponseObjectShape() {
         System.runAs(testUser) {
@@ -252,14 +284,21 @@ private with sharing class SalesforceApiProtocolTest {
             Assert.isTrue(reader.readResponse(null).isEmpty(), '本文なしの成功を維持');
             Assert.areEqual('value', reader.readResponse('{"key":"value"}').get('key'), '正常な属性を保持');
             for (String value : new List<String>{ 'null', '[]', '{' }) {
-                try { reader.readResponse(value); Assert.fail('欠落や別型を拒否'); }
-                catch (SalesforceApiClient.IntegrationException e) { Assert.isTrue(e.getMessage().contains('OE-API-RESPONSE'), '形式不正を通知'); }
+                try {
+                    reader.readResponse(value);
+                    Assert.fail('欠落や別型を拒否');
+                }
+                catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('OE-API-RESPONSE'), '形式不正を通知');
+                }
             }
             Test.stopTest();
         }
     }
 
-    /** 配列の入力形式と行の必須属性を独立して確認 */
+    /**
+     * 配列の入力形式と行の必須属性を独立して確認
+     */
     @IsTest
     static void validatesArrayAndRequiredText() {
         System.runAs(testUser) {
@@ -267,13 +306,23 @@ private with sharing class SalesforceApiProtocolTest {
             Assert.isTrue(reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty(), '正常な0件を維持');
             Assert.areEqual('field', reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ new Map<String, Object>{ 'Id' => 'field', 'CreatedById' => null } } })[0].get('Id'), '必須IDと任意のnullを保持');
             for (Map<String, Object> invalid : new List<Map<String, Object>>{ null, new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } } }) {
-                try { reader.readAuditRecords(invalid); Assert.fail('不完全な日時応答を拒否'); }
-                catch (AuraHandledException e) { Assert.isTrue(e.getMessage().contains('情報'), '日時応答の欠落を通知'); }
+                try {
+                    reader.readAuditRecords(invalid);
+                    Assert.fail('不完全な日時応答を拒否');
+                }
+                catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('情報'), '日時応答の欠落を通知');
+                }
             }
             Assert.isTrue(reader.parseArray('[]', 20, '入力不正').isEmpty(), '正常な空配列を維持');
             for (String value : new List<String>{ null, '', '  ', 'null', '{' }) {
-                try { reader.parseArray(value, 20, '入力不正'); Assert.fail('不正入力を拒否'); }
-                catch (AuraHandledException e) { Assert.areEqual('入力不正', e.getMessage(), '固定案内を保持'); }
+                try {
+                    reader.parseArray(value, 20, '入力不正');
+                    Assert.fail('不正入力を拒否');
+                }
+                catch (AuraHandledException e) {
+                    Assert.areEqual('入力不正', e.getMessage(), '固定案内を保持');
+                }
             }
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(null, new Set<String>{ 'id' }), 'null行を拒否');
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>(), null), '検証条件なしを拒否');

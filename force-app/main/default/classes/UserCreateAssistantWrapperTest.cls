@@ -1,10 +1,14 @@
-/** ユーザー作成フォームの初期状態の検証 */
+/**
+ * ユーザー作成フォームの初期状態の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** ユーザー未取得の表示項目は空で初期化 */
+    /**
+     * ユーザー未取得の表示項目は空で初期化
+     */
     @IsTest
     static void initializesEmptyFields() {
 

@@ -64,7 +64,12 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
             Test.startTest();
 
             try {
-                selector.countVisibleRecords('SELECT COUNT() FROM UnknownObject__c WITH USER_MODE LIMIT 50000');
+                selector.countVisibleRecords('SELECT' +
+                    ' COUNT() ' +
+                    'FROM' +
+                    ' UnknownObject__c ' +
+                    'WITH USER_MODE ' +
+                    'LIMIT 50000');
                 Assert.fail('失敗した問い合わせをゼロ件へ変換しない');
             } catch (QueryException e) {
                 Assert.isNotNull(e, '取得失敗を呼び出し元へ伝播');

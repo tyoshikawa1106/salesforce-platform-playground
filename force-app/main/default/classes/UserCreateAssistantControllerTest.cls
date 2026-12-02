@@ -1,10 +1,14 @@
-/** ユーザー作成と割り当ての保存単位の検証 */
+/**
+ * ユーザー作成と割り当ての保存単位の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantControllerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** コピー元の選択から参照項目を取得 */
+    /**
+     * コピー元の選択から参照項目を取得
+     */
     @IsTest
     static void loadsSelectedSource() {
         User source = buildUser('参照元');
@@ -28,7 +32,9 @@ private with sharing class UserCreateAssistantControllerTest {
 
     }
 
-    /** 取得対象未指定時のフォーム要求の拒否 */
+    /**
+     * 取得対象未指定時のフォーム要求の拒否
+     */
     @IsTest
     static void rejectsMissingSourceForDisplay() {
 
@@ -45,7 +51,9 @@ private with sharing class UserCreateAssistantControllerTest {
 
     }
 
-    /** 元の利用者を維持しながら同じロールとプロファイルで作成 */
+    /**
+     * 元の利用者を維持しながら同じロールとプロファイルで作成
+     */
     @IsTest
     static void createsUserWithoutModifyingSource() {
         User source = buildUser('変更しない元');
@@ -64,8 +72,27 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User created = [SELECT IsActive, LastName, ProfileId, UserRoleId, Username FROM User WHERE Id = :createdId];
-            User original = [SELECT IsActive, LastName FROM User WHERE Id = :source.Id];
+            User created = [
+                SELECT
+                     IsActive
+                    ,LastName
+                    ,ProfileId
+                    ,UserRoleId
+                    ,Username
+                FROM
+                    User
+                WHERE
+                    Id =: createdId
+            ];
+            User original = [
+                SELECT
+                     IsActive
+                    ,LastName
+                FROM
+                    User
+                WHERE
+                    Id =: source.Id
+            ];
             Assert.areEqual(target.get('Username'), created.Username, '入力されたユーザー名で新規作成');
             Assert.areEqual(target.get('LastName'), created.LastName, '新規側の氏名を使用');
             Assert.isTrue(created.IsActive, '新規ユーザーは有効で作成');
@@ -73,12 +100,24 @@ private with sharing class UserCreateAssistantControllerTest {
             Assert.areEqual(source.ProfileId, created.ProfileId, '元のライセンスに対応する同じプロファイルを使う');
             Assert.isTrue(original.IsActive, '通常の作成ではコピー元を有効のままにする');
             Assert.areEqual(source.LastName, original.LastName, '通常の作成では元の氏名を維持');
-            Assert.areEqual(0, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id], 'チェックを外した権限セットは付与しない');
+            Integer assignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: createdId
+                AND
+                    PermissionSetId =: direct.Id
+            ];
+            Assert.areEqual(0, assignmentCount, 'チェックを外した権限セットは付与しない');
         }
 
     }
 
-    /** 無効を指定した旧クライアントからの作成要求を拒否 */
+    /**
+     * 無効を指定した旧クライアントからの作成要求を拒否
+     */
     @IsTest
     static void rejectsInactiveTarget() {
         System.runAs(testUser) {
@@ -99,12 +138,30 @@ private with sharing class UserCreateAssistantControllerTest {
             request.targetValuesJson = JSON.serialize(target);
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            Assert.isTrue([SELECT IsActive FROM User WHERE Id = :createdId].IsActive, '無効なコピー元からも有効なユーザーを作成');
-            Assert.isFalse([SELECT IsActive FROM User WHERE Id = :source.Id].IsActive, 'コピー元は無効なまま');
+            User queriedUser = [
+                SELECT
+                     IsActive
+                FROM
+                    User
+                WHERE
+                    Id =: createdId
+            ];
+            Assert.isTrue(queriedUser.IsActive, '無効なコピー元からも有効なユーザーを作成');
+            User sourceUserAfterSave = [
+                SELECT
+                     IsActive
+                FROM
+                    User
+                WHERE
+                    Id =: source.Id
+            ];
+            Assert.isFalse(sourceUserAfterSave.IsActive, 'コピー元は無効なまま');
         }
     }
 
-    /** 元の利用者を編集・無効化して有効な割り当てを引き継ぐ */
+    /**
+     * 元の利用者を編集・無効化して有効な割り当てを引き継ぐ
+     */
     @IsTest
     static void deactivatesSourceAndCopiesSelectedAssignments() {
         User source = buildUser('引継元');
@@ -128,17 +185,59 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User original = [SELECT IsActive, LastName FROM User WHERE Id = :source.Id];
+            User original = [
+                SELECT
+                     IsActive
+                    ,LastName
+                FROM
+                    User
+                WHERE
+                    Id =: source.Id
+            ];
             Assert.isFalse(original.IsActive, 'チェック時だけ元の利用者を無効化');
             Assert.areEqual('退任済', original.LastName, '入力された元の氏名を保存');
-            Assert.areEqual(1, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id], '直接の割り当てを複製');
-            Assert.areEqual(1, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetGroupId = :groupRecord.Id], 'グループ単位で複製');
-            Assert.areEqual(0, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :member.Id AND PermissionSetGroupId = null], 'グループ内の権限セットは個別に付与しない');
+            Integer assignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: createdId
+                AND
+                    PermissionSetId =: direct.Id
+            ];
+            Assert.areEqual(1, assignmentCount, '直接の割り当てを複製');
+            Integer groupAssignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: createdId
+                AND
+                    PermissionSetGroupId =: groupRecord.Id
+            ];
+            Assert.areEqual(1, groupAssignmentCount, 'グループ単位で複製');
+            Integer groupMemberAssignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: createdId
+                AND
+                    PermissionSetId =: member.Id
+                AND
+                    PermissionSetGroupId = null
+            ];
+            Assert.areEqual(0, groupMemberAssignmentCount, 'グループ内の権限セットは個別に付与しない');
         }
 
     }
 
-    /** 新規ユーザーの保存失敗時は元の編集と無効化を取り消す */
+    /**
+     * 新規ユーザーの保存失敗時は元の編集と無効化を取り消す
+     */
     @IsTest
     static void rollsBackSourceWhenNewUsernameIsAlreadyUsed() {
         User source = buildUser('元の氏名');
@@ -158,14 +257,24 @@ private with sharing class UserCreateAssistantControllerTest {
                 Assert.isTrue(e.getMessage().contains('「新規ユーザー」の「ユーザー名」'), '重複時は新規側で変更する項目を通知');
             }
             Test.stopTest();
-            User original = [SELECT IsActive, LastName FROM User WHERE Id = :source.Id];
+            User original = [
+                SELECT
+                     IsActive
+                    ,LastName
+                FROM
+                    User
+                WHERE
+                    Id =: source.Id
+            ];
             Assert.isTrue(original.IsActive, '新規ユーザーを保存できない場合は元の利用者を有効に戻す');
             Assert.areEqual(source.LastName, original.LastName, '途中で行った氏名変更も取り消す');
         }
 
     }
 
-    /** 桁数超過時の保存拒否と入力値を伏せた案内 */
+    /**
+     * 桁数超過時の保存拒否と入力値を伏せた案内
+     */
     @IsTest
     static void explainsOversizedInput() {
         User source = buildUser('コピー元');
@@ -185,7 +294,9 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
-    /** 複数エラーとユーザー名重複の修正案内 */
+    /**
+     * 複数エラーとユーザー名重複の修正案内
+     */
     @IsTest
     static void listsSaveErrorsAndConfirmedUsernameConflict() {
         User source = buildUser('使用中');
@@ -211,7 +322,9 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
-    /** 割り当て失敗時のロールバックと引き継ぎなしの再試行 */
+    /**
+     * 割り当て失敗時のロールバックと引き継ぎなしの再試行
+     */
     @IsTest
     static void retriesWithoutGroupAfterAssignmentFailure() {
         User source = buildUser('再試行元');
@@ -237,13 +350,47 @@ private with sharing class UserCreateAssistantControllerTest {
             } catch (AuraHandledException e) {
                 Assert.isNotNull(e.getMessage(), '割り当ての失敗を画面に通知');
             }
-            Assert.areEqual(0, [SELECT COUNT() FROM User WHERE Username = :targetUsername], '割り当て失敗時に新規ユーザーを取り消す');
-            Assert.isTrue([SELECT IsActive FROM User WHERE Id = :source.Id].IsActive, '元ユーザーの無効化も取り消す');
+            Integer userCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    User
+                WHERE
+                    Username =: targetUsername
+            ];
+            Assert.areEqual(0, userCount, '割り当て失敗時に新規ユーザーを取り消す');
+            User queriedUser = [
+                SELECT
+                     IsActive
+                FROM
+                    User
+                WHERE
+                    Id =: source.Id
+            ];
+            Assert.isTrue(queriedUser.IsActive, '元ユーザーの無効化も取り消す');
             request.copyPermissionSetGroups = false;
             Id targetId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            Assert.areEqual(targetUsername, [SELECT Username FROM User WHERE Id = :targetId].Username, '同じ入力のままグループを外して保存');
-            Assert.areEqual(0, [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :targetId AND PermissionSetGroupId = :groupRecord.Id], '再試行ではグループを付与しない');
+            User queriedUserAfterRetry = [
+                SELECT
+                     Username
+                FROM
+                    User
+                WHERE
+                    Id =: targetId
+            ];
+            Assert.areEqual(targetUsername, queriedUserAfterRetry.Username, '同じ入力のままグループを外して保存');
+            Integer assignmentCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    PermissionSetAssignment
+                WHERE
+                    AssigneeId =: targetId
+                AND
+                    PermissionSetGroupId =: groupRecord.Id
+            ];
+            Assert.areEqual(0, assignmentCount, '再試行ではグループを付与しない');
         }
 
     }

@@ -11,17 +11,39 @@ const response = {
     languages: { fr: 'フランス語', ja: '日本語', en_US: '英語' },
     locales: { ja_JP: '日本', en_US: '米国', en_GB: '英国', fr_FR: 'フランス' }
 };
-const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
+const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+};
+/**
+ * ラベルに対応するボタンを取得する
+ */
 const button = (element, label) => [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
+/**
+ * 名前に対応する選択欄を取得する
+ */
 const combo = (element, name) => [...element.shadowRoot.querySelectorAll('lightning-combobox')].find((item) => item.name === name) ?? null;
+/**
+ * 指定した項目の値を変更する
+ */
 function change(element, name, value) {
     combo(element, name).dispatchEvent(new CustomEvent('change', { detail: { value } }));
 }
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 function mount() {
     const element = createElement('c-user-locale-settings', { is: UserLocaleSettings });
     document.body.appendChild(element);
     return element;
 }
+/**
+ * 編集操作を行う
+ */
 async function edit() {
     const element = mount();
     await flush();
@@ -89,7 +111,9 @@ describe('c-user-locale-settings', () => {
 
     it('saves both values once, freezes controls, and reloads on success', async () => {
         let resolveSave;
-        saveSettings.mockReturnValue(new Promise((resolve) => { resolveSave = resolve; }));
+        saveSettings.mockReturnValue(new Promise((resolve) => {
+            resolveSave = resolve;
+        }));
         const element = await edit();
         change(element, 'language', 'en_US');
         button(element, '保存').click();
@@ -181,7 +205,8 @@ describe('c-user-locale-settings', () => {
     });
 
     it.each(['transport', 'business'])('allows retry after a %s load failure', async (failure) => {
-        if (failure === 'transport') getSettings.mockRejectedValueOnce(new Error('private'));
+        if (failure === 'transport')
+            getSettings.mockRejectedValueOnce(new Error('private'));
         else getSettings.mockResolvedValueOnce({ errorMessage: '設定を取得できませんでした。' });
         const element = mount();
         await flush();
@@ -194,7 +219,9 @@ describe('c-user-locale-settings', () => {
 
     it('discards a stale load response after reconnecting', async () => {
         let resolveLoad;
-        getSettings.mockReturnValueOnce(new Promise((resolve) => { resolveLoad = resolve; }));
+        getSettings.mockReturnValueOnce(new Promise((resolve) => {
+            resolveLoad = resolve;
+        }));
         const element = mount();
         element.remove();
         document.body.appendChild(element);
@@ -207,7 +234,9 @@ describe('c-user-locale-settings', () => {
 
     it('does not reload the page when a detached save finishes', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => { resolveSave = resolve; }));
+        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
+            resolveSave = resolve;
+        }));
         const element = await edit();
         button(element, '保存').click();
         element.remove();
@@ -219,7 +248,10 @@ describe('c-user-locale-settings', () => {
     it.each(['success', 'validation', 'transport'])('waits for a pending %s save before loading after reconnect', async (outcome) => {
         let resolveSave;
         let rejectSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve, reject) => { resolveSave = resolve; rejectSave = reject; }));
+        saveSettings.mockReturnValueOnce(new Promise((resolve, reject) => {
+            resolveSave = resolve;
+            rejectSave = reject;
+        }));
         const element = await edit();
         change(element, 'language', 'en_US');
         button(element, '保存').click();
@@ -251,7 +283,9 @@ describe('c-user-locale-settings', () => {
 
     it('only loads for the latest connection when reconnecting repeatedly during a save', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => { resolveSave = resolve; }));
+        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
+            resolveSave = resolve;
+        }));
         const element = await edit();
         button(element, '保存').click();
         element.remove();
@@ -270,7 +304,9 @@ describe('c-user-locale-settings', () => {
 
     it('does not fetch while detached when a save awaited by a reconnect finishes', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => { resolveSave = resolve; }));
+        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
+            resolveSave = resolve;
+        }));
         const element = await edit();
         button(element, '保存').click();
         element.remove();
@@ -287,7 +323,9 @@ describe('c-user-locale-settings', () => {
     });
 
     it('distinguishes a reload failure from a failed save', async () => {
-        window.location.reload.mockImplementationOnce(() => { throw new Error('reload'); });
+        window.location.reload.mockImplementationOnce(() => {
+            throw new Error('reload');
+        });
         const element = await edit();
         button(element, '保存').click();
         await flush();

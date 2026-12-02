@@ -1,6 +1,11 @@
-/** マスキングの実行条件と項目別ルールテスト */
+/**
+ * マスキングの実行条件と項目別ルールテスト
+ */
 @IsTest
 private class SandboxMaskingServiceTest {
+    /**
+     * マスキング対象と項目の判定
+     */
     @IsTest
     static void verifiesServiceBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -29,7 +34,9 @@ private class SandboxMaskingServiceTest {
         }
     }
 
-    /** オブジェクト別の画面候補と実行入口の制限を確認 */
+    /**
+     * オブジェクト別の画面候補と実行入口の制限を確認
+     */
     @IsTest
     static void limitsObjectsAndFields() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

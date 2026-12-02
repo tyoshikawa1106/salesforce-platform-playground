@@ -1,11 +1,14 @@
-/** ログイン履歴の検索 */
+/**
+ * ログイン履歴の検索
+ */
 public with sharing class LoginHistoryExplorerController {
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
 
     private static final Integer PAGE_SIZE = 1000;
 
-    /** 履歴項目と検索基準時刻
+    /**
+     * 履歴項目と検索基準時刻
      * @return 実行ユーザーの言語の列見出しとサーバー時刻。
      */
     @AuraEnabled
@@ -17,7 +20,8 @@ public with sharing class LoginHistoryExplorerController {
         return wrapper;
     }
 
-    /** 検索条件に一致する履歴ページ
+    /**
+     * 検索条件に一致する履歴ページ
      * @param request 月・条件・基準時刻・前ページ末尾を含む JSON。
      * @return 最大 1,000 件の履歴と次ページの境界。
      */
@@ -36,7 +40,8 @@ public with sharing class LoginHistoryExplorerController {
         return wrapper;
     }
 
-    /** 検索基準時刻における CSV 対象件数
+    /**
+     * 検索基準時刻における CSV 対象件数
      * @param request ページ境界を含まない検索条件。
      * @return 一致件数。
      */
@@ -51,6 +56,9 @@ public with sharing class LoginHistoryExplorerController {
         return count;
     }
 
+    /**
+     * 履歴の参照権限の検証
+     */
     private static void requireAccess() {
         try {
             List<UserPermissionAccess> permissions = selector.getPermissions();
@@ -64,6 +72,11 @@ public with sharing class LoginHistoryExplorerController {
         throw new AuraHandledException('ログイン履歴の監視権限が必要です。');
     }
 
+    /**
+     * ログイン履歴の検索条件の取得
+     * @param request 操作要求と対象条件
+     * @return ログイン履歴の検索条件
+     */
     private static LoginHistoryExplorerService.Criteria getCriteria(String request) {
         try {
             LoginHistoryExplorerService.Criteria criteria = service.readCriteria(request);

@@ -1,7 +1,11 @@
-/** テストデータ削除の対象と実行条件 */
+/**
+ * テストデータ削除の対象と実行条件
+ */
 public with sharing class TestDataDeleteService {
 
-    /** 一括削除の実行環境 */
+    /**
+     * 一括削除の実行環境
+     */
     public enum Environment {
         DEVELOPMENT,
         DISALLOWED
@@ -41,7 +45,8 @@ public with sharing class TestDataDeleteService {
         };
     }
 
-    /** Developer Edition・有効なスクラッチ組織の判定
+    /**
+     * Developer Edition・有効なスクラッチ組織の判定
      * @param organizations 現在組織の種別と有効期限
      * @return 削除機能専用の環境判定
      */
@@ -98,7 +103,8 @@ public with sharing class TestDataDeleteService {
         return createTargets(descriptions, allowedObjects);
     }
 
-    /** 機能と権限による削除対象の判定
+    /**
+     * 機能と権限による削除対象の判定
      * @param descriptions 取得済みの対象定義
      * @param allowedObjects 参照・検索・削除のすべてを許可された対象名
      * @return 固定対象とその実行可否

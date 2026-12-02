@@ -17,24 +17,31 @@ const INVALID_ACCOUNT_MESSAGE =
 const OPEN_ERROR_MESSAGE =
     'PDFを開けませんでした。時間をおいてもう一度お試しください。';
 
-// 取引先 PDF 出力
+/**
+ * 取引先 PDF 出力
+ */
 export default class AccountPdfExport extends NavigationMixin(
     LightningElement
 ) {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -46,7 +53,9 @@ export default class AccountPdfExport extends NavigationMixin(
     // PDF を開くまでの二重実行防止
     isExecuting = false;
 
-    // 取引先 PDF の表示
+    /**
+     * 取引先 PDF の表示
+     */
     @api
     async invoke() {
         // PDF 出力を開始できない場合はトーストで通知
@@ -96,7 +105,9 @@ export default class AccountPdfExport extends NavigationMixin(
         }
     }
 
-    // PDF 出力エラーの通知
+    /**
+     * PDF 出力エラーの通知
+     */
     showError(message) {
         // 診断がある場合はメッセージに処理箇所とエラー種別を追加
         this.dispatchEvent(

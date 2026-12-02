@@ -1,5 +1,7 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

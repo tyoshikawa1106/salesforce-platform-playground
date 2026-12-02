@@ -1,11 +1,15 @@
-/** SOAPの要求生成と結果検証 */
+/**
+ * SOAPの要求生成と結果検証
+ */
 @IsTest
 private with sharing class MetadataApiSoapCodecTest {
     private static MetadataApiSoapCodec codec = new MetadataApiSoapCodec();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 分類属性と認証欄のXMLを生成 */
+    /**
+     * 分類属性と認証欄のXMLを生成
+     */
     @IsTest
     static void encodesOnlyAllowedMetadata() {
         System.runAs(testUser) {
@@ -29,7 +33,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 応答順ではなく完全名で照合 */
+    /**
+     * 応答順ではなく完全名で照合
+     */
     @IsTest
     static void matchesResultsByFullName() {
         System.runAs(testUser) {
@@ -45,7 +51,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 項目の非対応と分類値エラーの区別 */
+    /**
+     * 項目の非対応と分類値エラーの区別
+     */
     @IsTest
     static void distinguishesRejectedTargetField() {
         System.runAs(testUser) {
@@ -61,7 +69,9 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 分類値拒否時のエラー案内 */
+    /**
+     * 分類値拒否時のエラー案内
+     */
     @IsTest
     static void keepsClassificationValueRejectionDistinct() {
         System.runAs(testUser) {
@@ -76,7 +86,9 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 対象と異なる項目定義の拒否 */
+    /**
+     * 対象と異なる項目定義の拒否
+     */
     @IsTest
     static void rejectsMismatchedMetadata() {
         System.runAs(testUser) {
@@ -94,7 +106,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不正な項目完全名の拒否 */
+    /**
+     * 不正な項目完全名の拒否
+     */
     @IsTest
     static void rejectsUnsafeFullName() {
         System.runAs(testUser) {
@@ -110,7 +124,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 更新結果の欠落 */
+    /**
+     * 更新結果の欠落
+     */
     @IsTest
     static void rejectsMissingResult() {
         System.runAs(testUser) {
@@ -124,7 +140,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 対象外の更新結果の拒否 */
+    /**
+     * 対象外の更新結果の拒否
+     */
     @IsTest
     static void rejectsUnexpectedResult() {
         System.runAs(testUser) {
@@ -141,7 +159,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 未知の更新ステータスの拒否 */
+    /**
+     * 未知の更新ステータスの拒否
+     */
     @IsTest
     static void rejectsUnknownStatus() {
         System.runAs(testUser) {
@@ -158,7 +178,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 壊れた XML 応答の拒否 */
+    /**
+     * 壊れた XML 応答の拒否
+     */
     @IsTest
     static void rejectsMalformedXml() {
         System.runAs(testUser) {
@@ -175,7 +197,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 未知の SOAP Fault の保存結果判定 */
+    /**
+     * 未知の SOAP Fault の保存結果判定
+     */
     @IsTest
     static void rejectsSoapFault() {
         System.runAs(testUser) {
@@ -194,6 +218,11 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+    /**
+     * APIモック応答の生成
+     * @param results 処理結果の一覧
+     * @return APIモック応答
+     */
     private static HttpResponse response(String results) {
         HttpResponse value = new HttpResponse();
         value.setStatusCode(200);
@@ -219,7 +248,9 @@ private with sharing class MetadataApiSoapCodecTest {
         return codec.serializeRequest(doc);
     }
 
-    /** null応答や空白本文をXML解析前に拒否 */
+    /**
+     * null応答や空白本文をXML解析前に拒否
+     */
     @IsTest
     static void rejectsMissingSoapResponse() {
         System.runAs(testUser) {
@@ -245,7 +276,9 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 空白の完全名と必須定義のnullをXML生成前に拒否 */
+    /**
+     * 空白の完全名と必須定義のnullをXML生成前に拒否
+     */
     @IsTest
     static void rejectsMissingFieldMetadata() {
         System.runAs(testUser) {
@@ -268,7 +301,9 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 分類以外のXML定義を属性・ネスト・空要素ごと保持 */
+    /**
+     * 分類以外のXML定義を属性・ネスト・空要素ごと保持
+     */
     @IsTest
     static void copiesCompleteDefinitionElement() {
         System.runAs(testUser) {

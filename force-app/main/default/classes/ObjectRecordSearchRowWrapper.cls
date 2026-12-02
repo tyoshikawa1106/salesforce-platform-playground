@@ -52,6 +52,12 @@ public with sharing class ObjectRecordSearchRowWrapper {
         );
     }
 
+    /**
+     * 行に表示する項目値の組み立て
+     * @param record 項目値を読み取るレコード
+     * @param displayFields 表示対象の項目
+     * @return 行に表示する項目値
+     */
     private Map<String, Object> createFieldValues(SObject record, List<ObjectRecordSearchFieldWrapper> displayFields) {
         // 項目 API 参照名をキーにして追加列の表示値を保持
         Map<String, Object> valuesByField = new Map<String, Object>();

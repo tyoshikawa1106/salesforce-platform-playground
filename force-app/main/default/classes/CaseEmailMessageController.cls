@@ -65,6 +65,11 @@ public with sharing class CaseEmailMessageController {
         }
     }
 
+    /**
+     * 検証済みのケースIDの取得
+     * @param caseId 対象のケースID
+     * @return 検証済みのケースID
+     */
     private static Id getValidatedCaseId(Id caseId) {
         CaseEmailMessageService.CaseIdValidationResult validationResult = SERVICE.validateCaseId(caseId);
         if (!validationResult.isValid) {
@@ -73,6 +78,13 @@ public with sharing class CaseEmailMessageController {
         return validationResult.caseId;
     }
 
+    /**
+     * メール履歴のページ取得条件
+     * @param caseId 対象のケースID
+     * @param paginationCursor ページ取得用のカーソル
+     * @param startIndex ページの開始位置
+     * @return メール履歴のページ取得条件
+     */
     private static CaseEmailMessageService.PageQuery getPageQuery(
         Id caseId,
         Database.PaginationCursor paginationCursor,
@@ -89,6 +101,11 @@ public with sharing class CaseEmailMessageController {
         return pageQueryResult.pageQuery;
     }
 
+    /**
+     * 画面に返すエラーの生成
+     * @param message 利用者に伝えるメッセージ
+     * @return 画面に返すエラー
+     */
     private static AuraHandledException createHandledException(String message) {
         return new AuraHandledException(message);
     }

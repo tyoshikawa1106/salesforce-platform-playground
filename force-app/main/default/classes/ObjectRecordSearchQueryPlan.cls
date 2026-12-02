@@ -45,6 +45,11 @@ public with sharing class ObjectRecordSearchQueryPlan {
         return request;
     }
 
+    /**
+     * 検索に必要な条件の有無
+     * @param request 操作要求と対象条件
+     * @return 検索に必要な条件の有無
+     */
     private static Boolean hasRequiredSearchQueryParts(SearchQueryRequest request) {
         return request != null &&
             request.context != null &&
@@ -53,6 +58,11 @@ public with sharing class ObjectRecordSearchQueryPlan {
             request.fetchSize != null && request.fetchSize > 0 && request.fetchSize <= SEARCH_FETCH_SIZE;
     }
 
+    /**
+     * 検索対象オブジェクトの判定
+     * @param objectApiName 対象オブジェクトのAPI名
+     * @return 検索対象オブジェクトの判定結果
+     */
     private static Boolean isSupportedObject(String objectApiName) {
         Boolean hasObjectApiName = ObjectMetricCatalog.hasObjectApiName(
             objectApiName
@@ -60,6 +70,12 @@ public with sharing class ObjectRecordSearchQueryPlan {
         return hasObjectApiName;
     }
 
+    /**
+     * 並べ替え可能な項目の判定
+     * @param context 対象項目と操作条件
+     * @param sortSpec 並べ替え条件
+     * @return 並べ替え可能な項目の判定結果
+     */
     private static Boolean isAllowedSortField(ObjectRecordSearchContext context, ObjectRecordSearchSortSupport.SortSpec sortSpec) {
         Set<String> allowedFieldApiNames = context.getAllowedFieldApiNames();
         Boolean hasAllowedField = allowedFieldApiNames.contains(
@@ -68,6 +84,11 @@ public with sharing class ObjectRecordSearchQueryPlan {
         return hasAllowedField;
     }
 
+    /**
+     * 許可された並べ替え方向の判定
+     * @param sortSpec 並べ替え条件
+     * @return 許可された並べ替え方向の判定結果
+     */
     private static Boolean isAllowedSortDirection(ObjectRecordSearchSortSupport.SortSpec sortSpec) {
         // 正規化済みの昇順または降順だけを動的 SOQL へ許可
         Boolean hasAllowedDirection = sortSpec.direction == SORT_ASCENDING ||

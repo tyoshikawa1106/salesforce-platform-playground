@@ -1,13 +1,18 @@
 import { LightningElement, api } from 'lwc';
 
-// 組織図カード
+/**
+ * 組織図カード
+ */
 export default class OrgExplorerCard extends LightningElement {
     @api node;
 
-    // カード押下時のドラッグ制御
+    /**
+     * カード押下時のドラッグ制御
+     */
     handlePointerDown(event) {
         // 右クリックや複数指による操作では標準動作を変更しない。
-        if (event.button !== 0 || event.isPrimary === false) return;
+        if (event.button !== 0 || event.isPrimary === false)
+            return;
         // 背景へ開始イベントを渡さず、カード選択を図のドラッグと分離する。
         event.stopPropagation();
         // 標準フォーカスによる表示位置の移動を止める。
@@ -16,7 +21,9 @@ export default class OrgExplorerCard extends LightningElement {
         event.currentTarget.focus({ preventScroll: true });
     }
 
-    // カードの選択通知
+    /**
+     * カードの選択通知
+     */
     handleSelect() {
         // 可視ノードのキーだけを渡す。
         this.dispatchEvent(

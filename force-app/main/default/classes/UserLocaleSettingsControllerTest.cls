@@ -1,10 +1,14 @@
-/** 言語・地域設定の公開APIの検証 */
+/**
+ * 言語・地域設定の公開APIの検証
+ */
 @IsTest
 private class UserLocaleSettingsControllerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 本人の設定と選択肢を取得 */
+    /**
+     * 本人の設定と選択肢を取得
+     */
     @IsTest
     static void loadsCurrentSettings() {
 
@@ -20,16 +24,36 @@ private class UserLocaleSettingsControllerTest {
 
     }
 
-    /** 本人の言語と地域だけを保存 */
+    /**
+     * 本人の言語と地域だけを保存
+     */
     @IsTest
     static void savesCurrentUser() {
 
         System.runAs(testUser) {
-            List<User> beforeRecords = [SELECT TimeZoneSidKey, EmailEncodingKey FROM User WHERE Id = :testUser.Id];
+            List<User> beforeRecords = [
+                SELECT
+                     TimeZoneSidKey
+                    ,EmailEncodingKey
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.saveSettings('en_US', 'en_GB');
             Test.stopTest();
-            List<User> records = [SELECT LanguageLocaleKey, LocaleSidKey, TimeZoneSidKey, EmailEncodingKey FROM User WHERE Id = :testUser.Id];
+            List<User> records = [
+                SELECT
+                     LanguageLocaleKey
+                    ,LocaleSidKey
+                    ,TimeZoneSidKey
+                    ,EmailEncodingKey
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
             Assert.areEqual('', result.errorMessage, '保存が成功する');
             Assert.areEqual('en_US', records[0].LanguageLocaleKey, '言語が保存される');
             Assert.areEqual('en_GB', records[0].LocaleSidKey, '個別選択した地域が保存される');
@@ -39,7 +63,9 @@ private class UserLocaleSettingsControllerTest {
 
     }
 
-    /** 更新対象を保存できなかった場合は、成功扱いにせず入力値を保持 */
+    /**
+     * 更新対象を保存できなかった場合は、成功扱いにせず入力値を保持
+     */
     @IsTest
     static void returnsRejectedUpdate() {
         System.runAs(testUser) {
@@ -54,7 +80,9 @@ private class UserLocaleSettingsControllerTest {
         }
     }
 
-    /** 無効な入力の DML 抑止 */
+    /**
+     * 無効な入力の DML 抑止
+     */
     @IsTest
     static void rejectsInvalidInput() {
 

@@ -85,6 +85,11 @@ public with sharing class AccountPdfService {
         return new ViewModelResult(true, viewModel, '');
     }
 
+    /**
+     * 住所の表示形式への変換
+     * @param addressParts 住所を構成する項目値
+     * @return 住所の表示形式への変換
+     */
     private String formatAddress(List<String> addressParts) {
         List<String> addressLines = new List<String>();
         for (String addressPart : addressParts) {
@@ -93,18 +98,34 @@ public with sharing class AccountPdfService {
         return addressLines.isEmpty() ? EMPTY_VALUE : String.join(addressLines, '\n');
     }
 
+    /**
+     * 空値を除いた住所要素の結合
+     * @param firstPart 先頭の住所要素
+     * @param secondPart 後続の住所要素
+     * @return 空値を除いた住所要素の結合
+     */
     private String joinAddressParts(String firstPart, String secondPart) {
         String normalizedFirstPart = String.isBlank(firstPart) ? '' : firstPart.trim();
         String normalizedSecondPart = String.isBlank(secondPart) ? '' : secondPart.trim();
         return normalizedFirstPart + normalizedSecondPart;
     }
 
+    /**
+     * 空値を除いた住所行の追加
+     * @param addressLines 住所の表示行
+     * @param value 判定または変換する値
+     */
     private void addAddressLine(List<String> addressLines, String value) {
         if (!String.isBlank(value)) {
             addressLines.add(value.trim());
         }
     }
 
+    /**
+     * 空白を考慮した表示値の整形
+     * @param value 判定または変換する値
+     * @return 空白を考慮した表示値の整形
+     */
     private String normalizeValue(String value) {
         return String.isBlank(value) ? EMPTY_VALUE : value;
     }
@@ -117,6 +138,12 @@ public with sharing class AccountPdfService {
         public Id accountId;
         public String errorMessage;
 
+        /**
+         * 取引先IDの検証結果
+         * @param isValid 検証を通過したか
+         * @param accountId 対象の取引先ID
+         * @param errorMessage 検証で得られたエラーメッセージ
+         */
         private AccountIdValidationResult(Boolean isValid, Id accountId, String errorMessage) {
             this.isValid = isValid == true;
             this.accountId = accountId;
@@ -132,6 +159,12 @@ public with sharing class AccountPdfService {
         public AccountPdfViewModel viewModel;
         public String errorMessage;
 
+        /**
+         * PDF表示データの生成結果
+         * @param isValid 検証を通過したか
+         * @param viewModel PDFに表示するデータ
+         * @param errorMessage 検証で得られたエラーメッセージ
+         */
         private ViewModelResult(Boolean isValid, AccountPdfViewModel viewModel, String errorMessage) {
             this.isValid = isValid == true;
             this.viewModel = viewModel;

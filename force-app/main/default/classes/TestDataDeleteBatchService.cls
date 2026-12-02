@@ -1,4 +1,6 @@
-/** オブジェクト別の削除判定と結果集計 */
+/**
+ * オブジェクト別の削除判定と結果集計
+ */
 public with sharing class TestDataDeleteBatchService {
     /**
      * 実効権限と削除対象の検証
@@ -46,7 +48,8 @@ public with sharing class TestDataDeleteBatchService {
         return wrapper;
     }
 
-    /** 対象機能と必要権限の確認
+    /**
+     * 対象機能と必要権限の確認
      * @param objectName 検証済みの対象名
      * @param objectType 取得済みのメタデータ、未有効ならnull
      * @return 停止理由または空文字
@@ -80,7 +83,8 @@ public with sharing class TestDataDeleteBatchService {
         return excludePersonContacts ? 'IsDeleted = false AND IsPersonAccount = false' : 'IsDeleted = false';
     }
 
-    /** 削除段階別の抽出条件
+    /**
+     * 削除段階別の抽出条件
      * @param current 検証済みの計画と価格削除段階
      * @return カスタム価格から標準価格への順序を守る条件
      */
@@ -94,7 +98,8 @@ public with sharing class TestDataDeleteBatchService {
             // 参照先が欠けたエントリも必ずカスタム側の段階で削除を試行
             String operator = current.standardPricePhase ? ' IN ' : ' NOT IN ';
             // 全エントリを標準価格とそれ以外へ漏れなく分割
-            return filter + ' AND Pricebook2Id' + operator + '(SELECT Id FROM Pricebook2 WHERE IsStandard = true)';
+            return filter + ' AND' +
+                ' Pricebook2Id' + operator + '(SELECT Id FROM Pricebook2 WHERE IsStandard = true)';
         }
         // 価格以外はオブジェクト単位の条件を維持
         return filter;
@@ -181,7 +186,8 @@ public with sharing class TestDataDeleteBatchService {
         return wrapper;
     }
 
-    /** 実行ユーザーへの結果通知メール
+    /**
+     * 実行ユーザーへの結果通知メール
      * @param current 終了した段階と累計件数
      * @param outcome 完了または途中停止
      * @param detail 終了結果の説明

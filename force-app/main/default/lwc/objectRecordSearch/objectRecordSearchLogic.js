@@ -28,7 +28,9 @@ import {
 // レコードタイプ未指定の既存行にはUI API共通のMasterを使用
 export const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 
-// 検索状態の初期化
+/**
+ * 検索状態の初期化
+ */
 export function createInitialSearchState() {
     // ソート条件とページング条件を同じ初期状態へまとめる
     return {
@@ -41,7 +43,9 @@ export function createInitialSearchState() {
     };
 }
 
-// レコード検索要求の作成
+/**
+ * レコード検索要求の作成
+ */
 export function createSearchRequest({
     metricKey,
     searchTerm,
@@ -77,7 +81,9 @@ export function createSearchRequest({
     };
 }
 
-// 検索成功時の表示状態
+/**
+ * 検索成功時の表示状態
+ */
 export function createSearchSuccessState(data, currentPageSize) {
     // 対象オブジェクトの権限と表示設定を取得
     const config = data.config;
@@ -107,7 +113,9 @@ export function createSearchSuccessState(data, currentPageSize) {
     };
 }
 
-// 検索失敗時の表示状態
+/**
+ * 検索失敗時の表示状態
+ */
 export function createSearchFailureState(error) {
     // 権限エラーと一般エラーで利用者の次操作を分ける
     const errorTitle = isAccessError(error)
@@ -135,7 +143,9 @@ export function createSearchFailureState(error) {
     };
 }
 
-// 検索結果の列定義
+/**
+ * 検索結果の列定義
+ */
 export function createTableColumns({ config, editDisabled }) {
     // Displayへ画面設定を展開して完成済み列を取得
     return createColumns({
@@ -148,7 +158,9 @@ export function createTableColumns({ config, editDisabled }) {
     });
 }
 
-// 検索条件変更時の表示状態
+/**
+ * 検索条件変更時の表示状態
+ */
 export function createSearchCriteriaState(draftSearchTerm = '') {
     // 確定済み検索語と初期ページング状態をまとめて返却
     return {
@@ -159,13 +171,17 @@ export function createSearchCriteriaState(draftSearchTerm = '') {
     };
 }
 
-// 前ページの検索条件
+/**
+ * 前ページの検索条件
+ */
 export function createPreviousSearchState({ pageNumber, pagePositionHistory }) {
     // Stateへ現在ページ情報を渡して前ページ境界を解決
     return createPreviousPageState({ pageNumber, pagePositionHistory });
 }
 
-// 次ページの検索条件
+/**
+ * 次ページの検索条件
+ */
 export function createNextSearchState({
     pageNumber,
     pagePositionHistory,
@@ -182,7 +198,9 @@ export function createNextSearchState({
     });
 }
 
-// 並べ替え後の検索条件
+/**
+ * 並べ替え後の検索条件
+ */
 export function createSortSearchState({ fieldName, sortDirection }) {
     // ソート条件と初期ページング状態をまとめて返却
     return {
@@ -195,7 +213,9 @@ export function createSortSearchState({ fieldName, sortDirection }) {
     };
 }
 
-// フォーム取得条件
+/**
+ * フォーム取得条件
+ */
 export function createFormWireState({
     config,
     objectInfoResult,
@@ -236,7 +256,9 @@ export function createFormWireState({
     };
 }
 
-// フォーム取得条件の変更判定
+/**
+ * フォーム取得条件の変更判定
+ */
 export function hasFormWireInputChanged(currentState = {}, nextState = {}) {
     // オブジェクト、モード、レコードタイプのいずれかが変わった場合だけ再実行
     return (
@@ -246,7 +268,9 @@ export function hasFormWireInputChanged(currentState = {}, nextState = {}) {
     );
 }
 
-// フォームの表示データ
+/**
+ * フォームの表示データ
+ */
 export function createFormViewState({
     config,
     objectInfoResult,
@@ -363,7 +387,9 @@ export function createFormViewState({
     };
 }
 
-// フォームのセクション構成
+/**
+ * フォームのセクション構成
+ */
 function createFormSections({
     config,
     objectInfoResult,
@@ -425,7 +451,9 @@ function createFormSections({
     return [];
 }
 
-// アクセスエラーの判定
+/**
+ * アクセスエラーの判定
+ */
 function isAccessError(error) {
     // fetch形式とApex形式のHTTP状態コードを共通取得
     const status = error?.status ?? error?.body?.statusCode;
@@ -440,7 +468,9 @@ function isAccessError(error) {
         .toLowerCase()
         .includes('insufficient access');
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
@@ -449,7 +479,9 @@ export function clientErrorDetails(error, operation, phase) {
     return createLogDetails({ source: 'objectRecordSearch.js', operation, phase, errorType, stack: error?.stack });
 }
 
-// トーストの表示メッセージ
+/**
+ * トーストの表示メッセージ
+ */
 export function createToastMessage(messages, fallbackMessage) {
     // 単一メッセージと複数メッセージを同じ絞り込み処理へ統一
     const normalizedMessages = Array.isArray(messages) ? messages : [messages];

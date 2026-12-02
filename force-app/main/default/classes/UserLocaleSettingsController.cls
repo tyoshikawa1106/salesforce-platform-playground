@@ -1,4 +1,6 @@
-/** ログインユーザーの言語・地域設定 */
+/**
+ * ログインユーザーの言語・地域設定
+ */
 public with sharing class UserLocaleSettingsController {
 
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
@@ -49,7 +51,8 @@ public with sharing class UserLocaleSettingsController {
         }
     }
 
-    /** 設定の保存結果と入力エラー
+    /**
+     * 設定の保存結果と入力エラー
      * @param wrapper 本人に適用する言語と地域
      * @return 保存した設定、または更新が拒否された場合の案内
      */

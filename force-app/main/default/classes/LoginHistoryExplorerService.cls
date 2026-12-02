@@ -1,4 +1,6 @@
-/** ログイン履歴の期間・ページ境界・表示値 */
+/**
+ * ログイン履歴の期間・ページ境界・表示値
+ */
 public with sharing class LoginHistoryExplorerService {
     private static final List<String> MATCH_COLUMNS = new List<String>{
         'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol',
@@ -6,7 +8,9 @@ public with sharing class LoginHistoryExplorerService {
         'ApiType', 'ApiVersion', 'ClientVersion', 'OptionsIsGet', 'OptionsIsPost', 'AuthenticationServiceId', 'LoginGeoId'
     };
 
-    /** 月別検索・全期間出力の期間条件 */
+    /**
+     * 月別検索・全期間出力の期間条件
+     */
     public class Criteria {
         public Date monthStart;
         public Date day;
@@ -25,7 +29,8 @@ public with sharing class LoginHistoryExplorerService {
         public Id recordId;
         public Boolean includeUserLabels;
 
-        /** SOQL 取得後に照合する履歴項目
+        /**
+         * SOQL 取得後に照合する履歴項目
          * @return ログイン履歴の項目 API 名と、各項目に完全一致させる値の対応
          */
         public Map<String, String> historyTerms() {
@@ -45,7 +50,8 @@ public with sharing class LoginHistoryExplorerService {
             return terms;
         }
 
-        /** 月別・日別の検索期間
+        /**
+         * 月別・日別の検索期間
          * @return 指定月との整合が取れた範囲。不正なら null。
          */
         public Criteria applyMonth() {
@@ -65,6 +71,12 @@ public with sharing class LoginHistoryExplorerService {
         }
     }
 
+    /**
+     * 検索語との一致判定
+     * @param row 判定対象の履歴行
+     * @param terms 照合する検索語
+     * @return 検索語との一致判定
+     */
     private static Boolean matchesTerms(SObject row, Map<String, String> terms) {
         for (String column : terms.keySet()) {
             Object value = row.get(column);
@@ -75,7 +87,8 @@ public with sharing class LoginHistoryExplorerService {
         return true;
     }
 
-    /** ログイン履歴の参照権限
+    /**
+     * ログイン履歴の参照権限
      * @param permissions 現在のセッションの権限。
      * @return ログイン履歴の監視権限またはユーザー管理権限がある場合は true
      */
@@ -83,7 +96,8 @@ public with sharing class LoginHistoryExplorerService {
         return !permissions.isEmpty() && (permissions[0].PermissionsMonitorLoginHistory || permissions[0].PermissionsManageUsers);
     }
 
-    /** 利用者のタイムゾーンでの検索期間判定
+    /**
+     * 利用者のタイムゾーンでの検索期間判定
      * @param request 対象期間・絞り込み条件・続きの日時と ID を含む検索条件の JSON
      * @return 検索期間を設定した条件。条件が null、ページ境界が片方だけ、または対象月と日付が矛盾する場合は null
      */
@@ -104,7 +118,8 @@ public with sharing class LoginHistoryExplorerService {
         return criteria.applyMonth();
     }
 
-    /** 履歴に含まれるユーザー ID の抽出
+    /**
+     * 履歴に含まれるユーザー ID の抽出
      * @param records 1 ページ分のログイン履歴
      * @return 重複を除いたユーザー ID。
      */
@@ -116,7 +131,8 @@ public with sharing class LoginHistoryExplorerService {
         return ids;
     }
 
-    /** 履歴の表示行と次ページの開始位置
+    /**
+     * 履歴の表示行と次ページの開始位置
      * @param records 上限より1件多く取得した履歴。
      * @param size 先読み分を除いた、今回の照合対象件数の上限
      * @param terms ログイン履歴の項目 API 名と完全一致させる値。空なら全行が対象
@@ -139,7 +155,8 @@ public with sharing class LoginHistoryExplorerService {
         return wrapper;
     }
 
-    /** ユーザー ID 別の氏名とログイン名
+    /**
+     * ユーザー ID 別の氏名とログイン名
      * @param users 履歴に含まれ、実行ユーザーが参照できるユーザー
      * @param page ユーザー ID 別の氏名とログイン名を書き込むページ
      */

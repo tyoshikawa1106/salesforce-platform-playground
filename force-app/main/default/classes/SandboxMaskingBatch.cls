@@ -1,4 +1,6 @@
-/** Sandbox・スクラッチ組織のマスキングバッチ */
+/**
+ * Sandbox・スクラッチ組織のマスキングバッチ
+ */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
     private SandboxMaskingService definition = new SandboxMaskingService();
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
@@ -7,12 +9,15 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     private String objectName;
     private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
 
-    /** 取引先からのマスキング開始 */
+    /**
+     * 取引先からのマスキング開始
+     */
     public SandboxMaskingBatch() {
         this.objectName = 'Account';
     }
 
-    /** 次のオブジェクトへの結果引き継ぎ
+    /**
+     * 次のオブジェクトへの結果引き継ぎ
      * @param objectName 次の対象
      * @param results 既に終了した対象別集計
      */
@@ -22,7 +27,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.results = results.clone();
     }
 
-    /** 開始時の実行環境と権限確認
+    /**
+     * 開始時の実行環境と権限確認
      * @param context 実行中のバッチコンテキスト
      * @return 対象レコードのカーソル
      */
@@ -40,7 +46,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         return this.selector.records(this.objectName, filter, String.join(columns, ','));
     }
 
-    /** 更新直前の実行環境と権限確認
+    /**
+     * 更新直前の実行環境と権限確認
      * @param context 実行中のバッチコンテキスト
      * @param scope 今回の処理対象レコード
      */
@@ -52,7 +59,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
     }
 
-    /** マスキング結果の通知
+    /**
+     * マスキング結果の通知
      * @param context 実行中のバッチコンテキスト
      */
     public void finish(Database.BatchableContext context) {

@@ -1,4 +1,6 @@
-/** 所有者IDの厳密照合とCSV候補 */
+/**
+ * 所有者IDの厳密照合とCSV候補
+ */
 @IsTest
 private with sharing class ObjectExplorerOwnerServiceTest {
 
@@ -7,7 +9,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 候補・API参照値を同じ所有者IDへ対応 */
+    /**
+     * 候補・API参照値を同じ所有者IDへ対応
+     */
     @IsTest
     static void keepsIdsNamesAndIdentifiersTogether() {
 
@@ -73,7 +77,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 所有者集約と無効な現在値の保持 */
+    /**
+     * 所有者集約と無効な現在値の保持
+     */
     @IsTest
     static void collectsOriginalAndDraftOwners() {
 
@@ -102,7 +108,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 異なる所有者 ID の照合拒否 */
+    /**
+     * 異なる所有者 ID の照合拒否
+     */
     @IsTest
     static void rejectsDifferentOwner() {
 
@@ -129,7 +137,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 無効ユーザーの新規指定を拒否 */
+    /**
+     * 無効ユーザーの新規指定を拒否
+     */
     @IsTest
     static void rejectsNewInactiveOwner() {
 
@@ -151,7 +161,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 所有者の表示名と API 識別子の区別 */
+    /**
+     * 所有者の表示名と API 識別子の区別
+     */
     @IsTest
     static void rejectsMissingIdentifier() {
 
@@ -170,7 +182,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 解除値と候補の不整合を拒否 */
+    /**
+     * 解除値と候補の不整合を拒否
+     */
     @IsTest
     static void rejectsRecordForEmptyOwner() {
 
@@ -186,7 +200,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** CSV所有者の種別を確認 */
+    /**
+     * CSV所有者の種別を確認
+     */
     @IsTest
     static void rejectsMalformedCsvIds() {
 
@@ -202,7 +218,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** CSV照合の上限を確認 */
+    /**
+     * CSV照合の上限を確認
+     */
     @IsTest
     static void rejectsTooManyCsvIds() {
 
@@ -221,7 +239,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 所有者候補の検索語の前後空白を除去 */
+    /**
+     * 所有者候補の検索語の前後空白を除去
+     */
     @IsTest
     static void normalizesOwnerSearchTerm() {
 
@@ -233,7 +253,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** nullの所有者検索語を空文字へ変換 */
+    /**
+     * nullの所有者検索語を空文字へ変換
+     */
     @IsTest
     static void normalizesNullOwnerSearchTerm() {
 

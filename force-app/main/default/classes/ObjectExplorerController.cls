@@ -1,4 +1,6 @@
-/** オブジェクト構造の探索と項目分類 */
+/**
+ * オブジェクト構造の探索と項目分類
+ */
 public with sharing class ObjectExplorerController {
 
     private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
@@ -13,7 +15,8 @@ public with sharing class ObjectExplorerController {
     private ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
     private ObjectExplorerClassifyService.SaveResults results = new ObjectExplorerClassifyService.SaveResults();
 
-    /** 実行ユーザーの API 認証状態
+    /**
+     * 実行ユーザーの API 認証状態
      * @return 公開状態と固定案内
      */
     @AuraEnabled
@@ -33,7 +36,8 @@ public with sharing class ObjectExplorerController {
         }
     }
 
-    /** 標準 API 認証 URL
+    /**
+     * 標準 API 認証 URL
      * @return 現在組織の認証開始URL
      */
     @AuraEnabled
@@ -46,7 +50,9 @@ public with sharing class ObjectExplorerController {
         return authenticationUrl;
     }
 
-    /** 本人の API 認証の解除 */
+    /**
+     * 本人の API 認証の解除
+     */
     @AuraEnabled
     public static void revokeApiAuthentication() {
         // 固定したPer User資格情報だけを通信境界で削除する
@@ -208,7 +214,9 @@ public with sharing class ObjectExplorerController {
             // 通信全体の失敗でも確定した項目別結果を維持
             Exception failure = error;
             // 共通クライアントの固定メッセージだけに段階を付加
-            if (error instanceof SalesforceApiClient.IntegrationException) { failure = new SalesforceApiClient.IntegrationException(stage + '：' + error.getMessage()); }
+            if (error instanceof SalesforceApiClient.IntegrationException) {
+                failure = new SalesforceApiClient.IntegrationException(stage + '：' + error.getMessage());
+            }
             // 想定外の例外本文はSaveResults側で固定文へ置換
             contexts = this.results.failPendingFields(contexts, failure);
         }
@@ -244,18 +252,26 @@ public with sharing class ObjectExplorerController {
      */
     private List<ObjectExplorerClassifyService.FieldContext> prepareCustomFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
         Map<String, Integer> indexes = this.results.getCustomReadIndexes(contexts);
-        if (indexes.isEmpty()) { return contexts; }
+        if (indexes.isEmpty()) {
+            return contexts;
+        }
         Map<String, Map<String, Object>> records;
-        try { records = this.client.readCustomFields(indexes.keySet()); }
+        try {
+            records = this.client.readCustomFields(indexes.keySet());
+        }
         catch (Exception error) {
-            for (Integer index : indexes.values()) { contexts[index] = this.results.failField(contexts[index], error); }
+            for (Integer index : indexes.values()) {
+                contexts[index] = this.results.failField(contexts[index], error);
+            }
             return contexts;
         }
         for (Integer index : indexes.values()) {
             ObjectExplorerClassifyService.FieldContext context = contexts[index];
             try {
                 contexts[index] = this.preparation.prepareCustomField(context, records.get(context.objectName + '.' + context.fieldName));
-            } catch (Exception error) { contexts[index] = this.results.failField(context, error); }
+            } catch (Exception error) {
+                contexts[index] = this.results.failField(context, error);
+            }
         }
         return contexts;
     }
@@ -267,7 +283,9 @@ public with sharing class ObjectExplorerController {
      */
     private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
         Map<String, ObjectExplorerClassifyService.FieldContext> selected = this.results.selectUpdates(contexts);
-        if (selected.isEmpty()) { return contexts; }
+        if (selected.isEmpty()) {
+            return contexts;
+        }
         Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>();
         Set<String> customNames = this.results.getCustomReadIndexes(contexts).keySet();
         for (String name : selected.keySet()) {
@@ -277,7 +295,9 @@ public with sharing class ObjectExplorerController {
         try {
             Map<String, String> results = this.client.updateFields(fields, customNames);
             return this.results.applyUpdateResults(contexts, results);
-        } catch (Exception error) { return this.results.failUpdates(contexts, error); }
+        } catch (Exception error) {
+            return this.results.failUpdates(contexts, error);
+        }
     }
 
     /**
@@ -290,7 +310,9 @@ public with sharing class ObjectExplorerController {
         // 個別拒否済みの対象を成功へ戻さない
         Set<String> names = this.results.getVerificationNames(contexts);
         // 全項目が失敗確定なら追加通信しない
-        if (names.isEmpty()) { return contexts; }
+        if (names.isEmpty()) {
+            return contexts;
+        }
         // 同一トランザクションのFieldDefinitionは古い値を返すため別APIで最新値を確認
         Map<String, Map<String, Object>> rows = this.client.readClassifyData(objectName, names);
         // 保存後の所有者も新しいID集合で取得
@@ -300,7 +322,9 @@ public with sharing class ObjectExplorerController {
             // 確認済み項目の結果は上書きしない
             ObjectExplorerClassifyService.FieldContext context = contexts[index];
             // 再取得が不要な対象を除外
-            if (context.completed) { continue; }
+            if (context.completed) {
+                continue;
+            }
             try {
                 // 値と所有者IDの両方が一致する場合だけ成功
                 contexts[index] = this.preparation.verifyField(context, rows.get(context.fieldName), owners);
@@ -313,7 +337,9 @@ public with sharing class ObjectExplorerController {
         return contexts;
     }
 
-    /** 分類変更権限の確認 */
+    /**
+     * 分類変更権限の確認
+     */
     private void requireEditAccess() {
         // 現在ユーザーの標準権限を取得してから判定
         List<UserPermissionAccess> permissions = this.selector.selectCurrentPermissions();
@@ -377,7 +403,9 @@ public with sharing class ObjectExplorerController {
             List<Set<Id>> batches = this.fieldService.createAuditBatches(targets.keySet());
             // カスタム項目がある場合だけ認証先組織を確認
             stage = 'API接続・接続先組織の確認';
-            if (!batches.isEmpty()) { new SalesforceApiClient().verifyOrganization(); }
+            if (!batches.isEmpty()) {
+                new SalesforceApiClient().verifyOrganization();
+            }
             // 全バッチの取得結果を対応付け前に保持
             stage = '項目の作成・更新情報のAPI取得';
             List<Map<String, Object>> records = this.client.readFieldAuditBatches(batches);

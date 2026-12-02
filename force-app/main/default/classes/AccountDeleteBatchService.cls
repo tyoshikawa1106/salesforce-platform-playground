@@ -5,13 +5,16 @@ public with sharing class AccountDeleteBatchService {
 
     private final Integer detailLimit;
 
-    /** 失敗明細件数の初期設定 */
+    /**
+     * 失敗明細件数の初期設定
+     */
     public AccountDeleteBatchService() {
         // 公開入口では既存の200件を維持
         this.detailLimit = 200;
     }
 
-    /** 失敗明細の上限を指定した初期化
+    /**
+     * 失敗明細の上限を指定した初期化
      * @param detailLimit 正の詳細表示上限
      */
     @TestVisible
@@ -37,7 +40,8 @@ public with sharing class AccountDeleteBatchService {
         return getBlockMessageForConditions(developmentEnvironment, canUseFeature, canReadAndDelete);
     }
 
-    /** 環境・権限による開始拒否理由の判定
+    /**
+     * 環境・権限による開始拒否理由の判定
      * 組織やユーザーの設定を変更せず各拒否条件をテストできるよう公開
      * @param developmentEnvironment 開発環境ならtrue、falseまたはnullの場合は実行不可
      * @param canUseFeature 機能利用のカスタム権限があるか
@@ -75,7 +79,8 @@ public with sharing class AccountDeleteBatchService {
         return applyStartConditions(current, getBlockMessage());
     }
 
-    /** 開始判定の集計結果への反映
+    /**
+     * 開始判定の集計結果への反映
      * 拒否時の状態保持を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由
@@ -106,7 +111,8 @@ public with sharing class AccountDeleteBatchService {
         return applyExecutionConditions(current, accounts, getBlockMessage());
     }
 
-    /** 実行拒否時の件数集計
+    /**
+     * 実行拒否時の件数集計
      * 拒否時の失敗集計を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param accounts 今回の削除対象
@@ -298,6 +304,12 @@ public with sharing class AccountDeleteBatchService {
         return reasons;
     }
 
+    /**
+     * バッチ結果のメール送信
+     * @param subject 対象の件名
+     * @param body メール本文
+     * @return バッチ結果のメール送信
+     */
     private Boolean sendMessage(String subject, String body) {
         Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
         mail.setTargetObjectId(UserInfo.getUserId());

@@ -1,7 +1,11 @@
-/** オブジェクト構造の探索と項目分類テスト */
+/**
+ * オブジェクト構造の探索と項目分類テスト
+ */
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
-    /** 分類要求の変更状態 */
+    /**
+     * 分類要求の変更状態
+     */
     public enum ChangeMode {
         UNCHANGED,
         CHANGE_STATUS
@@ -9,7 +13,9 @@ private with sharing class ObjectExplorerControllerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 不正JSONを更新前に拒否し公開エラーへ変換 */
+    /**
+     * 不正JSONを更新前に拒否し公開エラーへ変換
+     */
     @IsTest
     static void rejectsMalformedSaveRequestBeforeCallout() {
         System.runAs(testUser) {
@@ -30,7 +36,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 保存後のHTTP失敗でも確定済みの項目別拒否を維持 */
+    /**
+     * 保存後のHTTP失敗でも確定済みの項目別拒否を維持
+     */
     @IsTest
     static void preservesRejectedFieldWhenVerificationRequestFails() {
         System.runAs(testUser) {
@@ -42,7 +50,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 保存後の不正な応答型を安全な確認不能として通知 */
+    /**
+     * 保存後の不正な応答型を安全な確認不能として通知
+     */
     @IsTest
     static void hidesMalformedVerificationResponse() {
         System.runAs(testUser) {
@@ -53,7 +63,8 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 再取得失敗と更新時の確定済み拒否を区別
+    /**
+     * 再取得失敗と更新時の確定済み拒否を区別
      * @param statusCode 再取得APIの応答ステータス
      * @param body 再取得APIの応答本文
      * @return 再取得に失敗した項目の公開メッセージ
@@ -85,14 +96,17 @@ private with sharing class ObjectExplorerControllerTest {
         return message;
     }
 
-    /** 監査対象 ID と Tooling 応答の照合
+    /**
+     * 監査対象 ID と Tooling 応答の照合
      * @return 監査対象のIDと正式名
      */
     private static Map<Id, String> auditTargets() {
         return new Map<Id, String>{Id.valueOf('00N' + '1'.leftPad(12, '0')) => 'Example1__c'};
     }
 
-    /** カスタム項目日時取得と不要な通信の省略 */
+    /**
+     * カスタム項目日時取得と不要な通信の省略
+     */
     @IsTest
     static void returnsCustomFieldAudit() {
         System.runAs(testUser) {
@@ -127,7 +141,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 監査 API の失敗箇所の通知と応答本文の非公開 */
+    /**
+     * 監査 API の失敗箇所の通知と応答本文の非公開
+     */
     @IsTest
     static void reportsAuditFailuresByStage() {
         System.runAs(testUser) {
@@ -162,7 +178,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 構造・項目・分類一覧の公開契約 */
+    /**
+     * 構造・項目・分類一覧の公開契約
+     */
     @IsTest
     static void readsStructureAndClassify() {
         System.runAs(testUser) {
@@ -192,7 +210,9 @@ private with sharing class ObjectExplorerControllerTest {
             Test.stopTest();
         }
     }
-    /** 検索とCSV所有者照合の接続 */
+    /**
+     * 検索とCSV所有者照合の接続
+     */
     @IsTest
     static void resolvesOwnersById() {
         System.runAs(testUser) {
@@ -215,7 +235,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 入力構文エラーの解析詳細の非公開 */
+    /**
+     * 入力構文エラーの解析詳細の非公開
+     */
     @IsTest
     static void hidesMalformedOwnerJsonDetails() {
         System.runAs(testUser) {
@@ -234,7 +256,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 標準項目の保存と再取得の接続 */
+    /**
+     * 標準項目の保存と再取得の接続
+     */
     @IsTest
     static void savesStandardFieldAndVerifies() {
         System.runAs(testUser) {
@@ -259,7 +283,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 標準・カスタム混在でカスタム項目の拒否だけを失敗として保持 */
+    /**
+     * 標準・カスタム混在でカスタム項目の拒否だけを失敗として保持
+     */
     @IsTest
     static void preservesMixedPartialSuccess() {
         System.runAs(testUser) {
@@ -282,7 +308,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 変更のないカスタム項目の取得・更新省略 */
+    /**
+     * 変更のないカスタム項目の取得・更新省略
+     */
     @IsTest
     static void skipsUnchangedCustomDefinitions() {
         System.runAs(testUser) {
@@ -298,7 +326,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 変更なしで更新要求を省略 */
+    /**
+     * 変更なしで更新要求を省略
+     */
     @IsTest
     static void skipsUnchangedWrites() {
         System.runAs(testUser) {
@@ -319,7 +349,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 応答順に依存せず個別拒否を維持 */
+    /**
+     * 応答順に依存せず個別拒否を維持
+     */
     @IsTest
     static void preservesPerFieldRejection() {
         System.runAs(testUser) {
@@ -338,7 +370,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 保存後の値の不一致 */
+    /**
+     * 保存後の値の不一致
+     */
     @IsTest
     static void doesNotConfirmUnverifiedSave() {
         System.runAs(testUser) {
@@ -359,7 +393,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 更新前の競合と通信失敗の接続 */
+    /**
+     * 更新前の競合と通信失敗の接続
+     */
     @IsTest
     static void isolatesPreparationAndTransportFailures() {
         System.runAs(testUser) {
@@ -386,7 +422,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 接続・定義取得・事前照合失敗時の更新抑止 */
+    /**
+     * 接続・定義取得・事前照合失敗時の更新抑止
+     */
     @IsTest
     static void rejectsFailuresBeforeMetadataUpdate() {
         System.runAs(testUser) {
@@ -400,7 +438,8 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 事前失敗に共通する未更新と公開情報の契約を確認
+    /**
+     * 事前失敗に共通する未更新と公開情報の契約を確認
      * @param request 一項目の変更要求
      * @param scenario 模擬応答の失敗段階
      */
@@ -443,7 +482,8 @@ private with sharing class ObjectExplorerControllerTest {
         return JSON.serialize(result);
     }
 
-    /** 現在値と異なる利用状況を要求と模擬応答で共用
+    /**
+     * 現在値と異なる利用状況を要求と模擬応答で共用
      * @param currentStatus 元の利用状況
      * @return 変更後の利用状況
      */
@@ -473,7 +513,9 @@ private with sharing class ObjectExplorerControllerTest {
         return definitions;
     }
 
-    /** 永続データを変更せず取得・更新・再取得を再現 */
+    /**
+     * 永続データを変更せず取得・更新・再取得を再現
+     */
     public class SaveMock implements HttpCalloutMock {
         private String objectName;
         private String scenario;
@@ -594,7 +636,8 @@ private with sharing class ObjectExplorerControllerTest {
                 return;
             }
             String ns = 'http://soap.sforce.com/2006/04/metadata';
-            Dom.Document document = new Dom.Document(); document.load(request.getBody());
+            Dom.Document document = new Dom.Document();
+            document.load(request.getBody());
             List<Dom.XmlNode> names = document.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('readMetadata', ns).getChildElements();
             Assert.areEqual('CustomField', names.remove(0).getText(), '読取対象の型を固定');
             String records = '';
@@ -647,14 +690,17 @@ private with sharing class ObjectExplorerControllerTest {
             while (names.find()) {
                 String name = names.group(1);
                 Map<String, Object> row = originalRows.get(name).clone();
-                if (reflectWrite) { row.put('BusinessStatus', changedStatus(name)); }
+                if (reflectWrite) {
+                    row.put('BusinessStatus', changedStatus(name));
+                }
                 rows.add(row);
             }
             response.setBody(JSON.serialize(new Map<String, Object>{ 'done' => true, 'records' => rows }));
         }
     }
 
-    /** テスト用 HTTP 応答
+    /**
+     * テスト用 HTTP 応答
      * @param status HTTPステータス
      * @param body 応答本文
      * @return 模擬HTTP応答
@@ -666,7 +712,8 @@ private with sharing class ObjectExplorerControllerTest {
         return response;
     }
 
-    /** 接続先組織の模擬応答
+    /**
+     * 接続先組織の模擬応答
      * @return 組織確認用のREST応答
      */
     private static HttpResponse organizationResponse() {
@@ -675,7 +722,9 @@ private with sharing class ObjectExplorerControllerTest {
         }));
     }
 
-    /** 監査 API の要求順と模擬応答 */
+    /**
+     * 監査 API の要求順と模擬応答
+     */
     private class AuditMock implements HttpCalloutMock {
         public List<HttpResponse> responses = new List<HttpResponse>{organizationResponse()};
         public List<HttpRequest> requests = new List<HttpRequest>();
@@ -688,12 +737,16 @@ private with sharing class ObjectExplorerControllerTest {
         public HttpResponse respond(HttpRequest request) {
             requests.add(request);
             HttpResponse response = responses.remove(0);
-            if (response == null) { throw new CalloutException('PRIVATE_RESPONSE'); }
+            if (response == null) {
+                throw new CalloutException('PRIVATE_RESPONSE');
+            }
             return response;
         }
     }
 
-    /** 保存済み状態と実接続の結果から公開認証状態を決定 */
+    /**
+     * 保存済み状態と実接続の結果から公開認証状態を決定
+     */
     @IsTest
     static void verifiesAuthenticationStates() {
         System.runAs(testUser) {
@@ -719,7 +772,9 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 認証URLを検証して本人用資格情報の解除を委譲 */
+    /**
+     * 認証URLを検証して本人用資格情報の解除を委譲
+     */
     @IsTest
     static void validatesUrlAndRevokesCredential() {
         System.runAs(testUser) {
@@ -743,21 +798,25 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 標準認証 API のテスト用代替 */
+    /**
+     * 標準認証 API のテスト用代替
+     */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
         private Integer urlRequests = 0;
         private Integer revocations = 0;
 
-        /** 指定した認証状態を取得
+        /**
+         * 指定した認証状態を取得
          * @return 標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
             return status;
         }
 
-        /** 指定した認証URLを取得
+        /**
+         * 指定した認証URLを取得
          * @return 模擬する認証URL
          */
         public override String getUrl() {
@@ -765,7 +824,9 @@ private with sharing class ObjectExplorerControllerTest {
             return authenticationUrl;
         }
 
-        /** 実際の資格情報を変更せず解除要求を記録 */
+        /**
+         * 実際の資格情報を変更せず解除要求を記録
+         */
         public override void revoke() {
             revocations++;
         }

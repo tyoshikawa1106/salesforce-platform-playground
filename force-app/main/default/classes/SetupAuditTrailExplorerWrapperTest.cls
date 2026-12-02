@@ -1,6 +1,11 @@
-/** 設定変更履歴の履歴ページの初期値のテスト */
+/**
+ * 設定変更履歴の履歴ページの初期値のテスト
+ */
 @IsTest
 private class SetupAuditTrailExplorerWrapperTest {
+    /**
+     * 初期状態の空コレクション
+     */
     @IsTest
     static void initializesEmptyCollections() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

@@ -1,4 +1,6 @@
-/** ユーザー作成と権限の引き継ぎ */
+/**
+ * ユーザー作成と権限の引き継ぎ
+ */
 public with sharing class UserCreateAssistantController {
     // 役割と項目に応じたコピー条件を共通化
     private static UserCreateAssistantService service = new UserCreateAssistantService();
@@ -16,6 +18,9 @@ public with sharing class UserCreateAssistantController {
         return new List<Id>(profileIds);
     }
 
+    /**
+     * 実行ユーザーの操作権限の確認
+     */
     private static void checkCurrentUserAccess() {
         List<UserPermissionAccess> permissions = selector.getPermissions();
         service.requireAccess(permissions);
@@ -129,6 +134,12 @@ public with sharing class UserCreateAssistantController {
         }
     }
 
+    /**
+     * 有効な作成先ユーザーの準備
+     * @param sources コピー元のユーザー候補
+     * @param targetValuesJson 作成先の項目値を格納したJSON
+     * @return 有効な作成先ユーザー
+     */
     private static User prepareActiveTarget(List<User> sources, String targetValuesJson) {
         User target = service.prepareUser(sources, targetValuesJson, UserCreateAssistantFieldInput.Side.TARGET);
         // 無効での作成を要求する旧画面からは、元ユーザーに変更を加える前に戻す
@@ -138,6 +149,11 @@ public with sharing class UserCreateAssistantController {
         return target;
     }
 
+    /**
+     * 指定時のパスワード再設定メール送信
+     * @param createdUserId 作成したユーザーのID
+     * @param requested メール送信を要求しているか
+     */
     private static void sendResetEmailIfRequested(Id createdUserId, Boolean requested) {
         // 作成要求に通知の指定がない場合も通常どおり完了する
         if (requested == true) {
@@ -145,6 +161,13 @@ public with sharing class UserCreateAssistantController {
         }
     }
 
+    /**
+     * ユーザー保存失敗の判定
+     * @param e 保存時に発生した例外
+     * @param stage 処理が失敗した段階
+     * @param grants 対象の権限割り当て一覧
+     * @return ユーザー保存失敗の判定結果
+     */
     private static AuraHandledException getSaveError(Exception e, String stage, List<PermissionSetAssignment> grants) {
         // 安全な検証メッセージはそのまま返却
         if (e instanceof AuraHandledException) {
@@ -166,7 +189,8 @@ public with sharing class UserCreateAssistantController {
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
     }
 
-    /** ユーザー保存段階別のエラー通知
+    /**
+     * ユーザー保存段階別のエラー通知
      * @param result Salesforce が返した個別の保存結果
      * @param stage コピー元の更新または新規ユーザーの作成
      * @param record 実際に保存を試みたユーザー
@@ -197,6 +221,11 @@ public with sharing class UserCreateAssistantController {
         throw issues.toException();
     }
 
+    /**
+     * 権限割り当て結果の確認
+     * @param results 処理結果の一覧
+     * @param grants 対象の権限割り当て一覧
+     */
     private static void checkGrantResults(List<Database.SaveResult> results, List<PermissionSetAssignment> grants) {
         // 部分成功した割り当ても含め、1件でも失敗したら全操作を取り消す
         UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors('grant');

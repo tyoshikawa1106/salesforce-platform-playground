@@ -1,4 +1,6 @@
-/** バッチの対象カーソルと権限照会を検証 */
+/**
+ * バッチの対象カーソルと権限照会を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteBatchSelectorTest {
 
@@ -7,6 +9,10 @@ private with sharing class TestDataDeleteBatchSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
+    /**
+     * 対象が空の場合のバッチカーソル
+     * @param objectName 対象オブジェクト名
+     */
     private static void verifyEmptyTarget(String objectName) {
         if (!Schema.getGlobalDescribe().containsKey(objectName)) {
             return;
@@ -17,7 +23,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
         Assert.isFalse(records.iterator().hasNext(), objectName + 'の削除対象は空');
     }
 
-    /** 投入対象オブジェクトの取得クエリを検証 */
+    /**
+     * 投入対象オブジェクトの取得クエリを検証
+     */
     @IsTest
     static void validatesQueriesForEveryImportedObject() {
 
@@ -55,7 +63,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
         }
     }
 
-    /** 保存データなしで実行条件の取得結果を確認 */
+    /**
+     * 保存データなしで実行条件の取得結果を確認
+     */
     @IsTest
     static void loadsExecutionContext() {
         System.runAs(testUser) {
@@ -71,7 +81,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
         }
     }
 
-    /** ごみ箱を除いた残存レコードを取得 */
+    /**
+     * ごみ箱を除いた残存レコードを取得
+     */
     @IsTest
     static void countsOnlyRemainingRecords() {
 
@@ -89,7 +101,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
         }
     }
 
-    /** 標準価格と無効なカスタム価格を削除 */
+    /**
+     * 標準価格と無効なカスタム価格を削除
+     */
     @IsTest
     static void deletesStandardAndInactiveCustomPrices() {
 
@@ -127,12 +141,31 @@ private with sharing class TestDataDeleteBatchSelectorTest {
             Database.delete(standardScope, AccessLevel.USER_MODE);
             Test.stopTest();
             Assert.areEqual(0, selector.getRemaining('PricebookEntry', filter), '参照先のあるエントリを全件削除');
-            Assert.areEqual(1, [SELECT COUNT() FROM Product2], '商品は次の段階まで保持');
-            Assert.areEqual(1, [SELECT COUNT() FROM Pricebook2 WHERE Id = :custom.Id], '価格表本体は削除しない');
+            Integer productCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Product2
+            ];
+            Assert.areEqual(1, productCount, '商品は次の段階まで保持');
+            Integer pricebookCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Pricebook2
+                WHERE
+                    Id =: custom.Id
+            ];
+            Assert.areEqual(1, pricebookCount, '価格表本体は削除しない');
         }
 
     }
 
+    /**
+     * カーソルから処理対象を収集
+     * @param locator 対象レコードを保持するカーソル
+     * @return カーソルから処理対象を収集
+     */
     private static List<SObject> collectScope(Database.QueryLocator locator) {
         Database.QueryLocatorIterator iterator = locator.iterator();
         List<SObject> result = new List<SObject>();
@@ -141,7 +174,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
         }
         return result;
     }
-    /** 登録済みジョブを実行せず検索条件を確認 */
+    /**
+     * 登録済みジョブを実行せず検索条件を確認
+     */
     @IsTest
     static void queriesRegisteredDeleteJob() {
 

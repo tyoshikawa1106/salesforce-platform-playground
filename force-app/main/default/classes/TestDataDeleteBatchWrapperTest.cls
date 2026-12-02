@@ -1,10 +1,14 @@
-/** 削除計画の依存順序と状態分離を検証 */
+/**
+ * 削除計画の依存順序と状態分離を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteBatchWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 子から親の削除順序を維持 */
+    /**
+     * 子から親の削除順序を維持
+     */
     @IsTest
     static void ordersChildrenBeforeParents() {
 
@@ -33,7 +37,9 @@ private with sharing class TestDataDeleteBatchWrapperTest {
         }
     }
 
-    /** コピー元と複製後の集計状態の独立性 */
+    /**
+     * コピー元と複製後の集計状態の独立性
+     */
     @IsTest
     static void copiesStateWithoutAliasing() {
 

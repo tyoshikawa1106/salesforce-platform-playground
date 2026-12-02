@@ -11,9 +11,15 @@ it('構造と分類のCSV名に利用者のタイムゾーンで出力日時を�
     expect(csvFileName('Account', false, at, 'Asia/Tokyo')).toBe('Account-classify_20261125000000123.csv');
 });
 
+/**
+ * 分類テスト用の CSV を組み立てる
+ */
 function classifyCsv(objectName, fields, classification, edits, objectLabel) {
     return [...csvParts({ fields: csvFields(fields, false, classification), classification, edits, objectName, objectLabel })].map(part => part.text).join('');
 }
+/**
+ * 構造テスト用の CSV を組み立てる
+ */
 function structureCsv(fields, locale, timeZone, classification) {
     return [...csvParts({ fields: csvFields(fields, true), reference: true, locale, timeZone, classification })].map(part => part.text).join('');
 }
@@ -32,6 +38,9 @@ const fields = [
 ];
 const options = { ComplianceGroup: [{ label: '個人情報', value: 'PII' }], SecurityClassification: [], BusinessStatus: [{ label: '使用中', value: 'Active' }] };
 const classifyData = { Name: { editable: true, complianceGroup: '', securityClassification: '', businessStatus: '', ownerId: '', ownerLabel: '未設定' } };
+/**
+ * 変更済みの編集内容を生成する
+ */
 const changedEdits = () => {
     const edits = createClassifyEdits(classifyData);
     edits.Name.draft.businessStatus = 'Active';
@@ -46,6 +55,9 @@ describe('オブジェクトエクスプローラーの表示・分類契約', (
         expect(fields.map((field) => field.apiName)).toEqual(['Phone', 'Name']);
     });
     it('通常と多態の参照元だけを切り替え、参照先は維持する', () => {
+        /**
+         * 関連項目のテストデータを生成する
+         */
         const relation = (direction, polymorphic) => ({ key: direction, direction, apiName: 'Contact', label: '連絡先', links: [{ field: 'AccountId', label: '取引先', polymorphic }] });
         const data = { apiName: 'Account', label: '取引先', relations: [relation('IN', true), relation('OUT', true)] };
         const standard = visibleRelations(data);
@@ -229,7 +241,9 @@ it('エラー位置から組織URL・端末パス・入力値・応答本文を�
     expect(details.errorType).toBe('TypeError');
     expect(details.frames).toEqual(['objectExplorer.js:123:7', 'helper.js:45:9']);
     const log = JSON.stringify(details);
-    for (const privateValue of ['private.example', '/Users/', 'sensitive value', 'secret-token']) { expect(log).not.toContain(privateValue); }
+    for (const privateValue of ['private.example', '/Users/', 'sensitive value', 'secret-token']) {
+        expect(log).not.toContain(privateValue);
+    }
 });
 it('スタックのないAPIエラーでも処理名と種別を表示する', () => {
     expect(clientErrorDetails({ body: { message: 'server value' } }, 'readObjectInfo', 'field-audit')).toEqual({ location: 'objectExplorer.js / readObjectInfo / field-audit', errorType: 'SalesforceError', frames: [], frame: '' });

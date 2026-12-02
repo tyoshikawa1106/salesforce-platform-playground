@@ -6,6 +6,9 @@ export const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 // 合意した更新項目だけを画面と保存要求で共有
 export const EDIT_FIELDS = ['OwnerId', 'Industry', 'Type', 'Rating'];
 
+/**
+ * 検索条件の検証
+ */
 export function validateSearch(filters) {
     // 日付の逆転はサーバー呼び出し前に案内
     return filters.startDate && filters.endDate && filters.startDate > filters.endDate
@@ -13,6 +16,9 @@ export function validateSearch(filters) {
         : '';
 }
 
+/**
+ * 行への編集値の反映
+ */
 export function applyEdit(records, changes, recordId, fieldName, value) {
     // 表示中の許可項目だけを編集対象にする
     const original = records.find((record) => record.Id === recordId);
@@ -42,6 +48,9 @@ export function applyEdit(records, changes, recordId, fieldName, value) {
     return next;
 }
 
+/**
+ * 編集済みの値から保存要求を作成
+ */
 export function buildSaveRequest(records, changes) {
     // 表示中の行だけを更新前のバージョンと対応させる
     const originals = new Map(records.map((record) => [record.Id, record]));
@@ -80,6 +89,9 @@ export function buildSaveRequest(records, changes) {
     return request;
 }
 
+/**
+ * 選択肢の組み立て
+ */
 function createOptions(metadata, value) {
     // 未設定への変更を明示的な選択肢にする
     const options = [
@@ -94,6 +106,9 @@ function createOptions(metadata, value) {
     return options;
 }
 
+/**
+ * 一覧の表示行を作成
+ */
 export function buildRows(records, changes, errors, editableFields, picklists, busy) {
     // 元データ・変更値・権限を一つの行表示モデルへ変換
     return records.map((original) => {
@@ -129,13 +144,18 @@ export function buildRows(records, changes, errors, editableFields, picklists, b
     });
 }
 
+/**
+ * 保存に失敗した編集内容を保持
+ */
 export function retainFailedChanges(changes, successIds) {
     // 保存成功した行を再保存対象から除外
     const saved = new Set(successIds);
     // 失敗した行の入力はそのまま維持
     return Object.fromEntries(Object.entries(changes).filter(([id]) => !saved.has(id)));
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

@@ -16,6 +16,9 @@ import {
     memberPageLabel
 } from '../orgExplorerLogic';
 
+/**
+ * 組織図ノードのテストデータを生成する
+ */
 const node = (id, parent = '') => ({
     key: `USER:${id}`,
     recordId: id,
@@ -26,12 +29,20 @@ const node = (id, parent = '') => ({
     titleState: 'EMPTY',
     departmentState: 'EMPTY'
 });
-// 複数ページのテスト用索引
+/**
+ * 複数ページのテスト用索引
+ */
 const mergePages = (previous, response) => ({ ...previous, ...structurePageNodes(response) });
+/**
+ * 指定したノードから組織図を生成する
+ */
 const graphFor = (nodes) =>
     createStructureGraph(Object.fromEntries(nodes.map((item) => [item.key, item])), null, 'USER');
 
 it('ロール階層の選択候補には選択起点の直下だけを名称順で含める', () => {
+    /**
+     * ロールのテストデータを生成する
+     */
     const role = (id, label, parentKey = '') => ({ key: `ROLE:${id}`, recordId: id, kind: 'ROLE', label, parentKey });
     const nodes = Object.fromEntries([
         { ...role('root', '本部'), memberCount: 5 }, { ...role('b', '営業', 'ROLE:root'), memberCount: 0 }, { ...role('a', '開発', 'ROLE:root'), memberCount: 2 },

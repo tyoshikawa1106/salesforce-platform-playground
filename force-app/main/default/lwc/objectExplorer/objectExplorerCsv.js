@@ -11,7 +11,9 @@ export const CLASSIFY_CSV_LIMITS = Object.freeze({ rows: 10000, bytes: 5 * 1024 
 // 構造一覧の列と保存済み分類の列順を固定
 const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '作成日', '最終更新日', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID'];
 
-// 項目構造の CSV 列
+/**
+ * 項目構造の CSV 列
+ */
 function structureCells(fields, locale, timeZone, classifyData) {
     // 項目定義を同じ表示モデルへ変換
     return formatStructureRows(fields, locale, timeZone).map((field) => {
@@ -22,7 +24,9 @@ function structureCells(fields, locale, timeZone, classifyData) {
     });
 }
 
-// CSV ファイル名
+/**
+ * CSV ファイル名
+ */
 export function csvFileName(objectName, isReference, date, timeZone) {
     // 言語による区切りや午前午後表記をファイル名へ持ち込まない
     const parts = new Intl.DateTimeFormat('en-US', { timeZone, numberingSystem: 'latn', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date);
@@ -32,13 +36,17 @@ export function csvFileName(objectName, isReference, date, timeZone) {
     return `${objectName}-${isReference ? 'fields' : 'classify'}_${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}${String(date.getMilliseconds()).padStart(3, '0')}.csv`;
 }
 
-// CSV のエンコード
+/**
+ * CSV のエンコード
+ */
 function encodeCsv(rows) {
     // falseや0もそのまま出力し、引用符だけをエスケープ
     return rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
 }
 
-// 分類設定の CSV 列
+/**
+ * 分類設定の CSV 列
+ */
 function classifyCells(objectName, fields, classifyData, edits, objectLabel) {
     // 選択済みの項目から分類CSVの各セルを取り出す
     return fields.map((field) => {
@@ -53,13 +61,17 @@ function classifyCells(objectName, fields, classifyData, edits, objectLabel) {
     });
 }
 
-// CSV 出力対象の項目
+/**
+ * CSV 出力対象の項目
+ */
 export function csvFields(fields, reference, classification) {
     // 構造は全項目、分類は編集可能な項目をラベル順に出力する。
     return fields.filter(field => reference || classification[field.apiName]?.editable).sort(compareFieldLabels);
 }
 
-// CSV の分割生成
+/**
+ * CSV の分割生成
+ */
 export function* csvParts({ fields, reference, locale, timeZone, classification = {}, edits, objectName, objectLabel = objectName }) {
     // 空の対象でも既存と同じ見出しを持つCSVにする。
     yield { text: '\uFEFF' + encodeCsv([reference ? STRUCTURE_CSV_LABELS : CLASSIFY_CSV_LABELS]), count: 0 };
@@ -76,7 +88,9 @@ export function* csvParts({ fields, reference, locale, timeZone, classification 
     }
 }
 
-// 読み取り専用行の変更有無
+/**
+ * 読み取り専用行の変更有無
+ */
 function unchangedReadOnlyCsv(values, info) {
     // 空欄と複数分類の並び順を通常の編集と同じ基準で比較
     const original = normalizeClassify(info);
@@ -86,7 +100,9 @@ function unchangedReadOnlyCsv(values, info) {
     return ['complianceGroup', 'securityClassification', 'businessStatus'].every((key) => original[key] === current[key]) && values.BusinessOwnerId === (info.ownerId || '');
 }
 
-// 分類 CSV の解析
+/**
+ * 分類 CSV の解析
+ */
 function parseClassifyCsv(text) {
     // 文字コード判定用BOMだけを先頭から除外
     const source = text.replace(/^\uFEFF/u, '');
@@ -107,20 +123,31 @@ function parseClassifyCsv(text) {
         // 引用中の区切り文字と改行はセル内に保持
         if (state === 'quoted') {
             // 引用符が閉じないCSVを黙って採用しない
-            if (index === source.length) { throw new Error('閉じていない引用符があります。'); }
+            if (index === source.length) {
+                throw new Error('閉じていない引用符があります。');
+            }
             // 連続した引用符だけをセル内の引用符へ戻す
-            if (char === '"' && source[index + 1] === '"') { cell += '"'; index += 1; }
+            if (char === '"' && source[index + 1] === '"') {
+                cell += '"';
+                index += 1;
+            }
             // 引用を閉じた後は区切りだけを受け付ける
-            else if (char === '"') { state = 'closed'; }
+            else if (char === '"') {
+                state = 'closed';
+            }
             // 引用中の改行も列の一部として保持
-            else { cell += char; }
+            else {
+                cell += char;
+            }
             // 引用中の内容を行区切りとして再処理しない
             continue;
         }
         // 引用符はセルの先頭だけで開始
         if (char === '"') {
             // セルの途中や閉じた引用符の直後に別の引用を開始しない
-            if (state === 'closed' || cell !== '') { throw new Error('引用符の位置が不正です。'); }
+            if (state === 'closed' || cell !== '') {
+                throw new Error('引用符の位置が不正です。');
+            }
             // 次の区切りを文字列として扱う
             state = 'quoted';
             // 開始引用符を値へ含めない
@@ -129,7 +156,9 @@ function parseClassifyCsv(text) {
         // 区切り以外の内容だけをセルへ追加
         if (![',', '\r', '\n'].includes(char)) {
             // 閉じた引用符の後へ文字を連結しない
-            if (state === 'closed') { throw new Error('引用符の後に区切り以外の文字があります。'); }
+            if (state === 'closed') {
+                throw new Error('引用符の後に区切り以外の文字があります。');
+            }
             // 空白の扱いは列の意味を検証する段階で決める
             cell += char;
             // セルの途中で行を確定しない
@@ -142,13 +171,21 @@ function parseClassifyCsv(text) {
         // 引用を閉じた状態を次のセルへ持ち越さない
         state = 'plain';
         // カンマは行を確定しない
-        if (char === ',') { continue; }
+        if (char === ',') {
+            continue;
+        }
         // CRLFを二つの行として扱わない
-        if (char === '\r' && source[index + 1] === '\n') { index += 1; }
+        if (char === '\r' && source[index + 1] === '\n') {
+            index += 1;
+        }
         // 空行の配列を保持せず、見出しと内容のある行だけを格納
-        if (!rows.length || cells.some((value) => value.trim())) { rows.push({ cells, line }); }
+        if (!rows.length || cells.some((value) => value.trim())) {
+            rows.push({ cells, line });
+        }
         // 見出しを除いたデータ行の上限を途中で確認
-        if (rows.length > CLASSIFY_CSV_LIMITS.rows + 1) { throw new Error(`CSVは${CLASSIFY_CSV_LIMITS.rows}行以内にしてください。`); }
+        if (rows.length > CLASSIFY_CSV_LIMITS.rows + 1) {
+            throw new Error(`CSVは${CLASSIFY_CSV_LIMITS.rows}行以内にしてください。`);
+        }
         // 空行を含む元のCSVレコード番号を次の行へ引き継ぐ
         line += 1;
         // 次の行の列を独立して保持
@@ -158,7 +195,9 @@ function parseClassifyCsv(text) {
     return rows;
 }
 
-// 分類 CSV の読み込み
+/**
+ * 分類 CSV の読み込み
+ */
 export function readClassifyCsv(text, objectName, edits, options, classifyData = {}, fields = []) {
     // ファイル形式の不正は行データへ補完しない
     const parsed = parseClassifyCsv(text);
@@ -174,7 +213,9 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
     // 表示用ラベル列は省略可能とし、既存の6列CSVも受け付ける
     const required = CLASSIFY_CSV_COLUMNS.filter((name) => !['ObjectLabel', 'FieldLabel'].includes(name));
     // 未知の列・重複列・更新に必要な列の不足を拒否
-    if (new Set(header).size !== header.length || header.some((name) => !CLASSIFY_CSV_COLUMNS.includes(name)) || required.some((name) => !header.includes(name))) { throw new Error(`CSVの列は ${CLASSIFY_CSV_LABELS.join(', ')} にしてください。`); }
+    if (new Set(header).size !== header.length || header.some((name) => !CLASSIFY_CSV_COLUMNS.includes(name)) || required.some((name) => !header.includes(name))) {
+        throw new Error(`CSVの列は ${CLASSIFY_CSV_LABELS.join(', ')} にしてください。`);
+    }
     // 同じ項目の二重指定を後勝ちで処理しない
     const seen = new Set();
     // 所有者解決を行う前に全行の形式を検証
@@ -186,9 +227,15 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
     // ファイル全体を保存前の入力モデルへ変換
     parsed.forEach(({ cells, line }) => {
         // 列ずれしたレコードを別の項目へ対応付けない
-        if (cells.length !== header.length) { errors.push({ line, message: '列数が見出しと一致しません。' }); return; }
+        if (cells.length !== header.length) {
+            errors.push({ line, message: '列数が見出しと一致しません。' });
+            return;
+        }
         // 誤った列に巨大な本文を入れたCSVを入力やエラー表示へ展開しない
-        if (cells.some((value) => value.length > 4096)) { errors.push({ line, message: 'セルの値が長すぎます。分類用のCSV列を確認してください。' }); return; }
+        if (cells.some((value) => value.length > 4096)) {
+            errors.push({ line, message: 'セルの値が長すぎます。分類用のCSV列を確認してください。' });
+            return;
+        }
         // API列名と値を一度だけ対応付け
         const values = Object.fromEntries(header.map((name, position) => [name, cells[position].trim()]));
         // ラベルや大文字小文字の推測で項目を補完しない
@@ -196,9 +243,15 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
         // 読取専用・不可視・存在しない項目は更新対象にしない
         const edit = Object.hasOwn(edits, apiName) ? edits[apiName] : undefined;
         // 同じAPI名の別オブジェクトへ反映しない
-        if (values.ObjectApiName !== objectName) { errors.push({ line, message: '選択中のオブジェクトとObjectApiNameが一致しません。' }); return; }
+        if (values.ObjectApiName !== objectName) {
+            errors.push({ line, message: '選択中のオブジェクトとObjectApiNameが一致しません。' });
+            return;
+        }
         // 更新可能な同じ項目を一件だけ受け付ける
-        if (seen.has(apiName)) { errors.push({ line, message: `${apiName}：重複した項目です。` }); return; }
+        if (seen.has(apiName)) {
+            errors.push({ line, message: `${apiName}：重複した項目です。` });
+            return;
+        }
         // 二重指定は内容の一致にかかわらず拒否
         seen.add(apiName);
         // 取得済みの読取専用行は、値の変更がない場合だけ読み飛ばす
@@ -207,9 +260,13 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
             const info = Object.hasOwn(classifyData, apiName) ? classifyData[apiName] : undefined;
             // 既知の設定不可項目だけ表示用の値を読み飛ばす
             const known = Boolean(info) || fields.some((field) => field.apiName === apiName);
-            if (known && !info?.editable && CLASSIFY_CSV_COLUMNS.slice(4).every((key) => values[key] === '設定不可')) { return; }
+            if (known && !info?.editable && CLASSIFY_CSV_COLUMNS.slice(4).every((key) => values[key] === '設定不可')) {
+                return;
+            }
             // 旧形式の取得値を含むCSVとの互換性を維持
-            if (info && !info.editable && unchangedReadOnlyCsv(values, info)) { return; }
+            if (info && !info.editable && unchangedReadOnlyCsv(values, info)) {
+                return;
+            }
             // 読取専用行の変更や未取得の行はファイル全体のエラー
             errors.push({ line, message: `${apiName}：編集対象外の項目です。読取専用行は変更しないでください。` });
             // 別の入力へ変更を対応付けない
@@ -224,26 +281,38 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
             // 現在値の維持も通常の入力と同じ条件で許可
             const result = classifyInput(key, value, options, edit.original);
             // エラー行は保存対象へ反映しない
-            if (!result.valid) { errors.push({ line, message: `${apiName}：${result.message}` }); return; }
+            if (!result.valid) {
+                errors.push({ line, message: `${apiName}：${result.message}` });
+                return;
+            }
             // 有効なAPI値だけを保持
             draft[key] = result.value;
         }
         // 表示名・15桁ID・別種別のIDを所有者として受け付けない
         const ownerId = values.BusinessOwnerId;
         // 空値は明示解除として受け付ける
-        if (ownerId && !/^(005|00G)[a-zA-Z0-9]{15}$/u.test(ownerId)) { errors.push({ line, message: `${apiName}：所有者はユーザーまたは公開グループの18桁IDを指定してください。` }); return; }
+        if (ownerId && !/^(005|00G)[a-zA-Z0-9]{15}$/u.test(ownerId)) {
+            errors.push({ line, message: `${apiName}：所有者はユーザーまたは公開グループの18桁IDを指定してください。` });
+            return;
+        }
         // すべての入力を確認できた同じ項目だけを追加
         rows.push({ line, apiName, draft, ownerId });
         // 既に同じIDを保持する所有者以外だけを問い合わせ
-        if (ownerId && edit.owner.value !== ownerId && edit.originalOwner.value !== ownerId) { ownerIds.add(ownerId); }
+        if (ownerId && edit.owner.value !== ownerId && edit.originalOwner.value !== ownerId) {
+            ownerIds.add(ownerId);
+        }
     });
     // 空のCSVを成功した取り込みとして扱わない
-    if (!rows.length && !errors.length) { errors.push({ line: 2, message: '更新対象の行がありません。' }); }
+    if (!rows.length && !errors.length) {
+        errors.push({ line: 2, message: '更新対象の行がありません。' });
+    }
     // エラーがあれば候補解決も入力反映も行わない
     return { rows, errors, ownerIds: [...ownerIds] };
 }
 
-// CSV の分類値の反映
+/**
+ * CSV の分類値の反映
+ */
 export function applyClassifyCsv(rows, owners, edits, ownerRequest) {
     // 途中でエラーが発生しても元の入力を変更しない
     const next = { ...edits };
@@ -258,7 +327,10 @@ export function applyClassifyCsv(rows, owners, edits, ownerRequest) {
         // APIで取得した実レコードとの対応だけを採用
         const owner = row.ownerId ? current || owners[row.ownerId] : { value: '', label: '' };
         // ID・表示名・有効状態が未確認ならその行を拒否
-        if (!owner || owner.value !== row.ownerId || (row.ownerId && (typeof owner.label !== 'string' || !owner.label || (!current && typeof owner.active !== 'boolean'))) || (owner.active === false && state.originalOwner.value !== row.ownerId)) { errors.push({ line: row.line, message: `${row.apiName}：所有者を確認できないか、新しく指定できない所有者です。` }); continue; }
+        if (!owner || owner.value !== row.ownerId || (row.ownerId && (typeof owner.label !== 'string' || !owner.label || (!current && typeof owner.active !== 'boolean'))) || (owner.active === false && state.originalOwner.value !== row.ownerId)) {
+            errors.push({ line: row.line, message: `${row.apiName}：所有者を確認できないか、新しく指定できない所有者です。` });
+            continue;
+        }
         // CSV対象外の行と入力基準は維持し、同じ行だけを新しい状態へ更新
         next[row.apiName] = { ...state, draft: row.draft, owner, ownerSearch: '', ownerOptions: createOwnerOptions([], owner), ownerOpen: false, complianceOpen: false, ownerActive: -1, ownerRequest, inputErrors: {}, error: '' };
     }
@@ -266,7 +338,9 @@ export function applyClassifyCsv(rows, owners, edits, ownerRequest) {
     return { edits: errors.length ? edits : next, errors };
 }
 
-// 所有者照合の分割
+/**
+ * 所有者照合の分割
+ */
 export function classifyOwnerBatches(ids) {
     // 保存用の10項目分割とは別の読取単位を使用
     const size = CLASSIFY_CSV_LIMITS.owners;
@@ -274,16 +348,22 @@ export function classifyOwnerBatches(ids) {
     return Array.from({ length: Math.ceil(ids.length / size) }, (_, index) => ids.slice(index * size, (index + 1) * size));
 }
 
-// 所有者の照合結果の統合
+/**
+ * 所有者の照合結果の統合
+ */
 export function mergeClassifyOwners(ids, response, previous) {
     // 不正なJSON形式を空の所有者集合として採用しない
-    if (!response || typeof response !== 'object' || Array.isArray(response)) { throw new Error('所有者の確認結果の形式が不正です。'); }
+    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+        throw new Error('所有者の確認結果の形式が不正です。');
+    }
     // 応答順による別IDへの対応付けを拒否
     const requested = new Set(ids);
     // 同じバッチのID・表示名・有効状態をすべて照合
     for (const [id, owner] of Object.entries(response)) {
         // 余分なIDや未確認の有効状態を採用しない
-        if (!requested.has(id) || owner?.value !== id || typeof owner.label !== 'string' || !owner.label || typeof owner.active !== 'boolean') { throw new Error('所有者の確認結果が要求したIDと一致しません。'); }
+        if (!requested.has(id) || owner?.value !== id || typeof owner.label !== 'string' || !owner.label || typeof owner.active !== 'boolean') {
+            throw new Error('所有者の確認結果が要求したIDと一致しません。');
+        }
     }
     // 全バッチが成功するまで元の編集状態へ反映しない
     return { ...previous, ...response };

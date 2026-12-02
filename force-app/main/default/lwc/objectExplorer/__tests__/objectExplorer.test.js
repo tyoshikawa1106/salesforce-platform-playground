@@ -31,21 +31,33 @@ jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthenticationUrl', (
 
 jest.mock('@salesforce/apex/ObjectExplorerController.revokeApiAuthentication', () => ({ default: jest.fn() }), { virtual: true });
 
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => Array.from({ length: 30 }).reduce((p) => p.then(() => Promise.resolve()), Promise.resolve());
 const objectInfo = { apiName: 'Account', label: '取引先', fields: [{ apiName: 'Name', label: '名前', type: 'STRING', typeLabel: 'テキスト(255)', custom: false }], relations: [] };
 const classify = { rows: { Name: { editable: true, complianceGroup: '', securityClassification: '', businessStatus: '', ownerId: '', ownerLabel: '未設定' } }, options: { ComplianceGroup: [], SecurityClassification: [], BusinessStatus: [{ label: '使用中', value: 'Active' }] } };
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 function createComponent() {
     const element = createElement('c-object-explorer', { is: ObjectExplorer });
     document.body.appendChild(element);
     return element;
 }
+/**
+ * 取引先を選択する
+ */
 async function pickAccount(element) {
     element.shadowRoot.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('lookupopen'));
     await flush();
     element.shadowRoot.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('candidatepick', { detail: { apiName: 'Account' } }));
     await flush();
 }
+/**
+ * 分類の編集操作を行う
+ */
 async function editClassify(element) {
     await flush();
     element.shadowRoot.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
@@ -58,7 +70,16 @@ beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     require('@salesforce/userPermission/ModifyDataClassification').default = false;
     require('@salesforce/userPermission/CustomizeApplication').default = true;
-    global.ResizeObserver = class { observe() {} disconnect() {} };
+    global.ResizeObserver = class {
+        /**
+         * サイズ変更の監視開始を再現する
+         */
+        observe() {}
+        /**
+         * サイズ変更の監視終了を再現する
+         */
+        disconnect() {}
+    };
     getApiAuthentication.mockResolvedValue({ status: 'AUTHENTICATED', message: '' });
     getApiAuthenticationUrl.mockResolvedValue('https://example.my.salesforce.com/auth');
     searchObjects.mockResolvedValue([{ apiName: 'Account', label: '取引先' }]);
@@ -87,7 +108,9 @@ it('古い検索応答で最新の候補を上書きしない', async () => {
     const element = createComponent();
     await flush();
     let finish;
-    searchObjects.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    searchObjects.mockImplementationOnce(() => new Promise((resolve) => {
+        finish = resolve;
+    }));
     const lookup = element.shadowRoot.querySelector('c-object-explorer-lookup');
     lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: 'old' } }));
     lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: 'new' } }));
@@ -110,7 +133,9 @@ it('分類保存の確認中から操作を止め、確定した変更だけを�
     await flush();
     await editClassify(element);
     let confirm;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => {
+        confirm = resolve;
+    }));
     saveClassifyData.mockResolvedValueOnce([{ apiName: 'Name', success: true, latest: { businessStatus: 'Active' }, owner: { value: '', label: '未設定' }, message: '' }]);
     const save = element.shadowRoot.querySelector('.c-save-bar lightning-button');
     save.click();
@@ -232,7 +257,9 @@ it.each([[true, false, true], [false, true, true], [false, false, false]])(
     }
 );
 
-it.each([undefined, function () { throw new DOMException('unavailable', 'SecurityError'); }])('サイズ監視APIが使えなくても表示・幅変更・監視解除ができる (%p)', async (observer) => {
+it.each([undefined, function () {
+    throw new DOMException('unavailable', 'SecurityError');
+}])('サイズ監視APIが使えなくても表示・幅変更・監視解除ができる (%p)', async (observer) => {
     global.ResizeObserver = observer;
     const add = jest.spyOn(window, 'addEventListener');
     const remove = jest.spyOn(window, 'removeEventListener');
@@ -267,7 +294,10 @@ it('対応環境では要素のサイズ変更を監視し画面破棄時に解�
     let notify;
     const observe = jest.fn();
     const disconnect = jest.fn();
-    global.ResizeObserver = jest.fn((callback) => { notify = callback; return { observe, disconnect }; });
+    global.ResizeObserver = jest.fn((callback) => {
+        notify = callback;
+        return { observe, disconnect };
+    });
     const add = jest.spyOn(window, 'addEventListener');
     const element = createComponent();
     await flush();
@@ -287,7 +317,12 @@ it('対応環境では要素のサイズ変更を監視し画面破棄時に解�
 it('サイズ監視の登録が拒否されても監視を解放してウィンドウの幅変更で表示を継続する', async () => {
     const disconnect = jest.fn();
     global.ResizeObserver = jest.fn(() => ({
-        observe() { throw new TypeError('The provided value is not of type Element'); },
+        /**
+         * サイズ変更の監視開始を再現する
+         */
+        observe() {
+            throw new TypeError('The provided value is not of type Element');
+        },
         disconnect
     }));
     const add = jest.spyOn(window, 'addEventListener');
@@ -311,8 +346,16 @@ it('サイズ監視の登録が拒否されても監視を解放してウィン�
 });
 
 it('接続状態のDOMプロパティが未公開でも保存確認を表示する', async () => {
+    /**
+     * 接続状態を取得できない実行環境を再現する
+     */
     class LegacyObjectExplorer extends ObjectExplorer {
-        get isConnected() { return undefined; }
+        /**
+         * テストで指定する接続状態を返す
+         */
+        get isConnected() {
+            return undefined;
+        }
     }
     const element = createElement('c-object-explorer', { is: LegacyObjectExplorer });
     document.body.appendChild(element);
@@ -329,7 +372,9 @@ it('保存確認を待つ間に画面を閉じた場合は保存しない', asyn
     await flush();
     await editClassify(element);
     let confirm;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => {
+        confirm = resolve;
+    }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     element.remove();
@@ -343,7 +388,9 @@ it('保存内容の準備でJS例外が起きても未実行を表示して再�
     await flush();
     await editClassify(element);
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(objectExplorerLogic, 'classifyChanges').mockImplementationOnce(() => { throw new TypeError('sensitive input'); });
+    jest.spyOn(objectExplorerLogic, 'classifyChanges').mockImplementationOnce(() => {
+        throw new TypeError('sensitive input');
+    });
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     const alerts = element.shadowRoot.querySelectorAll('[role="alert"]');
@@ -465,6 +512,9 @@ it('分類は編集不可・未取得を一覧から除外し、件数を揃え�
     expect(element.shadowRoot.textContent).toContain('1項目');
 });
 
+/**
+ * エクスポートボタンを取得する
+ */
 function exportButton(element) {
     return [...element.shadowRoot.querySelectorAll('lightning-button')].find(button => button.label === 'CSVダウンロード');
 }
@@ -474,7 +524,9 @@ it('構造CSVの取得に失敗した場合は同じモーダルで再試行で�
     await flush();
     await pickAccount(element);
     let finish;
-    CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     exportButton(element).click();
     const { buildFile, exportSubject } = CsvExportModal.open.mock.calls[0][0];
     expect(exportSubject).toContain('項目定義 全1件');
@@ -512,7 +564,9 @@ it.each(['reference', 'classify'])('確認・進捗とCSVの明細数が一致�
         await flush();
         expect(URL.createObjectURL).not.toHaveBeenCalled();
         let finish;
-        CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => {
+            finish = resolve;
+        }));
         exportButton(element).click();
         exportButton(element).click();
         expect(CsvExportModal.open).toHaveBeenCalledTimes(2);
@@ -547,11 +601,15 @@ it('途中キャンセルと再接続の後は、古いモーダルから出力�
     await flush();
     await pickAccount(element);
     let finish;
-    CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    CsvExportModal.open.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     exportButton(element).click();
     const { buildFile, ownerSignal } = CsvExportModal.open.mock.calls[0][0];
     let open = true;
-    const progress = jest.fn(count => { open = count < 25; });
+    const progress = jest.fn(count => {
+        open = count < 25;
+    });
     await buildFile(undefined, () => open, progress);
     expect(progress.mock.calls).toEqual([[0], [25]]);
     element.remove();
@@ -701,8 +759,11 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
     const original = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
     Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: () => clock.signal });
     let finish;
-    const pending = new Promise(resolve => { finish = resolve; });
-    if (step === 'status') getApiAuthentication.mockReturnValueOnce(pending);
+    const pending = new Promise(resolve => {
+        finish = resolve;
+    });
+    if (step === 'status')
+        getApiAuthentication.mockReturnValueOnce(pending);
     else {
         getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED' });
         getApiAuthenticationUrl.mockReturnValueOnce(pending);
@@ -719,7 +780,8 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
         expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
         expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
     } finally {
-        if (original) Object.defineProperty(AbortSignal, 'timeout', original);
+        if (original)
+            Object.defineProperty(AbortSignal, 'timeout', original);
         else delete AbortSignal.timeout;
     }
 });
@@ -729,8 +791,15 @@ it('再接続前の解除確認は送信せず、新しい解除確認のロッ�
     await flush();
     let oldConfirm;
     let newConfirm;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { oldConfirm = resolve; }))
-        .mockImplementationOnce(() => new Promise(resolve => { newConfirm = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+        oldConfirm = resolve;
+    }))
+        .mockImplementationOnce(() => new Promise(resolve => {
+            newConfirm = resolve;
+        }));
+    /**
+     * 認証解除の操作要素を取得する
+     */
     const revoke = () => element.shadowRoot.querySelector('[data-authentication-revoke]');
     revoke().click();
     await flush();
@@ -751,7 +820,9 @@ it('送信済みの認証解除は再接続後も完了を待ってから状態�
     const element = createComponent();
     await flush();
     let finish;
-    revokeApiAuthentication.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    revokeApiAuthentication.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     element.shadowRoot.querySelector('[data-authentication-revoke]').click();
     await flush();
     element.remove();
@@ -771,7 +842,9 @@ it('再接続前の破棄確認で分類入力やモードを変更しない', a
     const element = createComponent();
     await editClassify(element);
     let confirm;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { confirm = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+        confirm = resolve;
+    }));
     element.shadowRoot.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'reference' } }));
     await flush();
     element.remove();
@@ -819,7 +892,9 @@ it('画面離脱でCSVの取込確認を中断して未保存入力を維持す�
     const confirming = new Promise(resolve => {
         LightningConfirm.open.mockImplementationOnce(() => {
             resolve();
-            return new Promise(finish => { confirm = finish; });
+            return new Promise(finish => {
+                confirm = finish;
+            });
         });
     });
     const csv = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\nAccount,Name,,,,';
@@ -858,7 +933,9 @@ it('認証解除を確認した場合だけ解除して認証案内に戻る', a
     const page = element.shadowRoot.querySelector('main');
     page.scrollIntoView = jest.fn();
     let confirm;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { confirm = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+        confirm = resolve;
+    }));
     element.shadowRoot.querySelector('[data-authentication-revoke]').click();
     await flush();
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]').disabled).toBe(true);
@@ -905,12 +982,18 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     let confirm;
     let finishAuthentication;
     let complete;
-    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
-    saveClassifyData.mockImplementationOnce(() => new Promise((resolve) => { complete = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => {
+        confirm = resolve;
+    }));
+    saveClassifyData.mockImplementationOnce(() => new Promise((resolve) => {
+        complete = resolve;
+    }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
-    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => { finishAuthentication = resolve; }));
+    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => {
+        finishAuthentication = resolve;
+    }));
     expect(start.scrollIntoView).not.toHaveBeenCalled();
     confirm(true);
     await flush();
@@ -955,7 +1038,9 @@ it('保存要求が例外で失敗してもヘッダー直下の進捗通知と�
     await editClassify(element);
     let fail;
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    saveClassifyData.mockImplementationOnce(() => new Promise((resolve, reject) => { fail = reject; }));
+    saveClassifyData.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        fail = reject;
+    }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(element.shadowRoot.querySelector('[data-save-progress]')).not.toBeNull();
@@ -974,6 +1059,9 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
     getClassifyData.mockResolvedValue({ ...classify, rows });
     const originalReader = global.FileReader;
     global.FileReader = class {
+        /**
+         * テキストファイルの読み込みを再現する
+         */
         readAsText() {
             this.result = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\n' + fields.map((field) => `Account,${field.apiName},,,Active,`).join('\n');
             this.onload();
@@ -990,11 +1078,16 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         input.dispatchEvent(new CustomEvent('change'));
         await flush();
         let finishFirst;
+        /**
+         * 変更要求に対応するテスト結果を組み立てる
+         */
         const resultsFor = (request) => JSON.parse(request.changesJson).map((change) => (change.apiName === 'Field1000__c'
             ? { apiName: change.apiName, success: false, message: '更新拒否' }
             : { apiName: change.apiName, success: true, latest: change.draft, owner: { value: '', label: '未設定' } }));
         saveClassifyData.mockImplementation((request) => Promise.resolve(resultsFor(request)));
-        saveClassifyData.mockImplementationOnce((request) => new Promise((resolve) => { finishFirst = () => resolve(resultsFor(request)); }));
+        saveClassifyData.mockImplementationOnce((request) => new Promise((resolve) => {
+            finishFirst = () => resolve(resultsFor(request));
+        }));
         const initialChecks = getApiAuthentication.mock.calls.length;
         element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
         await flush();
@@ -1085,16 +1178,26 @@ it.each([[false, false], [true, false], [true, true]])('分類保存中の離脱
     }
     await flush();
     let finishFirst;
+    /**
+     * 変更要求に対応するテスト結果を組み立てる
+     */
     const resultsFor = request => JSON.parse(request.changesJson).map(change => ({ apiName: change.apiName, success: true, latest: { ...change.draft }, owner: { value: '', label: '未設定' }, message: '' }));
     saveClassifyData.mockImplementationOnce(request => new Promise((resolve, reject) => {
-        finishFirst = () => { if (rejectFirst) reject(new Error('Old save')); else resolve(resultsFor(request)); };
+        finishFirst = () => {
+            if (rejectFirst)
+            reject(new Error('Old save')); else resolve(resultsFor(request));
+        };
     }));
     saveClassifyData.mockImplementation(request => Promise.resolve(resultsFor(request)));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(1);
     expect(JSON.parse(saveClassifyData.mock.calls[0][0].changesJson)).toHaveLength(10);
-    if (detach) { element.remove(); document.body.appendChild(element); await flush(); }
+    if (detach) {
+        element.remove();
+        document.body.appendChild(element);
+        await flush();
+    }
     finishFirst();
     await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(detach ? 1 : 2);
@@ -1110,14 +1213,19 @@ it.each(['resolve', 'reject'])('再接続前の保存確認の%sで新しい確�
     let finishOld;
     let confirmNew;
     LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve, reject) => {
-        finishOld = () => { if (settlement === 'resolve') resolve(true); else reject(new Error('Old confirmation')); };
+        finishOld = () => {
+            if (settlement === 'resolve')
+            resolve(true); else reject(new Error('Old confirmation'));
+        };
     }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     element.remove();
     document.body.appendChild(element);
     await flush();
-    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => { confirmNew = resolve; }));
+    LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => {
+        confirmNew = resolve;
+    }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     finishOld();
@@ -1136,7 +1244,9 @@ it('保存前の認証確認中に離脱・再接続した場合は保存を送�
     const element = createComponent();
     await editClassify(element);
     let finishAuthentication;
-    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => { finishAuthentication = resolve; }));
+    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => {
+        finishAuthentication = resolve;
+    }));
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     element.remove();
@@ -1199,8 +1309,12 @@ it('所有者検索中と結果なしを分け、古い応答で検索中表示�
     await pickAccount(element);
     let resolveFirst;
     let resolveSecond;
-    searchClassifyOwners.mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
-        .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve; }));
+    searchClassifyOwners.mockReturnValueOnce(new Promise((resolve) => {
+        resolveFirst = resolve;
+    }))
+        .mockReturnValueOnce(new Promise((resolve) => {
+            resolveSecond = resolve;
+        }));
     const input = element.shadowRoot.querySelector('input[data-field="Name"]');
     input.value = '検索';
     input.dispatchEvent(new CustomEvent('input'));

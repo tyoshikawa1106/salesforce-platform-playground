@@ -1,7 +1,11 @@
-/** ユーザー作成の複数エラーと重複照合条件の検証 */
+/**
+ * ユーザー作成の複数エラーと重複照合条件の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantSaveErrorsTest {
-    /** 検出済みの重複に対する再照合・重複表示の抑止 */
+    /**
+     * 検出済みの重複に対する再照合・重複表示の抑止
+     */
     @IsTest
     static void keepsDistinctGuidanceInReportedOrder() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -18,7 +22,9 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
         }
     }
 
-    /** 個別の保存結果が取得できない DML 例外も案内へ変換 */
+    /**
+     * 個別の保存結果が取得できない DML 例外も案内へ変換
+     */
     @IsTest
     static void explainsStatementFailure() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -35,7 +41,9 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
         }
     }
 
-    /** 1 行に複数の理由がある部分成功形式を確認 */
+    /**
+     * 1 行に複数の理由がある部分成功形式を確認
+     */
     @IsTest
     static void displaysDistinctReasonsInOrder() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -56,7 +64,9 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
         }
     }
 
-    /** 全件を拒否した DML 例外も同じ案内に変換 */
+    /**
+     * 全件を拒否した DML 例外も同じ案内に変換
+     */
     @IsTest
     static void describesDmlException() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

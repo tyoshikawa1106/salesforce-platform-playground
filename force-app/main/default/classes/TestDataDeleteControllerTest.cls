@@ -1,4 +1,6 @@
-/** 未確認の削除要求がバッチを開始しないことを検証 */
+/**
+ * 未確認の削除要求がバッチを開始しないことを検証
+ */
 @IsTest
 private with sharing class TestDataDeleteControllerTest {
 
@@ -6,11 +8,20 @@ private with sharing class TestDataDeleteControllerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    private static String environmentError = service.getEnvironment(
-        [SELECT IsSandbox, OrganizationType, TrialExpirationDate FROM Organization LIMIT 1]
-    ) == TestDataDeleteService.Environment.DEVELOPMENT ? '' : '開発組織でのみ実行できます。';
+    private static List<Organization> organizations = [
+        SELECT
+             IsSandbox
+            ,OrganizationType
+            ,TrialExpirationDate
+        FROM
+            Organization
+        LIMIT 1
+    ];
+    private static String environmentError = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT ? '' : '開発組織でのみ実行できます。';
 
-    /** 確認済み要求だけを受け付け同じジョブを追跡 */
+    /**
+     * 確認済み要求だけを受け付け同じジョブを追跡
+     */
     @IsTest
     static void acceptsOnlyConfirmedRequestAndTracksSameJob() {
 
@@ -28,13 +39,23 @@ private with sharing class TestDataDeleteControllerTest {
                 System.abortJob(accepted.jobId);
             } else {
                 Assert.areEqual('', accepted.jobId, '許可外の環境ではジョブを作成しない');
-                Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'TestDataDeleteBatch'], '開始拒否時に非同期処理を登録しない');
+                Integer batchJobCount = [
+                    SELECT
+                         COUNT()
+                    FROM
+                        AsyncApexJob
+                    WHERE
+                        ApexClass.Name = 'TestDataDeleteBatch'
+                ];
+                Assert.areEqual(0, batchJobCount, '開始拒否時に非同期処理を登録しない');
             }
             Test.stopTest();
         }
     }
 
-    /** 実効権限を適用して残件数を取得 */
+    /**
+     * 実効権限を適用して残件数を取得
+     */
     @IsTest
     static void readsRemainingWithEffectivePermission() {
 
@@ -48,7 +69,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 未確認の削除開始を拒否 */
+    /**
+     * 未確認の削除開始を拒否
+     */
     @IsTest
     static void rejectsUnconfirmedStart() {
 
@@ -61,7 +84,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 対象外オブジェクトを拒否 */
+    /**
+     * 対象外オブジェクトを拒否
+     */
     @IsTest
     static void rejectsNonTargetObject() {
 
@@ -73,7 +98,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 現在の実行条件を取得 */
+    /**
+     * 現在の実行条件を取得
+     */
     @IsTest
     static void loadsCurrentConditions() {
 
@@ -86,7 +113,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 有効な価格表エントリを除外せず集計 */
+    /**
+     * 有効な価格表エントリを除外せず集計
+     */
     @IsTest
     static void countsValidPricebookEntriesWithoutExclusion() {
 
@@ -104,7 +133,9 @@ private with sharing class TestDataDeleteControllerTest {
 
     }
 
-    /** 権限不足時の実行状況取得の拒否 */
+    /**
+     * 権限不足時の実行状況取得の拒否
+     */
     @IsTest
     static void rejectsGetViewWithoutPermission() {
         System.runAs(testUser) {
@@ -119,7 +150,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 権限不足時の残件数取得の拒否 */
+    /**
+     * 権限不足時の残件数取得の拒否
+     */
     @IsTest
     static void rejectsGetRemainingWithoutPermission() {
         System.runAs(testUser) {
@@ -134,7 +167,9 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 権限不足時の削除開始の拒否 */
+    /**
+     * 権限不足時の削除開始の拒否
+     */
     @IsTest
     static void rejectsStartRunWithoutPermission() {
         System.runAs(testUser) {

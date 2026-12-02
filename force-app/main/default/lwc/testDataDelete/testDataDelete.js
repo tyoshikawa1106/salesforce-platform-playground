@@ -8,14 +8,20 @@ import getRemaining from '@salesforce/apex/TestDataDeleteController.getRemaining
 import startRun from '@salesforce/apex/TestDataDeleteController.startRun';
 import { createView, getAvailableObjectNames } from './testDataDeleteLogic';
 
-// テストデータの一括削除
+/**
+ * テストデータの一括削除
+ */
 export default class TestDataDelete extends LightningElement {
-    // 削除を開始できない理由
+    /**
+     * 削除を開始できない理由
+     */
     get viewBlockmessagePreview() {
         return errorNoticePreview(this.view?.blockMessage);
     }
 
-    // 削除エラーの要約
+    /**
+     * 削除エラーの要約
+     */
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
@@ -23,17 +29,22 @@ export default class TestDataDelete extends LightningElement {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -57,37 +68,48 @@ export default class TestDataDelete extends LightningElement {
     // 受付要求の送信後は再接続しても結果が戻るまで開始をロックする。
     startPending = false;
 
-    // 画面離脱時の要求の無効化
+    /**
+     * 画面離脱時の要求の無効化
+     */
     disconnectedCallback() {
         // 同じインスタンスが再接続しても古い確認は再利用しない。
         this.connectionVersion += 1;
     }
 
-    // 削除状況の初回取得
+    /**
+     * 削除状況の初回取得
+     */
     connectedCallback() {
         // 削除状況の初回取得中の例外を捕捉
         try {
             // 初期状態では全件削除を開始しない
-            if (!this.startPending) this.loadView();
+            if (!this.startPending)
+                this.loadView();
         } catch (boundaryError) {
             // 削除状況の初回取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'connectedCallback', 'lifecycle');
         }
     }
 
-    // 削除状況の表示データ
+    /**
+     * 削除状況の表示データ
+     */
     get view() {
         // 権限と件数が未確認なら開始を拒否
         return createView(this.response, this.counts, this.isBusy, this.acceptedJobId, this.acceptanceUnknown);
     }
 
-    // 削除ボタンの無効判定
+    /**
+     * 削除ボタンの無効判定
+     */
     get isExecuteDisabled() {
         // 判定の正本はLogicの表示モデル
         return !this.view.canStart;
     }
 
-    // 削除条件と残件数の取得
+    /**
+     * 削除条件と残件数の取得
+     */
     async loadView() {
         // 再接続後に新しい照会結果だけを反映
         const version = this.connectionVersion;
@@ -102,7 +124,8 @@ export default class TestDataDelete extends LightningElement {
             // 受付したIDがある場合だけ指定して取得
             const response = await getView({ jobId: this.acceptedJobId || null });
             // 離脱後の応答で新しい画面を上書きしない。
-            if (version !== this.connectionVersion) return;
+            if (version !== this.connectionVersion)
+                return;
             // 最新の応答から権限とジョブ状態を更新
             this.response = response;
             // 権限がない場合はデータ照会を行わない
@@ -115,7 +138,8 @@ export default class TestDataDelete extends LightningElement {
             // 独立した件数取得をまとめて待機
             const results = await Promise.all(objectNames.map((objectName) => getRemaining({ objectName })));
             // 再接続した画面へ前回の件数を反映しない。
-            if (version !== this.connectionVersion) return;
+            if (version !== this.connectionVersion)
+                return;
             // 権限拒否の応答をゼロ件として取り込まない
             for (const result of results) {
                 // 実効権限の変更などで照会が拒否された場合は開始を抑止
@@ -133,10 +157,12 @@ export default class TestDataDelete extends LightningElement {
             // 件数確認中に始まったジョブも最後に再確認
             const latest = await getView({ jobId: this.acceptedJobId || null });
             // 件数取得後の再照会にも同じ世代を適用
-            if (version === this.connectionVersion) this.response = latest;
+            if (version === this.connectionVersion)
+                this.response = latest;
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
-            if (version !== this.connectionVersion) return;
+            if (version !== this.connectionVersion)
+                return;
             // 削除条件と残件数の取得で発生したエラーを記録
             this.reportClientError(caughtError, 'loadView', 'processing');
             // 組織の例外やレコード内容を表示しない
@@ -145,11 +171,14 @@ export default class TestDataDelete extends LightningElement {
             this.response = undefined;
         } finally {
             // 読み取りの再実行を許可
-            if (version === this.connectionVersion) this.isBusy = false;
+            if (version === this.connectionVersion)
+                this.isBusy = false;
         }
     }
 
-    // 削除の確認と受付
+    /**
+     * 削除の確認と受付
+     */
     async handleExecute() {
         // 削除の確認と受付中の例外を捕捉
         try {
@@ -195,7 +224,8 @@ export default class TestDataDelete extends LightningElement {
                 this.counts = {};
             } catch (caughtError) {
                 // 前の画面の確認失敗を新しい操作へ混ぜない。
-                if (!requested && version !== this.connectionVersion) return;
+                if (!requested && version !== this.connectionVersion)
+                    return;
                 // 削除の確認と受付で発生したエラーを記録
                 this.reportClientError(caughtError, 'handleExecute', 'processing');
                 // ダイアログだけの失敗で受付不明にしない
@@ -208,9 +238,11 @@ export default class TestDataDelete extends LightningElement {
                     : '削除確認を表示できませんでした。再確認してください。';
             } finally {
                 // 結果照会を可能にする
-                if (requested) this.startPending = false;
+                if (requested)
+                    this.startPending = false;
                 // 古い確認の終了で再接続後の確認や照会を解放しない。
-                if (requested || version === this.connectionVersion) this.isBusy = false;
+                if (requested || version === this.connectionVersion)
+                    this.isBusy = false;
             }
         } catch (boundaryError) {
             // 削除の確認と受付で発生したエラーを記録
@@ -218,7 +250,9 @@ export default class TestDataDelete extends LightningElement {
         }
     }
 
-    // 残件数の再読み込み
+    /**
+     * 残件数の再読み込み
+     */
     handleRefresh() {
         // 残件数の再読み込み中の例外を捕捉
         try {

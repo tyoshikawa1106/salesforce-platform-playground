@@ -1,4 +1,6 @@
-/** 参照権限・編集対象・保存要求の検証 */
+/**
+ * 参照権限・編集対象・保存要求の検証
+ */
 @IsTest
 private with sharing class ObjectExplorerAccessPolicyTest {
     private static ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
@@ -6,7 +8,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 想定外の例外本文の非公開 */
+    /**
+     * 想定外の例外本文の非公開
+     */
     @IsTest
     static void classifiesInternalFailure() {
         System.runAs(testUser) {
@@ -17,7 +21,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** 許可した API 診断のみの公開 */
+    /**
+     * 許可した API 診断のみの公開
+     */
     @IsTest
     static void classifiesControlledFailure() {
         System.runAs(testUser) {
@@ -28,7 +34,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** JSON構文・型・長さの不正を拒否 */
+    /**
+     * JSON構文・型・長さの不正を拒否
+     */
     @IsTest
     static void rejectsMalformedJson() {
         System.runAs(testUser) {
@@ -44,7 +52,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 無効になった既存分類を維持する候補 */
+    /**
+     * 無効になった既存分類を維持する候補
+     */
     @IsTest
     static void preservesExistingComplianceOptions() {
         System.runAs(testUser) {
@@ -65,7 +75,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 対象と標準権限を確認 */
+    /**
+     * 対象と標準権限を確認
+     */
     @IsTest
     static void allowsKnownObjectsAndLocalFields() {
         System.runAs(testUser) {
@@ -99,7 +111,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 標準システム項目の分類非対応を表示と保存入口で共通判定 */
+    /**
+     * 標準システム項目の分類非対応を表示と保存入口で共通判定
+     */
     @IsTest
     static void rejectsUnsupportedStandardFields() {
         System.runAs(testUser) {
@@ -124,7 +138,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** 標準のデータ分類変更権限だけでも編集を許可 */
+    /**
+     * 標準のデータ分類変更権限だけでも編集を許可
+     */
     @IsTest
     static void acceptsModifyDataClassification() {
         System.runAs(testUser) {
@@ -139,7 +155,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** 標準権限がどちらも無効なら編集を拒否 */
+    /**
+     * 標準権限がどちらも無効なら編集を拒否
+     */
     @IsTest
     static void rejectsMissingClassificationPermissions() {
         System.runAs(testUser) {
@@ -158,7 +176,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** 存在しない対象を拒否 */
+    /**
+     * 存在しない対象を拒否
+     */
     @IsTest
     static void rejectsUnknownObject() {
         System.runAs(testUser) {
@@ -172,7 +192,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 未取得の項目を拒否 */
+    /**
+     * 未取得の項目を拒否
+     */
     @IsTest
     static void rejectsMissingField() {
         System.runAs(testUser) {
@@ -186,7 +208,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 編集権限の不足を拒否 */
+    /**
+     * 編集権限の不足を拒否
+     */
     @IsTest
     static void rejectsMissingCustomization() {
         System.runAs(testUser) {
@@ -200,7 +224,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 要求の形と項目の正式名を照合 */
+    /**
+     * 要求の形と項目の正式名を照合
+     */
     @IsTest
     static void validatesChangesAndCanonicalNames() {
         System.runAs(testUser) {
@@ -237,7 +263,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 項目の重複を拒否 */
+    /**
+     * 項目の重複を拒否
+     */
     @IsTest
     static void rejectsDuplicateFields() {
         System.runAs(testUser) {
@@ -259,7 +287,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 選択肢外の値を拒否 */
+    /**
+     * 選択肢外の値を拒否
+     */
     @IsTest
     static void rejectsInvalidOptions() {
         System.runAs(testUser) {
@@ -273,7 +303,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 名前による所有者指定の拒否 */
+    /**
+     * 名前による所有者指定の拒否
+     */
     @IsTest
     static void rejectsOwnerNamesInDraft() {
         System.runAs(testUser) {
@@ -289,6 +321,10 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+    /**
+     * 入力中の分類設定の準備
+     * @return 入力中の分類設定
+     */
     private static Map<String, Object> draft() {
         return new Map<String, Object>{
             'complianceGroup' => '',
@@ -298,7 +334,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         };
     }
 
-    /** null・空・空白入力をJSON解析前に拒否 */
+    /**
+     * null・空・空白入力をJSON解析前に拒否
+     */
     @IsTest
     static void rejectsBlankJsonBeforeParsing() {
         System.runAs(testUser) {

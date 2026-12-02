@@ -38,7 +38,9 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
         );
     }
 
-    /** 小さい取得件数を受け入れ、ゼロ以下と未指定を拒否 */
+    /**
+     * 小さい取得件数を受け入れ、ゼロ以下と未指定を拒否
+     */
     @IsTest
     static void validatesSmallFetchSizes() {
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(createAccountContext());
@@ -173,6 +175,11 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
         }
     }
 
+    /**
+     * 検索クエリ要求の準備
+     * @param context 対象項目と操作条件
+     * @return 検索クエリ要求
+     */
     private static ObjectRecordSearchQueryPlan.SearchQueryRequest createSearchQueryRequest(ObjectRecordSearchContext context) {
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = new ObjectRecordSearchQueryPlan.SearchQueryRequest();
         request.context = context;
@@ -185,6 +192,10 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
         return request;
     }
 
+    /**
+     * 取引先を対象とする検索条件の準備
+     * @return 取引先を対象とする検索条件
+     */
     private static ObjectRecordSearchContext createAccountContext() {
         ObjectRecordSearchService service = new ObjectRecordSearchService();
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(

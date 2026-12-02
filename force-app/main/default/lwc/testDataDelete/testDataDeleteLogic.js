@@ -10,7 +10,9 @@ const STATUS_LABELS = {
     Aborted: '受付ジョブ中断'
 };
 
-// 削除対象の表示行
+/**
+ * 削除対象の表示行
+ */
 export function createRows(response, counts) {
     // 未取得の件数をゼロと表示しない
     return (response?.objectNames || []).map((name, index) => {
@@ -30,7 +32,9 @@ export function createRows(response, counts) {
     });
 }
 
-// 削除状況の表示データ作成
+/**
+ * 削除状況の表示データ作成
+ */
 export function createView(response, counts, busy, acceptedJobId, acceptanceUnknown) {
     // 複数箇所で残存状態の判定を重複させない
     const rows = createRows(response, counts);
@@ -78,12 +82,16 @@ export function createView(response, counts, busy, acceptedJobId, acceptanceUnkn
     };
 }
 
-// 削除可能なオブジェクト名
+/**
+ * 削除可能なオブジェクト名
+ */
 export function getAvailableObjectNames(response) {
     // optional objectの欠落を照会失敗へ変換しない
     return response.objectNames.filter((name) => !response.unavailableObjects.includes(name));
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

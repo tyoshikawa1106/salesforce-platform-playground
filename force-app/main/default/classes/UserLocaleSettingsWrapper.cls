@@ -1,4 +1,6 @@
-/** 言語・地域の設定値と更新結果 */
+/**
+ * 言語・地域の設定値と更新結果
+ */
 public with sharing class UserLocaleSettingsWrapper {
 
     // 現在または保存する言語
@@ -22,7 +24,9 @@ public with sharing class UserLocaleSettingsWrapper {
     // サーバー内部だけで使用する更新対象
     public User record { get; set; }
 
-    /** 設定値と結果の初期化 */
+    /**
+     * 設定値と結果の初期化
+     */
     public UserLocaleSettingsWrapper() {
         // 未取得の言語を明示
         this.language = '';

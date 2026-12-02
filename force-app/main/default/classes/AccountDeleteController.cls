@@ -19,7 +19,9 @@ public with sharing class AccountDeleteController {
             List<AsyncApexJob> jobs = new List<AsyncApexJob>();
             AccountDeleteWrapper wrapper = service.createView(jobs);
             // 開始できない場合は理由を返す
-            if (String.isNotEmpty(wrapper.blockMessage)) { return wrapper; }
+            if (String.isNotEmpty(wrapper.blockMessage)) {
+                return wrapper;
+            }
             // 実行者のジョブ情報を取得
             jobs = selector.getJobs(jobId);
             // 取得した情報から画面の応答を生成
@@ -43,13 +45,17 @@ public with sharing class AccountDeleteController {
             List<AsyncApexJob> jobs = new List<AsyncApexJob>();
             AccountDeleteWrapper wrapper = service.createView(jobs);
             // 開始できない場合は理由を返す
-            if (String.isNotEmpty(wrapper.blockMessage)) { return wrapper; }
+            if (String.isNotEmpty(wrapper.blockMessage)) {
+                return wrapper;
+            }
             // 登録済みジョブを取得
             jobs = selector.getActiveJobs();
             // 重複起動の可否を判定
             wrapper = service.createStartView(jobs);
             // 開始できない場合は理由を返す
-            if (String.isNotEmpty(wrapper.blockMessage)) { return wrapper; }
+            if (String.isNotEmpty(wrapper.blockMessage)) {
+                return wrapper;
+            }
             // 画面の入口からバッチを直接登録
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             // 受付結果を生成

@@ -128,13 +128,21 @@ public with sharing class OrgExplorerRequestService {
         return access.managerEnabled ? '' : 'ACCESS_DENIED';
     }
 
-    // メンバーページの取得件数の検証
+    /**
+     * メンバーページの取得件数の検証
+     * @param pageSize 1ページの件数
+     * @return メンバーページの取得件数の検証
+     */
     private Boolean isMemberPageSizeValid(Integer pageSize) {
         // 境界のない取得や空ページの繰り返しを許可しない
         return pageSize == null || (pageSize >= 1 && pageSize <= 50);
     }
 
-    // メンバーカーソルの開始位置の検証
+    /**
+     * メンバーカーソルの開始位置の検証
+     * @param startIndex ページの開始位置
+     * @return メンバーカーソルの開始位置の検証
+     */
     private Boolean isMemberStartIndexValid(Integer startIndex) {
         // 未指定・負数・上限超過を取得位置に使用しない
         return startIndex != null && startIndex >= 0 && startIndex < 100000;

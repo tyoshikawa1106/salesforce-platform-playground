@@ -1,5 +1,7 @@
 import { LightningElement, api } from 'lwc';
-// 組織図の起点検索
+/**
+ * 組織図の起点検索
+ */
 export default class OrgExplorerSearch extends LightningElement {
     // 親から受け取った参照可能な候補
     @api results = [];
@@ -22,66 +24,90 @@ export default class OrgExplorerSearch extends LightningElement {
     // キーで移動した候補は描画後にスクロール
     _scrollActive = false;
 
-    // 起点検索の項目ラベル
+    /**
+     * 起点検索の項目ラベル
+     */
     get lookupLabel() {
         // 上司はユーザーの氏名で選択する。
         return this.mode === 'MANAGER' ? '表示上司' : '表示ロール';
     }
-    // 検索対象のオブジェクト API 名
+    /**
+     * 検索対象のオブジェクト API 名
+     */
     get lookupObjectApiName() {
         // 上司はユーザー、ロールはユーザーロールの定義を参照する。
         return this.mode === 'MANAGER' ? 'User' : 'UserRole';
     }
-    // 検索欄のプレースホルダー
+    /**
+     * 検索欄のプレースホルダー
+     */
     get lookupPlaceholder() {
         // 検索対象をロールと混同させない。
         return this.mode === 'MANAGER' ? '上司を検索…' : 'ロールを検索…';
     }
-    // 選択解除ボタンのラベル
+    /**
+     * 選択解除ボタンのラベル
+     */
     get clearLabel() {
         // 既存のロール用ラベルを維持する。
         return `${this.lookupLabel}の選択を解除`;
     }
-    // 候補リストのラベル
+    /**
+     * 候補リストのラベル
+     */
     get candidatesLabel() {
         // モードに関係なくキーボード操作を共用する。
         return `${this.lookupLabel}の候補`;
     }
-    // 検索対象の表示名
+    /**
+     * 検索対象の表示名
+     */
     get entityLabel() {
         // 上司候補をロールと読み上げない。
         return this.mode === 'MANAGER' ? '上司' : 'ロール';
     }
-    // 検索アイコンのラベル
+    /**
+     * 検索アイコンのラベル
+     */
     get searchLabel() {
         // 入力欄とアイコンで検索対象を一致させる。
         return `${this.entityLabel}検索`;
     }
-    // 候補の読み込み表示
+    /**
+     * 候補の読み込み表示
+     */
     get loadingLabel() {
         // 検索対象に対応する説明にする。
         return `${this.entityLabel}候補を検索中…`;
     }
-    // 候補がない場合の案内
+    /**
+     * 候補がない場合の案内
+     */
     get emptyLabel() {
         // 上司検索の空結果とロール検索を区別する。
         return `一致する${this.entityLabel}はありません。`;
     }
-    // 候補の絞り込み案内
+    /**
+     * 候補の絞り込み案内
+     */
     get moreLabel() {
         // 上司は氏名、ロールは名称で絞り込みを促す。
         return this.mode === 'MANAGER'
             ? '氏名をさらに入力して候補を絞ってください。'
             : 'ロール名をさらに入力して候補を絞ってください。';
     }
-    // 起点検索のヘルプ
+    /**
+     * 起点検索のヘルプ
+     */
     get lookupHelp() {
         // 初期値をログインユーザーに固定しない。
         return this.mode === 'MANAGER'
             ? '選択すると配下の上司を、未指定の場合はすべての上司を表示します。空欄では上位階層から最大20人、入力時は氏名前方一致で候補を表示します。'
             : '選択すると配下を、未指定の場合はすべてのロールを表示します。空欄でクリックすると最上位の候補、入力すると前方一致の候補を表示します。';
     }
-    // 選択候補へのスクロール
+    /**
+     * 選択候補へのスクロール
+     */
     renderedCallback() {
         // キーボード操作時だけ選択候補を表示領域へ収める。
         if (this._scrollActive) {
@@ -94,7 +120,9 @@ export default class OrgExplorerSearch extends LightningElement {
         }
     }
 
-    // 検索語の変更通知
+    /**
+     * 検索語の変更通知
+     */
     handleChange(event) {
         // 入力変更では以前の候補をキーボードで選択しない。
         this._activeIndex = -1;
@@ -104,7 +132,9 @@ export default class OrgExplorerSearch extends LightningElement {
         this.dispatchEvent(new CustomEvent('searchchange', { detail: { value: event.target.value } }));
     }
 
-    // 入力時の候補表示
+    /**
+     * 入力時の候補表示
+     */
     handleInputFocus() {
         // 未入力でも上位ロールの候補を取得
         this._open = true;
@@ -112,7 +142,9 @@ export default class OrgExplorerSearch extends LightningElement {
         this.dispatchEvent(new CustomEvent('lookupopen'));
     }
 
-    // 選択済みの検索欄の展開
+    /**
+     * 選択済みの検索欄の展開
+     */
     handleSelectedOpen() {
         // 別候補の選択まで現在の名称を維持
         this._open = true;
@@ -120,26 +152,34 @@ export default class OrgExplorerSearch extends LightningElement {
         this.dispatchEvent(new CustomEvent('lookupopen', { detail: { browse: true } }));
     }
 
-    // 検索欄からのフォーカス移動
+    /**
+     * 検索欄からのフォーカス移動
+     */
     handleBlur(event) {
         // 候補内の操作ではドロップダウンを閉じない。
-        if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
+        if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget))
+            return;
         // 画面の別の操作に候補が重ならないようにする。
         this._open = false;
         // 次回の候補操作を未選択から始める。
         this._activeIndex = -1;
     }
 
-    // 候補選択時のフォーカス維持
+    /**
+     * 候補選択時のフォーカス維持
+     */
     handleOptionMouseDown(event) {
         // 選択は後続のclickだけで確定
         event.preventDefault();
     }
 
-    // 候補のキー操作
+    /**
+     * 候補のキー操作
+     */
     handleKeyDown(event) {
         // IME変換中のキー操作は文字入力に任せ、候補の移動や確定に使用しない。
-        if (event.isComposing) return;
+        if (event.isComposing)
+            return;
         // Deleteは選択を解除し、Escapeは候補だけを閉じる。
         if (event.key === 'Delete' && this.selectedTarget) {
             // クリックと同じ解除通知を使い、既存の候補を閉じる
@@ -156,7 +196,8 @@ export default class OrgExplorerSearch extends LightningElement {
             // 閉じた候補も矢印操作で開く。
             this._open = true;
             // 候補のない状態では選択位置を作らない。
-            if (!this.results.length) return;
+            if (!this.results.length)
+                return;
             // 再描画後に選択候補を表示範囲へ収める。
             this._scrollActive = true;
             // 上方向の初回操作は末尾、下方向は先頭へ移る。
@@ -176,16 +217,21 @@ export default class OrgExplorerSearch extends LightningElement {
         }
     }
 
-    // 候補クリック時の選択
+    /**
+     * 候補クリック時の選択
+     */
     handlePick(event) {
         // 入力欄外の値を選択として扱わない。
         this.pickTarget(event.currentTarget.dataset.id);
     }
 
-    // 起点候補の選択通知
+    /**
+     * 起点候補の選択通知
+     */
     pickTarget(targetId) {
         // 更新前の候補や不明なIDの操作を拒否
-        if (!this.results.some((item) => item.targetId === targetId)) return;
+        if (!this.results.some((item) => item.targetId === targetId))
+            return;
         // 選択後は入力候補を閉じる。
         this._open = false;
         // 次の検索へ選択位置を引き継がない。
@@ -194,7 +240,9 @@ export default class OrgExplorerSearch extends LightningElement {
         this.dispatchEvent(new CustomEvent('targetpick', { detail: { targetId } }));
     }
 
-    // 選択の解除
+    /**
+     * 選択の解除
+     */
     handleClear(event) {
         // 解除後や取得中の候補が届いた後も自動では開かない。
         this._open = false;
@@ -206,7 +254,9 @@ export default class OrgExplorerSearch extends LightningElement {
         this.dispatchEvent(new CustomEvent('searchchange', { detail: { value: '' } }));
     }
 
-    // 候補の表示データ
+    /**
+     * 候補の表示データ
+     */
     get options() {
         // 候補のIDと読み上げ対象を同じ値に揃える。
         return this.results.map((hit, index) => ({
@@ -217,31 +267,41 @@ export default class OrgExplorerSearch extends LightningElement {
         }));
     }
 
-    // 候補リストの表示条件
+    /**
+     * 候補リストの表示条件
+     */
     get showDropdown() {
         // 候補未取得の検索中は空のポップアップを作らず、取得済み候補は表示
         return this._open && (this.results.length > 0 || (this.searched && !this.loading));
     }
 
-    // 検索欄コンテナの CSS クラス
+    /**
+     * 検索欄コンテナの CSS クラス
+     */
     get containerClass() {
         // 入力欄と選択済み表示を同じ幅に揃える。
         return `slds-combobox_container${this.selectedTarget ? ' slds-has-selection' : ''}`;
     }
 
-    // コンボボックスの CSS クラス
+    /**
+     * コンボボックスの CSS クラス
+     */
     get comboboxClass() {
         // 独自の枠線や候補ボタンを重ねない。
         return `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${this.showDropdown ? ' slds-is-open' : ''}`;
     }
 
-    // 候補リスト ID
+    /**
+     * 候補リスト ID
+     */
     get listboxId() {
         // 閉じた候補を読み上げの対象にしない。
         return this.showDropdown ? 'role-options' : null;
     }
 
-    // 選択中の候補 ID
+    /**
+     * 選択中の候補 ID
+     */
     get activeOptionId() {
         // 閉じた候補や更新前の位置を参照しない。
         return this.showDropdown && this.results[this._activeIndex]
@@ -249,7 +309,9 @@ export default class OrgExplorerSearch extends LightningElement {
             : null;
     }
 
-    // 検索候補の空判定
+    /**
+     * 検索候補の空判定
+     */
     get empty() {
         // 読み込み途中を結果なしとして扱わない。
         return this.searched && !this.loading && this.results.length === 0;

@@ -2,7 +2,9 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 // 初期取得と追加取得で共通する利用者向けエラー文言
 export const LOAD_ERROR_MESSAGE = 'メールメッセージを読み込めませんでした。時間をおいてもう一度お試しください。';
 
-// メール一覧の見出し作成
+/**
+ * メール一覧の見出し作成
+ */
 export function createCardTitle({ hasLoaded, errorMessage, totalCount }) {
     // 初期取得前とエラー時は不確かな件数を表示しない
     if (!hasLoaded || errorMessage) {
@@ -13,7 +15,9 @@ export function createCardTitle({ hasLoaded, errorMessage, totalCount }) {
     return `メールログ (${totalCount})`;
 }
 
-// メールの表示行作成
+/**
+ * メールの表示行作成
+ */
 export function createDisplayRow(emailMessage) {
     // Incomingフラグを日本語の送受信区分へ変換
     const direction = emailMessage.Incoming ? '受信' : '送信';
@@ -63,7 +67,9 @@ export function createDisplayRow(emailMessage) {
     };
 }
 
-// 先頭ページの初期表示
+/**
+ * 先頭ページの初期表示
+ */
 export function createInitialPageState(page, paginationCursor) {
     // 各EmailMessageをテンプレート表示行へ変換
     const emailMessages = (page.emailMessages || []).map(createDisplayRow);
@@ -82,7 +88,9 @@ export function createInitialPageState(page, paginationCursor) {
     };
 }
 
-// 追加ページの表示状態
+/**
+ * 追加ページの表示状態
+ */
 export function createNextPageState({ page, emailMessages, paginationCursor }) {
     // 追加ページを表示行へ変換して先頭行へ区切り情報を付加
     const nextEmailMessages = createNextPageDisplayRows(page, emailMessages.length);
@@ -101,7 +109,9 @@ export function createNextPageState({ page, emailMessages, paginationCursor }) {
     };
 }
 
-// ページ情報の初期化
+/**
+ * ページ情報の初期化
+ */
 export function createEmptyPaginationState() {
     // 古い一覧とページ境界を持たない状態を返却
     return {
@@ -116,7 +126,9 @@ export function createEmptyPaginationState() {
     };
 }
 
-// 追加メールの表示行作成
+/**
+ * 追加メールの表示行作成
+ */
 function createNextPageDisplayRows(page, loadedCount) {
     // 追加前の件数から新しいページの開始位置を計算
     const rangeStart = loadedCount + 1;
@@ -143,7 +155,9 @@ function createNextPageDisplayRows(page, loadedCount) {
     // 区切り情報を含む追加表示行を返却
     return nextEmailMessages;
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

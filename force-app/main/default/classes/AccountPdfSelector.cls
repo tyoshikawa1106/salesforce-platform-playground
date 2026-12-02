@@ -17,26 +17,28 @@ public with sharing class AccountPdfSelector {
         // 利用者が参照できる PDF 出力対象項目だけを取得
         return [
             SELECT
-                Id,
-                Name,
-                AccountNumber,
-                Type,
-                Industry,
-                Phone,
-                Website,
-                BillingPostalCode,
-                BillingState,
-                BillingCity,
-                BillingStreet,
-                BillingCountry,
-                ShippingPostalCode,
-                ShippingState,
-                ShippingCity,
-                ShippingStreet,
-                ShippingCountry,
-                Description
-            FROM Account
-            WHERE Id = :accountId
+                 Id
+                ,Name
+                ,AccountNumber
+                ,Type
+                ,Industry
+                ,Phone
+                ,Website
+                ,BillingPostalCode
+                ,BillingState
+                ,BillingCity
+                ,BillingStreet
+                ,BillingCountry
+                ,ShippingPostalCode
+                ,ShippingState
+                ,ShippingCity
+                ,ShippingStreet
+                ,ShippingCountry
+                ,Description
+            FROM
+                Account
+            WHERE
+                Id =: accountId
             WITH USER_MODE
             LIMIT 1
         ];

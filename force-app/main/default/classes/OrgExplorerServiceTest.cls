@@ -68,6 +68,12 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
+    /**
+     * 上司別メンバー取得要求の準備
+     * @param scope 取得対象の範囲
+     * @param parentId 親ノードのID
+     * @return 上司別メンバー取得要求
+     */
     private static OrgExplorerPageRequest managerRequest(String scope, Id parentId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'manager-page';
@@ -145,7 +151,11 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
-    // 直属人数が異なる上司のテスト用ページ
+    /**
+     * 直属人数が異なる上司のテスト用ページ
+     * @param visibleCount 表示可能な件数
+     * @return 直属人数が異なる上司のテスト用ページ
+     */
     private static OrgExplorerService.ManagerPageData createManagerPage(Integer visibleCount) {
         User manager = createUser('境界検証上司');
         manager.IsActive = false;
@@ -157,17 +167,30 @@ private with sharing class OrgExplorerServiceTest {
         insert member;
         Set<Id> reportIds = new Set<Id>{ manager.Id, member.Id };
         List<AggregateResult> groups = [
-            SELECT ManagerId managerId, COUNT(Id) memberCount
-            FROM User
-            WHERE Id IN :reportIds
+            SELECT
+                 ManagerId managerId
+                ,COUNT(Id) memberCount
+            FROM
+                User
+            WHERE
+                Id IN: reportIds
             GROUP BY ManagerId
             ORDER BY ManagerId
         ];
         Set<Id> visibleIds = service.getManagerGroupIds(groups, visibleCount);
         List<User> records = [
-            SELECT Id, Name, IsActive, ManagerId, UserRoleId, Title, Department
-            FROM User
-            WHERE Id IN :visibleIds
+            SELECT
+                 Id
+                ,Name
+                ,IsActive
+                ,ManagerId
+                ,UserRoleId
+                ,Title
+                ,Department
+            FROM
+                User
+            WHERE
+                Id IN: visibleIds
             ORDER BY Id
         ];
         Assert.areEqual(2, groups.size(), '新規二件から二上司の集計を作成');
@@ -242,6 +265,11 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
+    /**
+     * 組織構造の取得要求
+     * @param rootId 組織図の起点ID
+     * @return 組織構造の取得要求
+     */
     private static OrgExplorerPageRequest structureRequest(Id rootId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'structure-test';
@@ -252,6 +280,11 @@ private with sharing class OrgExplorerServiceTest {
         return request;
     }
 
+    /**
+     * 組織構造のテスト用ロール
+     * @param count 準備するレコードの件数
+     * @return 組織構造のテスト用ロール
+     */
     private static List<UserRole> syntheticRoles(Integer count) {
         List<UserRole> records = new List<UserRole>();
         for (Integer index = 1; index <= count; index++) {
@@ -260,6 +293,11 @@ private with sharing class OrgExplorerServiceTest {
         return records;
     }
 
+    /**
+     * テスト対象のレコードID
+     * @param value 判定または変換する値
+     * @return テスト対象のレコードID
+     */
     private static Id targetId(Integer value) {
         return Id.valueOf('00E' + String.valueOf(value).leftPad(12, '0'));
     }
@@ -333,7 +371,16 @@ private with sharing class OrgExplorerServiceTest {
             insert role;
             testUser.UserRoleId = role.Id;
             update testUser;
-            List<AggregateResult> groups = [SELECT UserRoleId targetId, COUNT(Id) memberCount FROM User WHERE Id = :testUser.Id GROUP BY UserRoleId];
+            List<AggregateResult> groups = [
+                SELECT
+                     UserRoleId targetId
+                    ,COUNT(Id) memberCount
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+                GROUP BY UserRoleId
+            ];
             Test.startTest();
             Map<Id, Integer> counts = service.createRoleMemberCounts(new Set<Id>{ role.Id }, groups);
             Test.stopTest();
@@ -377,7 +424,11 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
-    // 階層テスト用の未保存ユーザー
+    /**
+     * 階層テスト用の未保存ユーザー
+     * @param lastName テストユーザーの姓
+     * @return 階層テスト用の未保存ユーザー
+     */
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),

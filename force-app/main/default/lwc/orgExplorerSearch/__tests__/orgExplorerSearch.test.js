@@ -4,10 +4,16 @@ const roles = [
     { targetId: 'accounting', label: '経理部' },
     { targetId: 'finance', label: '経理部 財務課' }
 ];
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };
+/**
+ * 参照検索の入力要素を取得する
+ */
 function lookup() {
     const element = createElement('c-org-explorer-search', { is: OrgExplorerSearch });
     element.results = roles;

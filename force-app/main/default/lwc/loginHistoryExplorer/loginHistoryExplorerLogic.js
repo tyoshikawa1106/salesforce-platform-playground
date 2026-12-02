@@ -24,7 +24,9 @@ const CLOCK = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
 });
 
-// ローカル日時の表示
+/**
+ * ローカル日時の表示
+ */
 export function localTime(date) {
     // 日時の区切り文字は固定し、タイムゾーン変換は Intl に任せる。
     const p = Object.fromEntries(CLOCK.formatToParts(date).map(part => [part.type, part.value]));
@@ -32,7 +34,9 @@ export function localTime(date) {
     return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + p.second;
 }
 
-// 対象月の移動
+/**
+ * 対象月の移動
+ */
 export function shiftMonth(month, delta) {
     // 月末の日数による繰り上がりを避けて月初から移動
     const date = new Date(month + '-01T00:00:00Z');
@@ -41,28 +45,38 @@ export function shiftMonth(month, delta) {
     return date.toISOString().slice(0, 7);
 }
 
-// 履歴の検索条件
+/**
+ * 履歴の検索条件
+ */
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
     const request = { monthStart: month + '-01', cutoff };
     const historyFilter = {};
     for (const [key, value] of Object.entries(filters)) {
-        if (!value) continue;
-        if (['day', 'userId', 'status', 'sourceIp', 'loginType', 'recordId'].includes(key)) request[key] = value;
-        else if (Object.hasOwn(FILTER_COLUMNS, key)) historyFilter[key] = value;
+        if (!value)
+            continue;
+        if (['day', 'userId', 'status', 'sourceIp', 'loginType', 'recordId'].includes(key))
+            request[key] = value;
+        else if (Object.hasOwn(FILTER_COLUMNS, key))
+            historyFilter[key] = value;
     }
-    if (Object.keys(historyFilter).length) request.historyFilter = historyFilter;
+    if (Object.keys(historyFilter).length)
+        request.historyFilter = historyFilter;
     return request;
 }
 
-// 履歴の表示項目
+/**
+ * 履歴の表示項目
+ */
 export function historyFields(labels) {
     const known = Object.keys(HISTORY_WIDTHS).filter(name => Object.hasOwn(labels, name));
     const additional = Object.keys(labels).filter(name => !Object.hasOwn(HISTORY_WIDTHS, name)).sort();
     return [...known, ...additional];
 }
 
-// 一覧の列定義
+/**
+ * 一覧の列定義
+ */
 export function columnsFor(labels) {
     return historyFields(labels).map(fieldName => ({
         fieldName: fieldName === 'UserId' ? 'userDisplayName' : fieldName,
@@ -72,16 +86,21 @@ export function columnsFor(labels) {
     }));
 }
 
-// 履歴の表示行
+/**
+ * 履歴の表示行
+ */
 export function displayRow(row, displayNames) {
     const formatted = { ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') };
-    if (displayNames) formatted.userDisplayName = displayNames[row.UserId] || row.UserId;
+    if (displayNames)
+        formatted.userDisplayName = displayNames[row.UserId] || row.UserId;
     return formatted;
 }
 
 
 
-// グラフ集計への加算
+/**
+ * グラフ集計への加算
+ */
 export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
     const dimensions = Object.entries(totals);
@@ -106,12 +125,15 @@ export function addToGroups(totals, page) {
     }
 }
 
-// グラフ用の集計結果
+/**
+ * グラフ用の集計結果
+ */
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
     const titles = { userId: 'ユーザー名', day: '日付' };
     for (const [key, field] of Object.entries(FILTER_COLUMNS)) {
-        if (key !== 'userId' && labels[field]) titles[key] = labels[field];
+        if (key !== 'userId' && labels[field])
+            titles[key] = labels[field];
     }
     // 共通グラフの入力形式に合わせる。
     return Object.entries(titles).map(([key, title]) => ({
@@ -119,13 +141,17 @@ export function chartGroups(totals, labels) {
     }));
 }
 
-// CSV の行作成
+/**
+ * CSV の行作成
+ */
 export function csvLine(row, fields) {
     // null の値は空欄で表現する。
     return fields.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
 }
 
-// CSV ファイル名
+/**
+ * CSV ファイル名
+ */
 export function csvFilename(period, month, date) {
     // 全期間出力では対象月を含めない。
     const scope = period === 'all' ? 'All' : (period === 'results' ? 'SearchResults' : 'Monthly') + month.replace('-', '');
@@ -134,20 +160,39 @@ export function csvFilename(period, month, date) {
     return 'LoginHistory' + scope + '_' + stamp + '.csv';
 }
 
-// エクスポートの中断通知
+/**
+ * エクスポートの中断通知
+ */
 export function loginHistoryExportSignal() {
     let aborted = false;
     let closeModal;
     return {
-        get aborted() { return aborted; },
+        /**
+         * 処理が中断されたかを返す
+         */
+        get aborted() {
+            return aborted;
+        },
+        /**
+         * 中断通知のリスナーを登録する
+         */
         addEventListener(type, listener) {
-            if (type === 'abort') closeModal = listener;
+            if (type === 'abort')
+                closeModal = listener;
         },
+        /**
+         * 中断通知のリスナーを解除する
+         */
         removeEventListener(type, listener) {
-            if (type === 'abort' && closeModal === listener) closeModal = undefined;
+            if (type === 'abort' && closeModal === listener)
+                closeModal = undefined;
         },
+        /**
+         * 処理を中断してリスナーに通知する
+         */
         cancel() {
-            if (aborted) return;
+            if (aborted)
+                return;
             aborted = true;
             closeModal?.();
             closeModal = undefined;
@@ -155,25 +200,40 @@ export function loginHistoryExportSignal() {
     };
 }
 
-// レコード単位の照合要否
+/**
+ * レコード単位の照合要否
+ */
 export function needsRecordMatch(request) {
     return Boolean(request.status || Object.keys(request.historyFilter || {}).length);
 }
 
+/**
+ * 絞り込み項目の表示名
+ */
 export function filterCaptions(labels) {
     return Object.fromEntries(Object.entries(FILTER_COLUMNS).map(([key, column]) =>
         [key, { userId: 'ユーザー', sourceIp: 'IPアドレス' }[key] || labels[column]]));
 }
 
+/**
+ * 絞り込み条件の表示名
+ */
 export function filterLabel(key, value, username) {
-    if (key === 'userId') return username || value;
+    if (key === 'userId')
+        return username || value;
     return value;
 }
 
+/**
+ * 絞り込み候補グループの初期化
+ */
 export function emptyFilterGroups() {
     return Object.fromEntries(Object.keys(FILTER_COLUMNS).map(key => [key, new Map()]));
 }
 
+/**
+ * 履歴から絞り込み候補を収集
+ */
 export function collectFilterValues(groups, page) {
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
         for (const record of page.records) {
@@ -188,12 +248,18 @@ export function collectFilterValues(groups, page) {
     }
 }
 
+/**
+ * 絞り込み候補の並べ替え
+ */
 export function sortedFilterValues(groups) {
     return Object.fromEntries(Object.entries(groups).map(([key, group]) => [
         key, [...group.values()].sort((a, b) => a.label.localeCompare(b.label, 'ja'))
     ]));
 }
 
+/**
+ * 絞り込み操作に使う表示情報
+ */
 export function filterControls(labels, values, choices, active, term, matches, index, start, username) {
     const captions = filterCaptions(labels);
     return Object.entries(captions).filter(([key]) => labels?.[FILTER_COLUMNS[key]]).map(([key, label]) => {

@@ -1,10 +1,14 @@
-/** ログイン履歴照会のテスト */
+/**
+ * ログイン履歴照会のテスト
+ */
 @IsTest
 private class LoginHistoryExplorerSelectorTest {
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 保持期間を過ぎた月の検索 */
+    /**
+     * 保持期間を過ぎた月の検索
+     */
     @IsTest
     static void readsFilteredEmptyPage() {
         System.runAs(testUser) {

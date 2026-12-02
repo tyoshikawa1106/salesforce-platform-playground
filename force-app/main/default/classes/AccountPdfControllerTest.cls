@@ -81,6 +81,10 @@ private with sharing class AccountPdfControllerTest {
         Assert.isTrue(result.errorMessage.contains('参照権限'), '不存在と権限外を区別しない案内にする必要あり');
     }
 
+    /**
+     * テストするPDFページの設定
+     * @param accountId 対象の取引先ID
+     */
     private static void setCurrentPage(String accountId) {
         Test.setCurrentPage(Page.AccountPdf);
         if (accountId != null) {

@@ -173,6 +173,11 @@ private with sharing class OrgExplorerSelectorTest {
         }
     }
 
+    /**
+     * 集計結果からメンバー件数を取得
+     * @param groups グループ別の入力データ
+     * @return 集計結果からメンバー件数を取得
+     */
     private static Map<Id, Integer> countMap(List<AggregateResult> groups) {
         Map<Id, Integer> result = new Map<Id, Integer>();
         for (AggregateResult groupRecord : groups) {
@@ -199,7 +204,16 @@ private with sharing class OrgExplorerSelectorTest {
             inactive.UserRoleId = roles[0].Id;
             insert inactive;
             // 実際のテストロールの直前から取得し、組織全体の先頭ページに依存しない。
-            List<UserRole> previous = [SELECT Id FROM UserRole WHERE Id < :root.Id ORDER BY Id DESC LIMIT 1];
+            List<UserRole> previous = [
+                SELECT
+                     Id
+                FROM
+                    UserRole
+                WHERE
+                    Id <: root.Id
+                ORDER BY Id DESC
+                LIMIT 1
+            ];
             Id boundary = previous.isEmpty() ? null : previous[0].Id;
             OrgExplorerPageRequest request = new OrgExplorerPageRequest();
             request.includeInactive = true;
@@ -228,7 +242,12 @@ private with sharing class OrgExplorerSelectorTest {
         }
     }
 
-    // 一括照会用の上司・部下の作成
+    /**
+     * 一括照会用の上司・部下の作成
+     * @param root テストする組織図の起点
+     * @param role 対象のロール
+     * @return 一括照会用の上司・部下
+     */
     private static Map<String, List<User>> createManagerTeam(User root, UserRole role) {
         List<User> managers = new List<User>();
         for (Integer index = 0; index < 2; index++) {
@@ -296,7 +315,11 @@ private with sharing class OrgExplorerSelectorTest {
         }
     }
 
-    // 階層テスト用の未保存ユーザー
+    /**
+     * 階層テスト用の未保存ユーザー
+     * @param lastName テストユーザーの姓
+     * @return 階層テスト用の未保存ユーザー
+     */
     private static User createUser(String lastName) {
         return new User(
             ProfileId = UserInfo.getProfileId(),

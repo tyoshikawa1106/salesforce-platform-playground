@@ -1,6 +1,11 @@
-/** マスキング対象の件数照会テスト */
+/**
+ * マスキング対象の件数照会テスト
+ */
 @IsTest
 private class SandboxMaskingSelectorTest {
+    /**
+     * マスキング設定の取得結果
+     */
     @IsTest
     static void verifiesSelectorBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

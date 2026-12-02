@@ -53,12 +53,26 @@ public with sharing class TestDataFactory {
      * @param permissionSetName 権限セットのAPI名
      */
     public static void assignPermissionSet(Id userId, String permissionSetName) {
-        List<PermissionSet> permissionSets = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName LIMIT 1];
+        List<PermissionSet> permissionSets = [
+            SELECT
+                 Id
+            FROM
+                PermissionSet
+            WHERE
+                Name =: permissionSetName
+            LIMIT 1
+        ];
         Assert.areEqual(1, permissionSets.size(), '指定した権限セットが存在する必要あり');
         Id permissionSetId = permissionSets[0].Id;
         Integer assignmentCount = [
-            SELECT COUNT() FROM PermissionSetAssignment
-            WHERE AssigneeId = :userId AND PermissionSetId = :permissionSetId
+            SELECT
+                 COUNT()
+            FROM
+                PermissionSetAssignment
+            WHERE
+                AssigneeId =: userId
+            AND
+                PermissionSetId =: permissionSetId
         ];
         if (assignmentCount == 0) {
             PermissionSetAssignment assignment = new PermissionSetAssignment();

@@ -1,4 +1,6 @@
-/** データ分類の参照・編集権限 */
+/**
+ * データ分類の参照・編集権限
+ */
 public with sharing class ObjectExplorerAccessPolicy {
 
     // 分類更新非対応の標準項目を要求内の全判定で共用
@@ -16,9 +18,13 @@ public with sharing class ObjectExplorerAccessPolicy {
         // 一項目のDescribeは権限確認と更新判定で共用
         Schema.DescribeFieldResult field = token?.getDescribe();
         // 未存在と参照不可は同じ公開エラーで拒否
-        if (field?.isAccessible() != true) { throw createException('対象項目を参照できません。'); }
+        if (field?.isAccessible() != true) {
+            throw createException('対象項目を参照できません。');
+        }
         // 権限確認済みのオブジェクト定義を編集対象判定に再利用
-        if (!isEditable(info, field)) { throw createException('この種類の項目は分類編集の対象外です。'); }
+        if (!isEditable(info, field)) {
+            throw createException('この種類の項目は分類編集の対象外です。');
+        }
         // 同じ項目の検証結果だけを保存段へ渡す
         return field;
     }
@@ -32,7 +38,9 @@ public with sharing class ObjectExplorerAccessPolicy {
         // 一覧と項目編集で同じオブジェクトを解決
         Schema.SObjectType objectType = Schema.getGlobalDescribe().get(objectName);
         // 未存在と権限不足は同じ公開エラーで拒否
-        if (objectType?.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() != true) { throw createException('対象オブジェクトを参照できません。'); }
+        if (objectType?.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() != true) {
+            throw createException('対象オブジェクトを参照できません。');
+        }
         // 後続のDescribeは検証済みの型から実行
         return objectType;
     }
@@ -81,11 +89,17 @@ public with sharing class ObjectExplorerAccessPolicy {
      */
     public void validateOption(String key, String value, Map<String, Object> options) {
         Map<String, String> names = new Map<String, String>{'complianceGroup' => 'ComplianceGroup', 'securityClassification' => 'SecurityClassification', 'businessStatus' => 'BusinessStatus'};
-        if (!names.containsKey(key) || String.isBlank(value)) { return; }
+        if (!names.containsKey(key) || String.isBlank(value)) {
+            return;
+        }
         Set<String> allowed = new Set<String>();
-        for (Map<String, String> item : (List<Map<String, String>>)options.get(names.get(key))) { allowed.add(item.get('value')); }
+        for (Map<String, String> item : (List<Map<String, String>>)options.get(names.get(key))) {
+            allowed.add(item.get('value'));
+        }
         List<String> selected = key == 'complianceGroup' ? value.split(';') : new List<String>{value};
-        if (!allowed.containsAll(selected)) { throw ObjectExplorerAccessPolicy.createException('選択肢にない分類値が指定されています。再取得してください。'); }
+        if (!allowed.containsAll(selected)) {
+            throw ObjectExplorerAccessPolicy.createException('選択肢にない分類値が指定されています。再取得してください。');
+        }
     }
 
     /**
@@ -110,7 +124,9 @@ public with sharing class ObjectExplorerAccessPolicy {
         return new SalesforceApiProtocol.RecordReader().parseArray(inputJson, maxLength, message);
     }
 
-    /** 保存対象の項目名・定義 ID の検証 */
+    /**
+     * 保存対象の項目名・定義 ID の検証
+     */
     public class RequestValidator {
         private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
@@ -123,8 +139,12 @@ public with sharing class ObjectExplorerAccessPolicy {
             // 入力の構文や型が不正な場合も固定の公開エラーで拒否
             List<Object> changes = this.access.readJsonArray(changesJson, 200000, '変更内容が不正です。配列で指定してください。');
             // 1要求10項目のMetadata API上限を維持
-            if (changes.isEmpty() || changes.size() > 10) { throw ObjectExplorerAccessPolicy.createException('保存は1リクエスト1～10項目で実行してください。'); }
-            for (Object change : changes) { validateFieldRequest(change); }
+            if (changes.isEmpty() || changes.size() > 10) {
+                throw ObjectExplorerAccessPolicy.createException('保存は1リクエスト1～10項目で実行してください。');
+            }
+            for (Object change : changes) {
+                validateFieldRequest(change);
+            }
             return changes;
         }
 
@@ -133,14 +153,20 @@ public with sharing class ObjectExplorerAccessPolicy {
          * @param item 更新対象の行
          */
         private void validateFieldRequest(Object item) {
-            if (!(item instanceof Map<String, Object>)) { throw createException('更新する項目を指定してください。'); }
+            if (!(item instanceof Map<String, Object>)) {
+                throw createException('更新する項目を指定してください。');
+            }
             // 一行の値は検証後も同じMapから取得
             Map<String, Object> change = (Map<String, Object>)item;
             // 表示名ではなく正式API名だけを対象識別に使用
             Object fieldName = change.get('apiName');
-            if (!(fieldName instanceof String) || String.isBlank((String)fieldName)) { throw createException('更新する項目を指定してください。'); }
+            if (!(fieldName instanceof String) || String.isBlank((String)fieldName)) {
+                throw createException('更新する項目を指定してください。');
+            }
             // 基準値・編集値の型が違う要求をMapキャストへ渡さない
-            if (!(change.get('original') instanceof Map<String, Object>) || !(change.get('draft') instanceof Map<String, Object>)) { throw createException('分類の編集内容が不正です。'); }
+            if (!(change.get('original') instanceof Map<String, Object>) || !(change.get('draft') instanceof Map<String, Object>)) {
+                throw createException('分類の編集内容が不正です。');
+            }
         }
 
         /**
@@ -151,13 +177,17 @@ public with sharing class ObjectExplorerAccessPolicy {
             // API参照名や表示名を更新値として受け付けない
             Set<String> allowed = new Set<String>{'complianceGroup', 'securityClassification', 'businessStatus', 'ownerId'};
             // 未指定と過不足のある属性を同じ入力エラーとして拒否
-            if (draft?.keySet() != allowed) { throw ObjectExplorerAccessPolicy.createException('分類の編集内容が不正です。'); }
+            if (draft?.keySet() != allowed) {
+                throw ObjectExplorerAccessPolicy.createException('分類の編集内容が不正です。');
+            }
             // 項目ごとの型検証は所有者IDの形式検証と分離
             validateDraftValues(draft.values());
             // 型確認後だけ所有者IDを文字列として扱う
             String ownerId = (String)draft.get('ownerId');
             // 明示解除またはユーザー・公開グループIDだけを許可
-            if (ownerId != '' && !Pattern.matches('(005|00G)[A-Za-z0-9]{12}([A-Za-z0-9]{3})?', ownerId)) { throw ObjectExplorerAccessPolicy.createException('所有者のIDが不正です。候補から選択し直してください。'); }
+            if (ownerId != '' && !Pattern.matches('(005|00G)[A-Za-z0-9]{12}([A-Za-z0-9]{3})?', ownerId)) {
+                throw ObjectExplorerAccessPolicy.createException('所有者のIDが不正です。候補から選択し直してください。');
+            }
         }
 
         /**
@@ -168,7 +198,9 @@ public with sharing class ObjectExplorerAccessPolicy {
             // nullや別型を解除値へ変換しない
             for (Object value : values) {
                 // すべての分類属性で同じ入力契約を適用
-                if (!(value instanceof String)) { throw ObjectExplorerAccessPolicy.createException('分類の編集内容が不正です。'); }
+                if (!(value instanceof String)) {
+                    throw ObjectExplorerAccessPolicy.createException('分類の編集内容が不正です。');
+                }
             }
         }
 
@@ -204,7 +236,9 @@ public with sharing class ObjectExplorerAccessPolicy {
                 // 表記と参照・編集可否をDescribeで確定
                 Schema.DescribeFieldResult field = this.access.validateField(info, fields.get((String)change.get('apiName')));
                 // 大文字小文字の異なる同じ項目も二重に更新しない
-                if (names.contains(field.getName())) { throw ObjectExplorerAccessPolicy.createException('同じ項目を重複して保存できません。'); }
+                if (names.contains(field.getName())) {
+                    throw ObjectExplorerAccessPolicy.createException('同じ項目を重複して保存できません。');
+                }
                 // 基準値と編集値の型・所有者ID形式を確認
                 validateOwnerDraft((Map<String, Object>)change.get('original'));
                 // 編集後の所有者も同じ入力契約で確認
@@ -238,15 +272,21 @@ public with sharing class ObjectExplorerAccessPolicy {
             Map<String, FieldDefinition> definitions = new Map<String, FieldDefinition>();
             for (FieldDefinition record : records) {
                 // 一意でない項目の更新先を推測しない
-                if (definitions.containsKey(record.QualifiedApiName)) { throw ObjectExplorerAccessPolicy.createException('項目定義を一意に取得できません。'); }
+                if (definitions.containsKey(record.QualifiedApiName)) {
+                    throw ObjectExplorerAccessPolicy.createException('項目定義を一意に取得できません。');
+                }
                 // 確認した定義だけを索引へ登録
                 definitions.put(record.QualifiedApiName, record);
             }
             // 別項目や不足した定義を採用しない
             Set<String> names = new Set<String>();
             // 検証済みの入力対象を定義の集合へ照合
-            for (ObjectExplorerClassifyService.FieldContext context : contexts) { names.add(context.fieldName); }
-            if (definitions.keySet() != names) { throw ObjectExplorerAccessPolicy.createException('項目定義を一意に取得できません。'); }
+            for (ObjectExplorerClassifyService.FieldContext context : contexts) {
+                names.add(context.fieldName);
+            }
+            if (definitions.keySet() != names) {
+                throw ObjectExplorerAccessPolicy.createException('項目定義を一意に取得できません。');
+            }
             // 入力された状態を変更せず照合済みの新しい状態を返す
             List<ObjectExplorerClassifyService.FieldContext> result = new List<ObjectExplorerClassifyService.FieldContext>();
             for (ObjectExplorerClassifyService.FieldContext source : contexts) {
@@ -288,7 +328,9 @@ public with sharing class ObjectExplorerAccessPolicy {
         // 有効な候補だけを入力検証と画面で共用
         for (Schema.PicklistEntry entry : field.getDescribe().getPicklistValues()) {
             // 廃止された選択肢を新規指定させない
-            if (entry.isActive()) { values.add(new Map<String, String>{'label' => entry.getLabel(), 'value' => entry.getValue()}); }
+            if (entry.isActive()) {
+                values.add(new Map<String, String>{'label' => entry.getLabel(), 'value' => entry.getValue()});
+            }
         }
         // 既存値の保持は呼出元で明示的に扱う
         return values;
@@ -302,9 +344,13 @@ public with sharing class ObjectExplorerAccessPolicy {
     public Map<String, Object> createValidationOptions(Map<String, Object> original) {
         Map<String, Object> options = getOptions();
         String compliance = (String)original.get('complianceGroup');
-        if (String.isBlank(compliance)) { return options; }
+        if (String.isBlank(compliance)) {
+            return options;
+        }
         List<Map<String, String>> values = (List<Map<String, String>>)options.get('ComplianceGroup');
-        for (String value : compliance.split(';')) { values.add(new Map<String, String>{'label' => value, 'value' => value}); }
+        for (String value : compliance.split(';')) {
+            values.add(new Map<String, String>{'label' => value, 'value' => value});
+        }
         return options;
     }
 

@@ -1,13 +1,25 @@
-/** ログイン履歴とユーザー情報の照会 */
+/**
+ * ログイン履歴とユーザー情報の照会
+ */
 public with sharing class LoginHistoryExplorerSelector {
-    /** 実行ユーザーの実効権限
+    /**
+     * 実行ユーザーの実効権限
      * @return 現在のユーザーに適用される権限。
      */
     public List<UserPermissionAccess> getPermissions() {
-        return [SELECT PermissionsMonitorLoginHistory, PermissionsManageUsers FROM UserPermissionAccess WITH USER_MODE LIMIT 1];
+        return [
+            SELECT
+                 PermissionsMonitorLoginHistory
+                ,PermissionsManageUsers
+            FROM
+                UserPermissionAccess
+            WITH USER_MODE
+            LIMIT 1
+        ];
     }
 
-    /** 履歴に含まれるユーザーの一括取得
+    /**
+     * 履歴に含まれるユーザーの一括取得
      * @param ids ページに含まれるユーザー ID。
      * @return 参照可能なユーザーの ID・氏名・ログイン名。対象 ID がなければ空リスト
      */
@@ -15,14 +27,27 @@ public with sharing class LoginHistoryExplorerSelector {
         if (ids == null || ids.isEmpty()) {
             return new List<User>();
         }
-        return [SELECT Id, Name, Username FROM User WHERE Id IN :ids WITH USER_MODE];
+        return [
+            SELECT
+                 Id
+                ,Name
+                ,Username
+            FROM
+                User
+            WHERE
+                Id IN: ids
+            WITH USER_MODE
+        ];
     }
 
-    /** 件数と明細に共通の検索条件 */
+    /**
+     * 件数と明細に共通の検索条件
+     */
     private class QueryFilter {
         public String clause;
         public Map<String, Object> binds;
-        /** 検証済み条件の SOQL バインド値
+        /**
+         * 検証済み条件の SOQL バインド値
          * @param criteria サービスで検証した検索条件。
          */
         public QueryFilter(LoginHistoryExplorerService.Criteria criteria) {
@@ -54,11 +79,15 @@ public with sharing class LoginHistoryExplorerSelector {
                 this.binds.put('nextId', criteria.nextId);
                 this.binds.put('nextTime', criteria.nextTime);
             }
-            this.clause = ' FROM LoginHistory WHERE ' + String.join(terms, ' AND ');
+            this.clause = ' FROM' +
+                ' LoginHistory ' +
+                'WHERE ' +
+                String.join(terms, ' AND ');
         }
     }
 
-    /** 参照可能な履歴項目と表示ラベル
+    /**
+     * 参照可能な履歴項目と表示ラベル
      * @return ログイン履歴の項目 API 名と実行ユーザーの言語での表示ラベルの対応
      */
     public Map<String, String> getFieldLabels() {
@@ -72,7 +101,8 @@ public with sharing class LoginHistoryExplorerSelector {
         return labels;
     }
 
-    /** 日時・ID 降順のログイン履歴
+    /**
+     * 日時・ID 降順のログイン履歴
      * @param criteria 確定した検索条件。
      * @param fetchSize 先読みを含む最大取得数。
      * @return 参照可能な各項目を含む履歴。
@@ -81,15 +111,19 @@ public with sharing class LoginHistoryExplorerSelector {
         QueryFilter filter = new QueryFilter(criteria);
         String fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
         filter.binds.put('fetchSize', fetchSize);
-        return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC, Id DESC LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);
+        return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC' +
+            ', Id DESC ' +
+            'LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);
     }
 
-    /** 検索結果 CSV の対象件数
+    /**
+     * 検索結果 CSV の対象件数
      * @param criteria 検索時点の条件。
      * @return 一致した履歴数。
      */
     public Integer countRecords(LoginHistoryExplorerService.Criteria criteria) {
         QueryFilter filter = new QueryFilter(criteria);
-        return Database.countQueryWithBinds('SELECT COUNT()' + filter.clause, filter.binds, AccessLevel.USER_MODE);
+        return Database.countQueryWithBinds('SELECT' +
+            ' COUNT()' + filter.clause, filter.binds, AccessLevel.USER_MODE);
     }
 }

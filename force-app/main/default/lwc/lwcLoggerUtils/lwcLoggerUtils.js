@@ -1,4 +1,6 @@
-// クライアントエラーの診断情報
+/**
+ * クライアントエラーの診断情報
+ */
 export function createLogDetails({ source, operation, phase, errorType, stack }) {
     // スタックから重複を除き、JS ファイル名と行・列だけを取得
     const frames = typeof stack === 'string'
@@ -8,7 +10,9 @@ export function createLogDetails({ source, operation, phase, errorType, stack })
     return { location: `${source} / ${operation} / ${phase}`, errorType, frames, frame: frames[0] || '' };
 }
 
-// 直前の診断との重複判定
+/**
+ * 直前の診断との重複判定
+ */
 export function recordLog(previous, details) {
     // 処理箇所・エラー種別・スタック位置・コード・メッセージで直前の診断と照合
     const duplicate = previous?.location === details.location
@@ -17,7 +21,8 @@ export function recordLog(previous, details) {
         && previous.code === details.code
         && previous.message === details.message;
     // 表示中の状態は呼び出し元に残し、重複では更新を省略
-    if (duplicate) return false;
+    if (duplicate)
+        return false;
     // コンソールへ出力せず、画面側の診断状態を更新可能とする
     return true;
 }

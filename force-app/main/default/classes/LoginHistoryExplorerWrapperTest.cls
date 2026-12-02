@@ -1,9 +1,13 @@
-/** ログイン履歴の表示ページテスト */
+/**
+ * ログイン履歴の表示ページテスト
+ */
 @IsTest
 private class LoginHistoryExplorerWrapperTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 履歴がない月の空ページ */
+    /**
+     * 履歴がない月の空ページ
+     */
     @IsTest
     static void startsWithEmptyPage() {
         System.runAs(testUser) {

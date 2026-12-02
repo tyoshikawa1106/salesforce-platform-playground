@@ -9,12 +9,18 @@ jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ defaul
 jest.mock('@salesforce/apex/SandboxMaskingController.preview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.startRun', () => ({ default: jest.fn() }), { virtual: true });
 
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 async function flush() {
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 }
 
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 async function mount() {
     const element = createElement('c-sandbox-masking', { is: SandboxMasking });
     document.body.appendChild(element);
@@ -65,7 +71,9 @@ describe('Sandboxマスキング', () => {
 
     it('再接続前の件数照会の応答を破棄する', async () => {
         let resolveOld;
-        preview.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+        preview.mockImplementationOnce(() => new Promise((resolve) => {
+            resolveOld = resolve;
+        }));
         const element = await mount();
         element.remove();
         document.body.appendChild(element);

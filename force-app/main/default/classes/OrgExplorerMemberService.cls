@@ -136,7 +136,13 @@ public with sharing class OrgExplorerMemberService {
         return response;
     }
 
-    // メンバーページの表示行の作成
+    /**
+     * メンバーページの表示行の作成
+     * @param wrapper 処理条件と対象データ
+     * @param request 操作要求と対象条件
+     * @param access 実行ユーザーに許可された操作と参照範囲
+     * @return メンバーページの表示行
+     */
     private List<OrgExplorerPageResponse.Node> createMemberNodes(
         MemberPageData wrapper,
         OrgExplorerPageRequest request,
@@ -197,7 +203,13 @@ public with sharing class OrgExplorerMemberService {
         return getRelatedUserIds(records, access.profileEnabled, 'ProfileId');
     }
 
-    // 参照可能な関連ユーザー ID の抽出
+    /**
+     * 参照可能な関連ユーザー ID の抽出
+     * @param records 入力レコード一覧
+     * @param canRead 関連ユーザーの参照権限
+     * @param fieldName 対象の項目API名
+     * @return 参照可能な関連ユーザー ID の抽出
+     */
     private Set<Id> getRelatedUserIds(List<User> records, Boolean canRead, String fieldName) {
         // 参照不能な項目へアクセスする前に全件を短絡
         Set<Id> ids = new Set<Id>();

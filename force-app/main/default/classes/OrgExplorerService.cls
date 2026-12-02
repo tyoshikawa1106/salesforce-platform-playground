@@ -182,7 +182,13 @@ public with sharing class OrgExplorerService {
         return response;
     }
 
-    // 参照可能な所属ロール名
+    /**
+     * 参照可能な所属ロール名
+     * @param record 項目値を読み取るレコード
+     * @param roleMap ID別のロール定義
+     * @param access 実行ユーザーに許可された操作と参照範囲
+     * @return 参照可能な所属ロール名
+     */
     private Map<String, String> createManagerRole(
         User record,
         Map<Id, UserRole> roleMap,
@@ -334,7 +340,12 @@ public with sharing class OrgExplorerService {
         return memberCounts;
     }
 
-    // ID 別の所属人数
+    /**
+     * ID 別の所属人数
+     * @param groups グループ別の入力データ
+     * @param idField 集計結果のID項目
+     * @return ID 別の所属人数
+     */
     private Map<Id, Integer> getMemberCounts(List<AggregateResult> groups, String idField) {
         // 呼び出し元が公開対象へ絞り込むための内部索引
         Map<Id, Integer> counts = new Map<Id, Integer>();
@@ -346,7 +357,12 @@ public with sharing class OrgExplorerService {
         return counts;
     }
 
-    // 参照可能な親ノードとの接続
+    /**
+     * 参照可能な親ノードとの接続
+     * @param node 対象の組織図ノード
+     * @param parentId 親ノードのID
+     * @param visibleIds 表示可能なレコードID
+     */
     private void connectVisibleParent(OrgExplorerPageResponse.Node node, Id parentId, Set<Id> visibleIds) {
         // 関係IDがあるだけでは接続先を公開しない
         if (visibleIds.contains(parentId)) {

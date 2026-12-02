@@ -1,11 +1,15 @@
-/** オブジェクト検索・構造取得・監査参照除外 */
+/**
+ * オブジェクト検索・構造取得・監査参照除外
+ */
 @IsTest
 private with sharing class ObjectExplorerServiceTest {
     private static ObjectExplorerService service = new ObjectExplorerService();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 取得範囲ごとの項目定義と関連有無 */
+    /**
+     * 取得範囲ごとの項目定義と関連有無
+     */
     @IsTest
     static void fieldsAndClassifyKeepDefinitions() {
         System.runAs(testUser) {
@@ -27,7 +31,9 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
-    /** 所有者参照の保持と監査参照の除外 */
+    /**
+     * 所有者参照の保持と監査参照の除外
+     */
     @IsTest
     static void keepsOwnerAndOmitsAuditRelations() {
         System.runAs(testUser) {
@@ -63,7 +69,9 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
-    /** 参照可能な候補と検索条件 */
+    /**
+     * 参照可能な候補と検索条件
+     */
     @IsTest
     static void searchesAccessibleNames() {
         System.runAs(testUser) {
@@ -95,7 +103,9 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
-    /** 不明な表示モードを拒否 */
+    /**
+     * 不明な表示モードを拒否
+     */
     @IsTest
     static void rejectsUnknownMode() {
         System.runAs(testUser) {

@@ -6,7 +6,9 @@ private with sharing class OrgExplorerPageRequestTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 未設定のページ要求を初期化 */
+    /**
+     * 未設定のページ要求を初期化
+     */
     @IsTest
     static void initializesUnassignedState() {
 

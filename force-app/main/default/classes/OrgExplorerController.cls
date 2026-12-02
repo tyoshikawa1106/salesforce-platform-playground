@@ -72,7 +72,12 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // 階層モード別の継続ページ取得
+    /**
+     * 階層モード別の継続ページ取得
+     * @param request 操作要求と対象条件
+     * @param access 実行ユーザーに許可された操作と参照範囲
+     * @return 階層モード別の継続ページ取得
+     */
     private static OrgExplorerPageResponse loadStructurePage(
         OrgExplorerPageRequest request,
         OrgExplorerAccessPolicy access
@@ -128,7 +133,13 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // ロールページへの直接所属人数の追加
+    /**
+     * ロールページへの直接所属人数の追加
+     * @param request 操作要求と対象条件
+     * @param lastId 前回取得した最後のID
+     * @param access 実行ユーザーに許可された操作と参照範囲
+     * @return ロールページへの直接所属人数の追加
+     */
     private static OrgExplorerPageResponse loadRolePage(
         OrgExplorerPageRequest request,
         Id lastId,
@@ -146,7 +157,12 @@ public with sharing class OrgExplorerController {
         return response;
     }
 
-    // ロール階層ページと参照可能な親の取得
+    /**
+     * ロール階層ページと参照可能な親の取得
+     * @param request 操作要求と対象条件
+     * @param lastId 前回取得した最後のID
+     * @return ロール階層ページと参照可能な親
+     */
     private static OrgExplorerPageResponse loadRoleStructurePage(OrgExplorerPageRequest request, Id lastId) {
         // 一度に全組織をヒープへ積まず固定件数で取得
         List<UserRole> records = selector.selectRoleStructurePage(lastId);
@@ -160,7 +176,11 @@ public with sharing class OrgExplorerController {
         return response;
     }
 
-    // 親ロール・親ユーザーの参照可否
+    /**
+     * 親ロール・親ユーザーの参照可否
+     * @param request 操作要求と対象条件
+     * @return 親ロール・親ユーザーの参照可否
+     */
     private static Boolean isParentVisible(OrgExplorerPageRequest request) {
         // 全ロール取得では親の指定を要求しない
         if (request.parentId == null) {
@@ -282,7 +302,13 @@ public with sharing class OrgExplorerController {
         }
     }
 
-    // 上司階層ページと関連先の取得
+    /**
+     * 上司階層ページと関連先の取得
+     * @param request 操作要求と対象条件
+     * @param cursor 続きの取得位置
+     * @param access 実行ユーザーに許可された操作と参照範囲
+     * @return 上司階層ページと関連先
+     */
     private static OrgExplorerPageResponse loadManagerPage(
         OrgExplorerPageRequest request,
         OrgExplorerCursorCodec.Cursor cursor,

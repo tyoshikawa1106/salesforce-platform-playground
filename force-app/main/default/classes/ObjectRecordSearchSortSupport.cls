@@ -39,6 +39,12 @@ public with sharing class ObjectRecordSearchSortSupport {
         return sortSpec;
     }
 
+    /**
+     * 並べ替えに使用する項目API名
+     * @param context 対象項目と操作条件
+     * @param request 操作要求と対象条件
+     * @return 並べ替えに使用する項目API名
+     */
     private static String getSortFieldApiName(ObjectRecordSearchContext context, ObjectRecordSearchRequestWrapper request) {
         // リクエスト指定が許可済みでない場合は Name 相当項目で並べる
         Set<String> allowedFieldApiNames = context.getAllowedFieldApiNames();
@@ -48,6 +54,11 @@ public with sharing class ObjectRecordSearchSortSupport {
         return hasAllowedSortField ? request.sortBy : context.config.nameFieldApiName;
     }
 
+    /**
+     * 一覧の並べ替え方向
+     * @param request 操作要求と対象条件
+     * @return 一覧の並べ替え方向
+     */
     private static String getSortDirection(ObjectRecordSearchRequestWrapper request) {
         // desc 以外は既定の昇順として扱う
         String normalizedSortDirection = request?.sortDirection?.toLowerCase();

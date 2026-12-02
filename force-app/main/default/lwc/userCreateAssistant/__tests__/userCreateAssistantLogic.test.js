@@ -1,5 +1,8 @@
 import { buildConfirmationSections, buildFieldLines, buildPanel, getDraftValue, initialTargetValues } from '../userCreateAssistantLogic';
 
+/**
+ * 項目定義を生成する
+ */
 const field = (apiName, label, type, extra = {}) => ({ apiName, label, type, canCreate: true, canUpdate: true, ...extra });
 const fields = [
     field('LastName', '姓', 'text', { value: '元の姓', groupLabel: 'ユーザー情報' }),
@@ -8,6 +11,9 @@ const fields = [
     field('A__c', 'あいさつ', 'textarea', { custom: true, value: 'こんにちは' }),
     field('IsActive', '有効', 'checkbox', { value: 'true', required: true })
 ];
+/**
+ * 項目名に対応する行を取得する
+ */
 const row = (panel, name) => panel.rows.flatMap((line) => line.cells).find((r) => r.name === name);
 it('カスタム項目は日本語順で両側に揃え、編集項目は元の値、固定値は元側と同じ表示にする', () => {
     const lines = buildFieldLines(fields);
@@ -54,7 +60,8 @@ it.each([0, 4, 5, 8, 9])('カスタム項目 %i 件を4項目ずつ区切り、�
     const entries = lines.flatMap(line => line.entries).filter(entry => entry.divider || entry.field?.custom);
     const expected = [];
     custom.forEach((item, index) => {
-        if (index === 4 || index === 8) expected.push('divider');
+        if (index === 4 || index === 8)
+            expected.push('divider');
         expected.push(item.apiName);
     });
     expect(entries.map(entry => (entry.divider ? 'divider' : entry.key))).toEqual(expected);

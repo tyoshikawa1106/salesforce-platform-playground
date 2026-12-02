@@ -1,6 +1,11 @@
-/** 設定変更履歴の検索・件数取得のテスト */
+/**
+ * 設定変更履歴の検索・件数取得のテスト
+ */
 @IsTest
 private class SetupAuditTrailExplorerControllerTest {
+    /**
+     * 出力項目の表示ラベルの取得
+     */
     @IsTest
     static void returnsLabelsForTheExportedFields() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -15,6 +20,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 基準日時と期間末の早い方を検索上限に使用
+     */
     @IsTest
     static void limitsSearchToEarlierOfCutoffAndPeriodEnd() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -30,6 +38,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 履歴のない月のCSV出力
+     */
     @IsTest
     static void exportsEmptyMonthAsCsv() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -45,6 +56,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 月単位のエクスポート基準日時の維持
+     */
     @IsTest
     static void preservesMonthlyExportCutoff() {
         Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 12, 0, 0, 0);
@@ -59,6 +73,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 不正な検索条件の拒否
+     */
     @IsTest
     static void rejectsMalformedSearch() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -73,7 +90,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    /** 初回照会時の取得上限 */
+    /**
+     * 初回照会時の取得上限
+     */
     @IsTest
     static void startsExportAtServerTime() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -86,7 +105,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    /** 継続ページへの取得上限の引き継ぎ */
+    /**
+     * 継続ページへの取得上限の引き継ぎ
+     */
     @IsTest
     static void preservesExportCutoffOnLaterPages() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -102,6 +123,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 対象月に含まれる重複のない検索候補
+     */
     @IsTest
     static void loadsDistinctFilterOptionsForTheRequestedMonth() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -116,6 +140,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 不完全な候補カーソルの拒否
+     */
     @IsTest
     static void rejectsIncompleteLookupCursor() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -130,6 +157,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 続きの取得位置がない要求の拒否
+     */
     @IsTest
     static void rejectsMissingSourceContinuation() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -141,7 +171,11 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    // 保持期間外の境界による履歴取得の中断
+    /**
+     * 保持期間外の境界による履歴取得の中断
+     * @param route 検証対象の取得経路
+     * @return 保持期間外の境界による履歴取得の中断
+     */
     private static Boolean rejectsAfterSourceQuery(String route) {
         Datetime boundary = Datetime.newInstanceGMT(2000, 1, 2, 0, 0, 0);
         Map<String, Object> criteria = new Map<String, Object>{
@@ -161,6 +195,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 一致する履歴がない検索索引
+     */
     @IsTest
     static void readsEmptyMatchIndex() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -174,6 +211,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 履歴のない月の件数
+     */
     @IsTest
     static void countsEmptyMonth() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -184,6 +224,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 対象月に履歴がない場合の一覧取得
+     */
     @IsTest
     static void loadsEmptyMonth() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -196,6 +239,9 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
+    /**
+     * 対象日に履歴がない場合のグラフ取得
+     */
     @IsTest
     static void loadsEmptyChartDay() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -209,6 +255,9 @@ private class SetupAuditTrailExplorerControllerTest {
             Assert.areEqual(0, result.buckets.size(), '保持期間外の集計は空です。');
         }
     }
+    /**
+     * 一致する履歴がない検索の件数
+     */
     @IsTest
     static void countsEmptySearch() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

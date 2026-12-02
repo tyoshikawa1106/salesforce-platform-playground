@@ -1,6 +1,11 @@
-/** マスキング対象とジョブの照会テスト */
+/**
+ * マスキング対象とジョブの照会テスト
+ */
 @IsTest
 private class SandboxMaskingBatchSelectorTest {
+    /**
+     * バッチ対象レコードの取得条件
+     */
     @IsTest
     static void verifiesBatchSelectorBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

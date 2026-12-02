@@ -1,7 +1,13 @@
 import { createElement } from 'lwc';
 import OrgExplorerDetails from 'c/orgExplorerDetails';
 
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => Promise.resolve().then(() => Promise.resolve());
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 const mount = (values = {}) => {
     const element = createElement('c-org-explorer-details', { is: OrgExplorerDetails });
     Object.assign(element, values);

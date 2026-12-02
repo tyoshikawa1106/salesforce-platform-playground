@@ -9,7 +9,13 @@ const mockGenerateUrl = jest.fn();
 
 jest.mock('lightning/navigation', () => {
     const GenerateUrl = Symbol('GenerateUrl');
+    /**
+     * ナビゲーションをテスト用の実装に置き換える
+     */
     const NavigationMixin = (Base) => class extends Base {
+        /**
+         * テスト用の遷移先 URL を生成する
+         */
         [GenerateUrl](pageReference) {
             return mockGenerateUrl(pageReference);
         }
@@ -22,6 +28,9 @@ const CASE_RECORD_ID = '500000000000001AAA';
 const CONTACT_RECORD_ID = '003000000000001AAA';
 const ACCOUNT_RECORD_ID = '001000000000001AAA';
 
+/**
+ * 保留中の Promise の完了を待つ
+ */
 const flushPromises = async () => {
     await Promise.resolve();
     await Promise.resolve();
@@ -43,6 +52,9 @@ const caseFields = {
     ContactId: { label: 'Contact' }
 };
 
+/**
+ * テスト用のレイアウトを通知する
+ */
 const emitLayout = (fields) => {
     const layoutItems = Object.entries(fields).map(([apiName, { label }]) => ({
         label,
@@ -51,6 +63,9 @@ const emitLayout = (fields) => {
     getLayout.emit({ sections: [{ layoutRows: [{ layoutItems }] }] });
 };
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 const createComponent = () => {
     const element = createElement('c-case-related-case-list', {
         is: CaseRelatedCaseList
@@ -62,6 +77,9 @@ const createComponent = () => {
     return element;
 };
 
+/**
+ * テスト用のケースを生成する
+ */
 const createCaseRecord = ({
     contactId = CONTACT_RECORD_ID,
     accountId = ACCOUNT_RECORD_ID,
@@ -105,6 +123,9 @@ const createCaseRecord = ({
     id: CASE_RECORD_ID
 });
 
+/**
+ * 関連ケースのテストデータを生成する
+ */
 const createRelatedCase = ({
     id,
     caseNumber,
@@ -144,6 +165,9 @@ const createRelatedCase = ({
     id
 });
 
+/**
+ * 関連ケースの一覧を通知する
+ */
 const emitRelatedCases = (parentRecordId, records) => {
     getRelatedListRecords.emit(
         {
@@ -156,26 +180,44 @@ const emitRelatedCases = (parentRecordId, records) => {
     );
 };
 
+/**
+ * タブに含まれる要素を取得する
+ */
 const getTabElements = (tab) =>
     tab.shadowRoot
         .querySelector('slot')
         .assignedElements({ flatten: true });
 
+/**
+ * タブに表示されたタイルを取得する
+ */
 const getTabTiles = (tab) =>
     getTabElements(tab).flatMap((element) => [
         ...(element.matches('.c-case-tile') ? [element] : []),
         ...element.querySelectorAll('.c-case-tile')
     ]);
 
+/**
+ * タイルのケース番号を取得する
+ */
 const getTileCaseNumber = (tile) => tile.querySelector('h3').textContent.trim();
 
+/**
+ * タイルに表示されたケースのリンクを取得する
+ */
 const getTileCaseLink = (tile) => tile.querySelector('h3 a');
 
+/**
+ * ラベルに対応する詳細リンクを取得する
+ */
 const getTileDetailLink = (tile, label) =>
     [...tile.querySelectorAll('.slds-tile__detail a')].find(
         (link) => link.textContent.trim() === label
     );
 
+/**
+ * タブの表示テキストを取得する
+ */
 const getTabText = (tab) =>
     getTabElements(tab)
         .map((element) => element.textContent)
@@ -207,7 +249,9 @@ describe('c-case-related-case-list', () => {
         getRecord.emit(createCaseRecord());
         await flushPromises();
         let finishOldRequest;
-        const oldUrls = new Promise((resolve) => { finishOldRequest = resolve; });
+        const oldUrls = new Promise((resolve) => {
+            finishOldRequest = resolve;
+        });
         mockGenerateUrl.mockImplementation((page) => (
             page.attributes.recordId === '500000000000002AAA' ? oldUrls : Promise.resolve('https://www.example.com')
         ));
@@ -230,7 +274,9 @@ describe('c-case-related-case-list', () => {
         getRecord.emit(createCaseRecord());
         await flushPromises();
         let finishOldRequest;
-        mockGenerateUrl.mockReturnValue(new Promise((resolve) => { finishOldRequest = resolve; }));
+        mockGenerateUrl.mockReturnValue(new Promise((resolve) => {
+            finishOldRequest = resolve;
+        }));
         emitRelatedCases(CONTACT_RECORD_ID, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
         emitRelatedCases(ACCOUNT_RECORD_ID, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
         await flushPromises();
@@ -559,7 +605,10 @@ describe('c-case-related-case-list', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('取得失敗の案内と診断の処理位置を表示する', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

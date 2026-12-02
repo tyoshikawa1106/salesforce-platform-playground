@@ -1,10 +1,14 @@
-/** 未受付画面の初期値を検証 */
+/**
+ * 未受付画面の初期値を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 未受付の画面応答を初期化 */
+    /**
+     * 未受付の画面応答を初期化
+     */
     @IsTest
     static void initializesUnacceptedView() {
 
