@@ -28,6 +28,8 @@ API 参照名　[SalesforceApplicationUser](../../../force-app/main/default/perm
 | タブ（表示） | オブジェクトエクスプローラー（`ObjectExplorer`）             |
 | タブ（表示） | 組織エクスプローラー（`OrgExplorer`）                        |
 | タブ（表示） | 設定変更履歴エクスプローラー（`SetupAuditTrailExplorer`）    |
+| タブ（表示） | ログイン履歴エクスプローラー（`LoginHistoryExplorer`）       |
+| Apex クラス  | `LoginHistoryExplorerController`                             |
 | タブ（表示） | テストデータ一括削除（`TestDataDelete`）                     |
 | タブ（表示） | ユーザー作成アシスタント（`UserCreateAssistant`）            |
 | タブ（表示） | 取引先（`standard-Account`）                                 |

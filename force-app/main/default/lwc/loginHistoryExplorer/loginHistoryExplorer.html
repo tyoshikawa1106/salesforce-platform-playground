@@ -1,0 +1,135 @@
+<template>
+    <main lwc:ref="start" class="slds-p-around_medium">
+        <header class="slds-page-header slds-m-bottom_medium">
+            <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
+                <div class="slds-media slds-media_center slds-col">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
+                    </div>
+                    <div class="slds-media__body">
+                        <h1 class="slds-page-header__title">ログイン履歴エクスプローラー</h1>
+                    </div>
+                </div>
+                <div lwc:if={labels} class="slds-page-header__col-actions">
+                    <lightning-button-group>
+                        <lightning-button label="CSV出力" title="対象月をCSV出力" data-period="month" onclick={openExport}></lightning-button>
+                        <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right"
+                            onselect={openExport}>
+                            <lightning-menu-item value="all" label="CSV出力 (全期間)"></lightning-menu-item>
+                        </lightning-button-menu>
+                    </lightning-button-group>
+                </div>
+            </div>
+        </header>
+
+        <div lwc:if={visibleError} role="alert" tabindex="-1" lwc:ref="notice"
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div class="slds-media__body slds-hyphenate">
+                <template lwc:if={errorPreview}>
+                    <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                    <ul class="slds-list_dotted">
+                        <template for:each={errorPreview.reasons} for:item="reason"><li key={reason}>{reason}</li></template>
+                    </ul>
+                </template>
+                <template lwc:else>{visibleError}</template>
+            </div>
+        </div>
+        <lightning-button lwc:if={accessError} label="再読み込み" onclick={startMonth}></lightning-button>
+        <div lwc:elseif={labels} class="slds-box slds-theme_default">
+            <div class="c-month-navigation slds-m-bottom_medium slds-p-bottom_small slds-border_bottom">
+                <lightning-button label="前月" icon-name="utility:chevronleft" data-step="-1" onclick={moveMonth}></lightning-button>
+                <h2 class="slds-text-heading_small" aria-live="polite">{monthHeading}</h2>
+                <lightning-button label="次月" icon-name="utility:chevronright" icon-position="right" data-step="1" disabled={latestMonth} onclick={moveMonth}></lightning-button>
+            </div>
+            <a data-download hidden></a>
+            <lightning-tabset active-tab-value={tab}>
+                <lightning-tab label="ログイン履歴" value="list" onactive={activateTab}>
+                    <section aria-label="検索条件" class="slds-box slds-box_small slds-m-bottom_small">
+                        <div class="c-filters">
+                            <lightning-combobox label="日付" data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
+                            <template for:each={filterFields} for:item="field">
+                                <div key={field.key} class="c-search-lookup slds-form-element slds-no-space" onfocusout={leaveLookup}>
+                                    <label class="slds-form-element__label" for={field.key}>{field.label}</label>
+                                    <div class="slds-form-element__control">
+                                        <div class={field.containerClass}>
+                                            <div class={field.comboClass}>
+                                                <div class={field.controlClass} role="none">
+                                                    <span lwc:if={field.selected} class="slds-icon_container slds-combobox__input-entity-icon">
+                                                        <c-lookup-object-icon object-api-name={field.objectApiName} size="x-small" alternative-text=""></c-lookup-object-icon>
+                                                    </span>
+                                                    <input class={field.inputClass} type="text" aria-readonly={field.selected} id={field.key} role="combobox" aria-haspopup="listbox"
+                                                        aria-autocomplete="list" aria-expanded={field.open} aria-controls={field.controlledList} aria-activedescendant={field.activeId}
+                                                        autocomplete="off" data-field={field.key} value={field.text} title={field.text} readonly={field.selected} disabled={optionsUnavailable}
+                                                        onfocus={openLookup} onclick={openLookup} oninput={narrowOptions} onkeydown={keyLookup} />
+                                                    <lightning-button-icon lwc:if={field.selected} class="slds-input__icon slds-input__icon_right" variant="bare" type="button" title={field.clearLabel}
+                                                        icon-name="utility:close" alternative-text={field.clearLabel} data-field={field.key} onclick={clearChoice}></lightning-button-icon>
+                                                    <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                                </div>
+                                                <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
+                                                    <ul id={field.listId} role="listbox" aria-label={field.label} class="c-lookup-list slds-listbox slds-listbox_vertical slds-dropdown_length-5"
+                                                        onmousedown={keepLookupFocus} onscroll={scrollOptions}>
+                                                        <li role="presentation" aria-hidden="true" style={beforeOptions}></li>
+                                                        <li for:each={field.options} for:item="item" key={item.value} role="presentation">
+                                                            <div role="option" id={item.id} aria-setsize={field.total} aria-posinset={item.position} aria-selected={item.active} data-value={item.value} class={item.optionClass} onclick={chooseOption}>
+                                                                <span class="slds-media__body slds-grid slds-grid_vertical">
+                                                                    <span class="slds-listbox__option-text slds-listbox__option-text_entity slds-truncate slds-show" title={item.label}>{item.label}</span>
+                                                                    <span lwc:if={item.code} class="slds-listbox__option-meta slds-listbox__option-meta_entity slds-truncate slds-show">{item.code}</span>
+                                                                </span>
+                                                            </div>
+                                                        </li>
+                                                        <li role="presentation" aria-hidden="true" style={afterOptions}></li>
+                                                    </ul>
+                                                    <p lwc:if={optionsLoading} role="status" class="slds-p-horizontal_small">候補を読み込み中…</p>
+                                                    <p lwc:elseif={lookupEmpty} role="status" class="slds-p-horizontal_small">候補がありません。</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        <lightning-button lwc:if={optionsError} label="候補を再取得" onclick={readOptions}></lightning-button>
+                        <lightning-button variant="brand" label="検索" class="slds-m-top_small slds-show_inline-block" onclick={search}></lightning-button>
+                    </section>
+                    <div lwc:if={busy} class="c-table slds-is-relative">
+                        <lightning-spinner alternative-text="履歴を取得中です。" size="small"></lightning-spinner>
+                    </div>
+                    <lightning-button lwc:elseif={error} label="再試行" onclick={retryPage}></lightning-button>
+                    <div lwc:elseif={noRows} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large">
+                        <lightning-icon icon-name="utility:search" size="small" alternative-text=""></lightning-icon>
+                        <p class="slds-text-heading_small slds-m-top_small">該当するログイン履歴はありません。</p>
+                        <p class="slds-text-color_weak slds-m-top_xx-small">対象月または検索条件を変更してください。</p>
+                    </div>
+                    <section lwc:else class="c-table" aria-label="ログイン履歴">
+                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={visibleRows} enable-infinite-loading={hasHiddenRows} load-more-offset="800" onloadmore={showMoreRows} columns={columns} hide-checkbox-column></lightning-datatable>
+                    </section>
+                    <div lwc:if={rows.length} class="c-history-footer slds-m-top_small">
+                        <nav aria-label="履歴のページ送り" class="c-pagination slds-grid slds-grid_align-center slds-grid_vertical-align-center">
+                            <lightning-button lwc:if={hasPreviousPage} label="前へ" data-step="-1" disabled={busy} onclick={movePage}></lightning-button>
+                            <span class="slds-m-horizontal_small" aria-live="polite">{pageSummary}</span>
+                            <lightning-button lwc:if={countError} label="件数を再取得" onclick={readResultCount}></lightning-button>
+                            <lightning-button lwc:if={next} label="次へ" data-step="1" disabled={busy} onclick={movePage}></lightning-button>
+                        </nav>
+                        <lightning-button label="検索結果をCSV出力" data-period="results" disabled={exportDisabled} onclick={openExport}></lightning-button>
+                    </div>
+                </lightning-tab>
+                <lightning-tab label="分析" value="analysis" onactive={activateTab}>
+                    <div lwc:if={analyzing} class="slds-grid slds-grid_vertical-align-center slds-p-vertical_small">
+                        <span class="c-inline-spinner slds-is-relative"><lightning-spinner alternative-text="分析中" size="small"></lightning-spinner></span>
+                        <span role="status" class="slds-m-left_x-small">分析中（{analysisCount}件集計済み）</span>
+                    </div>
+                    <lightning-button lwc:elseif={chartError} label="分析を再取得" onclick={readAnalysis}></lightning-button>
+                    <template lwc:elseif={charts}>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">月全体・{analysisTimestamp} 時点</p>
+                        <c-setup-audit-trail-chart lwc:if={analysisCount} groups={charts} onselectfilter={selectFilter}></c-setup-audit-trail-chart>
+                        <p lwc:else>この月のログイン履歴はありません。</p>
+                    </template>
+                </lightning-tab>
+            </lightning-tabset>
+        </div>
+        <div lwc:else class="slds-is-relative slds-p-around_large">
+            <lightning-spinner alternative-text="ログイン履歴の参照権限を確認中です。" size="small"></lightning-spinner>
+        </div>
+    </main>
+</template>

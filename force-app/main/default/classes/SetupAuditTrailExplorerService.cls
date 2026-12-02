@@ -77,7 +77,8 @@ public with sharing class SetupAuditTrailExplorerService {
         public Boolean append(List<SetupAuditTrail> rows) {
             for (SetupAuditTrail row : rows) {
                 textLength += length(row.Action) + length(row.Display) + length(row.CreatedBy?.Username) +
-                    length(row.ResponsibleNamespacePrefix) + length(row.Section) + length(row.DelegateUser);
+                    length(row.ResponsibleNamespacePrefix) + length(row.Section) + length(row.DelegateUser) +
+                    length(row.CreatedByContext) + length(row.CreatedByIssuer);
                 if (result.records.size() == maximum || (textLength > textBudget && !result.records.isEmpty())) {
                     SetupAuditTrail last = result.records[result.records.size() - 1];
                     result.nextId = last.Id;

@@ -35,8 +35,9 @@ jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory',
 jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.getColumnLabels', () => ({ default: jest.fn() }), { virtual: true });
 
 const labels = { CreatedDate: '作成日', Username: 'ユーザー名', ResponsibleNamespacePrefix: 'ソースの名前空間プレフィックス',
-    Action: 'アクション', Display: '表示', Section: 'セクション', DelegateUser: '代理ユーザー' };
-const expectedHeader = '作成日,ユーザー名,ソースの名前空間プレフィックス,アクション,表示,セクション,代理ユーザー\n';
+    Action: 'アクション', Display: '表示', Section: 'セクション', DelegateUser: '代理ユーザー', Id: '設定変更履歴 ID', CreatedById: '作成者 ID',
+    SystemModstamp: 'System Modstamp', CreatedByContext: 'コンテキストによって作成', CreatedByIssuer: '発行者によって作成' };
+const expectedHeader = '作成日,ユーザー名,ソースの名前空間プレフィックス,アクション,表示,セクション,代理ユーザー,設定変更履歴 ID,作成者 ID,System Modstamp,コンテキストによって作成,発行者によって作成\n';
 const countMonth = countMatches.month;
 const cutoff = '2026-11-19T10:00:00.000Z';
 let activeModal;
@@ -175,7 +176,8 @@ it('uses the field labels returned by Salesforce when the list is retried', asyn
     [...root.querySelectorAll('lightning-button')].find(button => button.label === '再試行').click();
     await flush();
     expect(root.querySelector('lightning-datatable').columns.map(column => column.label)).toEqual([
-        '作成日', 'ユーザー名', 'ソースの名前空間プレフィックス', 'Action', 'セクション', '代理ユーザー'
+        '作成日', 'ユーザー名', 'ソースの名前空間プレフィックス', 'Action', 'セクション', '代理ユーザー',
+        '設定変更履歴 ID', '作成者 ID', 'System Modstamp', 'コンテキストによって作成', '発行者によって作成'
     ]);
 });
 
@@ -420,9 +422,10 @@ it.each(['month', 'all'])('downloads %s history with UTF-8 text and standard dat
             reader.readAsText(blob, 'utf-8');
         });
         const header = expectedHeader;
-        const line = '"2026/11/18 9:00:00 JST","audit@example.com","sample","","=原文,""引用""\r\n続き🧪","Apps","delegate@example.com"\n';
-        expect(csv).toBe(header + line + line.replace('audit@example.com', '') +
-            '"2026/11/18 9:00:00 JST","delegate@example.com","sample","suOrgAdminLogin","' + login.Display + '","Apps","delegate@example.com"\n');
+        const permissionLine = (username, id, creatorId) =>
+            '"2026/11/18 9:00:00 JST","' + username + '","sample","","=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' + id + '","' + creatorId + '","","",""\n';
+        expect(csv).toBe(header + permissionLine('audit@example.com', '', '') + permissionLine('', 'permission', 'employee') +
+            '"2026/11/18 9:00:00 JST","delegate@example.com","sample","suOrgAdminLogin","' + login.Display + '","Apps","delegate@example.com","login","admin","","",""\n');
         expect(component.shadowRoot.querySelector('a[data-download]').download)
             .toMatch(new RegExp('^' + (period === 'month' ? 'SetupAuditTrailMonthly' + monthStart.slice(0, 7).replace('-', '') : 'SetupAuditTrailAll') + '_\\d{17}\\.csv$'));
         component.remove();
