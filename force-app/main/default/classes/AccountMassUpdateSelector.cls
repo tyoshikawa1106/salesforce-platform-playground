@@ -1,8 +1,8 @@
-/** 法人取引先のページ取得と保存対象のロック */
+/** 法人取引先の検索と更新対象のロック */
 public with sharing class AccountMassUpdateSelector {
 
     /**
-     * 検証済み条件から次ページ判定用の一行を含めて取得
+     * 次ページ判定を含む取引先検索
      * @param wrapper 正規化済みの検索条件
      * @return 作成日時とIDの降順の最大201行
      */
@@ -15,7 +15,7 @@ public with sharing class AccountMassUpdateSelector {
         return records;
     }
 
-    /** 組織機能の判定値から検索条件を生成し、機能未有効の組織でも条件を検証
+    /** 個人取引先の利用設定に応じた検索条件
      * @param wrapper 検証済みの検索条件
      * @return 検索クエリと入力値のバインド
      */
@@ -68,7 +68,7 @@ public with sharing class AccountMassUpdateSelector {
     }
 
     /**
-     * 更新対象を利用者権限でロックして取得
+     * 更新対象のロックと取得
      * @param recordIds 検証済みの最大200件の取引先ID、空なら問い合わせない
      * @param wrapper 検証済みの対象範囲
      * @return 現在の値を持つ更新対象
@@ -90,7 +90,7 @@ public with sharing class AccountMassUpdateSelector {
         // 権限を適用した取得結果を返却
         return records;
     }
-    /** 組織機能の判定値からロック条件を生成し、個人取引先除外を検証
+    /** 個人取引先を除くロック条件
      * @param wrapper 検証済みの対象範囲
      * @return 更新対象をロックするクエリ
      */
@@ -108,7 +108,7 @@ public with sharing class AccountMassUpdateSelector {
         return query;
     }
 
-    /** 入力値をSOQL本文と分離した検索計画 */
+    /** 検索 SOQL とバインド値 */
     public class SearchQuery {
         public String query = '';
         public Map<String, Object> binds = new Map<String, Object>();

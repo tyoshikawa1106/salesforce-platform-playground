@@ -11,28 +11,29 @@ import searchAccounts from '@salesforce/apex/AccountMassUpdateController.searchA
 import saveAccounts from '@salesforce/apex/AccountMassUpdateController.saveAccounts';
 import { MASTER_RECORD_TYPE_ID, applyEdit, buildRows, buildSaveRequest, retainFailedChanges, validateSearch } from './accountMassUpdateLogic';
 
+// 取引先の一括更新
 export default class AccountMassUpdate extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 一括更新エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -54,7 +55,7 @@ export default class AccountMassUpdate extends LightningElement {
     rows = [];
     // レコードタイプごとの選択肢を再利用
     picklists = {};
-    // 同じ検索内の無限再試行を防ぎ、次の検索では再取得する
+    // 同じ検索内の無限再試行を防ぎ、次の検索では再取得
     failedPicklistTypes = new Set();
     // 現在取得中の選択肢のレコードタイプ
     activeRecordTypeId;
@@ -75,17 +76,17 @@ export default class AccountMassUpdate extends LightningElement {
     // 検索とページ移動の確認・取得を同じ要求として追跡する。
     navigationRequest;
 
-    // 離脱前の読み取りと破棄確認を無効にし、送信済みの保存は従来どおり追跡する。
+    // 画面離脱時の検索と移動確認の無効化
     disconnectedCallback() {
-        // 検索またはページ移動が所有するロックだけを解放する。
+        // 検索またはページ移動が所有するロックだけを解放
         if (this.navigationRequest) this.finishNavigation();
     }
 
-    // 現在の入力・ページを保ったまま移動操作を再開する。
+    // ページ移動ロックの解除
     finishNavigation() {
         // 前の要求に画面更新を許可しない。
         this.navigationRequest = undefined;
-        // 次の検索・編集操作を許可する。
+        // 次の検索・編集操作を許可
         this.busy = false;
         // 一覧の入力可否を現在の状態へ揃える。
         this.refreshRows();
@@ -100,7 +101,7 @@ export default class AccountMassUpdate extends LightningElement {
 
     @wire(getPicklistValuesByRecordType, { objectApiName: ACCOUNT_OBJECT, recordTypeId: '$activeRecordTypeId' })
     handlePicklists({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 選択肢は取得中のレコードタイプへ対応させる
             if (data || error) {
@@ -113,7 +114,7 @@ export default class AccountMassUpdate extends LightningElement {
                     // 選択肢が不明な項目を編集できない理由を表示
                     this.errorMessage = '一部の選択肢を取得できませんでした。該当する項目は編集できません。再検索して取得し直してください。';
                 } else {
-                    // 取得に成功したタイプの選択肢だけを再利用する
+                    // 取得に成功したタイプの選択肢だけを再利用
                     this.picklists = { ...this.picklists, [this.activeRecordTypeId]: data.picklistFieldValues || {} };
                     // 後から成功応答が届いたタイプを失敗対象から外す
                     this.failedPicklistTypes.delete(this.activeRecordTypeId);
@@ -124,7 +125,7 @@ export default class AccountMassUpdate extends LightningElement {
                 this.refreshRows();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handlePicklists', 'wire');
         }
     }
@@ -160,7 +161,7 @@ export default class AccountMassUpdate extends LightningElement {
     }
 
     get emptyMessage() {
-        // 途中ページの空結果を検索範囲全体の0件と区別する。
+        // 途中ページの空結果を検索範囲全体の0件と区別
         return this.pageIndex > 0 ? 'このページに表示できる法人取引先はありません。前のページへ戻れます。' : '条件に一致する法人取引先はありません。';
     }
 
@@ -170,18 +171,18 @@ export default class AccountMassUpdate extends LightningElement {
     }
 
     handleFilter(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 条件変更だけでは現在の入力内容を破棄しない
             this.filters = { ...this.filters, [event.target.name]: event.target.value };
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handleFilter', 'ui-event');
         }
     }
 
     handleEdit(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 処理中に遅れて届いたイベントを無視
             if (this.busy) {
@@ -204,13 +205,13 @@ export default class AccountMassUpdate extends LightningElement {
             // 入力値と変更状態を一覧へ反映
             this.refreshRows();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handleEdit', 'ui-event');
         }
     }
 
     async handleSearch() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 処理中の連打を抑止
             if (this.navigationDisabled) {
@@ -231,13 +232,13 @@ export default class AccountMassUpdate extends LightningElement {
             // 破棄確認から先頭ページの取得までを同じ要求で管理する。
             await this.navigate(0, null, { ...this.filters }, true);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handleSearch', 'ui-event');
         }
     }
 
     async handlePage(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 処理中はページ境界を変更しない
             if (this.navigationDisabled) {
@@ -249,29 +250,29 @@ export default class AccountMassUpdate extends LightningElement {
             if ((next && !this.hasNext) || (!next && this.pageIndex === 0)) {
                 return;
             }
-            // ページ移動先は確認を開始したときの境界に固定する。
+            // ページ移動先は確認を開始したときの境界に固定
             const target = this.pageIndex + (next ? 1 : -1);
             // 前後のページ境界と適用済み条件を引き継ぐ。
             await this.navigate(target, next ? this.nextAnchor : this.anchors[target], this.appliedFilters, false);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handlePage', 'ui-event');
         }
     }
 
-    // 未保存入力の破棄確認と検索を連続した一つの操作として扱う。
+    // 未保存の変更確認とページ移動
     async navigate(target, anchor, filters, searching) {
-        // 同じ条件で再実行した場合も以前の応答を識別する。
+        // 同じ条件で再実行した場合も以前の応答を識別
         const request = Symbol();
         // この要求だけが画面とロックを更新できる。
         this.navigationRequest = request;
         // 確認中と取得中の操作を止める。
         this.busy = true;
-        // 一覧の入力可否を更新する。
+        // 一覧の入力可否を更新
         this.refreshRows();
-        // 現在の結果は取得成功まで保持する。
+        // 現在の結果は取得成功まで保持
         try {
-            // 入力を破棄する場合だけ確認する。
+            // 入力を破棄する場合だけ確認
             if (this.changeCount) {
                 // 検索とページ移動の目的を確認文に示す。
                 const message = searching ? '未保存の変更を破棄して再検索しますか？' : '未保存の変更を破棄してページを移動しますか？';
@@ -287,7 +288,7 @@ export default class AccountMassUpdate extends LightningElement {
         } catch (error) {
             // 以前の画面に属する失敗を現在のエラーにしない。
             if (request !== this.navigationRequest) return;
-            // 診断用に操作を区別する。
+            // 診断用に操作を区別
             this.reportClientError(error, searching ? 'handleSearch' : 'handlePage', 'processing');
             // 未保存の変更を維持して再操作を案内する。
             this.errorMessage = searching ? '検索できませんでした。条件と権限を確認して再実行してください。' : 'ページを取得できませんでした。再実行してください。';
@@ -298,7 +299,7 @@ export default class AccountMassUpdate extends LightningElement {
     }
 
     handleCancel() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 保存中は取消しない
             if (this.busy) {
@@ -313,13 +314,13 @@ export default class AccountMassUpdate extends LightningElement {
             // 入力値と変更状態を一覧へ反映
             this.refreshRows();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handleCancel', 'ui-event');
         }
     }
 
     async handleSave() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 空更新と二重保存を防止
             if (this.saveDisabled) {
@@ -377,7 +378,7 @@ export default class AccountMassUpdate extends LightningElement {
                 this.refreshRows();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'handleSave', 'ui-event');
         }
     }
@@ -420,7 +421,7 @@ export default class AccountMassUpdate extends LightningElement {
             // 表示する行のレコードタイプ別選択肢を準備
             this.loadNextPicklist();
         } catch (caughtError) {
-            // 例外本文を記録せず、失敗した処理だけを通知
+            // 処理名とエラー種別を記録
             this.reportClientError(caughtError, 'refreshAfterSave', 'processing');
             // 成功行の変更を復元せず再取得だけを案内
             this.errorMessage =
@@ -433,7 +434,7 @@ export default class AccountMassUpdate extends LightningElement {
     async fetchPage(target, anchor, filters, request) {
         // 日付の空文字をApexで許容するnullへ変換して検索
         const result = await searchAccounts(this.searchRequest(filters, anchor));
-        // 現在の画面が開始した検索だけで一覧や未保存入力を更新する。
+        // 現在の画面が開始した検索だけで一覧や未保存入力を更新
         if (request !== this.navigationRequest) return;
         // 権限や条件のエラーでは表示中の入力を破棄しない
         if (result.errorMessage) {
@@ -469,7 +470,7 @@ export default class AccountMassUpdate extends LightningElement {
         this.searched = true;
         // 正常応答の件数を表示判定に使う
         this.pageConfirmedEmpty = result.records.length === 0;
-        // 検索成功後だけ失敗した選択肢の再取得を許可する
+        // 検索成功後だけ失敗した選択肢の再取得を許可
         this.failedPicklistTypes.clear();
         // 表示する行のレコードタイプ別選択肢を準備
         this.loadNextPicklist();

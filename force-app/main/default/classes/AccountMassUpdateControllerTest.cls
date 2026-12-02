@@ -1,4 +1,4 @@
-/** 一括更新入口の一括保存・部分成功・改ざん拒否テスト */
+/** 取引先の一括保存・部分成功・不正な更新要求のテスト */
 @IsTest
 private with sharing class AccountMassUpdateControllerTest {
 
@@ -120,7 +120,7 @@ private with sharing class AccountMassUpdateControllerTest {
         }
     }
 
-    /** 結果を確定できない保存では変更を取り消し、DML とその他の例外を案内し分ける */
+    /** 保存結果未確定時のロールバックと例外別の案内 */
     @IsTest
     static void rollsBackIncompleteSaveAndReportsCause() {
         System.runAs(testUser) {

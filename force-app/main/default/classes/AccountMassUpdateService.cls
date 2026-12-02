@@ -1,16 +1,16 @@
-/** 法人取引先一括更新の入力検証と応答生成 */
+/** 法人取引先の一括更新条件と結果 */
 public with sharing class AccountMassUpdateService {
 
     // 保存要求とページ表示で共用する不変の件数上限
     private final Integer recordLimit;
 
-    /** 通常の一括更新上限を設定 */
+    /** 一括更新件数の初期設定 */
     public AccountMassUpdateService() {
         // 公開入口の保存・表示上限を維持
         this.recordLimit = 200;
     }
 
-    /** 少量データで保存と表示の境界を確認する内部生成
+    /** 上限件数を指定した初期化
      * @param recordLimit 正の保存・表示上限
      */
     @TestVisible
@@ -20,7 +20,7 @@ public with sharing class AccountMassUpdateService {
     }
 
     /**
-     * 検索条件と利用権限を確認
+     * 検索条件と利用権限の検証
      * @param request 名前・作成日・ページ境界を持つ検索条件
      * @return 正規化済み条件または拒否理由
      */
@@ -31,10 +31,10 @@ public with sharing class AccountMassUpdateService {
         return prepareSearchWithAccess(request, canRead);
     }
 
-    /** 取得済み権限から要求を検証し、拒否をテスト可能にする
-     * @param request 検索要求
+    /** 取得済み権限による検索要求の検証
+     * @param request 取引先名・作成日・次ページの開始位置を含む検索条件
      * @param canRead 取引先の参照可否
-     * @return 検証結果
+     * @return 正規化した検索条件、または検索できない理由
      */
     @TestVisible
     private AccountMassUpdateWrapper prepareSearchWithAccess(AccountMassUpdateWrapper request, Boolean canRead) {
@@ -42,7 +42,7 @@ public with sharing class AccountMassUpdateService {
         AccountMassUpdateWrapper wrapper = createAccess(canRead);
         // 権限不足では入力に関係なく検索を拒否
         if (String.isNotEmpty(wrapper.errorMessage)) {
-            // 判定結果を呼び出し元へ返却
+            // 参照権限の不足を返す
             return wrapper;
         }
         // 未指定の条件は空検索として扱う
@@ -52,7 +52,7 @@ public with sharing class AccountMassUpdateService {
         // 不完全なページ境界も日付不正と同じ案内で拒否
         if (reversed || ((input.afterCreated == null) != (input.afterId == null))) {
             wrapper.errorMessage = '検索条件が不正です。開始日・終了日とページを確認してください。';
-            // 判定結果を呼び出し元へ返却
+            // 検索期間またはページ指定のエラーを返す
             return wrapper;
         }
         // 空白だけの入力を検索なしに正規化
@@ -69,15 +69,15 @@ public with sharing class AccountMassUpdateService {
         wrapper.afterCreated = input.afterCreated;
         // 同一日時の境界を識別するIDを保持
         wrapper.afterId = input.afterId;
-        // 判定結果を呼び出し元へ返却
+        // 検索条件と次ページの開始位置を返す
         return wrapper;
     }
 
     /**
-     * 取得結果を200件の画面応答に変換
-     * @param records 追加一行を含む検索結果
-     * @param editableFields 編集可能な項目
-     * @return 表示行と次ページ有無
+     * 検索結果のページ作成
+     * @param records 次ページの有無を判定するために 1 件先読みした取引先の一覧
+     * @param editableFields 画面で編集できる取引先項目の API 名
+     * @return 表示対象の取引先、編集可能な項目、次ページの有無
      */
     public AccountMassUpdateWrapper createPage(List<Account> records, List<String> editableFields) {
         // 入力のレコード一覧を変更せず応答を生成
@@ -91,14 +91,14 @@ public with sharing class AccountMassUpdateService {
             // 画面で表示可能な行だけを追加
             wrapper.records.add(records[position]);
         }
-        // 判定結果を呼び出し元へ返却
+        // 表示する取引先と次ページの有無を返す
         return wrapper;
     }
 
     /**
-     * 保存要求の件数と項目を検証
-     * @param changes 変更項目だけを含む取引先
-     * @param versions 画面で取得した最終更新日時
+     * 更新件数と項目の検証
+     * @param changes 取引先 ID と画面で変更した項目を含む更新行
+     * @param versions 取引先 ID ごとの、画面で読み込んだ時点の LastModifiedDate
      * @return 対象IDと拒否理由
      */
     public AccountMassUpdateWrapper prepareSave(List<Account> changes, Map<Id, Datetime> versions) {
@@ -108,11 +108,11 @@ public with sharing class AccountMassUpdateService {
         return prepareSaveWithAccess(changes, versions, canRead);
     }
 
-    /** 取得済み権限から要求を検証し、拒否をテスト可能にする
-     * @param changes 更新要求
-     * @param versions 更新前の日時
+    /** 取得済み権限による更新要求の検証
+     * @param changes 取引先 ID と画面で変更した項目を含む更新行
+     * @param versions 取引先 ID ごとの、画面で読み込んだ時点の LastModifiedDate
      * @param canRead 取引先の参照可否
-     * @return 検証結果
+     * @return 更新対象の ID、または保存できない理由
      */
     @TestVisible
     private AccountMassUpdateWrapper prepareSaveWithAccess(List<Account> changes, Map<Id, Datetime> versions, Boolean canRead) {
@@ -120,7 +120,7 @@ public with sharing class AccountMassUpdateService {
         AccountMassUpdateWrapper wrapper = createAccess(canRead);
         // 権限不足ではレコード取得も行わない
         if (String.isNotEmpty(wrapper.errorMessage)) {
-            // 判定結果を呼び出し元へ返却
+            // 参照権限の不足を返す
             return wrapper;
         }
         // オブジェクト更新権限と保存件数を検証
@@ -131,7 +131,7 @@ public with sharing class AccountMassUpdateService {
             versions == null
         ) {
             wrapper.errorMessage = '更新権限を確認し、1〜' + this.recordLimit + '件の変更を指定してください。';
-            // 判定結果を呼び出し元へ返却
+            // 更新に必要な権限または対象件数のエラーを返す
             return wrapper;
         }
         // nullキーは対象レコードの版情報として扱わず、呼出元のMapは変更しない
@@ -144,20 +144,20 @@ public with sharing class AccountMassUpdateService {
             // 最初の不正行で要求全体を拒否
             if (String.isNotEmpty(errorMessage)) {
                 wrapper.errorMessage = errorMessage;
-                // 判定結果を呼び出し元へ返却
+                // 変更行を保存できない理由を返す
                 return wrapper;
             }
             // 検証済みのIDだけを問い合わせに使用
             wrapper.recordIds.add(change.Id);
         }
-        // 判定結果を呼び出し元へ返却
+        // 保存対象の取引先 ID を返す
         return wrapper;
     }
 
     /**
-     * ロックした現在値と照合し変更項目だけを組み立て
-     * @param changes 要求された変更値
-     * @param versions 読取時点の最終更新日時
+     * ロック後の変更項目の抽出
+     * @param changes 取引先 ID と画面で変更した項目を含む更新行
+     * @param versions 取引先 ID ごとの、画面で読み込んだ時点の LastModifiedDate
      * @param currentRecords 利用者権限でロックした法人取引先
      * @return DML対象と行単位の拒否理由
      */
@@ -207,14 +207,14 @@ public with sharing class AccountMassUpdateService {
                 wrapper.successIds.add(change.Id);
             }
         }
-        // 判定結果を呼び出し元へ返却
+        // 更新対象の取引先と行ごとのエラーを返す
         return wrapper;
     }
 
     /**
-     * 部分成功DMLの結果を一回の走査で集計
+     * 部分成功を含む更新結果の集計
      * @param prepared 更新対象と事前判定結果
-     * @param results DMLの行単位結果
+     * @param results 更新対象と同じ順序で並ぶ行ごとの DML 結果
      * @return 保存済みIDと行単位エラー
      */
     public AccountMassUpdateWrapper createSaveResult(
@@ -241,11 +241,11 @@ public with sharing class AccountMassUpdateService {
                 wrapper.errors.put(recordId, issues.describe(results[position].getErrors()));
             }
         }
-        // 判定結果を呼び出し元へ返却
+        // 保存した取引先 ID と行ごとのエラーを返す
         return wrapper;
     }
 
-    /** 参照可否を引数で検証し、現在ユーザーの編集可能項目を取得
+    /** 編集可能な取引先項目の取得
      * @param canRead 取引先の参照可否
      * @return 権限情報または拒否理由
      */
@@ -265,7 +265,7 @@ public with sharing class AccountMassUpdateService {
         // オブジェクト参照権限を確認
         if (canRead != true) {
             wrapper.errorMessage = '取引先の参照権限がありません。';
-            // 判定結果を呼び出し元へ返却
+            // 取引先の参照権限がないことを返す
             return wrapper;
         }
         // 編集候補の権限を表示へ反映し、読取権限はUSER_MODE検索で強制
@@ -276,7 +276,7 @@ public with sharing class AccountMassUpdateService {
                 wrapper.editableFields.add(fieldName);
             }
         }
-        // 判定結果を呼び出し元へ返却
+        // 編集できる取引先項目と権限を返す
         return wrapper;
     }
 
