@@ -1,11 +1,11 @@
-/** AccountDeleteBatchの正常系・拒否・エラー処理テスト */
+/** 取引先の一括削除バッチテスト */
 @IsTest
 private with sharing class AccountDeleteBatchTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 公開入口の検証で必要な機能権限を割り当て
+     * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
         if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
@@ -34,7 +34,7 @@ private with sharing class AccountDeleteBatchTest {
         }
     }
 
-    /** 開始拒否時は既存データがあっても空の対象を返す */
+    /** 開始拒否時の空カーソル */
     @IsTest
     static void selectsScopeFromBlockMessage() {
 

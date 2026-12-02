@@ -1,4 +1,4 @@
-/** バッチが引き継ぐ取引先削除の集計結果 */
+/** 取引先削除バッチの集計結果 */
 public with sharing class AccountDeleteBatchWrapper {
 
     public Integer successCount { get; set; }
@@ -7,7 +7,7 @@ public with sharing class AccountDeleteBatchWrapper {
     public Set<String> failureReasons { get; set; }
     public String errorMessage { get; set; }
 
-    /** 集計前の状態を初期化 */
+    /** 削除件数の初期化 */
     public AccountDeleteBatchWrapper() {
         // 成功・失敗件数を累積できる初期値にする
         this.successCount = 0;
@@ -20,7 +20,7 @@ public with sharing class AccountDeleteBatchWrapper {
     }
 
     /**
-     * 元の集計値を変更せず更新するためのコピーを作成
+     * 削除集計のコピー
      * @param source コピー元の集計結果
      */
     public AccountDeleteBatchWrapper(AccountDeleteBatchWrapper source) {

@@ -1,4 +1,4 @@
-/** AccountDeleteServiceの正常系・拒否・エラー処理テスト */
+/** 取引先削除の受付判定テスト */
 @IsTest
 private with sharing class AccountDeleteServiceTest {
 
@@ -7,7 +7,7 @@ private with sharing class AccountDeleteServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 公開入口の検証で必要な機能権限を割り当て
+     * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
         if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
@@ -65,7 +65,7 @@ private with sharing class AccountDeleteServiceTest {
         }
     }
 
-    /** 受付結果は削除完了と区別してジョブIDを返す */
+    /** 削除受付時のジョブ ID */
     @IsTest
     static void buildsAcceptedJobResponse() {
 

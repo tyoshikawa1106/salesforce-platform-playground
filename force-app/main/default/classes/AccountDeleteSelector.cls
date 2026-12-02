@@ -1,8 +1,8 @@
-/** 画面に表示する実行者自身の標準ジョブを検索 */
+/** 実行ユーザーの取引先削除ジョブ */
 public with sharing class AccountDeleteSelector {
 
     /**
-     * 自身の追跡対象を取得し、初回表示のみ最新ジョブを取得
+     * 追跡中または最新の削除ジョブの取得
      * @param jobId 追跡対象のジョブID、未指定時は最新ジョブ
      * @return 条件に一致する自身のジョブ、最大一件
      */
@@ -22,7 +22,7 @@ public with sharing class AccountDeleteSelector {
     }
 
     /**
-     * 受付済みの重複ジョブを確認
+     * 受付済みジョブの重複確認
      * @return 実行中の同機能ジョブ、最大一件
      */
     public List<AsyncApexJob> getActiveJobs() {

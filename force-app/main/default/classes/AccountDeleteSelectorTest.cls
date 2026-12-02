@@ -1,4 +1,4 @@
-/** AccountDeleteSelectorの正常系・拒否・エラー処理テスト */
+/** 実行ユーザーの取引先削除ジョブテスト */
 @IsTest
 private with sharing class AccountDeleteSelectorTest {
 
@@ -67,7 +67,7 @@ private with sharing class AccountDeleteSelectorTest {
         }
     }
 
-    /** 登録済みの削除ジョブだけを重複判定対象にする */
+    /** 登録済み削除ジョブの重複判定 */
     @IsTest
     static void findsActiveDeleteJob() {
 

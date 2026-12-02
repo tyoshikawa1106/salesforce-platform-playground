@@ -1,4 +1,4 @@
-/** AccountDeleteBatchSelectorの正常系・拒否・エラー処理テスト */
+/** 削除対象の取引先とバッチジョブの照会テスト */
 @IsTest
 private with sharing class AccountDeleteBatchSelectorTest {
 
