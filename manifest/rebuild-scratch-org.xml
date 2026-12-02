@@ -110,6 +110,14 @@
         <members>ObjectRecordSearchSortSupportTest</members>
         <members>OrgEnvironment</members>
         <members>OrgEnvironmentTest</members>
+        <members>TaskCleanupBatch</members>
+        <members>TaskCleanupBatchScheduler</members>
+        <members>TaskCleanupBatchSchedulerTest</members>
+        <members>TaskCleanupBatchSelector</members>
+        <members>TaskCleanupBatchSelectorTest</members>
+        <members>TaskCleanupBatchService</members>
+        <members>TaskCleanupBatchServiceTest</members>
+        <members>TaskCleanupBatchTest</members>
         <members>TestDataDeleteBatch</members>
         <members>TestDataDeleteBatchSelector</members>
         <members>TestDataDeleteBatchSelectorTest</members>

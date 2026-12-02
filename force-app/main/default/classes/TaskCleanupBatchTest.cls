@@ -1,0 +1,152 @@
+/**
+ * 未完了ToDoの一括削除テスト
+ */
+@IsTest
+private with sharing class TaskCleanupBatchTest {
+
+    private static User testUser = new User(Id = UserInfo.getUserId());
+
+    /**
+     * 非同期バッチを通した通常削除と対象外の保持
+     */
+    @IsTest
+    static void softDeletesOnlyExpiredOpenTasks() {
+        Task expired = new Task(Subject = '削除対象');
+        Task recent = new Task(Subject = '最近作成');
+        insert new List<Task>{expired, recent};
+        Datetime now = System.now();
+        Datetime oldDate = now.addYears(-4);
+        Test.setCreatedDate(expired.Id, oldDate);
+
+        System.runAs(testUser) {
+            Test.startTest();
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Id jobId = Database.executeBatch(batch);
+            Test.stopTest();
+
+            Set<Id> ids = new Set<Id>{expired.Id, recent.Id};
+            List<Task> tasks = [
+                SELECT
+                     Id
+                    ,IsDeleted
+                FROM
+                    Task
+                WHERE
+                    Id IN: ids
+                ALL ROWS
+            ];
+            Map<Id, Task> records = new Map<Id, Task>(tasks);
+            Task expiredResult = records.get(expired.Id);
+            Assert.isTrue(expiredResult.IsDeleted, '期限を過ぎた未完了ToDoはごみ箱に移動');
+            Task recentResult = records.get(recent.Id);
+            Assert.isFalse(recentResult.IsDeleted, '最近作成したToDoは保持');
+            List<AsyncApexJob> jobs = [
+                SELECT
+                     NumberOfErrors
+                FROM
+                    AsyncApexJob
+                WHERE
+                    Id =: jobId
+            ];
+            Assert.areEqual(0, jobs[0].NumberOfErrors, 'バッチがエラーなく完了');
+        }
+    }
+
+    /**
+     * シリーズ内の未完了の回だけをごみ箱へ移動
+     */
+    @IsTest
+    static void preservesSeriesAndClosedSibling() {
+        Date firstDay = Date.today();
+        Task series = new Task(
+            Subject = 'シリーズ内の削除', IsRecurrence = true, RecurrenceType = 'RecursDaily',
+            RecurrenceInterval = 1, RecurrenceStartDateOnly = firstDay,
+            RecurrenceEndDateOnly = firstDay.addDays(1), RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
+        );
+        insert series;
+        List<Task> occurrences = [
+            SELECT
+                 Id
+                ,Status
+            FROM
+                Task
+            WHERE
+                RecurrenceActivityId =: series.Id
+            AND
+                IsRecurrence = false
+            ORDER BY ActivityDate
+        ];
+        Integer occurrenceCount = occurrences.size();
+        Assert.areEqual(2, occurrenceCount, '2回のToDoを持つシリーズを準備');
+        occurrences[1].Status = 'Completed';
+        update occurrences[1];
+        Datetime now = System.now();
+        Datetime oldDate = now.addYears(-4);
+        Test.setCreatedDate(series.Id, oldDate);
+        Test.setCreatedDate(occurrences[0].Id, oldDate);
+        Test.setCreatedDate(occurrences[1].Id, oldDate);
+
+        System.runAs(testUser) {
+            Test.startTest();
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Database.executeBatch(batch);
+            Test.stopTest();
+
+            Set<Id> ids = new Set<Id>{series.Id, occurrences[0].Id, occurrences[1].Id};
+            List<Task> tasks = [
+                SELECT
+                     Id
+                    ,IsDeleted
+                FROM
+                    Task
+                WHERE
+                    Id IN: ids
+                ALL ROWS
+            ];
+            Map<Id, Task> records = new Map<Id, Task>(tasks);
+            Task seriesResult = records.get(series.Id);
+            Assert.isFalse(seriesResult.IsDeleted, 'シリーズ親を保持');
+            Task openOccurrence = records.get(occurrences[0].Id);
+            Assert.isTrue(openOccurrence.IsDeleted, '期限を過ぎた未完了の回は通常削除');
+            Task closedOccurrence = records.get(occurrences[1].Id);
+            Assert.isFalse(closedOccurrence.IsDeleted, '完了済みの回を保持');
+        }
+    }
+
+    /**
+     * 開始時に未完了でも削除直前に完了していれば保持
+     */
+    @IsTest
+    static void keepsTaskClosedAfterStart() {
+        Task candidate = new Task(Subject = '開始後に完了');
+        insert candidate;
+        Datetime now = System.now();
+        Datetime oldDate = now.addYears(-4);
+        Test.setCreatedDate(candidate.Id, oldDate);
+
+        System.runAs(testUser) {
+            Test.startTest();
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Database.QueryLocator locator = batch.start(null);
+            Database.QueryLocatorIterator candidates = locator.iterator();
+            Task selected = (Task)candidates.next();
+            List<Task> scope = new List<Task>{selected};
+            candidate.Status = 'Completed';
+            update candidate;
+            batch.execute(null, scope);
+            Test.stopTest();
+
+            Integer closedCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Task
+                WHERE
+                    Id =: candidate.Id
+                AND
+                    IsClosed = true
+            ];
+            Assert.areEqual(1, closedCount, '完了したToDoを保持');
+        }
+    }
+}
