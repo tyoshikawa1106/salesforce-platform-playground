@@ -1,12 +1,12 @@
 /**
- * 取引先トリガーハンドラークラス
+ * 取引先名の法人格補正
  */
 public with sharing class AccountTriggerHandler {
 
     private AccountTriggerService service = new AccountTriggerService();
 
     /**
-     * 新規取引先名の法人格略称を正式名称に補正
+     * 登録時の法人格略称の展開
      *
      * @param accounts 新規取引先
      */
@@ -16,7 +16,7 @@ public with sharing class AccountTriggerHandler {
     }
 
     /**
-     * 変更された取引先名の法人格略称を正式名称に補正
+     * 名称変更時の法人格略称の展開
      *
      * @param accounts 更新後の取引先
      * @param oldAccountMap 更新前の取引先

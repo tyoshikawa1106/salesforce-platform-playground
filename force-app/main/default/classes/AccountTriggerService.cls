@@ -1,5 +1,5 @@
 /**
- * 取引先トリガーから呼び出されるユースケース調整
+ * 登録・更新時の取引先名補正
  */
 public with sharing class AccountTriggerService {
 
@@ -13,7 +13,7 @@ public with sharing class AccountTriggerService {
     private static final String LIMITED_COMPANY_FORMAL = '有限会社';
 
     /**
-     * 取引先作成前の補正処理を適用
+     * 登録前の取引先名補正
      *
      * @param accounts Trigger.new から渡された取引先レコード
      */
@@ -23,7 +23,7 @@ public with sharing class AccountTriggerService {
     }
 
     /**
-     * 取引先更新前の補正処理を適用
+     * 更新前の取引先名補正
      *
      * @param accounts Trigger.new から渡された取引先レコード
      * @param oldAccountMap Id をキーにした変更前の取引先レコード
