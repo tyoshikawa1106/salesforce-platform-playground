@@ -12,8 +12,6 @@
         <members>AccountDataQualityScanWrapper</members>
         <members>AccountDataQualityScanWrapperTest</members>
         <members>AccountDeleteBatch</members>
-        <members>AccountDeleteBatchScheduler</members>
-        <members>AccountDeleteBatchSchedulerTest</members>
         <members>AccountDeleteBatchSelector</members>
         <members>AccountDeleteBatchSelectorTest</members>
         <members>AccountDeleteBatchService</members>
@@ -185,6 +183,10 @@
         <members>ObjectExplorerFieldService</members>
         <members>ObjectExplorerFieldServiceTest</members>
         <members>UserCreateAssistantController</members>
+        <members>PrepareMySandbox</members>
+        <members>PrepareMySandboxTest</members>
+        <members>SandboxApexScheduler</members>
+        <members>SandboxApexSchedulerTest</members>
         <members>SandboxMaskingBatch</members>
         <members>SandboxMaskingBatchSelector</members>
         <members>SandboxMaskingBatchSelectorTest</members>

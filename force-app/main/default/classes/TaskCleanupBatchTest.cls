@@ -149,4 +149,119 @@ private with sharing class TaskCleanupBatchTest {
             Assert.areEqual(1, closedCount, '完了したToDoを保持');
         }
     }
+
+    /**
+     * 自動プロセスユーザーが別の所有者の期限切れToDoを整理し、完了・期限内を保持
+     */
+    @IsTest
+    static void cleansSandboxTasksAsAutomatedProcess() {
+        System.runAs(testUser) {
+            Task expired = new Task(Subject = '保管期限超過');
+            Task closing = new Task(Subject = '候補抽出の後で完了');
+            Task recent = new Task(Subject = '期限内');
+            insert new List<Task>{ expired, closing, recent };
+            Datetime oldDate = System.now().addYears(-4);
+            Test.setCreatedDate(expired.Id, oldDate);
+            Test.setCreatedDate(closing.Id, oldDate);
+            Id orgId = UserInfo.getOrganizationId();
+
+            Test.startTest();
+            Test.testSandboxPostCopyScript(new AutomatedCleanup(expired.Id, closing.Id, recent.Id), orgId, orgId, 'cleanup', true);
+            Test.stopTest();
+
+            Set<Id> ids = new Set<Id>{ expired.Id, closing.Id, recent.Id };
+            Map<Id, Task> result = new Map<Id, Task>([
+                SELECT Id, IsDeleted FROM Task WHERE Id IN :ids ALL ROWS
+            ]);
+            Assert.isTrue(result.get(expired.Id).IsDeleted, '別の所有者の期限切れToDoを通常削除');
+            Assert.isFalse(result.get(closing.Id).IsDeleted, '抽出後に完了したToDoを保護');
+            Assert.isFalse(result.get(recent.Id).IsDeleted, '期限内のToDoを保護');
+        }
+    }
+
+    /**
+     * 手動実行でも管理者の実効権限を確認してSandboxの整理を受付
+     */
+    @IsTest
+    static void cleansSandboxTasksWithModifyAllData() {
+        System.runAs(testUser) {
+            Task expired = new Task(Subject = '管理者による整理');
+            insert expired;
+            Test.setCreatedDate(expired.Id, System.now().addYears(-4));
+
+            Test.startTest();
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Assert.isFalse(batch.canCleanEntireSandbox(false), '管理者でもSandbox以外で全体削除へ昇格しない');
+            Assert.isTrue(batch.canCleanEntireSandbox(true), '全データ編集権限があるSandboxでは全体削除を許可');
+            Database.QueryLocator candidates = batch.getCandidates(true);
+            Assert.isTrue(candidates.iterator().hasNext(), '管理者のSandbox経路で候補を取得');
+            batch.deleteExpiredTasks(true, new List<Task>());
+            batch.deleteExpiredTasks(true, new List<Task>{ expired });
+            Test.stopTest();
+
+            Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE Id = :expired.Id], '期限超過分を削除');
+        }
+    }
+
+    /**
+     * 全データ編集の未付与または実効権限の取得結果がない場合の昇格拒否
+     */
+    @IsTest
+    static void deniesCleanupWithoutModifyAllData() {
+        System.runAs(testUser) {
+            UserPermissionAccess denied = (UserPermissionAccess)JSON.deserialize(
+                '{"PermissionsModifyAllData":false}', UserPermissionAccess.class
+            );
+            Test.startTest();
+            Boolean unprivileged = TaskCleanupBatch.hasAdministrativeAccess(new List<UserPermissionAccess>{ denied });
+            Boolean missing = TaskCleanupBatch.hasAdministrativeAccess(new List<UserPermissionAccess>());
+            Test.stopTest();
+
+            Assert.isFalse(unprivileged, '一般ユーザーをシステムモードへ昇格させない');
+            Assert.isFalse(missing, '実効権限を取得できない場合も昇格させない');
+        }
+    }
+
+    /**
+     * Sandboxの実行主体と同じ権限で、候補抽出から再確認・削除までを検証
+     */
+    private with sharing class AutomatedCleanup implements SandboxPostCopy {
+        private Id expiredId;
+        private Id closingId;
+        private Id recentId;
+
+        /**
+         * テスト対象のToDoを指定
+         * @param expiredId 期限を過ぎた未完了ToDo
+         * @param closingId 抽出後に完了するToDo
+         * @param recentId 保管期限内のToDo
+         */
+        private AutomatedCleanup(Id expiredId, Id closingId, Id recentId) {
+            this.expiredId = expiredId;
+            this.closingId = closingId;
+            this.recentId = recentId;
+        }
+
+        /**
+         * Salesforceの自動プロセスユーザーでSandbox経路を呼び出す
+         * @param context コピー情報
+         */
+        public void runApexClass(SandboxContext context) {
+            Assert.areEqual('AutomatedProcess', UserInfo.getUserType(), 'コピー後の実行ユーザー種別');
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Assert.isFalse(batch.canCleanEntireSandbox(false), '自動プロセスでもSandbox以外では昇格しない');
+            Assert.isTrue(batch.canCleanEntireSandbox(true), 'Sandboxの自動プロセスには全体削除を許可');
+            Database.QueryLocator candidates = batch.getCandidates(true);
+            Database.QueryLocatorIterator rows = candidates.iterator();
+            Set<Id> ids = new Set<Id>();
+            while (rows.hasNext()) {
+                Task row = (Task)rows.next();
+                ids.add(row.Id);
+            }
+            Assert.areEqual(new Set<Id>{ expiredId, closingId }, ids, '期限を過ぎた未完了ToDoだけを抽出');
+            Task closed = new Task(Id = closingId, Status = 'Completed');
+            update as system closed;
+            batch.deleteExpiredTasks(true, new List<Task>{new Task(Id = expiredId), closed, new Task(Id = recentId)});
+        }
+    }
 }

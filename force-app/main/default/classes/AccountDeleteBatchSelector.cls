@@ -62,25 +62,4 @@ public with sharing class AccountDeleteBatchSelector {
         ];
     }
 
-    /**
-     * 受付済みジョブの重複確認
-     * @return 実行中の同機能ジョブ、最大一件
-     */
-    public List<AsyncApexJob> getActiveJobs() {
-        // 他ユーザーのジョブ情報は画面へ公開せず重複判定のみに使用
-        return [
-            SELECT
-                 Id
-            FROM
-                AsyncApexJob
-            WHERE
-                ApexClass.Name = 'AccountDeleteBatch'
-            AND
-                JobType = 'BatchApex'
-            AND
-                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-    }
 }

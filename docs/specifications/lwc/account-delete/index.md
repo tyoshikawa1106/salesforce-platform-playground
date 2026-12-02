@@ -31,22 +31,19 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### Apexコードと対応テスト
 
-| Apex本体                                                                                                  | 役割                                                       | 対応するテストクラス                                                                                              |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [AccountDeleteBatch](../../../../force-app/main/default/classes/AccountDeleteBatch.cls)                   | 参照可能な取引先を分割削除し、確定件数をfinishまで保持する | [AccountDeleteBatchTest](../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                   |
-| [AccountDeleteBatchScheduler](../../../../force-app/main/default/classes/AccountDeleteBatchScheduler.cls) | 登録ユーザーの権限で取引先削除バッチを定期起動             | [AccountDeleteBatchSchedulerTest](../../../../force-app/main/default/classes/AccountDeleteBatchSchedulerTest.cls) |
-| [AccountDeleteBatchSelector](../../../../force-app/main/default/classes/AccountDeleteBatchSelector.cls)   | 取引先削除の対象と標準バッチジョブを検索                   | [AccountDeleteBatchSelectorTest](../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls)   |
-| [AccountDeleteBatchService](../../../../force-app/main/default/classes/AccountDeleteBatchService.cls)     | 取引先削除の実行条件判定、件数集計、実行者への通知を行う   | [AccountDeleteBatchServiceTest](../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)     |
-| [AccountDeleteBatchWrapper](../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)     | バッチが引き継ぐ取引先削除の集計結果                       | [AccountDeleteBatchWrapperTest](../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)     |
-| [AccountDeleteController](../../../../force-app/main/default/classes/AccountDeleteController.cls)         | 取引先一括削除画面の入口                                   | [AccountDeleteControllerTest](../../../../force-app/main/default/classes/AccountDeleteControllerTest.cls)         |
-| [AccountDeleteSelector](../../../../force-app/main/default/classes/AccountDeleteSelector.cls)             | 画面に表示する実行者自身の標準ジョブを検索                 | [AccountDeleteSelectorTest](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)             |
-| [AccountDeleteService](../../../../force-app/main/default/classes/AccountDeleteService.cls)               | 画面の実行可否判定と受付応答を生成                         | [AccountDeleteServiceTest](../../../../force-app/main/default/classes/AccountDeleteServiceTest.cls)               |
-| [AccountDeleteWrapper](../../../../force-app/main/default/classes/AccountDeleteWrapper.cls)               | 画面に返す受付結果と標準ジョブの状態                       | [AccountDeleteWrapperTest](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)               |
-| [OrgEnvironment](../../../../force-app/main/default/classes/OrgEnvironment.cls)                           | 現在の Salesforce 組織の実行環境情報を提供                 | [OrgEnvironmentTest](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                           |
+| Apex本体                                                                                                | 役割                                                       | 対応するテストクラス                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [AccountDeleteBatch](../../../../force-app/main/default/classes/AccountDeleteBatch.cls)                 | 参照可能な取引先を分割削除し、確定件数をfinishまで保持する | [AccountDeleteBatchTest](../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                 |
+| [AccountDeleteBatchSelector](../../../../force-app/main/default/classes/AccountDeleteBatchSelector.cls) | 取引先削除の対象と標準バッチジョブを検索                   | [AccountDeleteBatchSelectorTest](../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls) |
+| [AccountDeleteBatchService](../../../../force-app/main/default/classes/AccountDeleteBatchService.cls)   | 取引先削除の実行条件判定、件数集計、実行者への通知を行う   | [AccountDeleteBatchServiceTest](../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)   |
+| [AccountDeleteBatchWrapper](../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)   | バッチが引き継ぐ取引先削除の集計結果                       | [AccountDeleteBatchWrapperTest](../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   |
+| [AccountDeleteController](../../../../force-app/main/default/classes/AccountDeleteController.cls)       | 取引先一括削除画面の入口                                   | [AccountDeleteControllerTest](../../../../force-app/main/default/classes/AccountDeleteControllerTest.cls)       |
+| [AccountDeleteSelector](../../../../force-app/main/default/classes/AccountDeleteSelector.cls)           | 画面に表示する実行者自身の標準ジョブを検索                 | [AccountDeleteSelectorTest](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)           |
+| [AccountDeleteService](../../../../force-app/main/default/classes/AccountDeleteService.cls)             | 画面の実行可否判定と受付応答を生成                         | [AccountDeleteServiceTest](../../../../force-app/main/default/classes/AccountDeleteServiceTest.cls)             |
+| [AccountDeleteWrapper](../../../../force-app/main/default/classes/AccountDeleteWrapper.cls)             | 画面に返す受付結果と標準ジョブの状態                       | [AccountDeleteWrapperTest](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)             |
+| [OrgEnvironment](../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 現在の Salesforce 組織の実行環境情報を提供                 | [OrgEnvironmentTest](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
 
 テストデータの準備は、対応する対応するテストクラスの内部で管理します。
-
-[AccountDeleteBatchScheduler](../../../../force-app/main/default/classes/AccountDeleteBatchScheduler.cls)は画面から直接呼ぶクラスではなく、同じ削除バッチを起動する定期実行の入口です。
 
 ### 設定・権限
 
@@ -64,7 +61,6 @@ Controllerが`Database.executeBatch(new AccountDeleteBatch(), 2000)`で直接バ
 ### 関連コンポーネント
 
 - [取引先一括削除バッチ](../../apex/batches/account-delete/index.md)
-- [取引先一括削除の定期実行](../../apex/schedulers/account-delete/index.md)
 - 標準`lightning/modal`: フォーカス管理と閉じる操作
 
 ## アクセスするデータ・項目
