@@ -10,13 +10,16 @@ public with sharing class ObjectMetricsOverviewService {
 
     private final Integer countQueryLimit;
 
-    /** 件数照会の上限設定 */
+    /**
+     * 件数照会の上限設定
+     */
     public ObjectMetricsOverviewService() {
         // 同期SOQLに余裕を残す上限を維持
         this.countQueryLimit = MAX_COUNT_QUERY_COUNT;
     }
 
-    /** 上限を指定した初期化
+    /**
+     * 上限を指定した初期化
      * @param countQueryLimit 正の件数取得計画上限
      */
     @TestVisible
@@ -89,12 +92,16 @@ public with sharing class ObjectMetricsOverviewService {
             return '';
         }
         // User は有効ユーザーだけを件数対象にする
-        String whereClause = definition.objectApiName == 'User' ? ' WHERE IsActive = TRUE' : '';
+        String whereClause = definition.objectApiName == 'User' ? ' WHERE' +
+            ' IsActive = TRUE' : '';
         // 表示上限で COUNT を止める利用者権限の SOQL を作成
-        return 'SELECT COUNT() FROM ' +
+        return 'SELECT' +
+            ' COUNT() ' +
+            'FROM ' +
             definition.objectApiName +
             whereClause +
-            ' WITH USER_MODE LIMIT ' +
+            ' WITH USER_MODE ' +
+            'LIMIT ' +
             MAX_DISPLAY_COUNT;
     }
 
@@ -184,6 +191,11 @@ public with sharing class ObjectMetricsOverviewService {
          */
         public String query { get; private set; }
 
+        /**
+         * 件数照会の条件
+         * @param metricKey 対象の指標キー
+         * @param query 実行対象のクエリ
+         */
         private CountQuery(String metricKey, String query) {
             // 未加工結果を集計先へ対応付けるキーを保持
             this.metricKey = metricKey ?? '';
@@ -209,7 +221,9 @@ public with sharing class ObjectMetricsOverviewService {
          */
         public Boolean capped { get; private set; }
 
-        /** 未取得時の件数の初期値 */
+        /**
+         * 未取得時の件数の初期値
+         */
         public ObjectMetricCount() {
             // 未取得の状態を明示
             this.available = false;

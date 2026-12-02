@@ -1,4 +1,6 @@
-/** 法人取引先の検索と一括更新 */
+/**
+ * 法人取引先の検索と一括更新
+ */
 public with sharing class AccountMassUpdateController {
 
     private static AccountMassUpdateService service = new AccountMassUpdateService();
@@ -66,7 +68,8 @@ public with sharing class AccountMassUpdateController {
         }
     }
 
-    /** 一括更新失敗時のロールバックとエラー通知
+    /**
+     * 一括更新失敗時のロールバックとエラー通知
      * @param savepoint 保存前の状態
      * @param cause 保存結果の確定を妨げた例外
      * @return 表示用メッセージを持つ例外

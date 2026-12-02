@@ -1,11 +1,15 @@
-/** ユーザー作成画面の標準項目・入出力条件の検証 */
+/**
+ * ユーザー作成画面の標準項目・入出力条件の検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantFieldCatalogTest {
 
     private static UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 標準画面の項目と固定ライセンス */
+    /**
+     * 標準画面の項目と固定ライセンス
+     */
     @IsTest
     static void groupsStandardUserFields() {
 
@@ -25,7 +29,9 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
 
     }
 
-    /** 暗号化項目・地理位置の親項目の表示・照会・書き込みからの除外 */
+    /**
+     * 暗号化項目・地理位置の親項目の表示・照会・書き込みからの除外
+     */
     @IsTest
     static void excludesEncryptedAndCompoundLocationFields() {
 
@@ -47,7 +53,9 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
 
     }
 
-    /** 暗号化項目の直接指定の拒否 */
+    /**
+     * 暗号化項目の直接指定の拒否
+     */
     @IsTest
     static void rejectsEncryptedFieldInputOnBothSides() {
 
@@ -76,7 +84,9 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
 
     }
 
-    /** 固定項目と参照先・任意の標準項目の編集条件を識別 */
+    /**
+     * 固定項目と参照先・任意の標準項目の編集条件を識別
+     */
     @IsTest
     static void describesInputKindsAndRequiredFields() {
 

@@ -1,4 +1,6 @@
-/** ログイン履歴の検索基準時刻と表示ページ */
+/**
+ * ログイン履歴の検索基準時刻と表示ページ
+ */
 public with sharing class LoginHistoryExplorerWrapper {
     // Salesforce の保持期間内で読み取れた明細。
     @AuraEnabled public List<LoginHistory> records { get; set; }
@@ -15,7 +17,9 @@ public with sharing class LoginHistoryExplorerWrapper {
     // すべてのページで同じ上限を使う。
     @AuraEnabled public Datetime cutoff { get; set; }
 
-    /** 空の履歴ページ */
+    /**
+     * 空の履歴ページ
+     */
     public LoginHistoryExplorerWrapper() {
         this.records = new List<LoginHistory>();
         this.displayNames = new Map<Id, String>();

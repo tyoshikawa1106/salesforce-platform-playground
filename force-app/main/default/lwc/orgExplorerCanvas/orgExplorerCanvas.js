@@ -2,15 +2,25 @@ import { clientErrorDetails } from './orgExplorerCanvasLogic';
 import { LightningElement, api } from 'lwc';
 import { BASE_SCALE, isCanvasModel, alignRoot, zoomAt, panTo, clamp } from './orgExplorerCanvasLogic';
 
-// 組織図キャンバス
+/**
+ * 組織図キャンバス
+ */
 export default class OrgExplorerCanvas extends LightningElement {
     // 不正データや別の対象の古い図をテンプレートへ渡さない。
     _model = { rows: [], edges: [], width: 600, height: 420, countText: '表示ロール数：0' };
     // 親の描画中には診断を送らず、子の描画完了時に一度通知
     modelIssue = false;
 
+    /**
+     * 組織図の表示モデルの取得
+     */
     @api
-    get model() { return this._model; }
+    get model() {
+        return this._model;
+    }
+    /**
+     * 組織図の表示モデルの設定
+     */
     set model(value) {
         // 必要な構造だけを判定し、値そのものは診断へ公開しない。
         this.modelIssue = !isCanvasModel(value);
@@ -28,19 +38,25 @@ export default class OrgExplorerCanvas extends LightningElement {
     // 取消APIが使えない環境でも古いコールバックを無効化
     frameVersion = 0;
 
-    // 組織図の表示位置と倍率
+    /**
+     * 組織図の表示位置と倍率
+     */
     get planeStyle() {
         // 計算済み数値だけをスタイルへ使用
         return `width:${this.model.width}px;height:${this.model.height}px;transform:translate(${this.viewport.x}px,${this.viewport.y}px) scale(${this.viewport.scale});`;
     }
 
-    // 拡大率の表示
+    /**
+     * 拡大率の表示
+     */
     get zoomLabel() {
         // UIには倍率を百分率で表示
         return `${Math.round((this.viewport.scale / BASE_SCALE) * 100)}%`;
     }
 
-    // 描画後の位置調整
+    /**
+     * 描画後の位置調整
+     */
     renderedCallback() {
         // 不正なモデルはTypeErrorになる前に具体的な固定理由で通知
         if (this.modelIssue) {
@@ -51,7 +67,8 @@ export default class OrgExplorerCanvas extends LightningElement {
         // 選択中の子ではなく、現在の最上位ノードを確認
         const root = this.model.rows.find((row) => row.kind === 'ROLE' && row.depth === 0) || this.model.rows[0];
         // 空状態で起点の記録も解除し、同じ条件の再取得に備える。
-        if (!root) this._rootKey = '';
+        if (!root)
+            this._rootKey = '';
         // 新しい起点だけを100%の上部中央へ配置する。
         if (root && this._rootKey !== root.key) {
             // スクロールや再描画で初期位置へ戻らないよう記録
@@ -61,7 +78,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         }
     }
 
-    // 描画予約の解除
+    /**
+     * 描画予約の解除
+     */
     disconnectedCallback() {
         // 自分で予約したフレームだけを取り消す。
         this.cancelPendingFrame();
@@ -71,7 +90,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         this.pointer = null;
     }
 
-    // 拡大率の変更
+    /**
+     * 拡大率の変更
+     */
     @api
     adjustZoom(delta) {
         // 未描画のドラッグ位置を先に確定し、倍率変更の後から上書きしない。
@@ -85,7 +106,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         });
     }
 
-    // 表示領域に合わせた縮尺
+    /**
+     * 表示領域に合わせた縮尺
+     */
     @api
     fit() {
         // 保留中の移動を終了してから全体表示の位置を確定
@@ -102,7 +125,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         this.viewport = { scale, x: (bounds.width - this.model.width * scale) / 2, y: 0 };
     }
 
-    // 拡大率の初期化
+    /**
+     * 拡大率の初期化
+     */
     @api
     resetZoom() {
         // ドラッグ予約を残さず等倍復帰の位置を優先する。
@@ -113,11 +138,14 @@ export default class OrgExplorerCanvas extends LightningElement {
         this.viewport = alignRoot(root, this.getBounds());
     }
 
-    // ドラッグ開始
+    /**
+     * ドラッグ開始
+     */
     handlePointerDown(event) {
         try {
             // カード側で開始イベントを止めるため、DOMを探索せず背景操作だけを扱う。
-            if (event.button !== 0 || event.isPrimary === false) return;
+            if (event.button !== 0 || event.isPrimary === false)
+                return;
             // 背景上の文字選択を開始しない。
             event.preventDefault();
             // pointerが領域外へ出ても終了を検知する。
@@ -126,7 +154,9 @@ export default class OrgExplorerCanvas extends LightningElement {
                 event.currentTarget.setPointerCapture?.(event.pointerId);
             } catch (error) {
                 // 取得できない場合も領域外へ出た時点で終了する代替操作を継続する。
-                if (error?.name !== 'TypeError' && error?.name !== 'NotFoundError' && error?.name !== 'NotSupportedError') { this.reportCanvasError(error, 'handlePointerDown', 'pointer-capture'); }
+                if (error?.name !== 'TypeError' && error?.name !== 'NotFoundError' && error?.name !== 'NotSupportedError') {
+                    this.reportCanvasError(error, 'handlePointerDown', 'pointer-capture');
+                }
             }
             // 開始座標と表示位置を保持
             this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, viewport: this.viewport };
@@ -137,11 +167,14 @@ export default class OrgExplorerCanvas extends LightningElement {
         }
     }
 
-    // ドラッグ中の表示位置更新
+    /**
+     * ドラッグ中の表示位置更新
+     */
     handlePointerMove(event) {
         try {
             // ドラッグ中のpointer以外を処理しない。
-            if (!this.pointer || this.pointer.id !== event.pointerId) return;
+            if (!this.pointer || this.pointer.id !== event.pointerId)
+                return;
             // 最後のpointer位置を保持
             const x = event.clientX - this.pointer.x + this.pointer.viewport.x;
             // 開始時点を基準に差分を計算
@@ -164,7 +197,8 @@ export default class OrgExplorerCanvas extends LightningElement {
                 // eslint-disable-next-line @lwc/lwc/no-async-operation -- ドラッグ描画をフレーム単位にまとめ、次の移動・破棄時に解除する
                 this.frame = requestAnimationFrame(() => {
                     // 取消処理後や切断後の更新を反映しない。
-                    if (version !== this.frameVersion) return;
+                    if (version !== this.frameVersion)
+                        return;
                     // 非同期の描画失敗は親のerrorCallbackへ自動伝播しないため明示的に捕捉
                     try {
                         // 有限の表示位置へ反映
@@ -184,7 +218,9 @@ export default class OrgExplorerCanvas extends LightningElement {
                 this.frame = null;
                 this.viewport = { ...this.viewport, ...position };
                 // APIの利用不可以外の失敗だけを処理位置とともに通知
-                if (error?.name !== 'TypeError' && error?.name !== 'NotSupportedError') { this.reportCanvasError(error, 'handlePointerMove', 'animation-request'); }
+                if (error?.name !== 'TypeError' && error?.name !== 'NotSupportedError') {
+                    this.reportCanvasError(error, 'handlePointerMove', 'animation-request');
+                }
             }
 
         } catch (error) {
@@ -193,7 +229,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         }
     }
 
-    // 描画予約の取り消し
+    /**
+     * 描画予約の取り消し
+     */
     cancelPendingFrame() {
         // APIの取消結果に依存せず、既存コールバックを無効化
         this.frameVersion += 1;
@@ -201,17 +239,22 @@ export default class OrgExplorerCanvas extends LightningElement {
         const frame = this.frame;
         this.frame = null;
         // 取消機能がない場合も世代番号で古い描画を無効化済み。
-        if (frame === null || typeof cancelAnimationFrame !== 'function') return;
+        if (frame === null || typeof cancelAnimationFrame !== 'function')
+            return;
         try {
             // 対応環境では不要なブラウザ処理も解除
             cancelAnimationFrame(frame);
         } catch (error) {
             // 非対応の取消機能を必須条件にしない。
-            if (error?.name !== 'TypeError' && error?.name !== 'NotSupportedError') { this.reportCanvasError(error, 'cancelPendingFrame', 'animation-cancel'); }
+            if (error?.name !== 'TypeError' && error?.name !== 'NotSupportedError') {
+                this.reportCanvasError(error, 'cancelPendingFrame', 'animation-cancel');
+            }
         }
     }
 
-    // 描画エラーの通知
+    /**
+     * 描画エラーの通知
+     */
     reportCanvasError(error, operation, phase, code = 'ORG-JS-UNEXPECTED') {
         // 入力値や例外本文を含めず診断情報を生成
         const details = { ...clientErrorDetails(error, operation, phase), code };
@@ -219,37 +262,47 @@ export default class OrgExplorerCanvas extends LightningElement {
         this.dispatchEvent(new CustomEvent('clienterror', { detail: details }));
     }
 
-    // ドラッグ終了
+    /**
+     * ドラッグ終了
+     */
     handlePointerUp() {
         // 次の操作へドラッグの描画予約を持ち越さない。
         this.cancelPendingFrame();
         // キャンセル済みの予約を次のドラッグで再利用しない。
         this.frame = null;
         // フレーム待ちだった最後の移動も終了位置へ反映
-        if (this.pointer?.position) this.viewport = { ...this.viewport, ...this.pointer.position };
+        if (this.pointer?.position)
+            this.viewport = { ...this.viewport, ...this.pointer.position };
         // 次のカード操作にドラッグ状態を残さない。
         this.pointer = null;
     }
 
-    // ポインター離脱時のドラッグ終了
+    /**
+     * ポインター離脱時のドラッグ終了
+     */
     handlePointerLeave(event) {
         // 捕捉の有無を照会できない環境では安全に移動を確定
         try {
             // 対応環境では画面外へ移動したpointerも引き続き追跡する。
-            if (event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+            if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+                return;
         } catch (error) {
             // 捕捉状態を確認できなくてもドラッグを残さない。
-            if (error?.name !== 'TypeError') this.reportCanvasError(error, 'handlePointerLeave', 'pointer-capture');
+            if (error?.name !== 'TypeError')
+                this.reportCanvasError(error, 'handlePointerLeave', 'pointer-capture');
         }
         // 領域外へ出た時点の最後の移動を確定
         this.handlePointerUp();
     }
 
-    // ホイールによる拡大・縮小
+    /**
+     * ホイールによる拡大・縮小
+     */
     handleWheel(event) {
         try {
             // 通常のページスクロールを妨げない。
-            if (!event.ctrlKey) return;
+            if (!event.ctrlKey)
+                return;
             // ホイール操作もドラッグ終了後の位置から拡大する。
             this.handlePointerUp();
             // ブラウザのページ全体の拡大と重複しない。
@@ -268,7 +321,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         }
     }
 
-    // 描画領域の寸法
+    /**
+     * 描画領域の寸法
+     */
     getBounds() {
         // 描画領域だけを参照
         const element = this.template.querySelector('.c-viewport');

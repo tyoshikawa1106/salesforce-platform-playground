@@ -1,6 +1,10 @@
-/** 分類設定 API の応答と更新定義 */
+/**
+ * 分類設定 API の応答と更新定義
+ */
 public with sharing class ObjectExplorerApiProtocol {
-    /** 分類更新の送信状態 */
+    /**
+     * 分類更新の送信状態
+     */
     public class SaveState {
         public Boolean sent = false;
         public Boolean rejected = false;
@@ -12,7 +16,9 @@ public with sharing class ObjectExplorerApiProtocol {
      * @return 項目値を含まない固定の保存段階
      */
     public static String saveStage(SaveState state) {
-        if (state.rejected) { return '[OE-SAVE-REJECTED] APIによる更新拒否'; }
+        if (state.rejected) {
+            return '[OE-SAVE-REJECTED] APIによる更新拒否';
+        }
         return state.sent ? '[OE-SAVE-UNCONFIRMED] 更新送信後の確認' : '[OE-SAVE-PRECHECK] 更新前の確認';
     }
     /**
@@ -23,7 +29,9 @@ public with sharing class ObjectExplorerApiProtocol {
     public static String safeSaveMessage(Exception error) {
         return error instanceof AuraHandledException || error instanceof SalesforceApiClient.IntegrationException || error instanceof SalesforceApiClient.RejectedUpdateException ? error.getMessage() : '項目の保存に失敗しました。編集内容と権限を確認してください。';
     }
-    /** 項目定義と REST 応答の分類索引 */
+    /**
+     * 項目定義と REST 応答の分類索引
+     */
     public class RecordReader {
 
         /**
@@ -55,9 +63,13 @@ public with sharing class ObjectExplorerApiProtocol {
          */
         public Map<String, Map<String, Object>> readClassifyData(Map<String, Object> response, Set<String> fieldNames) {
             // 外部応答と照合条件がない場合は件数比較へ進めない
-            if (fieldNames == null || !(response?.get('records') instanceof List<Object>)) { throw new SalesforceApiClient.IntegrationException('分類の取得結果に不足があります。'); }
+            if (fieldNames == null || !(response?.get('records') instanceof List<Object>)) {
+                throw new SalesforceApiClient.IntegrationException('分類の取得結果に不足があります。');
+            }
             List<Object> records = (List<Object>)response.get('records');
-            if (records?.size() != fieldNames.size() || response.get('done') != true) { throw new SalesforceApiClient.IntegrationException('分類の取得結果に不足があります。'); }
+            if (records?.size() != fieldNames.size() || response.get('done') != true) {
+                throw new SalesforceApiClient.IntegrationException('分類の取得結果に不足があります。');
+            }
             return indexClassifyData(records, fieldNames);
         }
 
@@ -73,17 +85,23 @@ public with sharing class ObjectExplorerApiProtocol {
             for (Object item : records) {
                 // 任意の分類nullを維持し、必須識別子だけを検証
                 Boolean valid = SalesforceApiProtocol.hasRequiredText(item, new Set<String>{ 'QualifiedApiName', 'DurableId' });
-                if (!valid) { throw new SalesforceApiClient.IntegrationException('分類の取得対象または属性が一致しません。'); }
+                if (!valid) {
+                    throw new SalesforceApiClient.IntegrationException('分類の取得対象または属性が一致しません。');
+                }
                 Map<String, Object> row = (Map<String, Object>)item;
                 String name = (String)row.get('QualifiedApiName');
-                if (!fieldNames.contains(name) || rows.containsKey(name) || !row.keySet().containsAll(required)) { throw new SalesforceApiClient.IntegrationException('分類の取得対象または属性が一致しません。'); }
+                if (!fieldNames.contains(name) || rows.containsKey(name) || !row.keySet().containsAll(required)) {
+                    throw new SalesforceApiClient.IntegrationException('分類の取得対象または属性が一致しません。');
+                }
                 rows.put(name, row);
             }
             return rows;
         }
 
     }
-    /** 分類更新用のカスタム項目定義 */
+    /**
+     * 分類更新用のカスタム項目定義
+     */
     public class CustomFieldCodec {
         private final String metadataNamespace = 'http://soap.sforce.com/2006/04/metadata';
         private MetadataApiSoapCodec soap = new MetadataApiSoapCodec();
@@ -95,7 +113,9 @@ public with sharing class ObjectExplorerApiProtocol {
          */
         public String createUpdateRequest(Map<String, Map<String, Object>> fields, Map<String, Dom.XmlNode> definitions) {
             // 未取得の定義を空の更新要求へ置き換えない
-            if (fields == null || definitions == null) { throw new SalesforceApiClient.IntegrationException('更新する項目定義を確認できません。'); }
+            if (fields == null || definitions == null) {
+                throw new SalesforceApiClient.IntegrationException('更新する項目定義を確認できません。');
+            }
             requireBatch(fields.keySet());
             Dom.Document doc = soap.createRequestDocument('updateMetadata');
             // 一項目の拒否で他項目の成功を取り消さない
@@ -103,12 +123,16 @@ public with sharing class ObjectExplorerApiProtocol {
             Dom.XmlNode operation = doc.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', metadataNamespace);
             for (String fullName : fields.keySet()) {
                 // 同じ項目の完全名と属性を一つの単位でXMLへ追加
-                if (fields.get(fullName) == null) { throw new SalesforceApiClient.IntegrationException('更新する項目定義を確認できません。'); }
+                if (fields.get(fullName) == null) {
+                    throw new SalesforceApiClient.IntegrationException('更新する項目定義を確認できません。');
+                }
                 if (definitions.containsKey(fullName)) {
                     Map<String, Object> classification = new Map<String, Object>(fields.get(fullName));
                     classification.put('fullName', fullName);
                     appendCustomDefinition(operation, definitions.get(fullName), classification);
-                } else { soap.appendMetadataField(operation, fullName, fields.get(fullName)); }
+                } else {
+                    soap.appendMetadataField(operation, fullName, fields.get(fullName));
+                }
             }
             return soap.serializeRequest(doc);
         }
@@ -143,21 +167,28 @@ public with sharing class ObjectExplorerApiProtocol {
             for (Dom.XmlNode record : records) {
                 String fullName = record.getChildElement('fullName', metadataNamespace)?.getText();
                 requireDefinition(record, fullNames);
-                if (definitions.containsKey(fullName)) { throw new SalesforceApiClient.IntegrationException('取得したカスタム項目定義が一致しません。'); }
+                if (definitions.containsKey(fullName)) {
+                    throw new SalesforceApiClient.IntegrationException('取得したカスタム項目定義が一致しません。');
+                }
                 definitions.put(fullName, record);
             }
-            if (definitions.keySet() != fullNames) { throw new SalesforceApiClient.IntegrationException('Metadata APIの項目定義に不足があります。'); }
+            if (definitions.keySet() != fullNames) {
+                throw new SalesforceApiClient.IntegrationException('Metadata APIの項目定義に不足があります。');
+            }
             return definitions;
         }
 
-        /** SOAP 応答の項目定義一覧
+        /**
+         * SOAP 応答の項目定義一覧
          * @param response 未検証のSOAP応答
          * @return 定義要素の一覧
          */
         private List<Dom.XmlNode> readDefinitionRecords(HttpResponse response) {
             Dom.XmlNode operation = soap.readOperation(response, 'readMetadataResponse', 'Metadata APIの項目定義を取得できませんでした。最新状態を再取得してください。');
             List<Dom.XmlNode> records = operation.getChildElement('result', metadataNamespace)?.getChildElements();
-            if (records == null) { throw new SalesforceApiClient.IntegrationException('Metadata APIの項目定義を確認できませんでした。'); }
+            if (records == null) {
+                throw new SalesforceApiClient.IntegrationException('Metadata APIの項目定義を確認できませんでした。');
+            }
             return records;
         }
 
@@ -177,7 +208,9 @@ public with sharing class ObjectExplorerApiProtocol {
          * @param fullNames 取得対象の完全名
          */
         private void requireBatch(Set<String> fullNames) {
-            if (fullNames == null || fullNames.isEmpty() || fullNames.size() > 10) { throw new SalesforceApiClient.IntegrationException('項目の一括処理は1～10件で指定してください。'); }
+            if (fullNames == null || fullNames.isEmpty() || fullNames.size() > 10) {
+                throw new SalesforceApiClient.IntegrationException('項目の一括処理は1～10件で指定してください。');
+            }
         }
 
         /**
@@ -191,7 +224,9 @@ public with sharing class ObjectExplorerApiProtocol {
             soap.requireUpdateTarget(operation, classification);
             String fullName = (String)classification.get('fullName');
             soap.requireFullName(fullName);
-            if (definition?.getChildElement('fullName', metadataNamespace)?.getText() != fullName) { throw new SalesforceApiClient.IntegrationException('保存するカスタム項目定義が一致しません。'); }
+            if (definition?.getChildElement('fullName', metadataNamespace)?.getText() != fullName) {
+                throw new SalesforceApiClient.IntegrationException('保存するカスタム項目定義が一致しません。');
+            }
             Dom.XmlNode field = operation.addChildElement('metadata', metadataNamespace, 'met');
             field.setAttribute('xsi:type', 'met:CustomField');
             // CustomFieldの属性順序を維持して未設定の分類属性も追加
@@ -203,7 +238,9 @@ public with sharing class ObjectExplorerApiProtocol {
                     String key = keys[index++];
                     field.addChildElement(key, metadataNamespace, 'met').addTextNode((String)classification.get(key) ?? '');
                 }
-                if (!keys.contains(name)) { soap.copyDefinitionElement(child, field); }
+                if (!keys.contains(name)) {
+                    soap.copyDefinitionElement(child, field);
+                }
             }
         }
 

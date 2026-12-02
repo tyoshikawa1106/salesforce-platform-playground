@@ -82,7 +82,8 @@ describe('保存時の先頭へのスクロール', () => {
             expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
             expect(start.scrollIntoView).toHaveBeenCalledWith({ block: 'start', inline: 'nearest', behavior });
         } finally {
-            if (original) window.matchMedia = original;
+            if (original)
+                window.matchMedia = original;
             else delete window.matchMedia;
         }
     });

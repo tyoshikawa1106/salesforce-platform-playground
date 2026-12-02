@@ -1,11 +1,15 @@
-/** ユーザー作成フォームの表示・入力と割り当ての検証 */
+/**
+ * ユーザー作成フォームの表示・入力と割り当ての検証
+ */
 @IsTest
 private with sharing class UserCreateAssistantServiceTest {
 
     private static UserCreateAssistantService service = new UserCreateAssistantService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 権限未取得・システム権限不足時の利用拒否 */
+    /**
+     * 権限未取得・システム権限不足時の利用拒否
+     */
     @IsTest
     static void requiresBothSystemPermissions() {
 
@@ -25,6 +29,11 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
+    /**
+     * アクセス拒否理由の取得
+     * @param permissions 実行ユーザーの権限情報
+     * @return アクセス拒否理由
+     */
     private static String getAccessError(List<UserPermissionAccess> permissions) {
         try {
             service.requireAccess(permissions);
@@ -34,7 +43,9 @@ private with sharing class UserCreateAssistantServiceTest {
         }
     }
 
-    /** ライセンス・ロール・プロファイルとコピー元の表示値を保持 */
+    /**
+     * ライセンス・ロール・プロファイルとコピー元の表示値を保持
+     */
     @IsTest
     static void buildsReadOnlyAssignmentFields() {
         User source = new User(Id = testUser.Id, ProfileId = UserInfo.getProfileId(), LastName = '表示テスト', LocaleSidKey = 'ja_JP');
@@ -72,7 +83,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 取引先責任者に紐づくユーザーのコピー元指定の拒否 */
+    /**
+     * 取引先責任者に紐づくユーザーのコピー元指定の拒否
+     */
     @IsTest
     static void rejectsContactLinkedSource() {
         List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
@@ -96,7 +109,9 @@ private with sharing class UserCreateAssistantServiceTest {
         }
     }
 
-    /** コピー元の変更項目だけの更新 */
+    /**
+     * コピー元の変更項目だけの更新
+     */
     @IsTest
     static void preparesSparseSourceUpdate() {
         User source = new User(Id = sampleId(User.SObjectType), LastName = '変更前', ProfileId = UserInfo.getProfileId());
@@ -113,7 +128,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 利用者自身の無効化を拒否 */
+    /**
+     * 利用者自身の無効化を拒否
+     */
     @IsTest
     static void rejectsSelfDeactivation() {
 
@@ -130,7 +147,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 直接割り当てを選んだ場合のグループの除外 */
+    /**
+     * 直接割り当てを選んだ場合のグループの除外
+     */
     @IsTest
     static void copiesOnlyDirectPermissionSet() {
         Id setId = sampleId(PermissionSet.SObjectType);
@@ -154,7 +173,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** グループの割り当てだけを期限付きで作成 */
+    /**
+     * グループの割り当てだけを期限付きで作成
+     */
     @IsTest
     static void copiesOnlyGroupAndPreservesExpiration() {
         Id groupId = sampleId(PermissionSetGroup.SObjectType);
@@ -182,7 +203,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 新規作成時に付与済みの割り当ての重複防止 */
+    /**
+     * 新規作成時に付与済みの割り当ての重複防止
+     */
     @IsTest
     static void skipsAlreadyAssignedPermissions() {
         Id setId = sampleId(PermissionSet.SObjectType);
@@ -205,7 +228,9 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 期限切れ割り当ての引き継ぎ対象からの除外 */
+    /**
+     * 期限切れ割り当ての引き継ぎ対象からの除外
+     */
     @IsTest
     static void skipsExpiredAssignment() {
         PermissionSetAssignment expired = new PermissionSetAssignment(

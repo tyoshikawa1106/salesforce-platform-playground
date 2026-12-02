@@ -1,4 +1,6 @@
-/** 項目定義の照会と分類更新 API */
+/**
+ * 項目定義の照会と分類更新 API
+ */
 public with sharing class ObjectExplorerApiClient {
     private SalesforceApiClient client = new SalesforceApiClient();
     private Map<String, Dom.XmlNode> customDefinitions = new Map<String, Dom.XmlNode>();
@@ -9,9 +11,13 @@ public with sharing class ObjectExplorerApiClient {
      * @return 対応付け前のクエリ応答
      */
     public Map<String, Object> readFieldAudit(Set<Id> fieldIds) {
-        if (fieldIds == null || fieldIds.isEmpty() || fieldIds.size() > 200) { throw new SalesforceApiClient.IntegrationException('項目情報の取得は1～200件で指定してください。'); }
+        if (fieldIds == null || fieldIds.isEmpty() || fieldIds.size() > 200) {
+            throw new SalesforceApiClient.IntegrationException('項目情報の取得は1～200件で指定してください。');
+        }
         for (Id fieldId : fieldIds) {
-            if (!String.valueOf(fieldId).startsWith('00N')) { throw new SalesforceApiClient.IntegrationException('カスタム項目のIDが不正です。'); }
+            if (!String.valueOf(fieldId).startsWith('00N')) {
+                throw new SalesforceApiClient.IntegrationException('カスタム項目のIDが不正です。');
+            }
         }
         String query = new ObjectExplorerFieldService().createAuditQuery(fieldIds);
         return this.client.request('tooling/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'), 'GET', null);
@@ -60,10 +66,27 @@ public with sharing class ObjectExplorerApiClient {
      * @return 項目API名で一意に照合した応答
      */
     public Map<String, Map<String, Object>> readClassifyData(String objectName, Set<String> fieldNames) {
-        if (String.isBlank(objectName) || fieldNames == null || fieldNames.isEmpty() || fieldNames.size() > 10) { throw new SalesforceApiClient.IntegrationException('分類の取得は1～10項目で指定してください。'); }
+        if (String.isBlank(objectName) || fieldNames == null || fieldNames.isEmpty() || fieldNames.size() > 10) {
+            throw new SalesforceApiClient.IntegrationException('分類の取得は1～10項目で指定してください。');
+        }
         List<String> names = new List<String>();
-        for (String name : fieldNames) { if (String.isBlank(name)) { throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。'); } requireFullName(objectName + '.' + name); names.add('\'' + name + '\''); }
-        String query = 'SELECT DurableId, QualifiedApiName, ComplianceGroup, SecurityClassification, BusinessStatus, BusinessOwnerId FROM FieldDefinition WHERE EntityDefinition.QualifiedApiName = \''
+        for (String name : fieldNames) {
+            if (String.isBlank(name)) {
+            throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。');
+        } requireFullName(objectName + '.' + name);
+            names.add('\'' + name + '\'');
+        }
+        String query = 'SELECT' +
+            ' DurableId' +
+            ', QualifiedApiName' +
+            ', ComplianceGroup' +
+            ', SecurityClassification' +
+            ', BusinessStatus' +
+            ', BusinessOwnerId ' +
+            'FROM' +
+            ' FieldDefinition ' +
+            'WHERE' +
+            ' EntityDefinition.QualifiedApiName = \''
             + String.escapeSingleQuotes(objectName) + '\' AND QualifiedApiName IN (' + String.join(names, ',') + ')';
         Map<String, Object> response = this.client.request('query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'), 'GET', null);
         // 件数・属性・項目名の照合を通信処理から分離
@@ -76,7 +99,9 @@ public with sharing class ObjectExplorerApiClient {
      */
     private static void requireFullName(String fullName) {
         // 項目名に使用できる識別子だけを許可
-        if (String.isBlank(fullName) || !Pattern.matches('[A-Za-z0-9_]+\\.[A-Za-z0-9_]+', fullName)) { throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。'); }
+        if (String.isBlank(fullName) || !Pattern.matches('[A-Za-z0-9_]+\\.[A-Za-z0-9_]+', fullName)) {
+            throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。');
+        }
     }
 
     /**
@@ -86,13 +111,19 @@ public with sharing class ObjectExplorerApiClient {
      * @return 完全名別の成功または安全な拒否理由
      */
     public Map<String, String> updateFields(Map<String, Map<String, Object>> fields, Set<String> customNames) {
-        if (fields == null || customNames == null || !fields.keySet().containsAll(customNames)) { throw new SalesforceApiClient.IntegrationException('更新する項目定義が一致しません。'); }
+        if (fields == null || customNames == null || !fields.keySet().containsAll(customNames)) {
+            throw new SalesforceApiClient.IntegrationException('更新する項目定義が一致しません。');
+        }
         Map<String, Dom.XmlNode> definitions = new Map<String, Dom.XmlNode>();
-        for (String fullName : customNames) { definitions.put(fullName, this.customDefinitions.remove(fullName)); }
+        for (String fullName : customNames) {
+            definitions.put(fullName, this.customDefinitions.remove(fullName));
+        }
         MetadataApiSoapCodec codec = new MetadataApiSoapCodec();
         String body = new ObjectExplorerApiProtocol.CustomFieldCodec().createUpdateRequest(fields, definitions);
         HttpResponse response = this.client.sendMetadataUpdate(body);
-        if (new Set<Integer>{401, 403, 429}.contains(response.getStatusCode())) { throw new SalesforceApiClient.RejectedUpdateException(SalesforceApiProtocol.httpMessage(response)); }
+        if (new Set<Integer>{401, 403, 429}.contains(response.getStatusCode())) {
+            throw new SalesforceApiClient.RejectedUpdateException(SalesforceApiProtocol.httpMessage(response));
+        }
         return codec.readUpdateResults(response, fields.keySet());
     }
 }

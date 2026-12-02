@@ -33,6 +33,11 @@ public with sharing class AccountTriggerService {
         normalizeNames(accounts, oldAccountMap);
     }
 
+    /**
+     * 取引先一覧の名称の正規化
+     * @param accounts 対象の取引先一覧
+     * @param oldAccountMap 更新前の取引先をIDで引けるマップ
+     */
     private void normalizeNames(List<Account> accounts, Map<Id, Account> oldAccountMap) {
         // 空リストではトリガー処理を即時終了
         Boolean hasAccounts = accounts != null && !accounts.isEmpty();
@@ -51,6 +56,12 @@ public with sharing class AccountTriggerService {
         }
     }
 
+    /**
+     * 取引先名の正規化要否の判定
+     * @param accountRecord 判定対象の取引先
+     * @param oldAccountMap 更新前の取引先をIDで引けるマップ
+     * @return 取引先名の正規化要否の判定結果
+     */
     private Boolean shouldNormalizeName(Account accountRecord, Map<Id, Account> oldAccountMap) {
         Boolean hasAccountName = accountRecord != null &&
             String.isNotBlank(accountRecord.Name);
@@ -69,6 +80,11 @@ public with sharing class AccountTriggerService {
         return oldAccount == null || accountRecord.Name != oldAccount.Name;
     }
 
+    /**
+     * 取引先名の正規化
+     * @param accountName 取引先名
+     * @return 取引先名の正規化
+     */
     private String normalizeName(String accountName) {
         // 入力位置を保ったまま法人格略称だけを正式名称へ置換
         return accountName.replace(STOCK_COMPANY_SYMBOL, STOCK_COMPANY_FORMAL)

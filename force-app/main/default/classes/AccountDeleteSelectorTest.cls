@@ -1,4 +1,6 @@
-/** 実行ユーザーの取引先削除ジョブテスト */
+/**
+ * 実行ユーザーの取引先削除ジョブテスト
+ */
 @IsTest
 private with sharing class AccountDeleteSelectorTest {
 
@@ -6,7 +8,9 @@ private with sharing class AccountDeleteSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 実行者自身の最新ジョブだけを取得 */
+    /**
+     * 実行者自身の最新ジョブだけを取得
+     */
     @IsTest
     static void selectsOnlyOwnLatestJob() {
         User otherUser = new User(
@@ -35,7 +39,9 @@ private with sharing class AccountDeleteSelectorTest {
         }
     }
 
-    /** 別ジョブが存在しても指定したジョブを追跡 */
+    /**
+     * 別ジョブが存在しても指定したジョブを追跡
+     */
     @IsTest
     static void keepsRequestedJobWhenAnotherJobExists() {
         User otherUser = new User(
@@ -67,7 +73,9 @@ private with sharing class AccountDeleteSelectorTest {
         }
     }
 
-    /** 登録済み削除ジョブの重複判定 */
+    /**
+     * 登録済み削除ジョブの重複判定
+     */
     @IsTest
     static void findsActiveDeleteJob() {
 

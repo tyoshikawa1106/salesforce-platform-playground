@@ -3,9 +3,13 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { confirmationText } from './setupAuditTrailExportModalLogic';
 
-// 履歴 CSV の出力確認
+/**
+ * 履歴 CSV の出力確認
+ */
 export default class SetupAuditTrailExportModal extends LightningModal {
-    // 出力エラーの要約
+    /**
+     * 出力エラーの要約
+     */
     get errorPreview() {
         return errorNoticePreview(this.error, this.exportSubject ? undefined : Infinity);
     }
@@ -38,7 +42,8 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     // 呼び出し元の離脱による出力確認の終了
     handleCancel = () => {
         // 既に閉じ始めたモーダルへ終了理由を再度渡さない。
-        if (this.closing) return;
+        if (this.closing)
+            return;
         // 次ページの取得と遅れて届く進捗を直ちに無効にする。
         this.closing = true;
         // Escや標準の閉じるボタンと同様に、保存せず終了
@@ -49,7 +54,9 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     componentConnected = false;
     isCurrent = () => this.componentConnected && !this.closing && !this.ownerSignal.aborted;
 
-    // 出力確認の初期化
+    /**
+     * 出力確認の初期化
+     */
     async connectedCallback() {
         this.componentConnected = true;
         // モーダルの準備中に呼び出し元が離脱した場合も閉じる。
@@ -61,48 +68,62 @@ export default class SetupAuditTrailExportModal extends LightningModal {
         // 所有画面の離脱時に標準モーダルを閉じる。
         this.ownerSignal.addEventListener('abort', this.handleCancel);
         // 月別・全期間では事前の件数照会を必要としない。
-        if (this.period !== 'results') return;
+        if (this.period !== 'results')
+            return;
         // 検索条件と件数が確定するまで出力ボタンを無効にする。
         try {
             // 出力時にも同じ一致IDを使用
             const selection = await this.prepareSelection(this.isCurrent);
             // 閉じた確認画面に件数を反映しない。
-            if (this.isCurrent()) this.selection = selection;
+            if (this.isCurrent())
+                this.selection = selection;
         } catch (error) {
             // 件数取得を再開できるように閉じて開き直す手順を表示
-            if (this.isCurrent()) this.error = getApexMessage(error, '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。');
+            if (this.isCurrent())
+                this.error = getApexMessage(error, '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。');
         }
     }
 
-    // 画面離脱時の出力中断
+    /**
+     * 画面離脱時の出力中断
+     */
     disconnectedCallback() {
         this.componentConnected = false;
         // 既に閉じたモーダルを呼び出し元が保持し続けないようにする。
         this.ownerSignal.removeEventListener('abort', this.handleCancel);
     }
 
-    // 出力範囲
+    /**
+     * 出力範囲
+     */
     get range() {
         // 進捗中もどの範囲を出力しているか表示
         return this.exportSubject || (this.period === 'all' ? '取得可能な全期間' : this.month);
     }
 
-    // 出力内容の確認文
+    /**
+     * 出力内容の確認文
+     */
     get confirmation() {
         // 件数の未確定とゼロ件を区別
         return this.exportSubject && this.period !== 'results' ? this.exportSubject + 'をCSV出力しますか？' : confirmationText(this.period, this.range, this.selection?.count);
     }
 
-    // 出力ボタンの無効判定
+    /**
+     * 出力ボタンの無効判定
+     */
     get confirmDisabled() {
         // 閉じ始めたモーダルからの再操作も防ぐ。
         return this.closing || this.exporting || (this.period === 'results' && !this.selection?.count);
     }
 
-    // CSV の出力
+    /**
+     * CSV の出力
+     */
     async handleExport() {
         // 二重クリックや画面離脱後の開始を防ぐ。
-        if (this.confirmDisabled || !this.isCurrent()) return;
+        if (this.confirmDisabled || !this.isCurrent())
+            return;
         // 再試行時は前回の進捗とエラーを取り下げる。
         this.rows = 0;
         // 読み込み中は前回のエラーを表示しない。
@@ -114,7 +135,8 @@ export default class SetupAuditTrailExportModal extends LightningModal {
             // 終了したページだけを進捗に加える。
             await this.buildFile(this.selection, this.isCurrent, rows => {
                 // 中断済みの画面に進捗を反映しない。
-                if (this.isCurrent()) this.rows = rows;
+                if (this.isCurrent())
+                    this.rows = rows;
             });
             // Esc・キャンセル・離脱が先なら保存を通知しない。
             if (this.isCurrent()) {

@@ -1,7 +1,11 @@
-/** 設定変更履歴の履歴照会のテスト */
+/**
+ * 設定変更履歴の履歴照会のテスト
+ */
 @IsTest
 private class SetupAuditTrailExplorerSelectorTest {
-    /** ユーザーモードでの管理者の専用権限取得 */
+    /**
+     * ユーザーモードでの管理者の専用権限取得
+     */
     @IsTest
     static void readsCurrentUserPermission() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -13,10 +17,22 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
+    /**
+     * ユーザー名に対応する代理実行者名
+     */
     @IsTest
     static void resolvesDelegateNamesByUsername() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            User viewer = [SELECT Name, Username FROM User WHERE Id = :UserInfo.getUserId() WITH USER_MODE];
+            User viewer = [
+                SELECT
+                     Name
+                    ,Username
+                FROM
+                    User
+                WHERE
+                    Id =: UserInfo.getUserId()
+                WITH USER_MODE
+            ];
             Test.startTest();
             Map<String, String> names = SetupAuditTrailExplorerSelector.selectDelegateNames(
                 new Set<String>{viewer.Username.toUpperCase(), 'unknown@example.com'}
@@ -30,6 +46,9 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
+    /**
+     * 選択条件が空の場合の取得件数
+     */
     @IsTest
     static void returnsNoRecordsForEmptySelection() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -45,6 +64,9 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
+    /**
+     * 対象月に含まれる履歴の件数
+     */
     @IsTest
     static void countsHistoryInMonth() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -59,6 +81,9 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
+    /**
+     * 絞り込み条件を適用したページ取得
+     */
     @IsTest
     static void queriesPageWithFilters() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

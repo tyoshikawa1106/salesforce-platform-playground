@@ -1,4 +1,6 @@
-/** ユーザー作成フォームの項目定義 */
+/**
+ * ユーザー作成フォームの項目定義
+ */
 public with sharing class UserCreateAssistantFieldCatalog {
     // ユーザー編集ページに対応する項目をセクション順に列挙
     private static final List<String> STANDARD_GROUPS = new List<String>{
@@ -90,6 +92,11 @@ public with sharing class UserCreateAssistantFieldCatalog {
         return groups;
     }
 
+    /**
+     * 入力フォームに含める項目の追加
+     * @param groups グループ別の入力データ
+     * @param name 対象項目のAPI名
+     */
     private void addFormField(Map<String,String> groups, String name) {
         Schema.DescribeFieldResult field = getUserField(name);
         // 組織で利用できる項目だけを分類
@@ -125,11 +132,21 @@ public with sharing class UserCreateAssistantFieldCatalog {
         return null;
     }
 
+    /**
+     * ユーザー入力フォームの対象項目の判定
+     * @param field 判定対象の項目
+     * @return ユーザー入力フォームの対象項目の判定結果
+     */
     private static Boolean isFormField(Schema.DescribeFieldResult field) {
         // 暗号化項目を除外し、地理位置情報は緯度・経度の数値項目だけを扱う
         return field.isAccessible() && !field.isEncrypted() && !EXCLUDED_TYPES.contains(field.getType());
     }
 
+    /**
+     * 追加入力の対象となる標準項目の判定
+     * @param field 判定対象の項目
+     * @return 追加入力の対象となる標準項目の判定結果
+     */
     private static Boolean isAdditionalStandard(Schema.DescribeFieldResult field) {
         // 個人設定、認証・ログイン情報、システム識別情報は入力対象外
         String name = field.getName();

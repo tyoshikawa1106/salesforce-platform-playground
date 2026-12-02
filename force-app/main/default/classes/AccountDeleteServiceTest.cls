@@ -1,4 +1,6 @@
-/** 取引先削除の受付判定テスト */
+/**
+ * 取引先削除の受付判定テスト
+ */
 @IsTest
 private with sharing class AccountDeleteServiceTest {
 
@@ -10,15 +12,26 @@ private with sharing class AccountDeleteServiceTest {
      * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
-        List<CustomPermission> permissions = [SELECT Id FROM CustomPermission WHERE DeveloperName = 'RunAccountDelete'];
+        if (FeatureManagement.checkPermission('RunAccountDelete')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'RunAccountDelete'
+        ];
         PermissionSet access = new PermissionSet(Name = 'AccountDeleteServiceAccess', Label = 'AccountDeleteService テスト');
         insert access;
         insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
         insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
     }
 
-    /** 標準ジョブを画面応答へ反映 */
+    /**
+     * 標準ジョブを画面応答へ反映
+     */
     @IsTest
     static void displaysStandardJob() {
         setupDeleteAccess();
@@ -36,7 +49,9 @@ private with sharing class AccountDeleteServiceTest {
         }
     }
 
-    /** 登録済みジョブがあれば開始を拒否 */
+    /**
+     * 登録済みジョブがあれば開始を拒否
+     */
     @IsTest
     static void rejectsRegisteredJob() {
         setupDeleteAccess();
@@ -51,7 +66,9 @@ private with sharing class AccountDeleteServiceTest {
         }
     }
 
-    /** 実際の権限差異を作らず許可・環境拒否・権限拒否を検証 */
+    /**
+     * 実際の権限差異を作らず許可・環境拒否・権限拒否を検証
+     */
     @IsTest
     static void evaluatesEnvironmentAndPermissionArguments() {
 
@@ -65,7 +82,9 @@ private with sharing class AccountDeleteServiceTest {
         }
     }
 
-    /** 削除受付時のジョブ ID */
+    /**
+     * 削除受付時のジョブ ID
+     */
     @IsTest
     static void buildsAcceptedJobResponse() {
 

@@ -1,11 +1,15 @@
-/** 画面の実効権限、許可対象、確認条件を検証 */
+/**
+ * 画面の実効権限、許可対象、確認条件を検証
+ */
 @IsTest
 private with sharing class TestDataDeleteServiceTest {
 
     private static TestDataDeleteService service = new TestDataDeleteService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** すべてのデータの編集権限がなければ拒否 */
+    /**
+     * すべてのデータの編集権限がなければ拒否
+     */
     @IsTest
     static void rejectsWithoutModifyAllData() {
 
@@ -25,7 +29,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 本番環境を拒否 */
+    /**
+     * 本番環境を拒否
+     */
     @IsTest
     static void rejectsProduction() {
 
@@ -40,7 +46,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 全ファイル照会権限がない場合の削除条件 */
+    /**
+     * 全ファイル照会権限がない場合の削除条件
+     */
     @IsTest
     static void allowsWithoutQueryAllFiles() {
 
@@ -60,7 +68,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 固定計画外のオブジェクトを拒否 */
+    /**
+     * 固定計画外のオブジェクトを拒否
+     */
     @IsTest
     static void rejectsObjectOutsidePlan() {
 
@@ -75,7 +85,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 未確認の削除要求を拒否 */
+    /**
+     * 未確認の削除要求を拒否
+     */
     @IsTest
     static void rejectsUnconfirmedRequest() {
 
@@ -91,7 +103,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 実行中ジョブがあれば拒否 */
+    /**
+     * 実行中ジョブがあれば拒否
+     */
     @IsTest
     static void rejectsActiveJob() {
 
@@ -108,7 +122,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 実効権限から削除計画と表示名を生成 */
+    /**
+     * 実効権限から削除計画と表示名を生成
+     */
     @IsTest
     static void buildsPlanFromEffectivePermission() {
 
@@ -128,7 +144,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 削除計画の要求間の独立性 */
+    /**
+     * 削除計画の要求間の独立性
+     */
     @IsTest
     static void preservesIndependentDependencyOrder() {
 
@@ -146,6 +164,13 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
+    /**
+     * 削除対象の組織条件の準備
+     * @param sandbox Sandboxとして扱うか
+     * @param edition 組織のエディション
+     * @param expiration 組織の有効期限
+     * @return 削除対象の組織条件
+     */
     private static Organization organization(Boolean sandbox, String edition, Datetime expiration) {
         return (Organization) JSON.deserialize(
             JSON.serialize(
@@ -159,7 +184,9 @@ private with sharing class TestDataDeleteServiceTest {
         );
     }
 
-    /** Developer Editionを許可 */
+    /**
+     * Developer Editionを許可
+     */
     @IsTest
     static void permitsDeveloperEdition() {
 
@@ -173,7 +200,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 有効期限内のScratch Orgを許可 */
+    /**
+     * 有効期限内のScratch Orgを許可
+     */
     @IsTest
     static void permitsUnexpiredScratch() {
 
@@ -187,7 +216,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** Developer Editionでも一般Sandboxを拒否 */
+    /**
+     * Developer Editionでも一般Sandboxを拒否
+     */
     @IsTest
     static void deniesSandboxEvenWithDeveloperEdition() {
 
@@ -201,7 +232,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 本番組織を拒否 */
+    /**
+     * 本番組織を拒否
+     */
     @IsTest
     static void deniesProductionOrganization() {
 
@@ -215,7 +248,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 有効期限を持つ Trial 組織の実行拒否 */
+    /**
+     * 有効期限を持つ Trial 組織の実行拒否
+     */
     @IsTest
     static void deniesTrialOrganization() {
 
@@ -233,7 +268,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 期限切れScratch Orgを拒否 */
+    /**
+     * 期限切れScratch Orgを拒否
+     */
     @IsTest
     static void deniesExpiredScratch() {
 
@@ -247,7 +284,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 組織情報の欠落を拒否 */
+    /**
+     * 組織情報の欠落を拒否
+     */
     @IsTest
     static void deniesMissingOrganization() {
 
@@ -259,7 +298,9 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** nullの組織情報を拒否 */
+    /**
+     * nullの組織情報を拒否
+     */
     @IsTest
     static void deniesNullOrganizationResult() {
 
@@ -270,7 +311,9 @@ private with sharing class TestDataDeleteServiceTest {
             Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '未取得時は拒否');
         }
     }
-    /** 未有効の機能と権限不足を取得済み情報から区別 */
+    /**
+     * 未有効の機能と権限不足を取得済み情報から区別
+     */
     @IsTest
     static void buildsTargetsFromAvailableMetadataAndAccess() {
 

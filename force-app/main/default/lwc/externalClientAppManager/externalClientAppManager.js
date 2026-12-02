@@ -19,9 +19,13 @@ import {
 
 const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認証開始URLを取得できませんでした。接続設定とプリンシパルへのアクセス権を確認し、このページを再読み込みしてください。';
 
-// 外部クライアントアプリ管理
+/**
+ * 外部クライアントアプリ管理
+ */
 export default class ExternalClientAppManager extends LightningElement {
-    // エラーの要約
+    /**
+     * エラーの要約
+     */
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
@@ -61,30 +65,48 @@ export default class ExternalClientAppManager extends LightningElement {
 
     pageConnected = false;
 
+    /**
+     * 認証処理の進捗
+     */
     get authenticationProgress() {
         return this.authenticationStatus === 'CHECKING' ? '認証状態を確認しています…' : '認証開始URLを取得しています…';
     }
 
+    /**
+     * 認証が必要な状態の判定
+     */
     get authenticationRequired() {
         // 接続確認に成功するまでは状態分類によらず認証操作を表示
         return !this.authenticationReady;
     }
 
+    /**
+     * 認証済み状態の判定
+     */
     get authenticationReady() {
         // 本人確認済みの接続だけに操作を公開する
         return this.authenticationStatus === 'AUTHENTICATED';
     }
 
+    /**
+     * 認証状態の表示条件
+     */
     get showAuthenticationStatus() {
         return this.authenticationRequired && (this.busy || Boolean(this.authenticationUrl));
     }
 
+    /**
+     * 接続時の初期化
+     */
     connectedCallback() {
         this.pageConnected = true;
         // 初期表示で認証状態から候補取得へ進む
         this.loadApplications();
     }
 
+    /**
+     * 切断時の後処理
+     */
     disconnectedCallback() {
         this.pageConnected = false;
         // 離脱前の検索結果で候補を開き直さない
@@ -97,6 +119,9 @@ export default class ExternalClientAppManager extends LightningElement {
         this.stages = [];
     }
 
+    /**
+     * 外部クライアントアプリ一覧の取得
+     */
     async loadApplications() {
         // 認証確認を始める前の検索応答を破棄
         this.closeCandidates();
@@ -122,7 +147,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 authentication = { status: 'UNAVAILABLE' };
             }
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // サーバーで判定した状態だけを使用
             this.authenticationStatus = authentication?.status || 'UNAVAILABLE';
             // 接続確認と独立した標準URLを使って認証をやり直せるようにする
@@ -134,11 +160,13 @@ export default class ExternalClientAppManager extends LightningElement {
                 try {
                     const url = await getAuthenticationUrl();
                     // 古い画面接続へ認証URLを戻さない
-                    if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+                    if (!this.pageConnected || operationVersion !== this.operationVersion)
+                        return;
                     this.authenticationUrl = url || '';
                 } catch {
                     // URLの取得失敗だけで設定や権限に原因を限定しない
-                    if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+                    if (!this.pageConnected || operationVersion !== this.operationVersion)
+                        return;
                     this.error = AUTH_URL_ERROR;
                     return;
                 }
@@ -151,7 +179,8 @@ export default class ExternalClientAppManager extends LightningElement {
             // 選択済みならIDで照合し、未選択なら保持中の検索語で候補を再取得
             const response = await execute({ input: { action: 'list', ...(this.appId ? { appId: this.appId } : { term: this.appTerm }) } });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // サーバーで認証元とパッケージアプリを除外した候補を反映
             this.applications = response.applications || [];
             // 描画のたびに候補配列を再生成しない
@@ -169,7 +198,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 // 送信済みの変更要求が離脱中に完了した可能性をAPIで確認
                 const current = await execute({ input: stageOperation('stages', app, undefined, this.appId).input });
                 // 再取得中の再離脱でも古い応答を反映しない
-                if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+                if (!this.pageConnected || operationVersion !== this.operationVersion)
+                    return;
                 // 取得済みの公開属性だけで一覧を置き換える
                 this.stages = stageRows(current.stages);
                 // 復帰後の確認が完了した一覧だけを表示
@@ -177,7 +207,8 @@ export default class ExternalClientAppManager extends LightningElement {
             }
         } catch (error) {
             // 古い要求の失敗を別の画面接続へ反映しない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 内部例外を表示しない
             this.error = errorMessage(error);
         } finally {
@@ -188,6 +219,9 @@ export default class ExternalClientAppManager extends LightningElement {
         }
     }
 
+    /**
+     * 認証の開始
+     */
     handleAuthenticationStart(event) {
         // 標準認証URLの準備が終わった本人操作だけを通す
         if (this.busy || !this.authenticationRequired || !this.authenticationUrl) {
@@ -196,6 +230,9 @@ export default class ExternalClientAppManager extends LightningElement {
         }
     }
 
+    /**
+     * 認証の取り消し
+     */
     async handleAuthenticationRevoke() {
         // この画面接続で開始した処理だけを継続する
         const operationVersion = this.operationVersion;
@@ -215,7 +252,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 theme: 'warning'
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 中止時は現在の画面を維持
             if (!confirmed) {
                 return;
@@ -230,7 +268,8 @@ export default class ExternalClientAppManager extends LightningElement {
             // 本人のPer User資格情報だけを解除
             await revokeAuthentication();
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 解除前の選択と確認結果を破棄
             this.appId = '';
             // 解除前の検索語を次の認証へ持ち越さない
@@ -245,7 +284,8 @@ export default class ExternalClientAppManager extends LightningElement {
             await this.loadApplications();
         } catch {
             // 古い要求の失敗を別の画面接続へ反映しない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 解除要求後の失敗だけを確認不能へ遷移させる
             if (submitted) {
                 // 認証済みと推測して操作を再開しない
@@ -256,10 +296,14 @@ export default class ExternalClientAppManager extends LightningElement {
             this.error = '認証の解除結果を確認できません。画面を再読み込みして確認してください。';
         } finally {
             // 中止・失敗時も操作中の表示を終える
-            if (this.pageConnected && operationVersion === this.operationVersion) this.busy = false;
+            if (this.pageConnected && operationVersion === this.operationVersion)
+                this.busy = false;
         }
     }
 
+    /**
+     * 対象アプリの切り替え
+     */
     async handleAppChange(event) {
         // 通信中にプログラムから発火した選択変更も拒否
         if (this.busy) {
@@ -268,7 +312,8 @@ export default class ExternalClientAppManager extends LightningElement {
         // 利用者が選択したアプリへ対象を変更する
         const appId = event.currentTarget.dataset.id;
         // 現在の検索結果にない候補は選択させない
-        if (!this.applications.some((app) => app.id === appId)) return;
+        if (!this.applications.some((app) => app.id === appId))
+            return;
         // 遅延した検索結果が選択済みの候補を消さないようにする
         this.closeCandidates();
         // 選択したIDを後続の照合と更新に使う
@@ -282,39 +327,61 @@ export default class ExternalClientAppManager extends LightningElement {
         // 新しい対象の取得前に空一覧と判断しない
         this.stagesLoaded = false;
         // 再訪時もサーバーに残っている資格情報を取得
-        if (this.appId) await this.handleStagesRefresh();
+        if (this.appId)
+            await this.handleStagesRefresh();
     }
 
+    /**
+     * 選択中のアプリの表示名
+     */
     get selectedAppLabel() {
         // 確定したアプリの表示名を選択済み項目へ表示
         return this.applications.find((app) => app.id === this.appId)?.label || '';
     }
 
+    /**
+     * 候補欄の開閉状態に対応するコンテナのクラス
+     */
     get lookupContainerClass() {
         // 選択状態をSLDSの入力枠へ反映
         return `slds-combobox_container${this.appId ? ' slds-has-selection' : ''}`;
     }
 
+    /**
+     * 候補欄の開閉状態に対応する入力欄のクラス
+     */
     get lookupComboboxClass() {
         // 候補を開いている間だけドロップダウンを表示
         return `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${this.candidatesOpen ? ' slds-is-open' : ''}`;
     }
 
+    /**
+     * アプリ候補リストの識別子
+     */
     get appListboxId() {
         // 存在する候補領域だけを入力から参照
         return this.candidatesOpen ? 'app-options' : null;
     }
 
+    /**
+     * 操作中のアプリ候補の識別子
+     */
     get activeAppOptionId() {
         // 読み上げの対象とキーボードの強調位置を揃える
         return this.candidatesOpen ? this.appOptions[this.activeCandidateIndex]?.domId || null : null;
     }
 
+    /**
+     * アプリ候補が空かの判定
+     */
     get noCandidates() {
         // 通信失敗を検索結果なしとして案内しない
         return !this.candidatesBusy && !this.error && !this.appOptions.length;
     }
 
+    /**
+     * 描画後の画面状態の反映
+     */
     renderedCallback() {
         // 取得中の無効なボタンを避け、表示切り替えが完了してから移動
         if (this.focusLookupAfterRender && !this.busy) {
@@ -330,24 +397,38 @@ export default class ExternalClientAppManager extends LightningElement {
         }
     }
 
+    /**
+     * アプリの検索語を反映
+     */
     handleAppSearch(event) {
         // 更新中と選択済みの対象に対する検索要求を拒否
-        if (this.busy || this.appId) return;
+        if (this.busy || this.appId)
+            return;
         // 入力のたびに全体から検索し直す
         this.appTerm = event.target.value;
         // 取得済み200件の中だけでは絞り込まない
         this.searchApplications();
     }
 
+    /**
+     * アプリ候補の表示
+     */
     openCandidates() {
         // 選択中や更新中に候補を開かない
-        if (this.busy || this.appId) return;
+        if (this.busy || this.appId)
+            return;
         // 途中で閉じて破棄した検索は現在の入力でやり直す
-        if (!this.applications.length) { this.searchApplications(); return; }
+        if (!this.applications.length) {
+            this.searchApplications();
+            return;
+        }
         // 初期取得済みの候補をクリックで表示
         this.candidatesOpen = true;
     }
 
+    /**
+     * アプリ候補を閉じる
+     */
     closeCandidates() {
         // フォーカス移動後や選択後に古い検索で開き直さない
         this.searchVersion += 1;
@@ -361,18 +442,29 @@ export default class ExternalClientAppManager extends LightningElement {
         this.appOptions = applicationOptions(this.applications);
     }
 
+    /**
+     * 候補欄からフォーカスが外れたときの処理
+     */
     handleLookupBlur(event) {
         // 表示切り替えで消える要素のblurでは再検索を中止しない
-        if (this.focusLookupAfterRender) return;
+        if (this.focusLookupAfterRender)
+            return;
         // 同じ候補領域内での移動では閉じない
-        if (!event.currentTarget.contains(event.relatedTarget)) this.closeCandidates();
+        if (!event.currentTarget.contains(event.relatedTarget))
+            this.closeCandidates();
     }
 
+    /**
+     * 候補選択時のフォーカス制御
+     */
     handleOptionMouseDown(event) {
         // 候補クリックが終わる前に入力欄からフォーカスを外さない
         event.preventDefault();
     }
 
+    /**
+     * 検索語に一致するアプリの取得
+     */
     async searchApplications() {
         // 現在の入力に対応する応答だけを採用する
         const searchVersion = ++this.searchVersion;
@@ -392,25 +484,32 @@ export default class ExternalClientAppManager extends LightningElement {
             // 名前の条件を含めて最大200件を取得
             const response = await execute({ input: { action: 'list', term: this.appTerm } });
             // 別の入力・選択・離脱後に古い結果を反映しない
-            if (!this.pageConnected || searchVersion !== this.searchVersion) return;
+            if (!this.pageConnected || searchVersion !== this.searchVersion)
+                return;
             // 後続操作の照合に使う公開属性を保持
             this.applications = response.applications || [];
             // 再取得した候補と強調位置を表示へ反映
             this.appOptions = applicationOptions(this.applications);
         } catch (error) {
             // 前の検索失敗で現在の結果を上書きしない
-            if (!this.pageConnected || searchVersion !== this.searchVersion) return;
+            if (!this.pageConnected || searchVersion !== this.searchVersion)
+                return;
             // 検索できない理由を公開用の案内で表示
             this.error = errorMessage(error);
         } finally {
             // 現在の要求だけが待機表示を解除
-            if (this.pageConnected && searchVersion === this.searchVersion) this.candidatesBusy = false;
+            if (this.pageConnected && searchVersion === this.searchVersion)
+                this.candidatesBusy = false;
         }
     }
 
+    /**
+     * 選択中のアプリを解除
+     */
     handleAppClear() {
         // 資格情報の変更中は対象を解除しない
-        if (this.busy) return;
+        if (this.busy)
+            return;
         // 未選択状態へ戻し、適用ボタンを隠す
         this.appId = '';
         // 前の検索語を解除
@@ -425,36 +524,50 @@ export default class ExternalClientAppManager extends LightningElement {
         this.focusLookupAfterRender = true;
     }
 
+    /**
+     * 検索欄のキーボード操作
+     */
     handleSearchKey(event) {
         // IME変換中や対象固定中の入力を候補選択に使わない
-        if (event.isComposing || this.busy) return;
+        if (event.isComposing || this.busy)
+            return;
         // 選択済みのpillは標準ルックアップと同じDeleteで解除
         if (this.appId) {
             // 検索・保存の処理は既存の解除経路へ集約
-            if (event.key === 'Delete') { event.preventDefault(); this.handleAppClear(); }
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                this.handleAppClear();
+            }
             // 選択中の名称を検索語として扱わない
             return;
         }
         // 通常の文字入力はブラウザへ委ねる
-        if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) return;
+        if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key))
+            return;
         // 候補操作中はページのスクロールとフォーム送信を防ぐ
         event.preventDefault();
         // Escapeは入力を維持して候補だけを閉じる
-        if (event.key === 'Escape') { this.closeCandidates(); return; }
+        if (event.key === 'Escape') {
+            this.closeCandidates();
+            return;
+        }
         // 閉じた候補へEnterで確定しない
         if (!this.candidatesOpen) {
             // 矢印では候補を開いてから選択を始める
-            if (event.key !== 'Enter') this.openCandidates();
+            if (event.key !== 'Enter')
+                this.openCandidates();
             return;
         }
         // 検索中や空の結果からは選択しない
-        if (!this.appOptions.length) return;
+        if (!this.appOptions.length)
+            return;
         // Enterは強調候補か唯一の候補を確定
         if (event.key === 'Enter') {
             // 複数の候補から自動で先頭を選ばない
             const option = this.appOptions[this.activeCandidateIndex] || (this.appOptions.length === 1 ? this.appOptions[0] : null);
             // クリックと同じ選択処理へ渡す
-            if (option) this.handleAppChange({ currentTarget: { dataset: { id: option.value } } });
+            if (option)
+                this.handleAppChange({ currentTarget: { dataset: { id: option.value } } });
             return;
         }
         // 上下キーで候補の範囲を循環する
@@ -467,16 +580,23 @@ export default class ExternalClientAppManager extends LightningElement {
         this.appOptions = applicationOptions(this.applications, this.activeCandidateIndex);
     }
 
+    /**
+     * 準備済み認証情報の有無
+     */
     get hasStages() {
         // 空状態の案内と取得済み行を切り替える
         return this.stages.length > 0;
     }
 
+    /**
+     * 準備済み認証情報の再取得
+     */
     async handleStagesRefresh() {
         // この画面接続で開始した処理だけを継続する
         const operationVersion = this.operationVersion;
         // 変更要求と一覧取得の並行実行を防ぐ
-        if (this.busy || !this.appId || !this.authenticationReady) return;
+        if (this.busy || !this.appId || !this.authenticationReady)
+            return;
         // 取得が終わるまで対象を固定
         this.busy = true;
         // 前回の状態を確定情報として表示しない
@@ -489,7 +609,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 input: stageOperation('stages', app, undefined, this.appId).input
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 秘密値を保持せずAPIの現在状態を反映
             this.stages = stageRows(response.stages);
             // 正常取得した空一覧だけを空状態として表示
@@ -498,24 +619,31 @@ export default class ExternalClientAppManager extends LightningElement {
             this.error = '';
         } catch (error) {
             // 古い要求の失敗を別の画面接続へ反映しない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 取得できなかった一覧を空と推測しない
             this.error = errorMessage(error);
         } finally {
             // 取得完了後に操作を再開する
-            if (this.pageConnected && operationVersion === this.operationVersion) this.busy = false;
+            if (this.pageConnected && operationVersion === this.operationVersion)
+                this.busy = false;
         }
     }
 
+    /**
+     * 準備済み認証情報の削除
+     */
     async handleStageDelete(event) {
         // この画面接続で開始した処理だけを継続する
         const operationVersion = this.operationVersion;
         // 二重削除と対象変更を拒否
-        if (this.busy || !this.authenticationReady || !this.stagesLoaded) return;
+        if (this.busy || !this.authenticationReady || !this.stagesLoaded)
+            return;
         // 本人が選択した表示中の行だけを削除対象とする
         const stage = this.stages.find((row) => row.id === event.currentTarget.dataset.id);
         // 不明状態の資格情報を削除しない
-        if (!stage?.canDelete) return;
+        if (!stage?.canDelete)
+            return;
         // 確認から削除まで対象を固定
         this.busy = true;
         try {
@@ -530,16 +658,19 @@ export default class ExternalClientAppManager extends LightningElement {
                 theme: 'warning'
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // キャンセル時は削除APIを呼び出さない
-            if (!confirmed) return;
+            if (!confirmed)
+                return;
             scrollToScreenStart(this.template.querySelector('main'));
             // 結果不明時に古い表示から再削除させない
             this.stagesLoaded = false;
             // 指定した一件だけを削除する
             const response = await execute({ input: operation.input });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (response.state === 'notStarted' && response.message) {
                 this.stagesLoaded = false;
@@ -547,11 +678,13 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             }
             // サーバーで完了確認できた場合だけ一覧へ反映
-            if (response.state !== 'complete') throw new Error('削除未確認');
+            if (response.state !== 'complete')
+                throw new Error('削除未確認');
             // 削除後の最新状態を取得
             const rows = stageRows(response.stages);
             // 対象が残る応答を成功として表示しない
-            if (rows.some((row) => row.id === stage.id)) throw new Error('削除対象が残っています。');
+            if (rows.some((row) => row.id === stage.id))
+                throw new Error('削除対象が残っています。');
             // 他の行を消さず最新一覧へ更新
             this.stages = rows;
             // 正常応答の一覧だけを公開する
@@ -568,21 +701,27 @@ export default class ExternalClientAppManager extends LightningElement {
             );
         } catch {
             // 古い要求の失敗を別の画面接続へ反映しない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 自動再送せずAPIによる状態再取得へ案内する
             scrollToScreenStart(this.template.querySelector('main'));
             this.error = '削除の完了を確認できません。アプリを選択し直して現在の状態を確認してください。';
         } finally {
             // 本人による次の操作を受け付ける
-            if (this.pageConnected && operationVersion === this.operationVersion) this.busy = false;
+            if (this.pageConnected && operationVersion === this.operationVersion)
+                this.busy = false;
         }
     }
 
+    /**
+     * 認証情報の自動更新
+     */
     async handleAutomaticUpdate() {
         // この画面接続で開始した処理だけを継続する
         const operationVersion = this.operationVersion;
         // 確認・通信中の二重起動を拒否
-        if (this.busy || !this.appId || !this.authenticationReady) return;
+        if (this.busy || !this.appId || !this.authenticationReady)
+            return;
         // 所属確認済みの候補から要求を組み立てる
         const app = this.applications.find((item) => item.id === this.appId);
         // 処理全体を通じて対象変更を禁止する
@@ -597,7 +736,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 input: stageOperation('stages', app, undefined, app.id).input
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 生の資格情報を保持せず公開属性だけを使う
             let rows = stageRows(initial.stages);
             // 旧コンシューマ鍵と秘密を次回実行時にも無断削除しない
@@ -619,9 +759,11 @@ export default class ExternalClientAppManager extends LightningElement {
                 expectedId: normalizedApplicationId(app.id)
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 入力の一致を確認して閉じた場合だけ操作を開始
-            if (!confirmationId) return;
+            if (!confirmationId)
+                return;
             scrollToScreenStart(this.template.querySelector('main'));
             // 未適用だけを整理し、適用済みの旧コンシューマ鍵と秘密は保持
             const pending = rows.filter((row) => row.state?.toLowerCase() === 'active');
@@ -636,7 +778,8 @@ export default class ExternalClientAppManager extends LightningElement {
                     input: stageOperation('deleteStage', app, row, confirmationId.trim()).input
                 });
                 // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-                if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+                if (!this.pageConnected || operationVersion !== this.operationVersion)
+                    return;
                 // 変更前の拒否はサーバーの公開案内を維持
                 if (deleted.state === 'notStarted' && deleted.message) {
                     this.stagesLoaded = false;
@@ -644,11 +787,13 @@ export default class ExternalClientAppManager extends LightningElement {
                     return;
                 }
                 // 完了未確認なら新しい資格情報を生成しない
-                if (deleted.state !== 'complete') throw new Error('削除未確認');
+                if (deleted.state !== 'complete')
+                    throw new Error('削除未確認');
                 // 削除後の最新一覧だけを画面へ反映
                 rows = stageRows(deleted.stages);
                 // 対象が残っている場合も生成へ進まない
-                if (rows.some((item) => item.id === row.id)) throw new Error('削除未確認');
+                if (rows.some((item) => item.id === row.id))
+                    throw new Error('削除未確認');
                 // 旧コンシューマ鍵と秘密を含む残存一覧を維持
                 this.stages = rows;
             }
@@ -665,7 +810,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 input: stageOperation('generate', app, undefined, confirmationId.trim()).input
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (generated.state === 'notStarted' && generated.message) {
                 this.stagesLoaded = false;
@@ -673,7 +819,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             }
             // 事前拒否と完了未確認のどちらも後続を止める
-            if (generated.state !== 'complete') throw new Error('生成未確認');
+            if (generated.state !== 'complete')
+                throw new Error('生成未確認');
             // 秘密を含まない生成結果だけを表示へ反映
             rows = stageRows(generated.stages);
             // 今回生成されたactiveの一件だけを適用対象にする
@@ -687,7 +834,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 input: stageOperation('apply', app, stage, confirmationId.trim()).input
             });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (applied.state === 'notStarted' && applied.message) {
                 this.stagesLoaded = false;
@@ -695,7 +843,8 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             }
             // 完了が確認できなければ旧コンシューマ鍵と秘密の状態を推測しない
-            if (applied.state !== 'complete') throw new Error('適用未確認');
+            if (applied.state !== 'complete')
+                throw new Error('適用未確認');
             // サーバーから返された最新状態を検証
             rows = stageRows(applied.stages);
             // 同じIDのrotatedが返ったことを確認
@@ -715,7 +864,8 @@ export default class ExternalClientAppManager extends LightningElement {
             );
         } catch {
             // 古い要求の失敗を別の画面接続へ反映しない
-            if (!this.pageConnected || operationVersion !== this.operationVersion) return;
+            if (!this.pageConnected || operationVersion !== this.operationVersion)
+                return;
             // 結果不明の一覧から変更を繰り返させない
             this.stagesLoaded = false;
             // 工程名と再取得手順だけを表示
@@ -723,7 +873,8 @@ export default class ExternalClientAppManager extends LightningElement {
             this.error = `${phase}の完了を確認できません。処理を停止しました。アプリを選択し直して現在の状態を確認してください。資格情報が変更されている可能性があるため、状態を確認するまで再実行しないでください。`;
         } finally {
             // 自動再送せず、本人による次の実行を受け付ける
-            if (this.pageConnected && operationVersion === this.operationVersion) this.busy = false;
+            if (this.pageConnected && operationVersion === this.operationVersion)
+                this.busy = false;
         }
     }
 }

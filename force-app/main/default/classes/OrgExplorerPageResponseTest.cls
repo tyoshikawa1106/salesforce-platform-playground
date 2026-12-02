@@ -6,7 +6,9 @@ private with sharing class OrgExplorerPageResponseTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 未設定のページ応答を初期化 */
+    /**
+     * 未設定のページ応答を初期化
+     */
     @IsTest
     static void initializesUnassignedState() {
 
@@ -22,7 +24,9 @@ private with sharing class OrgExplorerPageResponseTest {
         }
     }
 
-    /** 応答ごとのコレクションの独立性 */
+    /**
+     * 応答ごとのコレクションの独立性
+     */
     @IsTest
     static void keepsCollectionsIndependentBetweenResponses() {
 
@@ -44,7 +48,9 @@ private with sharing class OrgExplorerPageResponseTest {
         }
     }
 
-    /** ノードの未設定状態を初期化 */
+    /**
+     * ノードの未設定状態を初期化
+     */
     @IsTest
     static void initializesNodeState() {
 

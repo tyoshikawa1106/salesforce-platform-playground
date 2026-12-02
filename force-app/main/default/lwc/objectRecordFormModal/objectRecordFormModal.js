@@ -5,9 +5,13 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { createCompletionResult, createSaveError } from './objectRecordFormModalLogic';
 
-// レコード入力フォーム
+/**
+ * レコード入力フォーム
+ */
 export default class ObjectRecordFormModal extends LightningModal {
-    // フォームエラーの要約
+    /**
+     * フォームエラーの要約
+     */
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
@@ -15,17 +19,22 @@ export default class ObjectRecordFormModal extends LightningModal {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -48,7 +57,9 @@ export default class ObjectRecordFormModal extends LightningModal {
     // フォーム内で保存エラーを読み上げ可能にする
     errorMessage;
 
-    // 入力内容の検証と送信
+    /**
+     * 入力内容の検証と送信
+     */
     handleSubmit(event) {
         // 入力内容の検証と送信中の例外を捕捉
         try {
@@ -82,7 +93,9 @@ export default class ObjectRecordFormModal extends LightningModal {
         }
     }
 
-    // 処理開始時のモーダル先頭へのスクロール
+    /**
+     * 処理開始時のモーダル先頭へのスクロール
+     */
     renderedCallback() {
         if (this.revealSaveProgress) {
             this.revealSaveProgress = false;
@@ -90,7 +103,9 @@ export default class ObjectRecordFormModal extends LightningModal {
         }
     }
 
-    // 保存完了の通知
+    /**
+     * 保存完了の通知
+     */
     handleSuccess() {
         // 保存完了の通知中の例外を捕捉
         try {
@@ -102,7 +117,9 @@ export default class ObjectRecordFormModal extends LightningModal {
         }
     }
 
-    // アップロード完了の通知
+    /**
+     * アップロード完了の通知
+     */
     handleUploadFinished(event) {
         // アップロード完了の通知中の例外を捕捉
         try {
@@ -114,7 +131,9 @@ export default class ObjectRecordFormModal extends LightningModal {
         }
     }
 
-    // 保存エラーの表示
+    /**
+     * 保存エラーの表示
+     */
     handleError(event) {
         // 保存エラーの表示中の例外を捕捉
         try {
@@ -123,19 +142,24 @@ export default class ObjectRecordFormModal extends LightningModal {
             // UI APIのメッセージがなければ対象名を含む案内へフォールバック
             this.errorMessage = createSaveError(event.detail, this.objectLabel);
             // 項目やレコードの拒否理由はモーダル内の通知に集約
-            if (!event.detail?.output) this.reportClientError(event.detail, 'handleError', 'record-save');
+            if (!event.detail?.output)
+                this.reportClientError(event.detail, 'handleError', 'record-save');
         } catch (boundaryError) {
             // 保存エラーの表示で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleError', 'ui-event');
         }
     }
 
-    // 閉じるボタンの表示名
+    /**
+     * 閉じるボタンの表示名
+     */
     get dismissLabel() {
         return this.isSaving ? '閉じる' : 'キャンセル';
     }
 
-    // 入力の取り消し
+    /**
+     * 入力の取り消し
+     */
     handleCancel() {
         // 入力の取り消し中の例外を捕捉
         try {

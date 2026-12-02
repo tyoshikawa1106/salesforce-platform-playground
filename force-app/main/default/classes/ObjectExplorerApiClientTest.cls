@@ -1,10 +1,14 @@
-/** 項目分類APIの対象照合・保存と既存定義の保持 */
+/**
+ * 項目分類APIの対象照合・保存と既存定義の保持
+ */
 @IsTest
 private with sharing class ObjectExplorerApiClientTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
     private static ObjectExplorerApiClient fields = new ObjectExplorerApiClient();
 
-    /** 項目監査の固定クエリと入力境界 */
+    /**
+     * 項目監査の固定クエリと入力境界
+     */
     @IsTest
     static void readsFieldAudit() {
         System.runAs(testUser) {
@@ -28,7 +32,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 監査クエリの対象と取得属性を確認するモック */
+    /**
+     * 監査クエリの対象と取得属性を確認するモック
+     */
     private class AuditMock implements HttpCalloutMock {
         /**
          * 許可された Tooling クエリの照合
@@ -38,8 +44,13 @@ private with sharing class ObjectExplorerApiClientTest {
         public HttpResponse respond(HttpRequest request) {
             Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/services/data/v68.0/tooling/query/'), 'Tooling照会先を固定');
             String query = EncodingUtil.urlDecode(request.getEndpoint().substringAfter('?q='), 'UTF-8');
-            Assert.isTrue(query.contains('FROM CustomField WHERE Id IN'), '監査対象を限定');
-            Assert.isTrue(query.contains('CreatedById, LastModifiedDate, LastModifiedById'), '監査属性だけを取得');
+            Assert.isTrue(query.contains('FROM' +
+                ' CustomField ' +
+                'WHERE' +
+                ' Id IN'), '監査対象を限定');
+            Assert.isTrue(query.contains('CreatedById' +
+                ', LastModifiedDate' +
+                ', LastModifiedById'), '監査属性だけを取得');
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             response.setBody('{"done":true,"records":[]}');
@@ -47,7 +58,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** SOAP 認証拒否と XML エラーの区別 */
+    /**
+     * SOAP 認証拒否と XML エラーの区別
+     */
     @IsTest
     static void distinguishesSoapAuthenticationRejection() {
         System.runAs(testUser) {
@@ -64,7 +77,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 組織照合と分類クエリの接続 */
+    /**
+     * 組織照合と分類クエリの接続
+     */
     @IsTest
     static void readsClassifyData() {
         System.runAs(testUser) {
@@ -76,7 +91,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 分類解除と分類以外の定義の保持 */
+    /**
+     * 分類解除と分類以外の定義の保持
+     */
     @IsTest
     static void readsAndUpdatesCustomMetadata() {
         System.runAs(testUser) {
@@ -109,12 +126,16 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** カスタム10項目の取得・更新は各1回で個別拒否を保持 */
+    /**
+     * カスタム10項目の取得・更新は各1回で個別拒否を保持
+     */
     @IsTest
     static void batchesTenCustomFieldsWithPartialFailure() {
         System.runAs(testUser) {
             Set<String> names = new Set<String>();
-            for (Integer i = 0; i < 10; i++) { names.add('Account.Field' + i + '__c'); }
+            for (Integer i = 0; i < 10; i++) {
+                names.add('Account.Field' + i + '__c');
+            }
             Test.setMock(HttpCalloutMock.class, new BulkMock(names));
             Test.startTest();
             Map<String, Map<String, Object>> records = fields.readCustomFields(names);
@@ -133,14 +154,18 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 一括SOAP要求の件数・完全名・定義保持を検証 */
+    /**
+     * 一括SOAP要求の件数・完全名・定義保持を検証
+     */
     private class BulkMock implements HttpCalloutMock {
         private Set<String> names;
         /**
          * 読取・更新を許可する同じ対象を固定
          * @param names 最大10項目の完全名
          */
-        BulkMock(Set<String> names) { this.names = names; }
+        BulkMock(Set<String> names) {
+            this.names = names;
+        }
         /**
          * 一括読取と部分拒否を伴う更新を再現
          * @param request 一括SOAP要求
@@ -149,20 +174,25 @@ private with sharing class ObjectExplorerApiClientTest {
         public HttpResponse respond(HttpRequest request) {
             String ns = 'http://soap.sforce.com/2006/04/metadata';
             String records = '';
-            HttpResponse response = new HttpResponse(); response.setStatusCode(200);
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(200);
             if (request.getBody().contains('readMetadata')) {
                 Assert.areEqual(names.size(), request.getBody().countMatches('<met:fullNames>'), '全対象を一回で取得');
-                for (String name : names) { records = '<records><fullName>' + name + '</fullName><label>' + name + '</label><type>Text</type></records>' + records; }
+                for (String name : names) {
+                    records = '<records><fullName>' + name + '</fullName><label>' + name + '</label><type>Text</type></records>' + records;
+                }
                 response.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><readMetadataResponse xmlns="' + ns + '"><result>' + records + '</result></readMetadataResponse></env:Body></env:Envelope>');
                 return response;
             }
-            Dom.Document doc = new Dom.Document(); doc.load(request.getBody());
+            Dom.Document doc = new Dom.Document();
+            doc.load(request.getBody());
             Assert.areEqual('false', doc.getRootElement().getChildElement('Header', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('AllOrNoneHeader', ns).getChildElement('allOrNone', ns).getText(), '個別拒否で他項目をロールバックしない');
             List<Dom.XmlNode> fields = doc.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', ns).getChildElements();
             Assert.areEqual(names.size(), fields.size(), '全対象を一回で更新');
             Set<String> actual = new Set<String>();
             for (Dom.XmlNode field : fields) {
-                String name = field.getChildElement('fullName', ns).getText(); actual.add(name);
+                String name = field.getChildElement('fullName', ns).getText();
+                actual.add(name);
                 Assert.areEqual(name, field.getChildElement('label', ns).getText(), '他項目の定義を取り違えない');
                 Assert.areEqual('Active', field.getChildElement('businessStatus', ns).getText(), '分類だけを変更');
                 Boolean success = name != 'Account.Field0__c';
@@ -174,7 +204,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** SOAP生成・HTTP・結果検証の接続 */
+    /**
+     * SOAP生成・HTTP・結果検証の接続
+     */
     @IsTest
     static void updatesStandardMetadata() {
         System.runAs(testUser) {
@@ -193,7 +225,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 不正対象を通信前に拒否 */
+    /**
+     * 不正対象を通信前に拒否
+     */
     @IsTest
     static void rejectsUnsafeTargetsBeforeCallout() {
         System.runAs(testUser) {
@@ -238,7 +272,9 @@ private with sharing class ObjectExplorerApiClientTest {
         };
     }
 
-    /** SOAP拒否の伝播だけを確認するモック */
+    /**
+     * SOAP拒否の伝播だけを確認するモック
+     */
     private class AuthenticationMock implements HttpCalloutMock {
         /**
          * 認証拒否を返却
@@ -253,7 +289,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 実通信せずHTTP契約を検証 */
+    /**
+     * 実通信せずHTTP契約を検証
+     */
     private class ResponseMock implements HttpCalloutMock {
         private String scenario;
         /**
@@ -317,7 +355,8 @@ private with sharing class ObjectExplorerApiClientTest {
         private void respondWrite(HttpRequest request, HttpResponse response) {
             if (scenario == 'customWrite') {
                 Assert.areEqual('POST', request.getMethod(), 'Metadata APIで更新');
-                Dom.Document document = new Dom.Document(); document.load(request.getBody());
+                Dom.Document document = new Dom.Document();
+                document.load(request.getBody());
                 String ns = 'http://soap.sforce.com/2006/04/metadata';
                 Dom.XmlNode field = document.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', ns).getChildElements()[0];
                 Assert.areEqual('維持', field.getChildElement('label', ns).getText(), '取得済みラベルを保持');
@@ -342,7 +381,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 対象名・項目の欠落時の送信抑止 */
+    /**
+     * 対象名・項目の欠落時の送信抑止
+     */
     @IsTest
     static void rejectsMissingClassificationRequest() {
         System.runAs(testUser) {
@@ -374,7 +415,9 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 更新Mapやカスタム項目集合が欠落した場合に拒否 */
+    /**
+     * 更新Mapやカスタム項目集合が欠落した場合に拒否
+     */
     @IsTest
     static void rejectsMissingUpdateRequest() {
         System.runAs(testUser) {

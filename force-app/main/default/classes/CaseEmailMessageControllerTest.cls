@@ -181,6 +181,13 @@ private with sharing class CaseEmailMessageControllerTest {
         }
     }
 
+    /**
+     * ケースに関連するテストメールの準備
+     * @param caseId 対象のケースID
+     * @param subject 対象の件名
+     * @param messageDate メールの日時
+     * @return ケースに関連するテストメール
+     */
     private static EmailMessage createEmailMessage(Id caseId, String subject, Datetime messageDate) {
         return new EmailMessage(
             ParentId = caseId,
@@ -195,7 +202,9 @@ private with sharing class CaseEmailMessageControllerTest {
         );
     }
 
-    /** 不正な継続位置を問い合わせ前に拒否 */
+    /**
+     * 不正な継続位置を問い合わせ前に拒否
+     */
     @IsTest
     static void rejectsNegativePagePosition() {
         System.runAs(testUser) {

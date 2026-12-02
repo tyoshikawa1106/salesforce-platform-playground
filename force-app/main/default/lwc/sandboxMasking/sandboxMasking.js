@@ -6,9 +6,13 @@ import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
 import { createSections } from './sandboxMaskingLogic';
 
-// Sandbox マスキング
+/**
+ * Sandbox マスキング
+ */
 export default class SandboxMasking extends LightningElement {
-    // マスキングエラーの要約
+    /**
+     * マスキングエラーの要約
+     */
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
@@ -21,14 +25,23 @@ export default class SandboxMasking extends LightningElement {
     version = 0;
     submitting = false;
 
+    /**
+     * 接続時の初期化
+     */
     connectedCallback() {
         this.initialize();
     }
 
+    /**
+     * 切断時の後処理
+     */
     disconnectedCallback() {
         this.version++;
     }
 
+    /**
+     * マスキング画面の初期化
+     */
     async initialize() {
         this.targets = [];
         this.total = 0;
@@ -44,6 +57,9 @@ export default class SandboxMasking extends LightningElement {
         });
     }
 
+    /**
+     * マスキング操作の実行と結果反映
+     */
     async request(operation, apply) {
         const version = ++this.version;
         this.busy = true;
@@ -51,22 +67,31 @@ export default class SandboxMasking extends LightningElement {
         this.message = '';
         try {
             const result = await operation();
-            if (version === this.version) apply(result);
+            if (version === this.version)
+                apply(result);
         } catch (error) {
             if (version === this.version) {
                 this.error = getApexMessage(error, '処理に失敗しました。実行状況と権限を確認してください。');
             }
         } finally {
-            if (version === this.version) this.busy = false;
+            if (version === this.version)
+                this.busy = false;
         }
     }
 
+    /**
+     * マスキング実行を無効にする条件
+     */
     get runDisabled() {
         return this.busy || this.submitting || !this.total || Boolean(this.message);
     }
 
+    /**
+     * マスキングの実行
+     */
     async handleRun() {
-        if (this.runDisabled) return;
+        if (this.runDisabled)
+            return;
         scrollToScreenStart(this.template.querySelector('main'));
         this.submitting = true;
         try {

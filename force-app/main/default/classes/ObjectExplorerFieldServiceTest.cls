@@ -1,11 +1,15 @@
-/** 項目表示・日時照合・分類一覧 */
+/**
+ * 項目表示・日時照合・分類一覧
+ */
 @IsTest
 private with sharing class ObjectExplorerFieldServiceTest {
     private static ObjectExplorerFieldService service = new ObjectExplorerFieldService();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 可視なカスタム項目と正しい識別子を照合 */
+    /**
+     * 可視なカスタム項目と正しい識別子を照合
+     */
     @IsTest
     static void selectsCustomAuditIds() {
         System.runAs(testUser) {
@@ -22,7 +26,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 型ラベルの対応と入力保持 */
+    /**
+     * 型ラベルの対応と入力保持
+     */
     @IsTest
     static void mapsTypesWithoutChangingInput() {
         System.runAs(testUser) {
@@ -49,7 +55,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 分類と所有者を項目名で対応 */
+    /**
+     * 分類と所有者を項目名で対応
+     */
     @IsTest
     static void mapsClassifyOwnersById() {
         System.runAs(testUser) {
@@ -72,7 +80,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 日時と人物を同じ項目IDで照合 */
+    /**
+     * 日時と人物を同じ項目IDで照合
+     */
     @IsTest
     static void mapsAuditOnlyToRequestedField() {
         System.runAs(testUser) {
@@ -111,7 +121,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 日時照会の分割境界 */
+    /**
+     * 日時照会の分割境界
+     */
     @IsTest
     static void splitsAuditAtBoundary() {
         System.runAs(testUser) {
@@ -125,7 +137,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 未完了の日時応答を拒否 */
+    /**
+     * 未完了の日時応答を拒否
+     */
     @IsTest
     static void rejectsIncompleteAudit() {
         System.runAs(testUser) {
@@ -139,7 +153,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 要求した日時の欠落を拒否 */
+    /**
+     * 要求した日時の欠落を拒否
+     */
     @IsTest
     static void rejectsMissingAuditField() {
         System.runAs(testUser) {
@@ -157,7 +173,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
-    /** 標準項目の日時取得を除外 */
+    /**
+     * 標準項目の日時取得を除外
+     */
     @IsTest
     static void excludesStandardAuditTargets() {
         System.runAs(testUser) {
@@ -186,7 +204,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
         }
     }
 
-    /** 日時応答のnull・null要素・必須ID欠落を拒否 */
+    /**
+     * 日時応答のnull・null要素・必須ID欠落を拒否
+     */
     @IsTest
     static void rejectsMissingAuditResponseValues() {
         System.runAs(testUser) {

@@ -2,6 +2,9 @@ import { createElement } from 'lwc';
 import OrgExplorerCanvas from 'c/orgExplorerCanvas';
 import * as canvasLogic from '../orgExplorerCanvasLogic';
 
+/**
+ * アニメーションフレームの実行を制御する
+ */
 function mockFrames() {
     const scheduled = new Map();
     let frameId = 0;
@@ -20,6 +23,9 @@ function mockFrames() {
     };
 }
 
+/**
+ * ドラッグを検証するキャンバスを生成する
+ */
 async function createDraggableCanvas() {
     const element = createElement('c-org-explorer-canvas', { is: OrgExplorerCanvas });
     document.body.appendChild(element);
@@ -29,12 +35,18 @@ async function createDraggableCanvas() {
     return { element, viewport };
 }
 
+/**
+ * 指定した座標でポインターイベントを生成する
+ */
 function pointerEvent(name, x, y) {
     const event = new CustomEvent(name, { bubbles: true, cancelable: true });
     Object.assign(event, { button: 0, pointerId: 1, clientX: x, clientY: y });
     return event;
 }
 
+/**
+ * 要素の表示位置を取得する
+ */
 function readPosition(element) {
     const style = element.shadowRoot.querySelector('.c-plane').getAttribute('style');
     const [, x, y, scale] = style.match(/translate\(([-\d.]+)px,([-\d.]+)px\) scale\(([-\d.]+)\)/);
@@ -215,9 +227,12 @@ it.each(['reset', 'fit', 'zoom', 'wheel'])('描画待ちのドラッグを終了
         viewport.dispatchEvent(pointerEvent('pointerdown', 110, 110));
         viewport.dispatchEvent(pointerEvent('pointermove', 210, 210));
         expect(scheduled.size).toBe(1);
-        if (action === 'reset') element.resetZoom();
-        else if (action === 'fit') element.fit();
-        else if (action === 'zoom') element.adjustZoom(0.15);
+        if (action === 'reset')
+            element.resetZoom();
+        else if (action === 'fit')
+            element.fit();
+        else if (action === 'zoom')
+            element.adjustZoom(0.15);
         else viewport.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: -1, cancelable: true }));
         expect(scheduled.size).toBe(0);
         await Promise.resolve();
@@ -238,7 +253,14 @@ it('非同期フレームの例外は本文なしの診断で親へ通知し、�
     const { element, viewport } = await createDraggableCanvas();
     const failure = jest.fn();
     element.addEventListener('clienterror', failure);
-    const position = new Proxy({}, { ownKeys() { throw new TypeError('private-value'); } });
+    const position = new Proxy({}, {
+        /**
+         * プロパティ一覧を取得する際の動作を再現する
+         */
+        ownKeys() {
+            throw new TypeError('private-value');
+        }
+    });
     const pan = jest.spyOn(canvasLogic, 'panTo').mockReturnValue(position);
     try {
         viewport.dispatchEvent(pointerEvent('pointerdown', 10, 10));
@@ -256,7 +278,9 @@ it('非同期フレームの例外は本文なしの診断で親へ通知し、�
 
 it('pointer捕捉とフレーム予約が使えなくてもドラッグを継続し、領域外で終了する', async () => {
     const frames = mockFrames();
-    frames.request.mockImplementation(() => { throw new TypeError('unsupported'); });
+    frames.request.mockImplementation(() => {
+        throw new TypeError('unsupported');
+    });
     try {
         const { element, viewport } = await createDraggableCanvas();
         viewport.setPointerCapture = undefined;
@@ -278,7 +302,9 @@ it('pointer捕捉がTypeErrorを投げても操作を終了できる', async () 
     const frames = mockFrames();
     try {
         const { element, viewport } = await createDraggableCanvas();
-        viewport.setPointerCapture = () => { throw new TypeError('unsupported'); };
+        viewport.setPointerCapture = () => {
+            throw new TypeError('unsupported');
+        };
         viewport.dispatchEvent(pointerEvent('pointerdown', 5, 10));
         viewport.dispatchEvent(pointerEvent('pointermove', 15, 30));
         viewport.dispatchEvent(pointerEvent('pointerup', 15, 30));

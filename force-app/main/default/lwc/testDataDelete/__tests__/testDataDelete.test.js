@@ -18,6 +18,9 @@ const initial = {
     jobs: [],
     errorMessage: ''
 };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 async function flush() {
     await Promise.resolve();
     await Promise.resolve();
@@ -28,7 +31,13 @@ async function flush() {
     await Promise.resolve();
     await Promise.resolve();
 }
+/**
+ * 画面のボタンを取得する
+ */
 const buttons = (element) => element.shadowRoot.querySelectorAll('lightning-button');
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 async function mount() {
     const element = createElement('c-test-data-delete', { is: TestDataDelete });
     document.body.appendChild(element);
@@ -54,8 +63,12 @@ describe('削除の確認と受付', () => {
     it('再接続前の確認が成立しても送信せず、新しい確認のロックを維持する', async () => {
         let finishOld;
         let finishNew;
-        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
-            .mockImplementationOnce(() => new Promise(resolve => { finishNew = resolve; }));
+        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+            finishOld = resolve;
+        }))
+            .mockImplementationOnce(() => new Promise(resolve => {
+                finishNew = resolve;
+            }));
         const element = await mount();
         buttons(element)[0].click();
         element.remove();
@@ -74,7 +87,9 @@ describe('削除の確認と受付', () => {
     it('送信後の再接続では受付結果を待ち、削除を二重に開始しない', async () => {
         let finish;
         LightningConfirm.open.mockResolvedValueOnce(true);
-        startRun.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        startRun.mockImplementationOnce(() => new Promise(resolve => {
+            finish = resolve;
+        }));
         const element = await mount();
         buttons(element)[0].click();
         await flush();
@@ -153,7 +168,10 @@ describe('削除の確認と受付', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         getView.mockRejectedValueOnce(new Error('private-value'));

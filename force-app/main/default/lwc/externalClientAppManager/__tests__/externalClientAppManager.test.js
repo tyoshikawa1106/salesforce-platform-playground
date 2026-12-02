@@ -23,10 +23,22 @@ jest.mock('c/externalClientAppCredentialModal', () => ({ __esModule: true, defau
 });
 const apps = [{ id: '0xI000000000001', label: '対象', name: 'Target' }];
 const stage = { id: 'new', state: 'active' };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+/**
+ * ラベルに対応するボタンを取得する
+ */
 const button = (element, label = '適用') =>
     [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
+/**
+ * 呼び出されたアクションの順序を取得する
+ */
 const actions = () => execute.mock.calls.map(([r]) => r.input.action);
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 async function createComponent(authentication = { status: 'AUTHENTICATED' }, component = ExternalClientAppManager) {
     getAuthentication.mockResolvedValue(authentication);
     getAuthenticationUrl.mockResolvedValue('/auth');
@@ -37,6 +49,9 @@ async function createComponent(authentication = { status: 'AUTHENTICATED' }, com
     await flush();
     return element;
 }
+/**
+ * 対象を選択する
+ */
 async function select(element) {
     element.shadowRoot.querySelector('input[role="combobox"]').click();
     await flush();
@@ -44,6 +59,9 @@ async function select(element) {
     await flush();
     execute.mockClear();
 }
+/**
+ * 更新処理に使うテスト応答を設定する
+ */
 function updateResponses() {
     execute
         .mockResolvedValueOnce({ stages: [] })
@@ -59,15 +77,24 @@ describe('外部クライアントアプリ認証管理', () => {
         const timeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
         try {
             Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: undefined });
+            /**
+             * 接続状態を制限した管理画面を再現する
+             */
             class RestrictedManager extends ExternalClientAppManager {
-                get isConnected() { return undefined; }
+                /**
+                 * テストで指定する接続状態を返す
+                 */
+                get isConnected() {
+                    return undefined;
+                }
             }
             const element = await createComponent(undefined, RestrictedManager);
             expect(getAuthentication).toHaveBeenCalledTimes(1);
             expect(actions()).toEqual(['list']);
             expect(element.shadowRoot.querySelector('input[role="combobox"]')).not.toBeNull();
         } finally {
-            if (timeout) Object.defineProperty(AbortSignal, 'timeout', timeout);
+            if (timeout)
+                Object.defineProperty(AbortSignal, 'timeout', timeout);
             else delete AbortSignal.timeout;
         }
     });
@@ -119,7 +146,9 @@ describe('外部クライアントアプリ認証管理', () => {
             applications: input.term === 'Outside' ? [outside] : apps
         }));
         if (pending) {
-            execute.mockReturnValueOnce(new Promise((resolve) => { resolvePrevious = resolve; }));
+            execute.mockReturnValueOnce(new Promise((resolve) => {
+                resolvePrevious = resolve;
+            }));
         }
         const input = element.shadowRoot.querySelector('input[role="combobox"]');
         input.value = 'Outside';
@@ -148,8 +177,12 @@ describe('外部クライアントアプリ認証管理', () => {
         const input = element.shadowRoot.querySelector('input[role="combobox"]');
         let resolveFirst;
         let rejectSecond;
-        execute.mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
-            .mockReturnValueOnce(new Promise((_, reject) => { rejectSecond = reject; }))
+        execute.mockReturnValueOnce(new Promise((resolve) => {
+            resolveFirst = resolve;
+        }))
+            .mockReturnValueOnce(new Promise((_, reject) => {
+                rejectSecond = reject;
+            }))
             .mockResolvedValueOnce({ applications: [{ ...apps[0], label: '最新候補' }] });
         for (const term of ['a', 'ab', 'abc']) {
             input.value = term;
@@ -167,7 +200,9 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         const input = element.shadowRoot.querySelector('input[role="combobox"]');
         let resolve;
-        execute.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+        execute.mockReturnValueOnce(new Promise((done) => {
+            resolve = done;
+        }));
         input.value = 'Target';
         input.dispatchEvent(new CustomEvent('input'));
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -187,8 +222,12 @@ describe('外部クライアントアプリ認証管理', () => {
         await select(element);
         execute.mockResolvedValueOnce({ applications: apps });
         const clearButton = element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]');
-        if (method === 'click') { clearButton.click(); }
-        else { element.shadowRoot.querySelector('input[readonly]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })); }
+        if (method === 'click') {
+            clearButton.click();
+        }
+        else {
+            element.shadowRoot.querySelector('input[readonly]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
+        }
         // 入力要素の差し替えで blur が発生しても再検索は継続
         clearButton.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
         await flush();
@@ -296,8 +335,10 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         await select(element);
         execute.mockImplementation(({ input }) => {
-            if (input.action === 'stages') return Promise.resolve({ stages: [] });
-            if (input.action === phase) return Promise.resolve({ state: 'unconfirmed' });
+            if (input.action === 'stages')
+                return Promise.resolve({ stages: [] });
+            if (input.action === phase)
+                return Promise.resolve({ state: 'unconfirmed' });
             return Promise.resolve({ state: 'complete', stages: [stage] });
         });
         button(element).click();
@@ -424,7 +465,9 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         await select(element);
         let resolve;
-        const pending = new Promise((done) => { resolve = done; });
+        const pending = new Promise((done) => {
+            resolve = done;
+        });
         const results = {
             stages: { stages: phase === 'deleteStage' ? [stage] : [] },
             deleteStage: { state: 'complete', stages: [] },
@@ -432,7 +475,8 @@ describe('外部クライアントアプリ認証管理', () => {
             apply: { state: 'complete', stages: [{ ...stage, state: 'rotated' }] }
         };
         execute.mockImplementation(({ input }) => (input.action === phase ? pending : Promise.resolve(results[input.action])));
-        if (phase === 'confirmation') ExternalClientAppCredentialModal.open.mockReturnValueOnce(pending);
+        if (phase === 'confirmation')
+            ExternalClientAppCredentialModal.open.mockReturnValueOnce(pending);
         const toast = jest.fn();
         element.addEventListener('lightning__showtoast', toast);
         button(element).click();
@@ -448,7 +492,9 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         await select(element);
         let resolve;
-        const pending = new Promise((done) => { resolve = done; });
+        const pending = new Promise((done) => {
+            resolve = done;
+        });
         execute.mockResolvedValueOnce({ stages: [] }).mockReturnValueOnce(pending);
         button(element).click();
         await flush();
@@ -464,7 +510,9 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         await select(element);
         let resolve;
-        const pending = new Promise((done) => { resolve = done; });
+        const pending = new Promise((done) => {
+            resolve = done;
+        });
         execute.mockResolvedValueOnce({ stages: [] })
             .mockResolvedValueOnce({ state: 'complete', stages: [stage] })
             .mockReturnValueOnce(pending);
@@ -514,7 +562,9 @@ describe('外部クライアントアプリ認証管理', () => {
         execute.mockResolvedValueOnce({ stages: [{ id: 'old', state: 'rotated' }] });
         await select(element);
         let resolve;
-        LightningConfirm.open.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+        LightningConfirm.open.mockReturnValueOnce(new Promise((done) => {
+            resolve = done;
+        }));
         button(element, '削除').click();
         await flush();
         element.remove();
@@ -526,8 +576,10 @@ describe('外部クライアントアプリ認証管理', () => {
         const element = await createComponent();
         await select(element);
         execute.mockImplementation(({ input }) => {
-            if (input.action === phase) return Promise.resolve({ state: 'notStarted', message: '公開された設定確認案内' });
-            if (input.action === 'stages') return Promise.resolve({ stages: phase === 'deleteStage' ? [stage] : [] });
+            if (input.action === phase)
+                return Promise.resolve({ state: 'notStarted', message: '公開された設定確認案内' });
+            if (input.action === 'stages')
+                return Promise.resolve({ stages: phase === 'deleteStage' ? [stage] : [] });
             return Promise.resolve({ state: 'complete', stages: [stage] });
         });
         const toast = jest.fn();
@@ -625,7 +677,9 @@ describe('外部クライアントアプリ認証管理', () => {
         jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
         try {
             let finish;
-            const pending = new Promise(resolve => { finish = resolve; });
+            const pending = new Promise(resolve => {
+                finish = resolve;
+            });
             const urlStep = step === '認証開始URLの取得';
             (urlStep ? getAuthenticationUrl : getAuthentication).mockReturnValueOnce(pending);
             const element = await createComponent({ status: 'REQUIRED' });

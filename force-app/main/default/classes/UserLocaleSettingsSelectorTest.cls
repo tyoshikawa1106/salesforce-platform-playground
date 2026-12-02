@@ -1,11 +1,15 @@
-/** 本人だけの言語・地域設定取得の検証 */
+/**
+ * 本人だけの言語・地域設定取得の検証
+ */
 @IsTest
 private class UserLocaleSettingsSelectorTest {
 
     private static UserLocaleSettingsSelector selector = new UserLocaleSettingsSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** ログインユーザーに限定した検索 */
+    /**
+     * ログインユーザーに限定した検索
+     */
     @IsTest
     static void selectsOnlyCurrentUser() {
 

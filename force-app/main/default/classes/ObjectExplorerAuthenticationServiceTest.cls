@@ -1,11 +1,15 @@
-/** API認証状態の公開契約と標準認証URLの接続先検証 */
+/**
+ * API認証状態の公開契約と標準認証URLの接続先検証
+ */
 @IsTest
 private with sharing class ObjectExplorerAuthenticationServiceTest {
     private static ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 認証状態ごとの画面表示 */
+    /**
+     * 認証状態ごとの画面表示
+     */
     @IsTest
     static void mapsAuthenticationStatesToPublicResponses() {
 
@@ -27,7 +31,9 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 接続時の 401 による再認証判定 */
+    /**
+     * 接続時の 401 による再認証判定
+     */
     @IsTest
     static void separatesAuthenticationRejectionFromOtherFailures() {
 
@@ -48,7 +54,9 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 現在の組織の標準認証 URL の許可 */
+    /**
+     * 現在の組織の標準認証 URL の許可
+     */
     @IsTest
     static void preservesCurrentOrganizationAuthenticationUrl() {
         String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
@@ -62,7 +70,9 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 未指定・別ホスト・類似ホストの認証 URL の拒否 */
+    /**
+     * 未指定・別ホスト・類似ホストの認証 URL の拒否
+     */
     @IsTest
     static void rejectsMissingAndForeignAuthenticationUrls() {
         String origin = Url.getOrgDomainUrl().toExternalForm();

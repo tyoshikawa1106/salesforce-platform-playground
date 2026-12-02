@@ -90,7 +90,9 @@ public with sharing class ObjectRecordSearchService {
         return resolveContextFromMetadata(definition, metadata);
     }
 
-    /** 検索メタデータと権限 */
+    /**
+     * 検索メタデータと権限
+     */
     public class ContextMetadata {
         public Schema.DescribeSObjectResult objectDescribe;
         public Schema.DescribeFieldResult nameField;
@@ -99,7 +101,8 @@ public with sharing class ObjectRecordSearchService {
         public Boolean nameAccessible = false;
     }
 
-    /** メタデータと参照権限による検索可否
+    /**
+     * メタデータと参照権限による検索可否
      * @param definition 固定カタログの定義
      * @param metadata 取得済みのメタデータと実効権限
      * @return 検索状態または利用できない理由
@@ -326,6 +329,11 @@ public with sharing class ObjectRecordSearchService {
         );
     }
 
+    /**
+     * 検索ページ番号の正規化
+     * @param pageNumber 要求されたページ番号
+     * @return 検索ページ番号の正規化
+     */
     private Integer normalizePageNumber(Integer pageNumber) {
         return Math.max(pageNumber ?? 1, 1);
     }

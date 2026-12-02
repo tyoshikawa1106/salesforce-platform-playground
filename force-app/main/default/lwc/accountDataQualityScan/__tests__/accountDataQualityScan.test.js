@@ -45,6 +45,9 @@ const runningScan = {
     startedAt: '2026-07-23T00:00:00.000Z'
 };
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 function createComponent() {
     const element = createElement('c-account-data-quality-scan', {
         is: AccountDataQualityScan
@@ -53,6 +56,9 @@ function createComponent() {
     return element;
 }
 
+/**
+ * 保留中の Promise の完了を待つ
+ */
 async function flushPromises() {
     await Promise.resolve();
 }
@@ -257,7 +263,10 @@ describe('c-account-data-quality-scan', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('取得失敗の案内と診断の処理位置を表示する', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

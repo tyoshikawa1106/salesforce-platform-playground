@@ -17,8 +17,14 @@ const managerPages = jest.fn();
 const mockGenerateUrl = jest.fn();
 jest.mock('lightning/navigation', () => {
     const GenerateUrl = Symbol('GenerateUrl');
+    /**
+     * ナビゲーションをテスト用の実装に置き換える
+     */
     const NavigationMixin = (Base) =>
         class extends Base {
+            /**
+             * テスト用の遷移先 URL を生成する
+             */
             [GenerateUrl](reference) {
                 return mockGenerateUrl(reference);
             }
@@ -26,11 +32,17 @@ jest.mock('lightning/navigation', () => {
     NavigationMixin.GenerateUrl = GenerateUrl;
     return { NavigationMixin };
 });
+/**
+ * 無効なユーザーの表示条件を変更する
+ */
 const changeInactive = (element) => {
     const toggle = element.shadowRoot.querySelector('[data-include-inactive]');
     toggle.checked = !toggle.checked;
     toggle.dispatchEvent(new CustomEvent('change'));
 };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () =>
     Array.from({ length: 25 }).reduce((chain) => chain.then(() => Promise.resolve()), Promise.resolve());
 const user = {
@@ -51,6 +63,9 @@ const caps = {
 };
 const rootTarget = { key: 'ROLE:root', recordId: 'root', kind: 'ROLE', label: '本部', parentKey: '' };
 
+/**
+ * 上司の検索を開始して応答待ちの状態にする
+ */
 async function openPendingManagerLookup() {
     let resolveStructure;
     let rejectStructure;
@@ -108,11 +123,18 @@ it('再接続前のモーダル終了で新しいロール選択を解除しな�
     rolePages.mockResolvedValue({ nodes: [rootTarget, child], hasMore: false });
     let oldSelection;
     let newSelection;
-    OrgExplorerHierarchyModal.open.mockImplementationOnce(() => new Promise(resolve => { oldSelection = resolve; }))
-        .mockImplementationOnce(() => new Promise(resolve => { newSelection = resolve; }));
+    OrgExplorerHierarchyModal.open.mockImplementationOnce(() => new Promise(resolve => {
+        oldSelection = resolve;
+    }))
+        .mockImplementationOnce(() => new Promise(resolve => {
+            newSelection = resolve;
+        }));
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
+    /**
+     * 配下のノードを展開する
+     */
     const open = () => element.shadowRoot.querySelector('[data-hierarchy-direction="children"]').click();
     open();
     element.remove();
@@ -419,7 +441,8 @@ it('200件を超えるロールも表示モデルから除外しない', async (
         parentKey: 'ROLE:root'
     }));
     rolePages.mockImplementation(({ request }) => {
-        if (request.scope !== 'ROLE_STRUCTURE') return Promise.resolve({ nodes: [], hasMore: false });
+        if (request.scope !== 'ROLE_STRUCTURE')
+            return Promise.resolve({ nodes: [], hasMore: false });
         const start = Number(request.cursor || 0);
         const end = Math.min(roots.length, start + 1000);
         return Promise.resolve({
@@ -738,6 +761,9 @@ it('候補選択の直後に解除した場合、遅れて届いた選択範囲�
     expect(resolveSelected).toBeDefined();
     search.dispatchEvent(new CustomEvent('searchchange', { detail: { value: '' } }));
     await flush();
+    /**
+     * 表示中のノードのキーを取得する
+     */
     const currentKeys = () =>
         element.shadowRoot.querySelector('c-org-explorer-canvas').model.rows.map((row) => row.key);
     expect(currentKeys()).toEqual([rootTarget.key, other.key]);
@@ -856,7 +882,8 @@ it('所属一覧の古い応答で選択ロール名とユーザーを上書き�
     const other = { ...rootTarget, key: 'ROLE:other', recordId: 'other', parentKey: rootTarget.key, label: '経理部' };
     let resolveOld;
     rolePages.mockImplementation(({ request }) => {
-        if (request.scope === 'ROLE_STRUCTURE') return Promise.resolve({ nodes: [rootTarget, other] });
+        if (request.scope === 'ROLE_STRUCTURE')
+            return Promise.resolve({ nodes: [rootTarget, other] });
         if (request.parentId === 'root')
             return new Promise((resolve) => {
                 resolveOld = resolve;
@@ -1115,8 +1142,10 @@ it('構造待機中に氏名を入力したら後着の未入力候補で検索�
 
 it.each(['mode', 'clear', 'inactive'])('構造待機中の%s操作で古い候補を破棄する', async (action) => {
     const { element, lookup, resolveStructure } = await openPendingManagerLookup();
-    if (action === 'mode') element.shadowRoot.querySelector('[data-mode="ROLE"]').click();
-    else if (action === 'clear') lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: '' } }));
+    if (action === 'mode')
+        element.shadowRoot.querySelector('[data-mode="ROLE"]').click();
+    else if (action === 'clear')
+        lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: '' } }));
     else changeInactive(element);
     await flush();
     resolveStructure({ nodes: [{ ...user, label: '古い上司' }], hasMore: false });
@@ -1185,6 +1214,9 @@ it('同じカードの取得中クリックは照会を増やさず、失敗後�
             })
     );
     const canvas = element.shadowRoot.querySelector('c-org-explorer-canvas');
+    /**
+     * 対象を選択する
+     */
     const select = () => canvas.dispatchEvent(new CustomEvent('nodeselect', { detail: { key: rootTarget.key } }));
     select();
     await flush();
@@ -1229,7 +1261,8 @@ it.each([
     expect(lookup.shadowRoot.querySelector('[data-id="previous"]')).not.toBeNull();
     expect(lookup.hasMore).toBe(true);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    if (failure === 'network') search.mockRejectedValueOnce(new Error('一時的な通信エラー'));
+    if (failure === 'network')
+        search.mockRejectedValueOnce(new Error('一時的な通信エラー'));
     else search.mockRejectedValueOnce({ body: { message: '参照権限なし' } });
     input.click();
     await flush();
@@ -1305,7 +1338,8 @@ it('候補検索が成功しても構造取得の失敗は消さない', async (
 it('標準カーソル失効時は古い一覧を消し、同じカードの再選択で先頭から取得し直す', async () => {
     const cursor = { token: 'standard-members' };
     rolePages.mockImplementation(({ request }) => {
-        if (request.scope === 'ROLE_STRUCTURE') return Promise.resolve({ nodes: [rootTarget] });
+        if (request.scope === 'ROLE_STRUCTURE')
+            return Promise.resolve({ nodes: [rootTarget] });
         if (request.startIndex > 0)
             return Promise.reject({ body: { message: 'ページを再取得してください。' } });
         return Promise.resolve({ nodes: [user], paginationCursor: cursor, nextIndex: 53, hasMore: true });
@@ -1313,6 +1347,9 @@ it('標準カーソル失効時は古い一覧を消し、同じカードの再�
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
+    /**
+     * 対象を選択する
+     */
     const select = () =>
         element.shadowRoot
             .querySelector('c-org-explorer-canvas')
@@ -1382,7 +1419,10 @@ it('所属一覧の通信失敗をリンク生成失敗と誤表示せず、内�
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         getCapabilities.mockRejectedValueOnce(new Error('private-value'));
@@ -1415,7 +1455,9 @@ it('子の描画例外を親の境界で受け止め、画面内へ表示する'
         expect(details.querySelector('[data-error-reason]').textContent.replace('理由：', '')).toContain('rowsは配列');
         expect(details.querySelector('[data-error-type]').textContent.replace('エラー種別：', '')).toBe('TypeError');
         expect(element.shadowRoot.querySelector('h1')).not.toBeNull();
-    } finally { log.mockRestore(); }
+    } finally {
+        log.mockRestore();
+    }
 });
 it('子のフレーム失敗通知は固定の処理名で安全に表示する', async () => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -1427,7 +1469,9 @@ it('子のフレーム失敗通知は固定の処理名で安全に表示する'
         await flush();
         expect(element.shadowRoot.querySelector('[data-client-error]').textContent).toContain('orgExplorerCanvas.handlePointerMove');
         expect(JSON.stringify(log.mock.calls)).not.toContain('private.example');
-    } finally { log.mockRestore(); }
+    } finally {
+        log.mockRestore();
+    }
 });
 
 it('子のドラッグ開始エラーを移動描画エラーへ置き換えず処理名を表示する', async () => {
@@ -1442,7 +1486,9 @@ it('子のドラッグ開始エラーを移動描画エラーへ置き換えず�
         await flush();
         expect(element.shadowRoot.querySelector('[data-client-error]').textContent).toContain('orgExplorer.js / ドラッグ開始 / pointer-event');
         await expect(element).toBeAccessible();
-    } finally { log.mockRestore(); }
+    } finally {
+        log.mockRestore();
+    }
 });
 
 it('子からの未知コードや自由文を診断理由とログへ採用しない', async () => {
@@ -1459,7 +1505,9 @@ it('子からの未知コードや自由文を診断理由とログへ採用し�
         expect(details.querySelector('[data-error-code]').textContent.replace('エラーコード：', '')).toBe('ORG-JS-UNEXPECTED');
         expect(details.textContent).not.toContain('PRIVATE');
         expect(JSON.stringify(log.mock.calls)).not.toContain('PRIVATE');
-    } finally { log.mockRestore(); }
+    } finally {
+        log.mockRestore();
+    }
 });
 
 it('正常時は診断を生成せず、同じ子の失敗が続いても診断は1件だけ表示する', async () => {
@@ -1471,6 +1519,9 @@ it('正常時は診断を生成せず、同じ子の失敗が続いても診断�
         expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
         expect(log).not.toHaveBeenCalled();
         const canvas = element.shadowRoot.querySelector('c-org-explorer-canvas');
+        /**
+         * エラーイベントを通知する
+         */
         const fail = () => canvas.dispatchEvent(new CustomEvent('clienterror', {
             detail: { location: 'orgExplorerCanvas.js / handlePointerDown / pointer-event', code: 'ORG-JS-DOM-TARGET', errorType: 'TypeError', frames: ['canvas.js:1:2'] }
         }));
@@ -1484,7 +1535,9 @@ it('正常時は診断を生成せず、同じ子の失敗が続いても診断�
         expect(panel.textContent).not.toContain('canvas.js:1:2');
         await expect(element).toBeAccessible();
         expect(element.shadowRoot.querySelectorAll('[data-client-error]')).toHaveLength(1);
-    } finally { log.mockRestore(); }
+    } finally {
+        log.mockRestore();
+    }
 });
 
 it('ロールの続きが消えたときは不完全な組織図を表示しない', async () => {

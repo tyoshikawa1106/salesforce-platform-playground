@@ -241,7 +241,8 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         return displayFields;
     }
 
-    /** 固定項目の存在と参照権限の確認
+    /**
+     * 固定項目の存在と参照権限の確認
      * @param fieldsByApiName 対象の項目定義
      * @param fieldApiName 固定カタログの項目名
      * @param isFieldAccessible 実際の参照権限判定
@@ -264,6 +265,11 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         return fieldDescribe;
     }
 
+    /**
+     * 表示項目の定義を作成
+     * @param fieldDescribe 表示項目のメタデータ
+     * @return 表示項目の定義を作成
+     */
     private static ObjectRecordSearchFieldWrapper createDisplayField(Schema.DescribeFieldResult fieldDescribe) {
         // Salesforce の項目型を lightning-datatable の型へ変換
         Schema.DisplayType fieldType = fieldDescribe.getType();
@@ -275,6 +281,11 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         );
     }
 
+    /**
+     * 表示対象の項目API名
+     * @param objectApiName 対象オブジェクトのAPI名
+     * @return 表示対象の項目API名
+     */
     private static List<String> getDisplayFieldApiNames(String objectApiName) {
         // 固定項目未定義のオブジェクトは追加表示項目なしで扱う
         Boolean hasDisplayFields = DISPLAY_FIELDS_BY_OBJECT.containsKey(
@@ -286,6 +297,11 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         return DISPLAY_FIELDS_BY_OBJECT.get(objectApiName);
     }
 
+    /**
+     * 表示項目に対応する表の列型
+     * @param fieldType Salesforceの項目型
+     * @return 表示項目に対応する表の列型
+     */
     private static String getDatatableType(Schema.DisplayType fieldType) {
         // 未定義の型は安全な text 表示へフォールバック
         String datatableType = DATATABLE_TYPES_BY_SCHEMA_TYPE.get(fieldType);

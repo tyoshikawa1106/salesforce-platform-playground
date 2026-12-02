@@ -1,4 +1,6 @@
-/** テストデータの一括削除 */
+/**
+ * テストデータの一括削除
+ */
 public with sharing class TestDataDeleteController {
     private static TestDataDeleteService service = new TestDataDeleteService();
     private static TestDataDeleteSelector selector = new TestDataDeleteSelector();
@@ -70,7 +72,8 @@ public with sharing class TestDataDeleteController {
         }
     }
 
-    /** 環境・権限に応じた実行状態の取得
+    /**
+     * 環境・権限に応じた実行状態の取得
      * @param jobId 追跡する削除ジョブの ID、未受付時は null
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定
@@ -90,7 +93,8 @@ public with sharing class TestDataDeleteController {
         return wrapper;
     }
 
-    /** 環境・権限に応じた残件数の取得
+    /**
+     * 環境・権限に応じた残件数の取得
      * @param objectName 残件数を照会するオブジェクトの API 名
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定
@@ -112,7 +116,8 @@ public with sharing class TestDataDeleteController {
         return wrapper;
     }
 
-    /** 環境・権限に応じた削除開始
+    /**
+     * 環境・権限に応じた削除開始
      * @param confirmation 画面で入力した全件削除の確認文字列
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定

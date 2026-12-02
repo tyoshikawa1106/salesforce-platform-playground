@@ -1,11 +1,15 @@
-/** 項目定義・所有者の取得範囲 */
+/**
+ * 項目定義・所有者の取得範囲
+ */
 @IsTest
 private with sharing class ObjectExplorerSelectorTest {
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 必須条件の欠落時の照会省略 */
+    /**
+     * 必須条件の欠落時の照会省略
+     */
     @IsTest
     static void emptyConditionsDoNotQuery() {
         System.runAs(testUser) {
@@ -28,7 +32,9 @@ private with sharing class ObjectExplorerSelectorTest {
             Test.stopTest();
         }
     }
-    /** 対象定義とユーザーIDを限定して照会 */
+    /**
+     * 対象定義とユーザーIDを限定して照会
+     */
     @IsTest
     static void selectsOnlyRequestedDefinitions() {
         System.runAs(testUser) {
@@ -56,7 +62,9 @@ private with sharing class ObjectExplorerSelectorTest {
             Test.stopTest();
         }
     }
-    /** 所有者候補からキューを除外 */
+    /**
+     * 所有者候補からキューを除外
+     */
     @IsTest
     static void excludesQueuesFromOwnerGroups() {
         System.runAs(testUser) {
@@ -77,7 +85,9 @@ private with sharing class ObjectExplorerSelectorTest {
             Test.stopTest();
         }
     }
-    /** 氏名とメールを前方一致で検索し、途中一致やワイルドカードを除外 */
+    /**
+     * 氏名とメールを前方一致で検索し、途中一致やワイルドカードを除外
+     */
     @IsTest
     static void searchesOwnerPrefixes() {
         User owner = new User(Id = UserInfo.getUserId(), FirstName = null, LastName = 'ExplorerPrefixUser', Email = 'explorer.prefix@example.com');

@@ -71,13 +71,17 @@ const OBJECT_UI_CAPABILITIES = {
     }
 };
 
-// フォームの設定項目
+/**
+ * フォームの設定項目
+ */
 export function getConfiguredFormFields(objectApiName) {
     // 個別定義がない場合は空配列を返却
     return FORM_FIELD_OVERRIDES[objectApiName] ?? [];
 }
 
-// オブジェクトの画面操作可否
+/**
+ * オブジェクトの画面操作可否
+ */
 export function getObjectUiCapability(objectApiName) {
     // 個別定義を優先し、それ以外は標準フォームへ委譲
     return OBJECT_UI_CAPABILITIES[objectApiName] ?? DEFAULT_OBJECT_UI_CAPABILITY;

@@ -20,17 +20,29 @@ jest.mock('@salesforce/user/Id', () => ({ default: '005000000000001' }), { virtu
 const CALLBACK = 'https://app.example.test/callback';
 const ORIGIN = 'https://salesforce.example.test';
 const USERNAME = 'sample-user@example.test';
+/**
+ * 次のマイクロタスクを待つ
+ */
 const tick = () => Promise.resolve();
 
+/**
+ * 入力値を変更して画面に通知する
+ */
 function setInput(input, value) {
     input.value = value;
     input.dispatchEvent(new CustomEvent('change'));
 }
 
+/**
+ * ラベルに対応するボタンを取得する
+ */
 function button(element, label) {
     return Array.from(element.shadowRoot.querySelectorAll('lightning-button')).find((item) => item.label === label);
 }
 
+/**
+ * テスト用の入力フォームを画面に追加する
+ */
 async function mountForm() {
     const element = createElement('c-oauth-token-issuance', { is: OAuthTokenIssuance });
     document.body.appendChild(element);
@@ -41,6 +53,9 @@ async function mountForm() {
     return element;
 }
 
+/**
+ * 認可を開始する
+ */
 async function startAuthorization() {
     const element = await mountForm();
     const inputs = [...element.shadowRoot.querySelectorAll('lightning-input')];

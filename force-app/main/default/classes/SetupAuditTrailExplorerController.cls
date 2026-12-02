@@ -1,9 +1,13 @@
-/** 設定変更履歴の検索・分析 */
+/**
+ * 設定変更履歴の検索・分析
+ */
 public with sharing class SetupAuditTrailExplorerController {
     private static final Integer CSV_PAGE_SIZE = 2000;
     private static final Integer CHART_PAGE_SIZE = 5000;
 
-    /** 対象月の検索条件 */
+    /**
+     * 対象月の検索条件
+     */
     @TestVisible
     private class MonthRequest extends SetupAuditTrailExplorerSelector.Criteria {
         public Date monthStart;
@@ -89,6 +93,11 @@ public with sharing class SetupAuditTrailExplorerController {
         return loadFilterOptions(readCriteria(criteriaJson));
     }
 
+    /**
+     * 監査履歴の絞り込み候補の取得
+     * @param criteria 確定済みの検索条件
+     * @return 監査履歴の絞り込み候補
+     */
     private static SetupAuditTrailExplorerWrapper loadFilterOptions(MonthRequest criteria) {
         SetupAuditTrailExplorerService.checkCursor(criteria.nextId, criteria.nextTime);
         List<SetupAuditTrail> rows = readSourcePage(
@@ -165,7 +174,13 @@ public with sharing class SetupAuditTrailExplorerController {
         return SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
     }
 
-    // 設定変更履歴のページ取得
+    /**
+     * 設定変更履歴のページ取得
+     * @param criteria 確定済みの検索条件
+     * @param projection 取得する項目の用途
+     * @param sizeLimit 取得件数の上限
+     * @return 設定変更履歴のページ取得
+     */
     private static List<SetupAuditTrail> readSourcePage(
         SetupAuditTrailExplorerSelector.Criteria criteria, SetupAuditTrailExplorerSelector.Projection projection, Integer sizeLimit
     ) {
@@ -177,6 +192,11 @@ public with sharing class SetupAuditTrailExplorerController {
         return rows;
     }
 
+    /**
+     * 代理実行者の表示名の取得
+     * @param rows 取得済みの監査履歴
+     * @return 代理実行者の表示名
+     */
     private static Map<String, String> delegateNamesFor(List<SetupAuditTrail> rows) {
         Set<String> delegates = new Set<String>();
         for (SetupAuditTrail row : rows) {
@@ -187,6 +207,13 @@ public with sharing class SetupAuditTrailExplorerController {
         return SetupAuditTrailExplorerSelector.selectDelegateNames(delegates);
     }
 
+    /**
+     * 監査履歴の明細取得
+     * @param criteria 確定済みの検索条件
+     * @param sizeLimit 取得件数の上限
+     * @param exportCutoff エクスポート対象の基準日時
+     * @return 監査履歴の明細取得
+     */
     private static SetupAuditTrailExplorerWrapper loadDetails(SetupAuditTrailExplorerSelector.Criteria criteria, Integer sizeLimit, Datetime exportCutoff) {
         SetupAuditTrailExplorerService.CsvPage page = new SetupAuditTrailExplorerService.CsvPage(sizeLimit);
         // 一覧と同じ照会で原文を取得し、大きな本文を一括でヒープに載せない。
@@ -207,11 +234,18 @@ public with sharing class SetupAuditTrailExplorerController {
         return wrapper;
     }
 
-    /** 設定変更履歴の閲覧権限確認 */
+    /**
+     * 設定変更履歴の閲覧権限確認
+     */
     private static void requireCurrentUserAccess() {
         SetupAuditTrailExplorerService.requireAccess(SetupAuditTrailExplorerSelector.getPermissions());
     }
 
+    /**
+     * 監査履歴の検索条件の読み取り
+     * @param criteriaJson 検索条件を格納したJSON
+     * @return 監査履歴の検索条件の読み取り
+     */
     @TestVisible
     private static MonthRequest readCriteria(String criteriaJson) {
         MonthRequest criteria;
@@ -231,6 +265,10 @@ public with sharing class SetupAuditTrailExplorerController {
         return criteria;
     }
 
+    /**
+     * 監査履歴の検索期間の設定
+     * @param criteria 確定済みの検索条件
+     */
     private static void setPeriod(MonthRequest criteria) {
         SetupAuditTrailExplorerService.checkPeriod(criteria.monthStart, criteria.day);
         criteria.startAt = SetupAuditTrailExplorerService.midnight(criteria.day ?? criteria.monthStart);

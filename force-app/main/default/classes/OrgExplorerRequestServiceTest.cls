@@ -82,6 +82,10 @@ private with sharing class OrgExplorerRequestServiceTest {
         }
     }
 
+    /**
+     * メンバー取得要求の準備
+     * @return メンバー取得要求
+     */
     private static OrgExplorerPageRequest memberRequest() {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'member-fields';
@@ -194,7 +198,12 @@ private with sharing class OrgExplorerRequestServiceTest {
             search.developerName = 'SampleCompany';
             OrgExplorerPageRequest request = memberRequest();
             request.paginationCursor = Database.getPaginationCursorWithBinds(
-                'SELECT Id FROM User WHERE Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
+                'SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' User ' +
+                'WHERE' +
+                ' Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
             );
             Test.startTest();
             String valid = requestService.validateSearch(search, access);
@@ -338,6 +347,11 @@ private with sharing class OrgExplorerRequestServiceTest {
         }
     }
 
+    /**
+     * 組織構造の取得要求
+     * @param rootId 組織図の起点ID
+     * @return 組織構造の取得要求
+     */
     private static OrgExplorerPageRequest structureRequest(Id rootId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'structure-test';
@@ -348,6 +362,11 @@ private with sharing class OrgExplorerRequestServiceTest {
         return request;
     }
 
+    /**
+     * テスト対象のレコードID
+     * @param value 判定または変換する値
+     * @return テスト対象のレコードID
+     */
     private static Id targetId(Integer value) {
         return Id.valueOf('00E' + String.valueOf(value).leftPad(12, '0'));
     }
@@ -463,6 +482,12 @@ private with sharing class OrgExplorerRequestServiceTest {
         }
     }
 
+    /**
+     * 上司別ページのテスト条件
+     * @param scope 取得対象の範囲
+     * @param parentId 親ノードのID
+     * @return 上司別ページのテスト条件
+     */
     private static OrgExplorerPageRequest managerPage(String scope, Id parentId) {
         OrgExplorerPageRequest request = new OrgExplorerPageRequest();
         request.requestId = 'manager-page';

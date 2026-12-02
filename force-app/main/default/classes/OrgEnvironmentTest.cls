@@ -6,11 +6,20 @@ private with sharing class OrgEnvironmentTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** トランザクション内の Sandbox 判定の再利用 */
+    /**
+     * トランザクション内の Sandbox 判定の再利用
+     */
     @IsTest
     static void returnsAndCachesOrganizationSandboxStatus() {
         System.runAs(testUser) {
-            Organization org = [SELECT IsSandbox FROM Organization WITH SYSTEM_MODE LIMIT 1];
+            Organization org = [
+                SELECT
+                     IsSandbox
+                FROM
+                    Organization
+                WITH SYSTEM_MODE
+                LIMIT 1
+            ];
             Test.startTest();
             Integer queriesBefore = Limits.getQueries();
             Boolean first = OrgEnvironment.isSandbox();
@@ -49,7 +58,15 @@ private with sharing class OrgEnvironmentTest {
     @IsTest
     static void matchesDevelopmentEnvironment() {
         System.runAs(testUser) {
-            List<Organization> orgs = [SELECT IsSandbox, OrganizationType FROM Organization WITH SYSTEM_MODE LIMIT 1];
+            List<Organization> orgs = [
+                SELECT
+                     IsSandbox
+                    ,OrganizationType
+                FROM
+                    Organization
+                WITH SYSTEM_MODE
+                LIMIT 1
+            ];
             Test.startTest();
             Boolean actual = OrgEnvironment.isDevelopmentEnvironment();
             Test.stopTest();

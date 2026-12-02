@@ -1,14 +1,25 @@
-/** ユーザー作成と保存対象の照会 */
+/**
+ * ユーザー作成と保存対象の照会
+ */
 public with sharing class UserCreateAssistantSelector {
     // 表示・保存の同じトランザクション内ではプロファイルを再照会しない
     private Set<Id> sourceProfileIds;
 
-    /** 設定参照・ユーザー管理の実効権限
+    /**
+     * 設定参照・ユーザー管理の実効権限
      * @return 設定の参照権限とユーザー管理権限。照会に失敗した場合は空リスト
      */
     public List<UserPermissionAccess> getPermissions() {
         try {
-            return [SELECT PermissionsViewSetup, PermissionsManageUsers FROM UserPermissionAccess WITH USER_MODE LIMIT 1];
+            return [
+                SELECT
+                     PermissionsViewSetup
+                    ,PermissionsManageUsers
+                FROM
+                    UserPermissionAccess
+                WITH USER_MODE
+                LIMIT 1
+            ];
         } catch (QueryException e) {
             // 照会できない場合も、取得結果がない場合と同じ権限取得エラーを表示
             return new List<UserPermissionAccess>();
@@ -22,11 +33,20 @@ public with sharing class UserCreateAssistantSelector {
     public Set<Id> getSourceProfileIds() {
         // CsnOnly には社外向けの Chatter External も含まれるためライセンスを照合
         if (sourceProfileIds == null) {
-            sourceProfileIds = new Map<Id, Profile>([
-                SELECT Id FROM Profile
-                WHERE UserType = 'Standard' OR (UserType = 'CsnOnly' AND UserLicense.LicenseDefinitionKey = 'CSN_User')
+            List<Profile> profiles = [
+                SELECT
+                     Id
+                FROM
+                    Profile
+                WHERE
+                    UserType = 'Standard'
+                OR
+                    (UserType = 'CsnOnly'
+                AND
+                    UserLicense.LicenseDefinitionKey = 'CSN_User')
                 WITH USER_MODE
-            ]).keySet();
+            ];
+            sourceProfileIds = new Map<Id, Profile>(profiles).keySet();
         }
         return sourceProfileIds;
     }
@@ -43,7 +63,17 @@ public with sharing class UserCreateAssistantSelector {
             return new List<User>();
         }
         // 項目はサーバーで決定し、レコードIDをバインド
-        String query = 'SELECT ' + String.join(queryFields, ',') + ' FROM User WHERE Id = :sourceId AND ContactId = null AND ProfileId IN :profiles LIMIT 1';
+        String query = 'SELECT ' +
+            String.join(queryFields, ',') +
+            ' FROM' +
+            ' User ' +
+            'WHERE' +
+            ' Id = :sourceId ' +
+            'AND' +
+            ' ContactId = null ' +
+            'AND' +
+            ' ProfileId IN :profiles ' +
+            'LIMIT 1';
         // 利用者の参照可能範囲に絞って取得
         return Database.queryWithBinds(query, new Map<String, Object>{ 'sourceId' => sourceId, 'profiles' => getSourceProfileIds() }, AccessLevel.USER_MODE);
     }
@@ -65,7 +95,16 @@ public with sharing class UserCreateAssistantSelector {
      */
     public Boolean isUsernameInUse(String username) {
         // 無効なユーザーの名前も再利用できないため、有効状態では絞らない
-        List<User> matches = [SELECT Id FROM User WHERE Username = :username WITH USER_MODE LIMIT 1];
+        List<User> matches = [
+            SELECT
+                 Id
+            FROM
+                User
+            WHERE
+                Username =: username
+            WITH USER_MODE
+            LIMIT 1
+        ];
         return !matches.isEmpty();
     }
 
@@ -81,10 +120,22 @@ public with sharing class UserCreateAssistantSelector {
         }
         // 失効済みの権限とプロファイル割り当ては引き継がない
         return [
-            SELECT PermissionSetId, PermissionSetGroupId, ExpirationDate
-            FROM PermissionSetAssignment
-            WHERE AssigneeId = :userId AND IsActive = TRUE AND IsRevoked = FALSE
-                AND (PermissionSetGroupId != NULL OR PermissionSet.IsOwnedByProfile = FALSE)
+            SELECT
+                 PermissionSetId
+                ,PermissionSetGroupId
+                ,ExpirationDate
+            FROM
+                PermissionSetAssignment
+            WHERE
+                AssigneeId =: userId
+            AND
+                IsActive = TRUE
+            AND
+                IsRevoked = FALSE
+            AND
+                (PermissionSetGroupId != NULL
+            OR
+                PermissionSet.IsOwnedByProfile = FALSE)
             WITH USER_MODE
         ];
     }

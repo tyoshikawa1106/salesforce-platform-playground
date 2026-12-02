@@ -1,6 +1,11 @@
-/** マスキング対象と項目別の置換方法テスト */
+/**
+ * マスキング対象と項目別の置換方法テスト
+ */
 @IsTest
 private class SandboxMaskingWrapperTest {
+    /**
+     * 置換方法と対象項目の初期値
+     */
     @IsTest
     static void verifiesWrapperBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

@@ -2,28 +2,37 @@ import { recordLog } from 'c/lwcLoggerUtils';
 import { clientErrorDetails } from './accountDeleteConfirmLogic';
 import LightningModal from 'lightning/modal';
 
-// 取引先の一括削除確認
+/**
+ * 取引先の一括削除確認
+ */
 export default class AccountDeleteConfirm extends LightningModal {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
-    // 削除の取り消し
+    /**
+     * 削除の取り消し
+     */
     handleCancel() {
         // 削除の取り消し中の例外を捕捉
         try {
@@ -35,7 +44,9 @@ export default class AccountDeleteConfirm extends LightningModal {
         }
     }
 
-    // 削除の確定
+    /**
+     * 削除の確定
+     */
     handleConfirm() {
         // 削除の確定中の例外を捕捉
         try {

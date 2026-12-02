@@ -1,4 +1,6 @@
-/** Metadata API の SOAP 要求・応答 */
+/**
+ * Metadata API の SOAP 要求・応答
+ */
 public with sharing class MetadataApiSoapCodec {
 
     private static final String SOAP_NS = 'http://schemas.xmlsoap.org/soap/envelope/';
@@ -36,7 +38,9 @@ public with sharing class MetadataApiSoapCodec {
      * @param fullName オブジェクト API 名と項目 API 名をピリオドでつないだ完全名
      */
     public void requireFullName(String fullName) {
-        if (String.isBlank(fullName) || !Pattern.matches('[A-Za-z0-9_]+\\.[A-Za-z0-9_]+', fullName)) { throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。'); }
+        if (String.isBlank(fullName) || !Pattern.matches('[A-Za-z0-9_]+\\.[A-Za-z0-9_]+', fullName)) {
+            throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。');
+        }
     }
 
     /**
@@ -50,7 +54,9 @@ public with sharing class MetadataApiSoapCodec {
         requireFullName(fullName);
         // 完全名と定義の対応を送信直前にも確認
         requireUpdateTarget(operation, metadata);
-        if (metadata.get('fullName') != fullName) { throw new SalesforceApiClient.IntegrationException('分類を更新する項目の識別名が一致しません。'); }
+        if (metadata.get('fullName') != fullName) {
+            throw new SalesforceApiClient.IntegrationException('分類を更新する項目の識別名が一致しません。');
+        }
         // 文字列の連結ではなくXML APIで値を追加
         Dom.XmlNode field = operation.addChildElement('metadata', METADATA_NS, 'met');
         // 更新するメタデータ型を固定
@@ -75,10 +81,14 @@ public with sharing class MetadataApiSoapCodec {
         Map<String, String> results = new Map<String, String>();
         for (Dom.XmlNode result : operation.getChildElements()) {
             String fullName = result.getChildElement('fullName', METADATA_NS)?.getText();
-            if (!expectedNames.contains(fullName) || results.containsKey(fullName)) { throw new SalesforceApiClient.IntegrationException('Metadata APIの更新結果の対象項目が一致しません。'); }
+            if (!expectedNames.contains(fullName) || results.containsKey(fullName)) {
+                throw new SalesforceApiClient.IntegrationException('Metadata APIの更新結果の対象項目が一致しません。');
+            }
             results.put(fullName, readUpdateStatus(result));
         }
-        if (results.keySet() != expectedNames) { throw new SalesforceApiClient.IntegrationException('Metadata APIの更新結果に不足があります。最新状態を再取得してください。'); }
+        if (results.keySet() != expectedNames) {
+            throw new SalesforceApiClient.IntegrationException('Metadata APIの更新結果に不足があります。最新状態を再取得してください。');
+        }
         return results;
     }
 
@@ -91,9 +101,15 @@ public with sharing class MetadataApiSoapCodec {
         String success = result.getChildElement('success', METADATA_NS)?.getText();
         // 成功・明示拒否・形式不明を混同しない
         switch on success {
-            when 'true' { return ''; }
-            when 'false' { return SalesforceApiProtocol.metadataUpdateError(result); }
-            when else { throw new SalesforceApiClient.IntegrationException('Metadata APIの更新成否を確認できませんでした。'); }
+            when 'true' {
+                return '';
+            }
+            when 'false' {
+                return SalesforceApiProtocol.metadataUpdateError(result);
+            }
+            when else {
+                throw new SalesforceApiClient.IntegrationException('Metadata APIの更新成否を確認できませんでした。');
+            }
         }
     }
 
@@ -106,31 +122,43 @@ public with sharing class MetadataApiSoapCodec {
      */
     public Dom.XmlNode readOperation(HttpResponse response, String operationName, String failureMessage) {
         Dom.XmlNode body = readBody(response);
-        if (body?.getChildElement('Fault', SOAP_NS) != null) { throw new SalesforceApiClient.IntegrationException(failureMessage); }
+        if (body?.getChildElement('Fault', SOAP_NS) != null) {
+            throw new SalesforceApiClient.IntegrationException(failureMessage);
+        }
         Dom.XmlNode operation = body?.getChildElement(operationName, METADATA_NS);
-        if (response.getStatusCode() != 200 || operation == null) { throw new SalesforceApiClient.IntegrationException(failureMessage); }
+        if (response.getStatusCode() != 200 || operation == null) {
+            throw new SalesforceApiClient.IntegrationException(failureMessage);
+        }
         return operation;
     }
 
-    /** SOAP 要求の必須要素の検証
+    /**
+     * SOAP 要求の必須要素の検証
      * @param operation 更新先の操作要素
      * @param metadata 変更対象の定義
      */
     public void requireUpdateTarget(Dom.XmlNode operation, Map<String, Object> metadata) {
-        if (operation == null || metadata == null) { throw new SalesforceApiClient.IntegrationException('更新する項目定義の識別名を確認できません。'); }
+        if (operation == null || metadata == null) {
+            throw new SalesforceApiClient.IntegrationException('更新する項目定義の識別名を確認できません。');
+        }
     }
 
-    /** SOAP 応答本文の取得
+    /**
+     * SOAP 応答本文の取得
      * @param response Metadata API から受け取った SOAP 応答
      * @return SOAP の Body 要素。XML に Body 要素がなければ null
      */
     private Dom.XmlNode readBody(HttpResponse response) {
-        if (String.isBlank(response?.getBody())) { throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。'); }
+        if (String.isBlank(response?.getBody())) {
+            throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。');
+        }
         try {
             Dom.Document doc = new Dom.Document();
             doc.load(response.getBody());
             return doc.getRootElement().getChildElement('Body', SOAP_NS);
-        } catch (Exception e) { throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。'); }
+        } catch (Exception e) {
+            throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。');
+        }
     }
 
     /**
@@ -152,8 +180,12 @@ public with sharing class MetadataApiSoapCodec {
             target.setAttribute(key, value);
         }
         List<Dom.XmlNode> children = source.getChildElements();
-        if (children.isEmpty()) { target.addTextNode(source.getText() ?? ''); }
-        for (Dom.XmlNode child : children) { copyDefinitionElement(child, target); }
+        if (children.isEmpty()) {
+            target.addTextNode(source.getText() ?? '');
+        }
+        for (Dom.XmlNode child : children) {
+            copyDefinitionElement(child, target);
+        }
     }
 
 }

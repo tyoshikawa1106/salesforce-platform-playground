@@ -1,6 +1,8 @@
 import { getApexMessage } from 'c/salesforceApiUtils';
 import { createLogDetails } from 'c/lwcLoggerUtils';
-// レコード操作の完了結果
+/**
+ * レコード操作の完了結果
+ */
 export function createCompletionResult({ recordId, objectLabel, files }) {
     // アップロードは登録されたファイル件数を通知
     if (files) {
@@ -13,11 +15,15 @@ export function createCompletionResult({ recordId, objectLabel, files }) {
     };
 }
 
-// 保存エラーの表示データ
+/**
+ * 保存エラーの表示データ
+ */
 export function createSaveError(detail, objectLabel) {
     return getApexMessage({ body: detail }, `${objectLabel}を保存できませんでした。`);
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

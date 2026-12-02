@@ -211,7 +211,9 @@ private with sharing class OrgExplorerCursorCodecTest {
         }
     }
 
-    /** 未発行の継続位置を初期化 */
+    /**
+     * 未発行の継続位置を初期化
+     */
     @IsTest
     static void initializesUnassignedState() {
 

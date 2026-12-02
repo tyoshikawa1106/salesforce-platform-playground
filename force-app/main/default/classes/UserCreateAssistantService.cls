@@ -1,9 +1,12 @@
-/** ユーザー作成フォームと権限割り当て */
+/**
+ * ユーザー作成フォームと権限割り当て
+ */
 public with sharing class UserCreateAssistantService {
     // 日付・日時・時刻の値だけを標準の JSON 形式に変換
     private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
 
-    /** ユーザー作成に必要な権限
+    /**
+     * ユーザー作成に必要な権限
      * @param permissions 現在ユーザーの実効権限
      * @throws AuraHandledException 必要な権限が揃わない場合
      */
@@ -18,6 +21,11 @@ public with sharing class UserCreateAssistantService {
         requirePermission(users.isUpdateable(), '利用権限の確認：ユーザーオブジェクトの編集権限が必要です。');
     }
 
+    /**
+     * ユーザー作成に必要な権限の検証
+     * @param granted ユーザーに付与された権限の判定結果
+     * @param message 利用者に伝えるメッセージ
+     */
     private void requirePermission(Boolean granted, String message) {
         if (granted != true) {
             AuraHandledException error = new AuraHandledException(message);
@@ -86,7 +94,9 @@ public with sharing class UserCreateAssistantService {
         return form;
     }
 
-    /** 項目の既存値と入力条件 */
+    /**
+     * 項目の既存値と入力条件
+     */
     private class FieldPresentation {
         private final Map<String,Object> values;
 
@@ -98,12 +108,22 @@ public with sharing class UserCreateAssistantService {
             values = source.getPopulatedFieldsAsMap();
         }
 
+        /**
+         * ユーザーライセンス名の取得
+         * @return ユーザーライセンス名
+         */
         private String getLicenseName() {
             SObject profile = (SObject)values.get('Profile');
             SObject license = (SObject)profile?.getPopulatedFieldsAsMap().get('UserLicense');
             return (String)license?.get('Name');
         }
 
+        /**
+         * 選択一覧に表示する行を作成
+         * @param name 対象項目のAPI名
+         * @param groupLabel 選択項目グループの表示名
+         * @return 選択一覧に表示する行を作成
+         */
         private Map<String,Object> createRow(String name, String groupLabel) {
             // ユーザーライセンスは直接編集できない関連先の表示項目
             if (name == 'UserLicenseId') {
@@ -148,6 +168,13 @@ public with sharing class UserCreateAssistantService {
             };
         }
 
+        /**
+         * 選択肢の表示形式への変換
+         * @param field 判定対象の項目
+         * @param raw 変換前の入力値
+         * @param options 選択肢の一覧
+         * @return 選択肢の表示形式への変換
+         */
         private String formatChoices(Schema.DescribeFieldResult field, String raw, List<Map<String,String>> options) {
             // 保存済みの選択値だけをラベル変換の対象とし、複数選択の順序を保持
             List<String> selected = String.isBlank(raw) ? new List<String>() : raw.split(';');
@@ -172,6 +199,12 @@ public with sharing class UserCreateAssistantService {
             return selected.isEmpty() ? null : String.join(selected, '、');
         }
 
+        /**
+         * 項目値の表示形式への変換
+         * @param value 判定または変換する値
+         * @param inputType 入力値の型
+         * @return 項目値の表示形式への変換
+         */
         private String formatValue(Object value, String inputType) {
             // 空値を文字列 null として表示しない
             if (value == null) {
@@ -187,6 +220,11 @@ public with sharing class UserCreateAssistantService {
 
     }
 
+    /**
+     * コピー元ユーザーの検証
+     * @param sources コピー元のユーザー候補
+     * @return コピー元ユーザーの検証
+     */
     private static User requireSource(List<User> sources) {
         // 不可視レコードと未選択を同じ案内にする
         if (sources == null || sources.isEmpty() || sources[0].ContactId != null) {
@@ -266,6 +304,12 @@ public with sharing class UserCreateAssistantService {
         return records;
     }
 
+    /**
+     * 権限割り当ての要否判定
+     * @param item 割り当てを判定する項目
+     * @param request 操作要求と対象条件
+     * @return 権限割り当ての要否判定
+     */
     private Boolean shouldAssign(PermissionSetAssignment item, UserCreateAssistantWrapper request) {
         // 取得後に期限切れとなった権限を新規ユーザーへ再付与しない
         if (item.ExpirationDate != null && item.ExpirationDate <= System.now()) {

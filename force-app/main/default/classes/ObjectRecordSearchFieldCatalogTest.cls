@@ -1,4 +1,6 @@
-/** 固定表示項目とDescribeに基づく表示契約のテスト */
+/**
+ * 固定表示項目とDescribeに基づく表示契約のテスト
+ */
 @IsTest
 private with sharing class ObjectRecordSearchFieldCatalogTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
@@ -22,7 +24,9 @@ private with sharing class ObjectRecordSearchFieldCatalogTest {
         Assert.areEqual(false, sortableByField.get('Description'), '長文のDescription列はソート不可である必要あり');
     }
 
-    /** 固定項目の順序と表示型を維持 */
+    /**
+     * 固定項目の順序と表示型を維持
+     */
     @IsTest
     static void preservesContactColumns() {
         System.runAs(testUser) {
@@ -38,7 +42,9 @@ private with sharing class ObjectRecordSearchFieldCatalogTest {
         }
     }
 
-    /** 未定義オブジェクトの固定表示列 */
+    /**
+     * 未定義オブジェクトの固定表示列
+     */
     @IsTest
     static void returnsEmptyForUnknownObject() {
         System.runAs(testUser) {
@@ -48,14 +54,18 @@ private with sharing class ObjectRecordSearchFieldCatalogTest {
             Assert.areEqual(0, fields.size(), '未定義の対象には追加列なし');
         }
     }
-    /** 未有効項目と参照不可の項目を列から除外 */
+    /**
+     * 未有効項目と参照不可の項目を列から除外
+     */
     @IsTest
     static void excludesMissingAndUnreadableFields() {
         System.runAs(testUser) {
             Test.startTest();
             List<ObjectRecordSearchFieldWrapper> fields = ObjectRecordSearchFieldCatalog.getDisplayFields('Account', Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
             Set<String> names = new Set<String>();
-            for (ObjectRecordSearchFieldWrapper field : fields) { names.add(field.apiName); }
+            for (ObjectRecordSearchFieldWrapper field : fields) {
+                names.add(field.apiName);
+            }
             Assert.isFalse(names.contains('Industry'), '別オブジェクトには存在しない項目を除外');
             Assert.isNull(ObjectRecordSearchFieldCatalog.getAccessibleFieldDescribe(new Map<String, Schema.SObjectField>{ 'Name' => Account.Name }, 'Name', false), '判定値が参照不可なら定義を返さない');
             Test.stopTest();

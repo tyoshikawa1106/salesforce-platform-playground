@@ -35,7 +35,9 @@ const LOADING_METRICS = [
     { key: 'users', label: 'ユーザー', iconName: 'standard:user' }
 ];
 
-// 件数データの正規化
+/**
+ * 件数データの正規化
+ */
 export function normalizeMetricItems(metrics = []) {
     // 表示に必要な許可済みプロパティだけを複製
     return metrics.map((metricItem) => ({
@@ -54,7 +56,9 @@ export function normalizeMetricItems(metrics = []) {
     }));
 }
 
-// 件数カードの作成
+/**
+ * 件数カードの作成
+ */
 export function createCountCards(metricItems = [], loading = false) {
     // 応答前も件数取得後と同じキーでカードを描画
     const items = loading && metricItems.length === 0 ? LOADING_METRICS : metricItems;
@@ -85,7 +89,9 @@ export function createCountCards(metricItems = [], loading = false) {
         };
     });
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

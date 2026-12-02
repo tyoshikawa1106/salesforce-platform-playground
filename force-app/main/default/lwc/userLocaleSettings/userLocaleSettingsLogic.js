@@ -18,7 +18,9 @@ const DEFAULT_LOCALES = Object.freeze({
 // 並べ替えの比較ごとに優先順位表を作り直さず共有
 const LANGUAGE_PRIORITY = Object.freeze({ ja: 0, en_US: 1 });
 
-// 言語・地域の選択肢
+/**
+ * 言語・地域の選択肢
+ */
 export function createOptions(labels = {}, prioritizeLanguages = false) {
     // サーバーから受け取った候補を基本コンポーネント形式へ変換
     const options = Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -33,7 +35,9 @@ export function createOptions(labels = {}, prioritizeLanguages = false) {
     });
 }
 
-// 既定の地域の選択
+/**
+ * 既定の地域の選択
+ */
 export function selectDefaultLocale(language, localeOptions) {
     // 明示した対応または地域付き言語コードを使用
     const preferred = DEFAULT_LOCALES[language] ?? language;
@@ -48,7 +52,9 @@ export function selectDefaultLocale(language, localeOptions) {
     return matches.length === 1 ? matches[0].value : '';
 }
 
-// 選択値の表示名
+/**
+ * 選択値の表示名
+ */
 export function getDisplayLabel(value, labels = {}) {
     // サーバーが返した対応表を直接参照し、継承プロパティは表示名として扱わない
     const label = Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : undefined;
@@ -56,7 +62,9 @@ export function getDisplayLabel(value, labels = {}) {
     return label ?? (value || '未設定');
 }
 
-// 言語・地域の保存要求
+/**
+ * 言語・地域の保存要求
+ */
 export function createSaveRequest(language, locale, languages, locales) {
     // 有効な言語が選択されていなければ保存不可
     if (!languages.some((option) => option.value === language)) {

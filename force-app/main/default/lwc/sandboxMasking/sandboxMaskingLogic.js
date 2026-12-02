@@ -16,7 +16,9 @@ const sectionLabels = {
     PICKLIST: '選択リスト'
 };
 
-// マスキング対象のセクション一覧
+/**
+ * マスキング対象のセクション一覧
+ */
 export function createSections(fields) {
     const rows = [...fields].sort((first, second) => first.label.localeCompare(second.label, 'ja'));
     return Object.entries(sectionLabels).map(([key, label]) => ({

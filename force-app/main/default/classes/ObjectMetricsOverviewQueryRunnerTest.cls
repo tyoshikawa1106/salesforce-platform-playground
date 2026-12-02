@@ -96,7 +96,9 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
         Assert.areEqual(0, executedQueryCount, 'null の取得計画要素では SOQL を実行しない必要あり');
     }
 
-    /** 一つの取得失敗を正常なゼロ件と区別して他のカードを継続 */
+    /**
+     * 一つの取得失敗を正常なゼロ件と区別して他のカードを継続
+     */
     @IsTest
     static void preservesAvailabilityWhenOneQueryFails() {
         ObjectMetricsOverviewQueryRunner coordinator = new ObjectMetricsOverviewQueryRunner();
@@ -116,7 +118,9 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
             Assert.areEqual(0, counts[1].value, '正常なゼロ件を取得済みとして保持');
         }
     }
-    /** SOQL枠の不足を実際に制限まで消費せず検証 */
+    /**
+     * SOQL枠の不足を実際に制限まで消費せず検証
+     */
     @IsTest
     static void rejectsPlanAboveRemainingBudget() {
 

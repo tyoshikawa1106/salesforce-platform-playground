@@ -49,7 +49,9 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
         // 削除可否を判定し、中止した対象を失敗件数へ反映
         this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts);
         // エラーがあれば今回の削除を終了
-        if (String.isNotEmpty(this.wrapper.errorMessage)) { return; }
+        if (String.isNotEmpty(this.wrapper.errorMessage)) {
+            return;
+        }
         // DMLはバッチのメイン処理で実行し、個別の削除権限を適用
         List<Database.DeleteResult> results = Database.delete(accounts, false, AccessLevel.USER_MODE);
         // 今回の削除結果を加算した戻り値を次のスコープへ引き継ぐ
@@ -67,6 +69,8 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
         // 通知に必要な状態はバッチから引数で渡す
         Boolean sent = this.service.finishRun(jobs, this.wrapper);
         // 通知に失敗した場合はジョブをエラーにする
-        if (!sent) { throw new EmailException('削除結果メールを送信できませんでした。'); }
+        if (!sent) {
+            throw new EmailException('削除結果メールを送信できませんでした。');
+        }
     }
 }

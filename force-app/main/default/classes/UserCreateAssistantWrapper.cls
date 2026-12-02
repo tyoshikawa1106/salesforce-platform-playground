@@ -1,4 +1,6 @@
-/** ユーザー作成フォームの表示項目と編集条件 */
+/**
+ * ユーザー作成フォームの表示項目と編集条件
+ */
 public with sharing class UserCreateAssistantWrapper {
     // 参照権限のある標準・カスタム項目の値と入力条件
     @AuraEnabled
@@ -36,7 +38,9 @@ public with sharing class UserCreateAssistantWrapper {
     // 作成に成功したサーバー内部の割り当て先
     public Id targetId { get; set; }
 
-    /** フォーム項目の初期化 */
+    /**
+     * フォーム項目の初期化
+     */
     public UserCreateAssistantWrapper() {
         // 未取得時も空の一覧を返却
         fields = new List<Map<String, Object>>();

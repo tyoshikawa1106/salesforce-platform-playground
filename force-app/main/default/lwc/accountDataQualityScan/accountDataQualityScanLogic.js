@@ -13,7 +13,9 @@ const STATUS_LABELS = Object.freeze({
 // 新しい開始を拒否する状態値
 const ACTIVE_STATUSES = new Set(['Pending', 'Running']);
 
-// スキャン結果の表示データ作成
+/**
+ * スキャン結果の表示データ作成
+ */
 export function createScanViewModel(scan, isBusy = false) {
     // 履歴がない場合は結果領域を生成しない
     if (!scan) {
@@ -71,7 +73,9 @@ export function createScanViewModel(scan, isBusy = false) {
         hasError: Boolean(scan.errorMessage)
     };
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

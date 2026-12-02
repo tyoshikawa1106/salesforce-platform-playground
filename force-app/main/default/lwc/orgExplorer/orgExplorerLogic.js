@@ -1,11 +1,15 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
-// 組織図データの初期化
+/**
+ * 組織図データの初期化
+ */
 export function createGraph() {
     // 個人情報を永続領域へ保存しない状態を返す。
     return { nodes: {}, selectedKey: '' };
 }
 
-// 階層ページのノード抽出
+/**
+ * 階層ページのノード抽出
+ */
 export function structurePageNodes(response) {
     // 過去の全ノードをコピーせず現在のページだけを変換
     const nodes = {};
@@ -22,14 +26,18 @@ export function structurePageNodes(response) {
     return nodes;
 }
 
-// 階層ページからの組織図作成
+/**
+ * 階層ページからの組織図作成
+ */
 export function createStructureGraph(index, rootId, kind = 'ROLE') {
     // 未指定の起点で複数の最上位ロールとその親子関係を保持
-    if (!rootId) return { ...createGraph(), nodes: { ...index } };
+    if (!rootId)
+        return { ...createGraph(), nodes: { ...index } };
     // 起点が削除・非可視なら別の枝へ切り替えない。
     const root = index[`${kind}:${rootId}`];
     // 非表示の起点から別の枝を組み立てない。
-    if (!root) return null;
+    if (!root)
+        return null;
     // 親の列挙を一度で終え、深さに比例した再検索を避ける。
     const children = new Map();
     // 全体を一度だけ走査して親ごとの子を索引化する。
@@ -68,7 +76,9 @@ export function createStructureGraph(index, rootId, kind = 'ROLE') {
     return { ...createGraph(), nodes };
 }
 
-// 起点候補の表示データ
+/**
+ * 起点候補の表示データ
+ */
 export function lookupCandidate(node) {
     // 非公開値が入力へ混在しても参照状態を優先する。
     const department = node.departmentState === 'VALUE' ? node.department : '';
@@ -78,12 +88,15 @@ export function lookupCandidate(node) {
     return { targetId: node.recordId, label: node.label, description: [department, title].filter(Boolean).join(' • ') };
 }
 
-// ロール階層一覧
+/**
+ * ロール階層一覧
+ */
 export function roleHierarchyView(nodes, targetId, direction = 'children') {
     // 上司モードのユーザーをロールとして公開しない。
     const root = nodes[`ROLE:${targetId}`];
     // 解除済みまたは非表示のロールでは階層を作らない。
-    if (!root || root.kind !== 'ROLE') return null;
+    if (!root || root.kind !== 'ROLE')
+        return null;
     // 参照可能なロールだけを候補と集計の共通母集団にする。
     const roles = Object.values(nodes).filter((node) => node.kind === 'ROLE');
     // 行ごとに全体を再走査せず直下件数を一度で集計
@@ -91,7 +104,8 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
     // 孫以下は直接所属する親の件数にだけ加える。
     roles.forEach((node) => {
         // 自己参照を下位ロールへ数えない。
-        if (node.parentKey && node.parentKey !== node.key) childCounts.set(node.parentKey, (childCounts.get(node.parentKey) || 0) + 1);
+        if (node.parentKey && node.parentKey !== node.key)
+            childCounts.set(node.parentKey, (childCounts.get(node.parentKey) || 0) + 1);
     });
     // 孫以下や別の枝を含めず、名称とIDで順序を固定
     const children = roles.filter((node) => node.key !== root.key && (direction === 'parent' ? node.key === root.parentKey : node.parentKey === root.key))
@@ -107,9 +121,13 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
     return { rootLabel: root.label, children, hasChildren: children.length > 0, listLabel: direction === 'parent' ? '上位ロール' : '下位ロール', emptyMessage: direction === 'parent' ? '参照できる上位ロールはありません。' : '直下の下位ロールはありません。' };
 }
 
-// 上司階層順の候補一覧
+/**
+ * 上司階層順の候補一覧
+ */
 export function managerBrowseCandidates(index) {
-    // ノードの並べ替え
+    /**
+     * ノードの並べ替え
+     */
     const compareNodes = (left, right) =>
         left.label.localeCompare(right.label, 'ja') || left.key.localeCompare(right.key);
     // 構造へ混在したロールを上司候補として扱わない。
@@ -148,7 +166,8 @@ export function managerBrowseCandidates(index) {
             // 現在階層を下位の上司より先に候補へ追加
             candidates.push(lookupCandidate(node));
             // 上限超過を確認できたら余分な子孫を探索しない。
-            if (candidates.length === 21) break;
+            if (candidates.length === 21)
+                break;
             // 各ユーザーは一つの親に属するため重複追加しない。
             next.push(...(children.get(node.key) || []));
         }
@@ -159,7 +178,9 @@ export function managerBrowseCandidates(index) {
     return { results: candidates.slice(0, 20), hasMore: candidates.length > 20 };
 }
 
-// 公開状態に応じた項目の表示値
+/**
+ * 公開状態に応じた項目の表示値
+ */
 export function fieldText(value, state) {
     // 権限不足を未登録と同一視しない。
     if (state === 'UNAVAILABLE') {
@@ -170,7 +191,9 @@ export function fieldText(value, state) {
     return state === 'VALUE' && value ? value : '未登録';
 }
 
-// カードの選択状態
+/**
+ * カードの選択状態
+ */
 function cardSelection(row, selected) {
     // 座標や所属情報を含めず、選択に依存する値だけを返す。
     return {
@@ -180,7 +203,9 @@ function cardSelection(row, selected) {
     };
 }
 
-// 選択カードの表示更新
+/**
+ * 選択カードの表示更新
+ */
 export function selectView(model, selectedKey) {
     // 同じ選択では表示モデル自体も再利用
     let changed = false;
@@ -189,7 +214,8 @@ export function selectView(model, selectedKey) {
         // 選択の対象は現在表示されているカードに限定する。
         const selected = row.key === selectedKey;
         // 選択状態が変わらない行は子部品へ渡す値を作り直さない。
-        if (row.selected === selected) return row;
+        if (row.selected === selected)
+            return row;
         // 再描画が必要な行があることを記録
         changed = true;
         // 配置済みの座標と情報はそのまま引き継ぐ。
@@ -199,7 +225,9 @@ export function selectView(model, selectedKey) {
     return changed ? { ...model, rows } : model;
 }
 
-// 組織図の配置と表示データ
+/**
+ * 組織図の配置と表示データ
+ */
 export function buildView(graph, mode, fieldLabels = {}) {
     // 上司カードは所属情報を収め、ロールカードの寸法は維持
     const cardHeight = mode === 'MANAGER' ? 144 : 104;
@@ -234,10 +262,13 @@ export function buildView(graph, mode, fieldLabels = {}) {
     const layouts = new Map();
     // 循環した枝を再び展開しない。
     const measuring = new Set();
-    // 同じ階層のカード間隔の計算
+    /**
+     * 同じ階層のカード間隔の計算
+     */
     function measureReady(key) {
         // 計算済みの部分木を再利用
-        if (layouts.has(key)) return layouts.get(key);
+        if (layouts.has(key))
+            return layouts.get(key);
         // 子が一つなら親子は同じ横座標になる。深い段を先頭に置いた輪郭に親を足す。
         const childKeys = children.get(key);
         const onlyChild = childKeys.length === 1 ? layouts.get(childKeys[0]) : null;
@@ -268,7 +299,8 @@ export function buildView(graph, mode, fieldLabels = {}) {
             layout.left.forEach((edge, index) => {
                 const depth = layout.left.length - 1 - index;
                 // 同じ深さに既存のカードがある場合だけ間隔を取る。
-                if (rightContour[depth] !== undefined) shift = Math.max(shift, rightContour[depth] + columnStep - edge);
+                if (rightContour[depth] !== undefined)
+                    shift = Math.max(shift, rightContour[depth] + columnStep - edge);
             });
             // 子の位置を保存
             shifts.set(child, shift);
@@ -320,10 +352,13 @@ export function buildView(graph, mode, fieldLabels = {}) {
         // 相対位置と輪郭を返す。
         return layout;
     }
-    // 部分木の輪郭の計算
+    /**
+     * 部分木の輪郭の計算
+     */
     function measure(key) {
         // 配置時は確定済みの相対位置を再利用
-        if (layouts.has(key)) return layouts.get(key);
+        if (layouts.has(key))
+            return layouts.get(key);
         // 次の子を示す走査位置を明示的なスタックで保持
         const stack = [{ key, index: 0 }];
         // 最初のノードを現在の測定経路に加える。
@@ -365,7 +400,9 @@ export function buildView(graph, mode, fieldLabels = {}) {
     const placed = new Set();
     // SVGの端点を計算する座標を保持
     const positions = new Map();
-    // ノードの配置
+    /**
+     * ノードの配置
+     */
     function place(rootKey, rootLeft, rootDepth) {
         // 親から子の表示順序を明示的なスタックへ保持
         const stack = [{ key: rootKey, left: rootLeft, depth: rootDepth }];
@@ -374,7 +411,8 @@ export function buildView(graph, mode, fieldLabels = {}) {
             // 次のカードの絶対座標を取り出す。
             const { key, left, depth } = stack.pop();
             // 循環と重複を切り離す。
-            if (placed.has(key)) continue;
+            if (placed.has(key))
+                continue;
             // 配置済みとして記録
             placed.add(key);
             // 元のDTOを変更しない。
@@ -474,17 +512,22 @@ export function buildView(graph, mode, fieldLabels = {}) {
     };
 }
 
-// 選択したメンバーの表示名
+/**
+ * 選択したメンバーの表示名
+ */
 export function memberSelectionLabel(node, mode) {
     // 未選択では見出しの対象名称を空にする。
-    if (!node) return '';
+    if (!node)
+        return '';
     // 上司モードで登録済みの役職だけを補足へ使用
     const title = mode === 'MANAGER' && node.titleState === 'VALUE' ? node.title?.trim() : '';
     // 未登録・非参照の役職で区切りだけを表示しない。
     return [node.label, title].filter(Boolean).join('・');
 }
 
-// メンバー一覧の表示行
+/**
+ * メンバー一覧の表示行
+ */
 export function memberView(nodes = [], urls = {}) {
     // 可視なユーザーだけを、生成済みリンクと同じ行へ対応させる。
     return nodes
@@ -496,7 +539,9 @@ export function memberView(nodes = [], urls = {}) {
         }));
 }
 
-// プロフィールリンク対象のユーザー ID
+/**
+ * プロフィールリンク対象のユーザー ID
+ */
 export function memberProfileIds(nodes = []) {
     // ロールや未設定の関連先をリンク候補へ含めない。
     return [
@@ -509,13 +554,17 @@ export function memberProfileIds(nodes = []) {
     ];
 }
 
-// ユーザープロフィールのページ参照
+/**
+ * ユーザープロフィールのページ参照
+ */
 export function userProfileReference(recordId) {
     // ユーザー設定画面ではなく標準のユーザープロフィールを対象にする。
     return { type: 'standard__recordPage', attributes: { recordId, objectApiName: 'User', actionName: 'view' } };
 }
 
-// メンバー一覧の列定義
+/**
+ * メンバー一覧の列定義
+ */
 export function memberColumns(fields = [], labels = {}) {
     // 任意のクライアント入力を項目定義として使わない。
     const definitions = [
@@ -552,18 +601,23 @@ export function memberColumns(fields = [], labels = {}) {
     });
 }
 
-// メンバー一覧のページ表示
+/**
+ * メンバー一覧のページ表示
+ */
 export function memberPageLabel(index, memberCount, hasNext) {
     // 表示番号は成功した取得位置に対応する。
     const current = index + 1;
     // 未集計を0件と推定せず、分かっているページ位置だけを表示
-    if (!Number.isInteger(memberCount) || memberCount < 0) return `${current} / ${hasNext ? '—' : current}`;
+    if (!Number.isInteger(memberCount) || memberCount < 0)
+        return `${current} / ${hasNext ? '—' : current}`;
     // 人数は表示せず、空一覧も先頭の1ページとして扱う。
     const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 50));
     // 全ユーザーの追加取得や件数照会を行わない。
     return `${current} / ${pages}`;
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
@@ -573,7 +627,9 @@ export function clientErrorDetails(error, operation, phase) {
 }
 
 
-// 画面に表示できる診断情報
+/**
+ * 画面に表示できる診断情報
+ */
 export function safeClientDiagnostic(code) {
     // レコード値・URL・例外本文を含まない固定の表示だけを許可
     const reasons = {

@@ -1,4 +1,6 @@
-/** 法人取引先の一括更新データ */
+/**
+ * 法人取引先の一括更新データ
+ */
 public with sharing class AccountMassUpdateWrapper {
 
     // 利用者へ返す拒否理由
@@ -40,7 +42,9 @@ public with sharing class AccountMassUpdateWrapper {
     public Boolean personAccountsEnabled;
     public Boolean recordTypesEnabled;
 
-    /** 検索結果と保存結果の初期化 */
+    /**
+     * 検索結果と保存結果の初期化
+     */
     public AccountMassUpdateWrapper() {
         // 未実行の応答をエラーなしで開始
         this.errorMessage = '';

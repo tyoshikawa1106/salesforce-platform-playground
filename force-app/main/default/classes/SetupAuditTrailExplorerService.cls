@@ -1,8 +1,11 @@
-/** 設定変更履歴の検索期間と表示データ */
+/**
+ * 設定変更履歴の検索期間と表示データ
+ */
 public with sharing class SetupAuditTrailExplorerService {
     private static final Integer CSV_TEXT_BUDGET = 500000;
 
-    /** 履歴参照権限の判定
+    /**
+     * 履歴参照権限の判定
      * @param permissions 実行ユーザーの実効権限
      * @throws AuraHandledException 権限を確認できないか、権限が不足する場合
      */
@@ -53,7 +56,9 @@ public with sharing class SetupAuditTrailExplorerService {
         return Datetime.newInstance(day, Time.newInstance(0, 0, 0, 0));
     }
 
-    /** 件数・文字数上限付き CSV ページ */
+    /**
+     * 件数・文字数上限付き CSV ページ
+     */
     public class CsvPage {
         public SetupAuditTrailExplorerWrapper result { get; private set; }
         private Integer maximum;
@@ -91,6 +96,11 @@ public with sharing class SetupAuditTrailExplorerService {
         }
     }
 
+    /**
+     * 未入力を考慮した文字数の取得
+     * @param value 判定または変換する値
+     * @return 未入力を考慮した文字数
+     */
     private static Integer length(String value) {
         return value?.length() ?? 0;
     }
@@ -129,7 +139,11 @@ public with sharing class SetupAuditTrailExplorerService {
         return response;
     }
 
-    // 履歴の作成者 ID に対応する絞り込み候補
+    /**
+     * 履歴の作成者 ID に対応する絞り込み候補
+     * @param response 処理に使用する応答
+     * @param row 判定対象の履歴行
+     */
     private static void collectUserOption(SetupAuditTrailExplorerWrapper response, SetupAuditTrail row) {
         if (row.CreatedById == null || row.CreatedBy == null) {
             return;
@@ -143,6 +157,12 @@ public with sharing class SetupAuditTrailExplorerService {
         }
     }
 
+    /**
+     * 監査履歴の1ページ分の組み立て
+     * @param rows 取得済みの監査履歴
+     * @param sizeLimit 取得件数の上限
+     * @return 監査履歴の1ページ分
+     */
     private static SetupAuditTrailExplorerWrapper page(List<SetupAuditTrail> rows, Integer sizeLimit) {
         SetupAuditTrailExplorerWrapper response = new SetupAuditTrailExplorerWrapper();
         if (rows.size() <= sizeLimit) {

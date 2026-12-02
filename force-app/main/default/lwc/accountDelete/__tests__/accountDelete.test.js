@@ -9,6 +9,9 @@ jest.mock('@salesforce/apex/AccountDeleteController.startRun', () => ({ default:
 jest.mock('c/accountDeleteConfirm', () => ({ __esModule: true, default: { open: jest.fn() } }));
 
 const allowed = { blockMessage: '', latestJob: {} };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 async function flush() {
     await Promise.resolve();
     await Promise.resolve();
@@ -17,15 +20,24 @@ async function flush() {
     await Promise.resolve();
     await Promise.resolve();
 }
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 async function mount() {
     const element = createElement('c-account-delete', { is: AccountDelete });
     document.body.appendChild(element);
     await flush();
     return element;
 }
+/**
+ * 実行ボタンを取得する
+ */
 function executeButton(element) {
     return element.shadowRoot.querySelectorAll('lightning-button')[0];
 }
+/**
+ * 更新ボタンを取得する
+ */
 function refreshButton(element) {
     return element.shadowRoot.querySelectorAll('lightning-button')[1];
 }
@@ -42,8 +54,12 @@ describe('取引先一括削除画面', () => {
     it('再接続前の確認が成立しても送信せず、新しい確認のロックを維持する', async () => {
         let finishOld;
         let finishNew;
-        AccountDeleteConfirm.open.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
-            .mockImplementationOnce(() => new Promise(resolve => { finishNew = resolve; }));
+        AccountDeleteConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+            finishOld = resolve;
+        }))
+            .mockImplementationOnce(() => new Promise(resolve => {
+                finishNew = resolve;
+            }));
         const element = await mount();
         executeButton(element).click();
         element.remove();
@@ -62,7 +78,9 @@ describe('取引先一括削除画面', () => {
     it('送信後の再接続では受付結果を待ち、削除を二重に開始しない', async () => {
         let finish;
         AccountDeleteConfirm.open.mockResolvedValueOnce(true);
-        startRun.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        startRun.mockImplementationOnce(() => new Promise(resolve => {
+            finish = resolve;
+        }));
         const element = await mount();
         executeButton(element).click();
         await flush();
@@ -263,7 +281,10 @@ describe('取引先一括削除画面', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         getView.mockRejectedValueOnce(new Error('private-value'));

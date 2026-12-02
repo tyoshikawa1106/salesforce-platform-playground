@@ -1,15 +1,31 @@
-/** Sandbox マスキングの対象選択と受付テスト */
+/**
+ * Sandbox マスキングの対象選択と受付テスト
+ */
 @IsTest
 private class SandboxMaskingControllerTest {
-    /** 機能に同梱する権限セットをテスト内でのみ割り当て */
+    /**
+     * 機能に同梱する権限セットをテスト内でのみ割り当て
+     */
     @TestSetup
     static void grantFeatureAccess() {
         if (!FeatureManagement.checkPermission('RunSandboxMasking')) {
-            PermissionSet permission = [SELECT Id FROM PermissionSet WHERE Name = 'LwcSandboxMasking' WITH SYSTEM_MODE LIMIT 1];
+            PermissionSet permission = [
+                SELECT
+                     Id
+                FROM
+                    PermissionSet
+                WHERE
+                    Name = 'LwcSandboxMasking'
+                WITH SYSTEM_MODE
+                LIMIT 1
+            ];
             insert as system new PermissionSetAssignment(AssigneeId = UserInfo.getUserId(), PermissionSetId = permission.Id);
         }
     }
 
+    /**
+     * マスキング画面からの実行可否
+     */
     @IsTest
     static void verifiesControllerBehavior() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -40,15 +56,50 @@ private class SandboxMaskingControllerTest {
             Test.startTest();
             Id firstJob = SandboxMaskingController.startRun();
             Test.stopTest();
-            Account savedCompany = [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE];
+            Account savedCompany = [
+                SELECT
+                     Name
+                FROM
+                    Account
+                WHERE
+                    Id =: company.Id
+                WITH USER_MODE
+            ];
             Assert.areEqual('テスト' + company.Id, savedCompany.Name);
             List<AsyncApexJob> nextJobs = [
-                SELECT Id FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch'
-                    AND JobType = 'BatchApex' AND Id != :firstJob WITH USER_MODE
+                SELECT
+                     Id
+                FROM
+                    AsyncApexJob
+                WHERE
+                    ApexClass.Name = 'SandboxMaskingBatch'
+                AND
+                    JobType = 'BatchApex'
+                AND
+                    Id !=: firstJob
+                WITH USER_MODE
             ];
             Assert.areEqual(2, nextJobs.size(), '1回の受付から取引先責任者・リードの後続ジョブを登録');
-            Assert.areEqual(String.valueOf(contact.Id), [SELECT LastName FROM Contact WHERE Id=:contact.Id WITH USER_MODE].LastName);
-            Assert.areEqual(String.valueOf(lead.Id), [SELECT LastName FROM Lead WHERE Id=:lead.Id WITH USER_MODE].LastName);
+            Contact queriedContact = [
+                SELECT
+                     LastName
+                FROM
+                    Contact
+                WHERE
+                    Id=: contact.Id
+                WITH USER_MODE
+            ];
+            Assert.areEqual(String.valueOf(contact.Id), queriedContact.LastName);
+            Lead queriedLead = [
+                SELECT
+                     LastName
+                FROM
+                    Lead
+                WHERE
+                    Id=: lead.Id
+                WITH USER_MODE
+            ];
+            Assert.areEqual(String.valueOf(lead.Id), queriedLead.LastName);
         }
     }
 }

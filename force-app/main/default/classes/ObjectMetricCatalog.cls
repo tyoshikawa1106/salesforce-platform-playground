@@ -57,6 +57,10 @@ public with sharing class ObjectMetricCatalog {
         return isCatalogObject;
     }
 
+    /**
+     * 指標キーごとの定義一覧
+     * @return 指標キーごとの定義一覧
+     */
     private static Map<String, MetricDefinition> createDefinitionsByKey() {
         // LWC の表示キーから対象オブジェクト定義を引ける Map を作成
         Map<String, MetricDefinition> definitionsByKey = new Map<String, MetricDefinition>();
@@ -68,6 +72,10 @@ public with sharing class ObjectMetricCatalog {
         return definitionsByKey;
     }
 
+    /**
+     * 指標から対象オブジェクト名を収集
+     * @return 指標から対象オブジェクト名を収集
+     */
     private static Set<String> createObjectApiNames() {
         // 動的 SOQL の許可リストとして使うオブジェクト API 参照名を抽出
         Set<String> objectApiNames = new Set<String>();
@@ -79,6 +87,10 @@ public with sharing class ObjectMetricCatalog {
         return objectApiNames;
     }
 
+    /**
+     * 表示順に従った指標定義の組み立て
+     * @return 表示順に従った指標定義
+     */
     private static List<MetricDefinition> createOrderedDefinitions() {
         return new List<MetricDefinition>{
             new MetricDefinition('accounts', 'Account', present('取引先', 'standard:account')),
@@ -183,6 +195,12 @@ public with sharing class ObjectMetricCatalog {
         };
     }
 
+    /**
+     * 指標の表示名とアイコンの組み立て
+     * @param label 表示ラベル
+     * @param iconName 表示に使うアイコン名
+     * @return 指標の表示名とアイコン
+     */
     private static MetricPresentation present(String label, String iconName) {
         return new MetricPresentation(label, iconName);
     }

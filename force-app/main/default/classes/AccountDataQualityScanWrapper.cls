@@ -79,6 +79,11 @@ public with sharing class AccountDataQualityScanWrapper {
         this.accessErrorMessage = accessErrorMessage ?? '';
     }
 
+    /**
+     * 件数の整数への変換
+     * @param value 判定または変換する値
+     * @return 件数の整数への変換
+     */
     private static Integer toInteger(Decimal value) {
         return value == null ? 0 : value.intValue();
     }

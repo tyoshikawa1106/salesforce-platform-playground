@@ -1,4 +1,6 @@
-/** メトリクス定義と許可対象のテスト */
+/**
+ * メトリクス定義と許可対象のテスト
+ */
 @IsTest
 private with sharing class ObjectMetricCatalogTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
@@ -37,7 +39,9 @@ private with sharing class ObjectMetricCatalogTest {
         );
     }
 
-    /** カード順とオブジェクトの対応を維持 */
+    /**
+     * カード順とオブジェクトの対応を維持
+     */
     @IsTest
     static void preservesDefinitionOrder() {
         System.runAs(testUser) {
@@ -54,7 +58,9 @@ private with sharing class ObjectMetricCatalogTest {
         }
     }
 
-    /** 取得後の一覧変更に対するカタログの独立性 */
+    /**
+     * 取得後の一覧変更に対するカタログの独立性
+     */
     @IsTest
     static void isolatesReturnedList() {
         System.runAs(testUser) {
@@ -67,7 +73,9 @@ private with sharing class ObjectMetricCatalogTest {
         }
     }
 
-    /** 動的検索の対象を定義済みオブジェクトに限定 */
+    /**
+     * 動的検索の対象を定義済みオブジェクトに限定
+     */
     @IsTest
     static void restrictsObjectNames() {
         System.runAs(testUser) {
@@ -82,7 +90,9 @@ private with sharing class ObjectMetricCatalogTest {
         }
     }
 
-    /** 表示キー未指定時の検索結果 */
+    /**
+     * 表示キー未指定時の検索結果
+     */
     @IsTest
     static void rejectsNullKey() {
         System.runAs(testUser) {

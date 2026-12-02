@@ -1,4 +1,6 @@
-/** ユーザー項目の入力検証と型変換 */
+/**
+ * ユーザー項目の入力検証と型変換
+ */
 public with sharing class UserCreateAssistantFieldInput {
     // JSON の数値を Salesforce が要求する精度の Apex 型に変換
     private static final Map<Schema.DisplayType,Type> NUMBER_TYPES = new Map<Schema.DisplayType,Type>{
@@ -6,7 +8,9 @@ public with sharing class UserCreateAssistantFieldInput {
         Schema.DisplayType.Currency=>Decimal.class, Schema.DisplayType.Percent=>Decimal.class, Schema.DisplayType.Double=>Decimal.class
     };
 
-    /** 入力対象ユーザーの種別 */
+    /**
+     * 入力対象ユーザーの種別
+     */
     public enum Side { SOURCE, TARGET }
 
     /**
@@ -45,6 +49,11 @@ public with sharing class UserCreateAssistantFieldInput {
             }
         }
     }
+    /**
+     * 追加ユーザー項目の変更値の読み取り
+     * @param changesJson 項目の変更内容を格納したJSON
+     * @return 追加ユーザー項目の変更値の読み取り
+     */
     private Map<String,Object> readChanges(String changesJson) {
         // 空または未指定の変更は空の疎な入力を表す
         if (String.isBlank(changesJson)) {
@@ -73,6 +82,12 @@ public with sharing class UserCreateAssistantFieldInput {
         }
     }
 
+    /**
+     * 書き込み可能な入力項目の検証
+     * @param name 対象項目のAPI名
+     * @param inputSide 入力側の項目条件
+     * @return 書き込み可能な入力項目の検証
+     */
     private Schema.DescribeFieldResult requireWritable(String name, Side inputSide) {
         // 入力された項目だけを画面と同じ公開条件で検証
         Schema.DescribeFieldResult field = UserCreateAssistantFieldCatalog.getUserField(name);
@@ -88,6 +103,12 @@ public with sharing class UserCreateAssistantFieldInput {
         return field;
     }
 
+    /**
+     * 項目への書き込み可否の判定
+     * @param field 判定対象の項目
+     * @param inputSide 入力側の項目条件
+     * @return 項目への書き込み可否の判定結果
+     */
     private Boolean canWriteField(Schema.DescribeFieldResult field, Side inputSide) {
         // 書き込み権限の判定を作成と元ユーザー更新で切り替える
         Boolean allowed = inputSide == Side.SOURCE ? field.isUpdateable() : field.isCreateable();
@@ -95,6 +116,12 @@ public with sharing class UserCreateAssistantFieldInput {
         return allowed && UserCreateAssistantFieldCatalog.getInputType(field) != 'readonly';
     }
 
+    /**
+     * 入力値を項目型に合わせて変換
+     * @param field 判定対象の項目
+     * @param raw 変換前の入力値
+     * @return 入力値を項目型に合わせて変換
+     */
     @TestVisible
     private Object convertValue(Schema.DescribeFieldResult field, Object raw) {
         // 空値は項目クリアとして扱う
@@ -116,15 +143,32 @@ public with sharing class UserCreateAssistantFieldInput {
                 }
                 return Boolean.valueOf(value);
             }
-            when 'INTEGER', 'LONG', 'CURRENCY', 'PERCENT', 'DOUBLE' { return JSON.deserialize(value, NUMBER_TYPES.get(field.getType())); }
-            when 'REFERENCE' { return Id.valueOf(value); }
-            when 'DATE' { return Date.valueOf(value); }
-            when 'DATETIME' { return JSON.deserialize(JSON.serialize(value), Datetime.class); }
-            when 'TIME' { return parseTime(value); }
-            when else { return value; }
+            when 'INTEGER', 'LONG', 'CURRENCY', 'PERCENT', 'DOUBLE' {
+                return JSON.deserialize(value, NUMBER_TYPES.get(field.getType()));
+            }
+            when 'REFERENCE' {
+                return Id.valueOf(value);
+            }
+            when 'DATE' {
+                return Date.valueOf(value);
+            }
+            when 'DATETIME' {
+                return JSON.deserialize(JSON.serialize(value), Datetime.class);
+            }
+            when 'TIME' {
+                return parseTime(value);
+            }
+            when else {
+                return value;
+            }
         }
     }
 
+    /**
+     * 時刻入力の変換
+     * @param value 判定または変換する値
+     * @return 時刻入力の変換
+     */
     private Time parseTime(String value) {
         // ブラウザーの時刻入力に省略された秒・ミリ秒を補完
         Matcher parts = Pattern.compile('^(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?Z?$').matcher(value);

@@ -45,6 +45,10 @@ public with sharing class AccountPdfController {
         }
     }
 
+    /**
+     * PDF表示エラーの設定
+     * @param message 利用者に伝えるメッセージ
+     */
     private void setError(String message) {
         this.hasError = true;
         this.errorMessage = message;

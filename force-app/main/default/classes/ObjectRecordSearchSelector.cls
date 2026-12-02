@@ -73,7 +73,13 @@ public with sharing class ObjectRecordSearchSelector {
         // ID 件数より広い行を取得しないよう上限を設定
         bindValues.put('recordLimit', recordIds.size());
         // 許可済みオブジェクトと bind 名で削除対象取得 SOQL を組み立て
-        String soql = 'SELECT Id FROM ' + objectApiName + ' WHERE Id IN :recordIds LIMIT :recordLimit';
+        String soql = 'SELECT' +
+            ' Id ' +
+            'FROM ' +
+            objectApiName +
+            ' WHERE' +
+            ' Id IN :recordIds ' +
+            'LIMIT :recordLimit';
         // 画面利用者の権限で削除対象レコードだけを取得
         List<SObject> records = Database.queryWithBinds(
             soql,
@@ -84,6 +90,11 @@ public with sharing class ObjectRecordSearchSelector {
         return records;
     }
 
+    /**
+     * 検索条件のバインド値の組み立て
+     * @param request 操作要求と対象条件
+     * @return 検索条件のバインド値
+     */
     private Map<String, Object> createSearchBindValues(ObjectRecordSearchQueryPlan.SearchQueryRequest request) {
         // 検索条件に応じて値を追加できる空の bind Map を作成
         Map<String, Object> bindValues = new Map<String, Object>();
@@ -103,13 +114,24 @@ public with sharing class ObjectRecordSearchSelector {
         return bindValues;
     }
 
+    /**
+     * レコード検索用SOQLの組み立て
+     * @param request 操作要求と対象条件
+     * @param bindValues クエリに渡すバインド値
+     * @return レコード検索用SOQL
+     */
     private String buildSearchSoql(ObjectRecordSearchQueryPlan.SearchQueryRequest request, Map<String, Object> bindValues) {
         // Name 相当項目と固定表示項目を SELECT 対象として取得
         List<String> queryFields = request.context.getQueryFieldApiNames();
         // 検証済み項目を SELECT 句のカンマ区切り文字列へ変換
         String selectedFields = String.join(queryFields, ', ');
         // 固定カタログで許可されたオブジェクトの基本 SOQL を作成
-        String query = 'SELECT Id, ' + selectedFields + ' FROM ' + request.context.config.objectApiName;
+        String query = 'SELECT' +
+            ' Id' +
+            ', ' +
+            selectedFields +
+            ' FROM ' +
+            request.context.config.objectApiName;
         // 検索語とカーソルの複数条件を保持
         List<String> whereClauses = new List<String>();
         // 名称検索 bind がある場合だけ LIKE 条件を追加
@@ -125,7 +147,8 @@ public with sharing class ObjectRecordSearchSelector {
             // 各条件を単一の WHERE 句へまとめる
             String joinedWhereClauses = String.join(whereClauses, ' AND ');
             // 検索条件を基本 SOQL へ追加
-            query += ' WHERE ' + joinedWhereClauses;
+            query += ' WHERE ' +
+                joinedWhereClauses;
         }
         // 検証済みの asc、desc を SOQL の表記へ変換
         String sortDirection = request.sortSpec.direction.toUpperCase();

@@ -14,7 +14,9 @@ const STATUS_LABELS = {
 // 確定結果を持つ状態だけを再実行可能とする
 const TERMINAL_STATUSES = new Set(['Completed', 'PartialFailure', 'Failed', 'Aborted', 'Rejected']);
 
-// 削除状況の表示データ作成
+/**
+ * 削除状況の表示データ作成
+ */
 export function createDeleteView(response, isBusy, acceptedJobId) {
     // ID があるジョブだけを表示対象にする
     const run = response?.latestJob?.Id ? response.latestJob : undefined;
@@ -42,7 +44,9 @@ export function createDeleteView(response, isBusy, acceptedJobId) {
         message: response?.message || ''
     };
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

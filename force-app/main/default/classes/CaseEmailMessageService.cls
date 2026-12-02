@@ -131,6 +131,12 @@ public with sharing class CaseEmailMessageService {
         public Id caseId;
         public String errorMessage;
 
+        /**
+         * ケースIDの検証結果
+         * @param isValid 検証を通過したか
+         * @param caseId 対象のケースID
+         * @param errorMessage 検証で得られたエラーメッセージ
+         */
         private CaseIdValidationResult(Boolean isValid, Id caseId, String errorMessage) {
             this.isValid = isValid == true;
             this.caseId = caseId;
@@ -146,6 +152,12 @@ public with sharing class CaseEmailMessageService {
         public PageQuery pageQuery;
         public String errorMessage;
 
+        /**
+         * ページ照会の判定結果
+         * @param isValid 検証を通過したか
+         * @param pageQuery ページ取得に使うクエリ情報
+         * @param errorMessage 検証で得られたエラーメッセージ
+         */
         private PageQueryResult(Boolean isValid, PageQuery pageQuery, String errorMessage) {
             this.isValid = isValid == true;
             this.pageQuery = pageQuery;

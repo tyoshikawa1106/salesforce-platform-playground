@@ -215,6 +215,11 @@ private with sharing class CaseEmailMessageSelectorTest {
         Assert.areEqual(0, result.emailMessages.size(), 'ケース ID が null の場合は空のページを返す必要あり');
     }
 
+    /**
+     * ケースと関連メールの準備
+     * @param count 準備するレコードの件数
+     * @return ケースと関連メール
+     */
     private static Case createCaseWithEmailMessages(Integer count) {
         Case caseRecord = new Case(Subject = 'ページ境界 Selector テスト ' + count);
         insert caseRecord;
@@ -222,6 +227,13 @@ private with sharing class CaseEmailMessageSelectorTest {
         return caseRecord;
     }
 
+    /**
+     * ケースに関連する複数メールの準備
+     * @param caseId 対象のケースID
+     * @param count 準備するレコードの件数
+     * @param latestMessageDate 最新メールに設定する日時
+     * @return ケースに関連する複数メール
+     */
     private static List<EmailMessage> createEmailMessages(Id caseId, Integer count, Datetime latestMessageDate) {
         List<EmailMessage> emailMessages = new List<EmailMessage>();
         for (Integer index = 0; index < count; index++) {
@@ -230,6 +242,13 @@ private with sharing class CaseEmailMessageSelectorTest {
         return emailMessages;
     }
 
+    /**
+     * ケースに関連するテストメールの準備
+     * @param caseId 対象のケースID
+     * @param index 対象レコードの位置
+     * @param latestMessageDate 最新メールに設定する日時
+     * @return ケースに関連するテストメール
+     */
     private static EmailMessage createEmailMessage(Id caseId, Integer index, Datetime latestMessageDate) {
         return new EmailMessage(
             ParentId = caseId,
@@ -244,6 +263,12 @@ private with sharing class CaseEmailMessageSelectorTest {
         );
     }
 
+    /**
+     * 日時未設定のテストメールの準備
+     * @param caseId 対象のケースID
+     * @param subject 対象の件名
+     * @return 日時未設定のテストメール
+     */
     private static EmailMessage createUndatedEmailMessage(Id caseId, String subject) {
         return new EmailMessage(
             ParentId = caseId,
@@ -257,6 +282,12 @@ private with sharing class CaseEmailMessageSelectorTest {
         );
     }
 
+    /**
+     * メール履歴の先頭ページの取得
+     * @param caseId 対象のケースID
+     * @param fetchSize 1回に取得する件数
+     * @return メール履歴の先頭ページ
+     */
     private static CaseEmailMessagePageWrapper getInitialPage(Id caseId, Integer fetchSize) {
         CaseEmailMessageService.PageQuery pageQuery = new CaseEmailMessageService.PageQuery();
         pageQuery.caseId = caseId;
@@ -265,6 +296,13 @@ private with sharing class CaseEmailMessageSelectorTest {
         return getPage(pageQuery);
     }
 
+    /**
+     * メール履歴の次ページの取得
+     * @param caseId 対象のケースID
+     * @param currentPage 現在の取得ページ
+     * @param fetchSize 1回に取得する件数
+     * @return メール履歴の次ページ
+     */
     private static CaseEmailMessagePageWrapper getNextPage(
         Id caseId,
         CaseEmailMessagePageWrapper currentPage,
@@ -278,6 +316,11 @@ private with sharing class CaseEmailMessageSelectorTest {
         return getPage(pageQuery);
     }
 
+    /**
+     * メール履歴の指定ページの取得
+     * @param pageQuery ページ取得に使うクエリ情報
+     * @return メール履歴の指定ページ
+     */
     private static CaseEmailMessagePageWrapper getPage(CaseEmailMessageService.PageQuery pageQuery) {
 
         Database.PaginationCursor paginationCursor = pageQuery.paginationCursor;

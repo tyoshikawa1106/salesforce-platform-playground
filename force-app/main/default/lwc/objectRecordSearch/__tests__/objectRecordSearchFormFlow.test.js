@@ -27,8 +27,16 @@ describe('c-object-record-search form flows', () => {
     });
 
     it('isConnectedが公開されない環境でも接続中は作成モーダルを開く', async () => {
+        /**
+         * 接続状態を取得できない実行環境を再現する
+         */
         class RuntimeWithoutIsConnected extends ObjectRecordSearch {
-            get isConnected() { return undefined; }
+            /**
+             * テストで指定する接続状態を返す
+             */
+            get isConnected() {
+                return undefined;
+            }
         }
         const element = createElement('c-object-record-search', { is: RuntimeWithoutIsConnected });
         element.metricKey = 'accounts';
@@ -169,7 +177,8 @@ describe('c-object-record-search form flows', () => {
         element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
         await flushPromises();
         element.remove();
-        if (reconnect) document.body.appendChild(element);
+        if (reconnect)
+            document.body.appendChild(element);
         await flushPromises();
         expect(getModal()).toBeNull();
     });
@@ -212,7 +221,9 @@ describe('c-object-record-search form flows', () => {
         let finishNew;
         ObjectRecordFormModal.open.mockImplementationOnce(() => new Promise((resolve, reject) => {
             finishOld = outcome === 'success' ? () => resolve({ title: '作成しました' }) : () => reject(new Error('終了済み'));
-        })).mockImplementationOnce(() => new Promise(resolve => { finishNew = resolve; }));
+        })).mockImplementationOnce(() => new Promise(resolve => {
+            finishNew = resolve;
+        }));
         await openNewRecordForm(element);
         element.remove();
         document.body.appendChild(element);
@@ -534,7 +545,8 @@ describe('c-object-record-search form flows', () => {
         await flushPromises();
 
         expect(findButton(modal, '閉じる').disabled).toBeFalsy();
-        if (action === '閉じる') findButton(modal, '閉じる').click();
+        if (action === '閉じる')
+            findButton(modal, '閉じる').click();
         else modal.close();
         await flushPromises();
 
@@ -607,6 +619,9 @@ describe('c-object-record-search form flows', () => {
 
 });
 
+/**
+ * レコードフォームを開ける状態のコンポーネントを生成する
+ */
 async function createRecordFormReadyComponent() {
     const element = createComponent();
     searchRecords.emit(searchResponse);
@@ -617,16 +632,25 @@ async function createRecordFormReadyComponent() {
     return element;
 }
 
+/**
+ * 新規レコードフォームを開く
+ */
 async function openNewRecordForm(element) {
     await flushPromises();
     findButton(element, '新規').click();
     await flushPromises();
 }
 
+/**
+ * フォームに表示された項目名を取得する
+ */
 function getInputFieldNames() {
     return getInputFields().map((field) => field.fieldName);
 }
 
+/**
+ * フォームの入力項目を取得する
+ */
 function getInputFields() {
     return Array.from(
         getModalRoot().querySelectorAll('lightning-input-field')
@@ -635,7 +659,11 @@ function getInputFields() {
 
 describe('レイアウト切替の連続編集', () => {
     beforeEach(() => mockModalOpen());
-    afterEach(() => { document.body.replaceChildren(); jest.clearAllMocks(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.clearAllMocks();
+        jest.restoreAllMocks();
+    });
     it.each([false, true])('既定レイアウトの先行応答=%sでも対象の項目だけを編集する', async (respondBeforeOpen) => {
         const defaultTypeId = '012000000000001AAA';
         const masterTypeId = '012000000000000AAA';
@@ -650,20 +678,26 @@ describe('レイアウト切替の連続編集', () => {
         await flushPromises();
         emitLayout({ recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
         await flushPromises();
+        /**
+         * 編集操作を行う
+         */
         const edit = row => element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row } }));
         edit(records[0]);
         await flushPromises();
         emitLayout({ mode: 'Edit', recordTypeId: masterTypeId, fields: ['Name', 'Type'] });
-        await flushPromises(); await flushPromises();
+        await flushPromises();
+        await flushPromises();
         expect(getInputFieldNames()).toContain('Type');
         getModal().close();
-        await flushPromises(); await flushPromises();
+        await flushPromises();
+        await flushPromises();
         if (respondBeforeOpen) {
             emitLayout({ mode: 'Edit', recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
             await flushPromises();
         }
         edit(records[1]);
-        await flushPromises(); await flushPromises();
+        await flushPromises();
+        await flushPromises();
         expect(getModal() !== null).toBe(respondBeforeOpen);
         if (!respondBeforeOpen) {
             emitLayout({ mode: 'Edit', recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });

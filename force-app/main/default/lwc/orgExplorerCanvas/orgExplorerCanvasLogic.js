@@ -2,13 +2,17 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 // カード配置の座標に対する標準表示サイズを定義
 export const BASE_SCALE = 0.85;
 
-// 倍率の上下限
+/**
+ * 倍率の上下限
+ */
 export function clamp(value, minimum, maximum) {
     // 有限値だけを許可
     return Math.min(maximum, Math.max(minimum, Number.isFinite(value) ? value : 0));
 }
 
-// ドラッグ後の表示位置
+/**
+ * ドラッグ後の表示位置
+ */
 export function panTo(viewport, point) {
     // ドラッグとズームで同じ有限値の確認を使用
     return {
@@ -17,7 +21,9 @@ export function panTo(viewport, point) {
     };
 }
 
-// 指定位置を中心とする拡大・縮小
+/**
+ * 指定位置を中心とする拡大・縮小
+ */
 export function zoomAt(viewport, scale, point) {
     // 固定された倍率範囲に収める。
     const nextScale = clamp(scale, BASE_SCALE * 0.25, BASE_SCALE * 2);
@@ -32,7 +38,9 @@ export function zoomAt(viewport, scale, point) {
     };
 }
 
-// 起点カードの位置合わせ
+/**
+ * 起点カードの位置合わせ
+ */
 export function alignRoot(node, bounds) {
     // 描画に使用した数値と同じ位置・幅から中央を求める。
     const layout = node?.layout;
@@ -47,13 +55,17 @@ export function alignRoot(node, bounds) {
     };
 }
 
-// 組織図モデルの形式判定
+/**
+ * 組織図モデルの形式判定
+ */
 export function isCanvasModel(model) {
     // 内容や個人情報は診断へ含めない
     return Boolean(model && Array.isArray(model.rows) && Array.isArray(model.edges) && Number.isFinite(model.width) && model.width > 0 && Number.isFinite(model.height) && model.height > 0 && model.rows.every((row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key.length > 0) && model.edges.every((edge) => edge && typeof edge.key === 'string' && typeof edge.d === 'string'));
 }
 
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

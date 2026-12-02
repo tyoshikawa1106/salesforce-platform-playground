@@ -1,11 +1,15 @@
-/** 同一組織APIの通信・認証・公開エラー */
+/**
+ * 同一組織APIの通信・認証・公開エラー
+ */
 @IsTest
 private with sharing class SalesforceApiClientTest {
     private static SalesforceApiClient client = new SalesforceApiClient();
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 標準APIの失敗を固定案内へ変換 */
+    /**
+     * 標準APIの失敗を固定案内へ変換
+     */
     @IsTest
     static void hidesAuthenticationUrlFailure() {
         System.runAs(testUser) {
@@ -23,7 +27,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** タイムアウトを接続失敗と区別して案内 */
+    /**
+     * タイムアウトを接続失敗と区別して案内
+     */
     @IsTest
     static void reportsResponseTimeout() {
         System.runAs(testUser) {
@@ -40,7 +46,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 分類できない接続例外を固定の案内へ変換 */
+    /**
+     * 分類できない接続例外を固定の案内へ変換
+     */
     @IsTest
     static void reportsUnclassifiedConnectionFailure() {
         System.runAs(testUser) {
@@ -57,7 +65,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 成功応答内の不正 JSON の拒否 */
+    /**
+     * 成功応答内の不正 JSON の拒否
+     */
     @IsTest
     static void reportsMalformedSuccessfulResponse() {
         System.runAs(testUser) {
@@ -74,7 +84,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 更新要求のHTTP拒否を結果不明と区別 */
+    /**
+     * 更新要求のHTTP拒否を結果不明と区別
+     */
     @IsTest
     static void distinguishesRejectedPatch() {
         System.runAs(testUser) {
@@ -91,7 +103,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** サーバーエラー時の保存結果不明の判定 */
+    /**
+     * サーバーエラー時の保存結果不明の判定
+     */
     @IsTest
     static void keepsPatchServerFailureUnconfirmed() {
         System.runAs(testUser) {
@@ -108,7 +122,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** JSON の入力値による認証差し込みの防止 */
+    /**
+     * JSON の入力値による認証差し込みの防止
+     */
     @IsTest
     static void escapesJsonMergeExpression() {
         System.runAs(testUser) {
@@ -122,7 +138,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 任意URLや未対応操作を通信前に拒否 */
+    /**
+     * 任意URLや未対応操作を通信前に拒否
+     */
     @IsTest
     static void rejectsUnsupportedRequests() {
         System.runAs(testUser) {
@@ -146,7 +164,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 検索条件内のドットとコロンを変えずに固定の照会先へ送る */
+    /**
+     * 検索条件内のドットとコロンを変えずに固定の照会先へ送る
+     */
     @IsTest
     static void preservesQueryCharacters() {
         System.runAs(testUser) {
@@ -163,7 +183,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 認証・HTTP・形式不正を再現する診断用モック */
+    /**
+     * 認証・HTTP・形式不正を再現する診断用モック
+     */
     private class DiagnosticMock implements HttpCalloutMock {
         private Integer status;
         private String body;
@@ -188,8 +210,12 @@ private with sharing class SalesforceApiClientTest {
          * @return 指定したHTTP応答
          */
         public HttpResponse respond(HttpRequest request) {
-            if (this.expectedEndpoint != null) { Assert.areEqual(this.expectedEndpoint, request.getEndpoint(), '検索条件を変更せず固定接続先へ送信'); }
-            if (this.exceptionMessage != null) { throw new CalloutException(this.exceptionMessage); }
+            if (this.expectedEndpoint != null) {
+                Assert.areEqual(this.expectedEndpoint, request.getEndpoint(), '検索条件を変更せず固定接続先へ送信');
+            }
+            if (this.exceptionMessage != null) {
+                throw new CalloutException(this.exceptionMessage);
+            }
             HttpResponse response = new HttpResponse();
             response.setStatusCode(this.status);
             response.setBody(this.body);
@@ -197,7 +223,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 同一組織確認の成功・不一致・不正応答を区別 */
+    /**
+     * 同一組織確認の成功・不一致・不正応答を区別
+     */
     @IsTest
     static void verifiesCurrentOrganization() {
         System.runAs(testUser) {
@@ -218,7 +246,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** JSONの値を保ち、認証差し込み式だけを無効化したことを確認 */
+    /**
+     * JSONの値を保ち、認証差し込み式だけを無効化したことを確認
+     */
     private class JsonBodyMock implements HttpCalloutMock {
         /**
          * 要求本文の照合と本文なしの成功応答
@@ -235,7 +265,9 @@ private with sharing class SalesforceApiClientTest {
             return response;
         }
     }
-    /** Metadata更新を固定のSOAP接続先へ送信 */
+    /**
+     * Metadata更新を固定のSOAP接続先へ送信
+     */
     @IsTest
     static void sendsMetadataUpdateToFixedEndpoint() {
 
@@ -250,7 +282,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 認証済み状態でも実接続先の組織一致を確認 */
+    /**
+     * 認証済み状態でも実接続先の組織一致を確認
+     */
     @IsTest
     static void verifiesOrganizationBeforeReturningConfiguredStatus() {
         System.runAs(testUser) {
@@ -266,7 +300,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 認証未設定時の API 照会の抑止 */
+    /**
+     * 認証未設定時の API 照会の抑止
+     */
     @IsTest
     static void returnsMissingCredentialWithoutCallout() {
         System.runAs(testUser) {
@@ -280,7 +316,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 標準APIの認証開始URLをそのまま返却 */
+    /**
+     * 標準APIの認証開始URLをそのまま返却
+     */
     @IsTest
     static void returnsStandardAuthenticationUrl() {
         System.runAs(testUser) {
@@ -291,7 +329,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 本人用資格情報の解除を一度だけ委譲 */
+    /**
+     * 本人用資格情報の解除を一度だけ委譲
+     */
     @IsTest
     static void revokesCredentialOnce() {
         System.runAs(testUser) {
@@ -304,7 +344,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 認証解除の失敗から標準APIの内部情報を遮断 */
+    /**
+     * 認証解除の失敗から標準APIの内部情報を遮断
+     */
     @IsTest
     static void hidesCredentialRevokeFailure() {
         System.runAs(testUser) {
@@ -322,37 +364,51 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 標準認証APIの境界に限定した模擬応答 */
+    /**
+     * 標準認証APIの境界に限定した模擬応答
+     */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private Boolean fail = false;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
         private Integer revocations = 0;
 
-        /** 保存済みの認証状態を再現
+        /**
+         * 保存済みの認証状態を再現
          * @return 指定した標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
-            if (fail) { throw new CalloutException('PRIVATE_STATUS'); }
+            if (fail) {
+                throw new CalloutException('PRIVATE_STATUS');
+            }
             return status;
         }
 
-        /** 認証開始URLの成功または標準API失敗を再現
+        /**
+         * 認証開始URLの成功または標準API失敗を再現
          * @return 現在組織の認証URL
          */
         public override String getUrl() {
-            if (fail) { throw new CalloutException('PRIVATE_AUTH_DETAIL'); }
+            if (fail) {
+                throw new CalloutException('PRIVATE_AUTH_DETAIL');
+            }
             return authenticationUrl;
         }
 
-        /** 実際の資格情報を変更せず解除要求を記録 */
+        /**
+         * 実際の資格情報を変更せず解除要求を記録
+         */
         public override void revoke() {
-            if (fail) { throw new CalloutException('PRIVATE_AUTH_DETAIL'); }
+            if (fail) {
+                throw new CalloutException('PRIVATE_AUTH_DETAIL');
+            }
             revocations++;
         }
     }
 
-    /** JSON の null 応答の拒否 */
+    /**
+     * JSON の null 応答の拒否
+     */
     @IsTest
     static void rejectsNullJsonResponse() {
         System.runAs(testUser) {
@@ -368,7 +424,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 状態取得の失敗や欠落時も接続先組織を検証 */
+    /**
+     * 状態取得の失敗や欠落時も接続先組織を検証
+     */
     @IsTest
     static void verifiesConnectionWhenStatusUnavailable() {
         System.runAs(testUser) {
@@ -395,7 +453,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** URLの欠落を固定エラーで拒否 */
+    /**
+     * URLの欠落を固定エラーで拒否
+     */
     @IsTest
     static void rejectsMissingAuthenticationUrl() {
         System.runAs(testUser) {
@@ -415,7 +475,9 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 認証拒否・権限拒否・サーバー障害を固定コードで区別 */
+    /**
+     * 認証拒否・権限拒否・サーバー障害を固定コードで区別
+     */
     @IsTest
     static void reportsSafeHttpFailures() {
         System.runAs(testUser) {
@@ -428,7 +490,10 @@ private with sharing class SalesforceApiClientTest {
             Map<Integer, String> codes = new Map<Integer, String>{ 401 => 'OE-AUTH-401', 403 => 'OE-API-HTTP-403', 503 => 'OE-API-HTTP-503' };
             for (Integer status : bodies.keySet()) {
                 Test.setMock(HttpCalloutMock.class, new DiagnosticMock(status, bodies.get(status), null));
-                try { client.request('query/', 'GET', null); Assert.fail('HTTP失敗を拒否'); }
+                try {
+                    client.request('query/', 'GET', null);
+                    Assert.fail('HTTP失敗を拒否');
+                }
                 catch (SalesforceApiClient.IntegrationException e) {
                     Assert.isTrue(e.getMessage().contains(codes.get(status)), 'HTTP状態に対応する診断コード');
                     Assert.isFalse(e.getMessage().contains('PRIVATE'), '自由文と未知コードを公開しない');

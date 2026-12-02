@@ -13,8 +13,17 @@ const cutoff = '2026-11-01T12:00:00Z';
 const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol', 'CountryIso', 'OptionsIsPost'].map(field => [field, field]));
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
 const page = { cutoff, records: [row], usernames: { user: 'sample' }, displayNames: { user: '山田 太郎' } };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 const mount = () => document.body.appendChild(createElement('c-login-history-explorer', { is: Explorer }));
+/**
+ * ラベルに対応するボタンを取得する
+ */
 const button = (root, label) => [...root.querySelectorAll('lightning-button')].find(element => element.label === label);
 
 beforeEach(() => {
@@ -55,7 +64,9 @@ it('pages by time and id, and ignores a late response from another month', async
     const root = mount().shadowRoot;
     await flush();
     let finish;
-    load.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    load.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     button(root, '次へ').click();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, nextTime: cutoff, nextId: 'first' });
     button(root, '前月').click();
@@ -153,7 +164,9 @@ it('uses applied filters and checks the confirmed count before saving a results 
 
 it('drops responses received after disconnect and recovers from temporary list failures', async () => {
     let reject;
-    load.mockImplementationOnce(() => new Promise((resolve, fail) => { reject = fail; }));
+    load.mockImplementationOnce(() => new Promise((resolve, fail) => {
+        reject = fail;
+    }));
     const element = mount();
     await flush();
     element.remove();
@@ -207,7 +220,9 @@ it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the lo
     expect(options.exportSubject).toContain('ログイン履歴');
     load.mockResolvedValueOnce({ ...page, nextId: 'next', nextTime: cutoff });
     let active = true;
-    const progress = jest.fn(() => { active = false; });
+    const progress = jest.fn(() => {
+        active = false;
+    });
     load.mockClear();
     await options.buildFile(undefined, () => active, progress);
     const query = JSON.parse(load.mock.lastCall[0].request);
@@ -314,13 +329,15 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
         expect(csv).toContain('"改行\n""引用"""');
         expect(progress.mock.calls).toEqual([[1], [2]]);
     } finally {
-        if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
+        if (previous)
+            Object.defineProperty(URL, 'createObjectURL', previous);
         else delete URL.createObjectURL;
         // 切断時に呼ばれる Blob URL の解放を jsdom で模擬
         const revoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
         Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
         root.host.remove();
-        if (revoke) Object.defineProperty(URL, 'revokeObjectURL', revoke);
+        if (revoke)
+            Object.defineProperty(URL, 'revokeObjectURL', revoke);
         else delete URL.revokeObjectURL;
     }
 });
@@ -329,7 +346,9 @@ it('月の移動でその履歴のCSV確認だけを閉じ、次の月から再�
     const root = mount().shadowRoot;
     await flush();
     let finish;
-    const modal = jest.spyOn(ExportModal, 'open').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const modal = jest.spyOn(ExportModal, 'open').mockImplementation(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     button(root, 'CSV出力').click();
     const signal = modal.mock.lastCall[0].ownerSignal;
     const close = jest.fn(() => finish());
@@ -411,7 +430,9 @@ it('別の月に移ってから到着した候補の続きは一覧へ反映し�
     const root = mount().shadowRoot;
     await flush();
     let previousMonthResponse;
-    load.mockImplementationOnce(() => new Promise(resolve => { previousMonthResponse = resolve; }));
+    load.mockImplementationOnce(() => new Promise(resolve => {
+        previousMonthResponse = resolve;
+    }));
     root.querySelector('input[data-field="status"]').click();
     button(root, '前月').click();
     await flush();
@@ -450,6 +471,9 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     load.mockResolvedValue({ ...page, records: [selected] });
     const root = mount().shadowRoot;
     await flush();
+    /**
+     * 指定した候補を選択する
+     */
     const choose = async key => {
         const field = root.querySelector('input[data-field="' + key + '"]');
         field.click();

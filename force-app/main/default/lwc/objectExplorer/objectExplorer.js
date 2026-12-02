@@ -23,18 +23,24 @@ import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classificationErrorGroups, clas
 // 固定ヘッダー内で一度に表示する項目数
 const FIELD_PAGE_SIZE = 400;
 
-// CSV ファイルの組み立て
+/**
+ * CSV ファイルの組み立て
+ */
 function buildCsvBlob(groups, current, progress) {
     // 完了したグループのテキストだけを保持
     const parts = [];
-    // CSV データの追加
+    /**
+     * CSV データの追加
+     */
     function appendNext() {
         // キャンセル後は次のグループもファイルも作成しない。
-        if (!current()) return undefined;
+        if (!current())
+            return undefined;
         // 次のグループを必要になった時点で整形する。
         const { value, done } = groups.next();
         // 全件を処理した場合だけブラウザへ渡せるファイルにする。
-        if (done) return new Blob(parts, { type: 'text/plain' });
+        if (done)
+            return new Blob(parts, { type: 'text/plain' });
         // 見出しを含むCSVテキストを順番に保持
         parts.push(value.text);
         // 見出しを除いた累積明細数を通知
@@ -46,9 +52,13 @@ function buildCsvBlob(groups, current, progress) {
     return appendNext();
 }
 
-// オブジェクトエクスプローラー
+/**
+ * オブジェクトエクスプローラー
+ */
 export default class ObjectExplorer extends LightningElement {
-    // 画面エラーの一覧
+    /**
+     * 画面エラーの一覧
+     */
     get screenErrorMessages() {
         const messages = [
             { key: 'candidates', text: this.candidateError },
@@ -59,17 +69,23 @@ export default class ObjectExplorer extends LightningElement {
         return messages.filter(message => message.text).map(message => ({ ...message, lines: multipleErrorLines(message.text) }));
     }
 
-    // 画面エラーの有無
+    /**
+     * 画面エラーの有無
+     */
     get hasScreenErrors() {
         return Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors);
     }
 
-    // 分類設定エラーのグループ化
+    /**
+     * 分類設定エラーのグループ化
+     */
     get classificationErrorGroups() {
         return this.detail && this.isClassify ? classificationErrorGroups(this.csvErrors, this.saveErrors) : [];
     }
 
-    // 分類設定の通知表示判定
+    /**
+     * 分類設定の通知表示判定
+     */
     get showClassifyNotice() {
         return this.detail && this.isClassify && !this.classifyNoticeIsError && !this.saveInProgress && Boolean(this.classifyNotice);
     }
@@ -86,20 +102,44 @@ export default class ObjectExplorer extends LightningElement {
     apiAuthenticationSequence = 0;
     // 初期状態の確認完了前に認証が必要な通信を始めない
     apiAuthenticationPromise;
-    // API 認証の要否
-    get apiAuthenticationRequired() { return !this.apiAuthenticationReady && !this.apiAuthenticationPending; }
-    // API の利用可否
-    get apiAuthenticationReady() { return this.apiAuthenticationStatus === 'AUTHENTICATED'; }
-    // API 認証の待機状態
-    get apiAuthenticationPending() { return this.apiAuthenticationStatus === 'CHECKING' || (this.apiAuthenticationChecking && !this.apiAuthenticationReady); }
-    get apiAuthenticationProgress() { return this.apiAuthenticationStatus === 'CHECKING' ? '認証状態を確認しています…' : '認証開始URLを取得しています…'; }
-    // API 認証操作の無効判定
-    get apiAuthenticationDisabled() { return this.apiAuthenticationChecking || this.busy || this.saving; }
+    /**
+     * API 認証の要否
+     */
+    get apiAuthenticationRequired() {
+        return !this.apiAuthenticationReady && !this.apiAuthenticationPending;
+    }
+    /**
+     * API の利用可否
+     */
+    get apiAuthenticationReady() {
+        return this.apiAuthenticationStatus === 'AUTHENTICATED';
+    }
+    /**
+     * API 認証の待機状態
+     */
+    get apiAuthenticationPending() {
+        return this.apiAuthenticationStatus === 'CHECKING' || (this.apiAuthenticationChecking && !this.apiAuthenticationReady);
+    }
+    /**
+     * API認証の進捗
+     */
+    get apiAuthenticationProgress() {
+        return this.apiAuthenticationStatus === 'CHECKING' ? '認証状態を確認しています…' : '認証開始URLを取得しています…';
+    }
+    /**
+     * API 認証操作の無効判定
+     */
+    get apiAuthenticationDisabled() {
+        return this.apiAuthenticationChecking || this.busy || this.saving;
+    }
 
-    // API 認証状態の再取得
+    /**
+     * API 認証状態の再取得
+     */
     async refreshApiAuthentication() {
         // 終了した画面から認証確認を開始しない
-        if (!this.componentConnected) return false;
+        if (!this.componentConnected)
+            return false;
         // 後続の要求から古いURLや案内が戻らないよう固定
         const sequence = ++this.apiAuthenticationSequence;
         // 再確認が並行して走らないよう操作を固定
@@ -119,12 +159,14 @@ export default class ObjectExplorer extends LightningElement {
                 const request = getApiAuthentication();
                 state = await (timeout ? Promise.race([request, timeout]) : request);
             } catch (error) {
-                if (deadline?.aborted) throw error;
+                if (deadline?.aborted)
+                    throw error;
                 // 接続確認の失敗だけでは標準認証URLの取得を妨げない
                 state = { status: 'UNAVAILABLE', message: 'Salesforce APIの認証状態を確認できませんでした。認証をやり直すか、接続設定と権限を確認してください。' };
             }
             // 接続終了や別要求より古い結果を画面へ出さない
-            if (!this.componentConnected || sequence !== this.apiAuthenticationSequence) return false;
+            if (!this.componentConnected || sequence !== this.apiAuthenticationSequence)
+                return false;
             // サーバーが公開した状態と案内だけを保持
             this.apiAuthenticationStatus = state?.status || 'UNAVAILABLE';
             // 内部例外や資格情報ではなく公開メッセージを表示
@@ -135,9 +177,11 @@ export default class ObjectExplorer extends LightningElement {
                 const request = getApiAuthenticationUrl();
                 const url = await (timeout ? Promise.race([request, timeout]) : request);
                 // 空のURLをクリック可能な認証操作とみなさない
-                if (!url) throw new Error('認証開始URLを確認できません。');
+                if (!url)
+                    throw new Error('認証開始URLを確認できません。');
                 // 途中で別要求へ変わった場合はURLを破棄
-                if (this.componentConnected && sequence === this.apiAuthenticationSequence) this.apiAuthenticationUrl = url;
+                if (this.componentConnected && sequence === this.apiAuthenticationSequence)
+                    this.apiAuthenticationUrl = url;
             }
             // 保存開始にも使うため、この要求で確認した結果を返す
             return this.apiAuthenticationReady;
@@ -161,20 +205,28 @@ export default class ObjectExplorer extends LightningElement {
             // 古い表示状態を確認成功として使わない
             return false;
         } finally {
-            if (deadline) deadline.onabort = null;
+            if (deadline)
+                deadline.onabort = null;
             // 別要求の確認中表示を古い要求から解除しない
-            if (sequence === this.apiAuthenticationSequence) this.apiAuthenticationChecking = false;
+            if (sequence === this.apiAuthenticationSequence)
+                this.apiAuthenticationChecking = false;
         }
     }
-    // API 認証の開始
+    /**
+     * API 認証の開始
+     */
     handleApiAuthenticationStart(event) {
         // 保存中や未準備のURLから認証を開始しない
-        if (this.apiAuthenticationDisabled || !this.apiAuthenticationUrl) event.preventDefault();
+        if (this.apiAuthenticationDisabled || !this.apiAuthenticationUrl)
+            event.preventDefault();
     }
-    // API 認証の解除
+    /**
+     * API 認証の解除
+     */
     async handleApiAuthenticationRevoke() {
         // 確認中・保存中・未認証の重複操作を受け付けない
-        if (!this.apiAuthenticationReady || this.apiAuthenticationDisabled || this.saving) return;
+        if (!this.apiAuthenticationReady || this.apiAuthenticationDisabled || this.saving)
+            return;
         // 確認を表示している間も画面操作と二重実行を止める
         const version = this.connectionVersion;
         // 離脱時に確認待ちだけを解除可能にする。
@@ -190,7 +242,8 @@ export default class ObjectExplorer extends LightningElement {
             // 標準の確認ダイアログで本人の意思を確認
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
             // キャンセルや画面終了後は資格情報を変更しない
-            if (!confirmed || version !== this.connectionVersion || !this.componentConnected) return;
+            if (!confirmed || version !== this.connectionVersion || !this.componentConnected)
+                return;
             scrollToScreenStart(this.template.querySelector('main'));
             // ここから先の通信失敗では解除済みかどうかを断定しない
             submitted = true;
@@ -243,11 +296,14 @@ export default class ObjectExplorer extends LightningElement {
             }
         }
         // 解除が完了してから現在の接続で認証状態を再確認
-        if (this.componentConnected) this.apiAuthenticationPromise = this.refreshApiAuthentication();
+        if (this.componentConnected)
+            this.apiAuthenticationPromise = this.refreshApiAuthentication();
     }
     // エラー時だけ処理場所を表示し、通常の操作では診断表示を出さない
     clientError;
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase, message = '', code = '') {
         // 処理位置と種類に、呼出元で指定した公開可能な理由を添付
         const apiCode = apiDiagnosticCode(message);
@@ -256,11 +312,14 @@ export default class ObjectExplorer extends LightningElement {
         // APIコードがある場合も本文を診断ログへ含めない
         const details = { ...clientErrorDetails(error, operation, phase), code: apiCode || (error?.body ? 'OE-API-UNCLASSIFIED' : diagnostic.code), message: message || diagnostic.reason };
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details, 'ObjectExplorer')) return;
+        if (!recordLog(this.clientError, details, 'ObjectExplorer'))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 自分自身のイベント処理は各入口のtry/catchで別途捕捉
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -273,12 +332,15 @@ export default class ObjectExplorer extends LightningElement {
     revokePending = false;
     // 確認と分割保存を開始した画面接続を識別
     connectionVersion = 0;
-    // 探索画面の初期化
+    /**
+     * 探索画面の初期化
+     */
     connectedCallback() {
         // 画面が有効な間だけ保存確認や非同期応答を受け付ける
         this.componentConnected = true;
         // 初回は認証状態を確認し、未選択のオブジェクトを自動選択しない
-        if (!this.revokePending) this.apiAuthenticationPromise = this.refreshApiAuthentication();
+        if (!this.revokePending)
+            this.apiAuthenticationPromise = this.refreshApiAuthentication();
     }
     // 初期状態は参照専用
     mode = 'reference';
@@ -314,7 +376,9 @@ export default class ObjectExplorer extends LightningElement {
     classifyNotice = '';
     classifyNoticeIsError = false;
 
-    // 分類設定の通知更新
+    /**
+     * 分類設定の通知更新
+     */
     setClassifyNotice(message, isError = false) {
         this.classifyNotice = message;
         this.classifyNoticeIsError = isError;
@@ -391,8 +455,12 @@ export default class ObjectExplorer extends LightningElement {
     // 表示領域のリサイズ
     handleViewportResize = () => {
         // 画面外の要素を参照せず、現在の表示領域だけを測定
-        try { this.syncViewportLayout(this.template.querySelector('.c-viewport')?.clientWidth); }
-        catch (error) { this.reportClientError(error, 'handleViewportResize', 'layout'); }
+        try {
+            this.syncViewportLayout(this.template.querySelector('.c-viewport')?.clientWidth);
+        }
+        catch (error) {
+            this.reportClientError(error, 'handleViewportResize', 'layout');
+        }
     };
     // 実際の表示領域に合わせて左右の列数を切り替える
     narrowRelations = false;
@@ -400,7 +468,9 @@ export default class ObjectExplorer extends LightningElement {
     cardHeightSource;
     // 最後に測定した表示幅を保持
     cardHeightWidth;
-    // 描画後のレイアウト調整
+    /**
+     * 描画後のレイアウト調整
+     */
     renderedCallback() {
         // 描画後のレイアウト調整中の例外を捕捉
         try {
@@ -421,15 +491,23 @@ export default class ObjectExplorer extends LightningElement {
                 heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
             // 分類モードや起点取得中は表示幅の監視を解除
-            if (!this.isReference || this.rootLoading) { this.stopViewportObservation(); return; }
+            if (!this.isReference || this.rootLoading) {
+                this.stopViewportObservation();
+                return;
+            }
             // 描画されていない表示領域へ監視を登録しない
             const viewport = this.template.querySelector('.c-viewport');
             // 対象解除でDOMが消えた場合も以前の監視を残さない
-            if (!viewport) { this.stopViewportObservation(); return; }
+            if (!viewport) {
+                this.stopViewportObservation();
+                return;
+            }
             // 再描画でも現在の表示幅とカード内容を反映
             this.syncViewportLayout(viewport.clientWidth);
             // 同じ表示領域へ監視を重複登録しない
-            if (this.resizeObserver || this.resizeFallbackAttached) { return; }
+            if (this.resizeObserver || this.resizeFallbackAttached) {
+                return;
+            }
             // 対応環境では要素単位のサイズ変更を監視
             if (typeof ResizeObserver === 'function') {
                 // 生成できてもDOMの監視を拒否される場合があるため登録まで確認
@@ -438,10 +516,16 @@ export default class ObjectExplorer extends LightningElement {
                     // 初回通知と幅変更を再描画と同じレイアウト処理へ渡す
                     observer = new ResizeObserver((entries) => {
                         // 解除済みの監視から届く通知で新しい画面を更新しない
-                        if (this.resizeObserver !== observer) { return; }
+                        if (this.resizeObserver !== observer) {
+                            return;
+                        }
                         // 通知に含まれる現在の表示幅を反映
-                        try { this.syncViewportLayout(entries[0]?.contentRect.width); }
-                        catch (error) { this.reportClientError(error, 'renderedCallback', 'resize-observer'); }
+                        try {
+                            this.syncViewportLayout(entries[0]?.contentRect.width);
+                        }
+                        catch (error) {
+                            this.reportClientError(error, 'renderedCallback', 'resize-observer');
+                        }
                     });
                     // 現在のDOMへ登録できた監視だけを保持
                     observer.observe(viewport);
@@ -451,8 +535,12 @@ export default class ObjectExplorer extends LightningElement {
                     return;
                 } catch (error) {
                     // 登録に失敗した監視を解放してから代替処理へ進む
-                    try { observer?.disconnect(); }
-                    catch (cleanupError) { this.reportClientError(cleanupError, 'renderedCallback', 'resize-observer-cleanup'); }
+                    try {
+                        observer?.disconnect();
+                    }
+                    catch (cleanupError) {
+                        this.reportClientError(cleanupError, 'renderedCallback', 'resize-observer-cleanup');
+                    }
                     // 利用不可の既知例外は代替処理で回復し、その他は位置を通知
                     if (!['TypeError', 'NotSupportedError', 'SecurityError'].includes(error?.name)) {
                         this.reportClientError(error, 'renderedCallback', 'resize-observer');
@@ -469,7 +557,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'renderedCallback', 'layout');
         }
     }
-    // 表示領域に合わせた再配置
+    /**
+     * 表示領域に合わせた再配置
+     */
     syncViewportLayout(width) {
         // 非表示や未測定の幅でレイアウトを切り替えない
         const narrow = width > 0 ? width < 1152 : this.narrowRelations;
@@ -485,39 +575,53 @@ export default class ObjectExplorer extends LightningElement {
         // 列数が変わらない幅変更と内容変更も高さへ反映
         this.syncCardHeights();
     }
-    // 表示領域の監視終了
+    /**
+     * 表示領域の監視終了
+     */
     stopViewportObservation() {
         // 対応環境の要素監視を解除
         this.resizeObserver?.disconnect();
         // 次の表示では新しいDOMへ登録し直す
         this.resizeObserver = undefined;
         // 非対応環境のウィンドウ監視を解除
-        if (this.resizeFallbackAttached) { window.removeEventListener('resize', this.handleViewportResize); }
+        if (this.resizeFallbackAttached) {
+            window.removeEventListener('resize', this.handleViewportResize);
+        }
         // 同じコンポーネントの再表示時に監視を再登録できる状態へ戻す
         this.resizeFallbackAttached = false;
     }
-    // カードの高さ合わせ
+    /**
+     * カードの高さ合わせ
+     */
     syncCardHeights() {
         // 項目一覧の入力やページ変更ではカードの高さを再計算しない
         const width = this.template.querySelector('.c-viewport')?.clientWidth;
         // 選択のハイライトは自然な高さを変えないため再測定しない
         const source = this.cardHeightSource;
         // 内容・表示条件・幅が変わった場合だけ共通高さを更新
-        if (source?.root === this.root && source?.relations === this.relations && source?.incomingTerm === this.incomingTerm && source?.outgoingTerm === this.outgoingTerm && this.cardHeightWidth === width) { return; }
+        if (source?.root === this.root && source?.relations === this.relations && source?.incomingTerm === this.incomingTerm && source?.outgoingTerm === this.outgoingTerm && this.cardHeightWidth === width) {
+            return;
+        }
         // 検索結果に含まれる左右のカードと起点を同じ基準で測る
         const cards = [...this.template.querySelectorAll('.c-node')];
         // 前回の固定値を外し、画面幅や検索結果に応じた自然な高さへ戻す
-        cards.forEach((card) => { card.style.height = ''; });
+        cards.forEach((card) => {
+            card.style.height = '';
+        });
         // 全件の読み取りをまとめ、測定中の書き込みを避ける
         const height = Math.ceil(Math.max(0, ...cards.map((card) => card.getBoundingClientRect().height)));
         // 全行と一行分の余白を収める最大の高さに揃える
-        cards.forEach((card) => { card.style.height = `${height}px`; });
+        cards.forEach((card) => {
+            card.style.height = `${height}px`;
+        });
         // ハイライトを除いた表示内容の依存元を保持
         this.cardHeightSource = { root: this.root, relations: this.relations, incomingTerm: this.incomingTerm, outgoingTerm: this.outgoingTerm };
         // 同じカードでも幅が変われば再測定
         this.cardHeightWidth = width;
     }
-    // 画面離脱時の後始末
+    /**
+     * 画面離脱時の後始末
+     */
     disconnectedCallback() {
         // 画面離脱時の後始末中の例外を捕捉
         try {
@@ -534,14 +638,16 @@ export default class ObjectExplorer extends LightningElement {
             // 確認待ち・CSV読取中の画面ロックを次の接続へ持ち越さない。
             if (this.pendingInput) {
                 // 前の取込進捗を終了し、未保存入力は維持
-                if (this.pendingInput === 'import') this.setClassifyNotice('');
+                if (this.pendingInput === 'import')
+                    this.setClassifyNotice('');
                 // 新しい確認・取込を開始できる状態へ戻す。
                 this.pendingInput = undefined;
                 // 保存など他の操作が所有するロックには触れない。
                 this.busy = false;
             }
             // 送信済みの解除に先行して認証済み画面を再表示しない。
-            if (this.revokePending) this.apiAuthenticationStatus = 'CHECKING';
+            if (this.revokePending)
+                this.apiAuthenticationStatus = 'CHECKING';
             // 古い保存が復帰後の操作をロックし続けないよう終了
             if (this.saving) {
                 // 送信済み要求は完了し得るため、古い分類を保存基準にしない
@@ -571,17 +677,25 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'disconnectedCallback', 'ui-event');
         }
     }
-    // リレーションカードの配置
+    /**
+     * リレーションカードの配置
+     */
     layoutBoard() {
         this.board = this.root ? buildRelationBoard(this.root, this.relations, this.selectedKey, this.incomingTerm, this.outgoingTerm)
             : { incoming: [], outgoing: [] };
     }
-    // リレーションの絞り込み
+    /**
+     * リレーションの絞り込み
+     */
     handleRelationFilter(event) {
         // リレーションの絞り込み中の例外を捕捉
         try {
-            if (event.target.name === 'incoming') { this.incomingTerm = event.target.value; }
-            else { this.outgoingTerm = event.target.value; }
+            if (event.target.name === 'incoming') {
+                this.incomingTerm = event.target.value;
+            }
+            else {
+                this.outgoingTerm = event.target.value;
+            }
             this.layoutBoard();
 
         } catch (error) {
@@ -589,14 +703,20 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleRelationFilter', 'ui-event');
         }
     }
-    // 起点オブジェクトの取得
+    /**
+     * 起点オブジェクトの取得
+     */
     async loadRoot(name, revealDetail = true) {
         // 対象を取得し直すときは以前のエラー位置を消す
         this.clientError = undefined;
         // 未指定の起点や通信中の重複変更を拒否
-        if (!name || this.busy) { return; }
+        if (!name || this.busy) {
+            return;
+        }
         // オブジェクト変更前に未保存の編集を確認
-        if (!(await this.confirmDiscard())) { return; }
+        if (!(await this.confirmDiscard())) {
+            return;
+        }
         // 初期表示以外では取得完了後に項目一覧へ案内
         const revealFields = Boolean(this.root) && revealDetail;
         // 図と詳細の更新中を表示
@@ -661,7 +781,9 @@ export default class ObjectExplorer extends LightningElement {
             // 関連カードと項目一覧を再構築
             this.rebuild();
             // 分類モードでは選択先の分類も取得
-            if (!this.isReference) { await this.loadClassifyData(); }
+            if (!this.isReference) {
+                await this.loadClassifyData();
+            }
         } catch (error) {
             // 取得失敗の処理場所をこの画面内へ表示
             this.reportClientError(error, 'loadRoot', 'object-info');
@@ -674,16 +796,21 @@ export default class ObjectExplorer extends LightningElement {
             this.busy = false;
         }
     }
-    // オブジェクト情報の取得
+    /**
+     * オブジェクト情報の取得
+     */
     async readObjectInfo(name, scope = this.mode) {
         // 構造と参照可否を従来の取得元で確定
         const data = await getObjectInfo({ objectName: name, mode: scope });
         // 分類モードと可視カスタム項目がない場合は日時取得のApex要求を省略
-        if (!this.isReference || !data.fields.some((field) => field.custom)) { return data; }
+        if (!this.isReference || !data.fields.some((field) => field.custom)) {
+            return data;
+        }
         // 初期状態の確認結果を待ち、未認証で既知のAPI失敗を起こさない
         await this.apiAuthenticationPromise;
         // 権限不足・確認不能も共通案内へまとめ、構造の閲覧は維持
-        if (this.apiAuthenticationStatus !== 'AUTHENTICATED') return data;
+        if (this.apiAuthenticationStatus !== 'AUTHENTICATED')
+            return data;
         // API取得とJSでの表示データ加工の失敗を混同しない
         let audit;
         try {
@@ -714,9 +841,15 @@ export default class ObjectExplorer extends LightningElement {
             return { ...data, auditNotice: message };
         }
     }
-    // 監査情報の案内
-    get auditNotice() { return this.isReference ? this.detail?.auditNotice : ''; }
-    // 探索画面の再構成
+    /**
+     * 監査情報の案内
+     */
+    get auditNotice() {
+        return this.isReference ? this.detail?.auditNotice : '';
+    }
+    /**
+     * 探索画面の再構成
+     */
     rebuild() {
         // 起点が変わった場合だけ関連を生成
         this.refreshRelations();
@@ -725,22 +858,30 @@ export default class ObjectExplorer extends LightningElement {
         // 起点取得後だけ描画モデルを生成
         this.layoutBoard();
     }
-    // リレーションの再読み込み
+    /**
+     * リレーションの再読み込み
+     */
     refreshRelations() {
         // ページやカードの選択だけでは関連を変換し直さない
-        if (this.relationSource === this.root && this.incomingKindSource === this.incomingKind) { return; }
+        if (this.relationSource === this.root && this.incomingKindSource === this.incomingKind) {
+            return;
+        }
         // 図と一覧の関係候補を同じ配列へ確定
         this.relations = visibleRelations(this.root, this.incomingKind);
         // 対象やモード切り替えを同じ起点参照で判定
         this.relationSource = this.root;
         this.incomingKindSource = this.incomingKind;
     }
-    // オブジェクト検索入力
+    /**
+     * オブジェクト検索入力
+     */
     async handleSearch(event) {
         // オブジェクト検索入力中の例外を捕捉
         try {
             // 入力語を保持し、起点の選択は候補の確定まで変えない
-            if (this.root || this.busy) { return; }
+            if (this.root || this.busy) {
+                return;
+            }
             // 検索語は未選択時の入力だけから受け取る
             this.objectTerm = event.detail.value;
             // 検索条件に合う候補を開く
@@ -751,12 +892,16 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleSearch', 'ui-event');
         }
     }
-    // 検索候補の展開
+    /**
+     * 検索候補の展開
+     */
     async handleSearchClick() {
         // 検索候補の展開中の例外を捕捉
         try {
             // 現在の起点を変更せず候補を探せるようにする
-            if (this.root || this.busy || this.candidatesOpen) { return; }
+            if (this.root || this.busy || this.candidatesOpen) {
+                return;
+            }
             // クリックは全候補の表示を明示した操作として扱う
             await this.searchCandidates(true);
 
@@ -765,24 +910,38 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleSearchClick', 'ui-event');
         }
     }
-    // 検索候補のキー操作
+    /**
+     * 検索候補のキー操作
+     */
     async handleSearchKey(event) {
         // 検索候補のキー操作中の例外を捕捉
         try {
             // IME変換中や読み込み中の操作で選択を確定しない
-            if (this.root || event.detail.isComposing || this.busy) { return; }
+            if (this.root || event.detail.isComposing || this.busy) {
+                return;
+            }
             // Escapeは候補だけを閉じる
-            if (event.detail.key === 'Escape') {  this.closeCandidates(); return; }
+            if (event.detail.key === 'Escape') {
+                this.closeCandidates();
+                return;
+            }
             // 閉じた候補は矢印操作で取得
-            if (!this.candidatesOpen && ['ArrowDown', 'ArrowUp'].includes(event.detail.key)) { await this.searchCandidates(); return; }
+            if (!this.candidatesOpen && ['ArrowDown', 'ArrowUp'].includes(event.detail.key)) {
+                await this.searchCandidates();
+                return;
+            }
             // 未取得の候補へ位置を対応づけない
-            if (!this.candidatesOpen || !this.options.length) { return; }
+            if (!this.candidatesOpen || !this.options.length) {
+                return;
+            }
             // Enterでは強調した候補、または唯一の候補だけを選択
             if (event.detail.key === 'Enter') {
                 // 選択対象を現在の候補配列から特定
                 const option = this.options[this.activeCandidateIndex] || (this.options.length === 1 ? this.options[0] : undefined);
                 // 未選択の複数候補は推測せず入力を維持
-                if (!option) { return; }
+                if (!option) {
+                    return;
+                }
                 // 入力の送信より候補確定を優先
 
                 // 候補のAPI名で起点を変更
@@ -791,7 +950,9 @@ export default class ObjectExplorer extends LightningElement {
                 return;
             }
             // 矢印以外は通常の入力操作へ委ねる
-            if (!['ArrowDown', 'ArrowUp'].includes(event.detail.key)) { return; }
+            if (!['ArrowDown', 'ArrowUp'].includes(event.detail.key)) {
+                return;
+            }
             // スクロールの代わりに候補を強調
 
             // 上方向の初回操作は末尾、下方向は先頭へ移動
@@ -809,7 +970,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleSearchKey', 'ui-event');
         }
     }
-    // 検索候補のスクロール
+    /**
+     * 検索候補のスクロール
+     */
     handleCandidateScroll(event) {
         // 検索候補のスクロール中の例外を捕捉
         try {
@@ -820,7 +983,9 @@ export default class ObjectExplorer extends LightningElement {
             // 行高が変わった時は同じスクロール位置でも余白を再計算
             const heightChanged = rowHeight !== this.candidateRowHeight;
             // 同じ位置と行高の通知では再描画しない
-            if (top === this.candidateScrollTop && !heightChanged) { return; }
+            if (top === this.candidateScrollTop && !heightChanged) {
+                return;
+            }
             // 描画範囲内でも表示枠から外れた候補は確定対象から外す
             const active = this.activeCandidateIndex;
             // ブラウザのスクロール丸めによる1px未満の差で強調を解除しない
@@ -834,7 +999,9 @@ export default class ObjectExplorer extends LightningElement {
             // 候補行を作り直す前に範囲の変更を確認
             const start = objectOptionStart(this.options.length, top, rowHeight);
             // 同じ候補範囲と強調状態なら変換も再描画もしない
-            if (!heightChanged && start === this.candidateView.start && nextActive === active) { return; }
+            if (!heightChanged && start === this.candidateView.start && nextActive === active) {
+                return;
+            }
             // スクロールで見えなくなった候補をEnterで確定しない
             this.activeCandidateIndex = nextActive;
             // 実測高による表示行と余白を同時に反映
@@ -845,17 +1012,24 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleCandidateScroll', 'ui-event');
         }
     }
+    /**
+     * 対象オブジェクトの選択解除
+     */
     async handleClearObject(event) {
         // 操作中の例外を画面で通知
         try {
             // モード切替による初期化と、ルックアップ自身からの解除を区別
             const lookup = event?.currentTarget;
             // 取得や保存の途中では適用対象を変更しない
-            if (this.busy) { return false; }
+            if (this.busy) {
+                return false;
+            }
             // 確認中に別の対象へ切り替わった場合は解除しない
             const root = this.root;
             // 未保存の分類があれば明示的な破棄を確認
-            if (!(await this.confirmDiscard()) || this.busy || this.root !== root) { return false; }
+            if (!(await this.confirmDiscard()) || this.busy || this.root !== root) {
+                return false;
+            }
             // 遅延した詳細・分類の応答を未選択状態へ反映しない
             this.detailSequence += 1;
             // 分類取得の対象世代も切り替える
@@ -909,7 +1083,9 @@ export default class ObjectExplorer extends LightningElement {
             return false;
         }
     }
-    // 検索候補の非表示
+    /**
+     * 検索候補の非表示
+     */
     closeCandidates() {
         // 検索候補の非表示中の例外を捕捉
         try {
@@ -929,14 +1105,21 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'closeCandidates', 'ui-event');
         }
     }
-    // 候補オブジェクトの検索
+    /**
+     * 候補オブジェクトの検索
+     */
     async searchCandidates(allowEmpty = false) {
         // 前回の候補検索の失敗だけを解除
         this.candidateError = undefined;
         // 新しい検索要求では以前のエラー位置を消す
         this.clientError = undefined;
         // 対象未指定の空欄や空白だけの入力で候補を自動表示しない
-        if (!allowEmpty && !this.objectTerm.trim()) { this.closeCandidates(); this.options = []; this.candidatesBusy = false; return; }
+        if (!allowEmpty && !this.objectTerm.trim()) {
+            this.closeCandidates();
+            this.options = [];
+            this.candidatesBusy = false;
+            return;
+        }
         // 新しい条件の結果が来るまで古い候補を選べないようにする
         this.options = [];
         // 以前の検索の位置を新しい候補へ対応づけない
@@ -954,12 +1137,16 @@ export default class ObjectExplorer extends LightningElement {
             // ラベル・API名と検索範囲で候補を取得
             const rows = await searchObjects({ term: this.objectTerm });
             // 別の検索や起点変更後に届いた結果を破棄
-            if (sequence !== this.searchSequence) { return; }
+            if (sequence !== this.searchSequence) {
+                return;
+            }
             // キーボードでも選択できる候補ボタンへ変換
             this.options = rows.map((row) => ({ label: row.label, value: row.apiName }));
         } catch (error) {
             // 古い失敗で現在の検索状態を上書きしない
-            if (sequence !== this.searchSequence) { return; }
+            if (sequence !== this.searchSequence) {
+                return;
+            }
             // 検索先の失敗を空候補として扱わない
             this.reportClientError(error, 'searchCandidates', 'searchObjects');
             // 空の検索結果と取得失敗を区別
@@ -968,46 +1155,72 @@ export default class ObjectExplorer extends LightningElement {
             this.closeCandidates();
         } finally {
             // 最新検索の取得中表示だけを解除
-            if (sequence === this.searchSequence) { this.candidatesBusy = false; }
+            if (sequence === this.searchSequence) {
+                this.candidatesBusy = false;
+            }
         }
     }
-    // 候補オブジェクトの選択
+    /**
+     * 候補オブジェクトの選択
+     */
     async handleCandidate(event) {
         // 候補オブジェクトの選択中の例外を捕捉
         try {
             // 候補ボタンから起点を切り替える
             const name = event.detail.apiName;
             // 現在の可視候補以外は選択として受け付けない
-            if (!this.busy && this.options.some((option) => option.value === name)) { await this.loadRoot(name); }
+            if (!this.busy && this.options.some((option) => option.value === name)) {
+                await this.loadRoot(name);
+            }
 
         } catch (error) {
             // 候補オブジェクトの選択で発生したエラーを記録
             this.reportClientError(error, 'handleCandidate', 'ui-event');
         }
     }
-    // 選択オブジェクト名
-    get selectedObjectLabel() { return this.root?.label || ''; }
-    // 選択中の候補 ID
-    get activeObjectOptionId() { return this.candidatesOpen && this.options[this.activeCandidateIndex] ? `object-option-${this.options[this.activeCandidateIndex].value}` : null; }
-    // 検索候補の更新
+    /**
+     * 選択オブジェクト名
+     */
+    get selectedObjectLabel() {
+        return this.root?.label || '';
+    }
+    /**
+     * 選択中の候補 ID
+     */
+    get activeObjectOptionId() {
+        return this.candidatesOpen && this.options[this.activeCandidateIndex] ? `object-option-${this.options[this.activeCandidateIndex].value}` : null;
+    }
+    /**
+     * 検索候補の更新
+     */
     set options(value) {
         // 取得済みの候補を一つの参照で保持
         this.objectOptions = value;
         // 候補が変わったときだけ表示モデルを更新
         this.refreshCandidateWindow();
     }
-    // 検索候補の取得
-    get options() { return this.objectOptions; }
-    // 候補の表示範囲の更新
+    /**
+     * 検索候補の取得
+     */
+    get options() {
+        return this.objectOptions;
+    }
+    /**
+     * 候補の表示範囲の更新
+     */
     refreshCandidateWindow() {
         // ゲッターごとの同じ行変換を避ける
         this.candidateView = objectOptionWindow(this.options, this.activeCandidateIndex, this.candidateScrollTop, this.candidateRowHeight);
     }
-    // カード押下時のフォーカス制御
+    /**
+     * カード押下時のフォーカス制御
+     */
     handleCardPointerDown(event) {
         // カード押下時のフォーカス制御中の例外を捕捉
         try {
-            if (event.button !== 0 || event.isPrimary === false) { return; }
+            if (event.button !== 0 || event.isPrimary === false) {
+                return;
+            }
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
 
@@ -1016,7 +1229,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleCardPointerDown', 'ui-event');
         }
     }
-    // リレーションカードの選択
+    /**
+     * リレーションカードの選択
+     */
     async handleCard(event) {
         // リレーションカードの選択中の例外を捕捉
         try {
@@ -1025,13 +1240,19 @@ export default class ObjectExplorer extends LightningElement {
             // 同じ相手でも方向を区別
             const key = event.currentTarget.dataset.key || 'root';
             // 起点の読み込み中は以前の図から詳細を変更させない
-            if (this.busy || this.saving) { return; }
+            if (this.busy || this.saving) {
+                return;
+            }
             // 確認待ちと通信待ちの両方で同じ起点か照合
             const root = this.root;
             // 関連からの対象変更でも未保存値を確認
-            if (!(await this.confirmDiscard())) { return; }
+            if (!(await this.confirmDiscard())) {
+                return;
+            }
             // 確認中に始まった起点変更を追い越さない
-            if (this.busy || this.root !== root) { return; }
+            if (this.busy || this.root !== root) {
+                return;
+            }
             // 遅延応答の採用可否を固定
             const sequence = ++this.detailSequence;
             // 表示中の詳細を優先し、起点へ戻る場合も取得済みの情報を使用
@@ -1047,9 +1268,13 @@ export default class ObjectExplorer extends LightningElement {
                 // 図の起点は変えず、選択先の項目と日時だけを取得
                 const data = reusable ? current : await this.readObjectInfo(name, 'fields');
                 // 起点変更や別の選択後に旧応答を使わない
-                if (sequence !== this.detailSequence || this.root !== root) { return; }
+                if (sequence !== this.detailSequence || this.root !== root) {
+                    return;
+                }
                 // 起点の日時再取得が成功した場合も関連図の情報を維持
-                if (name === root.apiName && data !== root) { this.root = { ...root, fields: data.fields, auditNotice: data.auditNotice }; }
+                if (name === root.apiName && data !== root) {
+                    this.root = { ...root, fields: data.fields, auditNotice: data.auditNotice };
+                }
                 // 下部の詳細だけを切り替える
                 this.detail = name === root.apiName ? this.root : data;
                 // 詳細に表示する参照方向を確定
@@ -1067,14 +1292,18 @@ export default class ObjectExplorer extends LightningElement {
                 this.rebuild();
             } catch (error) {
                 // 起点変更・別カード選択より前の失敗は表示しない
-                if (sequence !== this.detailSequence || this.root !== root) { return; }
+                if (sequence !== this.detailSequence || this.root !== root) {
+                    return;
+                }
                 // 有効な要求の失敗だけを診断表示
                 this.reportClientError(error, 'handleCard', 'object-info');
                 // 表示できない理由を通知
                 this.error = getApexMessage(error, '詳細を取得できませんでした。');
             } finally {
                 // 現在の要求の終了時だけ読み込み表示を解除
-                if (sequence === this.detailSequence) { this.busy = false; }
+                if (sequence === this.detailSequence) {
+                    this.busy = false;
+                }
             }
 
         } catch (error) {
@@ -1082,7 +1311,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleCard', 'ui-event');
         }
     }
-    // 起点オブジェクトの切り替え
+    /**
+     * 起点オブジェクトの切り替え
+     */
     async handleCenter() {
         // 起点オブジェクトの切り替え中の例外を捕捉
         try {
@@ -1101,11 +1332,15 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleCenter', 'ui-event');
         }
     }
-    // 参照元の種類選択
+    /**
+     * 参照元の種類選択
+     */
     handleIncomingKind(event) {
         // 参照元の種類選択中の例外を捕捉
         try {
-            if (this.busy || event.detail.value === this.incomingKind) { return; }
+            if (this.busy || event.detail.value === this.incomingKind) {
+                return;
+            }
             this.detailSequence += 1;
             this.incomingKind = event.detail.value;
             this.selectedKey = 'root';
@@ -1123,16 +1358,24 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleIncomingKind', 'ui-event');
         }
     }
-    // 項目の絞り込み
+    /**
+     * 項目の絞り込み
+     */
     handleFilter(event) {
         // 項目の絞り込み中の例外を捕捉
         try {
             // 保存確認中も検索条件を固定
-            if (this.busy) { return; }
+            if (this.busy) {
+                return;
+            }
             // ラベル・API名の検索とデータ型を区別
-            if (event.target.name === 'fieldSearch') { this.fieldSearch = event.target.value; }
+            if (event.target.name === 'fieldSearch') {
+                this.fieldSearch = event.target.value;
+            }
             // データ型は選択した型だけへ絞り込む
-            else { this.fieldType = event.detail.value; }
+            else {
+                this.fieldType = event.detail.value;
+            }
             // 絞り込み後は先頭ページへ移動
             this.fieldPage = 1;
             // 利用者が条件を変えたときだけ全件を絞り込む
@@ -1143,12 +1386,16 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleFilter', 'ui-event');
         }
     }
-    // 項目一覧のページ移動
+    /**
+     * 項目一覧のページ移動
+     */
     handlePage(event) {
         // 項目一覧のページ移動中の例外を捕捉
         try {
             // 保存確認中に編集行の表示ページを切り替えない
-            if (this.busy) { return; }
+            if (this.busy) {
+                return;
+            }
             // 押された方向へ移動
             this.fieldPage += Number(event.currentTarget.dataset.step);
             // ページ内の分類行だけを生成し、以前のページのキャッシュを解放
@@ -1159,7 +1406,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handlePage', 'ui-event');
         }
     }
-    // 項目一覧の更新
+    /**
+     * 項目一覧の更新
+     */
     refreshFields() {
         // 現在の選択オブジェクトの項目だけを処理
         const fields = this.detail?.fields || [];
@@ -1176,16 +1425,24 @@ export default class ObjectExplorer extends LightningElement {
         // 検索・項目定義・保存結果の変更を表示中の分類行へ同期
         this.refreshClassifyRows();
     }
-    // 分類編集値の反映
+    /**
+     * 分類編集値の反映
+     */
     set classifyEdits(value) {
         // 表示用の状態は集計要否によらず更新
         this.classifyState = value;
         // 入力した行だけのモデル更新を候補の開閉にも適用
         this.refreshClassifyRows();
     }
-    // 分類編集値の取得
-    get classifyEdits() { return this.classifyState; }
-    // 分類編集サマリーの更新
+    /**
+     * 分類編集値の取得
+     */
+    get classifyEdits() {
+        return this.classifyState;
+    }
+    /**
+     * 分類編集サマリーの更新
+     */
     refreshClassifySummary() {
         // 候補操作や検索条件の変更では呼び出さない
         const summary = classifySummary(this.classifyEdits);
@@ -1194,7 +1451,9 @@ export default class ObjectExplorer extends LightningElement {
         // 未確定入力が残る間は保存を許可しない
         this.inputErrorCount = summary.inputErrorCount;
     }
-    // 分類設定行の更新
+    /**
+     * 分類設定行の更新
+     */
     refreshClassifyRows() {
         // 構造モードでは分類の表示モデルを保持しない
         this.classifyView = this.isReference ? undefined : classifyFieldView({
@@ -1203,43 +1462,99 @@ export default class ObjectExplorer extends LightningElement {
             options: this.classifyOptions, canEdit: this.canEditClassifyData
         }, this.classifyView);
     }
-    // 表示項目の空判定
-    get noFields() { return !this.filtered.length; }
-    // 項目一覧の表示行
+    /**
+     * 表示項目の空判定
+     */
+    get noFields() {
+        return !this.filtered.length;
+    }
+    /**
+     * 項目一覧の表示行
+     */
     get fieldRows() {
         // 分類の入力・開閉では変更された行だけを事前に再生成済み
-        if (!this.isReference) { return this.classifyView?.rows || []; }
+        if (!this.isReference) {
+            return this.classifyView?.rows || [];
+        }
         // 構造のページ移動では整形済みの必要な行を切り出すだけにする
         return (this.structureView?.rows || []).slice((this.fieldPage - 1) * FIELD_PAGE_SIZE, this.fieldPage * FIELD_PAGE_SIZE);
     }
-    // 選択中のリレーション
+    /**
+     * 選択中のリレーション
+     */
     get selectedRelation() {
         // 図と同じ監査項目の表示条件で選択を解決
         const relation = this.relations.find((row) => row.key === this.selectedKey);
         // 起点カードには関連項目の一覧を付けない
         return relation ? { title: relation.direction === 'IN' ? `${relation.label} → ${this.root.label}` : `${this.root.label} → ${relation.label}`, links: relation.links.map((link) => ({ ...link, text: `${link.label} (${link.field})：${link.kind}` })) } : undefined;
     }
-    // カード一覧の CSS クラス
-    get cardGridClass() { return `c-card-grid${this.narrowRelations ? ' c-card-grid-narrow' : ''}`; }
-    // 参照元の件数
-    get incomingCount() { return `${this.board.incoming.length} / ${this.board.incomingTotal || 0}件`; }
-    get outgoingCount() { return `${this.board.outgoing.length} / ${this.board.outgoingTotal || 0}件`; }
-    get noIncoming() { return !this.board.incoming.length; }
-    get noOutgoing() { return !this.board.outgoing.length; }
-    // 項目一覧のページ表示
-    get pageLabel() { return `${this.fieldPage} / ${Math.max(1, Math.ceil(this.filtered.length / FIELD_PAGE_SIZE))}ページ・${this.filtered.length}項目`; }
-    // 起点切り替えの無効判定
-    get centerDisabled() { return this.busy || this.root?.apiName === this.detail?.apiName; }
-    // 前ページの無効判定
-    get previousDisabled() { return this.busy || this.fieldPage <= 1; }
-    // 次ページの無効判定
-    get nextDisabled() { return this.busy || this.fieldPage * FIELD_PAGE_SIZE >= this.filtered.length; }
-    // 未保存の変更の破棄確認
+    /**
+     * カード一覧の CSS クラス
+     */
+    get cardGridClass() {
+        return `c-card-grid${this.narrowRelations ? ' c-card-grid-narrow' : ''}`;
+    }
+    /**
+     * 参照元の件数
+     */
+    get incomingCount() {
+        return `${this.board.incoming.length} / ${this.board.incomingTotal || 0}件`;
+    }
+    /**
+     * 選択したオブジェクトからの参照件数
+     */
+    get outgoingCount() {
+        return `${this.board.outgoing.length} / ${this.board.outgoingTotal || 0}件`;
+    }
+    /**
+     * 参照元の有無の判定
+     */
+    get noIncoming() {
+        return !this.board.incoming.length;
+    }
+    /**
+     * 参照先の有無の判定
+     */
+    get noOutgoing() {
+        return !this.board.outgoing.length;
+    }
+    /**
+     * 項目一覧のページ表示
+     */
+    get pageLabel() {
+        return `${this.fieldPage} / ${Math.max(1, Math.ceil(this.filtered.length / FIELD_PAGE_SIZE))}ページ・${this.filtered.length}項目`;
+    }
+    /**
+     * 起点切り替えの無効判定
+     */
+    get centerDisabled() {
+        return this.busy || this.root?.apiName === this.detail?.apiName;
+    }
+    /**
+     * 前ページの無効判定
+     */
+    get previousDisabled() {
+        return this.busy || this.fieldPage <= 1;
+    }
+    /**
+     * 次ページの無効判定
+     */
+    get nextDisabled() {
+        return this.busy || this.fieldPage * FIELD_PAGE_SIZE >= this.filtered.length;
+    }
+    /**
+     * 未保存の変更の破棄確認
+     */
     async confirmDiscard() {
         // 保存処理中は変更件数が減っても移動させない
-        if (this.saving) { return false; }
+        if (this.saving) {
+            return false;
+        }
         // 変更がなければ確認せず遷移
-        if (!this.changeCount && !this.inputErrorCount) { this.classifyEdits = {}; return true; }
+        if (!this.changeCount && !this.inputErrorCount) {
+            this.classifyEdits = {};
+            return true;
+        }
         // 破棄確認の表示失敗でも遷移や未保存入力の破棄を行わない
         const version = this.connectionVersion;
         // 確認結果が戻った時に同じ画面か照合
@@ -1247,21 +1562,28 @@ export default class ObjectExplorer extends LightningElement {
             // 破棄を明示的に選んだ場合だけ移動
             const confirmed = await LightningConfirm.open({ message: '未保存のデータ分類があります。変更を破棄して移動しますか？', label: '未保存の変更', theme: 'warning' });
             // キャンセル時は入力を維持
-            if (version !== this.connectionVersion) return false;
+            if (version !== this.connectionVersion)
+                return false;
             // 現在の画面の同意だけを編集状態へ反映
-            if (confirmed) { this.classifyEdits = {}; this.refreshClassifySummary(); }
+            if (confirmed) {
+                this.classifyEdits = {};
+                this.refreshClassifySummary();
+            }
             // 呼び出し元で遷移を判断
             return confirmed;
         } catch (error) {
             // 確認画面の失敗箇所を表示し、既存の画面を維持
-            if (version !== this.connectionVersion) return false;
+            if (version !== this.connectionVersion)
+                return false;
             // 現在の確認で発生した失敗を表示
             this.reportClientError(error, 'confirmDiscard', 'confirmation');
             // 表示失敗を破棄への同意として扱わない
             return false;
         }
     }
-    // 表示モードの切り替え
+    /**
+     * 表示モードの切り替え
+     */
     async handleMode(event) {
         // 表示モードの切り替え中の例外を捕捉
         try {
@@ -1272,9 +1594,13 @@ export default class ObjectExplorer extends LightningElement {
             // キャンセルした場合に選択表示だけ先行させない
             control.value = this.mode;
             // 同じモードの再選択や処理中は状態を変えない
-            if (next === this.mode || this.busy) { return; }
+            if (next === this.mode || this.busy) {
+                return;
+            }
             // 対象の解除と同じ確認・検索状態の破棄を使用
-            if (!(await this.handleClearObject())) { return; }
+            if (!(await this.handleClearObject())) {
+                return;
+            }
             // 参照元の絞り込みも初期値へ戻す
             this.incomingKind = 'standard';
             // 前の対象の分類候補を持ち越さない
@@ -1293,10 +1619,14 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleMode', 'ui-event');
         }
     }
-    // 分類設定の取得
+    /**
+     * 分類設定の取得
+     */
     async loadClassifyData(preserveEdits = false) {
         // 未選択や読み取りモードでは通信しない
-        if (this.isReference || !this.detail) { return; }
+        if (this.isReference || !this.detail) {
+            return;
+        }
         // 新しい要求の世代を固定
         const sequence = ++this.classifySequence;
         // 分類読取の失敗を画面へ通知
@@ -1304,9 +1634,12 @@ export default class ObjectExplorer extends LightningElement {
             // 組織の分類値と選択肢を一括で取得
             const result = await getClassifyData({ objectName: this.detail.apiName });
             // 別の対象へ切り替わった応答を採用しない
-            if (sequence !== this.classifySequence) { return; }
+            if (sequence !== this.classifySequence) {
+                return;
+            }
             // 認証確認の待機中に始めた編集も破棄しない
-            if (preserveEdits && (this.changeCount || this.hasInputErrors)) return;
+            if (preserveEdits && (this.changeCount || this.hasInputErrors))
+                return;
             // 項目API名の索引を保持
             this.classifyData = result.rows;
             // API名と表示ラベルを分けた選択肢を保持
@@ -1327,7 +1660,9 @@ export default class ObjectExplorer extends LightningElement {
             this.setClassifyNotice(getApexMessage(error, 'データ分類を取得できませんでした。'), true);
         }
     }
-    // コンプライアンス分類候補の開閉
+    /**
+     * コンプライアンス分類候補の開閉
+     */
     handleComplianceToggle(event) {
         // コンプライアンス分類候補の開閉中の例外を捕捉
         try {
@@ -1336,7 +1671,9 @@ export default class ObjectExplorer extends LightningElement {
             // 保存中や参照専用の入力は開かない
             const state = this.classifyEdits[apiName];
             // 取得済みで権限のある行だけ操作
-            if (!this.canEditClassifyData || this.busy || !state) { return; }
+            if (!this.canEditClassifyData || this.busy || !state) {
+                return;
+            }
             // 一覧の下端で候補が切れないよう開く方向を決める
             const rect = event.currentTarget.getBoundingClientRect();
             // 固定ヘッダーを含むスクロール領域を基準にする
@@ -1357,39 +1694,52 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleComplianceToggle', 'ui-event');
         }
     }
-    // 分類候補押下時のフォーカス制御
+    /**
+     * 分類候補押下時のフォーカス制御
+     */
     handleCompliancePointerDown(event) {
         // 画面イベントの例外をコンポーネント外へ伝播させない
-        try {     event.preventDefault();
+        try {
+            event.preventDefault();
         } catch (error) {
             // 分類候補押下時のフォーカス制御で発生したエラーを記録
             this.reportClientError(error, 'handleCompliancePointerDown', 'ui-event');
         }
     }
-    // フォーカス移動時の分類候補の終了
+    /**
+     * フォーカス移動時の分類候補の終了
+     */
     handleComplianceBlur(event) {
         // フォーカス移動時の分類候補の終了中の例外を捕捉
         try {
             // チェックボックス間の移動では開いたままにする
-            if (event.currentTarget.contains(event.relatedTarget)) { return; }
+            if (event.currentTarget.contains(event.relatedTarget)) {
+                return;
+            }
             // 表示中の行だけ更新
             const apiName = event.currentTarget.dataset.field;
             // ページ切り替え後の遅延イベントを無視
             const state = this.classifyEdits[apiName];
             // 選んだ分類は閉じても保持
-            if (state) { this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, complianceOpen: false } }; }
+            if (state) {
+                this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, complianceOpen: false } };
+            }
 
         } catch (error) {
             // フォーカス移動時の分類候補の終了で発生したエラーを記録
             this.reportClientError(error, 'handleComplianceBlur', 'ui-event');
         }
     }
-    // 分類候補のキー操作
+    /**
+     * 分類候補のキー操作
+     */
     handleComplianceKeydown(event) {
         // 分類候補のキー操作中の例外を捕捉
         try {
             // 標準チェックボックスのキー操作を維持
-            if (event.key !== 'Escape') { return; }
+            if (event.key !== 'Escape') {
+                return;
+            }
             // 他の領域のEscape処理と競合させない
             event.preventDefault();
             // 開閉処理と同じ行を使用
@@ -1397,7 +1747,9 @@ export default class ObjectExplorer extends LightningElement {
             // 現在の入力値を保持
             const state = this.classifyEdits[apiName];
             // 編集状態が残る場合だけ閉じる
-            if (state) { this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, complianceOpen: false } }; }
+            if (state) {
+                this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, complianceOpen: false } };
+            }
             // 閉じた候補にフォーカスを残さない
             event.currentTarget.querySelector('button').focus();
 
@@ -1406,7 +1758,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleComplianceKeydown', 'ui-event');
         }
     }
-    // 分類編集値の変更
+    /**
+     * 分類編集値の変更
+     */
     handleClassifyChange(event) {
         // 分類編集値の変更中の例外を捕捉
         try {
@@ -1417,7 +1771,9 @@ export default class ObjectExplorer extends LightningElement {
             // 未取得の行は編集させない
             const state = this.classifyEdits[apiName];
             // 保存中の値変更を拒否
-            if (!this.canEditClassifyData || !state || this.saving) { return; }
+            if (!this.canEditClassifyData || !state || this.saving) {
+                return;
+            }
             // 候補に対応することを確認した値だけを反映
             const input = classifyInput(key, event.detail.value, this.classifyOptions, state.original);
             // 不明な入力を空値や以前の選択として保存させない
@@ -1439,7 +1795,9 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleClassifyChange', 'ui-event');
         }
     }
-    // データ所有者の検索入力
+    /**
+     * データ所有者の検索入力
+     */
     handleOwnerSearch(event) {
         // データ所有者の検索入力中の例外を捕捉
         try {
@@ -1450,33 +1808,45 @@ export default class ObjectExplorer extends LightningElement {
             // 編集中の行だけを検索対象にする
             const state = this.classifyEdits[apiName];
             // 保存中や参照専用の操作では通信しない
-            if (!this.canEditClassifyData || this.busy || !state || state.owner.value) { return; }
+            if (!this.canEditClassifyData || this.busy || !state || state.owner.value) {
+                return;
+            }
             // 空欄のクリックや空白だけの入力では検索せず候補を閉じる
             const open = Boolean(term.trim());
             // 同じ候補を開いている間のクリックによる二重検索を防ぐ
-            if (open && state.ownerOpen && state.ownerQuery === term) { return; }
+            if (open && state.ownerOpen && state.ownerQuery === term) {
+                return;
+            }
             // 行ごとの最新要求だけを採用
             const sequence = ++this.ownerSequence;
             // 所有者IDを維持して古い検索候補だけを外す
             this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerSearch: term, ownerQuery: open ? term : undefined, ownerLoading: open, ownerRequest: sequence, ownerOpen: open, ownerActive: -1, ownerOptions: createOwnerOptions([], state.owner) } };
             // フォーカス移動を待たず入力時に通信を開始
-            if (open) { this.searchOwnerCandidates(apiName, term, sequence); }
+            if (open) {
+                this.searchOwnerCandidates(apiName, term, sequence);
+            }
 
         } catch (error) {
             // データ所有者の検索入力で発生したエラーを記録
             this.reportClientError(error, 'handleOwnerSearch', 'ui-event');
         }
     }
-    // データ所有者候補の検索
+    /**
+     * データ所有者候補の検索
+     */
     async searchOwnerCandidates(apiName, term, sequence) {
         // 破棄済み・選択済みの行や画面終了後には通信しない
-        if (!this.componentConnected || sequence !== this.classifyEdits[apiName]?.ownerRequest || this.saving) { return; }
+        if (!this.componentConnected || sequence !== this.classifyEdits[apiName]?.ownerRequest || this.saving) {
+            return;
+        }
         // 最新結果だけを行へ設定
         try {
             // 所有者候補の取得は表示名で検索
             const options = await searchClassifyOwners({ term });
             // 削除済み行や古い応答へ反映しない
-            if (!this.componentConnected || this.saving || sequence !== this.classifyEdits[apiName]?.ownerRequest) { return; }
+            if (!this.componentConnected || this.saving || sequence !== this.classifyEdits[apiName]?.ownerRequest) {
+                return;
+            }
             // 応答待ちに変更された選択も検索結果から消さない
             const state = this.classifyEdits[apiName];
             // 同じIDの最新候補があればIDと表示名の組として差し替える
@@ -1487,7 +1857,9 @@ export default class ObjectExplorer extends LightningElement {
             this.setClassifyNotice(`所有者候補を${options.length}件取得しました。`);
         } catch (error) {
             // 終了済みの編集から失敗通知を戻さない
-            if (!this.componentConnected || this.saving || sequence !== this.classifyEdits[apiName]?.ownerRequest) { return; }
+            if (!this.componentConnected || this.saving || sequence !== this.classifyEdits[apiName]?.ownerRequest) {
+                return;
+            }
             // 保存処理以外の所有者検索エラーも処理名を表示
             this.reportClientError(error, 'searchOwnerCandidates', 'owner-search');
             // 同じ検索語のクリックを重複要求として拒否しない
@@ -1498,41 +1870,54 @@ export default class ObjectExplorer extends LightningElement {
             this.setClassifyNotice(getApexMessage(error, '所有者候補を取得できませんでした。'), true);
         }
     }
-    // 所有者候補押下時のフォーカス制御
+    /**
+     * 所有者候補押下時のフォーカス制御
+     */
     handleOwnerPointerDown(event) {
         // 画面イベントの例外をコンポーネント外へ伝播させない
-        try {     event.preventDefault();
+        try {
+            event.preventDefault();
         } catch (error) {
             // 所有者候補押下時のフォーカス制御で発生したエラーを記録
             this.reportClientError(error, 'handleOwnerPointerDown', 'ui-event');
         }
     }
-    // フォーカス移動時の所有者候補の終了
+    /**
+     * フォーカス移動時の所有者候補の終了
+     */
     handleOwnerBlur(event) {
         // フォーカス移動時の所有者候補の終了中の例外を捕捉
         try {
             // 同じルックアップ内の操作は継続
-            if (event.currentTarget.contains(event.relatedTarget)) { return; }
+            if (event.currentTarget.contains(event.relatedTarget)) {
+                return;
+            }
             // 他の行の入力状態は変えない
             const apiName = event.currentTarget.dataset.field;
             // ページ切り替えで消えた行への通知を無視
             const state = this.classifyEdits[apiName];
             // 未確定の検索結果を再表示しない
-            if (state) { this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerOpen: false, ownerRequest: ++this.ownerSequence } }; }
+            if (state) {
+                this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerOpen: false, ownerRequest: ++this.ownerSequence } };
+            }
 
         } catch (error) {
             // フォーカス移動時の所有者候補の終了で発生したエラーを記録
             this.reportClientError(error, 'handleOwnerBlur', 'ui-event');
         }
     }
-    // データ所有者の解除
+    /**
+     * データ所有者の解除
+     */
     async handleOwnerClear(event) {
         // データ所有者の解除中の例外を捕捉
         try {
             // 操作した行だけを特定
             const apiName = event.currentTarget.dataset.field;
             // 保存中と権限不足の操作は受け付けない
-            if (!this.canEditClassifyData || this.busy || !this.classifyEdits[apiName]) { return; }
+            if (!this.canEditClassifyData || this.busy || !this.classifyEdits[apiName]) {
+                return;
+            }
             // 再描画で解除ボタンが消える前に、同じ行の所有者欄を保持
             const lookup = event.currentTarget.closest('.c-owner-lookup');
             // IDと表示名を一緒に解除して古い検索応答を無効化
@@ -1548,39 +1933,61 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleOwnerClear', 'ui-event');
         }
     }
-    // 所有者候補のキー操作
+    /**
+     * 所有者候補のキー操作
+     */
     handleOwnerKeydown(event) {
         // 所有者候補のキー操作中の例外を捕捉
         try {
             // IME変換中のEnterでは検索・選択しない
-            if (event.isComposing) { return; }
+            if (event.isComposing) {
+                return;
+            }
             // 別の行の候補へ選択を流用しない
             const apiName = event.currentTarget.dataset.field;
             // 保存中はキーボード操作も拒否
             const state = this.classifyEdits[apiName];
             // 保存中と存在しない行は変更しない
-            if (!state || this.busy) { return; }
+            if (!state || this.busy) {
+                return;
+            }
             // 選択済みのpillをDeleteで解除し、既存の保存可否判定を使う
             if (state.owner.value) {
                 // 解除ボタンと同じ権限・要求世代の検証を通す
-                if (event.key === 'Delete') { event.preventDefault(); this.handleOwnerClear(event); }
+                if (event.key === 'Delete') {
+                    event.preventDefault();
+                    this.handleOwnerClear(event);
+                }
                 // 選択済み名称は候補検索へ流用しない
                 return;
             }
             // 空値を含まない表示候補と同じ順番を使用
             const options = state.ownerOptions.filter((option) => option.value);
             // Escapeは値を変えず候補だけ閉じる
-            if (event.key === 'Escape') { event.preventDefault(); this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerOpen: false, ownerRequest: ++this.ownerSequence } }; return; }
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerOpen: false, ownerRequest: ++this.ownerSequence } };
+                return;
+            }
             // 対象オブジェクトと同じく、検索語がある場合だけ上下キーで候補を開く
-            if (!state.ownerOpen && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); this.handleOwnerSearch(event); return; }
+            if (!state.ownerOpen && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                event.preventDefault();
+                this.handleOwnerSearch(event);
+                return;
+            }
             // 閉じた候補をEnterで確定しない
-            if (!state.ownerOpen) { return; }
+            if (!state.ownerOpen) {
+                return;
+            }
             // Enterは強調した候補、または唯一の候補を選択
             if (event.key === 'Enter') {
                 // 表示中の同じ候補配列から選択対象を固定
                 const option = options[state.ownerActive] || (options.length === 1 ? options[0] : undefined);
                 // 候補が一意に決まらなければ変更しない
-                if (option) { event.preventDefault(); this.handleOwnerSelect({ currentTarget: { dataset: { field: apiName, value: option.value } } }); }
+                if (option) {
+                    event.preventDefault();
+                    this.handleOwnerSelect({ currentTarget: { dataset: { field: apiName, value: option.value } } });
+                }
                 // Enterを他の入力操作へ伝播させない
                 return;
             }
@@ -1599,22 +2006,32 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleOwnerKeydown', 'ui-event');
         }
     }
-    // データ所有者の選択
+    /**
+     * データ所有者の選択
+     */
     handleOwnerSelect(event) {
         // データ所有者の選択中の例外を捕捉
         try {
             // 入力対象の行を固定
             const apiName = event.currentTarget.dataset.field;
             // 保存中は値を固定
-            if (!this.canEditClassifyData || this.saving) { return; }
+            if (!this.canEditClassifyData || this.saving) {
+                return;
+            }
             // 保存用のIDは選択肢に存在する候補からだけ採用
             const state = this.classifyEdits[apiName];
             // 取り消した行へ遅延したイベントを反映しない
-            if (!state) { return; }
+            if (!state) {
+                return;
+            }
             // IDと表示名が結び付いた候補をそのまま選択
             const owner = state.ownerOptions.find((option) => option.value === event.currentTarget.dataset.value);
             // 対応がない値を未設定や別の候補へ置き換えない
-            if (!owner) { this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, inputErrors: { ...state.inputErrors, owner: '有効な所有者候補から選択してください。入力が確定するまで保存できません。' } } }; this.refreshClassifySummary(); return; }
+            if (!owner) {
+                this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, inputErrors: { ...state.inputErrors, owner: '有効な所有者候補から選択してください。入力が確定するまで保存できません。' } } };
+                this.refreshClassifySummary();
+                return;
+            }
             // Metadata APIの識別名はクライアントでは生成しない
             this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, owner, ownerOpen: false, ownerActive: -1, ownerSearch: '', ownerRequest: ++this.ownerSequence, inputErrors: { ...state.inputErrors, owner: '' }, error: '' } };
             // 値または入力エラーの変更を保存可否へ反映
@@ -1630,20 +2047,26 @@ export default class ObjectExplorer extends LightningElement {
     // ブラウザの保存開始後も次の出力または離脱までURLを維持
     downloadUrl;
 
-    // ダウンロード URL の解放
+    /**
+     * ダウンロード URL の解放
+     */
     releaseDownload() {
         // 初回は解放対象がない。
-        if (!this.downloadUrl) return;
+        if (!this.downloadUrl)
+            return;
         // 直前のファイルだけを解放
         URL.revokeObjectURL(this.downloadUrl);
         // 同じURLを二重に解放しない。
         this.downloadUrl = undefined;
     }
 
-    // CSV の出力
+    /**
+     * CSV の出力
+     */
     async handleExportCsv() {
         // 確認中の連打と不完全な入力からの出力を防ぐ。
-        if (this.exportController || this.csvExportDisabled) return;
+        if (this.exportController || this.csvExportDisabled)
+            return;
         // 画面を離れると同じインスタンスへ戻っても無効になる。
         const controller = createExportCancellation();
         // 次の確認を開始するまでこの操作だけを追跡する。
@@ -1659,7 +2082,9 @@ export default class ObjectExplorer extends LightningElement {
             const savedClassification = this.classifyData;
             // 確認に表示した対象を出力時にも使用
             const fields = csvFields(detail.fields, reference, savedClassification);
-            // CSV 出力要求の有効判定
+            /**
+             * CSV 出力要求の有効判定
+             */
             const current = () => !controller.signal.aborted && this.detail === detail && this.isReference === reference && !this.csvExportDisabled;
             // 全件の作成とモーダルの正常終了が揃った場合だけ保存
             let file;
@@ -1669,15 +2094,18 @@ export default class ObjectExplorer extends LightningElement {
                 exportSubject: `${detail.label}（${detail.apiName}）の${reference ? '項目定義' : 'データ分類'} 全${fields.length.toLocaleString('ja-JP')}件`,
                 buildFile: async (_selection, isOpen, progress) => {
                     // 閉じたモーダルから読み取りを開始しない。
-                    if (!current() || !isOpen()) return;
+                    if (!current() || !isOpen())
+                        return;
                     // 構造CSVの保存済み分類だけを出力時に取得
                     let classification = savedClassification;
                     try {
                         // 編集権限がなくても閲覧可能な保存済み分類を利用する。
-                        if (reference) classification = (await getClassifyData({ objectName: detail.apiName })).rows;
+                        if (reference)
+                            classification = (await getClassifyData({ objectName: detail.apiName })).rows;
                     } catch (error) {
                         // 失敗した処理位置を記録し、モーダルには再試行の案内を返す。
-                        if (current() && isOpen()) this.reportClientError(error, 'handleExportCsv', 'ui-event');
+                        if (current() && isOpen())
+                            this.reportClientError(error, 'handleExportCsv', 'ui-event');
                         // 応答本文や内部情報は利用者向けの案内へ転記しない。
                         throw new Error('データ分類を取得できませんでした。もう一度出力してください。');
                     }
@@ -1688,7 +2116,8 @@ export default class ObjectExplorer extends LightningElement {
                 }
             });
             // 閉じるアニメーション中に対象を離れた場合も保存しない。
-            if (!completed || !file || !current()) return;
+            if (!completed || !file || !current())
+                return;
             // 直前のダウンロード用URLと入れ替える。
             this.releaseDownload();
             // テンプレート内のリンクからローカルへ保存
@@ -1709,17 +2138,22 @@ export default class ObjectExplorer extends LightningElement {
             }
         } finally {
             // 古い処理で新しい出力のロックを解除しない。
-            if (this.exportController === controller) this.exportController = undefined;
+            if (this.exportController === controller)
+                this.exportController = undefined;
         }
     }
-    // CSV の取り込み
+    /**
+     * CSV の取り込み
+     */
     async handleImportCsv(event) {
         // CSV の取り込み中の例外を捕捉
         try {
             // ファイル選択キャンセルでは現在の入力を変更しない
             const file = event.target.files?.[0];
             // 未取得・参照専用・通信中の取り込みを拒否
-            if (!file || this.csvDisabled) { return; }
+            if (!file || this.csvDisabled) {
+                return;
+            }
             // 同じファイルも修正後に選び直せる状態へ戻す
             event.target.value = '';
             // 読取中に対象が変わった場合の結果反映を抑止
@@ -1728,7 +2162,9 @@ export default class ObjectExplorer extends LightningElement {
             const sequence = this.classifySequence;
             // ファイル読取と候補確認の間は編集・対象変更を抑止
             const version = this.connectionVersion;
-            // CSV 取り込み要求の有効判定
+            /**
+             * CSV 取り込み要求の有効判定
+             */
             const current = () => version === this.connectionVersion && this.componentConnected && this.detail === detail && this.classifySequence === sequence;
             // 画面離脱時に読取や確認を中断できるようにする。
             this.pendingInput = 'import';
@@ -1741,7 +2177,9 @@ export default class ObjectExplorer extends LightningElement {
             scrollToScreenStart(this.template.querySelector('main'));
             try {
                 // 過大なファイルをブラウザの状態へ展開しない
-                if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) { throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`); }
+                if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) {
+                    throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`);
+                }
                 // ファイル読取はLWCのControllerに残す
                 const text = await new Promise((resolve, reject) => {
                     // 利用者が選択したローカルファイルだけを読み取る
@@ -1754,39 +2192,59 @@ export default class ObjectExplorer extends LightningElement {
                     reader.readAsText(file, 'UTF-8');
                 });
                 // 別の画面・対象の分類へ読取結果を対応付けない
-                if (!current()) { return; }
+                if (!current()) {
+                    return;
+                }
                 // CSVの列・項目・候補値を既存の入力規則で確認
                 const parsed = readClassifyCsv(text, detail.apiName, this.classifyEdits, this.classifyOptions, this.classifyData, detail.fields);
                 // 行エラーがあれば所有者検索も入力反映も行わない
-                if (parsed.errors.length) { this.csvErrors = parsed.errors; this.setClassifyNotice('CSVにエラーがあります。入力内容は変更していません。', true); return; }
+                if (parsed.errors.length) {
+                    this.csvErrors = parsed.errors;
+                    this.setClassifyNotice('CSVにエラーがあります。入力内容は変更していません。', true);
+                    return;
+                }
                 // 追加確認が必要な所有者IDだけをまとめて照合
                 const batches = classifyOwnerBatches(parsed.ownerIds);
                 // 分割照合の途中で入力を反映せず、すべての結果を待つ
                 const owners = await batches.reduce((pending, batch) => pending.then(async (known) => {
                     // 別の画面・対象へ移った後は追加要求を送らない
-                    if (!current()) { return known; }
+                    if (!current()) {
+                        return known;
+                    }
                     // 所有者の読取だけを小分けに実行
                     const response = await resolveClassifyOwners({ idsJson: JSON.stringify(batch) });
                     // 各バッチのID対応を検証してから集約
                     return mergeClassifyOwners(batch, response, known);
                 }), Promise.resolve({}));
                 // 所有者確認中の画面変更を採用しない
-                if (!current()) { return; }
+                if (!current()) {
+                    return;
+                }
                 // 対象外の手入力は維持し、CSVの同じ行だけへ合成
                 const result = applyClassifyCsv(parsed.rows, owners, this.classifyEdits, ++this.ownerSequence);
                 // IDの不足や無効ユーザーも全体を反映しない
-                if (result.errors.length) { this.csvErrors = result.errors; this.setClassifyNotice('CSVの所有者を確認してください。入力内容は変更していません。', true); return; }
+                if (result.errors.length) {
+                    this.csvErrors = result.errors;
+                    this.setClassifyNotice('CSVの所有者を確認してください。入力内容は変更していません。', true);
+                    return;
+                }
                 // 既存の未保存変更をCSVで置き換える前だけ確認
                 if (this.changeCount || this.inputErrorCount) {
                     // 保存は行わず画面の未保存入力だけを置き換える
                     const confirmed = await LightningConfirm.open({ label: 'CSVの反映', message: 'CSVに含まれる項目の未保存変更を置き換えますか？CSVにない項目の変更は保持します。', theme: 'warning' });
                     // キャンセルでは入力と保存基準を維持
-                    if (!current()) return;
+                    if (!current())
+                        return;
                     // 現在の画面だけにキャンセルを通知
-                    if (!confirmed) { this.setClassifyNotice('CSVの反映を中止しました。入力内容は変更していません。'); return; }
+                    if (!confirmed) {
+                        this.setClassifyNotice('CSVの反映を中止しました。入力内容は変更していません。');
+                        return;
+                    }
                 }
                 // 確認ダイアログの待機中も同じ対象であることを確認
-                if (!current()) { return; }
+                if (!current()) {
+                    return;
+                }
                 // 全件の検証後だけ既存の編集状態へ適用
                 this.classifyEdits = result.edits;
                 // 値または入力エラーの変更を保存可否へ反映
@@ -1795,7 +2253,8 @@ export default class ObjectExplorer extends LightningElement {
                 this.setClassifyNotice(`CSVから${parsed.rows.length}項目を入力欄へ反映しました。変更内容を確認して「保存」を押してください。`);
             } catch (error) {
                 // ファイル本文を記録せずCSV処理の失敗箇所を表示
-                if (!current()) return;
+                if (!current())
+                    return;
                 // 現在の取込の失敗だけを表示
                 this.reportClientError(error, 'handleImportCsv', 'csv-import');
                 // エラー本文へファイル全体や内部例外を含めない
@@ -1817,15 +2276,33 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleImportCsv', 'ui-event');
         }
     }
-    // CSV 操作の案内
-    get csvHelp() { return `UTF-8・${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB・${CLASSIFY_CSV_LIMITS.rows.toLocaleString('ja-JP')}行以内のCSVを使用します。空欄は未設定、複数のコンプライアンス分類は ; 区切りです。所有者は18桁IDを指定します。読み込み後に「保存」で更新します。`; }
-    // CSV 操作の無効判定
-    get csvDisabled() { return !this.canEditClassifyData || this.busy || !this.classifyDataReady || !this.detail; }
-    // CSV 出力の無効判定
-    get csvExportDisabled() { return this.busy || !this.detail || (this.isClassify && (!this.classifyDataReady || this.hasInputErrors)); }
-    // CSV エラーの有無
-    get hasCsvErrors() { return this.detail && this.isClassify && this.csvErrors.length > 0; }
-    // 分類設定の保存
+    /**
+     * CSV 操作の案内
+     */
+    get csvHelp() {
+        return `UTF-8・${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB・${CLASSIFY_CSV_LIMITS.rows.toLocaleString('ja-JP')}行以内のCSVを使用します。空欄は未設定、複数のコンプライアンス分類は ; 区切りです。所有者は18桁IDを指定します。読み込み後に「保存」で更新します。`;
+    }
+    /**
+     * CSV 操作の無効判定
+     */
+    get csvDisabled() {
+        return !this.canEditClassifyData || this.busy || !this.classifyDataReady || !this.detail;
+    }
+    /**
+     * CSV 出力の無効判定
+     */
+    get csvExportDisabled() {
+        return this.busy || !this.detail || (this.isClassify && (!this.classifyDataReady || this.hasInputErrors));
+    }
+    /**
+     * CSV エラーの有無
+     */
+    get hasCsvErrors() {
+        return this.detail && this.isClassify && this.csvErrors.length > 0;
+    }
+    /**
+     * 分類設定の保存
+     */
     async handleSaveClassifyData() {
         // 再接続後の新しい操作とこの保存を区別
         const operationVersion = this.connectionVersion;
@@ -1836,9 +2313,13 @@ export default class ObjectExplorer extends LightningElement {
         // 保存要求の組み立てから確認画面の表示まで同じ捕捉範囲にする
         try {
             // 終了した画面から保存を開始しない
-            if (!this.componentConnected) { return; }
+            if (!this.componentConnected) {
+                return;
+            }
             // 処理中は通知やロックを先行処理へ任せる
-            if (this.busy || this.saving) { return; }
+            if (this.busy || this.saving) {
+                return;
+            }
             // 保存対象がない場合や入力エラーを無反応のままにしない
             if (!this.detail || this.saveDisabled) {
                 // 保存できない理由を既存の案内領域へ表示
@@ -1870,9 +2351,14 @@ export default class ObjectExplorer extends LightningElement {
             // 確認画面には更新する項目数だけを案内
             const confirmed = await LightningConfirm.open({ label: '保存の確認', message: `${changes.length}項目のデータ分類を保存しますか？`, theme: 'warning' });
             // 確認した対象が有効な間だけ更新を開始
-            if (!this.componentConnected || operationVersion !== this.connectionVersion || this.detail !== detail || this.classifySequence !== sequence) { return; }
+            if (!this.componentConnected || operationVersion !== this.connectionVersion || this.detail !== detail || this.classifySequence !== sequence) {
+                return;
+            }
             // キャンセルと表示失敗を混同しない
-            if (!confirmed) { this.setClassifyNotice('保存をキャンセルしました。'); return; }
+            if (!confirmed) {
+                this.setClassifyNotice('保存をキャンセルしました。');
+                return;
+            }
             // 保存開始後は未実行と案内せず確認済みの件数を表示
             phase = 'saving';
             // 接続確認を待つ間も確定済み件数を表示
@@ -1882,12 +2368,16 @@ export default class ObjectExplorer extends LightningElement {
             // 固定したオブジェクトと変更内容を少数ずつ順に処理
             await this.saveClassifyRows(detail.apiName, changes, operationVersion);
             // 古い保存の完了案内で復帰後の状態を上書きしない
-            if (!this.componentConnected || operationVersion !== this.connectionVersion) { return; }
+            if (!this.componentConnected || operationVersion !== this.connectionVersion) {
+                return;
+            }
             // 完了時には成功・失敗を混同せず表示
             this.setClassifyNotice(this.saveFailureCount ? `保存結果：成功${this.saveSuccessCount}件・失敗${this.saveFailureCount}件。失敗した項目の編集内容は保持しています。` : `${this.saveSuccessCount}項目のデータ分類を保存しました。`, this.saveFailureCount > 0);
         } catch (error) {
             // 離脱前の失敗を復帰後の操作へ反映しない
-            if (!this.componentConnected || operationVersion !== this.connectionVersion) { return; }
+            if (!this.componentConnected || operationVersion !== this.connectionVersion) {
+                return;
+            }
             // 保存の準備・確認表示・API実行を識別して画面内へ表示
             this.reportClientError(error, 'handleSaveClassifyData', phase);
             // 保存後の例外では成功を確認できた件数を維持
@@ -1910,16 +2400,24 @@ export default class ObjectExplorer extends LightningElement {
             }
         }
     }
-    // 分類設定行の一括保存
+    /**
+     * 分類設定行の一括保存
+     */
     async saveClassifyRows(objectName, changes, operationVersion) {
         // 内部の保存処理を直接呼ばれた場合も標準権限を必須にする
-        if (!this.canEditClassifyData) { throw new Error('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。'); }
+        if (!this.canEditClassifyData) {
+            throw new Error('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。');
+        }
         // 保存操作全体の開始時だけ実接続先をサーバーで確認
         const authenticated = await this.refreshApiAuthentication();
         // 認証確認中の離脱・再接続後に一つ目の保存を送らない
-        if (!this.componentConnected || operationVersion !== this.connectionVersion) { return; }
+        if (!this.componentConnected || operationVersion !== this.connectionVersion) {
+            return;
+        }
         // 確認できなければ一つ目のバッチも送信しない
-        if (!authenticated) { throw new Error('保存開始前のAPI接続・接続先組織を確認できませんでした。保存は実行していません。認証状態と接続設定を確認してください。'); }
+        if (!authenticated) {
+            throw new Error('保存開始前のAPI接続・接続先組織を確認できませんでした。保存は実行していません。認証状態と接続設定を確認してください。');
+        }
         // API上限に合わせた保存単位を作成
         const batches = classifyBatches(changes);
         // 確認済み項目数だけを進捗として表示
@@ -1927,13 +2425,17 @@ export default class ObjectExplorer extends LightningElement {
         // 前の一括保存の確認後に次へ進み、同時送信しない
         await batches.reduce((pending, batch) => pending.then(async () => {
             // 画面離脱後は未送信のバッチを開始しない
-            if (!this.componentConnected || operationVersion !== this.connectionVersion) { return; }
+            if (!this.componentConnected || operationVersion !== this.connectionVersion) {
+                return;
+            }
             // 未確定の項目を処理済みに数えない
             this.setClassifyNotice(`${processed} / ${changes.length}項目を処理済み…`);
             // 各行の対象・基準値・編集値を同じ要求へまとめる
             const results = await saveClassifyData({ objectName, changesJson: JSON.stringify(batch) });
             // 送信済み要求の応答で新しい画面状態を変更しない
-            if (!this.componentConnected || operationVersion !== this.connectionVersion) { return; }
+            if (!this.componentConnected || operationVersion !== this.connectionVersion) {
+                return;
+            }
             // 応答順に依存せずAPI名と所有者IDを照合
             const updated = applyClassifyBatch(batch, this.classifyEdits, this.classifyData, results);
             // 表示行を更新する前に成功項目の保存値を揃える
@@ -1950,24 +2452,64 @@ export default class ObjectExplorer extends LightningElement {
             processed += batch.length;
         }), Promise.resolve());
     }
-    // 分類設定の保存エラー
-    get saveErrors() { return this.isClassify ? classifySaveErrors(this.classifyEdits, this.detail?.fields) : []; }
-    // 保存エラーの有無
-    get hasSaveErrors() { return this.detail && this.saveErrors.length > 0; }
-    // 項目一覧の列数
-    get fieldColumnCount() { return this.isReference ? 6 : 8; }
-    // 分類設定の処理中表示
-    get showClassifySpinner() { return this.isClassify && this.busy && !this.saveInProgress; }
-    // 表示モード名
-    get modeLabel() { return this.modeOptions.find((option) => option.value === this.mode)?.label || ''; }
-    // 参照モードの判定
-    get isReference() { return this.mode === 'reference'; }
-    // 分類モードの判定
-    get isClassify() { return !this.isReference; }
-    // 分類設定の編集可否
-    get canEditClassifyData() { return hasModifyDataClassification === true || hasCustomizeApplication === true; }
-    // 保存ボタンの無効判定
-    get saveDisabled() { return this.apiAuthenticationStatus !== 'AUTHENTICATED' || !this.canEditClassifyData || this.busy || !this.classifyDataReady || !this.changeCount || this.hasInputErrors; }
-    // 入力エラーの有無
-    get hasInputErrors() { return this.inputErrorCount > 0; }
+    /**
+     * 分類設定の保存エラー
+     */
+    get saveErrors() {
+        return this.isClassify ? classifySaveErrors(this.classifyEdits, this.detail?.fields) : [];
+    }
+    /**
+     * 保存エラーの有無
+     */
+    get hasSaveErrors() {
+        return this.detail && this.saveErrors.length > 0;
+    }
+    /**
+     * 項目一覧の列数
+     */
+    get fieldColumnCount() {
+        return this.isReference ? 6 : 8;
+    }
+    /**
+     * 分類設定の処理中表示
+     */
+    get showClassifySpinner() {
+        return this.isClassify && this.busy && !this.saveInProgress;
+    }
+    /**
+     * 表示モード名
+     */
+    get modeLabel() {
+        return this.modeOptions.find((option) => option.value === this.mode)?.label || '';
+    }
+    /**
+     * 参照モードの判定
+     */
+    get isReference() {
+        return this.mode === 'reference';
+    }
+    /**
+     * 分類モードの判定
+     */
+    get isClassify() {
+        return !this.isReference;
+    }
+    /**
+     * 分類設定の編集可否
+     */
+    get canEditClassifyData() {
+        return hasModifyDataClassification === true || hasCustomizeApplication === true;
+    }
+    /**
+     * 保存ボタンの無効判定
+     */
+    get saveDisabled() {
+        return this.apiAuthenticationStatus !== 'AUTHENTICATED' || !this.canEditClassifyData || this.busy || !this.classifyDataReady || !this.changeCount || this.hasInputErrors;
+    }
+    /**
+     * 入力エラーの有無
+     */
+    get hasInputErrors() {
+        return this.inputErrorCount > 0;
+    }
 }

@@ -310,7 +310,15 @@ private with sharing class ObjectRecordSearchControllerTest {
             );
 
             Test.stopTest();
-            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Name = '削除対象外'], '指定していないレコードは保持する必要あり');
+            Integer accountCount = [
+                SELECT
+                     COUNT()
+                FROM
+                    Account
+                WHERE
+                    Name = '削除対象外'
+            ];
+            Assert.areEqual(1, accountCount, '指定していないレコードは保持する必要あり');
         }
 
         Assert.areEqual(
@@ -328,14 +336,20 @@ private with sharing class ObjectRecordSearchControllerTest {
             result.errors.size(),
             '成功した削除はエラーを返さない必要あり'
         );
+        Integer remainingAccountCount = [
+            SELECT
+                 COUNT()
+            FROM
+                Account
+            WHERE
+                Id =: target.Id
+            AND
+                IsDeleted = FALSE
+            ALL ROWS
+        ];
         Assert.areEqual(
             0,
-            [
-                SELECT COUNT()
-                FROM Account
-                WHERE Id = :target.Id AND IsDeleted = FALSE
-                ALL ROWS
-            ],
+            remainingAccountCount,
             '削除済みレコードは有効な状態で残らない必要あり'
         );
     }
@@ -377,6 +391,12 @@ private with sharing class ObjectRecordSearchControllerTest {
         );
     }
 
+    /**
+     * レコード検索要求の準備
+     * @param metricKey 対象の指標キー
+     * @param searchTerm 入力された検索語
+     * @return レコード検索要求
+     */
     private static ObjectRecordSearchRequestWrapper createSearchRequest(String metricKey, String searchTerm) {
         ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
         request.metricKey = metricKey;
@@ -428,6 +448,11 @@ private with sharing class ObjectRecordSearchControllerTest {
         );
     }
 
+    /**
+     * 検索設定のエラー内容の取得
+     * @param metricKey 対象の指標キー
+     * @return 検索設定のエラー内容
+     */
     private static String getConfigErrorMessage(String metricKey) {
         try {
             ObjectRecordSearchController.getObjectConfig(metricKey);
@@ -437,6 +462,11 @@ private with sharing class ObjectRecordSearchControllerTest {
         }
     }
 
+    /**
+     * 削除拒否理由の取得
+     * @param metricKey 対象の指標キー
+     * @return 削除拒否理由
+     */
     private static String getDeleteErrorMessage(String metricKey) {
         try {
             ObjectRecordSearchController.deleteRecords(
@@ -449,7 +479,9 @@ private with sharing class ObjectRecordSearchControllerTest {
         }
     }
 
-    /** 検索フローのページ継続と同じカーソルでの前ページ復帰 */
+    /**
+     * 検索フローのページ継続と同じカーソルでの前ページ復帰
+     */
     @IsTest
     static void shouldReturnToFirstPageUsingSameCursor() {
 
