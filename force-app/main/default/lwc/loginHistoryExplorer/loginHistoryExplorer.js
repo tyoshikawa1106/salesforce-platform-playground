@@ -58,7 +58,7 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     // 閲覧中のタブに関係する理由をヘッダー直下にまとめる。
     get visibleError() {
-        if (this.tab === 'investigation') return this.accessError || this.eventError;
+        if (this.tab === 'investigation') return this.accessError || this.eventError || this.eventInputError;
         return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error || this.countError || this.optionsError);
     }
 
@@ -186,6 +186,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.cutoff = result.cutoff;
             // 選択中のタブに応じて分析も再取得する。
             if (this.tab === 'analysis') this.readAnalysis();
+            this.openMonthlyEvents();
             // 初回一覧と分析の対象時刻を揃える。
             await this.applyFilters(this.cutoff);
         } catch (error) {
@@ -226,6 +227,13 @@ export default class LoginHistoryExplorer extends LightningElement {
     get monthHeading() {
         const [year, month] = this.month.split('-');
         const heading = year + '年' + Number(month) + '月';
+        if (this.tab === 'investigation') {
+            // 全ページが揃った月別イベントだけに確定件数を表示する。
+            if (this.eventOverview && !this.eventBusy && !this.eventError && !this.eventCursor) {
+                return heading + '（' + this.eventRows.length.toLocaleString('ja-JP') + '件）';
+            }
+            return heading;
+        }
         const total = this.tab === 'analysis' && this.charts ? this.analysisCount : this.monthTotal;
         return total == null ? heading : heading + '（' + total.toLocaleString('ja-JP') + '件）';
     }
@@ -485,6 +493,8 @@ export default class LoginHistoryExplorer extends LightningElement {
     eventRequest;
     eventCursor;
     eventError;
+    eventInputError;
+    eventOverview = false;
 
     get showHistoryExport() {
         return this.labels && this.tab !== 'investigation';
@@ -515,6 +525,7 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     changeEventFilter(event) {
         // 入力中の変更で進行中の照合条件を書き換えない。
+        this.eventInputError = undefined;
         this.eventDraft = { ...this.eventDraft, [event.currentTarget.dataset.eventField]: event.detail?.value ?? event.target.value };
     }
 
@@ -523,12 +534,11 @@ export default class LoginHistoryExplorer extends LightningElement {
         const filters = Object.fromEntries(Object.entries(this.eventDraft)
             .filter(([, value]) => value?.trim())
             .map(([key, value]) => [key, value.trim()]));
-        this.selectedLogin = undefined;
         if (!Object.keys(filters).length) {
-            this.clearEventSearch();
-            this.fail(null, '検索条件を1つ以上指定してください。', 'eventError');
+            this.fail(null, '検索条件を1つ以上指定してください。', 'eventInputError');
             return;
         }
+        this.selectedLogin = undefined;
         this.beginInvestigation(filters);
     }
 
@@ -549,13 +559,14 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     get eventEmptyTitle() {
+        if (this.eventOverview) return 'この月に記録されたログインイベントはありません。';
         if (this.relatedHistory) return '選択した履歴IDに紐づくログインイベントはありません。';
         if (this.nearbySearch) return '同じユーザー・IPの前後1分に候補はありません。';
         return '該当するログインイベントはありません。';
     }
 
     get showEventFilterHint() {
-        return !this.relatedHistory && !this.nearbySearch;
+        return !this.eventOverview && !this.relatedHistory && !this.nearbySearch;
     }
 
     searchNearby() {
@@ -567,15 +578,22 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 遅れて届く前回の応答と、その検索の再試行・ページ境界を無効にする。
         this.eventVersion++;
         this.eventRequest = undefined;
+        this.eventOverview = false;
+        this.eventInputError = undefined;
         this.eventRows = [];
         this.eventCursor = undefined;
         this.eventError = undefined;
         this.eventBusy = false;
     }
 
+    openMonthlyEvents() {
+        if (this.tab === 'investigation' && this.labels && !this.eventRequest) this.beginInvestigation();
+    }
+
     beginInvestigation(filters) {
         this.clearEventSearch();
-        const { day, sourceIp, userId, ...eventFilter } = filters;
+        this.eventOverview = !filters;
+        const { day, sourceIp, userId, ...eventFilter } = filters || {};
         this.eventRequest = searchRequest(this.month, { day, sourceIp, userId, eventFilter }, null);
         this.readEvents();
     }
@@ -716,6 +734,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 月移動後も利用中のタブを維持する。
         this.tab = event.target.value;
         this.closeLookup();
+        this.openMonthlyEvents();
         // 月全体の分析は利用されたときだけ取得する。
         if (this.tab === 'analysis' && !this.charts && !this.analyzing && this.labels) this.readAnalysis();
     }

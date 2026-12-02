@@ -41,6 +41,8 @@ private class LoginHistoryExplorerServiceTest {
         System.runAs(testUser) {
             LoginHistoryExplorerService.Criteria criteria = service.readCriteria('{"monthStart":"2024-02-01","sourceIp":"192.0.2.1","eventFilter":{"loginKey":"AbC","sessionKey":"Sess"}}');
             Assert.isTrue(service.canScanEvents(criteria), 'キーを指定した月を検索できる');
+            Assert.isTrue(service.canScanEvents(service.readCriteria('{"monthStart":"2024-02-01","eventFilter":{}}')), 'タブ初期表示で月内のイベントを取得できる');
+            Assert.isFalse(service.canScanEvents(service.readCriteria('{"allHistory":true,"eventFilter":{}}')), '全期間のイベント取得は拒否する');
             String sample = '{"attributes":{"type":"LoginEvent"},"LoginKey":"AbC","SessionKey":"Sess","SourceIp":"192.0.2.1","EventDate":"2024-02-01T00:00:00Z","EventIdentifier":"event-a"}';
             List<SObject> events = (List<SObject>)JSON.deserialize('[' + sample + ',' + sample.replace('AbC','abc') + ']', List<SObject>.class);
             LoginHistoryExplorerWrapper first = service.matchEvents(events, criteria, 1);

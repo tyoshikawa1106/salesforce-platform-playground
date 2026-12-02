@@ -23,6 +23,7 @@ beforeEach(() => {
     initialize.mockReset().mockResolvedValue({ cutoff, labels });
     load.mockReset().mockResolvedValue(page);
     countMatches.mockReset();
+    searchEvents.mockReset().mockResolvedValue({ events: [], cutoff });
 });
 afterEach(() => {
     document.body.replaceChildren();
@@ -202,6 +203,33 @@ it.each(['day', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'cou
     expect({ ...request, ...request.eventFilter }).toMatchObject({ [field]: value, eventTime: cutoff, eventIdentifier: 'cursor' });
     expect(tab.querySelector('lightning-datatable').data[0].EventIdentifier).toBe('E1');
     expect(button(root, 'CSV出力')).toBeUndefined();
+});
+
+it('イベント調査を開くと月内の記録を表示し、月変更後は前月の応答と履歴件数を表示しない', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const tab = () => [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
+    let finish;
+    searchEvents.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    tab().dispatchEvent(new CustomEvent('active'));
+    await flush();
+    expect(root.querySelector('h2').textContent).not.toContain('件');
+    button(root, '前月').click();
+    await flush();
+    expect(JSON.parse(searchEvents.mock.lastCall[0].request).eventFilter).toEqual({});
+    expect(root.querySelector('h2').textContent).toContain('（0件）');
+    expect(tab().textContent).toContain('この月に記録されたログインイベントはありません。');
+    finish({ events: [{ EventIdentifier: 'old' }], cutoff });
+    await flush();
+    expect(tab().querySelector('lightning-datatable')).toBeNull();
+    searchEvents.mockResolvedValueOnce({ events: [{ EventIdentifier: 'A' }, { EventIdentifier: 'B' }], cutoff });
+    button(root, '次月').click();
+    await flush();
+    expect(root.querySelector('h2').textContent).toContain('（2件）');
+    expect(tab().querySelector('lightning-datatable').data).toHaveLength(2);
+    button(root, 'イベントを検索').click();
+    await flush();
+    expect(tab().querySelector('lightning-datatable').data).toHaveLength(2);
 });
 
 it('条件なしのイベント検索はヘッダーにエラーを1件表示し、日付を指定すれば検索できる', async () => {

@@ -156,7 +156,7 @@ public with sharing class LoginHistoryExplorerService {
      */
     public Boolean canScanEvents(Criteria criteria) {
         // 全期間走査と片側だけのページ境界を受け付けない
-        return criteria.startAt != null && criteria.eventFilter != null && (String.isNotBlank(criteria.eventFilter.loginKey) || String.isNotBlank(criteria.eventFilter.sessionKey) || String.isNotBlank(criteria.sourceIp) || criteria.eventFilter.loginHistoryId != null || criteria.day != null || !criteria.eventFilter.textTerms().isEmpty())
+        return criteria.startAt != null && criteria.eventFilter != null
             && (criteria.eventFilter.eventTime == null ? String.isBlank(criteria.eventFilter.eventIdentifier) :
                 String.isNotBlank(criteria.eventFilter.eventIdentifier) && criteria.eventFilter.eventTime >= criteria.startAt && criteria.eventFilter.eventTime < criteria.endAt);
     }
