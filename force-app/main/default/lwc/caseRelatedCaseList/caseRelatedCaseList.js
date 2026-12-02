@@ -58,14 +58,14 @@ const RELATED_CASE_PAGE_SIZE = 20;
 // 問い合わせの表示順を作成日時の降順で統一
 const RELATED_CASE_SORT = ['-Case.CreatedDate'];
 
-// Caseレコードページに関連問い合わせ一覧を提供
+// 関連ケース一覧
 export default class CaseRelatedCaseList extends NavigationMixin(
     LightningElement
 ) {
-    // 最初に表示する顧客タブを見出しのエラーと同期する
+    // 最初に表示する顧客タブを見出しのエラーと同期
     activeTab = 'contact';
 
-    // 選択中のリストの取得エラーをカード見出しの下に表示する
+    // 関連先タブの切り替え
     handleActiveTab(event) {
         this.activeTab = event.target.value;
     }
@@ -89,22 +89,22 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         return errorNoticePreview(this.caseErrorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -186,14 +186,14 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         if (this.accountCaseRecords) this.accountCasesHaveLoaded = false;
     }
 
-    // 表示中Caseから顧客と会社を特定し、各タブの関連リスト取得を開始
+    // 現在のケースの取得
     @wire(getRecord, {
         recordId: '$recordId',
         fields: CASE_FIELDS,
         optionalFields: CASE_OPTIONAL_FIELDS
     })
     wiredCase({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 取得成功時は関連先の変更を判定して表示状態を更新
             if (data) {
@@ -234,12 +234,12 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 this.resetRelatedCases();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredCase', 'wire');
         }
     }
 
-    // 顧客タブ用に同じContactへ紐づくケースを取得
+    // 取引先責任者の関連ケース取得
     @wire(getRelatedListRecords, {
         parentRecordId: '$contactId',
         relatedListId: CASES_RELATED_LIST_ID,
@@ -249,7 +249,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         sortBy: RELATED_CASE_SORT
     })
     async wiredContactCases({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 関連リスト取得成功時は再生成に使う元データを保持
             if (data) {
@@ -260,7 +260,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredContactCases', 'wire');
-                // 進行中の古いカード変換を無効化
+                // 対象変更前のカード変換結果は破棄
                 this.contactCasesRequestId++;
                 // 取得失敗した元データを再利用しない
                 this.contactCaseRecords = undefined;
@@ -272,12 +272,12 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 this.contactCasesHaveError = true;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredContactCases', 'wire');
         }
     }
 
-    // 現在ケースと保持した関連レコードから顧客カードを再生成
+    // 取引先責任者のケース一覧更新
     async updateContactCases() {
         // 呼び出し元が待機しない非同期処理もこの画面で捕捉
         try {
@@ -309,7 +309,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         }
     }
 
-    // 会社タブ用に同じAccountへ紐づくケースを取得
+    // 取引先の関連ケース取得
     @wire(getRelatedListRecords, {
         parentRecordId: '$accountId',
         relatedListId: CASES_RELATED_LIST_ID,
@@ -319,7 +319,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         sortBy: RELATED_CASE_SORT
     })
     async wiredAccountCases({ data, error }) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 関連リスト取得成功時は再生成に使う元データを保持
             if (data) {
@@ -330,7 +330,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredAccountCases', 'wire');
-                // 進行中の古いカード変換を無効化
+                // 対象変更前のカード変換結果は破棄
                 this.accountCasesRequestId++;
                 // 取得失敗した元データを再利用しない
                 this.accountCaseRecords = undefined;
@@ -342,12 +342,12 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 this.accountCasesHaveError = true;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredAccountCases', 'wire');
         }
     }
 
-    // 現在ケースと保持した関連レコードから会社カードを再生成
+    // 取引先のケース一覧更新
     async updateAccountCases() {
         // 呼び出し元が待機しない非同期処理もこの画面で捕捉
         try {
@@ -379,49 +379,49 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         }
     }
 
-    // Caseの初回レスポンス前だけ全体ローディングを有効化
+    // ケースの読み込み状態
     get isLoadingCase() {
         // 取得完了状態をテンプレート用のローディング判定へ反転
         return !this.caseHasLoaded;
     }
 
-    // 顧客タブの取得元となるContact IDを公開
+    // 取引先責任者 ID
     get contactId() {
         // 参照可能な場合だけCaseからContact IDを取得
         return this.getCaseValue(CASE_CONTACT_ID_FIELD);
     }
 
-    // 会社タブの取得元となるAccount IDを公開
+    // 取引先 ID
     get accountId() {
         // 参照可能な場合だけCaseからAccount IDを取得
         return this.getCaseValue(CASE_ACCOUNT_ID_FIELD);
     }
 
-    // Contact設定済みかつ初回取得前の場合だけ顧客タブをローディング表示
+    // 取引先責任者の関連ケース読み込み状態
     get isLoadingContactCases() {
         // Contact未設定時はローディングせず空状態を表示
         return Boolean(this.contactId) && !this.contactCasesHaveLoaded;
     }
 
-    // Account設定済みかつ初回取得前の場合だけ会社タブをローディング表示
+    // 取引先の関連ケース読み込み状態
     get isLoadingAccountCases() {
         // Account未設定時はローディングせず空状態を表示
         return Boolean(this.accountId) && !this.accountCasesHaveLoaded;
     }
 
-    // 顧客タブにカード一覧を描画できるか判定
+    // 取引先責任者の関連ケースの有無
     get hasContactCases() {
         // 1件以上ある場合だけ一覧領域を表示
         return this.contactCases.length > 0;
     }
 
-    // 会社タブにカード一覧を描画できるか判定
+    // 取引先の関連ケースの有無
     get hasAccountCases() {
         // 1件以上ある場合だけ一覧領域を表示
         return this.accountCases.length > 0;
     }
 
-    // Contact設定有無に応じた顧客タブの空状態メッセージを返却
+    // 取引先責任者の関連ケースがない場合の案内
     get contactEmptyMessage() {
         // Contact設定済みの場合は参照可能な問い合わせ0件として案内
         return this.contactId
@@ -429,7 +429,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             : 'このケースには取引先責任者が設定されていません。';
     }
 
-    // Account設定有無に応じた会社タブの空状態メッセージを返却
+    // 取引先の関連ケースがない場合の案内
     get accountEmptyMessage() {
         // Account設定済みの場合は参照可能な問い合わせ0件として案内
         return this.accountId
@@ -437,13 +437,13 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             : 'このケースには取引先が設定されていません。';
     }
 
-    // Case取得前の項目参照を避けてUI APIの値を返却
+    // ケース項目値の取得
     getCaseValue(field) {
         // Caseレスポンスが存在する場合だけ指定項目を参照
         return this.caseRecord ? getFieldValue(this.caseRecord, field) : undefined;
     }
 
-    // UI APIレコードをテンプレートで扱うカード形式へ変換
+    // ケースカードの作成
     async createCaseCards(records = []) {
         // 表示中Caseを含め、作成日時の降順で表示件数を制限
         const relatedCases = selectRelatedCaseRecords(
@@ -476,7 +476,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                     this.generateRecordUrl(contactId, 'Contact')
                 ]);
 
-                // UI API値とNavigation結果の表示正規化をLogicへ委譲
+                // UI API の項目値とレコード URL からケースカードを作成
                 return createCaseCard({
                     // 繰り返し描画へ使うCase IDを渡す
                     id: record.id,
@@ -518,7 +518,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         );
     }
 
-    // Lightning Experienceに適したレコードURLを生成
+    // レコード URL の生成
     generateRecordUrl(recordId, objectApiName) {
         // 参照先がない場合はリンクを生成しない
         if (!recordId) {
@@ -548,7 +548,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         });
     }
 
-    // ContactまたはAccount変更時に該当タブの状態だけを初期化
+    // 参照先変更時の関連ケースの初期化
     resetRelatedCasesWhenParentChanges(
         previousContactId,
         previousAccountId
@@ -582,7 +582,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         }
     }
 
-    // 親Case取得失敗時に両タブを表示可能な初期状態へ戻す
+    // 関連ケースの初期化
     resetRelatedCases() {
         // 親ケース取得失敗後に古い関連レコードを使わない
         this.contactCaseRecords = undefined;

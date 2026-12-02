@@ -6,7 +6,7 @@ const UNAVAILABLE_VALUE = '-';
 // 件名が空のケースを識別できるよう代替表示
 const MISSING_SUBJECT = '（件名なし）';
 
-// 単独配置された項目だけを採用し、作成者などの複合表示で日付ラベルを上書きしない
+// ケースのレイアウト項目
 export function getCaseLayoutFields(layout) {
     const fields = {};
     for (const section of layout?.sections ?? []) {
@@ -22,14 +22,14 @@ export function getCaseLayoutFields(layout) {
     return fields;
 }
 
-// UI APIレコードから並び替え用の作成日時を取得
+// ケース作成日時
 const getCreatedDate = (record) => record?.fields?.CreatedDate?.value || '';
 
-// 作成日時の新しいケースを先に並べる
+// 作成日時の降順比較
 const compareCreatedDateDescending = (left, right) =>
     getCreatedDate(right).localeCompare(getCreatedDate(left));
 
-// 表示中Caseを含めて作成日時順にカード変換対象を選別
+// 表示対象ケースの抽出
 export function selectRelatedCaseRecords(records = [], currentRecord) {
     // 関連リスト側の表示中Caseを除き、別Caseを作成日時の降順に並べる
     const otherRecords = records
@@ -48,7 +48,7 @@ export function selectRelatedCaseRecords(records = [], currentRecord) {
     ].sort(compareCreatedDateDescending);
 }
 
-// UI APIから抽出した値をテンプレート用カードへ正規化
+// ケースカードの作成
 export function createCaseCard({
     id,
     caseNumber,
@@ -104,11 +104,11 @@ export function createCaseCard({
         url
     };
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'caseRelatedCaseList.js', operation, phase, errorType, stack: error?.stack });
 }
