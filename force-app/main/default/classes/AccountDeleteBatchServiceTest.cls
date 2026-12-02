@@ -446,19 +446,4 @@ private with sharing class AccountDeleteBatchServiceTest {
         return results;
     }
 
-    /**
-     * 開始拒否理由の通知
-     */
-    @IsTest
-    static void notifiesRejectedStart() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            Boolean sent = service.sendRejection('実行条件を確認してください。');
-            Assert.areEqual(1, Limits.getEmailInvocations(), '拒否理由を一回通知');
-            Test.stopTest();
-            Assert.isTrue(sent, '通知受付結果を返す');
-        }
-    }
-
 }

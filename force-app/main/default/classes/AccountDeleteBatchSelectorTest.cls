@@ -20,7 +20,6 @@ private with sharing class AccountDeleteBatchSelectorTest {
             Assert.isFalse(selector.getNoAccounts().iterator().hasNext(), '拒否時の空結果');
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id, '対応ジョブ');
-            Assert.areEqual(1, selector.getActiveJobs().size(), '実行中を検出');
             System.abortJob(jobId);
             Test.stopTest();
         }

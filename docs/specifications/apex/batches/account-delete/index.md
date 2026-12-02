@@ -25,7 +25,6 @@ Scratch Org、Developer Edition、Sandboxの検証用取引先を整理します
 ### 関連コンポーネント
 
 - [取引先一括削除画面](../../../lwc/account-delete/index.md)
-- [取引先一括削除の定期実行](../../schedulers/account-delete/index.md)
 
 ## アクセスするデータ・項目
 
@@ -45,7 +44,7 @@ SELECT Id, Name FROM Account
 
 ## 起動条件・入力
 
-`AccountDeleteController`と`AccountDeleteBatchScheduler`が、それぞれ`Database.executeBatch(new AccountDeleteBatch(), 2000)`を呼び出します。起動用の共通メソッドは設けません。スコープサイズは2000件です。対象条件や通知先を外部入力から受け取りません。
+画面で削除を確定すると、`AccountDeleteController`が`Database.executeBatch(new AccountDeleteBatch(), 2000)`を呼び出します。スコープサイズは2000件です。対象条件や通知先を外部入力から受け取りません。
 
 ### 権限・実行条件
 
@@ -61,7 +60,7 @@ executeの権限確認で拒否された場合は削除を行わず、`scope.siz
 
 ## 処理詳細
 
-1. ControllerとSchedulerの各入口で環境、機能利用権限、Accountの参照・削除権限を確認します。
+1. 画面のControllerで環境、機能利用権限、Accountの参照・削除権限を確認します。
 2. `AsyncApexJob`に同機能の実行中ジョブがあれば受付を拒否します。
 3. `Database.executeBatch(..., 2000)`で起動します。
 4. `start`でも環境と権限を確認し、`USER_MODE`のQueryLocatorで参照可能なAccountを取得します。

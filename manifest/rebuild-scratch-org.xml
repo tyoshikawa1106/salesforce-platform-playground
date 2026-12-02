@@ -12,8 +12,6 @@
         <members>AccountDataQualityScanWrapper</members>
         <members>AccountDataQualityScanWrapperTest</members>
         <members>AccountDeleteBatch</members>
-        <members>AccountDeleteBatchScheduler</members>
-        <members>AccountDeleteBatchSchedulerTest</members>
         <members>AccountDeleteBatchSelector</members>
         <members>AccountDeleteBatchSelectorTest</members>
         <members>AccountDeleteBatchService</members>

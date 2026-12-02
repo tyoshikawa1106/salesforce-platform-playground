@@ -281,16 +281,6 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 定期実行の拒否通知
-     * @param reason 公開可能な拒否理由
-     * @return メール送信が受け付けられた場合true
-     */
-    public Boolean sendRejection(String reason) {
-        // 定期起動の入口へ送信受付結果を返す
-        return sendMessage('取引先一括削除を開始できませんでした', reason);
-    }
-
-    /**
      * 重複を除いた失敗理由
      * @param current これまでの失敗理由
      * @param code エラーコード
