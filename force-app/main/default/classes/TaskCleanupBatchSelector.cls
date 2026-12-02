@@ -11,11 +11,16 @@ public with sharing class TaskCleanupBatchSelector {
     public Database.QueryLocator getCandidates(Datetime cutoff) {
         // シリーズ親を除き、完了済みの回への連動削除を防止
         return Database.getQueryLocator([
-            SELECT Id
-            FROM Task
-            WHERE CreatedDate <= :cutoff
-                AND IsClosed = false
-                AND IsRecurrence = false
+            SELECT
+                 Id
+            FROM
+                Task
+            WHERE
+                CreatedDate <=: cutoff
+            AND
+                IsClosed = false
+            AND
+                IsRecurrence = false
             WITH USER_MODE
         ]);
     }
@@ -34,12 +39,18 @@ public with sharing class TaskCleanupBatchSelector {
         }
         // 完了への変更を反映し、削除まで同時更新を防止
         return [
-            SELECT Id
-            FROM Task
-            WHERE Id IN :scope
-                AND CreatedDate <= :cutoff
-                AND IsClosed = false
-                AND IsRecurrence = false
+            SELECT
+                 Id
+            FROM
+                Task
+            WHERE
+                Id IN: scope
+            AND
+                CreatedDate <=: cutoff
+            AND
+                IsClosed = false
+            AND
+                IsRecurrence = false
             WITH USER_MODE
             FOR UPDATE
         ];

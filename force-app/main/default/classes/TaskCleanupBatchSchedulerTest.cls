@@ -18,10 +18,14 @@ private with sharing class TaskCleanupBatchSchedulerTest {
             Test.stopTest();
 
             Integer jobCount = [
-                SELECT COUNT()
-                FROM AsyncApexJob
-                WHERE ApexClass.Name = 'TaskCleanupBatch'
-                    AND JobType = 'BatchApex'
+                SELECT
+                     COUNT()
+                FROM
+                    AsyncApexJob
+                WHERE
+                    ApexClass.Name = 'TaskCleanupBatch'
+                AND
+                    JobType = 'BatchApex'
             ];
             Assert.areEqual(1, jobCount, '日次起動で削除バッチを1件登録');
         }

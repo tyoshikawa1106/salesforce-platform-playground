@@ -27,10 +27,12 @@ private with sharing class TaskCleanupBatchTest {
             Set<Id> ids = new Set<Id>{expired.Id, recent.Id};
             List<Task> tasks = [
                 SELECT
-                    Id,
-                    IsDeleted
-                FROM Task
-                WHERE Id IN :ids
+                     Id
+                    ,IsDeleted
+                FROM
+                    Task
+                WHERE
+                    Id IN: ids
                 ALL ROWS
             ];
             Map<Id, Task> records = new Map<Id, Task>(tasks);
@@ -39,9 +41,12 @@ private with sharing class TaskCleanupBatchTest {
             Task recentResult = records.get(recent.Id);
             Assert.isFalse(recentResult.IsDeleted, '最近作成したToDoは保持');
             List<AsyncApexJob> jobs = [
-                SELECT NumberOfErrors
-                FROM AsyncApexJob
-                WHERE Id = :jobId
+                SELECT
+                     NumberOfErrors
+                FROM
+                    AsyncApexJob
+                WHERE
+                    Id =: jobId
             ];
             Assert.areEqual(0, jobs[0].NumberOfErrors, 'バッチがエラーなく完了');
         }
@@ -61,11 +66,14 @@ private with sharing class TaskCleanupBatchTest {
         insert series;
         List<Task> occurrences = [
             SELECT
-                Id,
-                Status
-            FROM Task
-            WHERE RecurrenceActivityId = :series.Id
-                AND IsRecurrence = false
+                 Id
+                ,Status
+            FROM
+                Task
+            WHERE
+                RecurrenceActivityId =: series.Id
+            AND
+                IsRecurrence = false
             ORDER BY ActivityDate
         ];
         Integer occurrenceCount = occurrences.size();
@@ -87,10 +95,12 @@ private with sharing class TaskCleanupBatchTest {
             Set<Id> ids = new Set<Id>{series.Id, occurrences[0].Id, occurrences[1].Id};
             List<Task> tasks = [
                 SELECT
-                    Id,
-                    IsDeleted
-                FROM Task
-                WHERE Id IN :ids
+                     Id
+                    ,IsDeleted
+                FROM
+                    Task
+                WHERE
+                    Id IN: ids
                 ALL ROWS
             ];
             Map<Id, Task> records = new Map<Id, Task>(tasks);
@@ -127,10 +137,14 @@ private with sharing class TaskCleanupBatchTest {
             Test.stopTest();
 
             Integer closedCount = [
-                SELECT COUNT()
-                FROM Task
-                WHERE Id = :candidate.Id
-                    AND IsClosed = true
+                SELECT
+                     COUNT()
+                FROM
+                    Task
+                WHERE
+                    Id =: candidate.Id
+                AND
+                    IsClosed = true
             ];
             Assert.areEqual(1, closedCount, '完了したToDoを保持');
         }
