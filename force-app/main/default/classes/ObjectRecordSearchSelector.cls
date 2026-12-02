@@ -1,10 +1,10 @@
 /**
- * 汎用レコード検索画面で使う Salesforce レコード問い合わせ
+ * 汎用レコード検索の照会
  */
 public with sharing class ObjectRecordSearchSelector {
 
     /**
-     * 検証済み条件の標準PaginationCursorを取得、初回だけ作成
+     * 初回と継続ページの検索カーソル
      *
      * @param searchQueryRequest 検索対象、検索語、ソート、ページングを持つ問い合わせ条件
      * @return 既存または利用者権限で新規作成したソート済み標準カーソル
@@ -17,14 +17,14 @@ public with sharing class ObjectRecordSearchSelector {
         if (request.paginationCursor != null) {
             return request.paginationCursor;
         }
-        // 名称検索は従来どおりbindで渡し、ページ境界のWHEREは作らない
+        // 検索語をバインドし、ページ位置はカーソルで指定
         Map<String, Object> bindValues = createSearchBindValues(request);
         // ソート済み結果集合の管理をSalesforceに委譲
         return Database.getPaginationCursorWithBinds(buildSearchSoql(request, bindValues), bindValues, AccessLevel.USER_MODE);
     }
 
     /**
-     * 標準カーソルの指定位置から最大50件を取得
+     * 指定位置からのページ取得
      * @param request 検証済み検索条件と標準カーソル
      * @return 標準の取得結果、残件数がない場合はnull
      * @throws IllegalArgumentException 検証済み条件または取得用カーソルがない場合
@@ -46,7 +46,7 @@ public with sharing class ObjectRecordSearchSelector {
     }
 
     /**
-     * 対象オブジェクトから ID 指定で削除対象レコード取得
+     * ID による削除対象の取得
      *
      * @param objectApiName 対象オブジェクト API 参照名
      * @param recordIds 取得するレコード ID

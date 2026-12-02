@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の削除結果 Wrapper テスト
+ * レコード検索画面の削除結果テスト
  */
 @IsTest
 private with sharing class ObjectRecordSearchDeleteWrapperTest {

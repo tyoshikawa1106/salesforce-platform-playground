@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索 Service の判定と Wrapper 組み立てテスト
+ * レコード検索条件と結果表示のテスト
  */
 @IsTest
 private with sharing class ObjectRecordSearchServiceTest {

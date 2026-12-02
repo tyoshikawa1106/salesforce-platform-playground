@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面から Apex に渡す検索リクエスト Wrapper
+ * レコードの検索要求
  */
 public with sharing class ObjectRecordSearchRequestWrapper {
 
@@ -32,14 +32,14 @@ public with sharing class ObjectRecordSearchRequestWrapper {
     public Integer pageNumber { get; set; }
 
     /**
-     * 検索リクエストの既定値を作成
+     * 検索条件の初期値
      */
     public ObjectRecordSearchRequestWrapper() {
         // 未選択状態でも検索対象の検証へ進める
         this.metricKey = '';
         // 初期表示では名称検索条件を付けない
         this.searchTerm = '';
-        // 初期表示では先頭ページから取得する
+        // 初期表示では先頭ページから取得
         this.startIndex = 0;
         // 初期表示では既定の表示項目で並べる
         this.sortBy = '';

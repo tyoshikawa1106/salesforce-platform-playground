@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の設定を LWC に返す Wrapper
+ * レコード検索の画面設定
  */
 public with sharing class ObjectRecordSearchConfigWrapper {
 
@@ -55,7 +55,7 @@ public with sharing class ObjectRecordSearchConfigWrapper {
     }
 
     /**
-     * 検索画面設定を作成
+     * 検索画面設定の初期化
      *
      * @param definition データボードカードと対象オブジェクトの定義
      * @param nameFieldDescribe Name 相当項目の describe 結果
@@ -89,7 +89,7 @@ public with sharing class ObjectRecordSearchConfigWrapper {
     }
 
     /**
-     * 一覧に追加表示する固定項目反映
+     * 固定表示項目の反映
      *
      * @param displayFields 一覧に追加表示する固定項目
      * @return 固定項目を反映した検索画面設定

@@ -1,5 +1,5 @@
 /**
- * データボードから遷移する汎用レコード検索画面の Apex 入口
+ * データボードのレコード検索
  */
 public with sharing class ObjectRecordSearchController {
 
@@ -35,7 +35,7 @@ public with sharing class ObjectRecordSearchController {
     private ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
 
     /**
-     * 表示キーに対応する検索画面設定を返す
+     * 表示キー別の検索画面設定
      *
      * @param metricKey データボードカードの表示キー
      * @return 検索画面設定
@@ -69,7 +69,7 @@ public with sharing class ObjectRecordSearchController {
     }
 
     /**
-     * 表示キーに対応するオブジェクトのレコードを検索
+     * 対象オブジェクトのレコード検索
      *
      * 読み取り専用であり、レコード変更後は LWC から refreshApex による再取得が必要
      *
@@ -83,7 +83,7 @@ public with sharing class ObjectRecordSearchController {
         return controller.searchRecordsForRequest(request, ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE);
     }
 
-    /** 公開入口と少量データの境界確認で検索フローを共用
+    /** ページ範囲を指定した検索
      * @param request 検索条件とページ指定
      * @param fetchSize 内部で指定する1〜50件の取得件数
      * @return 取得した行と継続位置
@@ -143,11 +143,11 @@ public with sharing class ObjectRecordSearchController {
     }
 
     /**
-     * 表示キーに対応するオブジェクトの選択レコード削除
+     * 選択レコードの削除
      *
      * @param metricKey データボードカードの表示キー
      * @param recordIds 削除するレコード ID
-     * @return 削除結果
+     * @return 削除要求件数、削除成功件数、失敗した要求のエラーメッセージ
      */
     @AuraEnabled
     public static ObjectRecordSearchDeleteWrapper deleteRecords(String metricKey, List<Id> recordIds) {
@@ -200,7 +200,7 @@ public with sharing class ObjectRecordSearchController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            // 拒否理由がある DML 例外だけを操作全体の案内より詳しく表示する
+            // 拒否理由がある DML 例外だけを操作全体の案内より詳しく表示
             String message = e instanceof DmlException
                 ? new UserCreateAssistantSaveErrors.RecordErrors(null, DELETE_ERROR_MESSAGE).describe((DmlException) e)
                 : DELETE_ERROR_MESSAGE;

@@ -22,7 +22,7 @@ const DISPLAY_FIELD_PREFIX = 'displayField_';
 // 編集可能な行へ表示する操作メニュー
 const ROW_ACTIONS = [{ label: '編集', name: 'edit' }];
 
-// 検索設定と権限状態からdatatable列を生成
+// 検索結果の列定義
 export function createColumns({
     nameFieldLabel = 'Name',
     displayFields = [],
@@ -57,7 +57,7 @@ export function createColumns({
     return columns;
 }
 
-// Apex Wrapperの行をdatatable表示用の平坦な行へ変換
+// 検索結果の表示行
 export function createDisplayRow(record, displayFields = []) {
     // 追加表示項目を格納する平坦な値Mapを初期化
     const displayValues = {};
@@ -77,7 +77,7 @@ export function createDisplayRow(record, displayFields = []) {
     };
 }
 
-// datatable列キーをApex検索で許可された項目API名へ変換
+// ソート対象の項目 API 名
 export function getSortFieldApiName({
     sortedBy,
     nameFieldApiName = 'Name'
@@ -92,7 +92,7 @@ export function getSortFieldApiName({
     return getApiNameFromDisplayFieldName(sortedBy, nameFieldApiName);
 }
 
-// Salesforce項目情報をdatatable列定義へ変換
+// 表示項目の列定義
 function createDisplayFieldColumn(field) {
     // API名から行オブジェクト内の一意なキーを生成
     const fieldName = getDisplayFieldName(field.apiName);
@@ -137,13 +137,13 @@ function createDisplayFieldColumn(field) {
     return column;
 }
 
-// 項目API名を行オブジェクト用の一意なキーへ変換
+// 表示用の項目名
 function getDisplayFieldName(apiName) {
     // Name列などのWrapper標準プロパティとの衝突を回避
     return `${DISPLAY_FIELD_PREFIX}${apiName}`;
 }
 
-// datatable列キーから元のSalesforce項目API名を復元
+// 表示名に対応する項目 API 名
 function getApiNameFromDisplayFieldName(fieldName, fallbackApiName) {
     // 追加表示列の接頭辞を持つ値だけを変換
     if (fieldName?.startsWith(DISPLAY_FIELD_PREFIX)) {

@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索で共有する問い合わせ条件の保持と検証
+ * レコード検索のクエリ条件
  */
 public with sharing class ObjectRecordSearchQueryPlan {
 
@@ -11,7 +11,7 @@ public with sharing class ObjectRecordSearchQueryPlan {
     private static final String SORT_DESCENDING = 'desc';
 
     /**
-     * Selector に渡す問い合わせ条件を検証
+     * 問い合わせ条件の検証
      *
      * @param request 検索対象、ソート、ページングを持つ問い合わせ条件
      * @return 検証済みの問い合わせ条件
@@ -76,7 +76,7 @@ public with sharing class ObjectRecordSearchQueryPlan {
     }
 
     /**
-     * 検索と結果整形で共有する問い合わせ条件
+     * 検索・結果表示の共通条件
      */
     public class SearchQueryRequest {
 

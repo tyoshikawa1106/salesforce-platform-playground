@@ -38,7 +38,7 @@ private with sharing class ObjectRecordSearchFieldCatalogTest {
         }
     }
 
-    /** 未定義オブジェクトに固定列を追加しない */
+    /** 未定義オブジェクトの固定表示列 */
     @IsTest
     static void returnsEmptyForUnknownObject() {
         System.runAs(testUser) {

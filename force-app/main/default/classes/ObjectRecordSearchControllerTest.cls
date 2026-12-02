@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の Apex 入口テスト
+ * データボードのレコード検索テスト
  */
 @IsTest
 private with sharing class ObjectRecordSearchControllerTest {

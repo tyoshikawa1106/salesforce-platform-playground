@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の判定と Wrapper 組み立て提供
+ * レコード検索条件と結果表示
  */
 public with sharing class ObjectRecordSearchService {
 
@@ -7,7 +7,7 @@ public with sharing class ObjectRecordSearchService {
     private static final String DELETE_ROW_ERROR_MESSAGE = '削除できないレコードがありました。権限や関連データを確認してください。';
 
     /**
-     * 検索画面の準備または検索条件の判定結果
+     * 検索準備の判定結果
      */
     public enum ErrorCode {
         NONE,
@@ -20,7 +20,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索画面の内部状態解決結果
+     * 検索状態の取得結果
      */
     public class SearchContextResult {
 
@@ -30,7 +30,7 @@ public with sharing class ObjectRecordSearchService {
         public ErrorCode errorCode;
 
         /**
-         * 検索画面の内部状態を利用できるかを返す
+         * 検索状態の利用可否
          *
          * @return 正常な検索状態を保持する場合 true
          */
@@ -41,7 +41,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索問い合わせ条件の準備結果
+     * 検索条件の準備結果
      */
     public class SearchQueryRequestResult {
 
@@ -51,7 +51,7 @@ public with sharing class ObjectRecordSearchService {
         public ErrorCode errorCode;
 
         /**
-         * 検索問い合わせ条件を利用できるかを返す
+         * 検索条件の利用可否
          *
          * @return 正常な検索条件を保持する場合 true
          */
@@ -62,7 +62,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 表示キーから検索画面の内部状態を解決
+     * 表示キーに対応する検索状態
      *
      * @param metricKey データボードカードの表示キー
      * @return 検索状態または利用できない理由
@@ -82,7 +82,7 @@ public with sharing class ObjectRecordSearchService {
         metadata.objectAccessible = metadata.objectDescribe?.isAccessible() == true && metadata.objectDescribe.isQueryable();
         // 未有効のオブジェクトには空の項目一覧を使用
         Map<String, Schema.SObjectField> fields = metadata.objectDescribe?.fields.getMap() ?? new Map<String, Schema.SObjectField>();
-        // Name相当の項目がなければ従来どおりNameを候補にする
+        // 名前項目を特定できない場合は Name を候補にする
         metadata.nameField = findNameFieldDescribe(fields.values()) ?? fields.get('Name')?.getDescribe();
         // 項目の可視性も実際のDescribeから取得
         metadata.nameAccessible = metadata.nameField?.isAccessible() == true;
@@ -90,7 +90,7 @@ public with sharing class ObjectRecordSearchService {
         return resolveContextFromMetadata(definition, metadata);
     }
 
-    /** 取得時点の検索用メタデータと権限判定 */
+    /** 検索メタデータと権限 */
     public class ContextMetadata {
         public Schema.DescribeSObjectResult objectDescribe;
         public Schema.DescribeFieldResult nameField;
@@ -99,7 +99,7 @@ public with sharing class ObjectRecordSearchService {
         public Boolean nameAccessible = false;
     }
 
-    /** 組織の設定を変えずメタデータ差異と拒否条件を検証する共通判定
+    /** メタデータと参照権限による検索可否
      * @param definition 固定カタログの定義
      * @param metadata 取得済みのメタデータと実効権限
      * @return 検索状態または利用できない理由
@@ -156,7 +156,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索画面設定を作成
+     * 検索画面の設定
      *
      * @param definition データボードカードと対象オブジェクトの定義
      * @param nameFieldDescribe Name 相当項目の describe 結果
@@ -172,7 +172,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索画面の内部処理状態を作成
+     * 検索状態の初期化
      *
      * @param config LWC に返す検索画面設定
      * @param nameFieldDescribe Name 相当項目の describe 結果
@@ -188,7 +188,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索リクエストから安全なソート条件を作成
+     * ソート条件の検証
      * @param context 検索画面の内部処理状態
      * @param request 検索条件とページ指定
      * @return 許可済み項目と方向だけを持つソート条件
@@ -198,7 +198,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索条件、ソート条件、ページング条件まとめ
+     * 検索・ソート・ページ条件
      *
      * @param context 検索画面の内部処理状態
      * @param request 検索条件とページ指定
@@ -231,7 +231,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索結果レコードを LWC 返却用 Wrapper に変換
+     * レコードの検索結果行
      *
      * @param request 検索クエリと結果整形で共有する検索条件
      * @param fetched 標準カーソルの取得結果
@@ -268,7 +268,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 選択レコードを削除してよいかを返す
+     * 選択レコードの削除可否
      * @param config 検索画面設定
      * @param recordIds 削除するレコード ID
      * @return 削除対象 ID があり、対象オブジェクトを削除可能な場合 true
@@ -283,11 +283,11 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * DML 削除結果を LWC 返却用 Wrapper に変換
+     * レコードごとの削除結果
      *
      * @param recordIds LWC から削除要求された ID
-     * @param deleteResults DML 削除結果
-     * @return 削除結果
+     * @param deleteResults 削除を実行した各レコードの DML 結果。未実行なら null または空
+     * @return 削除要求件数、削除成功件数、失敗した要求のエラーメッセージ
      */
     public ObjectRecordSearchDeleteWrapper createDeleteResult(List<Id> recordIds, List<Database.DeleteResult> deleteResults) {
         // リクエスト件数は DML 実行有無に関係なく画面へ返す
@@ -331,7 +331,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 項目 token から Name 相当項目を検索
+     * 名前項目の特定
      *
      * @param fieldTokens 対象オブジェクトの項目 token
      * @return 最初の Name 相当項目、存在しない場合は null

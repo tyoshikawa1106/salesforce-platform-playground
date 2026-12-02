@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の一覧行 Wrapper
+ * レコード検索の結果行
  */
 public with sharing class ObjectRecordSearchRowWrapper {
 
@@ -24,7 +24,7 @@ public with sharing class ObjectRecordSearchRowWrapper {
     public Id recordTypeId { get; private set; }
 
     /**
-     * 検索結果 SObject から一覧行を作成
+     * 検索レコードの表示行
      *
      * @param record 検索結果 SObject
      * @param nameFieldApiName Name 相当項目 API 参照名
