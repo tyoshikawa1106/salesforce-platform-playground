@@ -708,8 +708,11 @@ export default class LoginHistoryExplorer extends LightningElement {
                     let count = 0;
                     // 空の照合ページも越えて続きを調べる。
                     await this.visitPages(request, current, page => {
-                        // ページを CSV に変換して元の明細を解放する。
-                        parts.push(page.records.map(row => csvLine(displayRow(row), fields)).join(''));
+                        // 完了済みページの CSV 文字列は保持せず、UTF-8 の Blob にして蓄積する。
+                        if (page.records.length) {
+                            const csv = page.records.map(row => csvLine(displayRow(row), fields)).join('');
+                            parts.push(new Blob([csv], { type: 'application/octet-stream' }));
+                        }
                         // このページで一致した件数を加算する。
                         count += page.records.length;
                         // 完了した行数をモーダルに通知する。

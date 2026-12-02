@@ -260,11 +260,14 @@ it('ログイン履歴と分析の2タブで月の件数・連番・日付を表
 it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保存リンクを起動する', async period => {
     const root = mount().shadowRoot;
     await flush();
-    countMatches.mockResolvedValue(1);
+    countMatches.mockResolvedValue(2);
+    load.mockResolvedValueOnce({ ...page, nextId: row.Id, nextTime: cutoff })
+        .mockResolvedValueOnce({ ...page, records: [{ ...row, UserId: '次のユーザー', Status: '改行\n"引用"' }] });
+    const progress = jest.fn();
     jest.spyOn(ExportModal, 'open').mockImplementation(async options => {
         expect(options.label).toBe('CSV出力');
         const selection = period === 'results' ? await options.prepareSelection(() => true) : undefined;
-        await options.buildFile(selection, () => true, jest.fn());
+        await options.buildFile(selection, () => true, progress);
         return true;
     });
     const link = root.querySelector('a[data-download]');
@@ -287,7 +290,11 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
             reader.readAsArrayBuffer(makeUrl.mock.calls[0][0]);
         });
         expect(Array.from(bytes.slice(0, 3))).toEqual([239, 187, 191]);
-        expect(Buffer.from(bytes).toString('utf8')).toContain('"user"');
+        const csv = Buffer.from(bytes).toString('utf8');
+        expect(csv.match(/\uFEFF/g)).toHaveLength(1);
+        expect(csv).toMatch(/"user"[\s\S]*"次のユーザー"/);
+        expect(csv).toContain('"改行\n""引用"""');
+        expect(progress.mock.calls).toEqual([[1], [2]]);
     } finally {
         if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
         else delete URL.createObjectURL;
