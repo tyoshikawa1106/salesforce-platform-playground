@@ -45,7 +45,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 対象項目の拒否を入力分類値の不正と誤案内しない */
+    /** 項目の非対応と分類値エラーの区別 */
     @IsTest
     static void distinguishesRejectedTargetField() {
         System.runAs(testUser) {
@@ -61,7 +61,7 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 分類値の拒否を対象項目非対応と決めつけない */
+    /** 分類値拒否時のエラー案内 */
     @IsTest
     static void keepsClassificationValueRejectionDistinct() {
         System.runAs(testUser) {
@@ -76,7 +76,7 @@ private with sharing class MetadataApiSoapCodecTest {
         }
     }
 
-    /** 不正なSOAP入力・応答を拒否 */
+    /** 対象と異なる項目定義の拒否 */
     @IsTest
     static void rejectsMismatchedMetadata() {
         System.runAs(testUser) {
@@ -94,7 +94,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不正なSOAP入力・応答を拒否 */
+    /** 不正な項目完全名の拒否 */
     @IsTest
     static void rejectsUnsafeFullName() {
         System.runAs(testUser) {
@@ -110,7 +110,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不正なSOAP入力・応答を拒否 */
+    /** 更新結果の欠落 */
     @IsTest
     static void rejectsMissingResult() {
         System.runAs(testUser) {
@@ -124,7 +124,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不正なSOAP入力・応答を拒否 */
+    /** 対象外の更新結果の拒否 */
     @IsTest
     static void rejectsUnexpectedResult() {
         System.runAs(testUser) {
@@ -141,7 +141,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不正なSOAP入力・応答を拒否 */
+    /** 未知の更新ステータスの拒否 */
     @IsTest
     static void rejectsUnknownStatus() {
         System.runAs(testUser) {
@@ -158,7 +158,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 壊れたXMLを成功扱いしない */
+    /** 壊れた XML 応答の拒否 */
     @IsTest
     static void rejectsMalformedXml() {
         System.runAs(testUser) {
@@ -175,7 +175,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /** 不明なSOAP Faultを未保存と断定しない */
+    /** 未知の SOAP Fault の保存結果判定 */
     @IsTest
     static void rejectsSoapFault() {
         System.runAs(testUser) {

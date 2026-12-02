@@ -1,8 +1,8 @@
-/** 項目定義の型・分類・作成更新情報の可視表示モデル */
+/** 項目のデータ型・分類・監査情報 */
 public with sharing class ObjectExplorerFieldService {
 
     /**
-     * 可視なカスタム項目の正確なIDとAPI名を対応付け
+     * 項目 ID と API 名の対応表
      * @param info 参照可否確認済みのオブジェクト定義
      * @param definitions ネイティブ項目定義
      * @return 項目IDごとのAPI名
@@ -25,7 +25,7 @@ public with sharing class ObjectExplorerFieldService {
     }
 
     /**
-     * 参照可能なカスタム項目だけをTooling APIのIDに対応付ける。
+     * 参照可能なカスタム項目と Tooling API ID の照合
      * Describeに依存せず識別子の検証をテストできるようにする。
      * @param targets 照会に使用するIDと正式名
      * @param fieldName 確認済みの項目名
@@ -41,7 +41,7 @@ public with sharing class ObjectExplorerFieldService {
     }
 
     /**
-     * 取得済みの同じ項目IDへ日時と実行者を合成
+     * 項目の作成・更新情報の反映
      * @param targets 可視項目IDとAPI名
      * @param records 同じ組織のTooling API応答
      * @param users 実行ユーザーが参照できる作成者・更新者
@@ -76,7 +76,7 @@ public with sharing class ObjectExplorerFieldService {
         return result;
     }
     /**
-     * 実行ユーザーの参照可否を確認して作成者・更新者のIDを集約
+     * 参照可能な作成者・更新者 ID
      * @param records 項目定義の日時とユーザーID
      * @return 照会できるユーザーID、User参照不可は空集合
      */
@@ -99,7 +99,7 @@ public with sharing class ObjectExplorerFieldService {
     }
 
     /**
-     * 確認済みの項目IDをTooling API用に200件ずつ分割
+     * Tooling API 用の項目 ID 分割
      * @param ids ネイティブ定義の項目ID
      * @return 200件以下のID集合の一覧
      */
@@ -108,7 +108,7 @@ public with sharing class ObjectExplorerFieldService {
         return createAuditBatchesWithSize(ids, 200);
     }
 
-    /** 少量のIDで分割境界を検証する共通処理
+    /** 上限件数による ID の分割
      * @param ids ネイティブ定義の項目ID
      * @param auditBatchSize 正の照会単位件数
      * @return 分割したID集合
@@ -134,7 +134,7 @@ public with sharing class ObjectExplorerFieldService {
         return batches;
     }
     /**
-     * 確認済みのIDを日時取得用の固定クエリへ変換
+     * 日時取得用のクエリ
      * @param fieldIds 分割と識別子を確認済みの項目ID
      * @return Tooling API用のクエリ文字列
      */
@@ -148,7 +148,7 @@ public with sharing class ObjectExplorerFieldService {
     }
 
     /**
-     * 日時情報の完了した応答だけをレコードへ変換
+     * 取得完了した日時情報の抽出
      * @param response Tooling APIの日時クエリ応答
      * @return 項目IDを維持した日時・実行者レコード
      */
@@ -157,7 +157,7 @@ public with sharing class ObjectExplorerFieldService {
         return new SalesforceApiProtocol.RecordReader().readAuditRecords(response);
     }
     /**
-     * 項目定義の型表記を可視項目へ合成
+     * 項目の型表記の反映
      * @param data Describeで参照可否を確認した表示モデル
      * @param particles 対象オブジェクトの構成項目と型表記
      * @return 元のAPI型を維持した表示モデル
@@ -191,7 +191,7 @@ public with sharing class ObjectExplorerFieldService {
         return result;
     }
     /**
-     * 可視項目の分類をAPI名で索引化
+     * API 名別の分類索引
      * @param records 項目の分類レコード
      * @param objectType 可視性確認済み対象
      * @param ownerLabels 所有者IDに対応する可視表示名
@@ -228,7 +228,7 @@ public with sharing class ObjectExplorerFieldService {
     }
 
     /**
-     * 所有者の取得を項目単位のクエリへ分割しないためIDを集約
+     * 所有者 ID の一括抽出
      * @param records 対象項目の分類
      * @return 所有者IDの集合
      */

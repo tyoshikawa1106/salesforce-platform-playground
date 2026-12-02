@@ -1,4 +1,4 @@
-/** データ分類操作の権限と参照対象を検証 */
+/** データ分類の参照・編集権限 */
 public with sharing class ObjectExplorerAccessPolicy {
 
     // 分類更新非対応の標準項目を要求内の全判定で共用
@@ -7,7 +7,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     };
 
     /**
-     * 参照可否確認済みの対象から項目の参照・編集可否を検証
+     * 対象項目の参照・編集可否
      * @param info 同じ要求で参照可否を確認したオブジェクト定義
      * @param token その定義の項目Mapから取得した項目、未存在はnull
      * @return 一度だけDescribeした検証済みの項目定義
@@ -24,7 +24,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * オブジェクトの存在と参照可否を共通に確認
+     * 対象オブジェクトの参照可否
      * @param objectName 対象オブジェクトのAPI名
      * @return 存在と参照権限を確認したオブジェクト型
      */
@@ -38,7 +38,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 管理パッケージ・設定用・分類更新非対応の標準項目を編集対象から除外
+     * 分類更新の対象外項目
      * @param info 参照可否確認済みのオブジェクト定義
      * @param field 対象項目
      * @return 本機能で分類更新を許可する項目の場合true
@@ -53,7 +53,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 個別結果へ変換しても説明が失われない公開例外を生成
+     * 項目単位の公開エラー
      * @param message サーバー側で定義した案内
      * @return 公開用の例外
      */
@@ -64,7 +64,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 制御済みの例外だけを公開可能と判定
+     * エラーの公開可否
      * @param error 公開境界で捕捉した例外
      * @return 元の本文を公開できる区分
      */
@@ -74,7 +74,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 変更した分類が組織の有効な選択肢に含まれることを確認
+     * 変更した分類値の有効判定
      * @param key 分類属性名
      * @param value 編集後の値
      * @param options 組織の分類候補
@@ -89,7 +89,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 分類の変更操作には標準の分類変更権限またはカスタマイズ権限を必須にする
+     * 分類変更に必要な権限
      * @param records 実行ユーザー自身の実効権限
      */
     public void requireClassificationEditAccess(List<UserPermissionAccess> records) {
@@ -99,7 +99,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
     }
     /**
-     * JSON配列の入力サイズ・構文・型を同じ境界で確認
+     * 入力 JSON 配列の検証
      * @param inputJson 外部から受け取る配列JSON
      * @param maxLength 展開前の文字数上限
      * @param message 入力不正時の固定の公開案内
@@ -110,12 +110,12 @@ public with sharing class ObjectExplorerAccessPolicy {
         return new SalesforceApiProtocol.RecordReader().parseArray(inputJson, maxLength, message);
     }
 
-    /** 保存要求の形・項目名・定義IDを更新前に確定 */
+    /** 保存対象の項目名・定義 ID の検証 */
     public class RequestValidator {
         private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
         /**
-         * 更新要求の大きさ・件数・重複を検証
+         * 保存要求のサイズ・件数・重複確認
          * @param changesJson 画面からの変更行JSON
          * @return 検証済み変更行
          */
@@ -129,7 +129,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 更新対象の項目を明示した一行だけを受け付ける
+         * 項目単位の更新要求の検証
          * @param item 更新対象の行
          */
         private void validateFieldRequest(Object item) {
@@ -144,7 +144,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 所有者を識別名や表示名で指定する更新要求を受け付けない
+         * 所有者 ID の入力検証
          * @param draft 分類3属性と所有者IDのみの編集値
          */
         public void validateOwnerDraft(Map<String, Object> draft) {
@@ -161,7 +161,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 分類入力を暗黙に変換せず文字列として検証
+         * 分類値の文字列検証
          * @param values 許可した4属性の入力値
          */
         private void validateDraftValues(List<Object> values) {
@@ -173,7 +173,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 形式確認済みIDをSalesforceの正規表記へ統一
+         * Salesforce ID の正規化
          * @param ownerId ユーザー・公開グループID、未設定は空文字
          * @return 比較用のID、未設定は空文字
          */
@@ -183,7 +183,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 編集対象と入力形式を確認して項目別の状態を生成
+         * 項目ごとの編集状態
          * @param info 参照可否確認済みのオブジェクト定義
          * @param changes 件数・形式確認済みの編集要求
          * @return 入力順を維持した同じ項目の状態
@@ -228,7 +228,7 @@ public with sharing class ObjectExplorerAccessPolicy {
         }
 
         /**
-         * 取得した定義の件数と名前を照合して同じ項目へ対応付け
+         * 取得した項目定義の照合
          * @param contexts 検証済み保存要求
          * @param records 一括取得した項目定義
          * @return 完全な識別子を保持した新しい状態
@@ -263,7 +263,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 組織に存在する分類候補をDescribeから取得
+     * 組織の分類候補
      * @return 分類ごとの選択肢
      */
     public Map<String, Object> getOptions() {
@@ -278,7 +278,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 一つの選択リストの有効値と利用者言語のラベルを取得
+     * 有効な選択値と表示ラベル
      * @param field 組織定義の選択リスト項目
      * @return 有効な選択肢の値とラベル
      */
@@ -295,7 +295,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 現在保存済みの分類を維持できる検証候補を生成
+     * 保存済みの値を含む分類候補
      * @param original 編集開始時の分類
      * @return 有効な候補と既存の複数選択値
      */

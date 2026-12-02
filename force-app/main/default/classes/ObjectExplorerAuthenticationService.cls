@@ -1,7 +1,7 @@
-/** 実行ユーザーのAPI認証状態の表示変換と標準認証URLの検証 */
+/** API 認証状態と認証 URL の検証 */
 public with sharing class ObjectExplorerAuthenticationService {
     /**
-     * 認証状態を値や組織設定を含まない画面用状態へ変換
+     * 認証状態の画面表示
      * @param status 標準APIが返した実行ユーザーの状態
      * @return 認証済み・要認証・確認不能の区分
      */
@@ -19,7 +19,7 @@ public with sharing class ObjectExplorerAuthenticationService {
     }
 
     /**
-     * 接続失敗のうち明示的な認証拒否だけを再認証へ振り分け
+     * 明示的な認証拒否の判定
      * @param error API通信または標準認証APIの失敗
      * @return 内部情報を含まない画面用状態
      */
@@ -39,12 +39,12 @@ public with sharing class ObjectExplorerAuthenticationService {
     }
 
     /**
-     * 標準認証URLの接続先と通信方式を固定
+     * 標準認証 URL の接続先検証
      * @param value プラットフォームから返った認証開始URL
      * @return 現在組織のHTTPS認証URL
      */
     public String requireAuthenticationUrl(String value) {
-        // 現在組織のHTTPSオリジンとパス境界を固定し、他ホストやユーザー情報を拒否する
+        // 現在組織のHTTPSオリジンとパス境界を固定し、他ホストやユーザー情報を拒否
         String authenticationUrl = SalesforceApiProtocol.organizationAuthenticationUrl(value);
         // 標準URLだけを受け付け、値やクエリ文字列は診断へ含めない
         if (authenticationUrl == null) { throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。'); }

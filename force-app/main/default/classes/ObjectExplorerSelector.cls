@@ -1,8 +1,8 @@
-/** 項目定義・分類と所有者候補の読み取り */
+/** 項目定義・分類・所有者候補の照会 */
 public inherited sharing class ObjectExplorerSelector {
 
     /**
-     * 日時取得に必要な項目名と識別子だけを取得
+     * 日時取得対象の項目名と ID
      * @param objectName 選択中オブジェクトAPI名
      * @return 項目定義の識別子
      */
@@ -17,7 +17,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 構成項目・個人取引先項目も含めて設定画面の型表記を取得
+     * 構成項目・個人取引先項目を含む型表記
      * @param objectName Describeで検証済みのオブジェクトAPI名
      * @return 言語設定に応じた項目定義の型表記
      */
@@ -29,7 +29,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 対象オブジェクトの分類を取得
+     * オブジェクトの分類設定
      * @param objectName Describe検証済みのAPI名
      * @return 項目定義上の分類
      */
@@ -42,7 +42,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 項目定義の作成者・更新者を実行ユーザーの可視範囲で取得
+     * 参照可能な作成者・更新者
      * @param ids 日時応答に含まれるユーザーID、空は照会しない
      * @return 可視なIDとユーザー名
      */
@@ -56,7 +56,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 所有者表示に必要なユーザーをまとめて取得
+     * 所有者表示用のユーザー
      * @param ids 所有者IDの集合
      * @return 可視なユーザーの表示名
      */
@@ -67,7 +67,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 所有者表示に必要な公開グループをまとめて取得
+     * 所有者表示用の公開グループ
      * @param ids 所有者IDの集合
      * @return 可視なグループの表示名
      */
@@ -78,7 +78,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 有効ユーザーから所有者候補を検索
+     * 有効ユーザーの所有者候補
      * @param term 正規化済み検索語
      * @return 可視ユーザーの候補
      */
@@ -93,7 +93,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 公開グループから所有者候補を検索
+     * 公開グループの所有者候補
      * @param term 正規化済み検索語
      * @return 可視グループの候補
      */
@@ -108,7 +108,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 一括保存対象の識別情報と保存前の分類をまとめて取得
+     * 更新対象の識別情報と保存前の分類
      * @param objectName 参照可否を確認した対象
      * @param fieldNames Describeで確認した項目名
      * @return 項目名・完全な識別子と現在の分類
@@ -124,7 +124,7 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 実行ユーザー自身の有効なカスタマイズ権限を取得
+     * 実行ユーザーのカスタマイズ権限
      * @return プロファイルと権限セットを反映した実効権限
      */
     public List<UserPermissionAccess> selectCurrentPermissions() {

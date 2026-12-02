@@ -1002,7 +1002,7 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         expect(saveClassifyData).toHaveBeenCalledTimes(1);
         expect(element.shadowRoot.querySelector('[data-save-progress]')).not.toBeNull();
         finishFirst();
-        // 保存のPromise連鎖と描画が完了するまでイベントループを一巡させる
+        // 保存後の Promise と再描画の完了を待つ
         await new Promise(setImmediate);
         expect(saveClassifyData).toHaveBeenCalledTimes(101);
         expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks + 1);

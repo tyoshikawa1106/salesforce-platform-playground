@@ -1,8 +1,8 @@
-/** データ分類の所有者ID照合・候補表示・API参照値の生成 */
+/** データ所有者の検索と照合 */
 public with sharing class ObjectExplorerOwnerService {
 
     /**
-     * 所有者の検索語を候補検索用に正規化
+     * 所有者検索語の正規化
      * @param term 検索語、nullを許容
      * @return 前後空白を除いた検索語、未入力は空文字
      */
@@ -12,7 +12,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 取得したユーザーとグループを検索候補へ変換
+     * ユーザー・グループの選択候補
      * @param users 可視な有効ユーザー
      * @param groups 可視な公開グループ
      * @return 同じレコードのIDと表示名を持つ候補
@@ -29,7 +29,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 最新分類と保存要求に含まれる所有者IDを集約
+     * 保存前後の所有者 ID の抽出
      * @param rows 型確認済みのAPI分類応答
      * @param changes 形式確認済みの編集要求
      * @return 現在と選択後の所有者のID集合
@@ -56,7 +56,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 取得済み索引から同じ所有者IDだけを選択
+     * 所有者 ID による候補の特定
      * @param ownerId 形式確認済みID、未設定は空文字
      * @param records IDで取得した所有者索引
      * @return 同じIDのレコード、未設定・不可視時は空リスト
@@ -69,7 +69,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 取得済み所有者をID照合用の索引へ変換
+     * 所有者 ID 別の索引
      * @param users 可視ユーザー
      * @param groups 可視公開グループ
      * @return 同じレコードのIDをキーとする索引
@@ -84,7 +84,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 指定したIDと取得レコードの対応を厳密に確認
+     * 所有者 ID とレコードの照合
      * @param ownerId ユーザー・公開グループID、未設定は空文字
      * @param owners IDで取得した所有者
      */
@@ -103,7 +103,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 新規の無効ユーザーを所有者に指定させない
+     * 無効ユーザーの新規指定の検証
      * @param ownerId 選択した所有者ID
      * @param owners IDで取得した所有者
      * @param currentOwnerId APIから取得した現在の所有者ID
@@ -115,7 +115,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * ユーザーとグループの表示名を共通の索引へ変換
+     * ユーザー・グループの表示名索引
      * @param users 可視ユーザー
      * @param groups 可視公開グループ
      * @return 所有者表示名の索引
@@ -128,7 +128,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * サーバーでID照合済みの所有者だけをMetadata API用の値へ変換
+     * 照合済み所有者の Metadata API 参照値
      * @param values 分類3属性と所有者ID
      * @param owners 選択IDで取得した所有者、明示解除時は空
      * @return クライアントの識別名を使用しないAPI用の分類
@@ -146,7 +146,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * 同じ所有者レコードのIDと表示名を一つの候補へ変換
+     * 所有者の ID と表示名
      * @param owners IDで取得・検証済みの所有者、未設定時は空
      * @return 分離して対応づけない所有者候補
      */
@@ -158,7 +158,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * ID照合済みの所有者にAPI参照値が存在することを確認
+     * 所有者の API 参照値の検証
      * @param owner IDで一意に取得したユーザーまたは公開グループ
      */
     private void validateOwnerIdentifier(SObject owner) {
@@ -168,19 +168,19 @@ public with sharing class ObjectExplorerOwnerService {
         if (String.isBlank(identifier)) { throw ObjectExplorerAccessPolicy.createException('所有者のAPI識別子を確認できません。更新は行いません。'); }
     }
 
-    /** CSVに指定された所有者IDの形式・件数と候補を確認 */
+    /** CSV 所有者の照合条件 */
     public class CsvOwners {
         private ObjectExplorerOwnerService owners = new ObjectExplorerOwnerService();
 
         private final Integer idLimit;
 
-        /** 公開入口のCSV所有者件数上限を設定 */
+        /** CSV 所有者件数の上限設定 */
         public CsvOwners() {
             // 通常のCSV件数制限を維持
             this.idLimit = 2000;
         }
 
-        /** 小さい境界で同じ処理を検証するための内部生成
+        /** 上限件数を指定した初期化
          * @param idLimit 正の所有者件数上限
          */
         @TestVisible
@@ -190,7 +190,7 @@ public with sharing class ObjectExplorerOwnerService {
         }
 
         /**
-         * CSVに明示した18桁の所有者IDだけを受け付ける
+         * CSV 所有者の 18 桁 ID の検証
          * @param idsJson ユーザー・公開グループIDの配列JSON
          * @return 重複を除いた所有者ID、空要求は空集合
          */
@@ -213,7 +213,7 @@ public with sharing class ObjectExplorerOwnerService {
         }
 
         /**
-         * 参照可能な所有者のIDと表示名を同じ候補へ保持
+         * 参照可能な所有者の表示候補
          * @param users 指定IDで取得したユーザー
          * @param groups 指定IDで取得した公開グループ
          * @return 18桁IDをキーとする候補、取得できないIDは含めない

@@ -1,4 +1,4 @@
-/** Metadata SOAPのXML生成・応答形式・項目の完全名を検証 */
+/** Metadata API の SOAP 要求・応答 */
 public with sharing class MetadataApiSoapCodec {
 
     private static final String SOAP_NS = 'http://schemas.xmlsoap.org/soap/envelope/';
@@ -6,9 +6,9 @@ public with sharing class MetadataApiSoapCodec {
     private static final String XSI_NS = 'http://www.w3.org/2001/XMLSchema-instance';
 
     /**
-     * 認証ヘッダーと操作名を固定したSOAP文書を生成
-     * @param operationName 内部で固定した操作名
-     * @return 認証ヘッダーを持つ文書
+     * 認証ヘッダー付き SOAP 要求
+     * @param operationName SOAP Body に追加する Metadata API の操作名
+     * @return SessionHeader と指定した操作の要素を持つ SOAP 文書
      */
     public Dom.Document createRequestDocument(String operationName) {
         Dom.Document doc = new Dom.Document();
@@ -22,7 +22,7 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * 認証欄以外の差し込み式を無効化
+     * 認証欄以外の差し込み式の無効化
      * @param doc 認証欄を固定した文書
      * @return 認証欄だけに差し込みを許可したXML
      */
@@ -32,16 +32,16 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * APIの対象を項目完全名だけに限定
-     * @param fullName オブジェクトと項目の正式名
+     * 対象項目の完全名の検証
+     * @param fullName オブジェクト API 名と項目 API 名をピリオドでつないだ完全名
      */
     public void requireFullName(String fullName) {
         if (String.isBlank(fullName) || !Pattern.matches('[A-Za-z0-9_]+\\.[A-Za-z0-9_]+', fullName)) { throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。'); }
     }
 
     /**
-     * 同じ項目の分類属性だけをSOAP要求へ追加
-     * @param operation 更新操作のXML要素
+     * 分類属性の SOAP 要求への追加
+     * @param operation 分類設定を追加する updateMetadata の XML 要素
      * @param fullName 検証対象の完全名
      * @param metadata 同じ項目の分類定義
      */
@@ -65,10 +65,10 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * 応答順に依存せず完全名で一括更新結果を照合
+     * 項目完全名による更新結果の照合
      * @param response SOAP応答
-     * @param expectedNames 検証済みの更新対象
-     * @return 完全名別の成功または安全な拒否理由
+     * @param expectedNames 要求に含めた項目の完全名の集合
+     * @return 項目の完全名ごとの更新結果。成功は空文字、失敗はその理由
      */
     public Map<String, String> readUpdateResults(HttpResponse response, Set<String> expectedNames) {
         Dom.XmlNode operation = readOperation(response, 'updateMetadataResponse', '[OE-SAVE-UNCONFIRMED] Metadata APIの更新結果を確認できませんでした。最新状態を再取得してください。');
@@ -83,7 +83,7 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * 成否が明示された一件だけを採用
+     * 単一項目の更新成否
      * @param result 対象名を照合済みの更新結果
      * @return 成功は空文字、拒否は案内
      */
@@ -98,7 +98,7 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * SOAP構文・Fault・HTTP結果を検証して更新結果の境界を取得
+     * 更新結果の SOAP・HTTP 検証
      * @param response SOAP応答
      * @param operationName 要求した操作の応答名
      * @param failureMessage 呼び出し段階に対応する固定案内
@@ -112,7 +112,7 @@ public with sharing class MetadataApiSoapCodec {
         return operation;
     }
 
-    /** XML生成で必須の操作要素と定義を確認
+    /** SOAP 要求の必須要素の検証
      * @param operation 更新先の操作要素
      * @param metadata 変更対象の定義
      */
@@ -120,9 +120,9 @@ public with sharing class MetadataApiSoapCodec {
         if (operation == null || metadata == null) { throw new SalesforceApiClient.IntegrationException('更新する項目定義の識別名を確認できません。'); }
     }
 
-    /** 空応答を解析前に拒否し、SOAP本文を取得
-     * @param response 外部API応答
-     * @return 本文要素、未存在ならnullを呼び出し元で拒否
+    /** SOAP 応答本文の取得
+     * @param response Metadata API から受け取った SOAP 応答
+     * @return SOAP の Body 要素。XML に Body 要素がなければ null
      */
     private Dom.XmlNode readBody(HttpResponse response) {
         if (String.isBlank(response?.getBody())) { throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。'); }
@@ -134,9 +134,9 @@ public with sharing class MetadataApiSoapCodec {
     }
 
     /**
-     * 分類以外の複合定義を型変換せずXMLとして複製
+     * 複合項目定義の XML 複製
      * @param source 取得した要素
-     * @param parent 複製先の親要素
+     * @param parent 元の要素とその子要素のコピーを追加する親要素
      */
     public void copyDefinitionElement(Dom.XmlNode source, Dom.XmlNode parent) {
         Dom.XmlNode target = parent.addChildElement(source.getName(), source.getNamespace(), null);

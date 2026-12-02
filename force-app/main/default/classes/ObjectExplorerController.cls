@@ -1,4 +1,4 @@
-/** オブジェクト構造探索と項目分類の参照・保存の入口 */
+/** オブジェクト構造の探索と項目分類 */
 public with sharing class ObjectExplorerController {
 
     private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
@@ -13,7 +13,7 @@ public with sharing class ObjectExplorerController {
     private ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
     private ObjectExplorerClassifyService.SaveResults results = new ObjectExplorerClassifyService.SaveResults();
 
-    /** 実行ユーザーの認証状態を取得
+    /** 実行ユーザーの API 認証状態
      * @return 公開状態と固定案内
      */
     @AuraEnabled
@@ -33,7 +33,7 @@ public with sharing class ObjectExplorerController {
         }
     }
 
-    /** 標準API認証を開始するURLを取得
+    /** 標準 API 認証 URL
      * @return 現在組織の認証開始URL
      */
     @AuraEnabled
@@ -46,7 +46,7 @@ public with sharing class ObjectExplorerController {
         return authenticationUrl;
     }
 
-    /** 実行ユーザー本人のAPI認証を解除 */
+    /** 本人の API 認証の解除 */
     @AuraEnabled
     public static void revokeApiAuthentication() {
         // 固定したPer User資格情報だけを通信境界で削除する
@@ -54,7 +54,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 分類一覧と組織の分類候補を取得
+     * 分類設定と選択候補
      * @param objectName Describeで検証する対象
      * @return 項目API名をキーとする分類情報
      */
@@ -85,7 +85,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 最大10項目の分類をまとめて反映し、同じ対象を再取得
+     * 分類の一括更新と再取得
      * 呼び出し元は一連の保存開始時にgetApiAuthenticationで接続先組織を確認し、保存中は接続・認証設定を変更しない
      * @param objectName 対象オブジェクト
      * @param changesJson 基準値と編集値を含む変更行
@@ -122,7 +122,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 分類の所有者候補をユーザー・公開グループから検索
+     * ユーザー・公開グループの所有者候補
      * @param term 所有者の氏名・メールアドレスまたは公開グループ名の前方一致検索語
      * @return 所有者候補の一覧
      */
@@ -138,14 +138,14 @@ public with sharing class ObjectExplorerController {
         List<User> users = controller.selector.selectUsers(searchTerm);
         // 公開グループも同じ検索条件で取得
         List<Group> groups = controller.selector.selectGroups(searchTerm);
-        // 候補への変換は同じ所有者のIDと表示名を扱うServiceへ委譲
+        // ユーザーと公開グループの ID・表示名を所有者候補に変換
         List<Object> rows = controller.ownerService.createOwnerChoices(users, groups);
         // 検索結果だけを画面へ返却
         return rows;
     }
 
     /**
-     * CSVの所有者IDを可視なユーザー・公開グループへ照合
+     * CSV 所有者 ID の照合
      * @param idsJson 18桁の所有者ID配列
      * @return 同じIDの候補だけを含む索引
      */
@@ -168,7 +168,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 参照・編集可否を確認した項目の分類を更新して再照合する。
+     * 編集可能な項目の分類更新と照合
      * 組織にカスタム項目を追加せず混在バッチを検証できるよう内部処理をテストに公開する。
      * @param changes 画面の変更要求
      * @param contexts Describeで確認した対象と編集内容
@@ -178,7 +178,7 @@ public with sharing class ObjectExplorerController {
     @TestVisible
     private List<Object> saveDefinedFields(List<Object> changes,
             List<ObjectExplorerClassifyService.FieldContext> contexts, List<FieldDefinition> definitions) {
-        // 完全な項目識別子との照合はServiceへ委譲
+        // 取得した項目 ID と API 名を照合
         contexts = this.requests.bindDefinitions(contexts, definitions);
         // 項目別失敗にもAPI要求の段階を残す
         String stage = '保存前の分類取得';
@@ -219,7 +219,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 最新所有者と編集で選択した所有者を一括取得
+     * 現在と変更後の所有者の一括取得
      * @param rows APIの最新分類
      * @param changes 保存要求、再取得時は空リスト
      * @return 同じ所有者IDの実レコードの索引
@@ -238,7 +238,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 変更するカスタム項目の定義だけをまとめて取得し照合
+     * 変更対象のカスタム項目定義の照合
      * @param contexts 入力と競合を確認済みの状態
      * @return 個別の読取・照合結果を反映した状態
      */
@@ -261,7 +261,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 検証済みの標準・カスタム項目を一括更新
+     * 標準・カスタム項目の一括更新
      * @param contexts 事前確認結果
      * @return 送信状態と個別拒否を反映した結果
      */
@@ -281,7 +281,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 保存後の分類を別要求で取得して同じ項目へ照合
+     * 保存後の分類値の照合
      * @param objectName 確認済み対象オブジェクト
      * @param contexts 保存対象
      * @return 保存後の確認結果
@@ -313,7 +313,7 @@ public with sharing class ObjectExplorerController {
         return contexts;
     }
 
-    /** 分類変更の入口で標準の実効権限を確認 */
+    /** 分類変更権限の確認 */
     private void requireEditAccess() {
         // 現在ユーザーの標準権限を取得してから判定
         List<UserPermissionAccess> permissions = this.selector.selectCurrentPermissions();
@@ -322,7 +322,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 参照可能なオブジェクトをラベルとAPI名で検索
+     * ラベル・API 名によるオブジェクト検索
      * @param term 部分一致の検索語
      * @return 候補の一覧
      */
@@ -337,7 +337,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * カスタム項目の作成・最終更新情報を取得
+     * カスタム項目の作成・更新情報
      * @param objectName 選択中オブジェクトAPI名
      * @return 可視な項目API名ごとの日時とユーザー名
      */
@@ -364,7 +364,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 可視性を確認した項目IDに対して監査情報を取得する。
+     * 参照可能な項目 ID の監査情報
      * 組織の項目構成に依存せず、取得失敗を含む通信経路をテストする。
      * @param targets 参照可能なカスタム項目のIDと正式名
      * @return 項目ごとの日時とユーザー名
@@ -397,7 +397,7 @@ public with sharing class ObjectExplorerController {
     }
 
     /**
-     * 起点の項目と直接の参照関係を取得
+     * 起点の項目と直接参照の取得
      * @param objectName Describeで検証する起点API名
      * @param mode referenceは関連探索を含め、classify・fieldsは項目のみ取得。nullはreference
      * @return オブジェクト概要・項目・関連のMap

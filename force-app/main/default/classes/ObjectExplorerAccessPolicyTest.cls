@@ -6,7 +6,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 未制御の例外本文を公開不可とする */
+    /** 想定外の例外本文の非公開 */
     @IsTest
     static void classifiesInternalFailure() {
         System.runAs(testUser) {
@@ -17,7 +17,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         }
     }
 
-    /** 制御したAPI診断だけを公開対象とする */
+    /** 許可した API 診断のみの公開 */
     @IsTest
     static void classifiesControlledFailure() {
         System.runAs(testUser) {
@@ -273,7 +273,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
-    /** 所有者名を更新対象として受け付けない */
+    /** 名前による所有者指定の拒否 */
     @IsTest
     static void rejectsOwnerNamesInDraft() {
         System.runAs(testUser) {

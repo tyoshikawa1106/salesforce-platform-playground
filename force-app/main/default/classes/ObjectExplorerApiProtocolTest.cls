@@ -77,7 +77,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
         }
     }
     /**
-     * 分類応答の必須属性を用意
+     * 分類の模擬応答の必須属性
      * @return 未設定の分類応答
      */
     private static Map<String, Object> classifyRow() {
@@ -135,7 +135,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
         }
     }
 
-    /** 定義取得のSOAP Faultを更新結果不明と案内しない */
+    /** 定義取得時の SOAP Fault の分類 */
     @IsTest
     static void distinguishesReadSoapFault() {
         System.runAs(testUser) {
@@ -157,7 +157,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
         }
     }
 
-    /** 不正な読取結果を更新へ流さない */
+    /** 不正な読み取り結果による更新の拒否 */
     @IsTest
     static void rejectsInvalidCustomReadResponses() {
         System.runAs(testUser) {

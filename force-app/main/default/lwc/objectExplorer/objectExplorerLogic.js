@@ -2,7 +2,7 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 import { classifyInput, normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExplorerFieldLogic';
 
-// 項目定義の取得時だけ整列・型名加工・検索文字列の生成を行う
+// 項目一覧の索引
 function indexFields(fields) {
     // 検索条件で順番が変わらない索引を元データとは別に保持
     return [...fields].sort(compareFieldLabels).map((field) => ({
@@ -10,7 +10,7 @@ function indexFields(fields) {
         type: fieldTypeGroup(field), label: field.label.toLowerCase(), apiName: field.apiName.toLowerCase()
     }));
 }
-// 対象と検索条件が同じなら整列済みの結果と型候補を再利用
+// 項目一覧の表示データ
 export function fieldListView(fields, search, type, previous, classifyData) {
     // 分類値の変更では項目定義と検索条件は変わらない
     if (previous?.source === fields && previous.search === search && previous.type === type && previous.classifyData === classifyData) { return previous; }
@@ -29,7 +29,7 @@ export function fieldListView(fields, search, type, previous, classifyData) {
     return { source: fields, search, type, index, rows, typeOptions, classifyData };
 }
 
-// 保存可否と未保存確認に必要な件数を一回の走査で集計
+// 分類設定の編集サマリー
 export function classifySummary(edits) {
     // 件数と対象のAPI名を同じ結果へまとめる
     const result = { changeCount: 0, inputErrorCount: 0 };
@@ -48,7 +48,7 @@ export function classifySummary(edits) {
     return result;
 }
 
-// ヘッダーの通知では、CSVと保存の明細を合わせて先頭5件と総件数を案内する。
+// 分類設定エラーのグループ化
 export function classificationErrorGroups(csvErrors, saveErrors) {
     const limit = 5;
     const groups = [];
@@ -69,7 +69,7 @@ export function classificationErrorGroups(csvErrors, saveErrors) {
     return groups;
 }
 
-// Apexで監査項目を除外済みの関連から、参照元の種類だけを切り替える
+// 表示対象のリレーション
 export function visibleRelations(data, kind = 'standard') {
     // 空応答も正常な初期状態として扱う
     return (data?.relations || []).map((relation) => {
@@ -82,10 +82,10 @@ export function visibleRelations(data, kind = 'standard') {
     }).filter((relation) => relation.links.length)
         .sort((a, b) => a.label.localeCompare(b.label, 'ja') || a.apiName.localeCompare(b.apiName));
 }
-// 全関連を方向別のカード一覧に変換し、選択と検索を同じモデルへ反映
+// リレーションカードの配置
 export function buildRelationBoard(data, relations, selectedKey, incomingTerm = '', outgoingTerm = '') {
     const shown = relations.filter((row) => row.apiName !== data.apiName);
-    // 同じ相手でも参照方向ごとのカードを維持
+    // リレーションカードの表示データ
     const card = (row, root = false) => ({ key: row.key || 'root', apiName: row.apiName, label: row.label,
         className: `c-node slds-no-space slds-text-align_left slds-is-relative slds-text-body_small slds-grid slds-grid_vertical slds-p-around_x-small${root ? ' slds-m-top_small' : ''}${(row.key || 'root') === selectedKey ? ' c-selected' : ''}`,
         selected: (row.key || 'root') === selectedKey,
@@ -103,7 +103,7 @@ export function buildRelationBoard(data, relations, selectedKey, incomingTerm = 
         incomingTotal: incoming.length, outgoingTotal: outgoing.length };
 }
 
-// 一覧取得時の分類と所有者IDを基準に、未変更の入力状態を一括生成
+// 分類編集値の初期化
 export function createClassifyEdits(rows) {
     return Object.fromEntries(Object.entries(rows).filter(([, row]) => row.editable && typeof row.ownerId === 'string' && typeof row.ownerLabel === 'string')
         .map(([apiName, row]) => {
@@ -112,7 +112,7 @@ export function createClassifyEdits(rows) {
             return [apiName, { original, draft: { ...original }, originalOwner: owner, owner, ownerOptions: createOwnerOptions([], owner), ownerSearch: '', error: '' }];
         }));
 }
-// 元の値へ戻した行を保存対象から除外
+// 分類設定の変更判定
 export function classifyChanged(state) {
     // 編集開始前の行を変更ありと扱わない
     if (!state?.original) { return false; }
@@ -123,7 +123,7 @@ export function classifyChanged(state) {
     // 所有者は表示名や識別名ではなくIDで比較
     return ['complianceGroup', 'securityClassification', 'businessStatus'].some((key) => original[key] !== draft[key]) || state.originalOwner.value !== state.owner.value;
 }
-// 保存済みの非アクティブな選択値も消さずに表示できる候補を生成
+// 現在値を含む選択肢
 export function includeCurrentOptions(options, values) {
     // 有効な候補を元の順番で維持
     const result = [...options];
@@ -141,12 +141,12 @@ export function includeCurrentOptions(options, values) {
     // 元の候補は変更しない
     return result;
 }
-// API値を組織で定義された表示ラベルへ変換
+// 選択値の表示名
 function choiceLabel(value, options) {
     // 空値は表示せず、未知の値は取得値を維持
     return value ? options.find((option) => option.value === value)?.label || value : '';
 }
-// 所有者の候補・選択状態・読み上げIDを同じ行から生成
+// 所有者候補の表示データ
 function ownerLookupView(apiName, edit, info) {
     // 所有者IDのない表示名を選択済みの値として扱わない
     const owner = edit?.owner || { value: info?.ownerId || '', label: info?.ownerLabel || '' };
@@ -168,7 +168,7 @@ function ownerLookupView(apiName, edit, info) {
         ownerOpen: open, ownerLoading: open && Boolean(edit?.ownerLoading), ownerContainerClass: `slds-combobox_container${owner.value ? ' slds-has-selection' : ''}`, ownerComboboxClass: `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${open ? ' slds-is-open' : ''}`, ownerListId: `owners-${apiName}`, ownerActiveId: active?.id || null, ownerCandidates: candidates };
 }
 
-// 保存の応答を対象行へ適用し、未確認の値や別行の入力を変更しない
+// 項目ごとの分類保存結果
 function classifyResult(apiName, state, classify, result) {
     // 選択位置や表示名による別項目への対応付けを拒否
     if (!state || result?.apiName !== apiName) { throw new Error('保存結果の対象項目を確認できませんでした。'); }
@@ -187,7 +187,7 @@ function classifyResult(apiName, state, classify, result) {
         classify: { ...classify, ...latest, ownerId: owner.value, ownerLabel: owner.label } };
 }
 
-// ページ表示に必要な分類と編集状態を項目へ合成
+// 分類設定の表示行
 function classifyRow(field, context) {
     // 表示モデルと再利用判定で同じ入力を使用
     const { classifyData, edits, options, canEdit } = context;
@@ -224,7 +224,7 @@ function classifyRow(field, context) {
         // 項目自体が編集対象外のときだけ設定不可とし、権限による参照専用は保存値を維持
         ...(!info?.editable ? { complianceLabel: '設定不可', securityLabel: '設定不可', businessLabel: '設定不可', ownerLabel: '設定不可' } : {}), error: inputErrors.join(' / ') || edit?.error || '' };
 }
-// 表示中のページだけ保持し、変更のない分類行は選択肢と所有者表示を再利用
+// 分類設定の一覧表示
 export function classifyFieldView(context, previous) {
     // 項目定義・分類値・編集状態を同じAPI名へ対応付ける
     const { fields, classifyData, edits, options, canEdit } = context;
@@ -250,7 +250,7 @@ export function classifyFieldView(context, previous) {
     return { entries, rows, options, canEdit };
 }
 
-// 保存に必要な変更行だけをAPI名とIDから生成
+// 変更された分類設定の抽出
 export function classifyChanges(edits) {
     // 保存対象をページや検索条件から独立して抽出
     return Object.entries(edits).filter(([, state]) => classifyChanged(state)).map(([apiName, state]) => {
@@ -265,7 +265,7 @@ export function classifyChanges(edits) {
     });
 }
 
-// 一つの入力を修正しても他の未確定入力を解除しない
+// 分類設定の入力検証
 export function hasInvalidClassifyInput(state) {
     // 所有者と各分類属性のエラーを別々に保持
     return Object.values(state?.inputErrors || {}).some(Boolean);
@@ -276,7 +276,7 @@ const OBJECT_OPTION_WINDOW = 40;
 // スクロール中に表示枠の前後が空にならない余白
 const OBJECT_OPTION_OVERSCAN = 5;
 
-// 描画する候補の先頭を行変換なしで計算
+// オブジェクト候補の表示開始位置
 export function objectOptionStart(count, scrollTop, rowHeight = 0) {
     // 初回計測までは先頭の候補を描画してSLDSの自然な行高を取得
     if (!rowHeight) { return 0; }
@@ -284,7 +284,7 @@ export function objectOptionStart(count, scrollTop, rowHeight = 0) {
     return Math.min(Math.max(0, count - OBJECT_OPTION_WINDOW), Math.max(0, Math.floor(scrollTop / rowHeight) - OBJECT_OPTION_OVERSCAN));
 }
 
-// 取得済み候補のうち表示位置付近だけをSLDSの候補行へ変換
+// オブジェクト候補の表示範囲
 export function objectOptionWindow(options, activeIndex, scrollTop, rowHeight = 0) {
     // 末尾でも描画範囲が配列を超えないよう先頭位置を制限
     const start = objectOptionStart(options.length, scrollTop, rowHeight);
@@ -299,7 +299,7 @@ export function objectOptionWindow(options, activeIndex, scrollTop, rowHeight = 
     return { items, start, end, topStyle: `height:${start * rowHeight}px`, bottomStyle: `height:${(options.length - end) * rowHeight}px` };
 }
 
-// キーボードで選んだ候補が表示範囲へ入る最小のスクロール位置を計算
+// 選択候補のスクロール位置
 export function objectOptionScrollTop(index, scrollTop, viewportHeight, rowHeight) {
     // SLDSで描画された候補の実測高から座標を算出
     const top = index * rowHeight;
@@ -309,13 +309,13 @@ export function objectOptionScrollTop(index, scrollTop, viewportHeight, rowHeigh
     return Math.max(scrollTop, top + rowHeight - viewportHeight);
 }
 
-// 保存対象をAPIの上限に合わせて最大10項目ずつに分割
+// 分類設定の保存単位への分割
 export function classifyBatches(changes) {
     // 最後の端数も同じ保存経路へ渡す
     return Array.from({ length: Math.ceil(changes.length / 10) }, (_, index) => changes.slice(index * 10, (index + 1) * 10));
 }
 
-// 応答順を使わず項目API名で一括保存結果を適用
+// 項目 API 名による保存結果の照合
 export function applyClassifyBatch(changes, edits, classifyData, results) {
     // 件数違いを部分成功として扱わない
     if (!Array.isArray(results) || results.length !== changes.length) { throw new Error('保存結果の件数が一致しません。最新状態を確認してください。'); }
@@ -349,16 +349,16 @@ export function applyClassifyBatch(changes, edits, classifyData, results) {
 export { classifyInput, normalizeClassify, createOwnerOptions };
 export { structureFieldView } from './objectExplorerFieldLogic';
 export { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvFields, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
-// エラーの位置だけを抽出し、URL・入力値・API応答本文を診断情報へ含めない
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'objectExplorer.js', operation, phase, errorType, stack: error?.stack });
 }
 
-// 項目の表示フィルターに依存しない保存失敗一覧を生成
+// 分類保存エラーの一覧
 export function classifySaveErrors(edits = {}, fields = []) {
     // 同じAPI名の表示ラベルだけを対応付け
     const labels = new Map(fields.map((field) => [field.apiName, field.label]));
@@ -366,13 +366,13 @@ export function classifySaveErrors(edits = {}, fields = []) {
     return Object.entries(edits).filter(([, edit]) => edit.error).map(([apiName, edit]) => ({ apiName, label: labels.get(apiName) || apiName, message: edit.error }));
 }
 
-// Apexが作成する固定書式から診断コードだけを抽出する
+// API エラーの診断コード抽出
 export function apiDiagnosticCode(message = '') {
     // 自由文やAPI応答本文を診断コードとして扱わない
     return typeof message === 'string' ? (message.match(/\[(OE-(?:AUTH-401|API-HTTP-[1-5]\d{2}|API-(?:CONNECTION|TIMEOUT|BUDGET|RESPONSE|ID-MISMATCH)|ORG-(?:MISMATCH|RESPONSE)))\]/)?.[1] || '') : '';
 }
 
-// 診断イベントの任意文字列を表示せず、既知コードを固定理由へ変換
+// 画面に表示できる診断情報
 export function safeClientDiagnostic(code) {
     // レコード値・URL・例外本文を含まない固定の表示だけを許可
     const reasons = {

@@ -5,7 +5,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 標準認証APIの状態を固定案内だけの表示契約へ変換する */
+    /** 認証状態ごとの画面表示 */
     @IsTest
     static void mapsAuthenticationStatesToPublicResponses() {
 
@@ -27,7 +27,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 接続境界の明示的な401だけを再認証として分類する */
+    /** 接続時の 401 による再認証判定 */
     @IsTest
     static void separatesAuthenticationRejectionFromOtherFailures() {
 
@@ -48,7 +48,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 現在組織の標準認証URLを変更せず許可する */
+    /** 現在の組織の標準認証 URL の許可 */
     @IsTest
     static void preservesCurrentOrganizationAuthenticationUrl() {
         String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
@@ -62,7 +62,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
     }
 
-    /** 欠落・他ホスト・類似ホストを固定案内で拒否する */
+    /** 未指定・別ホスト・類似ホストの認証 URL の拒否 */
     @IsTest
     static void rejectsMissingAndForeignAuthenticationUrls() {
         String origin = Url.getOrgDomainUrl().toExternalForm();
