@@ -6,9 +6,9 @@ Sandbox作成・更新後の初期化処理で、未完了ToDo削除の日次ジ
 
 ## 対象メタデータ
 
-| Apex本体                                                                                                 | 対応テスト                                                                                                       |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [SandboxApexClassScheduler](../../../../../force-app/main/default/classes/SandboxApexClassScheduler.cls) | [SandboxApexClassSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexClassSchedulerTest.cls) |
+| Apex本体                                                                                       | 対応テスト                                                                                             |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [SandboxApexScheduler](../../../../../force-app/main/default/classes/SandboxApexScheduler.cls) | [SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) |
 
 登録先は[未完了ToDo削除の定期実行](../task-cleanup/index.md)です。
 
@@ -17,7 +17,7 @@ Sandbox作成・更新後の初期化処理で、未完了ToDo削除の日次ジ
 Sandbox作成時に指定する `SandboxPostCopy` 実装の `runApexClass` メソッドから呼び出します。
 
 ```apex
-SandboxApexClassScheduler.scheduleAll();
+SandboxApexScheduler.scheduleAll();
 ```
 
 ## アクセスするデータ・項目

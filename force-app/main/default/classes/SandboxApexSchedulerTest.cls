@@ -2,7 +2,7 @@
  * Sandboxの日次ジョブ登録と再実行のテスト
  */
 @IsTest
-private with sharing class SandboxApexClassSchedulerTest {
+private with sharing class SandboxApexSchedulerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
@@ -13,8 +13,8 @@ private with sharing class SandboxApexClassSchedulerTest {
     static void registersOneDailyTaskCleanup() {
         System.runAs(testUser) {
             Test.startTest();
-            SandboxApexClassScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
-            SandboxApexClassScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
+            SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
+            SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
             List<CronTrigger> jobs = [
                 SELECT
                      Id
@@ -52,7 +52,7 @@ private with sharing class SandboxApexClassSchedulerTest {
         System.runAs(testUser) {
             Id existingId = System.schedule('Sandbox existing cleanup test JST', '0 0 3 * * ?', new TaskCleanupBatchScheduler());
             Test.startTest();
-            SandboxApexClassScheduler.scheduleForSandbox(true, 'Sandbox existing cleanup test');
+            SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox existing cleanup test');
             List<CronTrigger> jobs = [
                 SELECT
                      Id
@@ -80,9 +80,9 @@ private with sharing class SandboxApexClassSchedulerTest {
             Set<String> jobNames = new Set<String>{ 'TaskCleanupBatch - Daily 03', 'TaskCleanupBatch - Daily 03 JST' };
             Integer existing = countActiveJobs(jobNames);
             Test.startTest();
-            SandboxApexClassScheduler.scheduleForSandbox(false, 'Sandbox excluded cleanup test');
+            SandboxApexScheduler.scheduleForSandbox(false, 'Sandbox excluded cleanup test');
             Integer excluded = countActiveJobs(new Set<String>{ 'Sandbox excluded cleanup test' });
-            SandboxApexClassScheduler.scheduleAll();
+            SandboxApexScheduler.scheduleAll();
             Integer registered = countActiveJobs(jobNames);
             Test.stopTest();
 

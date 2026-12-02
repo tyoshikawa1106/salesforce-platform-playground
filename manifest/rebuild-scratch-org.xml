@@ -183,8 +183,8 @@
         <members>ObjectExplorerFieldService</members>
         <members>ObjectExplorerFieldServiceTest</members>
         <members>UserCreateAssistantController</members>
-        <members>SandboxApexClassScheduler</members>
-        <members>SandboxApexClassSchedulerTest</members>
+        <members>SandboxApexScheduler</members>
+        <members>SandboxApexSchedulerTest</members>
         <members>SandboxMaskingBatch</members>
         <members>SandboxMaskingBatchSelector</members>
         <members>SandboxMaskingBatchSelectorTest</members>

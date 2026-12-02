@@ -1,7 +1,7 @@
 /**
  * Sandbox作成後のバッチスケジュール一括登録
  */
-public with sharing class SandboxApexClassScheduler {
+public with sharing class SandboxApexScheduler {
 
     private static final String TASK_CLEANUP_JOB = 'TaskCleanupBatch - Daily 03';
 
