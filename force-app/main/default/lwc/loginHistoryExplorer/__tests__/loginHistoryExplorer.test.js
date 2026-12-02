@@ -105,8 +105,9 @@ it('skips empty status batches and counts matching pages before exporting', asyn
     const root = mount().shadowRoot;
     await flush();
     const status = root.querySelector('[data-field="status"]');
-    status.value = 'Success';
-    status.dispatchEvent(new CustomEvent('change'));
+    status.click();
+    await flush();
+    root.querySelector('[role="option"][data-value="Success"]').click();
     const emptyBatch = { ...page, records: [], nextId: 'boundary', nextTime: cutoff };
     load.mockResolvedValueOnce(emptyBatch).mockResolvedValueOnce(page);
     button(root, '検索').click();
@@ -301,4 +302,103 @@ it('月の移動でその履歴のCSV確認だけを閉じ、次の月から再�
     modal.mockResolvedValue(undefined);
     button(root, 'CSV出力').click();
     expect(modal.mock.lastCall[0].ownerSignal.aborted).toBe(false);
+});
+
+it('月内の全ページから選んだ候補だけを適用し、別の月の候補を破棄する', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'first', nextTime: cutoff });
+    const root = mount().shadowRoot;
+    await flush();
+    const status = root.querySelector('input[data-field="status"]');
+    load.mockResolvedValueOnce({ ...page, records: [{ ...row, Status: 'Later' }] });
+    status.click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff });
+    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Later', 'Success']);
+    status.value = 'Unrecorded';
+    status.dispatchEvent(new CustomEvent('input'));
+    await flush();
+    expect(root.querySelector('[role="option"]')).toBeNull();
+    status.value = 'lat';
+    status.dispatchEvent(new CustomEvent('input'));
+    status.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    status.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await flush();
+    expect(status.readOnly).toBe(true);
+    button(root, '検索').click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request).status).toBe('Later');
+    button(root, '前月').click();
+    await flush();
+    root.querySelector('input[data-field="status"]').click();
+    await flush();
+    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Success']);
+});
+
+it('表は50行ずつ描画し、件数の照会だけが失敗しても明細を保つ', async () => {
+    const records = Array.from({ length: 90 }, (_, i) => ({ ...row, Id: String(i) }));
+    load.mockResolvedValueOnce({ ...page, records, nextId: 'next', nextTime: cutoff });
+    countMatches.mockRejectedValueOnce(new Error('failure')).mockResolvedValueOnce(1002);
+    const root = mount().shadowRoot;
+    await flush();
+    const table = root.querySelector('lightning-datatable');
+    expect(table.data).toHaveLength(50);
+    table.dispatchEvent(new CustomEvent('loadmore'));
+    await flush();
+    expect(table.data).toHaveLength(90);
+    button(root, '件数を再取得').click();
+    await flush();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('h2').textContent).toContain('1,002件');
+});
+
+it('月別CSVは最初の出力時刻で再試行し、続きが消えたときは保存しない', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
+    button(root, 'CSV出力').click();
+    const later = '2026-11-01T13:00:00Z';
+    initialize.mockResolvedValueOnce({ labels, cutoff: later });
+    const build = modal.mock.lastCall[0].buildFile;
+    load.mockResolvedValueOnce({ ...page, cutoff: later, nextId: 'cursor', nextTime: cutoff })
+        .mockResolvedValueOnce({ ...page, cutoff: later, records: [] });
+    await expect(build(undefined, () => true, jest.fn())).rejects.toThrow('続きのログイン履歴');
+    await build(undefined, () => true, jest.fn());
+    expect(JSON.parse(load.mock.lastCall[0].request).cutoff).toBe(later);
+    expect(initialize).toHaveBeenCalledTimes(2);
+});
+
+it('別の月に移ってから到着した候補の続きは一覧へ反映しない', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'next', nextTime: cutoff });
+    const root = mount().shadowRoot;
+    await flush();
+    let previousMonthResponse;
+    load.mockImplementationOnce(() => new Promise(resolve => { previousMonthResponse = resolve; }));
+    root.querySelector('input[data-field="status"]').click();
+    button(root, '前月').click();
+    await flush();
+    previousMonthResponse({ ...page, records: [{ ...row, Status: 'Old value' }] });
+    await flush();
+    root.querySelector('input[data-field="status"]').click();
+    await flush();
+    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Success']);
+});
+
+it('長い月別候補は末尾までキーボードで選択でき、個別に解除できる', async () => {
+    const records = Array.from({ length: 75 }, (_, index) => ({ ...row, SourceIp: '192.0.2.' + index }));
+    load.mockResolvedValueOnce({ ...page, records });
+    const root = mount().shadowRoot;
+    await flush();
+    const input = root.querySelector('input[data-field="sourceIp"]');
+    input.click();
+    await flush();
+    expect(root.querySelectorAll('[role="option"]')).toHaveLength(30);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await flush();
+    expect(input.value).toBe('192.0.2.9');
+    const clear = root.querySelector('lightning-button-icon[data-field="sourceIp"]');
+    clear.click();
+    await flush();
+    expect(input.readOnly).toBe(false);
+    expect(input.value).toBe('');
 });

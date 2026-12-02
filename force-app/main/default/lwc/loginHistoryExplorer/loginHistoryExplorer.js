@@ -5,7 +5,7 @@ import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.s
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -59,7 +59,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     // 閲覧中のタブに関係する理由をヘッダー直下にまとめる。
     get visibleError() {
         if (this.tab === 'investigation') return this.accessError || this.eventError;
-        return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error);
+        return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error || this.countError || this.optionsError);
     }
 
     get errorPreview() {
@@ -68,6 +68,19 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     renderedCallback() {
+        if (this.lookupField) {
+            const height = this.template.querySelector('[role="option"]')?.getBoundingClientRect().height;
+            if (height && height !== this.optionHeight) this.optionHeight = height;
+        }
+        if (this.revealOption) {
+            this.revealOption = false;
+            this.template.querySelector('[role="option"].slds-has-focus')?.scrollIntoView?.({ block: 'nearest' });
+        }
+        if (this.focusFilter) {
+            const key = this.focusFilter;
+            this.focusFilter = undefined;
+            this.template.querySelector('input[data-field="' + key + '"]')?.focus();
+        }
         const start = this.refs?.start;
         if (start) start.style.setProperty('--c-history-page-inset', Math.max(0, Math.ceil(start.getBoundingClientRect().top + window.scrollY)) + 'px');
         // 操作失敗で新しく表示された通知だけにフォーカスする。
@@ -94,6 +107,8 @@ export default class LoginHistoryExplorer extends LightningElement {
     invalidate() {
         // 以前の月・接続からの応答を識別する。
         this.generation++;
+        this.resetOptions();
+        this.countError = undefined;
         // 月変更・切断・権限失効時は調査対象と表示済みデータを破棄する。
         this.eventVersion++;
         this.eventDraft = {};
@@ -142,6 +157,8 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 前月の集計を再利用しない。
         this.charts = undefined;
         this.monthTotal = undefined;
+        this.searchCutoff = undefined;
+        this.selectedUsername = undefined;
         // 新しい月の集計を開始できるようにする。
         this.analyzing = false;
         // 再確認中は以前の権限エラーを取り下げる。
@@ -158,6 +175,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.applied = {};
         // 別の検索条件で得た行を表示しない。
         this.rows = [];
+        this.visibleRows = [];
         try {
             // 履歴の取得前に権限と列ラベルを取得する。
             const result = await initialize();
@@ -213,7 +231,8 @@ export default class LoginHistoryExplorer extends LightningElement {
     get monthHeading() {
         const [year, month] = this.month.split('-');
         const heading = year + '年' + Number(month) + '月';
-        return this.monthTotal == null ? heading : heading + '（' + this.monthTotal.toLocaleString('ja-JP') + '件）';
+        const total = this.tab === 'analysis' && this.charts ? this.analysisCount : this.monthTotal;
+        return total == null ? heading : heading + '（' + total.toLocaleString('ja-JP') + '件）';
     }
 
     get selectedDay() {
@@ -240,14 +259,184 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     get pageSummary() {
         if (this.resultTotal == null) return this.pageNumber + ' ページ';
-        return this.pageNumber + ' / ' + Math.ceil(this.resultTotal / 1000) + 'ページ';
+        const pages = Math.ceil(this.resultTotal / 1000);
+        return pages < this.pageNumber + (this.next ? 1 : 0) ? this.pageNumber + ' ページ' : this.pageNumber + ' / ' + pages + 'ページ';
+    }
+
+    get hasHiddenRows() {
+        return this.visibleRows.length < this.rows.length;
+    }
+
+    visibleRows = [];
+    showMoreRows() {
+        this.visibleRows = this.rows.slice(0, this.visibleRows.length + 50);
+    }
+
+    async readResultCount() {
+        const generation = this.generation;
+        const version = this.listVersion;
+        const current = () => this.generation === generation && this.listVersion === version;
+        this.countError = undefined;
+        try {
+            const request = searchRequest(this.month, this.applied, this.searchCutoff);
+            const count = await countMatches({ request: JSON.stringify(request) });
+            if (current()) {
+                this.resultTotal = count;
+                if (!Object.values(this.applied).some(Boolean)) this.monthTotal = count;
+            }
+        } catch (error) {
+            if (current()) this.fail(error, '履歴の件数を取得できませんでした。', 'countError');
+        }
+    }
+
+    monthTotal;
+    resultTotal;
+    countError;
+    monthChoices;
+    lookupField;
+    optionsCutoff;
+    optionsError;
+    optionsLoading = false;
+    optionHeight = 0;
+    selectedUsername;
+    analysisCount = 0;
+    analysisCutoff;
+    downloadError;
+    optionsVersion = 0;
+    lookupTerm = '';
+    matches = [];
+    optionIndex = -1;
+    optionStart = 0;
+
+    resetOptions() {
+        this.optionsVersion++;
+        this.focusFilter = undefined;
+        this.revealOption = false;
+        this.optionsCutoff = undefined;
+        this.optionSeed = undefined;
+        this.optionsLoading = false;
+        this.optionsError = undefined;
+        this.monthChoices = undefined;
+        this.closeLookup();
+    }
+
+    async readOptions() {
+        if (this.monthChoices || this.optionsLoading || !this.optionsCutoff) return;
+        const version = this.optionsVersion;
+        const current = () => this.optionsVersion === version;
+        this.optionsLoading = true;
+        this.optionsError = undefined;
+        try {
+            const groups = this.optionSeed?.groups || emptyFilterGroups();
+            const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor };
+            await this.visitPages(request, current, page => collectFilterValues(groups, page));
+            if (current()) {
+                this.monthChoices = sortedFilterValues(groups);
+                this.matchOptions();
+            }
+        } catch (error) {
+            if (current()) this.fail(error, '対象月の検索候補を取得できませんでした。', 'optionsError');
+        } finally {
+            if (current()) this.optionsLoading = false;
+        }
+    }
+
+    get filterFields() {
+        return filterControls(this.labels, this.draft, this.monthChoices, this.lookupField, this.lookupTerm, this.matches, this.optionIndex, this.optionStart, this.selectedUsername);
+    }
+
+    matchOptions() {
+        const term = this.lookupTerm.trim().toLocaleLowerCase();
+        this.matches = (this.monthChoices?.[this.lookupField] || []).filter(item => item.label.toLocaleLowerCase().includes(term) || item.value.toLocaleLowerCase().includes(term));
+        this.optionIndex = -1;
+        this.optionStart = 0;
+        this.template.querySelector('[role="listbox"]')?.scrollTo?.(0, 0);
+    }
+
+    openLookup(event) {
+        const key = event.currentTarget.dataset.field;
+        if (this.draft[key] || this.lookupField === key) return;
+        this.lookupField = key;
+        this.lookupTerm = '';
+        this.matchOptions();
+        this.readOptions();
+    }
+
+    narrowOptions(event) {
+        this.lookupTerm = event.target.value;
+        this.matchOptions();
+    }
+
+    closeLookup() {
+        this.lookupField = undefined;
+        this.lookupTerm = '';
+        this.matches = [];
+        this.optionIndex = -1;
+        this.optionStart = 0;
+    }
+
+    leaveLookup(event) {
+        if (!event.currentTarget.contains(event.relatedTarget)) this.closeLookup();
+    }
+
+    keepLookupFocus(event) {
+        event.preventDefault();
+    }
+
+    chooseOption(event) {
+        this.applyChoice(event.currentTarget.dataset.value);
+    }
+
+    applyChoice(value) {
+        if (!this.matches.some(item => item.value === value)) return;
+        if (this.lookupField === 'userId') this.selectedUsername = this.matches.find(item => item.value === value).label;
+        this.draft = { ...this.draft, [this.lookupField]: value };
+        this.closeLookup();
+    }
+
+    clearChoice(event) {
+        const key = event.currentTarget.dataset.field;
+        this.draft = { ...this.draft, [key]: null };
+        this.focusFilter = key;
+        this.closeLookup();
+    }
+
+    keyLookup(event) {
+        if (event.isComposing) return;
+        if (event.currentTarget.readOnly) {
+            if (['Backspace', 'Delete'].includes(event.key)) this.clearChoice(event);
+            return;
+        }
+        if (event.key === 'Escape') this.closeLookup();
+        if (event.key === 'Enter' && this.optionIndex >= 0) {
+            event.preventDefault();
+            this.applyChoice(this.matches[this.optionIndex].value);
+        }
+        if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        this.openLookup(event);
+        if (!this.matches.length) return;
+        const next = event.key === 'ArrowDown' ? this.optionIndex + 1 : (this.optionIndex < 0 ? this.matches.length - 1 : this.optionIndex - 1);
+        this.optionIndex = Math.max(0, Math.min(this.matches.length - 1, next));
+        if (this.optionIndex < this.optionStart || this.optionIndex >= this.optionStart + 30) {
+            this.optionStart = Math.min(this.optionIndex, Math.max(0, this.matches.length - 30));
+        }
+        this.revealOption = true;
+    }
+
+    get optionsUnavailable() { return !this.optionsCutoff; }
+    get lookupEmpty() { return Boolean(this.monthChoices) && !this.matches.length; }
+    get beforeOptions() { return 'height:' + this.optionStart * (this.optionHeight || 0) + 'px'; }
+    get afterOptions() { return 'height:' + Math.max(0, this.matches.length - this.optionStart - 30) * (this.optionHeight || 0) + 'px'; }
+
+    scrollOptions(event) {
+        if (!this.optionHeight) return;
+        this.optionStart = Math.min(Math.max(0, this.matches.length - 30),
+            Math.max(0, Math.floor(event.currentTarget.scrollTop / this.optionHeight) - 3));
     }
 
     changeFilter(event) {
-        // 標準ルックアップでは選択レコード ID、その他は入力値を読む。
-        const key = event.currentTarget.dataset.field;
-        // ほかの条件を維持して編集された項目だけを取り込む。
-        this.draft = { ...this.draft, [key]: key === 'userId' ? event.detail.recordId : (event.detail?.value ?? event.target.value) };
+        this.draft = { ...this.draft, day: event.detail.value };
     }
 
     search() {
@@ -260,15 +449,20 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.searchCutoff = cutoff;
         // 編集後の値で進行中の検索条件が変わらないようにする。
         this.applied = { ...this.draft };
+        const captions = { day: '日付', userId: 'ユーザー', loginType: this.labels.LoginType, status: this.labels.Status, sourceIp: 'IPアドレス' };
+        this.appliedLabels = Object.entries(this.applied).filter(([, value]) => value).map(([key, value]) =>
+            captions[key] + '：' + (key === 'userId' ? this.selectedUsername || value : value)).join(' / ');
         // 別条件の開始位置を破棄する。
         this.boundaries = [null];
         // 応答が返るまで続きを無効にする。
         this.next = undefined;
         // 別の検索条件で得た行を表示しない。
         this.rows = [];
+        this.visibleRows = [];
         // 新しい検索は先頭から開く。
         this.pageNumber = 1;
         this.resultTotal = undefined;
+        this.countError = undefined;
         // 確定した条件で最初の履歴を取得する。
         await this.readPage(1);
     }
@@ -423,13 +617,28 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 日時と ID の組で同一時刻のレコードも順序を維持する。
             const request = { ...searchRequest(this.month, this.applied, this.searchCutoff), ...this.boundaries[number - 1] };
             // 状況指定時は一致行が表示件数に達するまで照合する。
-            const page = request.status ? await this.readMatchingPage(request, current) : await load({ request: JSON.stringify(request) });
+            const page = request.status ? await this.readMatchingPage(request, current) : await this.loadHistoryPage(request, current);
             // 無効になった要求を後続処理へ引き継がない。
             if (!current()) return;
             // 次ページと出力も初回と同じ上限に固定する。
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示する。
             this.rows = displayRows(page);
+            this.visibleRows = this.rows.slice(0, 50);
+            if (number === 1) {
+                const unfiltered = !Object.values(this.applied).some(Boolean);
+                if (this.optionsCutoff !== page.cutoff) this.resetOptions();
+                this.optionsCutoff = page.cutoff;
+                if (unfiltered && !this.monthChoices) {
+                    const groups = emptyFilterGroups();
+                    collectFilterValues(groups, page);
+                    if (page.nextId) {
+                        this.optionSeed = { groups, cursor: { nextId: page.nextId, nextTime: page.nextTime } };
+                    } else {
+                        this.monthChoices = sortedFilterValues(groups);
+                    }
+                }
+            }
             // 取得できたページへ表示を切り替える。
             this.pageNumber = number;
             // 続きがある場合にだけ境界を保存する。
@@ -438,12 +647,10 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.boundaries[number] = this.next;
             if (!this.next) {
                 this.resultTotal = this.rowNumberOffset + this.rows.length;
-            } else if (number === 1 && !request.status) {
-                const total = await countMatches({ request: JSON.stringify({ ...request, cutoff: page.cutoff }) });
-                if (!current()) return;
-                this.resultTotal = total;
+            } else if (this.resultTotal == null && !request.status) {
+                this.readResultCount();
             }
-            if (!Object.values(this.applied).some(Boolean)) this.monthTotal = this.resultTotal;
+            if (this.resultTotal != null && !Object.values(this.applied).some(Boolean)) this.monthTotal = this.resultTotal;
         } catch (error) {
             // 古い検索のエラーで現在の一覧を隠さない。
             if (current()) {
@@ -495,8 +702,13 @@ export default class LoginHistoryExplorer extends LightningElement {
     activateTab(event) {
         // 月移動後も利用中のタブを維持する。
         this.tab = event.target.value;
+        this.closeLookup();
         // 月全体の分析は利用されたときだけ取得する。
         if (this.tab === 'analysis' && !this.charts && !this.analyzing && this.labels) this.readAnalysis();
+    }
+
+    get analysisTimestamp() {
+        return this.analysisCutoff ? localTime(new Date(this.analysisCutoff)).replace(/-/g, '/') : '';
     }
 
     async readAnalysis() {
@@ -515,9 +727,14 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 応答の逆転や離脱後に未完成の集計を表示しない。
             const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map() };
             // 集計には検索欄の絞り込みを適用しない。
-            const request = { ...searchRequest(this.month, {}, this.cutoff), analysis: true };
+            this.analysisCutoff = this.searchCutoff || this.cutoff;
+            this.analysisCount = 0;
+            const request = { ...searchRequest(this.month, {}, this.analysisCutoff), analysis: true };
             // ページを消費するたびに分類別件数へ加算する。
-            await this.visitPages(request, current, page => addToGroups(totals, page));
+            await this.visitPages(request, current, page => {
+                addToGroups(totals, page);
+                this.analysisCount += page.records.length;
+            });
             // 無効になった要求を後続処理へ引き継がない。
             if (!current()) return;
             // 対象月の全ページを取得できてからグラフを表示する。
@@ -532,14 +749,27 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     // 月全体をメモリに保持せず、現在のページを消費してから次の境界を取得する。
+    async loadHistoryPage(request, current) {
+        const args = { request: JSON.stringify(request) };
+        try {
+            return await load(args);
+        } catch (error) {
+            if (!current() || ![0, 502, 503, 504].includes(error?.status)) throw error;
+            return load(args);
+        }
+    }
+
     async visitPages(request, current, consume) {
         // 無効になった要求を後続処理へ引き継がない。
         if (!current()) return;
         // 現在の境界に対応する履歴を取得する。
-        const page = await load({ request: JSON.stringify(request) });
+        const page = await this.loadHistoryPage(request, current);
         // 無効になった要求を後続処理へ引き継がない。
         if (!current()) return;
         // 一覧・分析・出力ごとの完了条件を確認する。
+        if (request.nextId && !request.status && !page.records.length) {
+            throw new ScreenInputError('続きのログイン履歴を取得できませんでした。もう一度お試しください。');
+        }
         const keepReading = consume(page);
         // 次の元ページがあり、呼び出し元が必要とする間だけ続ける。
         if (page.nextId && keepReading !== false) {
@@ -551,10 +781,11 @@ export default class LoginHistoryExplorer extends LightningElement {
     selectFilter(event) {
         // 集計に含まれる履歴だけを同じ月・基準時刻で開く。
         this.draft = { ...event.detail };
+        if (this.draft.userId) this.selectedUsername = this.charts.find(group => group.key === 'userId')?.rows.find(row => row.filter?.userId === this.draft.userId)?.label;
         // 棒で選んだ条件の履歴を開く。
         this.tab = 'list';
         // 集計に使った基準時刻で明細を取得する。
-        this.applyFilters(this.cutoff);
+        this.applyFilters(this.analysisCutoff);
     }
 
     async openExport(event) {
@@ -569,8 +800,8 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 出力の終了まで新しい要求を抑止する。
         this.activeExport = ownerSignal;
         // 再試行でも同じ範囲と基準時刻で出力する。
-        const request = period === 'all' ? { allHistory: true, cutoff: this.cutoff } :
-            searchRequest(this.month, period === 'results' ? this.applied : {}, period === 'results' ? this.searchCutoff : this.cutoff);
+        const request = period === 'all' ? { allHistory: true } :
+            searchRequest(this.month, period === 'results' ? this.applied : {}, period === 'results' ? this.searchCutoff : null);
         // 再試行でも元の対象月と出力日時を保つ。
         const fileName = csvFilename(period, this.month, new Date());
         // モーダルが正常終了した場合だけ保存する。
@@ -595,7 +826,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             const confirmed = await ExportModal.open({
                 size: 'small', label: 'CSV出力', period, month: this.month, ownerSignal,
                 exportSubject: (period === 'all' ? '取得可能な全期間' : this.month) + 'のログイン履歴',
-                filters: period === 'results' ? Object.values(this.applied).filter(Boolean).join(' / ') : undefined,
+                filters: period === 'results' ? this.appliedLabels : undefined,
                 prepareSelection: current => guarded(async () => {
                     // SOQL だけで確定できる条件は件数照会を使う。
                     if (!request.status) return { count: await countMatches({ request: JSON.stringify(request) }) };
@@ -611,6 +842,8 @@ export default class LoginHistoryExplorer extends LightningElement {
                 }),
                 buildFile: (selection, current, progress) => guarded(async () => {
                     // 再試行では先頭ページから BOM 付きの CSV を組み直す。
+                    request.cutoff ??= (await initialize()).cutoff;
+                    if (!current()) return;
                     const parts = ['\uFEFF', csvLine(this.labels)];
                     // 再試行時は先頭から件数を計算する。
                     let count = 0;

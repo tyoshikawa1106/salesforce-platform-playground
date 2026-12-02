@@ -119,3 +119,44 @@ export function loginHistoryExportSignal() {
         }
     };
 }
+
+// 候補の値と表示名は、対象月に実在する履歴行から組み立てる。
+const FILTER_COLUMNS = { userId: 'UserId', loginType: 'LoginType', status: 'Status', sourceIp: 'SourceIp' };
+
+export function emptyFilterGroups() {
+    return Object.fromEntries(Object.keys(FILTER_COLUMNS).map(key => [key, new Map()]));
+}
+
+export function collectFilterValues(groups, page) {
+    for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
+        for (const record of page.records) {
+            const value = record[column];
+            if (value) groups[key].set(value, key === 'userId' ? page.usernames[value] || value : value);
+        }
+    }
+}
+
+export function sortedFilterValues(groups) {
+    return Object.fromEntries(Object.entries(groups).map(([key, group]) => [
+        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'ja'))
+    ]));
+}
+
+export function filterControls(labels, values, choices, active, term, matches, index, start, username) {
+    const captions = { userId: 'ユーザー', loginType: labels.LoginType, status: labels.Status, sourceIp: 'IPアドレス' };
+    return Object.entries(captions).map(([key, label]) => {
+        const selected = values[key];
+        const open = key === active;
+        const listId = key + '-choices';
+        return {
+            key, label, open, selected: Boolean(selected), listId, controlledList: open ? listId : undefined, clearLabel: label + 'の選択を解除',
+            text: selected ? choices?.[key]?.find(item => item.value === selected)?.label || (key === 'userId' && username) || selected : open ? term : '',
+            activeId: open && index >= 0 ? listId + '-' + index : undefined,
+            comboClass: 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
+            options: open ? matches.slice(start, start + 30).map((item, offset) => ({
+                ...item, id: listId + '-' + (start + offset), active: index === start + offset,
+                optionClass: 'slds-listbox__option slds-listbox__option_plain' + (index === start + offset ? ' slds-has-focus' : '')
+            })) : []
+        };
+    });
+}

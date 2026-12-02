@@ -48,11 +48,40 @@
                     <section aria-label="検索条件" class="slds-box slds-box_small slds-m-bottom_small">
                         <div class="c-filters">
                             <lightning-combobox label="日付" data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
-                            <lightning-record-picker object-api-name="User" label="ユーザー" data-field="userId" value={draft.userId} onchange={changeFilter}></lightning-record-picker>
-                            <lightning-input type="search" label={labels.LoginType} data-field="loginType" value={draft.loginType} onchange={changeFilter}></lightning-input>
-                            <lightning-input type="search" label={labels.Status} data-field="status" value={draft.status} onchange={changeFilter}></lightning-input>
-                            <lightning-input type="search" label="IPアドレス" data-field="sourceIp" value={draft.sourceIp} onchange={changeFilter}></lightning-input>
+                            <template for:each={filterFields} for:item="field">
+                                <div key={field.key} class="slds-form-element slds-no-space" onfocusout={leaveLookup}>
+                                    <label class="slds-form-element__label" for={field.key}>{field.label}</label>
+                                    <div class="slds-form-element__control">
+                                        <div class={field.comboClass}>
+                                            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+                                                <input class="slds-input slds-combobox__input" id={field.key} role="combobox" aria-haspopup="listbox"
+                                                    aria-autocomplete="list" aria-expanded={field.open} aria-controls={field.controlledList} aria-activedescendant={field.activeId}
+                                                    autocomplete="off" data-field={field.key} value={field.text} title={field.text} readonly={field.selected} disabled={optionsUnavailable}
+                                                    onfocus={openLookup} onclick={openLookup} oninput={narrowOptions} onkeydown={keyLookup} />
+                                                <lightning-button-icon lwc:if={field.selected} class="slds-input__icon slds-input__icon_right" variant="bare"
+                                                    icon-name="utility:close" alternative-text={field.clearLabel} data-field={field.key} onclick={clearChoice}></lightning-button-icon>
+                                                <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                            </div>
+                                            <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
+                                                <ul id={field.listId} role="listbox" aria-label={field.label} class="c-lookup-list slds-listbox slds-listbox_vertical slds-dropdown_length-5"
+                                                    onmousedown={keepLookupFocus} onscroll={scrollOptions}>
+                                                    <li role="presentation" aria-hidden="true" style={beforeOptions}></li>
+                                                    <li for:each={field.options} for:item="item" key={item.value} role="presentation">
+                                                        <div role="option" id={item.id} aria-selected={item.active} data-value={item.value} class={item.optionClass} onclick={chooseOption}>
+                                                            <span class="slds-truncate" title={item.label}>{item.label}</span>
+                                                        </div>
+                                                    </li>
+                                                    <li role="presentation" aria-hidden="true" style={afterOptions}></li>
+                                                </ul>
+                                                <p lwc:if={optionsLoading} role="status" class="slds-p-horizontal_small">候補を読み込み中…</p>
+                                                <p lwc:elseif={lookupEmpty} role="status" class="slds-p-horizontal_small">候補がありません。</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
+                        <lightning-button lwc:if={optionsError} label="候補を再取得" onclick={readOptions}></lightning-button>
                         <lightning-button variant="brand" label="検索" class="slds-m-top_small slds-show_inline-block" onclick={search}></lightning-button>
                     </section>
                     <div lwc:if={busy} class="c-table slds-is-relative">
@@ -65,23 +94,29 @@
                         <p class="slds-text-color_weak slds-m-top_xx-small">対象月または検索条件を変更してください。</p>
                     </div>
                     <section lwc:else class="c-table" aria-label="ログイン履歴">
-                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={rows} columns={columns} onrowaction={investigateRow} hide-checkbox-column></lightning-datatable>
+                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={visibleRows} enable-infinite-loading={hasHiddenRows} load-more-offset="800" onloadmore={showMoreRows} columns={columns} onrowaction={investigateRow} hide-checkbox-column></lightning-datatable>
                     </section>
                     <div lwc:if={rows.length} class="c-history-footer slds-m-top_small">
                         <nav aria-label="履歴のページ送り" class="c-pagination slds-grid slds-grid_align-center slds-grid_vertical-align-center">
                             <lightning-button lwc:if={hasPreviousPage} label="前へ" data-step="-1" disabled={previousDisabled} onclick={movePage}></lightning-button>
                             <span class="slds-m-horizontal_small" aria-live="polite">{pageSummary}</span>
+                            <lightning-button lwc:if={countError} label="件数を再取得" onclick={readResultCount}></lightning-button>
                             <lightning-button lwc:if={next} label="次へ" data-step="1" disabled={nextDisabled} onclick={movePage}></lightning-button>
                         </nav>
                         <lightning-button label="検索結果をCSV出力" data-period="results" disabled={exportDisabled} onclick={openExport}></lightning-button>
                     </div>
                 </lightning-tab>
                 <lightning-tab label="分析" value="analysis" onactive={activateTab}>
-                    <div lwc:if={analyzing} class="slds-is-relative slds-p-around_large">
-                        <lightning-spinner alternative-text="対象月のログイン履歴を集計中です。" size="small"></lightning-spinner>
+                    <div lwc:if={analyzing} class="slds-grid slds-grid_vertical-align-center slds-p-vertical_small">
+                        <span class="c-inline-spinner slds-is-relative"><lightning-spinner alternative-text="分析中" size="small"></lightning-spinner></span>
+                        <span role="status" class="slds-m-left_x-small">分析中（{analysisCount}件集計済み）</span>
                     </div>
                     <lightning-button lwc:elseif={chartError} label="分析を再取得" onclick={readAnalysis}></lightning-button>
-                    <c-setup-audit-trail-chart lwc:elseif={charts} groups={charts} onselectfilter={selectFilter}></c-setup-audit-trail-chart>
+                    <template lwc:elseif={charts}>
+                        <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">月全体・{analysisTimestamp} 時点</p>
+                        <c-setup-audit-trail-chart lwc:if={analysisCount} groups={charts} onselectfilter={selectFilter}></c-setup-audit-trail-chart>
+                        <p lwc:else>この月のログイン履歴はありません。</p>
+                    </template>
                 </lightning-tab>
                 <lightning-tab label="ログイン調査" value="investigation" onactive={activateTab}>
                     <section aria-label="ログイン調査の条件" class="slds-box slds-box_small slds-m-bottom_small">
