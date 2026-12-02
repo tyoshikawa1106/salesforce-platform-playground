@@ -4,8 +4,8 @@ import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import searchLoginEvents from '@salesforce/apex/LoginHistoryExplorerController.searchEvents';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
-import { createExportCancellation, errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { EVENT_COLUMNS, addToGroups, chartGroups, columnsFor, loginHistoryExportSignal, csvFilename, csvLine, displayRows, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 // 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
 export default class LoginHistoryExplorer extends LightningElement {
@@ -52,7 +52,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     // 分析再試行の応答を区別する。
     analysisVersion = 0;
     // 出力を一つに制限し、離脱時にモーダルへ中断を伝える。
-    exportController;
+    activeExport;
     // 生成済み URL を次回保存時または離脱時に解放する。
     downloadUrl;
 
@@ -104,9 +104,9 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.eventError = undefined;
         this.eventBusy = false;
         // 開いている確認画面とページ取得を中断する。
-        this.exportController?.abort();
+        this.activeExport?.cancel();
         // 終了したモーダルへの参照を外す。
-        this.exportController = undefined;
+        this.activeExport = undefined;
         // 作成済みダウンロード URL を解放する。
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
         // 解放済み URL を再利用しない。
@@ -559,15 +559,15 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     async openExport(event) {
         // すでに開いている出力確認を二重に開始しない。
-        if (this.exportController) return;
+        if (this.activeExport) return;
         // 選んだ操作から対象月・検索結果・全期間を判別する。
         const period = event.currentTarget.dataset.period || event.detail.value;
         // 新しい出力では前回の通知を取り下げる。
         this.downloadError = undefined;
         // モーダルに離脱と権限失効を伝える。
-        const controller = createExportCancellation();
+        const ownerSignal = loginHistoryExportSignal();
         // 出力の終了まで新しい要求を抑止する。
-        this.exportController = controller;
+        this.activeExport = ownerSignal;
         // 再試行でも同じ範囲と基準時刻で出力する。
         const request = period === 'all' ? { allHistory: true, cutoff: this.cutoff } :
             searchRequest(this.month, period === 'results' ? this.applied : {}, period === 'results' ? this.searchCutoff : this.cutoff);
@@ -583,7 +583,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                     return await operation();
                 } catch (error) {
                     // 出力中に権限が失われた場合は呼び出し元も閉じる。
-                    if (!controller.signal.aborted && getApexMessage(error, '').includes('ログイン履歴の監視権限')) {
+                    if (!ownerSignal.aborted && getApexMessage(error, '').includes('ログイン履歴の監視権限')) {
                         // 現在の出力を含む取得処理を取り消す。
                         this.fail(error, '', 'accessError');
                     }
@@ -593,7 +593,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             };
             // 対象確認と進捗の表示には共通の標準モーダルを使う。
             const confirmed = await ExportModal.open({
-                size: 'small', label: 'CSV出力', period, month: this.month, ownerSignal: controller.signal,
+                size: 'small', label: 'CSV出力', period, month: this.month, ownerSignal,
                 exportSubject: (period === 'all' ? '取得可能な全期間' : this.month) + 'のログイン履歴',
                 filters: period === 'results' ? Object.values(this.applied).filter(Boolean).join(' / ') : undefined,
                 prepareSelection: current => guarded(async () => {
@@ -632,7 +632,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                 })
             });
             // 出力確認が正常に完了し、画面が有効な場合だけ保存する。
-            if (confirmed && blob && !controller.signal.aborted) {
+            if (confirmed && blob && !ownerSignal.aborted) {
                 if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
                 // 完了した CSV をブラウザーの保存先にする。
                 this.downloadUrl = URL.createObjectURL(blob);
@@ -647,10 +647,10 @@ export default class LoginHistoryExplorer extends LightningElement {
             }
         } catch (error) {
             // 中断された操作は失敗として表示しない。
-            if (!controller.signal.aborted) this.fail(error, 'CSVを出力できませんでした。もう一度お試しください。', 'downloadError');
+            if (!ownerSignal.aborted) this.fail(error, 'CSVを出力できませんでした。もう一度お試しください。', 'downloadError');
         } finally {
             // 現在の出力が終わったときだけ次の操作を許可する。
-            if (this.exportController === controller) this.exportController = undefined;
+            if (this.activeExport === ownerSignal) this.activeExport = undefined;
         }
     }
 }

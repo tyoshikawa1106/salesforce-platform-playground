@@ -98,3 +98,24 @@ export function csvFilename(period, month, date) {
     const stamp = localTime(date).replace(/\D/g, '') + String(date.getMilliseconds()).padStart(3, '0');
     return 'LoginHistory' + scope + '_' + stamp + '.csv';
 }
+
+// 履歴画面が開いた1件のCSV確認を、月変更・画面離脱・権限失効時に閉じる。
+export function loginHistoryExportSignal() {
+    let aborted = false;
+    let closeModal;
+    return {
+        get aborted() { return aborted; },
+        addEventListener(type, listener) {
+            if (type === 'abort') closeModal = listener;
+        },
+        removeEventListener(type, listener) {
+            if (type === 'abort' && closeModal === listener) closeModal = undefined;
+        },
+        cancel() {
+            if (aborted) return;
+            aborted = true;
+            closeModal?.();
+            closeModal = undefined;
+        }
+    };
+}

@@ -10,7 +10,7 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 
 ## 対象メタデータ
 
-`LoginHistoryExplorer` タブから `loginHistoryExplorer.js` を開きます。画面操作とページ取得はこのファイル、日時・CSV・分析の変換は `loginHistoryExplorerLogic.js` が担当します。設定変更履歴と共通の `setupAuditTrailChart.js` はグラフを描き、棒に対応する条件を返します。CSV の確認・進捗・キャンセルは設定変更履歴と共通の `setupAuditTrailExportModal.js` を使います。画面の離脱と出力のキャンセルを連携するため、配備先には `createExportCancellation` を提供する `salesforceApiUtils` が必要です。
+`LoginHistoryExplorer` タブから `loginHistoryExplorer.js` を開きます。画面操作とページ取得はこのファイル、日時・CSV・分析の変換は `loginHistoryExplorerLogic.js` が担当します。設定変更履歴と共通の `setupAuditTrailChart.js` はグラフを描き、棒に対応する条件を返します。CSV の確認・進捗・キャンセルは設定変更履歴と共通の `setupAuditTrailExportModal.js` を使います。ログイン履歴側で出力条件と件数を確定し、CSV を生成・保存します。月変更・画面離脱・権限失効時には進行中の出力を中断し、確認モーダルを閉じます。
 
 | Apex                           | 役割                                   | 対応するテスト                     |
 | ------------------------------ | -------------------------------------- | ---------------------------------- |

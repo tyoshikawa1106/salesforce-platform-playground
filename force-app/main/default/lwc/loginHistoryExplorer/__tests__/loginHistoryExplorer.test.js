@@ -284,3 +284,21 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
         else delete URL.revokeObjectURL;
     }
 });
+
+it('月の移動でその履歴のCSV確認だけを閉じ、次の月から再出力できる', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    let finish;
+    const modal = jest.spyOn(ExportModal, 'open').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    button(root, 'CSV出力').click();
+    const signal = modal.mock.lastCall[0].ownerSignal;
+    const close = jest.fn(() => finish());
+    signal.addEventListener('abort', close);
+    button(root, '前月').click();
+    await flush();
+    expect(signal.aborted).toBe(true);
+    expect(close).toHaveBeenCalledTimes(1);
+    modal.mockResolvedValue(undefined);
+    button(root, 'CSV出力').click();
+    expect(modal.mock.lastCall[0].ownerSignal.aborted).toBe(false);
+});
