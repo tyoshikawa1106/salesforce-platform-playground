@@ -14,8 +14,10 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
      * @return 削除候補のカーソル
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
-        // 開始時に上限を固定し、後続の全処理単位で使用
-        this.cutoff = this.service.getCutoff(System.now());
+        // 全処理単位で共有する基準として開始日時を取得
+        Datetime startedAt = System.now();
+        // 開始日時から3暦年前の作成日時を算出
+        this.cutoff = this.service.getCutoff(startedAt);
         // 実行者から参照できる未完了ToDoを取得
         Database.QueryLocator candidates = this.selector.getCandidates(this.cutoff);
         // 候補を処理単位に分割するためのカーソルを返す

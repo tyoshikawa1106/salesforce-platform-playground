@@ -15,10 +15,12 @@ private with sharing class TaskCleanupBatchServiceTest {
 
         System.runAs(testUser) {
             Test.startTest();
-            Datetime cutoff = new TaskCleanupBatchService().getCutoff(startedAt);
+            TaskCleanupBatchService service = new TaskCleanupBatchService();
+            Datetime cutoff = service.getCutoff(startedAt);
             Test.stopTest();
 
-            Assert.areEqual(Datetime.newInstanceGMT(2023, 3, 1, 12, 34, 56), cutoff, '3暦年前の同時刻が上限');
+            Datetime expected = Datetime.newInstanceGMT(2023, 3, 1, 12, 34, 56);
+            Assert.areEqual(expected, cutoff, '3暦年前の同時刻が上限');
         }
     }
 }

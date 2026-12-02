@@ -17,8 +17,11 @@
 対象は標準の `Task` です。期限は作成日時（`CreatedDate`）、完了状態は組織の状況値に対応した `IsClosed` で判定します。開始時に次のクエリで候補を取得します。
 
 ```sql
-SELECT Id FROM Task
-WHERE CreatedDate <= :cutoff AND IsClosed = false AND IsRecurrence = false
+SELECT Id
+FROM Task
+WHERE CreatedDate <= :cutoff
+    AND IsClosed = false
+    AND IsRecurrence = false
 WITH USER_MODE
 ```
 

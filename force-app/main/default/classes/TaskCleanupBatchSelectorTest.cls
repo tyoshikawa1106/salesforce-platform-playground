@@ -12,7 +12,8 @@ private with sharing class TaskCleanupBatchSelectorTest {
      */
     @IsTest
     static void selectsOnlyEligibleTasksWithinScope() {
-        Datetime cutoff = Datetime.now().addYears(-3);
+        Datetime now = System.now();
+        Datetime cutoff = now.addYears(-3);
         List<Task> tasks = new List<Task>{
             new Task(Subject = '境界', Status = 'In Progress'),
             new Task(Subject = '境界の1秒後'),
@@ -21,17 +22,22 @@ private with sharing class TaskCleanupBatchSelectorTest {
         };
         insert tasks;
         Test.setCreatedDate(tasks[0].Id, cutoff);
-        Test.setCreatedDate(tasks[1].Id, cutoff.addSeconds(1));
-        Test.setCreatedDate(tasks[2].Id, cutoff.addDays(-1));
-        Test.setCreatedDate(tasks[3].Id, cutoff.addSeconds(-1));
+        Datetime afterCutoff = cutoff.addSeconds(1);
+        Test.setCreatedDate(tasks[1].Id, afterCutoff);
+        Datetime previousDay = cutoff.addDays(-1);
+        Test.setCreatedDate(tasks[2].Id, previousDay);
+        Datetime beforeCutoff = cutoff.addSeconds(-1);
+        Test.setCreatedDate(tasks[3].Id, beforeCutoff);
         List<Task> scope = new List<Task>{tasks[0], tasks[1], tasks[2]};
 
         System.runAs(testUser) {
             Test.startTest();
-            Database.QueryLocatorIterator candidates = selector.getCandidates(cutoff).iterator();
+            Database.QueryLocator locator = selector.getCandidates(cutoff);
+            Database.QueryLocatorIterator candidates = locator.iterator();
             Set<Id> ids = new Set<Id>();
             while (candidates.hasNext()) {
-                ids.add(candidates.next().Id);
+                SObject candidate = candidates.next();
+                ids.add(candidate.Id);
             }
             List<Task> locked = selector.getDeletableTasks(scope, cutoff);
             Integer queriesBeforeEmptyScope = Limits.getQueries();
@@ -40,8 +46,11 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Test.stopTest();
 
             Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids, '未完了で境界以前のToDoだけを抽出');
-            Assert.areEqual(new Set<Id>{tasks[0].Id}, new Map<Id, Task>(locked).keySet(), '指定した処理単位内で再判定');
-            Assert.isTrue(empty.isEmpty(), '空の処理単位には対象がない');
+            Map<Id, Task> lockedById = new Map<Id, Task>(locked);
+            Set<Id> lockedIds = lockedById.keySet();
+            Assert.areEqual(new Set<Id>{tasks[0].Id}, lockedIds, '指定した処理単位内で再判定');
+            Boolean emptyScopeHasNoTasks = empty.isEmpty();
+            Assert.isTrue(emptyScopeHasNoTasks, '空の処理単位には対象がない');
             Assert.areEqual(0, emptyScopeQueries, '空の処理単位は照会を省略');
         }
     }
@@ -58,17 +67,21 @@ private with sharing class TaskCleanupBatchSelectorTest {
             RecurrenceEndDateOnly = firstDay.addDays(1), RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
         );
         insert series;
-        Datetime cutoff = System.now().addYears(-3);
+        Datetime now = System.now();
+        Datetime cutoff = now.addYears(-3);
         Test.setCreatedDate(series.Id, cutoff);
 
         System.runAs(testUser) {
             Test.startTest();
-            Database.QueryLocatorIterator candidates = selector.getCandidates(cutoff).iterator();
+            Database.QueryLocator locator = selector.getCandidates(cutoff);
+            Database.QueryLocatorIterator candidates = locator.iterator();
             List<Task> locked = selector.getDeletableTasks(new List<Task>{series}, cutoff);
             Test.stopTest();
 
-            Assert.isFalse(candidates.hasNext(), '古いシリーズ親を開始時の候補から除外');
-            Assert.isTrue(locked.isEmpty(), 'シリーズ親を指定しても削除対象から除外');
+            Boolean hasCandidate = candidates.hasNext();
+            Assert.isFalse(hasCandidate, '古いシリーズ親を開始時の候補から除外');
+            Boolean hasNoLockedTasks = locked.isEmpty();
+            Assert.isTrue(hasNoLockedTasks, 'シリーズ親を指定しても削除対象から除外');
         }
     }
 }

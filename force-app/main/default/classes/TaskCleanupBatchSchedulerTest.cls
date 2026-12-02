@@ -13,12 +13,17 @@ private with sharing class TaskCleanupBatchSchedulerTest {
     static void enqueuesOneBatchOnDailySchedule() {
         System.runAs(testUser) {
             Test.startTest();
-            System.schedule('未完了ToDo削除テスト', '0 0 3 * * ?', new TaskCleanupBatchScheduler());
+            TaskCleanupBatchScheduler scheduler = new TaskCleanupBatchScheduler();
+            System.schedule('未完了ToDo削除テスト', '0 0 3 * * ?', scheduler);
             Test.stopTest();
 
-            Assert.areEqual(1, [
-                SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'TaskCleanupBatch' AND JobType = 'BatchApex'
-            ], '日次起動で削除バッチを1件登録');
+            Integer jobCount = [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TaskCleanupBatch'
+                    AND JobType = 'BatchApex'
+            ];
+            Assert.areEqual(1, jobCount, '日次起動で削除バッチを1件登録');
         }
     }
 }
