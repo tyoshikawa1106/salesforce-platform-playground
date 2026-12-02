@@ -1,8 +1,9 @@
+/** 設定変更履歴の検索条件と表示データのテスト */
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 従来の設定参照権限だけでは履歴を取得できず、権限の取得失敗も拒否 */
+    /** 専用権限の不足・取得失敗時の参照拒否 */
     @IsTest
     static void requiresAuditTrailPermission() {
         System.runAs(testUser) {
@@ -42,7 +43,7 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
-    /** ログイン名が取得できない作成者も、氏名とIDを候補として返す。 */
+    /** ログイン名がない作成者の氏名・ID による候補表示 */
     @IsTest
     static void keepsNamedCreatorWithoutUsername() {
         System.runAs(testUser) {
@@ -123,7 +124,7 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
-    /** 文字数上限ちょうどの行を含め、その行の日時とIDを次ページの境界に使う */
+    /** 文字数上限に達した行の日時・ID の引き継ぎ */
     @IsTest
     static void capsCsvPagesWithoutDroppingTheNextCursor() {
         System.runAs(testUser) {

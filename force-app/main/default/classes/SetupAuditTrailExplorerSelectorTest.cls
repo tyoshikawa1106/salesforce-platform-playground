@@ -1,6 +1,7 @@
+/** 設定変更履歴の履歴照会のテスト */
 @IsTest
 private class SetupAuditTrailExplorerSelectorTest {
-    /** 現在の管理者の専用権限をユーザーモードで取得 */
+    /** ユーザーモードでの管理者の専用権限取得 */
     @IsTest
     static void readsCurrentUserPermission() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

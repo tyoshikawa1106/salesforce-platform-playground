@@ -6,7 +6,7 @@ const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const NUMBER_FORMAT = new Intl.NumberFormat('ja-JP');
 
 function accumulate(groups, key, label, filter, count) {
-    // 空欄の件数も保持し、実際に「-」という値がある場合は区別する。
+    // 空欄の件数も保持し、実際に「-」という値がある場合は区別
     const hasValue = Boolean(key?.trim() && label?.trim());
     const groupKey = hasValue ? key : null;
     const group = groups.get(groupKey);
@@ -26,6 +26,7 @@ function rank(groups) {
     return [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
+// 履歴の集計グラフ
 export default class SetupAuditTrailChart extends LightningElement {
     charts = [];
     selections = new Map();
@@ -62,7 +63,7 @@ export default class SetupAuditTrailChart extends LightningElement {
             accumulate(actions, action, action, { action }, count);
             accumulate(sections, section, section, { section }, count);
             accumulate(dates, day, day, { day }, count);
-            // 名前空間と代理ユーザーは値がある履歴だけを集計する。
+            // 名前空間と代理ユーザーは値がある履歴だけを集計
             if (namespacePrefix?.trim()) {
                 accumulate(namespaces, namespacePrefix, namespacePrefix, null, count);
             }
@@ -95,16 +96,16 @@ export default class SetupAuditTrailChart extends LightningElement {
         ];
     }
 
-    // ログイン履歴は分類別に集計済みの行を同じ棒グラフに表示する。
+    // グラフの集計グループ
     @api
     get groups() {
         return this.loginGroups;
     }
 
     set groups(groups) {
-        // 次の結果に切り替える前に以前の絞り込み先を破棄する。
+        // 次の結果に切り替える前に以前の絞り込み先を破棄
         this.selections = new Map();
-        // 親画面で確定した分類順と行順を維持する。
+        // 親画面で確定した分類順と行順を維持
         this.loginGroups = groups || [];
         this.charts = this.loginGroups.map(group => {
             const peak = group.rows.reduce((value, row) => Math.max(value, row.count), 0);
@@ -179,7 +180,7 @@ export default class SetupAuditTrailChart extends LightningElement {
         };
     }
 
-    // 選択した棒の条件を履歴一覧へ渡す。
+    // グラフからの履歴絞り込み
     selectSegment(event) {
         const filter = this.selections.get(event.currentTarget.dataset.id);
         this.dispatchEvent(new CustomEvent('selectfilter', { detail: filter }));

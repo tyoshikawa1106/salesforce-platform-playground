@@ -45,7 +45,7 @@ let activeModal;
 beforeEach(() => {
     getColumnLabels.mockReset().mockResolvedValue(labels);
     startSearch.mockReset().mockResolvedValue(cutoff);
-    // 標準オーバーレイの開閉だけを模擬し、実際のCSV確認コンポーネントを操作する。
+    // 標準オーバーレイの開閉を模擬し、CSV 確認画面には実コンポーネントを使用
     jest.spyOn(ExportModal, 'open').mockImplementation(({ size, ...options }) => new Promise(resolve => {
         const modal = createElement('c-setup-audit-trail-export-modal', { is: ExportModal });
         expect(size).toBe('small');
@@ -454,7 +454,7 @@ it.each(['month', 'all'])('rejects an empty continuation for %s but allows an em
                 const retry = period === 'all' ? request : request.input;
                 return Promise.resolve({ records: retry.cutoff === cutoff ? [] : [{ CreatedDate: cutoff, Display: '初回出力後の履歴' }] });
             });
-        // 再試行で時刻を取り直すと、初回の範囲外の履歴が返る。
+        // 基準時刻を取り直した場合だけ、初回の範囲外の履歴を返す
         startSearch.mockResolvedValueOnce(cutoff).mockResolvedValue('2026-11-19T11:00:00.000Z');
         if (period === 'all') {
             component.shadowRoot.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
@@ -987,7 +987,7 @@ it('refreshes monthly pagination and ignores the previous monthly count after se
     let finishInitialCount;
     countMonth.mockImplementationOnce(() => new Promise(resolve => { finishInitialCount = resolve; }))
         .mockResolvedValueOnce(1001);
-    // 総件数と次ページの境界はApex応答で表し、明細は各ページの代表行だけを用意する。
+    // Apex 応答に総件数とページ境界を設定し、明細は各ページの代表行に限定
     const firstPage = [{ Id: 'first' }];
     load.request.mockResolvedValueOnce({ records: firstPage })
         .mockResolvedValueOnce({ records: firstPage, nextId: 'cursor', nextTime: 'time' })
@@ -1114,7 +1114,7 @@ it('returns to available history if records beyond the saved cursor have expired
 });
 
 it('shows a full matched page while probing later source batches and resumes at the next match', async () => {
-    // 3行で本番と同じ先読み境界を作る。
+    // 3 行で次ページの先読み境界を再現
     jest.replaceProperty(historyLogic, 'PAGE_SIZE', 2);
     let finishProbe;
     let probeReads = 0;

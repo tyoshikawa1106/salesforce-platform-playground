@@ -24,7 +24,7 @@ const HISTORY_FIELDS = [
     ['CreatedByIssuer', { initialWidth: 195, wrapText: true }]
 ];
 
-// Salesforceの項目ラベルから一覧とCSVの見出しを作る。
+// 履歴一覧の列定義
 export function historyColumnDefinitions(labels) {
     const columns = [];
     const header = [];
@@ -55,11 +55,11 @@ export function currentMonth() {
     return localDay(new Date()).slice(0, 7);
 }
 
-// 月をまたぐ移動先を計算する。
+// 対象月の移動
 export function offsetMonth(month, offset) {
     // 月初を基準にして月末の日数差を避ける。
     const date = new Date(month + '-01T00:00:00Z');
-    // 年境界も含めて指定月数だけ移動する。
+    // 年境界も含めて指定月数だけ移動
     date.setUTCMonth(date.getUTCMonth() + offset);
     // 月選択に使う部分を取り出す。
     return date.toISOString().slice(0, 7);
@@ -72,7 +72,7 @@ const CSV_DATE_FORMAT = new Intl.DateTimeFormat('ja-JP', {
     minute: '2-digit', second: '2-digit', hourCycle: 'h23'
 });
 
-// 取得条件の年月と区別できるよう、保存名の末尾に利用者の現地日時を付ける。
+// 設定変更履歴の CSV ファイル名
 export function auditCsvFileName(base, date) {
     // 一覧と同じ利用者タイムゾーンで時刻の各部分を取り出す。
     const values = Object.fromEntries(CSV_DATE_FORMAT.formatToParts(date).map(part => [part.type, part.value]));
@@ -80,17 +80,17 @@ export function auditCsvFileName(base, date) {
     return `${base}_${values.year}${values.month}${values.day}${values.hour.padStart(2, '0')}${values.minute}${values.second}${String(date.getMilliseconds()).padStart(3, '0')}.csv`;
 }
 
-// 明細・分析・CSVの次回取得に必要な境界だけを引き継ぐ。
+// 次ページのカーソル
 export function pageCursor({ nextId, nextTime }) {
     // 同一日時の履歴を区別できるようIDと日時を組にする。
     return { nextId, nextTime };
 }
 
-// 一致行を取り込んだ後の一覧ページの境界を決める。まだ表示件数が足りなければ次の元ページを待つ。
+// 一致行のページ境界
 export function matchPageBoundary(records, placesLeft, sourceCursor) {
     // このバッチ内に次の一致行があれば、最後に表示する行の直後から再開できる。
     if (records.length > placesLeft) {
-        // 作成日時が同じ履歴をID順に区別する。
+        // 作成日時が同じ履歴をID順に区別
         const last = records[placesLeft - 1];
         return { next: { nextId: last.Id, nextTime: last.CreatedDate }, probe: null };
     }
@@ -102,12 +102,12 @@ export function matchPageBoundary(records, placesLeft, sourceCursor) {
     return null;
 }
 
-// 取得中の削除・重複・取り違えを表示前に検出するため、件数と各位置のIDを照合する。
+// レコード ID の一致判定
 export function sameRecordIds(ids, records) {
     return ids.length === records.length && ids.every((id, index) => id === records[index].Id);
 }
 
-// 開始境界が直近の照合範囲内なら、その直後に続く一致行を返す。
+// 未表示の一致行
 export function remainingMatchRecords(batch, start) {
     if (!batch) {
         return undefined;
@@ -127,13 +127,13 @@ export function remainingMatchRecords(batch, start) {
 // ユーザー以外の検索候補を履歴から収集する。
 export const FILTER_OPTION_FIELDS = ['action', 'namespacePrefix', 'section', 'delegateUser'];
 
-// 項目ごとに候補の重複を取り除く準備をする。
+// 絞り込み候補の分類
 export function filterOptionGroups() {
     // ページ間で共有する集合を項目別に用意する。
     return Object.fromEntries(FILTER_OPTION_FIELDS.map(field => [field, new Set()]));
 }
 
-// 分析済みの履歴を検索候補にも利用する。
+// 履歴からの絞り込み候補の収集
 export function collectFilterOptions(buckets) {
     // 項目候補とユーザーの検索情報を同じ走査で集める。
     const groups = filterOptionGroups();
@@ -141,7 +141,7 @@ export function collectFilterOptions(buckets) {
     const userNames = {};
     // 各集計行から候補値を取り出す。
     for (const bucket of buckets) {
-        // ログイン名と表示名は取得できたものを個別に保持する。
+        // ログイン名と表示名は取得できたものを個別に保持
         if (bucket.userId && bucket.loginName) {
             userOptions[bucket.userId] = bucket.loginName;
         }
@@ -161,28 +161,28 @@ export function collectFilterOptions(buckets) {
     return { userOptions, userNames, filterOptions: sortFilterOptions(groups) };
 }
 
-// 収集済みの候補を画面用の並びに整える。
+// 絞り込み候補の並べ替え
 export function sortFilterOptions(groups) {
-    // 項目ごとの集合を日本語の照合順に並べた配列へ変換する。
+    // 項目ごとの集合を日本語の照合順に並べた配列へ変換
     return Object.fromEntries(FILTER_OPTION_FIELDS.map(field => [
         field, [...groups[field]].sort((left, right) => left.localeCompare(right, 'ja'))
     ]));
 }
 
-// 一覧だけに操作コードと本文を並べ、元の項目はCSV用に保持する。
+// 履歴の表示行
 export function historyRow(row) {
     const actionDetail = [row.Action && '[' + row.Action + ']', row.Display].filter(Boolean).join('\n');
     return { ...row, displayedUser: row.CreatedBy?.Username, actionDetail };
 }
 
-// 履歴の文字を一つのCSVセルに収める。
+// CSV セルのエスケープ
 function csvCell(value) {
     // セル内の改行を保持し、引用符を二重にして囲む。
     const text = String(value ?? '');
     return '"' + (text.includes('"') ? text.replaceAll('"', '""') : text) + '"';
 }
 
-// 出力元の離脱を、その画面で開いたCSVモーダルに通知する。
+// エクスポートの中断通知
 export function auditExportSignal() {
     let aborted = false;
     const listeners = new Set();
@@ -203,17 +203,17 @@ export function auditExportSignal() {
     };
 }
 
-// 両方の出力期間で同じ規則を使って明細ページを書き出す。
+// 履歴ページの CSV 変換
 export function formatCsvPage(records) {
-    // 同じ秒に続く履歴で日時の書式変換を共有する。
+    // 同じ秒に続く履歴で日時の書式変換を共有
     let lastDate;
-    // 直前の履歴に対応する日時文字列を保持する。
+    // 直前の履歴に対応する日時文字列を保持
     let formattedDate;
     // 取得順を維持して各履歴を一行にする。
     return records.map(row => {
         // 日時が変わったときだけ変換し直す。
         if (row.CreatedDate !== lastDate) {
-            // 次の履歴との比較に使う元の日時を保持する。
+            // 次の履歴との比較に使う元の日時を保持
             lastDate = row.CreatedDate;
             // 秒とタイムゾーンを含む日時に整える。
             formattedDate = CSV_DATE_FORMAT.format(new Date(lastDate));
@@ -229,7 +229,7 @@ export function formatCsvPage(records) {
     }).join('');
 }
 
-// 月内の日付を選択肢にする。
+// 日付の選択候補
 export function buildDateOptions(monthDate) {
     // 月末を算出するため月初をUTCで扱う。
     const firstDay = new Date(monthDate + 'T00:00:00Z');
@@ -246,7 +246,7 @@ export function buildDateOptions(monthDate) {
 // 5行ほどの可視範囲と、その前後のスクロール用の行だけを描画する。
 export const LOOKUP_WINDOW = 16;
 
-// 候補と確定後の表示で同じ氏名を使う。
+// 検索候補の表示名
 function lookupLabel(field, value, { userNames, userOptions, delegateNames }) {
     if (field === 'userId') {
         return userNames[value] || userOptions[value] || '';
@@ -254,7 +254,7 @@ function lookupLabel(field, value, { userNames, userOptions, delegateNames }) {
     return field === 'delegateUser' ? delegateNames?.[value.toLowerCase()] || value : value;
 }
 
-// 入力または元データが変わった時だけ、月全体の候補を検索する。
+// 検索語に一致する候補
 export function matchingLookupValues(field, input, sources) {
     const candidates = field === 'userId' ? Object.keys(sources.userOptions) : sources.filterOptions?.[field] ?? [];
     const term = input.trim().toLocaleLowerCase();
@@ -274,7 +274,7 @@ const LOOKUP_FIELDS = [
     { key: 'delegateUser', label: '代理ユーザー' }
 ];
 
-// 一覧に適用済みの条件を、検索欄と同じ表示名で確認できるようにする。
+// 適用中の絞り込み条件名
 export function appliedFilterLabels(filters, sources) {
     const labels = filters.day ? ['日付：' + filters.day] : [];
     for (const { key, label } of LOOKUP_FIELDS) {
@@ -285,13 +285,13 @@ export function appliedFilterLabels(filters, sources) {
     return labels;
 }
 
-// 各検索欄の表示値と現在位置に対応する候補を組み立てる。
+// 絞り込み欄の表示データ
 export function buildFilterFields({ sources, selectedValues, lookupField, lookupTerm, lookupIndex, matches, start, rowHeight }) {
     return LOOKUP_FIELDS.map(({ key, label }) => {
         const isUserLookup = key === 'userId' || key === 'delegateUser';
         // 項目別の選択値を取り出す。
         const selected = selectedValues[key];
-        // 閉じている欄は選択状態だけを表示する。
+        // 閉じている欄は選択状態だけを表示
         const open = lookupField === key && !selected;
         const field = {
             key, label, open, selected: Boolean(selected),
@@ -335,25 +335,25 @@ export function buildFilterFields({ sources, selectedValues, lookupField, lookup
     });
 }
 
-// ページ境界をまたぐ集計を同じ軸ごとに統合する。
+// ページ単位のグラフ集計
 export function mergeChartPage(totals, buckets) {
     // 同じ走査で元の履歴件数を数え、一覧のページ数にも利用する。
     let count = 0;
     // 今回の集計ページをこれまでの結果に統合する。
     for (const bucket of buckets) {
         count += bucket.count;
-        // 日・ユーザー・操作・セクション・名前空間・代理ユーザーで集計を区別する。
+        // 日・ユーザー・操作・セクション・名前空間・代理ユーザーで集計を区別
         const key = JSON.stringify([
             bucket.day, bucket.userId, bucket.action, bucket.section, bucket.namespacePrefix, bucket.delegateUser
         ]);
         // 同じ集計軸の取得済み結果を探す。
         const previous = totals.get(key);
-        // 前のページにも同じ集計があるか確認する。
+        // 前のページにも同じ集計があるか確認
         if (previous) {
             // ページをまたぐ同じ集計に件数を加算する。
             previous.count += bucket.count;
         } else {
-            // 初出の集計行を応答から複製して保持する。
+            // 初出の集計行を応答から複製して保持
             totals.set(key, { ...bucket });
         }
     }

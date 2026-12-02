@@ -1,11 +1,11 @@
-/** 設定変更履歴のページと集計結果を画面に返す。 */
+/** 設定変更履歴の明細と集計結果 */
 public class SetupAuditTrailExplorerWrapper {
     @AuraEnabled public List<SetupAuditTrail> records { get; set; }
     @AuraEnabled public List<Bucket> buckets { get; set; }
     @AuraEnabled public Map<String, List<String>> options { get; set; }
     @AuraEnabled public Map<String, String> userOptions { get; set; }
     @AuraEnabled public Map<String, String> userNames { get; set; }
-    // 履歴一覧に表示する代理ユーザーの氏名をログイン名で参照する。
+    // 履歴一覧に表示する代理ユーザーの氏名をログイン名で参照
     @AuraEnabled public Map<String, String> delegateNames { get; set; }
     @AuraEnabled public Id nextId { get; set; }
     @AuraEnabled public Datetime nextTime { get; set; }
@@ -13,14 +13,14 @@ public class SetupAuditTrailExplorerWrapper {
     @AuraEnabled public Datetime cutoff { get; set; }
 
     /**
-     * 履歴・集計の応答を初期化する。
+     * 履歴ページの初期化
      */
     public SetupAuditTrailExplorerWrapper() {
         records = new List<SetupAuditTrail>();
         buckets = new List<Bucket>();
     }
 
-    /** 同じ日・ユーザー・アクション・名前空間・代理ユーザーの変更件数。 */
+    /** 日・ユーザー・操作・名前空間・代理ユーザー別の変更件数 */
     public class Bucket {
         @AuraEnabled public String day { get; set; }
         @AuraEnabled public Id userId { get; set; }
