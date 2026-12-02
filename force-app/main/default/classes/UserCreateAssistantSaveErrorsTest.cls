@@ -1,7 +1,7 @@
 /** ユーザー作成の複数エラーと重複照合条件の検証 */
 @IsTest
 private with sharing class UserCreateAssistantSaveErrorsTest {
-    /** 既知の重複は再照合せず、同じ案内を二重表示しない */
+    /** 検出済みの重複に対する再照合・重複表示の抑止 */
     @IsTest
     static void keepsDistinctGuidanceInReportedOrder() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

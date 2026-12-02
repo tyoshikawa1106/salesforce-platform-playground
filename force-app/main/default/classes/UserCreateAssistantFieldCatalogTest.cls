@@ -5,7 +5,7 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
     private static UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 標準画面に対応する項目と固定のライセンスを返す */
+    /** 標準画面の項目と固定ライセンス */
     @IsTest
     static void groupsStandardUserFields() {
 
@@ -25,7 +25,7 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
 
     }
 
-    /** 表示順・照会列・書き込み許可リストは暗号化項目と地理位置の親項目を含まない */
+    /** 暗号化項目・地理位置の親項目の表示・照会・書き込みからの除外 */
     @IsTest
     static void excludesEncryptedAndCompoundLocationFields() {
 
@@ -47,7 +47,7 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
 
     }
 
-    /** 暗号化項目を直接指定した要求も項目への代入前に拒否する */
+    /** 暗号化項目の直接指定の拒否 */
     @IsTest
     static void rejectsEncryptedFieldInputOnBothSides() {
 

@@ -1,4 +1,4 @@
-/** User の標準・カスタム項目の分類と入力型の決定 */
+/** ユーザー作成フォームの項目定義 */
 public with sharing class UserCreateAssistantFieldCatalog {
     // ユーザー編集ページに対応する項目をセクション順に列挙
     private static final List<String> STANDARD_GROUPS = new List<String>{
@@ -59,7 +59,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * 実行者が参照できる画面項目を標準の区分に対応付ける
+     * 参照可能な項目のセクション分類
      * @return API 名からセクション表示名への対応
      */
     public Map<String,String> getFieldGroups() {
@@ -104,7 +104,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * 実行者がフォームで参照できる実項目の所属セクションを判定
+     * フォーム項目の所属セクション
      * @param field 検証する User 項目の定義
      * @return 表示対象のセクション、または対象外なら null
      */
@@ -138,7 +138,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * 表示および保存に使用する項目の入力型を決定
+     * 表示・保存用の入力型
      * @param field 利用者の権限で取得した項目定義
      * @return 入力型、固定項目または未対応型の場合は readonly
      */
@@ -158,7 +158,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * 新規作成時に入力が必要な項目を判定
+     * 新規作成時の必須項目
      * @param field 表示項目の定義
      * @return 利用者に値の指定を求める場合に true
      */
@@ -169,7 +169,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * フォーム項目の正規の User 項目定義を返す
+     * フォームに対応する User 項目定義
      * @param name 照会する API 名
      * @return 項目の名前・型・権限、または未定義なら null
      */
@@ -178,7 +178,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
         return USER_FIELDS.get(name)?.getDescribe();
     }
     /**
-     * ユーザー作成時に既定値に依存せず入力する固定項目を取得
+     * 新規作成時の固定入力項目
      * @return 呼び出し側から定義を変更できない項目名のコピー
      */
     public static Set<String> getRequiredNames() {
@@ -187,7 +187,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
     }
 
     /**
-     * 単一の参照先でアクセス可能な表示名のリレーションを取得
+     * 参照先の表示名リレーション
      * @param field 参照表示を組み立てる項目
      * @return Name 項目を取得できるリレーション名
      */

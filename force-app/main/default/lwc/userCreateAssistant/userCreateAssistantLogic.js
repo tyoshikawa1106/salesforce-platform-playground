@@ -3,7 +3,7 @@ const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる
 const collator = new Intl.Collator('ja', { numeric: true });
 
-// 両側に同じ順序の見出しと項目を配置
+// 表示項目の抽出
 function getEntries(fields) {
     // サーバーが返した標準ユーザー画面の項目順を維持
     const standard = fields.filter((field) => !field.custom);
@@ -39,7 +39,7 @@ function getEntries(fields) {
     return entries;
 }
 
-// コピー元・新規ユーザーごとの表示値と編集部品を選択
+// フォームのセル作成
 function makeCell(field, source, draft, deactivate, originalController) {
     // ライセンス、プロファイル、ロールは保存時もサーバーがコピー元から決定
     const fixed = LOCKED.has(field.apiName);
@@ -89,7 +89,7 @@ function makeCell(field, source, draft, deactivate, originalController) {
     };
 }
 
-// 新規作成で設定できる値だけを元ユーザーの保存値から取り込む
+// 作成先ユーザーの初期値
 export function initialTargetValues(fields) {
     // 空にできる項目は null を明示して、作成時の既定値による置き換えを防ぐ
     return Object.fromEntries(fields
@@ -97,7 +97,7 @@ export function initialTargetValues(fields) {
         .map((field) => [field.apiName, field.type === 'checkbox' ? field.apiName === 'IsActive' || String(field.value) === 'true' : field.value ?? null]));
 }
 
-// 見出しをまたがず、同じ区分の連続した項目を横に2つずつ並べる
+// 項目の行配置
 export function buildFieldLines(fields) {
     // 左右共通の行順を組み立てる
     const lines = [];
@@ -120,7 +120,7 @@ export function buildFieldLines(fields) {
     return lines;
 }
 
-// 共通の項目配置から、指定した側の表示値と入力部品を構築
+// フォームパネルの作成
 export function buildPanel(lines, side, draft, deactivate = false) {
     // コピー元を編集できる条件は無効化の選択に従う
     const source = side === 'source';
@@ -135,13 +135,13 @@ export function buildPanel(lines, side, draft, deactivate = false) {
     };
 }
 
-// 画面操作の型に合わせて保存用の値へ正規化
+// 編集中の項目値
 export function getDraftValue(value) {
     // 多値選択は Salesforce の保存形式にそろえる
     return Array.isArray(value) ? value.join(';') : value === '' ? null : value;
 }
 
-// 入力画面と同じ順序で対象ユーザーの識別情報と作成後の状態を表示する。
+// 確認画面のユーザー情報
 function confirmationUserRows(user, active) {
     // 日本語画面では姓・名の順に並べ、未入力の名前部分は省く。
     const name = [user.LastName, user.FirstName, user.MiddleName, user.Suffix].filter(Boolean).join(' ');
@@ -153,7 +153,7 @@ function confirmationUserRows(user, active) {
     ];
 }
 
-// 確認時点の編集内容を固定し、対象と権限を区分ごとに表示する。
+// 確認画面のセクション構成
 export function buildConfirmationSections(fields, sourceDraft, target, options) {
     // 無効化するときは、保存が予定されているコピー元の変更も示す。
     const source = Object.fromEntries(fields.map(field => [field.apiName, field.value]));

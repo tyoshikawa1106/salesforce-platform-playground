@@ -29,7 +29,7 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** 個別検証でもフォーム外の項目や表記違いの項目名は保存対象にしない */
+    /** フォーム外の項目・表記違いの項目名の拒否 */
     @IsTest
     static void rejectsUndisplayedAndNoncanonicalFields() {
         System.runAs(testUser) {
@@ -82,7 +82,7 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
     }
 
-    /** 整数と小数を Salesforce 項目の精度で扱う */
+    /** Salesforce 項目の精度による整数・小数の変換 */
     @IsTest
     static void convertsNumericInputs() {
 

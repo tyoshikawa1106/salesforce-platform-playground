@@ -1,4 +1,4 @@
-/** 画面入力の検証、型変換とユーザー項目への設定 */
+/** ユーザー項目の入力検証と型変換 */
 public with sharing class UserCreateAssistantFieldInput {
     // JSON の数値を Salesforce が要求する精度の Apex 型に変換
     private static final Map<Schema.DisplayType,Type> NUMBER_TYPES = new Map<Schema.DisplayType,Type>{
@@ -6,11 +6,11 @@ public with sharing class UserCreateAssistantFieldInput {
         Schema.DisplayType.Currency=>Decimal.class, Schema.DisplayType.Percent=>Decimal.class, Schema.DisplayType.Double=>Decimal.class
     };
 
-    /** 入力内容を適用するユーザーの種別 */
+    /** 入力対象ユーザーの種別 */
     public enum Side { SOURCE, TARGET }
 
     /**
-     * 画面入力の各項目を型・権限を検証して対象へ設定
+     * 項目の型・権限確認と入力値の反映
      * @param record 元の変更用または新規作成用のレコード
      * @param changesJson 入力された値を含む JSON
      * @param inputSide 適用先の区分
@@ -32,7 +32,7 @@ public with sharing class UserCreateAssistantFieldInput {
     }
 
     /**
-     * 新規ユーザーに必ず明示入力する項目を検証
+     * 新規ユーザーの固定入力項目の検証
      * @param record 型変換後の新規ユーザー
      * @param changes 画面から明示的に受け取った値
      */
@@ -61,7 +61,7 @@ public with sharing class UserCreateAssistantFieldInput {
     }
 
     /**
-     * 無効化を選択しない要求でコピー元の変更を受け取っていないことを確認
+     * 無効化を伴わないコピー元変更の検証
      * @param sourceValuesJson コピー元の入力値
      */
     public void checkSourceUnchanged(String sourceValuesJson) {

@@ -1,22 +1,22 @@
-/** ユーザー作成画面と保存処理の参照元を利用者権限で取得 */
+/** ユーザー作成と保存対象の照会 */
 public with sharing class UserCreateAssistantSelector {
     // 表示・保存の同じトランザクション内ではプロファイルを再照会しない
     private Set<Id> sourceProfileIds;
 
-    /** 現在ユーザーの設定参照・ユーザー管理の実効権限を取得
-     * @return 現在のセッションに適用される権限
+    /** 設定参照・ユーザー管理の実効権限
+     * @return 設定の参照権限とユーザー管理権限。照会に失敗した場合は空リスト
      */
     public List<UserPermissionAccess> getPermissions() {
         try {
             return [SELECT PermissionsViewSetup, PermissionsManageUsers FROM UserPermissionAccess WITH USER_MODE LIMIT 1];
         } catch (QueryException e) {
-            // 照会できない場合も、取得結果がない場合と同じ権限取得エラーを表示する
+            // 照会できない場合も、取得結果がない場合と同じ権限取得エラーを表示
             return new List<UserPermissionAccess>();
         }
     }
 
     /**
-     * 社内ユーザーの検索・保存に使うプロファイルを取得
+     * 社内ユーザーのプロファイル
      * @return 標準ユーザーと社内 Chatter Free のプロファイル ID
      */
     public Set<Id> getSourceProfileIds() {
@@ -32,10 +32,10 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
-     * 画面に表示するユーザーを取得
-     * @param sourceId 選択したコピー元
+     * 表示対象のユーザー
+     * @param sourceId コピー元に選択したユーザーの ID
      * @param queryFields Service が Describe で確認した表示項目・参照先項目
-     * @return 選択したユーザーの参照可能な項目
+     * @return 指定した表示項目を持つコピー元ユーザー 1 件。候補に該当しなければ空リスト
      */
     public List<User> getUsers(Id sourceId, List<String> queryFields) {
         // 検索対象が定まらない場合は照会を行わない
@@ -49,9 +49,9 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
-     * 保存時点でコピー元の固定項目を再取得
-     * @param sourceId 保存要求のコピー元
-     * @return 同一トランザクションで使う元ユーザー
+     * コピー元の固定項目の再取得
+     * @param sourceId コピー元に選択したユーザーの ID
+     * @return 保存前に確認するコピー元の ID・プロファイル・ロール・取引先責任者 ID。該当しなければ空リスト
      */
     public List<User> getSourceForSave(Id sourceId) {
         // 表示時と同じ社内ユーザー条件で最新の固定値を取得
@@ -59,7 +59,7 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
-     * ライセンス不足で作成を拒否された時点のユーザー名を照合
+     * ライセンス不足時のユーザー名照合
      * @param username 作成しようとしたユーザー名
      * @return 実行者から参照できる使用中のユーザー名なら true
      */
@@ -70,8 +70,8 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
-     * 現在有効な権限セット・グループの直接割り当てを取得
-     * @param userId 対象ユーザー
+     * 有効な権限セット・グループの直接割り当て
+     * @param userId 割り当てを引き継ぐコピー元のユーザー ID
      * @return プロファイルに由来する権限を除いた割り当て
      */
     public List<PermissionSetAssignment> getAssignments(Id userId) {

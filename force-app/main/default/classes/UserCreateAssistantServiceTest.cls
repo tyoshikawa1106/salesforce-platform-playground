@@ -5,7 +5,7 @@ private with sharing class UserCreateAssistantServiceTest {
     private static UserCreateAssistantService service = new UserCreateAssistantService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 権限の照会結果がない場合と2つのシステム権限が個別に不足する場合に利用を拒否 */
+    /** 権限未取得・システム権限不足時の利用拒否 */
     @IsTest
     static void requiresBothSystemPermissions() {
 
@@ -72,7 +72,7 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 取引先責任者に紐づくユーザーを表示・無効化・作成のコピー元にできない */
+    /** 取引先責任者に紐づくユーザーのコピー元指定の拒否 */
     @IsTest
     static void rejectsContactLinkedSource() {
         List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
@@ -96,7 +96,7 @@ private with sharing class UserCreateAssistantServiceTest {
         }
     }
 
-    /** 変更したコピー元の項目だけを更新対象にする */
+    /** コピー元の変更項目だけの更新 */
     @IsTest
     static void preparesSparseSourceUpdate() {
         User source = new User(Id = sampleId(User.SObjectType), LastName = '変更前', ProfileId = UserInfo.getProfileId());
@@ -130,7 +130,7 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 直接割り当てだけを選ぶ場合にグループを含めない */
+    /** 直接割り当てを選んだ場合のグループの除外 */
     @IsTest
     static void copiesOnlyDirectPermissionSet() {
         Id setId = sampleId(PermissionSet.SObjectType);
@@ -182,7 +182,7 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 新規側の作成時に既に付与された割り当ては重複させない */
+    /** 新規作成時に付与済みの割り当ての重複防止 */
     @IsTest
     static void skipsAlreadyAssignedPermissions() {
         Id setId = sampleId(PermissionSet.SObjectType);
@@ -205,7 +205,7 @@ private with sharing class UserCreateAssistantServiceTest {
 
     }
 
-    /** 期限を過ぎた割り当ては保存時に複製しない */
+    /** 期限切れ割り当ての引き継ぎ対象からの除外 */
     @IsTest
     static void skipsExpiredAssignment() {
         PermissionSetAssignment expired = new PermissionSetAssignment(
