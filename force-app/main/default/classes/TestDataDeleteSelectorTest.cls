@@ -6,7 +6,7 @@ private with sharing class TestDataDeleteSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** ジョブID未指定では最新ジョブを取得しない */
+    /** ジョブ ID 未指定時の最新ジョブ照会の省略 */
     @IsTest
     static void nullJobDoesNotSelectLatest() {
 

@@ -1,4 +1,4 @@
-/** 対象オブジェクト全件を子から親へ直列削除 */
+/** テストデータの子から親への一括削除 */
 public with sharing class TestDataDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
     private TestDataDeleteService definitionService = new TestDataDeleteService();
     private TestDataDeleteBatchService service = new TestDataDeleteBatchService();
@@ -6,7 +6,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     private TestDataDeleteBatchWrapper wrapper;
 
     /**
-     * 画面からの開始または前バッチの完了状態を受領
+     * 削除バッチの初期状態
      * @param current 固定の削除計画と現在位置
      */
     public TestDataDeleteBatch(TestDataDeleteBatchWrapper current) {
@@ -15,7 +15,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     }
 
     /**
-     * 権限と重複を再確認して全件取得を開始
+     * 権限・重複確認と削除対象の取得
      * @param context 現在の標準ジョブ
      * @return 検証済みオブジェクトのカーソル
      */
@@ -42,7 +42,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     }
 
     /**
-     * スコープ単位で権限を確認して部分成功の削除を実行
+     * スコープ単位の権限確認と部分削除
      * @param context 現在の標準ジョブ
      * @param scope 削除対象
      */
@@ -58,7 +58,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     }
 
     /**
-     * 全件成功時だけ次のオブジェクトを開始
+     * 全件成功時の次オブジェクトへの移行
      * @param context 現在の標準ジョブ
      */
     public void finish(Database.BatchableContext context) {
@@ -93,7 +93,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         Database.executeBatch(new TestDataDeleteBatch(this.wrapper), 200);
     }
 
-    /** メール送信の受付結果を確認
+    /** 結果通知メールの送信と受付確認
      * @param outcome 完了または途中停止
      * @param detail 終了結果の説明
      */
@@ -109,7 +109,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         }
     }
 
-    /** 各トランザクションの最新権限を取得して同じ実行条件を適用
+    /** トランザクションごとの実効権限確認
      * @return 実行条件を確認した集計値
      */
     private TestDataDeleteBatchWrapper checkCurrentAccess() {
@@ -123,7 +123,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         return result;
     }
 
-    /** 標準Apexジョブへ安全な停止理由を反映する例外 */
+    /** ジョブ停止理由の通知例外 */
     public class DeleteRunException extends Exception {
     }
 }

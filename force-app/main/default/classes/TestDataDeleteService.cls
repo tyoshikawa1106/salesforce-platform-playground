@@ -1,14 +1,14 @@
-/** テストデータ削除の共通定義・実行条件と画面応答 */
+/** テストデータ削除の対象と実行条件 */
 public with sharing class TestDataDeleteService {
 
-    /** 全件削除の実行環境 */
+    /** 一括削除の実行環境 */
     public enum Environment {
         DEVELOPMENT,
         DISALLOWED
     }
 
     /**
-     * 子から親へ処理する対象一覧を取得
+     * 子から親への削除順
      * @return 呼び出しごとに独立した対象一覧
      */
     public List<String> getObjectNames() {
@@ -41,7 +41,7 @@ public with sharing class TestDataDeleteService {
         };
     }
 
-    /** Developer Editionまたは有効なScratchだけを許可
+    /** Developer Edition・有効なスクラッチ組織の判定
      * @param organizations 現在組織の種別と有効期限
      * @return 削除機能専用の環境判定
      */
@@ -60,7 +60,7 @@ public with sharing class TestDataDeleteService {
     }
 
     /**
-     * 実効権限と開発環境を確認して対象一覧を返却
+     * 実行環境と権限に応じた削除対象
      * @param permissions 実行ユーザーの実効権限
      * @param executionEnvironment 開発環境の判定結果
      * @return 画面の対象一覧と拒否理由
@@ -98,7 +98,7 @@ public with sharing class TestDataDeleteService {
         return createTargets(descriptions, allowedObjects);
     }
 
-    /** 取得済み条件から対象一覧を生成し、機能・権限差異を引数で検証
+    /** 機能と権限による削除対象の判定
      * @param descriptions 取得済みの対象定義
      * @param allowedObjects 参照・検索・削除のすべてを許可された対象名
      * @return 固定対象とその実行可否
@@ -127,7 +127,7 @@ public with sharing class TestDataDeleteService {
     }
 
     /**
-     * 任意のAPI名で対象外データを参照させない
+     * 対象オブジェクトの API 名の検証
      * @param current 権限確認済みの画面情報
      * @param objectName 要求された対象名
      * @return 検証後の画面情報
@@ -146,11 +146,11 @@ public with sharing class TestDataDeleteService {
     }
 
     /**
-     * 重複起動と最終確認の有無を判定
+     * 重複起動と最終確認の検証
      * @param current 権限確認済みの画面情報
      * @param activeJobs 実行中の同機能ジョブ
-     * @param confirmation 全件削除の確認文字列
-     * @return 受付可否
+     * @param confirmation 画面に入力された全件削除の確認文字列（DELETE_ALL）
+     * @return 実行中ジョブの有無と、確認文字列や実行状態から判定した受付エラー
      */
     public TestDataDeleteWrapper checkStart(
         TestDataDeleteWrapper current,

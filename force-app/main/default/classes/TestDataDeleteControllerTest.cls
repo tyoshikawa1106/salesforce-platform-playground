@@ -104,7 +104,7 @@ private with sharing class TestDataDeleteControllerTest {
 
     }
 
-    /** 実効権限不足ならgetViewの後続処理を行わない */
+    /** 権限不足時の実行状況取得の拒否 */
     @IsTest
     static void rejectsGetViewWithoutPermission() {
         System.runAs(testUser) {
@@ -119,7 +119,7 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 実効権限不足ならgetRemainingの後続処理を行わない */
+    /** 権限不足時の残件数取得の拒否 */
     @IsTest
     static void rejectsGetRemainingWithoutPermission() {
         System.runAs(testUser) {
@@ -134,7 +134,7 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-    /** 実効権限不足ならstartRunの後続処理を行わない */
+    /** 権限不足時の削除開始の拒否 */
     @IsTest
     static void rejectsStartRunWithoutPermission() {
         System.runAs(testUser) {

@@ -1,4 +1,4 @@
-/** テストデータ削除の固定対象とバッチ間で受け渡す集計値 */
+/** テストデータの削除順とバッチ集計 */
 public with sharing class TestDataDeleteBatchWrapper {
 
     public List<String> objectNames;
@@ -14,7 +14,7 @@ public with sharing class TestDataDeleteBatchWrapper {
     // 現在のトランザクションで検証した対象の存在を示す。
     public transient Boolean targetObjectExists;
 
-    /** 子から親への削除計画と未実行の集計値を初期化 */
+    /** 子から親への削除計画の初期化 */
     public TestDataDeleteBatchWrapper() {
         // ファイルは全バージョンを含むContentDocument単位で削除
         this.objectNames = new TestDataDeleteService().getObjectNames();
@@ -30,7 +30,7 @@ public with sharing class TestDataDeleteBatchWrapper {
     }
 
     /**
-     * 元の集計値を変更せず次の処理へ渡す値を複製
+     * 次のバッチに渡す集計値のコピー
      * @param current 複製元
      */
     public TestDataDeleteBatchWrapper(TestDataDeleteBatchWrapper current) {

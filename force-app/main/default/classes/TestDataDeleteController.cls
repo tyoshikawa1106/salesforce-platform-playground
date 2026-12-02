@@ -1,10 +1,10 @@
-/** テストデータ一括削除画面の参照と実行受付 */
+/** テストデータの一括削除 */
 public with sharing class TestDataDeleteController {
     private static TestDataDeleteService service = new TestDataDeleteService();
     private static TestDataDeleteSelector selector = new TestDataDeleteSelector();
 
     /**
-     * 現在の実行条件と受付ジョブを取得
+     * 削除条件と受付ジョブの取得
      * @param jobId 受付したジョブID、未受付ならnull
      * @return 対象一覧と実行状態
      */
@@ -27,7 +27,7 @@ public with sharing class TestDataDeleteController {
     }
 
     /**
-     * 一つの対象の残件数を取得
+     * 対象オブジェクトの残件数
      * @param objectName 対象オブジェクト
      * @return 残件数または取得できない理由
      */
@@ -49,7 +49,7 @@ public with sharing class TestDataDeleteController {
     }
 
     /**
-     * 全件削除の確認後に最初のバッチを登録
+     * 確認後の削除バッチ登録
      * @param confirmation 全件削除の確認文字列
      * @return 受付したジョブIDまたは拒否理由
      */
@@ -70,11 +70,11 @@ public with sharing class TestDataDeleteController {
         }
     }
 
-    /** 取得済みの環境・権限から実行状態の処理を制御
-     * @param jobId 公開入口から受け取った要求値
+    /** 環境・権限に応じた実行状態の取得
+     * @param jobId 追跡する削除ジョブの ID、未受付時は null
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定
-     * @return 実行結果または拒否理由
+     * @return 削除の実行状態・追跡中のジョブ、または参照できない理由
      */
     @TestVisible
     private static TestDataDeleteWrapper getViewForConditions(Id jobId, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
@@ -90,11 +90,11 @@ public with sharing class TestDataDeleteController {
         return wrapper;
     }
 
-    /** 取得済みの環境・権限から残件数の処理を制御
-     * @param objectName 公開入口から受け取った要求値
+    /** 環境・権限に応じた残件数の取得
+     * @param objectName 残件数を照会するオブジェクトの API 名
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定
-     * @return 実行結果または拒否理由
+     * @return 対象の残件数、または照会できない理由
      */
     @TestVisible
     private static TestDataDeleteWrapper getRemainingForConditions(String objectName, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
@@ -112,11 +112,11 @@ public with sharing class TestDataDeleteController {
         return wrapper;
     }
 
-    /** 取得済みの環境・権限から削除開始の処理を制御
-     * @param confirmation 公開入口から受け取った要求値
+    /** 環境・権限に応じた削除開始
+     * @param confirmation 画面で入力した全件削除の確認文字列
      * @param permissions 実行ユーザーの実効権限
      * @param environment 削除専用の環境判定
-     * @return 実行結果または拒否理由
+     * @return 受け付けたジョブの ID、または開始できない理由
      */
     @TestVisible
     private static TestDataDeleteWrapper startRunForConditions(String confirmation, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
@@ -131,7 +131,7 @@ public with sharing class TestDataDeleteController {
         if (String.isNotEmpty(wrapper.errorMessage)) {
             return wrapper;
         }
-        // 起動処理をControllerに置き専用スクリプトは提供しない
+        // 先頭の削除バッチを登録し、受付したジョブ ID を画面に返す
         TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
         Id jobId = Database.executeBatch(new TestDataDeleteBatch(plan), 200);
         wrapper.jobId = String.valueOf(jobId);

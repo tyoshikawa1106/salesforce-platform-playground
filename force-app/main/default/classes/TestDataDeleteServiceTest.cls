@@ -40,7 +40,7 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 全ファイル照会権限を必須にしない */
+    /** 全ファイル照会権限がない場合の削除条件 */
     @IsTest
     static void allowsWithoutQueryAllFiles() {
 
@@ -128,7 +128,7 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 対象一覧の編集で別の要求の計画を変更しない */
+    /** 削除計画の要求間の独立性 */
     @IsTest
     static void preservesIndependentDependencyOrder() {
 
@@ -215,7 +215,7 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /** 有効期限だけでTrial組織を許可しない */
+    /** 有効期限を持つ Trial 組織の実行拒否 */
     @IsTest
     static void deniesTrialOrganization() {
 

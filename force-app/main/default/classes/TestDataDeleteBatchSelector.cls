@@ -1,6 +1,6 @@
-/** バッチの実効権限、削除対象、標準ジョブを取得 */
+/** テストデータ削除対象とジョブの照会 */
 public with sharing class TestDataDeleteBatchSelector {
-    /** 現在組織の削除許可判定に必要な情報を取得
+    /** 削除の環境判定に必要な組織情報
      * @return 組織種別とScratchの有効期限
      */
     public List<Organization> getOrganizations() {
@@ -8,7 +8,7 @@ public with sharing class TestDataDeleteBatchSelector {
         return [SELECT IsSandbox, OrganizationType, TrialExpirationDate FROM Organization WITH SYSTEM_MODE LIMIT 1];
     }
 
-    /** 実行ユーザーの実効権限を取得
+    /** 実行ユーザーの実効権限
      * @return 合成済み実効権限
      */
     public List<UserPermissionAccess> getPermissions() {
@@ -22,7 +22,7 @@ public with sharing class TestDataDeleteBatchSelector {
     }
 
     /**
-     * 検証済みのオブジェクトを全件取得
+     * 検証済みオブジェクトの全件取得
      * @param objectName Serviceで検証済みのAPI名
      * @param recordFilter Serviceで検証済みのレコード抽出条件
      * @return 削除対象のカーソル
@@ -34,7 +34,7 @@ public with sharing class TestDataDeleteBatchSelector {
     }
 
     /**
-     * 現在のジョブを取得
+     * 現在の削除ジョブ
      * @param jobId バッチコンテキストのID
      * @return 対象ジョブ
      */
@@ -49,7 +49,7 @@ public with sharing class TestDataDeleteBatchSelector {
     }
 
     /**
-     * 同じ機能の別ジョブとの競合を取得
+     * 競合する削除ジョブ
      * @param jobId 現在のジョブID
      * @return 他の実行中ジョブ
      */
@@ -69,7 +69,7 @@ public with sharing class TestDataDeleteBatchSelector {
     }
 
     /**
-     * 検証済みのオブジェクトの残存を集計
+     * 削除後の残件数
      * @param objectName Serviceで検証済みのAPI名
      * @param recordFilter Serviceで検証済みのレコード抽出条件
      * @return 未削除件数
