@@ -2,9 +2,9 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { matchesApplicationId } from './externalClientAppCredentialModalLogic';
 
-// 入力エラーをモーダル内に留め、一致したIDだけを親へ返す
+// 外部クライアントアプリの資格情報確認
 export default class ExternalClientAppCredentialModal extends LightningModal {
-    // 親で正規化した18桁の対象IDを照合に使用する
+    // 親で正規化した18桁の対象IDを照合に使用
     @api expectedId;
     // 利用者が適用対象を識別できる名称を受け取る
     @api applicationLabel;
@@ -12,9 +12,9 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
     confirmationId = '';
 
     handleChange(event) {
-        // 入力値を秘密情報と混同せず確認用途だけに保持する
+        // 入力値を秘密情報と混同せず確認用途だけに保持
         this.confirmationId = event.target.value;
-        // 修正中の古いエラーを解除する
+        // 修正中の古いエラーを解除
         event.target.setCustomValidity('');
         // 入力欄の表示を最新にする
         event.target.reportValidity();
@@ -27,7 +27,7 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
         const valid = matchesApplicationId(this.confirmationId, this.expectedId);
         // 不一致のままモーダルを閉じない
         input.setCustomValidity(valid ? '' : '選択したアプリのIDと一致する15桁または18桁のIDを入力してください。');
-        // エラーを入力欄の直下に表示する
+        // エラーを入力欄の直下に表示
         input.reportValidity();
         // 検証済みの入力だけを更新処理へ渡す
         if (valid) this.close(this.confirmationId.trim());

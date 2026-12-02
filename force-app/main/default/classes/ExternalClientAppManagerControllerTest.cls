@@ -23,7 +23,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
     }
 
-    /** 一覧参照では変更要求や変更完了日時を返さない */
+    /** 読み取り時の応答項目 */
     @IsTest
     static void readsStagesWithoutMutation() {
         grantFeatureAccess();
@@ -43,7 +43,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 対象IDや確認IDの不備では変更要求を送らない */
+    /** 対象・確認 ID が無効な変更要求の拒否 */
     @IsTest
     static void rejectsUnconfirmedApplicationTargets() {
         grantFeatureAccess();
@@ -81,7 +81,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 生成後の一覧を確認できなければ完了としない */
+    /** 生成後の一覧未取得時の結果判定 */
     @IsTest
     static void rejectsInconsistentGenerationResults() {
         grantFeatureAccess();
@@ -123,7 +123,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 適用後のID・状態が一致しなければ完了としない */
+    /** 適用後の ID・状態の不一致 */
     @IsTest
     static void rejectsInconsistentApplicationResults() {
         grantFeatureAccess();
@@ -175,7 +175,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 削除後に対象が残っていれば完了としない */
+    /** 削除後の対象ステージの残存 */
     @IsTest
     static void rejectsUnconfirmedDeletion() {
         grantFeatureAccess();
@@ -248,7 +248,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 変更要求の失敗後に再送や後続操作を行わない */
+    /** 更新要求失敗時の再送・後続操作の抑止 */
     @IsTest
     static void stopsAfterMutationFailures() {
         grantFeatureAccess();
@@ -362,7 +362,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** アプリ候補の取得では鍵・秘密を公開しない */
+    /** アプリ検索結果での鍵・秘密の非公開 */
     @IsTest
     static void listsWithoutCredentials() {
         grantFeatureAccess();
@@ -418,7 +418,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 確認時から状態が変わったステージを削除しない */
+    /** 確認後に状態が変わったステージの削除拒否 */
     @IsTest
     static void rejectsStaleStage() {
         grantFeatureAccess();
@@ -477,7 +477,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 一覧参照の失敗で内部情報を公開しない */
+    /** 一覧取得失敗時の内部情報の非公開 */
     @IsTest
     static void rejectsReadFailureSafely() {
         grantFeatureAccess();
@@ -574,7 +574,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
     }
 
-    /** 認証解除の失敗で内部例外を公開しない */
+    /** 認証解除失敗時の内部例外の非公開 */
     @IsTest
     static void hidesRevokeFailure() {
         grantFeatureAccess();
@@ -621,7 +621,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         private CredentialMock(Boolean fail) {
             this.fail = fail;
         }
-        /** 未設定を返す
+        /** 未設定時の模擬応答
          * @return 標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
@@ -775,7 +775,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Assert.areEqual(expected.size(), consumed, '予定した要求だけを順番に実行');
         }
 
-        /** 専用接続・要求本文・順序を照合し、指定した応答だけを返す
+        /** 接続先・本文・送信順の照合と模擬応答
          * @param request 実行されたHTTP要求
          * @return 次の模擬応答
          */

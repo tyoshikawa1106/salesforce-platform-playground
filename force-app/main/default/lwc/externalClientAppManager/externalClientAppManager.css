@@ -1,4 +1,4 @@
-/* ページ全体の見出しと操作対象の枠を分ける */
+/* 外部クライアントアプリ管理 */
 :host {
     display: block;
     color: var(--slds-g-color-on-surface-1, #181818);
@@ -9,17 +9,17 @@
     gap: var(--slds-g-spacing-3, 0.75rem);
 }
 
-/* 旧資格情報の見出しもカードと同じ文字色で表示する */
+/* 旧資格情報の見出し色 */
 .c-stage-header {
     color: var(--slds-g-color-on-surface-1, #181818);
 }
 
-/* 表の角丸を外し、セクション外枠の角丸だけを使用する */
+/* 角丸はセクションの外枠に適用 */
 .c-stage-table {
     border-radius: 0;
 }
 
-/* 見出しの右側に処理中表示の領域を確保する */
+/* 見出し右端のスピナー用余白 */
 .c-card-title {
     font-size: var(--slds-g-font-scale-2, 1rem);
     font-weight: var(--slds-g-font-weight-7, 700);

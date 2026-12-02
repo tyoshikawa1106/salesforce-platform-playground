@@ -1,5 +1,5 @@
 import { getApexMessage } from 'c/salesforceApiUtils';
-// 表示名とAPI名を併記し、キーボードの強調位置を候補へ反映する
+// アプリの選択候補
 export function applicationOptions(applications = [], activeIndex = -1) {
     // 選択値にはIDを使い、表示に必要な公開属性だけを渡す
     return applications.map((app, index) => ({
@@ -12,17 +12,17 @@ export function applicationOptions(applications = [], activeIndex = -1) {
     }));
 }
 
-// Apexが公開した案内だけを画面へ表示する
+// 操作失敗時のメッセージ
 export function errorMessage(error) {
     // JavaScript例外や生の通信本文は公開しない
     return getApexMessage(error, '処理結果を確認できません。再実行せず、現在の状態を確認してください。');
 }
 
-// ステージの公開属性と状態に応じた説明だけを表示する
+// 資格情報ステージの表示行
 export function stageRows(stages) {
     // 応答欠落を空一覧とみなして更新ボタンを有効にしない
     if (!Array.isArray(stages)) {
-        // 呼出元が公開用案内へ変換し、未取得状態を維持する
+        // 呼出元が公開用案内へ変換し、未取得状態を維持
         throw new Error('ステージ一覧の応答が不正です。');
     }
     // 認証情報が混入しても画面の状態へ保持しない
@@ -37,7 +37,7 @@ export function stageRows(stages) {
     }));
 }
 
-// 本人が確認する操作内容と送信値を一つの表示モデルにまとめる
+// ステージ操作の確認内容
 export function stageOperation(action, application, stage, confirmationId) {
     // 公開された参照・更新操作だけをサーバーへ送る
     if (!['stages', 'generate', 'apply', 'deleteStage'].includes(action)) throw new Error('操作が不正です。');
@@ -71,35 +71,35 @@ export function stageOperation(action, application, stage, confirmationId) {
     return { input };
 }
 
-// 15桁をチェックサム付き18桁へ揃え、大文字小文字の異なるIDを混同しない
+// アプリケーション ID の正規化
 export function normalizedApplicationId(value) {
     // 入力前後の空白だけを除く
     const id = (value || '').trim();
     // 外部クライアントアプリの正式な長さと文字だけを受け付ける
     if (!/^0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id)) return '';
-    // 15桁部分の大文字位置からSalesforceのチェックサムを計算する
+    // 15桁部分の大文字位置からSalesforceのチェックサムを計算
     const suffix = [0, 5, 10]
         .map((offset) => {
-            // 各5文字の大文字位置をビットへ変換する
+            // 各5文字の大文字位置をビットへ変換
             const bits = [...id.slice(offset, offset + 5)].reduce(
                 (mask, char, index) => mask + (/[A-Z]/.test(char) ? 1 << index : 0),
                 0
             );
-            // Salesforce IDの符号表で一文字へ変換する
+            // Salesforce IDの符号表で一文字へ変換
             return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345'[bits];
         })
         .join('');
-    // 18桁の場合は入力チェックサムも照合する
+    // 18桁の場合は入力チェックサムも照合
     return id.length === 18 && id.slice(15) !== suffix ? '' : id.slice(0, 15) + suffix;
 }
 
-// 自動更新は今回生成した一件だけを次工程へ引き継ぐ
+// 自動更新対象のステージ照合
 export function automationStage(stages, stageId, expectedState) {
     // 今回のIDと期待する状態に一致する行だけを候補にする
     const matches = stages.filter(
         (row) => row.id && (!stageId || row.id === stageId) && row.state?.toLowerCase() === expectedState
     );
-    // 旧コンシューマ鍵と秘密の共存を許容し、対象の欠落と重複は拒否する
+    // 旧コンシューマ鍵と秘密の共存を許容し、対象の欠落と重複は拒否
     if (matches.length !== 1) {
         // 公開案内は呼出元で工程名と合わせる
         throw new Error('自動更新の対象を確認できません。');
@@ -108,17 +108,17 @@ export function automationStage(stages, stageId, expectedState) {
     return matches[0];
 }
 
-// 状態に応じて安全に次の操作を案内する
+// ステージ操作を開始できない理由
 export function stageBlockingMessage(stages) {
     // 未知の状態を削除可能な旧資格情報とみなさない
     if (stages.some((row) => !['active', 'rotated', 'expired'].includes(row.state?.toLowerCase()))) {
         return '状態を確認できない資格情報があります。処理を停止しました。Salesforceの標準設定画面で状態を確認してください。';
     }
-    // 適用済みの資格情報を削除する前に連携先の切り替えを確認する
+    // 適用済みの資格情報を削除する前に連携先の切り替えを確認
     if (stages.some((row) => row.state?.toLowerCase() === 'rotated')) {
         return '旧コンシューマ鍵と秘密が残っています。連携先の切り替えを確認し、一覧から手動で削除してから適用してください。';
     }
-    // 期限切れは連携先の切り替え確認と区別する
+    // 期限切れは連携先の切り替え確認と区別
     if (stages.some((row) => row.state?.toLowerCase() === 'expired')) {
         return '期限切れの資格情報が残っています。一覧から削除してから適用してください。';
     }
