@@ -1,5 +1,5 @@
 /**
- * TestDataFactory テスト
+ * Apex テストデータの作成テスト
  */
 @IsTest
 private with sharing class TestDataFactoryTest {
@@ -43,7 +43,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 保存したユーザーには権限セットを自動付与しない
+     * 保存直後のテストユーザーの権限セット
      */
     @IsTest
     static void createsUserWithoutPermissionSets() {

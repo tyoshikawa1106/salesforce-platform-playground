@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数一覧サービスの振る舞いテスト
+ * データボードの件数集計テスト
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewServiceTest {

@@ -7,34 +7,34 @@ import startRun from '@salesforce/apex/AccountDeleteController.startRun';
 import AccountDeleteConfirm from 'c/accountDeleteConfirm';
 import { createDeleteView } from './accountDeleteLogic';
 
-// 取引先一括削除の確認・受付・結果表示を管理
+// 取引先の一括削除
 export default class AccountDelete extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 削除を開始できない理由
     get viewBlockmessagePreview() {
         return errorNoticePreview(this.view?.blockMessage);
     }
 
-    // 複数の修正理由を通知の表示順で返す
+    // 削除エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -42,49 +42,49 @@ export default class AccountDelete extends LightningElement {
     response;
     // 初回読み込みを含む通信中の操作を抑止
     isBusy = true;
-    // 画面へ表示する安全な通信エラー
+    // 画面表示用の通信エラー
     errorMessage = '';
     // この画面で受け付けた、または実行中に確認したジョブを保持
     acceptedJobId = '';
 
-    // 確認と照会を開始した画面の世代を識別する。
+    // 確認と照会を開始した画面の世代を識別
     connectionVersion = 0;
     // 受付要求の送信後は再接続しても結果が戻るまで開始をロックする。
     startPending = false;
 
-    // 離脱した画面の確認結果と照会結果を無効にする。
+    // 画面離脱時の要求の無効化
     disconnectedCallback() {
         // 同じインスタンスが再接続しても古い確認は再利用しない。
         this.connectionVersion += 1;
     }
 
-    // 配置時に現在の権限とジョブを確認
+    // 削除状況の初回取得
     connectedCallback() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 削除状況の初回取得中の例外を捕捉
         try {
             // 初期画面を取得結果から構成
             if (!this.startPending) this.loadView();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 削除状況の初回取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'connectedCallback', 'lifecycle');
         }
     }
 
-    // Apex応答を表示と操作可否へまとめる
+    // 削除状況の表示データ
     get view() {
         // 未確認時と受付直後の二重起動もLogicで抑止
         return createDeleteView(this.response, this.isBusy, this.acceptedJobId);
     }
 
-    // テンプレートへ開始ボタンの無効状態を返却
+    // 削除ボタンの無効判定
     get isExecuteDisabled() {
         // 読み込み・確認・受付済みの状態をまとめて反映
         return !this.view.canStart;
     }
 
-    // 最新の権限とジョブを画面へ読み込む
+    // 削除権限とジョブの取得
     async loadView() {
-        // 再接続後に新しい照会結果だけを反映する。
+        // 再接続後に新しい照会結果だけを反映
         const version = this.connectionVersion;
         // 読み込み中は開始操作を抑止
         this.isBusy = true;
@@ -96,7 +96,7 @@ export default class AccountDelete extends LightningElement {
             const response = await getView({ jobId: this.acceptedJobId || null });
             // 離脱後の応答で新しい画面を上書きしない。
             if (version !== this.connectionVersion) return;
-            // 現在の照会で確認した権限とジョブを反映する。
+            // 最新の応答から権限とジョブ状態を更新
             this.response = response;
             // この画面で確認した実行中ジョブを、完了後も追跡する
             if (!this.acceptedJobId && this.view.hasRun) {
@@ -105,7 +105,7 @@ export default class AccountDelete extends LightningElement {
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
             if (version !== this.connectionVersion) return;
-            // 例外本文を記録せず、失敗した処理だけを通知
+            // 削除権限とジョブの取得で発生したエラーを記録
             this.reportClientError(caughtError, 'loadView', 'processing');
             // 内部の例外内容を画面へ転記しない
             this.errorMessage = '実行状態を取得できませんでした。権限を確認し、「実行状況を確認」を押してください。';
@@ -117,9 +117,9 @@ export default class AccountDelete extends LightningElement {
         }
     }
 
-    // 確認モーダルを経由して削除を受付
+    // 削除の確認と受付
     async handleExecute() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 削除の確認と受付中の例外を捕捉
         try {
             // 無効な状態のイベントや連打を無視
             if (!this.view.canStart) {
@@ -144,7 +144,7 @@ export default class AccountDelete extends LightningElement {
                     return;
                 }
                 scrollToScreenStart(this.template.querySelector('main'));
-                // この操作が送信した受付だけを完了時に解放する。
+                // この操作が送信した受付だけを完了時に解放
                 requested = true;
                 // 最終的な環境・権限・重複判定をApexへ委譲
                 this.startPending = true;
@@ -155,7 +155,7 @@ export default class AccountDelete extends LightningElement {
             } catch (caughtError) {
                 // 前の画面の確認失敗を新しい操作へ混ぜない。
                 if (!requested && version !== this.connectionVersion) return;
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // 削除の確認と受付で発生したエラーを記録
                 this.reportClientError(caughtError, 'handleExecute', 'processing');
                 // 受付の成否を断定せず再確認を案内
                 this.errorMessage = '受付結果を確認できませんでした。「実行状況を確認」を押し、Apexジョブを確認してください。';
@@ -168,14 +168,14 @@ export default class AccountDelete extends LightningElement {
                 if (requested || version === this.connectionVersion) this.isBusy = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 削除の確認と受付で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleExecute', 'ui-event');
         }
     }
 
-    // 手動操作で実行結果を再取得
+    // 削除状況の再読み込み
     handleRefresh() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 削除状況の再読み込み中の例外を捕捉
         try {
             // 進行中の要求を重ねない
             if (!this.isBusy) {
@@ -183,7 +183,7 @@ export default class AccountDelete extends LightningElement {
                 this.loadView();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 削除状況の再読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRefresh', 'ui-event');
         }
     }

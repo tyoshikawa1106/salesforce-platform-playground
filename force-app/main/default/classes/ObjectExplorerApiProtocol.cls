@@ -1,13 +1,13 @@
-/** オブジェクト探索の分類応答・更新定義・保存状態の変換 */
+/** 分類設定 API の応答と更新定義 */
 public with sharing class ObjectExplorerApiProtocol {
-    /** 分類保存で確定した送信と拒否の状態 */
+    /** 分類更新の送信状態 */
     public class SaveState {
         public Boolean sent = false;
         public Boolean rejected = false;
     }
 
     /**
-     * 更新前・明示拒否・結果不明を区別
+     * 未送信・拒否・結果不明の区分
      * @param state 更新要求の送信・拒否状態
      * @return 項目値を含まない固定の保存段階
      */
@@ -16,18 +16,18 @@ public with sharing class ObjectExplorerApiProtocol {
         return state.sent ? '[OE-SAVE-UNCONFIRMED] 更新送信後の確認' : '[OE-SAVE-PRECHECK] 更新前の確認';
     }
     /**
-     * 内部例外を公開せず制御した業務エラーだけを表示
+     * 画面公開用の業務エラー
      * @param error 保存中の例外
      * @return 利用者へ返せる固定形式のメッセージ
      */
     public static String safeSaveMessage(Exception error) {
         return error instanceof AuraHandledException || error instanceof SalesforceApiClient.IntegrationException || error instanceof SalesforceApiClient.RejectedUpdateException ? error.getMessage() : '項目の保存に失敗しました。編集内容と権限を確認してください。';
     }
-    /** ネイティブ項目定義とREST応答の分類レコードを照合用の索引へ変換 */
+    /** 項目定義と REST 応答の分類索引 */
     public class RecordReader {
 
         /**
-         * 保存前に取得した項目定義を分類照合用の索引へ変換
+         * 保存前の分類索引
          * @param definitions 対象名と識別子を確認済みのネイティブ項目定義
          * @return 同じ項目の分類と所有者ID
          */
@@ -48,7 +48,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 完全に取得した分類だけを項目名へ索引化
+         * 取得済み分類の項目名別索引
          * @param response 分類API応答
          * @param fieldNames 取得を要求した項目API名
          * @return 件数・属性・項目名を確認した分類
@@ -62,7 +62,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 取得項目の属性・重複・名前を検証して索引化
+         * 分類属性と項目名の検証
          * @param records 完全件数を取得済みのAPI応答
          * @param fieldNames 期待する項目名
          * @return 項目API名の索引
@@ -83,12 +83,12 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
     }
-    /** カスタム項目定義の読取・分類置換と複合XMLの保持 */
+    /** 分類更新用のカスタム項目定義 */
     public class CustomFieldCodec {
         private final String metadataNamespace = 'http://soap.sforce.com/2006/04/metadata';
         private MetadataApiSoapCodec soap = new MetadataApiSoapCodec();
         /**
-         * 標準・カスタム項目の分類を同じ要求で一括更新するSOAP本文を生成
+         * 分類一括更新の SOAP 本文
          * @param fields 検証済み完全名と分類5属性の対応
          * @param definitions 最新のカスタム定義、標準項目は含めない
          * @return 認証差し込み箇所を限定したSOAP本文
@@ -114,7 +114,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * カスタム項目の最新定義を取得するSOAP要求を生成
+         * カスタム項目取得の SOAP 要求
          * @param fullNames 検証済みの項目完全名、1～10件
          * @return 認証欄だけに差し込みを許可した本文
          */
@@ -131,7 +131,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 完全名と型を照合した最新カスタム定義を取得
+         * 完全名と型による最新定義の照合
          * @param response Metadata APIの読取応答
          * @param fullNames 要求した同じ項目完全名
          * @return 完全名で照合し分類以外も保持するXML定義
@@ -150,7 +150,7 @@ public with sharing class ObjectExplorerApiProtocol {
             return definitions;
         }
 
-        /** SOAP読取応答から必須の定義一覧を取得
+        /** SOAP 応答の項目定義一覧
          * @param response 未検証のSOAP応答
          * @return 定義要素の一覧
          */
@@ -162,7 +162,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 同じ完全名と型を持つ項目定義だけを採用
+         * 完全名と型による対象項目の特定
          * @param record 読取応答の一要素
          * @param names 要求した完全名
          */
@@ -173,7 +173,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 定義読取の件数をAPI上限へ限定
+         * 項目定義の取得件数の検証
          * @param fullNames 取得対象の完全名
          */
         private void requireBatch(Set<String> fullNames) {
@@ -181,7 +181,7 @@ public with sharing class ObjectExplorerApiProtocol {
         }
 
         /**
-         * 読取済み定義の分類属性だけを置換して更新要求を生成
+         * 既存定義の分類属性の置換
          * @param operation 一括更新の操作要素
          * @param definition 取得済みの完全なXML定義
          * @param classification 検証済みの分類5属性
@@ -194,7 +194,7 @@ public with sharing class ObjectExplorerApiProtocol {
             if (definition?.getChildElement('fullName', metadataNamespace)?.getText() != fullName) { throw new SalesforceApiClient.IntegrationException('保存するカスタム項目定義が一致しません。'); }
             Dom.XmlNode field = operation.addChildElement('metadata', metadataNamespace, 'met');
             field.setAttribute('xsi:type', 'met:CustomField');
-            // CustomFieldの属性順序を維持して未設定の分類属性も追加する
+            // CustomFieldの属性順序を維持して未設定の分類属性も追加
             List<String> keys = new List<String>{'businessOwnerGroup', 'businessOwnerUser', 'businessStatus', 'complianceGroup', 'securityClassification'};
             Integer index = 0;
             for (Dom.XmlNode child : definition.getChildElements()) {

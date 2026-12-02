@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数カード Wrapper テスト
+ * オブジェクト件数カードのテスト
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewItemWrapperTest {

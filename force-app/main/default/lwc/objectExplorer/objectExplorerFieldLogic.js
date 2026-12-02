@@ -1,4 +1,4 @@
-// ID型を明示し、参照型の空括弧だけを除去
+// 項目のデータ型名
 export function fieldTypeLabel(field) {
     // DescribeのID型を参照関係と誤表示しない
     if (String(field.type || '').toUpperCase() === 'ID') { return 'ID'; }
@@ -8,20 +8,20 @@ export function fieldTypeLabel(field) {
     return String(field.type || '').toUpperCase() === 'REFERENCE' ? label.replace(/\s*(?:\(\s*\)|（\s*）)\s*$/u, '') : label;
 }
 
-// 桁数・参照先を検索用の型名から外し、暗号化や複数選択などの型の違いは維持
+// データ型の分類
 export function fieldTypeGroup(field) {
     const label = fieldTypeLabel(field);
     if (String(field.type || '').toUpperCase() === 'REFERENCE') { return label.replace(/\s*[（(].*[）)]\s*$/u, '').trim(); }
     return label.replace(/\s*[（(][\d\s,，、.]*[）)]/gu, '').trim();
 }
 
-// 日本語の項目ラベル昇順とし、同名の場合はAPI名で順序を固定
+// 項目ラベルの並べ替え
 export function compareFieldLabels(a, b) {
     // ラベル未取得の呼出元でも項目の識別子を維持
     return (a.label || a.apiName).localeCompare(b.label || b.apiName, 'ja') || a.apiName.localeCompare(b.apiName);
 }
 
-// 整列済みの構造一覧を入力と表示設定が変わった時だけ整形
+// 項目構造の表示データ
 export function structureFieldView(fields, locale, timeZone, previous) {
     // ページ移動や関連カードの描画では日時整形を繰り返さない
     if (previous?.source === fields && previous.locale === locale && previous.timeZone === timeZone) { return previous; }
@@ -29,7 +29,7 @@ export function structureFieldView(fields, locale, timeZone, previous) {
     return { source: fields, locale, timeZone, rows: formatStructureRows(fields, locale, timeZone) };
 }
 
-// 整列済み項目の表示値を生成し、画面とCSVで形式を共用
+// 項目構造の表示行
 export function formatStructureRows(fields, locale, timeZone) {
     // 対象なしでフォーマッターを生成しない
     if (!fields.length) { return []; }
@@ -39,7 +39,7 @@ export function formatStructureRows(fields, locale, timeZone) {
     return fields.map((field) => ({ ...field, typeLabel: fieldTypeLabel(field), createdAudit: auditDisplay(field.createdDate, field.createdByName, field.createdById, formatter), modifiedAudit: auditDisplay(field.lastModifiedDate, field.lastModifiedByName, field.lastModifiedById, formatter) }));
 }
 
-// 日時とユーザー名を同じ行へまとめ、画面だけユーザーIDからリンクを生成
+// 監査情報の表示値
 function auditDisplay(date, userName, userId, formatter) {
     // 取得対象外の日時を補完せず、ユーザー名やリンクも表示しない
     if (!date) { return { text: '—', prefix: '—', userName: '', url: '' }; }

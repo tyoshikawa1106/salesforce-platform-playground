@@ -1,9 +1,9 @@
-/** ユーザー作成時の表示項目・固定項目・権限割り当ての組み立て */
+/** ユーザー作成フォームと権限割り当て */
 public with sharing class UserCreateAssistantService {
     // 日付・日時・時刻の値だけを標準の JSON 形式に変換
     private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
 
-    /** アシスタントの利用に必要な User オブジェクト権限とシステム権限を確認
+    /** ユーザー作成に必要な権限
      * @param permissions 現在ユーザーの実効権限
      * @throws AuraHandledException 必要な権限が揃わない場合
      */
@@ -27,7 +27,7 @@ public with sharing class UserCreateAssistantService {
     }
 
     /**
-     * 表示項目に対応する検証済みの SOQL 投影を生成
+     * 表示項目の SOQL 選択列
      * @param orderedNames Describe で参照可能と判定した標準画面順の項目
      * @return User の項目と参照先の表示項目
      */
@@ -65,7 +65,7 @@ public with sharing class UserCreateAssistantService {
     }
 
     /**
-     * 選択済みユーザーの表示行を構築
+     * コピー元ユーザーの表示行
      * @param groups 標準・カスタムの表示区分
      * @param orderedNames 標準画面に準じた表示順
      * @param sources 選択したコピー元の照会結果
@@ -86,12 +86,12 @@ public with sharing class UserCreateAssistantService {
         return form;
     }
 
-    /** 項目型・参照先・選択肢に応じた既存値と入力条件の表示 */
+    /** 項目の既存値と入力条件 */
     private class FieldPresentation {
         private final Map<String,Object> values;
 
         /**
-         * 照会したユーザーの項目値と関連レコードを表示行間で共有
+         * 表示行に共通のユーザー情報
          * @param source 参照権限に従って取得したコピー元
          */
         private FieldPresentation(User source) {
@@ -197,7 +197,7 @@ public with sharing class UserCreateAssistantService {
     }
 
     /**
-     * 元ユーザーの無効化または固定値付きの新規ユーザーを組み立てる
+     * コピー元の無効化と新規ユーザーの作成準備
      * @param sources 保存直前に取得したコピー元
      * @param changesJson API 名から利用者が入力した値への JSON オブジェクト
      * @param inputSide 元ユーザーの無効化または新規作成
@@ -223,7 +223,7 @@ public with sharing class UserCreateAssistantService {
     }
 
     /**
-     * 引き継ぐ直接割り当てとグループの割り当てを重複を除いて用意
+     * 引き継ぐ権限セット・グループの割り当て
      * @param request サーバーが確定した新規ユーザー ID と引き継ぎ設定
      * @param assignments コピー元を更新する前の有効な割り当て
      * @param existing 自動付与等により新規ユーザーに存在する割り当て
@@ -262,7 +262,7 @@ public with sharing class UserCreateAssistantService {
             // 同一要求内での重複も除外
             assigned.add(key);
         }
-        // 実行者権限でまとめて登録する
+        // 実行者権限でまとめて登録
         return records;
     }
 

@@ -1,5 +1,5 @@
 /**
- * 参照可能な取引先を分割削除し、確定件数をfinishまで保持する
+ * 取引先の一括削除バッチ
  */
 public with sharing class AccountDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
 
@@ -8,9 +8,9 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     private AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
 
     /**
-     * 起動時点の環境と権限を確認して対象を取得
+     * 実行環境・権限の確認と削除対象の取得
      * @param context バッチ実行情報
-     * @return 削除対象の取引先
+     * @return バッチが順に削除する取引先の QueryLocator
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
         // 開始可否と拒否理由を判定
@@ -20,14 +20,14 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     }
 
     /**
-     * 開始判定の結果に応じて対象を取得
+     * 開始判定に応じた削除対象の取得
      * 拒否時の空の対象を組織環境に依存せずテストできるよう公開
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由
-     * @return 拒否時は空、それ以外は削除対象の取引先
+     * @return 削除対象の QueryLocator。開始できない場合は対象 0 件
      */
     @TestVisible
     private Database.QueryLocator createStartQuery(String blockMessage) {
-        // エラー判定
+        // 実行条件を満たさない場合は削除対象を空にする
         if (String.isNotEmpty(blockMessage)) {
             // 開始拒否時の空の対象を取得
             Database.QueryLocator noAccounts = this.selector.getNoAccounts();
@@ -39,16 +39,16 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     }
 
     /**
-     * 今回のスコープをユーザー権限で削除
+     * 利用者権限での分割削除
      * @param context バッチ実行情報
-     * @param scope 今回の取引先
+     * @param scope このバッチの実行単位に含まれる取引先
      */
     public void execute(Database.BatchableContext context, List<SObject> scope) {
         // DML結果と照合する削除対象を保持
         List<Account> accounts = (List<Account>) scope;
         // 削除可否を判定し、中止した対象を失敗件数へ反映
         this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts);
-        // エラー判定
+        // エラーがあれば今回の削除を終了
         if (String.isNotEmpty(this.wrapper.errorMessage)) { return; }
         // DMLはバッチのメイン処理で実行し、個別の削除権限を適用
         List<Database.DeleteResult> results = Database.delete(accounts, false, AccessLevel.USER_MODE);
@@ -57,7 +57,7 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     }
 
     /**
-     * 確定済み件数を実行ユーザーへ通知
+     * 実行ユーザーへの削除件数の通知
      * @param context バッチ実行情報
      */
     public void finish(Database.BatchableContext context) {
@@ -66,7 +66,7 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
         List<AsyncApexJob> jobs = this.selector.getJobs(jobId);
         // 通知に必要な状態はバッチから引数で渡す
         Boolean sent = this.service.finishRun(jobs, this.wrapper);
-        // 結果として返された通知失敗は入口でジョブのエラーにする
+        // 通知に失敗した場合はジョブをエラーにする
         if (!sent) { throw new EmailException('削除結果メールを送信できませんでした。'); }
     }
 }

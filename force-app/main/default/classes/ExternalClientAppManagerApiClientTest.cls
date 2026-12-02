@@ -7,7 +7,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     private static final String STAGE_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID
         + '/888' + '0'.repeat(11) + '1/staged/0ug' + '0'.repeat(11) + '1';
 
-    /** 入力中の引用符とワイルドカードを検索文字として扱う */
+    /** 引用符・ワイルドカードを含む検索語の照合 */
     @IsTest
     static void escapesApplicationSearchTerm() {
         System.runAs(testUser) {
@@ -24,7 +24,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 連続ドットを検索語として保持し、パス検証で拒否しない */
+    /** 連続ドットを含む検索語の照合 */
     @IsTest
     static void searchesApplicationWithConsecutiveDots() {
         System.runAs(testUser) {
@@ -69,7 +69,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** API拒否の自由文と秘密を例外へ含めない */
+    /** API 拒否時の応答本文・機密情報の非公開 */
     @IsTest
     static void hidesRemoteFailureBody() {
         System.runAs(testUser) {
@@ -183,7 +183,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 不明な保存状態を認証要求と混同しない */
+    /** 不明な保存状態と未認証の区別 */
     @IsTest
     static void detectsUnknownAuthentication() {
         System.runAs(testUser) {
@@ -285,7 +285,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 通信の内部例外を画面へ公開しない */
+    /** 通信例外の詳細の非公開 */
     @IsTest
     static void keepsUnexpectedErrorsPrivate() {
         System.runAs(testUser) {
@@ -297,7 +297,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 保存上ConfiguredでもUserInfoの失効応答から再認証へ戻す */
+    /** 保存済み認証の失効時の再認証 */
     @IsTest
     static void requiresAuthenticationForInvalidToken() {
         System.runAs(testUser) {
@@ -321,7 +321,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 接続組織の不一致は再認証と推測して通さない */
+    /** 接続先組織の不一致による拒否 */
     @IsTest
     static void keepsWrongOrganizationUnavailable() {
         System.runAs(testUser) {
@@ -333,7 +333,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 資格情報APIの403は同じ文字列でも認証判定へ流用しない */
+    /** 資格情報 API の 403 と本人認証エラーの区別 */
     @IsTest
     static void limitsTokenClassificationToUserInfo() {
         System.runAs(testUser) {
@@ -349,7 +349,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 成功HTTPでも不正なJSONを空の成功として扱わない */
+    /** 成功応答に含まれる不正 JSON の拒否 */
     @IsTest
     static void rejectsInvalidJsonResponses() {
         System.runAs(testUser) {
@@ -368,7 +368,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 通信例外を固定案内へ変換し、再送しない */
+    /** 通信例外の固定メッセージと再送の抑止 */
     @IsTest
     static void hidesTransportExceptionWithoutRetry() {
         System.runAs(testUser) {
@@ -401,7 +401,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         }
     }
 
-    /** 本人情報が欠ける応答を認証済みとしない */
+    /** 本人情報が欠ける接続応答の拒否 */
     @IsTest
     static void rejectsMissingIdentityFields() {
         System.runAs(testUser) {
@@ -448,7 +448,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             this.statusCode = statusCode;
             this.body = body;
         }
-        /** REST接続確認を先行させたGET要求だけを受け付ける
+        /** 接続確認に続く GET 要求の照合
          * @param request 実行要求
          * @return 確認工程に対応する応答
          */
@@ -467,7 +467,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
 
     /** 内部情報付きの通信例外を再現 */
     private class TransportFailure implements HttpCalloutMock {
-        /** 実通信せず例外を返す
+        /** 通信例外の模擬応答
          * @param request 模擬要求
          * @return 常に通信例外
          */

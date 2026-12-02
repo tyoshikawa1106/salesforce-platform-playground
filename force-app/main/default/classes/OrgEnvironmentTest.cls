@@ -1,12 +1,12 @@
 /**
- * OrgEnvironment テスト
+ * Salesforce 組織の実行環境テスト
  */
 @IsTest
 private with sharing class OrgEnvironmentTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 組織の Sandbox 区分を一度だけ照会し、同一トランザクション内で再利用 */
+    /** トランザクション内の Sandbox 判定の再利用 */
     @IsTest
     static void returnsAndCachesOrganizationSandboxStatus() {
         System.runAs(testUser) {
@@ -44,7 +44,7 @@ private with sharing class OrgEnvironmentTest {
     }
 
     /**
-     * 現在組織の実値と開発環境判定を一致させる
+     * 現在の組織種別と開発環境判定の一致
      */
     @IsTest
     static void matchesDevelopmentEnvironment() {

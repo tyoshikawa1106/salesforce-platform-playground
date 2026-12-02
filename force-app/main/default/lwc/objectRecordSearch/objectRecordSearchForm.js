@@ -10,7 +10,7 @@ export { FORM_MODE_FILE_UPLOAD, FORM_MODE_RECORD, getObjectUiCapability };
 // フォームセクション名がない場合の既定ラベル
 const DEFAULT_FORM_SECTION_LABEL = '基本情報';
 
-// UI APIレスポンスから対象オブジェクトとモードのレイアウトを取得
+// 現在のレイアウト
 export function getCurrentLayout({ formLayoutData, objectApiName, layoutMode }) {
     // レイアウト取得前はフォーム構築を開始しない
     if (!formLayoutData) {
@@ -25,7 +25,7 @@ export function getCurrentLayout({ formLayoutData, objectApiName, layoutMode }) 
     );
 }
 
-// ページレイアウトを編集可能な標準項目のセクションへ変換
+// レイアウトからのフォーム構成
 export function createLayoutFormSections({
     layout,
     fieldInfoByApiName = {},
@@ -93,7 +93,7 @@ export function createLayoutFormSections({
     return sections;
 }
 
-// オブジェクト別の必須項目をレイアウト由来セクションへ補完
+// 項目設定の上書き
 export function applyFormFieldOverrides({
     sections = [],
     objectApiName,
@@ -163,7 +163,7 @@ export function applyFormFieldOverrides({
     return nextSections;
 }
 
-// レイアウト取得失敗時に表示する最小フォームを生成
+// 代替フォームの構成
 export function createFallbackFormSections({
     objectApiName,
     nameFieldApiName
@@ -202,7 +202,7 @@ export function createFallbackFormSections({
     ];
 }
 
-// フォーム項目一覧をテンプレート用セクションへ変換
+// フォームセクションの作成
 function createFormSection(label, fields, index) {
     // セクション順から繰り返し描画用の安定キーを生成
     const key = `section-${index}`;
@@ -219,13 +219,13 @@ function createFormSection(label, fields, index) {
     };
 }
 
-// 作成または編集モードに応じてレイアウト項目の編集可否を判定
+// レイアウト項目の編集可否
 function isEditableLayoutItem(item, layoutMode) {
     // 編集モードでは更新権限、作成モードでは新規作成権限を使用
     return layoutMode === 'Edit' ? item.editableForUpdate : item.editableForNew;
 }
 
-// 汎用フォームで扱える標準項目かつ操作可能か判定
+// 対応する標準項目の判定
 function isSupportedStandardField(fieldInfo, layoutMode) {
     // 項目情報がない場合とカスタム項目は対象外
     if (!fieldInfo || fieldInfo.custom) {

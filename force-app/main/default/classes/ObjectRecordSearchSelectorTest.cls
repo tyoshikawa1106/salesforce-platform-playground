@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索 Selector の動的 SOQL と bind 実行テスト
+ * 汎用レコード検索の照会テスト
  */
 @IsTest
 private with sharing class ObjectRecordSearchSelectorTest {
@@ -141,7 +141,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
     }
 
     /**
-     * 対象外オブジェクトのIDは検索結果へ含めない
+     * 対象外オブジェクトの ID の除外
      */
     @IsTest
     static void getRecordsByIdShouldExcludeIdsFromAnotherObject() {
@@ -193,7 +193,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
         }
     }
 
-    /** ページ取得のカーソル不足を暗黙の初回取得にしない */
+    /** 継続ページでのカーソル欠落の拒否 */
     @IsTest
     static void rejectsMissingFetchCursor() {
 

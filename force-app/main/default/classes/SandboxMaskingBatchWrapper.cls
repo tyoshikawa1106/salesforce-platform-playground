@@ -1,11 +1,11 @@
-/** 実行結果の件数をトランザクション間で保持 */
+/** マスキングバッチの集計結果 */
 public with sharing class SandboxMaskingBatchWrapper {
     public Integer succeeded = 0;
     public Integer scopeErrors = 0;
     public Integer failed = 0;
     public Map<String, Integer> errorCounts = new Map<String, Integer>();
 
-    /** 同じコードの発生レコード数を加算
+    /** エラーコード別件数の加算
      * @param code Salesforce のエラーコード
      */
     public void countError(String code) {

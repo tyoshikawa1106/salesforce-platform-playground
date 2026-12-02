@@ -2,7 +2,7 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 // 初期取得と追加取得で共通する利用者向けエラー文言
 export const LOAD_ERROR_MESSAGE = 'メールメッセージを読み込めませんでした。時間をおいてもう一度お試しください。';
 
-// 初期取得状態と総件数からカードタイトルを生成
+// メール一覧の見出し作成
 export function createCardTitle({ hasLoaded, errorMessage, totalCount }) {
     // 初期取得前とエラー時は不確かな件数を表示しない
     if (!hasLoaded || errorMessage) {
@@ -13,7 +13,7 @@ export function createCardTitle({ hasLoaded, errorMessage, totalCount }) {
     return `メールログ (${totalCount})`;
 }
 
-// EmailMessageレコードをテンプレート表示用の行へ変換
+// メールの表示行作成
 export function createDisplayRow(emailMessage) {
     // Incomingフラグを日本語の送受信区分へ変換
     const direction = emailMessage.Incoming ? '受信' : '送信';
@@ -63,7 +63,7 @@ export function createDisplayRow(emailMessage) {
     };
 }
 
-// 初期ページ応答から一覧とページング状態を生成
+// 先頭ページの初期表示
 export function createInitialPageState(page, paginationCursor) {
     // 各EmailMessageをテンプレート表示行へ変換
     const emailMessages = (page.emailMessages || []).map(createDisplayRow);
@@ -82,7 +82,7 @@ export function createInitialPageState(page, paginationCursor) {
     };
 }
 
-// 追加ページ応答から既存一覧へ連結する次状態を生成
+// 追加ページの表示状態
 export function createNextPageState({ page, emailMessages, paginationCursor }) {
     // 追加ページを表示行へ変換して先頭行へ区切り情報を付加
     const nextEmailMessages = createNextPageDisplayRows(page, emailMessages.length);
@@ -101,7 +101,7 @@ export function createNextPageState({ page, emailMessages, paginationCursor }) {
     };
 }
 
-// 一覧と次ページ情報を未取得状態へ初期化
+// ページ情報の初期化
 export function createEmptyPaginationState() {
     // 古い一覧とページ境界を持たない状態を返却
     return {
@@ -116,7 +116,7 @@ export function createEmptyPaginationState() {
     };
 }
 
-// 追加ページを表示行へ変換して先頭行へ区切り情報を付加
+// 追加メールの表示行作成
 function createNextPageDisplayRows(page, loadedCount) {
     // 追加前の件数から新しいページの開始位置を計算
     const rangeStart = loadedCount + 1;
@@ -143,11 +143,11 @@ function createNextPageDisplayRows(page, loadedCount) {
     // 区切り情報を含む追加表示行を返却
     return nextEmailMessages;
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'caseEmailMessageList.js', operation, phase, errorType, stack: error?.stack });
 }

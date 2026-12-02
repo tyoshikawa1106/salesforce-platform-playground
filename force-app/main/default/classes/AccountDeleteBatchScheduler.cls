@@ -1,5 +1,5 @@
 /**
- * 登録ユーザーの権限で取引先削除バッチを定期起動
+ * 取引先削除バッチの定期実行
  */
 public with sharing class AccountDeleteBatchScheduler implements Schedulable {
 
@@ -7,7 +7,7 @@ public with sharing class AccountDeleteBatchScheduler implements Schedulable {
     private AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
 
     /**
-     * 定期実行の条件を確認してバッチを登録
+     * 定期実行時の条件確認とジョブ登録
      * @param context Salesforceのスケジュール実行コンテキスト
      */
     public void execute(SchedulableContext context) {

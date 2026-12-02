@@ -1,9 +1,9 @@
-/** OAuth トークン発行画面の Apex 入口 */
+/** OAuth トークン発行 */
 public with sharing class OAuthTokenIssuanceController {
     private static final OAuthTokenIssuanceService SERVICE = new OAuthTokenIssuanceService();
 
     /**
-     * 利用者が認可に使うこの組織のオリジンを取得
+     * 現在の組織の認可先オリジン
      * @return この組織の My Domain オリジン
      */
     @AuraEnabled
@@ -15,7 +15,7 @@ public with sharing class OAuthTokenIssuanceController {
     }
 
     /**
-     * 認可コードをトークンへ交換
+     * 認可コードのトークン交換
      * @param authorization 認可開始時のクライアント、コールバック、コードと PKCE 検証値、必要な場合はシークレット
      * @return 応答に含まれるトークンと関連情報または失敗理由
      */

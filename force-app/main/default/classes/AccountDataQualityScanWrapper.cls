@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャンの画面表示値
+ * 取引先データ品質スキャンの表示データ
  */
 public with sharing class AccountDataQualityScanWrapper {
 
@@ -47,7 +47,7 @@ public with sharing class AccountDataQualityScanWrapper {
     public String errorMessage { get; private set; }
 
     /**
-     * 管理レコードから画面表示値を作成
+     * スキャン管理レコードの表示値
      *
      * @param scanRecord 表示対象のスキャン管理レコード
      * @param progressPercent 算出済みの進捗率
@@ -70,7 +70,7 @@ public with sharing class AccountDataQualityScanWrapper {
     }
 
     /**
-     * スキャン情報を含まない参照権限不足の応答を作成
+     * 参照権限不足時の応答
      *
      * @param accessErrorMessage 利用者へ表示する権限不足の案内
      */

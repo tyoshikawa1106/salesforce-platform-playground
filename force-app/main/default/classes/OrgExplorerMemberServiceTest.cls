@@ -8,7 +8,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 項目の未登録と参照不可を混同しない
+     * 未登録項目と参照権限不足の表示の区別
      */
     @IsTest
     static void distinguishesEmptyAndUnavailableFields() {
@@ -279,7 +279,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 両モードの一覧へ従業員番号を文字列で返し未登録は空欄にする
+     * 両モードの従業員番号の文字列表示と未登録時の空欄
      */
     @IsTest
     static void exposesEmployeeNumbersForBothMemberLists() {

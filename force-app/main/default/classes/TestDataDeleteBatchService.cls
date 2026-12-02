@@ -1,7 +1,7 @@
-/** オブジェクト単位の削除可否、結果集計、次の処理への継続条件を判定 */
+/** オブジェクト別の削除判定と結果集計 */
 public with sharing class TestDataDeleteBatchService {
     /**
-     * 実効権限と処理対象を検証
+     * 実効権限と削除対象の検証
      * @param current 現在の削除計画
      * @param permissions 実行ユーザーの実効権限
      * @param environment 開発環境の判定結果
@@ -46,7 +46,7 @@ public with sharing class TestDataDeleteBatchService {
         return wrapper;
     }
 
-    /** オブジェクトの機能状態と必要な実効権限を確認
+    /** 対象機能と必要権限の確認
      * @param objectName 検証済みの対象名
      * @param objectType 取得済みのメタデータ、未有効ならnull
      * @return 停止理由または空文字
@@ -66,7 +66,7 @@ public with sharing class TestDataDeleteBatchService {
     }
 
     /**
-     * 直接削除するレコードと親の連動削除へ委ねるレコードを区別
+     * 直接削除・連動削除の判定
      * @param objectName 対象API名
      * @return 検証済みのレコード抽出条件
      */
@@ -80,7 +80,7 @@ public with sharing class TestDataDeleteBatchService {
         return excludePersonContacts ? 'IsDeleted = false AND IsPersonAccount = false' : 'IsDeleted = false';
     }
 
-    /** 現在の段階に対応するレコード抽出条件を構成
+    /** 削除段階別の抽出条件
      * @param current 検証済みの計画と価格削除段階
      * @return カスタム価格から標準価格への順序を守る条件
      */
@@ -101,7 +101,7 @@ public with sharing class TestDataDeleteBatchService {
     }
 
     /**
-     * DML結果を一度だけ走査して部分失敗を集計
+     * 部分失敗を含む削除結果の集計
      * @param current 現在の集計値
      * @param results スコープの削除結果
      * @return 更新後の集計値
@@ -133,7 +133,7 @@ public with sharing class TestDataDeleteBatchService {
     }
 
     /**
-     * 未処理例外・部分失敗・残存を確認し次の親へ進むか判定
+     * 次のオブジェクトへの移行判定
      * @param current 現在の集計値
      * @param jobs 現在の標準ジョブ
      * @param remaining 対象の残件数
@@ -160,7 +160,7 @@ public with sharing class TestDataDeleteBatchService {
     }
 
     /**
-     * 次の削除段階用にスコープ集計を初期化
+     * 次の削除段階の件数初期化
      * @param current 完了したオブジェクトの集計値
      * @return 次の段階の集計値
      */
@@ -181,7 +181,7 @@ public with sharing class TestDataDeleteBatchService {
         return wrapper;
     }
 
-    /** 全体の終了結果を実行ユーザー宛てのメールへ変換
+    /** 実行ユーザーへの結果通知メール
      * @param current 終了した段階と累計件数
      * @param outcome 完了または途中停止
      * @param detail 終了結果の説明

@@ -1,4 +1,4 @@
-/** スクラッチ組織と Sandbox に限定した項目マスキング */
+/** Sandbox・スクラッチ組織のマスキングバッチ */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
     private SandboxMaskingService definition = new SandboxMaskingService();
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
@@ -7,12 +7,12 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     private String objectName;
     private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
 
-    /** 取引先を先頭に実行 */
+    /** 取引先からのマスキング開始 */
     public SandboxMaskingBatch() {
         this.objectName = 'Account';
     }
 
-    /** 先行ジョブの結果を引き継いで次の対象を処理
+    /** 次のオブジェクトへの結果引き継ぎ
      * @param objectName 次の対象
      * @param results 既に終了した対象別集計
      */
@@ -22,7 +22,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.results = results.clone();
     }
 
-    /** CLI 等から直接起動した場合も対象と権限を再検証
+    /** 開始時の実行環境と権限確認
      * @param context 実行中のバッチコンテキスト
      * @return 対象レコードのカーソル
      */
@@ -40,7 +40,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         return this.selector.records(this.objectName, filter, String.join(columns, ','));
     }
 
-    /** 各更新の直前に実行環境と権限を再確認
+    /** 更新直前の実行環境と権限確認
      * @param context 実行中のバッチコンテキスト
      * @param scope 今回の処理対象レコード
      */
@@ -52,7 +52,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
     }
 
-    /** 正常に終了処理に到達したジョブの結果を通知
+    /** マスキング結果の通知
      * @param context 実行中のバッチコンテキスト
      */
     public void finish(Database.BatchableContext context) {
@@ -64,7 +64,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         if (next < order.size()) {
             try {
                 SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results);
-                // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有する。
+                // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
                 nextBatch.service = this.service;
                 Database.executeBatch(nextBatch, 200);
                 return;

@@ -243,7 +243,7 @@ describe('c-case-email-message-list', () => {
         await flushPromises();
         await flushPromises();
 
-        // 新しいケースの追加取得中に古い取得が完了しても操作抑止を解除しない。
+        // 旧ケースの応答後も、新しいケースの追加取得中は操作をロック
         let finishNewRequest;
         getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishNewRequest = resolve; }));
         element.shadowRoot.querySelector('lightning-button').click();

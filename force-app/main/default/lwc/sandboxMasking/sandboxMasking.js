@@ -6,8 +6,9 @@ import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
 import { createSections } from './sandboxMaskingLogic';
 
+// Sandbox マスキング
 export default class SandboxMasking extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // マスキングエラーの要約
     get errorPreview() {
         return errorNoticePreview(this.error);
     }

@@ -1,9 +1,9 @@
-/** 設定変更履歴の一覧とグラフの取得を受け付ける。 */
+/** 設定変更履歴の検索・分析 */
 public with sharing class SetupAuditTrailExplorerController {
     private static final Integer CSV_PAGE_SIZE = 2000;
     private static final Integer CHART_PAGE_SIZE = 5000;
 
-    /** 月内の検索期間と応答形式を受け取り、Selectorには確定した期間を渡す。 */
+    /** 対象月の検索条件 */
     @TestVisible
     private class MonthRequest extends SetupAuditTrailExplorerSelector.Criteria {
         public Date monthStart;
@@ -18,7 +18,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 一覧とCSVに出す項目の表示ラベルを取得する。
+     * 一覧・CSV の項目ラベル
      * @return 実行ユーザーの言語で取得した項目API名とラベルの対応。
      */
     @AuraEnabled(cacheable=true)
@@ -37,7 +37,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 一覧・分析の検索範囲を同じ組織時刻で固定する。
+     * 一覧・分析共通の検索基準時刻
      * @return 検索に含める履歴の作成日時の上限（この日時を含まない）。
      */
     @AuraEnabled
@@ -47,7 +47,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 対象月の履歴件数を取得する。
+     * 月別の履歴件数
      * @param monthStart 対象月の初日。
      * @return 対象月の件数。
      */
@@ -61,7 +61,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 対象月の候補を分割取得する。
+     * 対象月の絞り込み候補
      * @param monthStart 対象月の初日。
      * @param nextId 直前ページの境界レコードID。
      * @param nextTime 直前ページの境界日時。
@@ -79,7 +79,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 検索開始時点の候補をカーソル順に取得する。
+     * 検索基準時刻における候補のページ取得
      * @param criteriaJson 表示月の初日、検索開始時刻、続きの日時とIDを含む検索条件
      * @return 表示月の候補と続きの境界
      */
@@ -100,7 +100,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 条件に一致する履歴件数を取得する。
+     * 検索条件に一致する件数
      * @param criteriaJson クライアントが指定した検索条件。
      * @return 条件に一致する件数。
      */
@@ -111,7 +111,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 実行ユーザーが参照できる全履歴を分割取得する。
+     * 参照可能な全履歴のページ取得
      * @param cutoff 初回は未指定。続きは最初の応答で返した取得上限。
      * @param nextId 直前ページの境界レコードID。
      * @param nextTime 直前ページの境界日時。
@@ -129,7 +129,7 @@ public with sharing class SetupAuditTrailExplorerController {
     }
 
     /**
-     * 対象月の履歴を用途に応じて分割取得する。
+     * 対象月の用途別ページ取得
      * @param criteriaJson クライアントが指定した検索条件、用途、ページ境界。
      * @return 取得ページと続きのカーソル。
      */
@@ -152,7 +152,7 @@ public with sharing class SetupAuditTrailExplorerController {
                 criteria, SetupAuditTrailExplorerSelector.Projection.CHART, CHART_PAGE_SIZE + 1
             );
             SetupAuditTrailExplorerWrapper chart = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
-            // 旧クライアントでは従来どおり氏名を返す。
+            // 旧形式の要求には氏名を返す
             if (criteria.includeDelegateNames != false) {
                 chart.delegateNames = delegateNamesFor(rows);
             }
@@ -165,11 +165,12 @@ public with sharing class SetupAuditTrailExplorerController {
         return SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
     }
 
-    // 先読みで存在を確認した元行を検証してから、集計やセクション絞り込みで応答を縮小する。
+    // 設定変更履歴のページ取得
     private static List<SetupAuditTrail> readSourcePage(
         SetupAuditTrailExplorerSelector.Criteria criteria, SetupAuditTrailExplorerSelector.Projection projection, Integer sizeLimit
     ) {
         List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(criteria, projection, sizeLimit);
+        // 先読み済みの続きが空なら、履歴の再取得を案内
         if (criteria.nextId != null && rows.isEmpty()) {
             throw new AuraHandledException('続きの履歴を取得できませんでした。もう一度取得してください。');
         }
@@ -206,7 +207,7 @@ public with sharing class SetupAuditTrailExplorerController {
         return wrapper;
     }
 
-    /** すべての画面要求で、入力検証や履歴取得に先立って閲覧可否を確定 */
+    /** 設定変更履歴の閲覧権限確認 */
     private static void requireCurrentUserAccess() {
         SetupAuditTrailExplorerService.requireAccess(SetupAuditTrailExplorerSelector.getPermissions());
     }
@@ -223,7 +224,7 @@ public with sharing class SetupAuditTrailExplorerController {
             throw new AuraHandledException('検索条件を指定してください。');
         }
         if (criteria.csv == true) {
-            // 後続ページも同じ取得開始時刻に固定する。
+            // 後続ページも同じ取得開始時刻に固定
             criteria.cutoff = criteria.cutoff ?? System.now();
         }
         setPeriod(criteria);

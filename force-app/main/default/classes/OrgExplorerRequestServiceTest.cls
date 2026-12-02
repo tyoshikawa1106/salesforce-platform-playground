@@ -31,7 +31,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 検索語の正規化で元の入力を変更しない
+     * 検索語の正規化前後の入力値の保持
      */
     @IsTest
     static void normalizesSearchWithoutMutatingRequest() {
@@ -68,7 +68,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 標準カーソルへ負の取得位置を渡さない
+     * カーソルの負の取得位置の拒否
      */
     @IsTest
     static void rejectsNegativeStandardCursorPosition() {
@@ -217,7 +217,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 親ID未指定の所属一覧を全件照会へ変換しない
+     * 親 ID 未指定時の所属一覧の照会抑止
      */
     @IsTest
     static void rejectsMissingParentOnMemberPage() {
@@ -235,7 +235,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * ロール構造取得へUserのIDを流用しない
+     * ユーザー ID によるロール構造取得の拒否
      */
     @IsTest
     static void rejectsWrongParentTypeOnRolePage() {
@@ -254,7 +254,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * ロール構造の参照だけで所属ユーザーを公開しない
+     * ロール構造の参照時の所属ユーザーの非公開
      */
     @IsTest
     static void deniesMembershipWhenRoleStructureIsReadable() {
@@ -390,7 +390,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 廃止した階層取得範囲を再公開しない
+     * 廃止済みの取得範囲の拒否
      */
     @IsTest
     static void rejectsRetiredPageScopes() {
@@ -474,7 +474,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 構造要求が標準一覧の取得位置を省略しても受け付ける
+     * 取得位置を省略した構造要求の受付
      */
     @IsTest
     static void acceptsStructureWithoutMemberPosition() {

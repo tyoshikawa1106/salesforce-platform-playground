@@ -4,9 +4,9 @@ import getSettings from '@salesforce/apex/UserLocaleSettingsController.getSettin
 import saveSettings from '@salesforce/apex/UserLocaleSettingsController.saveSettings';
 import { createOptions, selectDefaultLocale, getDisplayLabel, createSaveRequest } from './userLocaleSettingsLogic';
 
-// 本人の言語・地域の参照、編集、保存を制御
+// 言語・地域設定
 export default class UserLocaleSettings extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 設定エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
@@ -36,19 +36,19 @@ export default class UserLocaleSettings extends LightningElement {
     // 再接続時の取得をサーバー側の保存完了まで待たせる
     pendingSave = null;
 
-    // 配置時と再接続時に最新の設定を取得
+    // 言語・地域設定の初回取得
     connectedCallback() {
         // 初期表示の取得を開始
         this.loadSettings();
     }
 
-    // 画面を離れた後の応答で状態や画面を変更しない
+    // 画面離脱時の要求の無効化
     disconnectedCallback() {
         // 進行中の画面処理を無効化
         this.operationVersion += 1;
     }
 
-    // 再読み込み操作から取得を再実行
+    // 設定取得の再試行
     handleRetry() {
         // 処理中の重複取得を防止
         if (this.isBusy) return;
@@ -56,7 +56,7 @@ export default class UserLocaleSettings extends LightningElement {
         this.loadSettings();
     }
 
-    // 本人の現在値と選択肢を取得
+    // 言語・地域設定の取得
     async loadSettings() {
         // 今回の接続で開始した処理を識別
         const version = ++this.operationVersion;
@@ -74,7 +74,7 @@ export default class UserLocaleSettings extends LightningElement {
         try {
             // 切断しても取り消せない保存の結果を待つ
             if (this.pendingSave) {
-                // 保存の成否にかかわらず確定後の現在値を取得する
+                // 保存の成否にかかわらず確定後の現在値を取得
                 await this.pendingSave.catch(() => undefined);
                 // 待機中に切断または再接続された取得は開始しない
                 if (!this.isConnected || version !== this.operationVersion) return;
@@ -113,7 +113,7 @@ export default class UserLocaleSettings extends LightningElement {
         }
     }
 
-    // 保存値を変えずに編集用の値を準備
+    // 設定の編集開始
     handleEdit() {
         // 未取得や権限不足の編集を禁止
         if (this.editDisabled) return;
@@ -127,7 +127,7 @@ export default class UserLocaleSettings extends LightningElement {
         this.isEditing = true;
     }
 
-    // 言語変更に合わせて地域の初期値を設定
+    // 言語の選択
     handleLanguageChange(event) {
         // 保存中や参照中は編集しない
         if (this.isBusy || !this.isEditing) return;
@@ -141,7 +141,7 @@ export default class UserLocaleSettings extends LightningElement {
         this.errorMessage = '';
     }
 
-    // 自動設定後も利用者が地域を調整可能にする
+    // 地域の選択
     handleLocaleChange(event) {
         // 保存中や参照中は編集しない
         if (this.isBusy || !this.isEditing) return;
@@ -151,7 +151,7 @@ export default class UserLocaleSettings extends LightningElement {
         this.errorMessage = '';
     }
 
-    // 未保存の変更を破棄して参照表示へ戻る
+    // 設定変更の取り消し
     handleCancel() {
         // 保存中は結果が確定するまで待機
         if (this.isBusy) return;
@@ -165,7 +165,7 @@ export default class UserLocaleSettings extends LightningElement {
         this.errorMessage = '';
     }
 
-    // 本人の設定を保存し、Salesforce全体へ反映するため再読み込み
+    // 言語・地域設定の保存
     async handleSave() {
         // 二重保存と参照中の更新を防止
         if (this.isBusy || !this.isEditing) return;
@@ -210,7 +210,7 @@ export default class UserLocaleSettings extends LightningElement {
                     : '保存しました。画面を再読み込みしてください。';
             }
         } finally {
-            // 切断済みでも完了した保存への参照を解放する
+            // 切断済みでも完了した保存への参照を解放
             this.pendingSave = null;
             // 古い保存結果で新しい接続を変更しない
             if (this.isConnected && version === this.operationVersion) {
@@ -220,37 +220,37 @@ export default class UserLocaleSettings extends LightningElement {
         }
     }
 
-    // 通信中の状態を操作制御へ集約
+    // 設定の取得・保存状態
     get isBusy() {
         // 取得と保存のいずれかを待機
         return this.isLoading || this.isSaving;
     }
 
-    // 取得成功と権限確認後だけ編集を許可
+    // 編集ボタンの無効判定
     get editDisabled() {
         // 通信中・未取得・権限不足の編集を禁止
         return this.isBusy || !this.isLoaded || !this.settings.canEdit;
     }
 
-    // 保存済みの言語を表示名へ変換
+    // 言語の表示名
     get languageLabel() {
         // 取得済みの対応表から保存値の表示名を直接参照
         return getDisplayLabel(this.settings.language, this.settings.languages);
     }
 
-    // 保存済みの地域を表示名へ変換
+    // 地域の表示名
     get localeLabel() {
         // 取得済みの対応表から保存値の表示名を直接参照
         return getDisplayLabel(this.settings.locale, this.settings.locales);
     }
 
-    // 取得失敗後だけ再試行を表示
+    // 再試行ボタンの表示条件
     get showRetry() {
         // 初期取得中に不要な再試行を出さない
         return !this.isLoaded && !this.isLoading;
     }
 
-    // 参照可能でも更新できない場合の案内
+    // 読み取り専用の案内表示
     get showReadOnlyMessage() {
         // 権限を確認した結果だけを表示
         return this.isLoaded && !this.settings.canEdit;

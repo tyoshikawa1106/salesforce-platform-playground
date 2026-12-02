@@ -1,5 +1,5 @@
 /**
- * 組織探索のロール・上司構造と候補・人数の生成
+ * ロール・上司階層の表示データ
  */
 public with sharing class OrgExplorerService {
 
@@ -9,7 +9,7 @@ public with sharing class OrgExplorerService {
     private final Integer roleCandidateLimit;
 
     /**
-     * 通常のロール・上司構造取得に合わせて上限を固定
+     * 階層取得上限の初期設定
      */
     public OrgExplorerService() {
         // 通常入口から取得上限を変更させない
@@ -19,7 +19,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 同じ構造変換の境界を少量データで検証する内部生成
+     * 上限を指定した階層取得の初期化
      * @param structurePageSize ロール・上司構造の正の取得上限、テストだけで指定可能
      * @param roleCandidateLimit ロール候補の正の表示上限、テストだけで指定可能
      */
@@ -32,7 +32,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 可視ロールを公開ノードに変換
+     * 参照可能なロールの表示ノード
      * 内部変換の結果を同名Testから直接確認するためTestVisibleを指定
      * @param record 可視性確認済みロール
      * @return ユーザーとは異なる種別のノード
@@ -54,7 +54,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * ページ要求から継続値の検証条件を生成
+     * 継続カーソルの検証条件
      * @param request 検証済み要求
      * @return 発行先と範囲を固定した継続情報
      */
@@ -78,7 +78,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 構造ページと可視性確認済みの関連先を受け渡す照会結果
+     * 階層ページと関連先の照会結果
      */
     public class ManagerPageData {
 
@@ -88,7 +88,7 @@ public with sharing class OrgExplorerService {
         public List<UserRole> roles;
 
         /**
-         * 構造ページを保持して関連先を空集合で初期化
+         * 階層ページと関連先の初期化
          * @param groups 上司ごとの直属部下数
          * @param records 可視確認済みの上司
          */
@@ -105,7 +105,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 集計の先読みを除いて可視性確認に必要な候補IDを抽出
+     * 参照確認が必要な候補 ID
      * @param groups 上司ごとの集計
      * @param size 公開候補の最大件数
      * @return 可視性を確認する上司ID
@@ -122,7 +122,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 可視な上司の親・人数・所属ロールを公開ノードへ対応
+     * 上司ノードの親・人数・所属ロール
      * @param wrapper 構造ページと可視性確認済みの関連先
      * @param request 表示条件と継続境界
      * @param access 現在の項目権限
@@ -182,7 +182,7 @@ public with sharing class OrgExplorerService {
         return response;
     }
 
-    // 所属項目と関連先の両方を参照できる場合だけロール名を公開
+    // 参照可能な所属ロール名
     private Map<String, String> createManagerRole(
         User record,
         Map<Id, UserRole> roleMap,
@@ -203,7 +203,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 上司候補を可視性の再確認後に公開
+     * 参照可能な上司候補
      * @param wrapper 集計候補と可視確認済みの上司
      * @param access 現在の項目権限
      * @return 最大50人の候補
@@ -228,7 +228,7 @@ public with sharing class OrgExplorerService {
 
     // ロール構造・候補・直接所属人数
     /**
-     * 構造ページの外にある親だけを可視確認対象にする
+     * ページ外の親ノード ID
      * @param records 先読み行を含む参照可能ロール
      * @return まだ可視性を確認していない親の集合
      */
@@ -252,7 +252,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 参照可能な構造を1000ロール単位の応答へ変換
+     * ロール階層の表示ページ
      * @param records 先読み一件を含む可視ロール
      * @param parents ページ外で可視確認できた親
      * @param request 起点と表示条件を検証済みの要求
@@ -295,7 +295,7 @@ public with sharing class OrgExplorerService {
         return response;
     }
     /**
-     * 公開ページの可視ロールだけを集計対象にする
+     * 人数集計の対象ロール
      * @param response 先読み行を除いたロールページ
      * @param access 現在の所属情報の参照可否
      * @return 構造ページ内の最大1000件の集計対象
@@ -316,7 +316,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 集計済みロールだけにゼロ件を含む人数を設定
+     * ロール別の所属人数
      * @param roleIds 可視確認済みの集計対象
      * @param counts ユーザーモードの集計結果
      * @return 集計対象だけを含む新しい人数対応表
@@ -334,7 +334,7 @@ public with sharing class OrgExplorerService {
         return memberCounts;
     }
 
-    // 固定の集計別名を使い、入力行を変更せずIDと人数へ変換
+    // ID 別の所属人数
     private Map<Id, Integer> getMemberCounts(List<AggregateResult> groups, String idField) {
         // 呼び出し元が公開対象へ絞り込むための内部索引
         Map<Id, Integer> counts = new Map<Id, Integer>();
@@ -346,7 +346,7 @@ public with sharing class OrgExplorerService {
         return counts;
     }
 
-    // 新規ノードの未接続状態を維持し、可視確認済みの親だけを接続
+    // 参照可能な親ノードとの接続
     private void connectVisibleParent(OrgExplorerPageResponse.Node node, Id parentId, Set<Id> visibleIds) {
         // 関係IDがあるだけでは接続先を公開しない
         if (visibleIds.contains(parentId)) {
@@ -356,7 +356,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * ロール候補を名称とIDだけの応答へ変換
+     * ロール候補の ID と表示名
      * @param records 上限判定の一件を含む可視ロール
      * @return 最大50候補と絞り込み要否
      */

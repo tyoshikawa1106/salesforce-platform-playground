@@ -1,4 +1,4 @@
-/** 元ユーザーの無効化、新規作成、選択した権限付与を一括で行う画面の入口 */
+/** ユーザー作成と権限の引き継ぎ */
 public with sharing class UserCreateAssistantController {
     // 役割と項目に応じたコピー条件を共通化
     private static UserCreateAssistantService service = new UserCreateAssistantService();
@@ -6,7 +6,7 @@ public with sharing class UserCreateAssistantController {
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
 
     /**
-     * コピー元の検索候補を社内ユーザーに限定するプロファイルを取得
+     * 社内ユーザー検索用のプロファイル
      * @return レコードピッカーの検索に使うプロファイル ID
      */
     @AuraEnabled
@@ -22,8 +22,8 @@ public with sharing class UserCreateAssistantController {
     }
 
     /**
-     * コピー元の現在値と画面で利用可能な入力条件を取得
-     * @param sourceId 選択したコピー元ユーザー
+     * コピー元の現在値とフォーム入力条件
+     * @param sourceId コピー元に選択したユーザーの ID
      * @return 標準項目とカスタム項目の定義・値・表示名
      */
     @AuraEnabled
@@ -53,7 +53,7 @@ public with sharing class UserCreateAssistantController {
     }
 
     /**
-     * コピー元の編集・無効化、新規ユーザー作成と任意の権限割り当てをまとめて保存
+     * コピー元の更新・新規作成・権限付与の一括保存
      * @param request コピー元と操作別のチェック状態、変更項目の JSON
      * @return 保存に成功した新規ユーザー ID
      */
@@ -166,7 +166,7 @@ public with sharing class UserCreateAssistantController {
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
     }
 
-    /** 単一ユーザーに対する全エラーを保存段階と合わせて通知
+    /** ユーザー保存段階別のエラー通知
      * @param result Salesforce が返した個別の保存結果
      * @param stage コピー元の更新または新規ユーザーの作成
      * @param record 実際に保存を試みたユーザー

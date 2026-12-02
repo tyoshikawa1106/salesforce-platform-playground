@@ -28,7 +28,7 @@ private with sharing class UserCreateAssistantControllerTest {
 
     }
 
-    /** 取得対象を指定しない要求を空のフォームとして扱わない */
+    /** 取得対象未指定時のフォーム要求の拒否 */
     @IsTest
     static void rejectsMissingSourceForDisplay() {
 
@@ -165,7 +165,7 @@ private with sharing class UserCreateAssistantControllerTest {
 
     }
 
-    /** 入力桁数を超えた値は保存せず、入力値を含まない修正方法を返す */
+    /** 桁数超過時の保存拒否と入力値を伏せた案内 */
     @IsTest
     static void explainsOversizedInput() {
         User source = buildUser('コピー元');
@@ -185,7 +185,7 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
-    /** Salesforce の複数エラーと組織内の重複確認を、修正案内としてまとめる */
+    /** 複数エラーとユーザー名重複の修正案内 */
     @IsTest
     static void listsSaveErrorsAndConfirmedUsernameConflict() {
         User source = buildUser('使用中');
@@ -211,7 +211,7 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
-    /** グループ割り当てに失敗したら作成・無効化を戻し、引き継ぎを外すと再試行できる */
+    /** 割り当て失敗時のロールバックと引き継ぎなしの再試行 */
     @IsTest
     static void retriesWithoutGroupAfterAssignmentFailure() {
         User source = buildUser('再試行元');
@@ -296,7 +296,7 @@ private with sharing class UserCreateAssistantControllerTest {
     }
 
     /**
-     * 新規側から送る入力項目だけをシリアライズ対象にする
+     * 新規ユーザーの送信項目のシリアライズ
      * @param lastName 新規ユーザーの姓
      * @return 固定項目を除く新規側の入力値
      */

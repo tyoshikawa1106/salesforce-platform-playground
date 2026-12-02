@@ -242,7 +242,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 分類の未設定値を正規化し、空白だけの既存値も保持する */
+    /** 分類の未設定値の正規化と保存済み空白値の保持 */
     @IsTest
     static void preservesEmptyAndWhitespaceClassificationValues() {
 
@@ -400,7 +400,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         }
     }
 
-    /** 一項目の事前失敗が他の項目の準備を取り消さない */
+    /** 事前検証失敗時の他項目の保存準備 */
     @IsTest
     static void preparesFieldsWithIndividualFailures() {
 

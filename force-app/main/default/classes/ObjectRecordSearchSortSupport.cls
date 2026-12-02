@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索のソート条件とページングカーソル取り扱い
+ * レコード検索のソートとページ境界
  */
 public with sharing class ObjectRecordSearchSortSupport {
 
@@ -7,7 +7,7 @@ public with sharing class ObjectRecordSearchSortSupport {
     private static final String SORT_DESCENDING = 'desc';
 
     /**
-     * リクエストから安全なソート条件を作成
+     * 検索要求のソート条件
      *
      * @param context 検索画面の内部処理状態
      * @param request 検索リクエスト

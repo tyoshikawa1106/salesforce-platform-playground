@@ -57,7 +57,7 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 成功ステータスでも不正なJSONを成功として返さない */
+    /** 成功応答内の不正 JSON の拒否 */
     @IsTest
     static void reportsMalformedSuccessfulResponse() {
         System.runAs(testUser) {
@@ -91,7 +91,7 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** サーバー失敗を未保存と断定しない */
+    /** サーバーエラー時の保存結果不明の判定 */
     @IsTest
     static void keepsPatchServerFailureUnconfirmed() {
         System.runAs(testUser) {
@@ -108,7 +108,7 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** JSON内の入力を認証差し込み式にしない */
+    /** JSON の入力値による認証差し込みの防止 */
     @IsTest
     static void escapesJsonMergeExpression() {
         System.runAs(testUser) {
@@ -183,7 +183,7 @@ private with sharing class SalesforceApiClientTest {
         }
 
         /**
-         * 実通信をせず指定した応答だけを返す
+         * 指定した通信応答の再現
          * @param request 模擬するHTTP要求
          * @return 指定したHTTP応答
          */
@@ -221,7 +221,7 @@ private with sharing class SalesforceApiClientTest {
     /** JSONの値を保ち、認証差し込み式だけを無効化したことを確認 */
     private class JsonBodyMock implements HttpCalloutMock {
         /**
-         * 送信本文を照合して本文なし成功を返す
+         * 要求本文の照合と本文なしの成功応答
          * @param request 共通通信の要求
          * @return 本文なし成功
          */
@@ -266,7 +266,7 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** 未設定の認証状態ではAPI照会を開始しない */
+    /** 認証未設定時の API 照会の抑止 */
     @IsTest
     static void returnsMissingCredentialWithoutCallout() {
         System.runAs(testUser) {
@@ -352,7 +352,7 @@ private with sharing class SalesforceApiClientTest {
         }
     }
 
-    /** JSONのnull応答を後続へ渡さない */
+    /** JSON の null 応答の拒否 */
     @IsTest
     static void rejectsNullJsonResponse() {
         System.runAs(testUser) {

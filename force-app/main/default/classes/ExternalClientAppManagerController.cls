@@ -1,11 +1,11 @@
-/** 本人確認から資格情報の更新・削除までの画面操作を制御 */
+/** 外部クライアントアプリの資格情報管理 */
 public with sharing class ExternalClientAppManagerController {
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();
     private static ExternalClientAppManagerService.View view = new ExternalClientAppManagerService.View();
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
 
-    /** 本人の管理用API認証状態を取得
+    /** 本人の管理用 API 認証状態
      * @return 認証済み・要認証・確認不能の区分
      */
     @AuraEnabled
@@ -19,12 +19,12 @@ public with sharing class ExternalClientAppManagerController {
         } catch (ExternalClientAppManagerService.ValidationException denied) {
             return new Map<String, Object>{ 'status' => 'NO_ACCESS' };
         } catch (Exception error) {
-            // 接続確認の失敗は未認証と区別する
+            // 接続確認の失敗は未認証と区別
             return new Map<String, Object>{ 'status' => 'UNAVAILABLE' };
         }
     }
 
-    /** 接続確認の結果と独立して標準認証URLを取得
+    /** 標準認証 URL の取得
      * @return 機能利用権限を持つ本人の認証開始URL
      */
     @AuraEnabled
@@ -39,7 +39,7 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
-    /** 機能権限を持つ本人の管理用API認証を解除 */
+    /** 本人の管理用 API 認証の解除 */
     @AuraEnabled
     public static void revokeAuthentication() {
         try {
@@ -51,7 +51,7 @@ public with sharing class ExternalClientAppManagerController {
         }
     }
 
-    /** 所属確認済みの対象に一覧参照・生成・適用・削除を実行
+    /** 対象アプリの資格情報ステージ操作
      * @param input action、対象アプリID、確認ID・API名、適用・削除時はステージIDと状態
      * @return 秘密を含まない一覧、または変更前拒否・完了・結果未確認の区分
      */
@@ -62,7 +62,7 @@ public with sharing class ExternalClientAppManagerController {
             service.requireRequest(input);
             // 改ざんされた接続主体で管理操作させない
             client.verifyIdentity();
-            // 検索語は候補取得だけに使い、操作対象はIDで直接照合する
+            // 検索語は候補取得だけに使い、操作対象はIDで直接照合
             Map<String, Object> response = client.listApplications(
                 input.get('action') == 'list' ? input.get('term') : null,
                 input.get('appId')
@@ -91,13 +91,13 @@ public with sharing class ExternalClientAppManagerController {
     }
 
     private static Map<String, Object> executeOperation(String path, Map<String, String> input) {
-        // 変更の直前に最新のステージを確認する
+        // 変更の直前に最新のステージを確認
         List<Object> rows = readStages(path);
         String action = input.get('action');
         if (action == 'stages') {
             return new Map<String, Object>{ 'stages' => rows };
         }
-        // 変更前の拒否は結果不明と区別する
+        // 変更前の拒否は結果不明と区別
         if (action == 'generate') {
             stages.requireEmptyStages(rows);
         } else {
@@ -123,7 +123,7 @@ public with sharing class ExternalClientAppManagerController {
             }
             // 変更後の一覧で今回の結果を確認し、呼び出し元へ返す
             rows = readStages(path);
-            // 生成ID・適用状態・削除対象の消失を操作別に照合する
+            // 生成ID・適用状態・削除対象の消失を操作別に照合
             stages.requireOperationResult(action, rows, stageId);
             return new Map<String, Object>{ 'state' => 'complete', 'stages' => rows, 'confirmedAt' => Datetime.now() };
         } catch (Exception e) {

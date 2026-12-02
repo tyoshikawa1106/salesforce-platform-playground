@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索の一覧に追加表示する固定項目管理
+ * 検索結果の固定表示項目
  */
 public with sharing class ObjectRecordSearchFieldCatalog {
 
@@ -210,7 +210,7 @@ public with sharing class ObjectRecordSearchFieldCatalog {
     };
 
     /**
-     * 対象オブジェクトで参照できる固定表示項目を返す
+     * 参照可能な固定表示項目
      *
      * @param objectApiName 対象オブジェクト API 参照名
      * @param objectDescribe 対象オブジェクトの describe 結果
@@ -241,7 +241,7 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         return displayFields;
     }
 
-    /** 項目の存在と取得済み権限を同じ判定で確認
+    /** 固定項目の存在と参照権限の確認
      * @param fieldsByApiName 対象の項目定義
      * @param fieldApiName 固定カタログの項目名
      * @param isFieldAccessible 実際の参照権限判定

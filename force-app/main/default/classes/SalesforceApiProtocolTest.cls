@@ -20,7 +20,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 公開境界の例外メッセージを確認 */
+    /** 業務エラーの公開メッセージ */
     @IsTest
     static void preservesPublicBusinessFailure() {
         System.runAs(testUser) {
@@ -33,7 +33,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 公開境界の例外メッセージを確認 */
+    /** 連携エラーの公開メッセージ */
     @IsTest
     static void preservesPublicIntegrationFailure() {
         System.runAs(testUser) {
@@ -45,7 +45,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 公開境界の例外メッセージを確認 */
+    /** 想定外の例外メッセージの非公開 */
     @IsTest
     static void hidesUnexpectedFailure() {
         System.runAs(testUser) {
@@ -57,7 +57,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** サーバーエラーを認証や権限不足と誤分類しない */
+    /** サーバーエラーと認証・権限エラーの区別 */
     @IsTest
     static void distinguishesServerFailure() {
         System.runAs(testUser) {
@@ -122,7 +122,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 接続失敗から認証失敗を推測しない */
+    /** 接続エラーと認証失敗の区別 */
     @IsTest
     static void keepsConnectionFailureUnclassified() {
         System.runAs(testUser) {
@@ -160,7 +160,7 @@ private with sharing class SalesforceApiProtocolTest {
             Test.stopTest();
         }
     }
-    /** 既知のタイムアウトと自由形式のAPI本文を安全に扱う */
+    /** 既知のタイムアウトの分類と API 本文の非公開 */
     @IsTest
     static void handlesTimeoutAndMissingErrorCode() {
 
@@ -179,7 +179,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 確認対象と一致した一件だけを返す */
+    /** 対象が一致する単一レコードの取得 */
     @IsTest
     static void returnsConfirmedRecord() {
 
@@ -212,7 +212,7 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /** 空白の照合属性・期待値・応答IDを有効な一致にしない */
+    /** 空白の照合属性・期待値・応答 ID の拒否 */
     @IsTest
     static void rejectsBlankQueryIdentifiers() {
         System.runAs(testUser) {

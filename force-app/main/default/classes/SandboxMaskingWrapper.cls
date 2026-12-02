@@ -1,4 +1,4 @@
-/** マスキング画面の選択肢と項目別の置換方法 */
+/** マスキング対象と項目別の置換方法 */
 public with sharing class SandboxMaskingWrapper {
     // 表示ラベル
     @AuraEnabled public String label { get; set; }
@@ -9,7 +9,7 @@ public with sharing class SandboxMaskingWrapper {
     // 使用可能な置換方法
     @AuraEnabled public List<String> methods { get; set; }
 
-    /** 表示項目を生成
+    /** マスキング対象項目の表示データ
      * @param label 表示ラベル
      * @param value API 名
      * @param methods 使用可能な置換方法

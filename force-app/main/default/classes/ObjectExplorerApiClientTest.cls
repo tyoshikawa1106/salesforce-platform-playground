@@ -31,7 +31,7 @@ private with sharing class ObjectExplorerApiClientTest {
     /** 監査クエリの対象と取得属性を確認するモック */
     private class AuditMock implements HttpCalloutMock {
         /**
-         * 固定のToolingクエリだけを受け付ける
+         * 許可された Tooling クエリの照合
          * @param request 監査要求
          * @return 完了済みの模擬応答
          */
@@ -47,7 +47,7 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** SOAPの認証拒否をXML解析エラーと混同しない */
+    /** SOAP 認証拒否と XML エラーの区別 */
     @IsTest
     static void distinguishesSoapAuthenticationRejection() {
         System.runAs(testUser) {
@@ -224,7 +224,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 分類応答の必須属性を用意
+     * 分類の模擬応答の必須属性
      * @return 未設定の分類応答
      */
     private static Map<String, Object> classifyRow() {
@@ -265,7 +265,7 @@ private with sharing class ObjectExplorerApiClientTest {
         }
 
         /**
-         * HTTP契約を検証して模擬応答を返す
+         * HTTP 要求の照合と模擬応答
          * @param request 検証対象のHTTP要求
          * @return 模擬応答
          */
@@ -342,7 +342,7 @@ private with sharing class ObjectExplorerApiClientTest {
         }
     }
 
-    /** 対象名・項目集合の欠落ではAPIへ送信しない */
+    /** 対象名・項目の欠落時の送信抑止 */
     @IsTest
     static void rejectsMissingClassificationRequest() {
         System.runAs(testUser) {

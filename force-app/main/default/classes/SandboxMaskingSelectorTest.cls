@@ -1,4 +1,4 @@
-/** Sandboxマスキングの Selector の動作を確認 */
+/** マスキング対象の件数照会テスト */
 @IsTest
 private class SandboxMaskingSelectorTest {
     @IsTest

@@ -14,9 +14,9 @@ const STATUS_LABELS = {
 // 確定結果を持つ状態だけを再実行可能とする
 const TERMINAL_STATUSES = new Set(['Completed', 'PartialFailure', 'Failed', 'Aborted', 'Rejected']);
 
-// 権限、受付状態、ジョブを一つの表示モデルへ変換
+// 削除状況の表示データ作成
 export function createDeleteView(response, isBusy, acceptedJobId) {
-    // ジョブがない場合をIDの有無で判定
+    // ID があるジョブだけを表示対象にする
     const run = response?.latestJob?.Id ? response.latestJob : undefined;
     // 権限不足の応答から過去の結果を表示しない
     const blockMessage = response?.blockMessage || '';
@@ -42,11 +42,11 @@ export function createDeleteView(response, isBusy, acceptedJobId) {
         message: response?.message || ''
     };
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'accountDelete.js', operation, phase, errorType, stack: error?.stack });
 }

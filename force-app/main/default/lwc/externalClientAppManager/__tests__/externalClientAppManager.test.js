@@ -189,7 +189,7 @@ describe('外部クライアントアプリ認証管理', () => {
         const clearButton = element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]');
         if (method === 'click') { clearButton.click(); }
         else { element.shadowRoot.querySelector('input[readonly]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })); }
-        // 要素の差し替えによるblurが再検索を中止しないことを確認する。
+        // 入力要素の差し替えで blur が発生しても再検索は継続
         clearButton.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
         await flush();
         expect(execute).toHaveBeenLastCalledWith({ input: { action: 'list', term: '' } });

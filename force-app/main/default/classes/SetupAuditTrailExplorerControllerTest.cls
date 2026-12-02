@@ -1,3 +1,4 @@
+/** 設定変更履歴の検索・件数取得のテスト */
 @IsTest
 private class SetupAuditTrailExplorerControllerTest {
     @IsTest
@@ -72,7 +73,7 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    /** 初回はSalesforceが照会時に決めた上限を返す。 */
+    /** 初回照会時の取得上限 */
     @IsTest
     static void startsExportAtServerTime() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -85,7 +86,7 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    /** 続きのページは引き継いだ取得上限を適用し、同じ値を返す。 */
+    /** 継続ページへの取得上限の引き継ぎ */
     @IsTest
     static void preservesExportCutoffOnLaterPages() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -140,7 +141,7 @@ private class SetupAuditTrailExplorerControllerTest {
         }
     }
 
-    // 保持期間外の境界を渡し、各経路とも元行の照会直後に取得を中断することを確認する。
+    // 保持期間外の境界による履歴取得の中断
     private static Boolean rejectsAfterSourceQuery(String route) {
         Datetime boundary = Datetime.newInstanceGMT(2000, 1, 2, 0, 0, 0);
         Map<String, Object> criteria = new Map<String, Object>{

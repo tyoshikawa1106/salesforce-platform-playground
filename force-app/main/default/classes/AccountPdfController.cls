@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF を表示する Visualforce 入口
+ * 取引先 PDF 出力
  */
 public with sharing class AccountPdfController {
     // 予期しない取得失敗時に PDF へ表示する案内
@@ -14,7 +14,7 @@ public with sharing class AccountPdfController {
     public String errorMessage { get; private set; }
 
     /**
-     * URL の取引先 ID を検証して PDF 表示データを準備
+     * 取引先 ID の検証と PDF の初期表示
      */
     public AccountPdfController() {
         this.accountData = new AccountPdfViewModel();
@@ -31,9 +31,9 @@ public with sharing class AccountPdfController {
                 setError(validationResult.errorMessage);
                 return;
             }
-            // 利用者権限で PDF 出力対象の取引先一覧を取得
+            // 指定 ID の取引先を実行ユーザーの権限で取得
             List<Account> accounts = this.selector.getById(validationResult.accountId);
-            // 単一取引先の取得確認と表示値作成を Service へ委譲
+            // 取得した取引先を PDF の表示項目に変換
             AccountPdfService.ViewModelResult viewModelResult = this.service.createViewModel(accounts);
             if (!viewModelResult.isValid) {
                 setError(viewModelResult.errorMessage);

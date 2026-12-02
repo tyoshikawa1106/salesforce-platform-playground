@@ -1,11 +1,11 @@
 /**
- * Apex テストで再利用するテストデータを作成
+ * Apex テストデータの作成
  */
 @IsTest
 public with sharing class TestDataFactory {
 
     /**
-     * TestDataFactory のレコード保存方法
+     * テストレコードの保存方法
      */
     public enum SaveMode {
         // 作成したレコードを保存して返却
@@ -15,7 +15,7 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * System.runAs に渡すテスト実行ユーザーの参照を作成
+     * runAs 用の実行ユーザー参照
      * @return 現在ログインユーザーの Id だけを持つ User レコード
      */
     public static User getTestUser() {
@@ -25,9 +25,9 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 現在のプロファイルを持つ権限セット未割当ユーザーを作成
+     * 権限セット未割当のテストユーザー
      * @param lastName テストユーザーの姓
-     * @param saveOption 作成したユーザーの保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成したユーザー
      */
     public static User createUser(String lastName, SaveMode saveOption) {
@@ -48,7 +48,7 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定ユーザーへ未割当の権限セットを割り当て
+     * 未割当の権限セットの付与
      * @param userId 割当対象のユーザーID
      * @param permissionSetName 権限セットのAPI名
      */
@@ -69,9 +69,9 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した名前の取引先を 1 件作成
+     * テスト用の取引先
      * @param accountName 使用する取引先名
-     * @param saveOption 作成した取引先の保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した取引先レコード
      */
     public static Account createAccount(String accountName, SaveMode saveOption) {
@@ -84,10 +84,10 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した取引先に紐づく取引先責任者を 1 件作成
+     * テスト用の取引先責任者
      * @param accountRecord 紐づける取引先
      * @param lastName 使用する姓
-     * @param saveOption 作成した取引先責任者の保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した取引先責任者レコード
      */
     public static Contact createContact(Account accountRecord, String lastName, SaveMode saveOption) {
@@ -101,10 +101,10 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した取引先に紐づく商談を 1 件作成
+     * テスト用の商談
      * @param accountRecord 紐づける取引先
      * @param opportunityName 使用する商談名
-     * @param saveOption 作成した商談の保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した商談レコード
      */
     public static Opportunity createOpportunity(Account accountRecord, String opportunityName, SaveMode saveOption) {
@@ -120,9 +120,9 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 商品を 1 件作成
+     * テスト用の商品
      * @param productName 使用する商品名
-     * @param saveOption 作成した商品の保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した商品レコード
      */
     public static Product2 createProduct(String productName, SaveMode saveOption) {
@@ -136,9 +136,9 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した商品に紐づく価格表エントリを 1 件作成
+     * テスト用の価格表エントリ
      * @param productRecord 紐づける商品
-     * @param saveOption 作成した価格表エントリの保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した価格表エントリレコード
      */
     public static PricebookEntry createPricebookEntry(Product2 productRecord, SaveMode saveOption) {
@@ -154,10 +154,10 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した商談と価格表エントリに紐づく商談商品を 1 件作成
+     * テスト用の商談商品
      * @param opportunityRecord 紐づける商談
      * @param pricebookEntryRecord 紐づける価格表エントリ
-     * @param saveOption 作成した商談商品の保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した商談商品レコード
      */
     public static OpportunityLineItem createOpportunityLineItem(Opportunity opportunityRecord, PricebookEntry pricebookEntryRecord, SaveMode saveOption) {
@@ -173,10 +173,10 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * リードを 1 件作成
+     * テスト用のリード
      * @param lastName 使用する姓
      * @param company 使用する会社名
-     * @param saveOption 作成したリードの保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成したリードレコード
      */
     public static Lead createLead(String lastName, String company, SaveMode saveOption) {
@@ -190,9 +190,9 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * ケースを 1 件作成
+     * テスト用のケース
      * @param subject 使用する件名
-     * @param saveOption 作成したケースの保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成したケースレコード
      */
     public static Case createCase(String subject, SaveMode saveOption) {
@@ -205,10 +205,10 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * 指定した状態と対象件数のデータ品質スキャンを1件作成
+     * テスト用のデータ品質スキャン
      * @param status スキャンの状態値
      * @param totalCount 対象取引先の総件数
-     * @param saveOption 作成したスキャンの保存方法
+     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成したデータ品質スキャンレコード
      */
     public static DataQualityScan__c createDataQualityScan(String status, Integer totalCount, SaveMode saveOption) {
@@ -232,7 +232,7 @@ public with sharing class TestDataFactory {
         return scanRecord;
     }
     /**
-     * 標準ページングの型別境界を確認する複数ページのデータを作成
+     * ページ境界テスト用のレコード
      */
     public static void createSearchPaginationRecords() {
         // 設定順に並ぶ選択値とnullを別々のグループにする

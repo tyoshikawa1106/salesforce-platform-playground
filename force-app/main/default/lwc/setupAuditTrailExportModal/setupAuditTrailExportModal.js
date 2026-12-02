@@ -3,16 +3,16 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { confirmationText } from './setupAuditTrailExportModalLogic';
 
-// 確認、取得進捗、失敗時の再試行を一つの標準モーダル内で扱う。
+// 履歴 CSV の出力確認
 export default class SetupAuditTrailExportModal extends LightningModal {
-    // 複数の修正理由を通知の表示順で返す
+    // 出力エラーの要約
     get errorPreview() {
         return errorNoticePreview(this.error, this.exportSubject ? undefined : Infinity);
     }
 
     // 項目CSVではオブジェクト名、種類と対象件数を受け取る。
     @api exportSubject;
-    // 確認対象の月と期間を呼び出し時点に固定する。
+    // 確認対象の月と期間を呼び出し時点に固定
     @api month;
     // 月別、全期間、検索結果のいずれかを受け取る。
     @api period;
@@ -20,28 +20,28 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     @api filters;
     // 呼び出し元の離脱を、モーダルの切断より先にも検知する。
     @api ownerSignal;
-    // 一覧と同じ基準時刻、照合方法で件数を確定する。
+    // 一覧と同じ基準時刻、照合方法で件数を確定
     @api prepareSelection;
-    // 確認後にだけ呼び出し元のページ取得処理を開始する。
+    // 確認後にだけ呼び出し元のページ取得処理を開始
     @api buildFile;
-    // 確認済みの検索条件と件数を再試行でも維持する。
+    // 確認済みの検索条件と件数を再試行でも維持
     selection;
-    // 多重出力を防ぎ、取得中だけ進捗を表示する。
+    // 多重出力を防ぎ、取得中だけ進捗を表示
     exporting = false;
-    // 取得が完了したページの行数を表示する。
+    // 取得が完了したページの行数を表示
     rows = 0;
-    // 取得失敗を確認画面内に表示する。
+    // 取得失敗を確認画面内に表示
     error;
-    // 閉じるアニメーションの間に到着した応答も破棄する。
+    // 閉じるアニメーションの間に到着した応答も破棄
     closing = false;
 
-    // 所有画面を離れたときは開いているモーダルも閉じる。
+    // 呼び出し元の離脱による出力確認の終了
     handleCancel = () => {
         // 既に閉じ始めたモーダルへ終了理由を再度渡さない。
         if (this.closing) return;
         // 次ページの取得と遅れて届く進捗を直ちに無効にする。
         this.closing = true;
-        // Escや標準の閉じるボタンと同様に、保存せず終了する。
+        // Escや標準の閉じるボタンと同様に、保存せず終了
         this.close();
     };
 
@@ -49,7 +49,7 @@ export default class SetupAuditTrailExportModal extends LightningModal {
     componentConnected = false;
     isCurrent = () => this.componentConnected && !this.closing && !this.ownerSignal.aborted;
 
-    // 検索結果の件数はモーダルを開いた状態で取得する。
+    // 出力確認の初期化
     async connectedCallback() {
         this.componentConnected = true;
         // モーダルの準備中に呼び出し元が離脱した場合も閉じる。
@@ -64,42 +64,42 @@ export default class SetupAuditTrailExportModal extends LightningModal {
         if (this.period !== 'results') return;
         // 検索条件と件数が確定するまで出力ボタンを無効にする。
         try {
-            // 出力時にも同じ一致IDを使用する。
+            // 出力時にも同じ一致IDを使用
             const selection = await this.prepareSelection(this.isCurrent);
             // 閉じた確認画面に件数を反映しない。
             if (this.isCurrent()) this.selection = selection;
         } catch (error) {
-            // 件数取得を再開できるように閉じて開き直す手順を表示する。
+            // 件数取得を再開できるように閉じて開き直す手順を表示
             if (this.isCurrent()) this.error = getApexMessage(error, '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。');
         }
     }
 
-    // 標準の閉じるボタンやEscで閉じた場合も監視を解除する。
+    // 画面離脱時の出力中断
     disconnectedCallback() {
         this.componentConnected = false;
         // 既に閉じたモーダルを呼び出し元が保持し続けないようにする。
         this.ownerSignal.removeEventListener('abort', this.handleCancel);
     }
 
-    // 全期間の表示と対象月の表示を切り替える。
+    // 出力範囲
     get range() {
-        // 進捗中もどの範囲を出力しているか表示する。
+        // 進捗中もどの範囲を出力しているか表示
         return this.exportSubject || (this.period === 'all' ? '取得可能な全期間' : this.month);
     }
 
-    // 取得の前後で同じ出力範囲を案内する。
+    // 出力内容の確認文
     get confirmation() {
-        // 件数の未確定とゼロ件を区別する。
+        // 件数の未確定とゼロ件を区別
         return this.exportSubject && this.period !== 'results' ? this.exportSubject + 'をCSV出力しますか？' : confirmationText(this.period, this.range, this.selection?.count);
     }
 
-    // 取得中と検索結果が未確定または空のときは実行できない。
+    // 出力ボタンの無効判定
     get confirmDisabled() {
         // 閉じ始めたモーダルからの再操作も防ぐ。
         return this.closing || this.exporting || (this.period === 'results' && !this.selection?.count);
     }
 
-    // 確認済みの範囲をファイルにしてから完了を通知する。
+    // CSV の出力
     async handleExport() {
         // 二重クリックや画面離脱後の開始を防ぐ。
         if (this.confirmDisabled || !this.isCurrent()) return;
@@ -120,15 +120,15 @@ export default class SetupAuditTrailExportModal extends LightningModal {
             if (this.isCurrent()) {
                 // 完了通知とキャンセルの競合を防ぐ。
                 this.closing = true;
-                // 出力完了で閉じた場合だけ呼び出し元でファイルを保存する。
+                // 出力完了で閉じた場合だけ呼び出し元でファイルを保存
                 this.close(true);
             }
         } catch (error) {
-            // 現在の出力だけに失敗理由を表示する。
+            // 現在の出力だけに失敗理由を表示
             if (this.isCurrent()) {
                 // 同じ条件で再試行できるよう操作を戻す。
                 this.exporting = false;
-                // Apexからのエラーと件数照合の失敗を確認画面に表示する。
+                // Apexからのエラーと件数照合の失敗を確認画面に表示
                 this.error = reduceErrors(error, 'CSVを出力できませんでした。');
             }
         }

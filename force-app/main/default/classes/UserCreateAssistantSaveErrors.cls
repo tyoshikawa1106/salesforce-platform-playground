@@ -1,18 +1,18 @@
-/** ユーザー作成時の保存結果を、報告順の修正案内へ変換 */
+/** ユーザー作成時の保存エラー */
 public with sharing class UserCreateAssistantSaveErrors {
     private final String stage;
     private final Set<String> codes = new Set<String>();
     private final List<String> messages = new List<String>();
     private final Set<String> seen = new Set<String>();
 
-    /** 保存段階に応じた案内を準備
+    /** 保存段階別の案内の初期化
      * @param stage 元ユーザー更新、新規作成、権限割り当ての処理段階
      */
     public UserCreateAssistantSaveErrors(String stage) {
         this.stage = stage;
     }
 
-    /** 入力値を含まない修正案内を追加
+    /** 入力値を除いた修正案内の追加
      * @param code Salesforce のエラーコード
      * @param fields Salesforce が特定した対象項目
      */
@@ -21,7 +21,7 @@ public with sharing class UserCreateAssistantSaveErrors {
         addMessage(new UserSaveFailure(code, fields, stage).getMessage());
     }
 
-    /** 失敗した割り当てと、競合・重複などの理由を対応させる
+    /** 割り当て失敗と理由の対応付け
      * @param grant 失敗行の割り当て
      * @param code Salesforce のエラーコード
      */
@@ -35,7 +35,7 @@ public with sharing class UserCreateAssistantSaveErrors {
         }
     }
 
-    /** 同じ修正方法は最初の出現位置にまとめる
+    /** 修正案内の重複除去
      * @param message 画面に公開可能な案内
      */
     private void addMessage(String message) {
@@ -44,7 +44,7 @@ public with sharing class UserCreateAssistantSaveErrors {
         }
     }
 
-    /** 操作単位の DML 例外を行ごとに読み取る
+    /** DML 例外の行別エラー
      * @param e 保存時に発生した DML 例外
      * @param grants 例外の行番号と照合する割り当て一覧
      * @return 全行の修正方法を含む画面向け例外
@@ -61,7 +61,7 @@ public with sharing class UserCreateAssistantSaveErrors {
         return toException();
     }
 
-    /** Salesforce が報告した原因を画面向けにまとめる
+    /** Salesforce の保存エラーの画面表示
      * @return 改行で区切った修正案内
      */
     public AuraHandledException toException() {
@@ -76,21 +76,21 @@ public with sharing class UserCreateAssistantSaveErrors {
         return error;
     }
 
-    /** 重複検証に到達できなかった可能性がある作成拒否かを判断
+    /** 作成拒否後の重複確認の要否
      * @return 同一組織のユーザー名を追加照合する場合は true
      */
     public Boolean needsUsernameCheck() {
         return stage == 'target' && codes.contains('LICENSE_LIMIT_EXCEEDED') && !codes.contains('DUPLICATE_USERNAME');
     }
 
-    /** 追加済みの案内の有無を確認
+    /** 修正案内の有無
      * @return 修正が必要な場合は true
      */
     public Boolean hasMessages() {
         return !messages.isEmpty();
     }
 
-    /** 引き継ぎで失敗した権限の種類を案内
+    /** 引き継ぎに失敗した権限の案内
      * @param grant 失敗した割り当て。特定できない場合は null
      * @return 操作を再試行する方法
      */
@@ -106,7 +106,7 @@ public with sharing class UserCreateAssistantSaveErrors {
         return grant.PermissionSetGroupId == null ? '権限セット' : '権限セットグループ';
     }
 
-    /** コピー元更新と新規作成の失敗を、入力値を含まない案内にする */
+    /** コピー元更新・新規作成時の修正案内 */
     private class UserSaveFailure {
         private final String action;
         private final String side;
@@ -162,14 +162,14 @@ public with sharing class UserCreateAssistantSaveErrors {
         }
     }
 
-    /** 画面からの書き込みで返った理由を、入力値や内部 ID を含まない修正案内に変換 */
+    /** 画面からの保存エラーの修正案内 */
     public class RecordErrors {
         private final Schema.SObjectType objectType;
         private final String fallback;
-        // その画面だけが判断できる理由は、呼び出し元が指定する
+        // その画面だけが判断できる理由は、呼び出し元が指定
         public Map<StatusCode, String> guidance { get; private set; }
 
-        /** 操作固有の案内と参照可能な項目定義を指定
+        /** 操作名と参照可能な項目定義の設定
          * @param objectType 対象のオブジェクト。対象項目を表示しない操作では null
          * @param fallback 理由を特定できない場合の利用者向け案内
          */
@@ -190,7 +190,7 @@ public with sharing class UserCreateAssistantSaveErrors {
             };
         }
 
-        /** レコード単位の拒否理由をすべて表示順に返す
+        /** レコード別の拒否理由一覧
          * @param errors 個別の保存・削除結果のエラー
          * @return 異なる修正案内を改行で区切ったメッセージ
          */
@@ -202,7 +202,7 @@ public with sharing class UserCreateAssistantSaveErrors {
             return messages.isEmpty() ? fallback : String.join(messages, '\n');
         }
 
-        /** 操作全体を拒否された場合も、例外内のすべての行を確認
+        /** 操作全体の DML 例外の行別集計
          * @param e 個別の結果を返す前に発生した DML 例外
          * @return 画面へ返せる修正案内
          */

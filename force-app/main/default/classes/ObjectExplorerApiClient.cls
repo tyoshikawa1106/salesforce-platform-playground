@@ -1,10 +1,10 @@
-/** オブジェクト探索の項目照会と分類更新に限定したSalesforce API操作 */
+/** 項目定義の照会と分類更新 API */
 public with sharing class ObjectExplorerApiClient {
     private SalesforceApiClient client = new SalesforceApiClient();
     private Map<String, Dom.XmlNode> customDefinitions = new Map<String, Dom.XmlNode>();
 
     /**
-     * 可視なカスタム項目の作成・更新情報だけをTooling APIで取得
+     * カスタム項目の作成・更新情報
      * @param fieldIds 同じ組織で確認した項目ID、1～200件
      * @return 対応付け前のクエリ応答
      */
@@ -18,7 +18,7 @@ public with sharing class ObjectExplorerApiClient {
     }
 
     /**
-     * Tooling APIへの分割要求がすべて完了したときだけ監査レコードを返す。
+     * 全ページ取得後の監査レコード
      * @param batches 可視性と件数を確認した項目IDの集合
      * @return 応答の完了を確認済みの監査レコード
      */
@@ -32,7 +32,7 @@ public with sharing class ObjectExplorerApiClient {
     }
 
     /**
-     * カスタム項目の最新定義と分類を一括取得
+     * カスタム項目の最新定義と分類
      * @param fullNames FieldDefinitionで確認した完全名、1～10件
      * @return 完全名をキーとする分類応答
      */
@@ -54,7 +54,7 @@ public with sharing class ObjectExplorerApiClient {
     }
 
     /**
-     * 分類3属性とネイティブ所有者IDを同じ要求で一括取得
+     * 分類属性と所有者 ID の一括取得
      * @param objectName 検証済みオブジェクト名
      * @param fieldNames 検証済み項目名、最大10件
      * @return 項目API名で一意に照合した応答
@@ -71,7 +71,7 @@ public with sharing class ObjectExplorerApiClient {
     }
 
     /**
-     * 完全名へAPIパスやSOQLの断片を含めさせない
+     * 項目完全名の形式検証
      * @param fullName オブジェクト名と項目名
      */
     private static void requireFullName(String fullName) {
@@ -80,7 +80,7 @@ public with sharing class ObjectExplorerApiClient {
     }
 
     /**
-     * 標準・カスタム項目の分類を同じ要求で一括更新
+     * 標準・カスタム項目の分類一括更新
      * @param fields 完全名をキーとする検証済み分類属性、1～10件
      * @param customNames 同じ要求に含むカスタム項目の完全名
      * @return 完全名別の成功または安全な拒否理由

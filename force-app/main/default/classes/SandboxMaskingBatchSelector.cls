@@ -1,6 +1,6 @@
-/** マスキング対象のレコード ID と標準ジョブを取得 */
+/** マスキング対象とジョブの照会 */
 public with sharing class SandboxMaskingBatchSelector {
-    /** 実行者が参照できるレコードのカーソルを取得
+    /** 参照可能な対象レコードのカーソル
      * @param objectName 対象オブジェクト API 名
      * @param recordFilter 固定ルールの抽出条件
      * @param columns 確定済みの識別項目
@@ -10,7 +10,7 @@ public with sharing class SandboxMaskingBatchSelector {
         return Database.getQueryLocatorWithBinds('SELECT ' + columns + ' FROM ' + objectName + recordFilter, new Map<String, Object>(), AccessLevel.USER_MODE);
     }
 
-    /** ロールバックしたスコープの有無を標準ジョブで確認
+    /** 標準ジョブによるロールバックの確認
      * @param jobId 実行中のジョブ ID
      * @return 終了処理中の標準ジョブ
      */

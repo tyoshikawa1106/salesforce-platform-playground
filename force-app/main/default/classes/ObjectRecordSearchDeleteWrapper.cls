@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面に返す削除結果 Wrapper
+ * レコード検索画面の削除結果
  */
 public with sharing class ObjectRecordSearchDeleteWrapper {
 
@@ -16,7 +16,7 @@ public with sharing class ObjectRecordSearchDeleteWrapper {
     public List<String> errors { get; private set; }
 
     /**
-     * 削除結果を作成
+     * 削除結果の初期化
      *
      * @param requestedCount LWC から削除要求された ID 件数
      * @param deletedCount 削除に成功した件数

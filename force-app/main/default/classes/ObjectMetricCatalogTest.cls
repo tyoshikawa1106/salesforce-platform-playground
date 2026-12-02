@@ -54,7 +54,7 @@ private with sharing class ObjectMetricCatalogTest {
         }
     }
 
-    /** 呼び出し側の一覧変更でカタログを破壊しない */
+    /** 取得後の一覧変更に対するカタログの独立性 */
     @IsTest
     static void isolatesReturnedList() {
         System.runAs(testUser) {
@@ -82,7 +82,7 @@ private with sharing class ObjectMetricCatalogTest {
         }
     }
 
-    /** nullキーは定義へ解決しない */
+    /** 表示キー未指定時の検索結果 */
     @IsTest
     static void rejectsNullKey() {
         System.runAs(testUser) {

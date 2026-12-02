@@ -13,7 +13,7 @@ it('標準ヘッダーへロール名を渡し、重複ラベルなしで直下�
     expect(modal.shadowRoot.textContent).not.toContain('選択中のロール');
     expect(modal.shadowRoot.querySelectorAll('li')).toHaveLength(2);
     expect(modal.shadowRoot.querySelector('li').textContent).toContain('メンバー 0人 ｜ 下位ロール 0件');
-    // 空の標準スタブへ実コンポーネントのボタン役割を補い、各行の読み上げ名を検証する。
+    // 標準スタブにボタンの役割を補い、行ごとの読み上げ名を照合
     modal.shadowRoot.querySelectorAll('lightning-button[data-key]').forEach((button, index) => {
         expect(button.label).toBe('選択');
         expect(button.getAttribute('aria-label')).toBe(`支部${index}を選択`);

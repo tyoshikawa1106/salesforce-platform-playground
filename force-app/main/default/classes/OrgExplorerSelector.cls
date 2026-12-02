@@ -1,10 +1,10 @@
 /**
- * 利用者権限を適用したUserとUserRoleの限定照会
+ * 組織図のユーザー・ロール照会
  */
 public with sharing class OrgExplorerSelector {
 
     /**
-     * 対象Userの可視性を再確認
+     * 対象ユーザーの参照可否
      * @param ids 必須の対象ID集合
      * @param fields AccessPolicyが許可した固定項目
      * @return 利用者から見える対象User
@@ -25,7 +25,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 対象ロールの可視性を再確認
+     * 対象ロールの参照可否
      * @param ids 必須の対象ID集合
      * @param fields 呼び出し側が指定した固定の参照項目
      * @return 利用者から見える対象ロール
@@ -46,7 +46,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 参照可能なロール構造を階層に依存しない順序で取得
+     * 参照可能なロールの一覧
      * @param lastId 前回ページの末尾、初回は未指定
      * @return 先読み一件を含む最大1001件
      */
@@ -70,7 +70,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 可視確認済みロールへの直接所属人数をまとめて集計
+     * ロール別の直接所属人数
      * @param roleIds 可視確認済みの対象、最大1000件
      * @param request 現在の無効ユーザー表示条件
      * @return ユーザーモードで参照できるロール別人数
@@ -99,7 +99,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 起点ロールを最上位・名称前方一致・API名完全一致で検索
+     * 階層・名称・API 名によるロール候補の検索
      * @param term 正規化済み名称、空文字では最上位の候補
      * @param developerName 初期選択時のAPI名
      * @return 上限判定の一件を含む可視ロール候補
@@ -123,7 +123,7 @@ public with sharing class OrgExplorerSelector {
         return records;
     }
     /**
-     * 氏名順のユーザー一覧を標準カーソルとして作成
+     * 氏名順のメンバーカーソル
      * @param request 検証済みの親と表示条件
      * @return 利用者権限で作成した標準カーソル
      */
@@ -141,7 +141,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 標準APIでユーザーIDの一ページを取得
+     * メンバーページのユーザー ID
      * @param cursor 現在の標準カーソル
      * @param startIndex 標準APIの取得位置
      * @param fetchSize 残件数以内の取得件数
@@ -157,7 +157,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * ページ内のユーザーを現在の所属条件と参照権限で再確認
+     * 所属条件と参照権限によるユーザー照合
      * @param request 検証済みの親と表示条件
      * @param fields 現在参照できる固定項目
      * @param ids 標準カーソルから取得したID
@@ -183,7 +183,7 @@ public with sharing class OrgExplorerSelector {
         );
     }
 
-    // カーソル作成と再確認に同じ表示条件を適用
+    // メンバーカーソルと再照会に共通の抽出条件
     private String memberPredicate(OrgExplorerPageRequest request) {
         // 外部入力を項目名として連結しない
         String relationField = request.mode == 'MANAGER' ? 'ManagerId' : 'UserRoleId';
@@ -192,7 +192,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 所属一覧で必要なプロファイルの可視性を一括確認
+     * プロファイルの参照可否
      * @param ids 一ページに含まれる関連先
      * @return 参照できるIDと名称だけ
      */
@@ -205,7 +205,7 @@ public with sharing class OrgExplorerSelector {
         return [SELECT Id, Name FROM Profile WHERE Id IN :ids WITH USER_MODE LIMIT 51];
     }
     /**
-     * 指定した親ユーザーの可視性を確認、未指定では照会しない
+     * 親ユーザーの参照可否
      * @param parentId 起点ユーザー、未指定を許容
      * @return 参照可能な親ユーザー、未指定・非存在・非可視では空リスト
      */
@@ -221,7 +221,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 上司ID順に直属部下の人数を集計
+     * 上司別の直属部下数
      * @param request 検証済みの表示条件
      * @param afterId 前の集計境界、初回はnull
      * @return 最大1001上司の集計
@@ -244,7 +244,7 @@ public with sharing class OrgExplorerSelector {
     }
 
     /**
-     * 上司候補の氏名を前方一致で検索
+     * 氏名前方一致の上司候補
      * @param request 名前と有効条件を検証済みの候補要求
      * @return 最大51上司の集計
      */
@@ -263,7 +263,7 @@ public with sharing class OrgExplorerSelector {
         return Database.queryWithBinds(query, new Map<String, Object>{ 'pattern' => pattern }, AccessLevel.USER_MODE);
     }
     /**
-     * 集計候補の共有と有効条件をID順で再確認
+     * 候補ユーザーの共有・有効状態の再確認
      * @param ids 最大1000個の上司または親ID
      * @param fields 参照許可済みの固定User項目
      * @param activityFilter ALLまたはACTIVE

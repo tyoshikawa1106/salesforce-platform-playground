@@ -1,5 +1,5 @@
 /**
- * 現在の Salesforce 組織の実行環境情報を提供
+ * Salesforce 組織の実行環境
  */
 public with sharing class OrgEnvironment {
 
@@ -11,7 +11,7 @@ public with sharing class OrgEnvironment {
     private static String cachedOrganizationType = '';
 
     /**
-     * 現在の組織が Sandbox か判定
+     * Sandbox の判定
      *
      * Organization の Sandbox 区分は呼び出しユーザー権限に依存させずシステムモードで取得
      *
@@ -38,8 +38,8 @@ public with sharing class OrgEnvironment {
     }
 
     /**
-     * Scratch Org・Sandbox・Developer Editionに該当するか判定
-     * @return 開発環境として許可する組織の場合true
+     * 開発用組織の判定
+     * @return Sandbox（Scratch Org を含む）または Developer Edition なら true
      */
     public static Boolean isDevelopmentEnvironment() {
         // 既存のキャッシュを使い組織情報を一度だけ取得

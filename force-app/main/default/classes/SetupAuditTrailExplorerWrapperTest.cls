@@ -1,3 +1,4 @@
+/** 設定変更履歴の履歴ページの初期値のテスト */
 @IsTest
 private class SetupAuditTrailExplorerWrapperTest {
     @IsTest

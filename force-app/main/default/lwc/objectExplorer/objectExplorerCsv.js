@@ -8,10 +8,10 @@ const CLASSIFY_CSV_LABELS = ['オブジェクトラベル', 'オブジェクトA
 // ブラウザの入力検証とDOMのエラー表示を一定の規模へ制限
 export const CLASSIFY_CSV_LIMITS = Object.freeze({ rows: 10000, bytes: 5 * 1024 * 1024, owners: 500 });
 
-// 構造一覧の列と保存済み分類の列順を固定する。
+// 構造一覧の列と保存済み分類の列順を固定
 const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '作成日', '最終更新日', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID'];
 
-// 構造CSVは項目定義6列に保存済み分類4列を加えて全件出力
+// 項目構造の CSV 列
 function structureCells(fields, locale, timeZone, classifyData) {
     // 項目定義を同じ表示モデルへ変換
     return formatStructureRows(fields, locale, timeZone).map((field) => {
@@ -22,7 +22,7 @@ function structureCells(fields, locale, timeZone, classifyData) {
     });
 }
 
-// Salesforce利用者のタイムゾーンで出力日時をファイル名へ付加
+// CSV ファイル名
 export function csvFileName(objectName, isReference, date, timeZone) {
     // 言語による区切りや午前午後表記をファイル名へ持ち込まない
     const parts = new Intl.DateTimeFormat('en-US', { timeZone, numberingSystem: 'latn', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date);
@@ -32,13 +32,13 @@ export function csvFileName(objectName, isReference, date, timeZone) {
     return `${objectName}-${isReference ? 'fields' : 'classify'}_${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}${String(date.getMilliseconds()).padStart(3, '0')}.csv`;
 }
 
-// グループ内のセル境界と改行を保持
+// CSV のエンコード
 function encodeCsv(rows) {
     // falseや0もそのまま出力し、引用符だけをエスケープ
     return rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
 }
 
-// 編集可能な項目をページ・検索条件から独立して出力
+// 分類設定の CSV 列
 function classifyCells(objectName, fields, classifyData, edits, objectLabel) {
     // 選択済みの項目から分類CSVの各セルを取り出す
     return fields.map((field) => {
@@ -53,21 +53,21 @@ function classifyCells(objectName, fields, classifyData, edits, objectLabel) {
     });
 }
 
-// 確認件数と出力順には同じ対象項目を使用する。
+// CSV 出力対象の項目
 export function csvFields(fields, reference, classification) {
     // 構造は全項目、分類は編集可能な項目をラベル順に出力する。
     return fields.filter(field => reference || classification[field.apiName]?.editable).sort(compareFieldLabels);
 }
 
-// BOM・見出しを一度だけ付け、実際に整形した明細の累積件数を返す。
+// CSV の分割生成
 export function* csvParts({ fields, reference, locale, timeZone, classification = {}, edits, objectName, objectLabel = objectName }) {
     // 空の対象でも既存と同じ見出しを持つCSVにする。
     yield { text: '\uFEFF' + encodeCsv([reference ? STRUCTURE_CSV_LABELS : CLASSIFY_CSV_LABELS]), count: 0 };
-    // 分割の間に呼び出し側で進捗表示とキャンセルを処理する。
+    // 分割の間に呼び出し側で進捗表示とキャンセルを処理
     const size = 25;
-    // 並べ替え済みの項目を重複なく処理する。
+    // 並べ替え済みの項目を重複なく処理
     for (let index = 0; index < fields.length; index += size) {
-        // 最終グループの実件数もそのまま使用する。
+        // 最終グループの実件数もそのまま使用
         const group = fields.slice(index, index + size);
         // 各モードの列定義と同じ規則でセルを整形する。
         const rows = reference ? structureCells(group, locale, timeZone, classification) : classifyCells(objectName, group, classification, edits, objectLabel);
@@ -76,7 +76,7 @@ export function* csvParts({ fields, reference, locale, timeZone, classification 
     }
 }
 
-// 読取専用行は保存済み分類と所有者IDが同じ場合だけ読み飛ばす
+// 読み取り専用行の変更有無
 function unchangedReadOnlyCsv(values, info) {
     // 空欄と複数分類の並び順を通常の編集と同じ基準で比較
     const original = normalizeClassify(info);
@@ -86,7 +86,7 @@ function unchangedReadOnlyCsv(values, info) {
     return ['complianceGroup', 'securityClassification', 'businessStatus'].every((key) => original[key] === current[key]) && values.BusinessOwnerId === (info.ownerId || '');
 }
 
-// 引用符・改行・BOMを扱い、壊れたCSVを別の列へ対応付けない
+// 分類 CSV の解析
 function parseClassifyCsv(text) {
     // 文字コード判定用BOMだけを先頭から除外
     const source = text.replace(/^\uFEFF/u, '');
@@ -158,7 +158,7 @@ function parseClassifyCsv(text) {
     return rows;
 }
 
-// CSV全体を先に検証し、別の対象・重複・未知の値は一件も反映しない
+// 分類 CSV の読み込み
 export function readClassifyCsv(text, objectName, edits, options, classifyData = {}, fields = []) {
     // ファイル形式の不正は行データへ補完しない
     const parsed = parseClassifyCsv(text);
@@ -243,7 +243,7 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
     return { rows, errors, ownerIds: [...ownerIds] };
 }
 
-// IDで確認できた所有者とCSV行だけを既存の編集状態へ合成
+// CSV の分類値の反映
 export function applyClassifyCsv(rows, owners, edits, ownerRequest) {
     // 途中でエラーが発生しても元の入力を変更しない
     const next = { ...edits };
@@ -266,7 +266,7 @@ export function applyClassifyCsv(rows, owners, edits, ownerRequest) {
     return { edits: errors.length ? edits : next, errors };
 }
 
-// CSV全体の所有者数に関係なく一回の照合要求を一定に制限
+// 所有者照合の分割
 export function classifyOwnerBatches(ids) {
     // 保存用の10項目分割とは別の読取単位を使用
     const size = CLASSIFY_CSV_LIMITS.owners;
@@ -274,7 +274,7 @@ export function classifyOwnerBatches(ids) {
     return Array.from({ length: Math.ceil(ids.length / size) }, (_, index) => ids.slice(index * size, (index + 1) * size));
 }
 
-// 分割した要求と同じ所有者IDの応答だけを集約
+// 所有者の照合結果の統合
 export function mergeClassifyOwners(ids, response, previous) {
     // 不正なJSON形式を空の所有者集合として採用しない
     if (!response || typeof response !== 'object' || Array.isArray(response)) { throw new Error('所有者の確認結果の形式が不正です。'); }

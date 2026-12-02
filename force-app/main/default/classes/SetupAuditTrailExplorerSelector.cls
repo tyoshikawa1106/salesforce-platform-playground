@@ -1,10 +1,10 @@
-/** ユーザーモードで期間内の設定変更履歴を分割して取得する。 */
+/** 設定変更履歴のページ照会 */
 public with sharing class SetupAuditTrailExplorerSelector {
     private static final String DETAIL_FIELDS = 'Id, CreatedDate, CreatedBy.Username, ResponsibleNamespacePrefix, Action, Display, Section, DelegateUser, CreatedById, SystemModstamp, CreatedByContext, CreatedByIssuer';
     private static final String OPTION_FIELDS = 'Id, CreatedDate, Action, ResponsibleNamespacePrefix, DelegateUser';
     private static final String LOOKUP_FIELDS = OPTION_FIELDS + ', CreatedById, CreatedBy.Name, CreatedBy.Username';
 
-    /** 実行ユーザーの設定変更履歴の参照権限を取得
+    /** 実行ユーザーの履歴参照権限
      * @return 現在のセッションに適用される権限
      */
     public static List<UserPermissionAccess> getPermissions() {
@@ -17,7 +17,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
         }
     }
 
-    /** 検索条件とページ境界を保持する。 */
+    /** 検索条件とページ境界 */
     public virtual class Criteria {
         public Id userId;
         public List<Id> recordIds;
@@ -31,7 +31,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
     }
 
     /**
-     * 表示ページの代理ユーザーを、閲覧できるユーザーの氏名に対応付ける。
+     * 代理ユーザーの表示名
      * @param usernames ページに含まれる代理ユーザーのログイン名。
      * @return 小文字のログイン名をキーにした氏名。
      */
@@ -48,7 +48,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
     public enum Projection { DETAIL, CHART, OPTIONS, MATCH_INDEX }
 
     /**
-     * 条件に一致する履歴件数を取得する。
+     * 検索条件に一致する件数
      * @param criteria 取得範囲と絞り込み条件。
      * @return 条件に一致する件数。
      */
@@ -59,7 +59,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
     }
 
     /**
-     * カーソルより古い履歴を取得する。
+     * カーソルより前の履歴ページ
      * @param criteria 取得範囲、絞り込み条件、ページ境界。
      * @param fieldSet 用途に応じて取得する項目。
      * @param sizeLimit ページに含める最大件数。

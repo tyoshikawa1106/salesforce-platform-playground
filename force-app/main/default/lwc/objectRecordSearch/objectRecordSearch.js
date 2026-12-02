@@ -29,34 +29,34 @@ import {
 // コンポーネント生成時に使う検索画面の初期値を共有
 const INITIAL_SEARCH_STATE = createInitialSearchState();
 
-// 権限に応じた汎用レコード検索と標準レコード操作を管理
+// 汎用レコード検索
 export default class ObjectRecordSearch extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 削除結果の通知要約
     get deleteNoticeMessagePreview() {
         return errorNoticePreview(this.deleteNotice?.message);
     }
 
-    // 複数の修正理由を通知の表示順で返す
+    // 検索エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -132,7 +132,7 @@ export default class ObjectRecordSearch extends LightningElement {
     // 離脱前のレイアウト待機で復帰後にモーダルを開かない
     connectionVersion = 0;
 
-    // 再接続した画面からの明示操作を受け付ける
+    // 検索画面の初期化
     connectedCallback() {
         // 接続時の状態初期化も画面の例外境界内で扱う
         try {
@@ -144,10 +144,10 @@ export default class ObjectRecordSearch extends LightningElement {
         }
     }
 
-    // 画面離脱時にレイアウト待機を終了
+    // 画面離脱時の後始末
     disconnectedCallback() {
         this.deleteNotice = undefined;
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 画面離脱時の後始末中の例外を捕捉
         try {
             // 待機解除より先に離脱を記録し、モーダル起動を防ぐ
             this.componentConnected = false;
@@ -157,14 +157,14 @@ export default class ObjectRecordSearch extends LightningElement {
             this.showRecordForm = false;
             // 前の編集対象を次の画面に持ち越さない。
             this.formRecordId = undefined;
-            // 次回の作成・編集ボタンへ現在の設定を反映する。
+            // 次回の作成・編集ボタンへ現在の設定を反映
             this.updateFormState();
             // 待機後の接続確認でモーダル表示を中止
             this.pendingEditLayout?.();
             // 待機の参照を解放
             this.pendingEditLayout = undefined;
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 画面離脱時の後始末で発生したエラーを記録
             this.reportClientError(boundaryError, 'disconnectedCallback', 'lifecycle');
         }
     }
@@ -173,7 +173,7 @@ export default class ObjectRecordSearch extends LightningElement {
         request: '$searchRequest'
     })
     wiredRecords(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 手動再読み込みに使えるwireレスポンスを保存
             this.wiredSearchResult = result;
@@ -211,15 +211,15 @@ export default class ObjectRecordSearch extends LightningElement {
                 Object.assign(this, createSearchFailureState(error));
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredRecords', 'wire');
         }
     }
 
-    // 対象オブジェクトの項目属性と既定レコードタイプを取得
+    // オブジェクト定義の取得
     @wire(getObjectInfo, { objectApiName: '$layoutObjectApiName' })
     wiredObjectInfo(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // オブジェクト定義の取得中の例外を捕捉
         try {
             // フォーム構築と権限判定に応答全体を保存
             this.objectInfoResult = result;
@@ -228,12 +228,12 @@ export default class ObjectRecordSearch extends LightningElement {
             // 既定レコードタイプと項目権限をフォーム状態へ反映
             this.updateFormState();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // オブジェクト定義の取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'wiredObjectInfo', 'wire');
         }
     }
 
-    // 一覧表示時から作成用のFullページレイアウトを取得
+    // 新規レコード用レイアウトの取得
     @wire(getLayout, {
         objectApiName: '$layoutObjectApiName',
         layoutType: 'Full',
@@ -241,7 +241,7 @@ export default class ObjectRecordSearch extends LightningElement {
         recordTypeId: '$defaultRecordTypeId'
     })
     wiredCreateLayout(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 作成用応答だけを保存して編集用応答と混在させない
             this.createLayoutResult = result;
@@ -250,12 +250,12 @@ export default class ObjectRecordSearch extends LightningElement {
             // 作成項目と新規ボタンの可否を更新
             this.updateFormState();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredCreateLayout', 'wire');
         }
     }
 
-    // 作成権限に依存せず編集用のFullページレイアウトを取得
+    // 編集用レイアウトの取得
     @wire(getLayout, {
         objectApiName: '$layoutObjectApiName',
         layoutType: 'Full',
@@ -263,7 +263,7 @@ export default class ObjectRecordSearch extends LightningElement {
         recordTypeId: '$editRecordTypeId'
     })
     wiredEditLayout(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 操作中の例外を画面で通知
         try {
             // 編集用応答だけを保存して作成用応答と混在させない
             this.editLayoutResult = result;
@@ -283,12 +283,12 @@ export default class ObjectRecordSearch extends LightningElement {
             // 編集項目と行アクションの可否を更新
             this.updateFormState();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredEditLayout', 'wire');
         }
     }
 
-    // 検索対象オブジェクトを含む画面タイトルを返却
+    // 検索画面のタイトル
     get title() {
         // 設定取得前は汎用タイトルへフォールバック
         return this.config?.objectLabel
@@ -296,7 +296,7 @@ export default class ObjectRecordSearch extends LightningElement {
             : 'レコード一覧';
     }
 
-    // reactive wireへ渡す現在の検索要求を生成
+    // レコード検索条件
     get searchRequest() {
         // 現在の画面状態からApex検索要求をLogicで生成
         return createSearchRequest({
@@ -317,7 +317,7 @@ export default class ObjectRecordSearch extends LightningElement {
         });
     }
 
-    // Name相当項目を含む検索入力ラベルを返却
+    // 検索欄の表示名
     get searchLabel() {
         // Salesforce項目ラベル未取得時はNameを使用
         const nameFieldLabel = this.config?.nameFieldLabel ?? 'Name';
@@ -325,7 +325,7 @@ export default class ObjectRecordSearch extends LightningElement {
         return `${nameFieldLabel} を検索`;
     }
 
-    // 検索設定と編集権限からdatatable列を生成
+    // 検索結果の列定義
     get columns() {
         // 検索設定と編集可否から画面用の列をLogicで生成
         return createTableColumns({
@@ -336,43 +336,43 @@ export default class ObjectRecordSearch extends LightningElement {
         });
     }
 
-    // 1件以上の検索結果を表示できるか判定
+    // 検索結果の有無
     get hasRows() {
         // 表示行数をテンプレート用真偽値へ変換
         return this.rows.length > 0;
     }
 
-    // 現在ページを支援技術向けラベルへ整形
+    // 検索結果のページ表示
     get pageLabel() {
         // 画面上のページ番号を明示
         return `現在のページ: ${this.pageNumber}`;
     }
 
-    // 前ページ操作を無効化する状態を判定
+    // 前ページの無効判定
     get previousDisabled() {
         // 処理中または1ページ目では前へ戻れない
         return this.isBusy || this.pageNumber <= 1;
     }
 
-    // 次ページ操作を無効化する状態を判定
+    // 次ページの無効判定
     get nextDisabled() {
         // 処理中または次ページなしでは先へ進めない
         return this.isBusy || !this.hasNextPage;
     }
 
-    // 一括削除対象の選択件数を返却
+    // 選択件数
     get selectedCount() {
         // 選択済みレコードIDの要素数を使用
         return this.selectedRowIds.length;
     }
 
-    // 初期取得、再取得、削除、保存をまとめた操作中状態を返却
+    // 検索画面の処理状態
     get isBusy() {
         // いずれかの非同期処理中は重複操作を抑止
         return this.isLoading || this.isDeleting || this.isRefreshing;
     }
 
-    // 初回取得と検索条件変更後の応答待ち状態を判定
+    // 検索結果の読み込み状態
     get isLoading() {
         // 明示的な検索待ちと初回wire未取得を読込中とする
         return (
@@ -385,7 +385,7 @@ export default class ObjectRecordSearch extends LightningElement {
         );
     }
 
-    // 一括削除操作を無効化する状態を判定
+    // 削除の無効判定
     get deleteDisabled() {
         // 処理中、権限なし、未選択のいずれかで無効化
         return (
@@ -393,37 +393,37 @@ export default class ObjectRecordSearch extends LightningElement {
         );
     }
 
-    // 新規作成またはアップロード操作の無効状態を判定
+    // 新規作成の無効判定
     get createDisabled() {
         // 処理中またはフォーム構造上の作成不可状態で無効化
         return this.isBusy || this.formViewState.createUnavailable;
     }
 
-    // 行編集操作を無効化する状態を判定
+    // 編集の無効判定
     get editDisabled() {
         // 処理中またはフォーム構造上の編集不可状態で無効化
         return this.isBusy || this.formViewState.editUnavailable;
     }
 
-    // UI APIへ渡すフォーム対象オブジェクトAPI名を返却
+    // レイアウト対象のオブジェクト API 名
     get layoutObjectApiName() {
         // レイアウト解析を伴わない軽量状態からwire条件を返却
         return this.formWireState.layoutObjectApiName;
     }
 
-    // レコードIDの有無からレイアウト取得モードを返却
+    // レイアウトモード
     get layoutMode() {
         // レイアウト解析を伴わない軽量状態からwire条件を返却
         return this.formWireState.layoutMode;
     }
 
-    // 対象オブジェクトの既定レコードタイプIDを返却
+    // 既定のレコードタイプ ID
     get defaultRecordTypeId() {
         // レイアウト解析を伴わない軽量状態からwire条件を返却
         return this.formWireState.defaultRecordTypeId;
     }
 
-    // 編集対象のレコードタイプを新規作成の既定値から分離
+    // 編集対象のレコードタイプ ID
     get editRecordTypeId() {
         // 編集対象がない間は既定タイプの編集レイアウトを先行取得
         if (!this.formRecordId) { return this.defaultRecordTypeId; }
@@ -431,39 +431,39 @@ export default class ObjectRecordSearch extends LightningElement {
         return this.rows.find((row) => row.id === this.formRecordId)?.recordTypeId || MASTER_RECORD_TYPE_ID;
     }
 
-    // オブジェクト固有の新規操作ボタンラベルを返却
+    // 新規作成ボタンの表示名
     get newButtonLabel() {
         // Logicが生成したオブジェクト別の操作ラベルを返却
         return this.formViewState.newButtonLabel;
     }
 
-    // 権限またはフォーム対応に関する案内があるか判定
+    // 権限に関する案内の有無
     get hasAccessMessages() {
         // Logicが生成した案内有無をテンプレートへ返却
         return this.formViewState.hasAccessMessages;
     }
 
-    // 現在の権限とフォーム状態から利用者向け案内を生成
+    // 権限に関する案内
     get accessMessages() {
         // Logicが生成した権限と対応状況の案内一覧を返却
         return this.formViewState.accessMessages;
     }
 
-    // ページレイアウトまたは代替定義からフォームセクションを生成
+    // フォームのセクション一覧
     get formSections() {
         // LogicがUI API応答から生成したセクションを返却
         return this.formViewState.formSections;
     }
 
-    // 現在の画面モードに対応するフォームタイトルを返却
+    // フォームのタイトル
     get formTitle() {
         // Logicが作成、編集、アップロード別に生成したタイトルを返却
         return this.formViewState.formTitle;
     }
 
-    // 検索条件の有無に応じた空状態メッセージを返却
+    // 検索結果がない場合の案内
     get emptyMessage() {
-        // カーソル作成後の削除で途中ページだけが空になる場合を区別する。
+        // カーソル作成後の削除で途中ページだけが空になる場合を区別
         if (this.pageNumber > 1) return 'このページに表示できるレコードはありません。前のページへ戻れます。';
         // 検索実行後は条件不一致であることを明示
         if (this.searchTerm) {
@@ -474,22 +474,22 @@ export default class ObjectRecordSearch extends LightningElement {
         return 'レコードが見つかりません。';
     }
 
-    // 親データボードへ戻る操作を通知
+    // 検索画面からの復帰
     handleBack() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索画面からの復帰中の例外を捕捉
         try {
             // 親コンポーネントへ画面切り替えイベントを送信
             this.dispatchEvent(new CustomEvent('back'));
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索画面からの復帰で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleBack', 'ui-event');
         }
     }
 
-    // 利用者操作で現在の検索結果を再取得
+    // 検索結果の再読み込み
     async handleRefresh() {
         this.deleteNotice = undefined;
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索結果の再読み込み中の例外を捕捉
         try {
             // wire未取得または別操作中の重複更新を拒否
             if (!this.wiredSearchResult || this.isBusy) {
@@ -499,26 +499,26 @@ export default class ObjectRecordSearch extends LightningElement {
             // 再取得固有のエラー処理と操作抑止を適用
             await this.refreshRecords();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索結果の再読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRefresh', 'ui-event');
         }
     }
 
-    // 検索入力値を未確定状態として保持
+    // 検索語の入力
     handleSearchInput(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索語の入力中の例外を捕捉
         try {
             // 入力のたびにApexを呼ばずローカル状態だけを更新
             this.draftSearchTerm = event.target.value;
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索語の入力で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSearchInput', 'ui-event');
         }
     }
 
-    // 検索入力上のEnterキーを検索実行へ変換
+    // 検索欄のキー操作
     handleSearchKeyUp(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索欄のキー操作中の例外を捕捉
         try {
             // Enter以外のキー操作では検索を開始しない
             if (event.key === 'Enter') {
@@ -526,15 +526,15 @@ export default class ObjectRecordSearch extends LightningElement {
                 this.handleSearch();
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索欄のキー操作で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSearchKeyUp', 'ui-event');
         }
     }
 
-    // 入力中の検索語を確定して1ページ目から検索
+    // レコードの検索
     handleSearch() {
         this.deleteNotice = undefined;
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // レコードの検索中の例外を捕捉
         try {
             // 進行中の検索や保存に重なる検索要求を拒否
             if (this.isBusy) {
@@ -546,14 +546,14 @@ export default class ObjectRecordSearch extends LightningElement {
                 createSearchCriteriaState(this.draftSearchTerm)
             );
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // レコードの検索で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSearch', 'ui-event');
         }
     }
 
-    // 取得位置の履歴を使って1つ前のページへ戻る
+    // 前ページの表示
     handlePreviousPage() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 前ページの表示中の例外を捕捉
         try {
             // 処理中または1ページ目では状態を変更しない
             if (this.previousDisabled) {
@@ -571,14 +571,14 @@ export default class ObjectRecordSearch extends LightningElement {
                 })
             );
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 前ページの表示で発生したエラーを記録
             this.reportClientError(boundaryError, 'handlePreviousPage', 'ui-event');
         }
     }
 
-    // Apex応答の次ページ取得位置を使って先へ進む
+    // 次ページの表示
     handleNextPage() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 次ページの表示中の例外を捕捉
         try {
             // 処理中または次ページなしでは状態を変更しない
             if (this.nextDisabled) {
@@ -598,14 +598,14 @@ export default class ObjectRecordSearch extends LightningElement {
                 })
             );
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 次ページの表示で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleNextPage', 'ui-event');
         }
     }
 
-    // datatableのソート変更をApex検索条件へ反映
+    // 検索結果の並べ替え
     handleSort(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索結果の並べ替え中の例外を捕捉
         try {
             // 応答待ちや保存中のソート変更を拒否
             if (this.isBusy) {
@@ -619,12 +619,12 @@ export default class ObjectRecordSearch extends LightningElement {
                 createSortSearchState({ fieldName, sortDirection })
             );
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索結果の並べ替えで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSort', 'ui-event');
         }
     }
 
-    // 問い合わせ条件が変わる場合だけ応答待ちを開始
+    // 検索状態の反映
     applySearchState(nextState) {
         // wireが再実行されるかを現在の問い合わせ値で判定
         const previousRequest = JSON.stringify(this.searchRequest);
@@ -649,22 +649,22 @@ export default class ObjectRecordSearch extends LightningElement {
         this.isSearchPending = true;
     }
 
-    // datatableの現在選択行を一括削除対象へ反映
+    // 検索結果行の選択
     handleRowSelection(event) {
         this.deleteNotice = undefined;
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 検索結果行の選択中の例外を捕捉
         try {
             // Wrapper行からレコードIDだけを抽出して保持
             this.selectedRowIds = event.detail.selectedRows.map((row) => row.id);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 検索結果行の選択で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRowSelection', 'ui-event');
         }
     }
 
-    // datatableの行アクションから編集フォームを開く
+    // 行アクションの実行
     handleRowAction(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 行アクションの実行中の例外を捕捉
         try {
             // 編集以外の操作または編集不可状態では処理しない
             if (event.detail.action.name !== 'edit' || this.editDisabled) {
@@ -675,14 +675,14 @@ export default class ObjectRecordSearch extends LightningElement {
             // 選択行のIDを編集対象として共通フォーム表示処理へ渡す
             this.openRecordForm(event.detail.row.id);
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 行アクションの実行で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRowAction', 'ui-event');
         }
     }
 
-    // 新規作成またはファイルアップロード画面を開く
+    // レコード作成・ファイル登録フォームの表示
     handleNewRecord() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // レコード作成・ファイル登録フォームの表示中の例外を捕捉
         try {
             // 作成不可または処理中の場合は画面を切り替えない
             if (this.createDisabled) {
@@ -693,14 +693,14 @@ export default class ObjectRecordSearch extends LightningElement {
             // レコードIDなしで共通フォーム表示処理を呼び出す
             this.openRecordForm();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // レコード作成・ファイル登録フォームの表示で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleNewRecord', 'ui-event');
         }
     }
 
-    // 選択されたレコードをUSER_MODE Apexで一括削除
+    // 選択レコードの削除
     async handleDeleteSelected() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 選択レコードの削除中の例外を捕捉
         try {
             // 権限なし、未選択、処理中の場合は削除を開始しない
             if (this.deleteDisabled) {
@@ -761,12 +761,12 @@ export default class ObjectRecordSearch extends LightningElement {
                 this.isDeleting = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 選択レコードの削除で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleDeleteSelected', 'ui-event');
         }
     }
 
-    // 確定したレコード変更を親へ通知して検索結果を更新
+    // レコード再取得と変更通知
     async refreshRecordsAndNotifyChange() {
         // 更新済みレコードへの古い選択状態を解除
         this.selectedRowIds = [];
@@ -776,7 +776,7 @@ export default class ObjectRecordSearch extends LightningElement {
         await this.refreshRecords();
     }
 
-    // 一覧取得の失敗を保存・削除の失敗へ伝播させず処理
+    // レコードの再取得
     async refreshRecords() {
         // 再取得完了まで一覧操作を抑止
         this.isRefreshing = true;
@@ -793,7 +793,7 @@ export default class ObjectRecordSearch extends LightningElement {
             // 正常に再取得できたことを画面へ反映
             this.errorMessage = undefined;
         } catch (error) {
-            // 例外本文を記録せず、失敗した処理だけを通知
+            // レコードの再取得で発生したエラーを記録
             this.reportClientError(error, 'refreshRecords', 'processing');
             // 先頭ページへの遷移中に失敗しても利用者が再試行できるようにする
             this.isSearchPending = false;
@@ -805,7 +805,7 @@ export default class ObjectRecordSearch extends LightningElement {
         }
     }
 
-    // Lightning標準トーストを共通形式で表示
+    // トースト通知
     showToast(title, message, variant) {
         // 呼び出し元の内容をShowToastEventへ変換して送信
         this.dispatchEvent(
@@ -820,7 +820,7 @@ export default class ObjectRecordSearch extends LightningElement {
         );
     }
 
-    // 標準モーダルへフォームを渡し、確定した変更だけ一覧へ反映
+    // レコードフォームの表示
     async openRecordForm(recordId) {
         // 待機中に離脱した操作を再接続後へ持ち越さない
         const connectionVersion = this.connectionVersion;
@@ -872,7 +872,7 @@ export default class ObjectRecordSearch extends LightningElement {
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 if (connectionVersion !== this.connectionVersion) return;
-                // 現在のフォームの失敗だけを表示する。
+                // 現在のフォームの失敗だけを表示
                 this.reportClientError(error, 'openRecordForm', 'processing');
                 // モーダル起動に失敗しても利用者が再試行できるようにする
                 this.showToast(
@@ -897,7 +897,7 @@ export default class ObjectRecordSearch extends LightningElement {
         }
     }
 
-    // フォーム入力元が変わった時だけwire条件と表示状態を再生成
+    // フォーム表示状態の更新
     updateFormState() {
         // 最新入力からUI API wireへ渡す軽量状態を生成
         const nextFormWireState = createFormWireState({

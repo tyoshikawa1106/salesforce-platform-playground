@@ -102,7 +102,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 別のIDを同じ所有者として扱わない */
+    /** 異なる所有者 ID の照合拒否 */
     @IsTest
     static void rejectsDifferentOwner() {
 
@@ -151,7 +151,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
         }
     }
 
-    /** 表示名でAPI識別子を代用しない */
+    /** 所有者の表示名と API 識別子の区別 */
     @IsTest
     static void rejectsMissingIdentifier() {
 

@@ -1,5 +1,5 @@
 /**
- * ケースに紐づくメールメッセージ一覧の Apex 入口
+ * ケースのメール履歴
  */
 public with sharing class CaseEmailMessageController {
     // 予期しない取得失敗時に LWC へ返す案内
@@ -11,10 +11,10 @@ public with sharing class CaseEmailMessageController {
     private static final CaseEmailMessageSelector SELECTOR = new CaseEmailMessageSelector();
 
     /**
-     * 指定ケースに紐づくメールメッセージ件数を返す
+     * ケース別メール件数
      *
-     * @param caseId ケースレコード ID、null の場合は 0 件
-     * @return ケースに紐づくメールメッセージ件数
+     * @param caseId メールの親ケース ID
+     * @return ケースに紐づくメール件数。ケース ID が null なら 0
      */
     @AuraEnabled(cacheable=true)
     public static Integer getEmailMessageCount(Id caseId) {
@@ -27,12 +27,12 @@ public with sharing class CaseEmailMessageController {
     }
 
     /**
-     * 指定ケースに紐づくメールメッセージを古い順に返す
+     * ケース別メール一覧（古い順）
      *
-     * @param caseId ケースレコード ID、null の場合は空のページ
-     * @param paginationCursor メールメッセージ取得に使用するページネーションカーソル
-     * @param startIndex ページ取得を開始する 0 始まりの位置
-     * @return 最大 50 件と次ページ情報を持つメールメッセージページ
+     * @param caseId メールの親ケース ID
+     * @param paginationCursor 初回は null、続きは前のページで受け取ったカーソル
+     * @param startIndex 取得開始位置（0 始まり）。初回は 0 または null
+     * @return 古い順のメール最大 50 件と次ページ情報。ケース ID 未指定で初回取得した場合は空のページ
      */
     @AuraEnabled
     public static CaseEmailMessagePageWrapper getEmailMessages(

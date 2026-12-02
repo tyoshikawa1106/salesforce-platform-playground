@@ -55,7 +55,7 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /** ユーザー未選択・参照項目未指定では不要な照会を行わない */
+    /** ユーザー・参照項目未指定時の照会省略 */
     @IsTest
     static void skipsQueriesForMissingConditions() {
 

@@ -1,8 +1,8 @@
-/** 画面の実行可否判定と受付応答を生成 */
+/** 取引先削除の受付判定 */
 public with sharing class AccountDeleteService {
 
     /**
-     * 現在の実行条件から開始拒否理由を取得
+     * 削除を開始できない理由
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
     public String getBlockMessage() {
@@ -16,7 +16,7 @@ public with sharing class AccountDeleteService {
         return getBlockMessageForConditions(developmentEnvironment, canUseFeature, info.isAccessible() && info.isDeletable());
     }
 
-    /** 組織設定を変えず許可と拒否を検証する共通判定
+    /** 環境・権限による開始判定
      * @param developmentEnvironment 開発環境か
      * @param canUseFeature 機能利用権限があるか
      * @param canReadAndDelete 取引先の参照と削除の両方が許可されているか
@@ -41,9 +41,9 @@ public with sharing class AccountDeleteService {
     }
 
     /**
-     * 自身の標準ジョブから画面応答を生成
-     * @param jobs 検索済みの自身の最新ジョブ
-     * @return 画面表示用の応答
+     * 実行ユーザーの削除状況
+     * @param jobs 実行ユーザーの最新の削除ジョブ。履歴がなければ空リスト
+     * @return 実行可能なら最新ジョブ（履歴がある場合）、実行できなければその理由
      */
     public AccountDeleteWrapper createView(List<AsyncApexJob> jobs) {
         AccountDeleteWrapper response = new AccountDeleteWrapper();
@@ -55,9 +55,9 @@ public with sharing class AccountDeleteService {
     }
 
     /**
-     * 実行条件と登録済みジョブから受付可否を判定
+     * 削除要求の受付可否
      * @param activeJobs 実行中の同機能ジョブ
-     * @return 受付可否の応答
+     * @return 開始を妨げる権限・実行環境・重複ジョブの理由を含む受付判定
      */
     public AccountDeleteWrapper createStartView(List<AsyncApexJob> activeJobs) {
         // 起動直前の実行条件を応答へ反映
@@ -70,9 +70,9 @@ public with sharing class AccountDeleteService {
     }
 
     /**
-     * 登録できたジョブの受付応答を生成
+     * 登録済みジョブの受付結果
      * @param jobId 登録されたジョブID
-     * @return 削除完了と区別した受付結果
+     * @return 受け付けたバッチのジョブ ID と受付メッセージ
      */
     public AccountDeleteWrapper createAcceptedView(Id jobId) {
         // 登録済みのジョブを受付結果として返す

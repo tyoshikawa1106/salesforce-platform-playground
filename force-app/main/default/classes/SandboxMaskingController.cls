@@ -1,9 +1,9 @@
-/** Sandboxマスキング画面の選択・件数確認・実行受付 */
+/** Sandbox マスキングの対象選択と受付 */
 public with sharing class SandboxMaskingController {
     private static SandboxMaskingService service = new SandboxMaskingService();
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
 
-    /** 対象オブジェクト一覧を取得
+    /** 対象オブジェクト一覧
      * @return 選択可能なオブジェクト
      */
     @AuraEnabled
@@ -16,7 +16,7 @@ public with sharing class SandboxMaskingController {
         }
     }
 
-    /** 指定オブジェクトの対応項目を取得
+    /** 選択したオブジェクトの対応項目
      * @param objectName 対象オブジェクト API 名
      * @return 選択可能な項目と方法
      */
@@ -30,7 +30,7 @@ public with sharing class SandboxMaskingController {
         }
     }
 
-    /** 実行対象全体のレコード数を取得
+    /** 実行対象のレコード件数
      * @return オブジェクト別の対象件数
      */
     @AuraEnabled
@@ -50,7 +50,7 @@ public with sharing class SandboxMaskingController {
         }
     }
 
-    /** 全対象の権限を確認し取引先から一括処理を開始
+    /** 権限確認とマスキングの開始
      * @return 最初のバッチジョブ ID
      */
     @AuraEnabled

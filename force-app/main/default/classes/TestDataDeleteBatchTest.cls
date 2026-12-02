@@ -105,7 +105,7 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 子レコード残存時は親の削除を開始しない */
+    /** 子レコードが残っている場合の親削除の抑止 */
     @IsTest
     static void remainingChildPreventsParentLaunch() {
 
@@ -241,7 +241,7 @@ private with sharing class TestDataDeleteBatchTest {
         }
     }
 
-    /** 不正な削除計画ではDMLを実行しない */
+    /** 無効な削除計画の DML 抑止 */
     @IsTest
     static void rejectsInvalidPlanBeforeDml() {
 

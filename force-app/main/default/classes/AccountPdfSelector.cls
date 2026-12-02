@@ -1,9 +1,9 @@
 /**
- * 取引先 PDF の取引先問い合わせ
+ * PDF 出力対象の取引先照会
  */
 public with sharing class AccountPdfSelector {
     /**
-     * 指定された取引先を利用者権限で取得
+     * 利用者権限での取引先取得
      *
      * @param accountId 取引先 ID
      * @return PDF 出力項目を持つ取引先一覧、不存在または null の場合は空の List

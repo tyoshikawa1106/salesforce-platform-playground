@@ -1,5 +1,5 @@
 /**
- * 起点ロールの候補検索要求
+ * 起点ロールの検索条件
  */
 public with sharing class OrgExplorerSearchRequest {
 
@@ -18,7 +18,7 @@ public with sharing class OrgExplorerSearchRequest {
     public String activityFilter { get; set; }
 
     /**
-     * ロール検索の条件を未指定で初期化
+     * ロール検索の初期条件
      */
     public OrgExplorerSearchRequest() {
         // 要求との対応キーを初期化

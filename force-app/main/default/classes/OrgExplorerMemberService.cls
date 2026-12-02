@@ -1,10 +1,10 @@
 /**
- * 組織探索のユーザーノード・メンバー一覧・関連先の変換
+ * 組織メンバーと関連先の表示データ
  */
 public with sharing class OrgExplorerMemberService {
 
     /**
-     * 可視Userを公開ノードに変換
+     * 参照可能なユーザーの組織図ノード
      * @param record 可視性確認済みのUser
      * @param access 任意項目の参照可否
      * @return 関係先IDとメールを含まないノード
@@ -35,7 +35,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 項目の参照状態を区別
+     * 項目の参照状態
      * @param canRead 項目を参照できる場合にtrue
      * @param value 取得済み値
      * @return VALUE・EMPTY・UNAVAILABLE
@@ -50,7 +50,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 可視Userから詳細用の上司照会対象を抽出
+     * 詳細表示に必要な上司 ID
      * @param records 可視確認済みの対象User
      * @param access 上司項目の参照権限
      * @return 次に可視性を確認するID集合
@@ -61,7 +61,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 可視Userから所属ロールの照会対象を抽出
+     * 所属ロール ID の抽出
      * @param records 可視確認済みの対象User
      * @param access 所属とロール構造の参照権限
      * @param scope 構造・候補・一覧の固定用途
@@ -73,7 +73,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 一ページと可視確認済み関連先を受け渡す照会結果
+     * メンバーと関連先の照会結果
      */
     public class MemberPageData {
 
@@ -85,7 +85,7 @@ public with sharing class OrgExplorerMemberService {
         public Database.CursorFetchResult fetched;
 
         /**
-         * まとめて照会した結果を保持
+         * メンバー照会結果の初期化
          * @param records 所属ユーザー
          * @param managers 参照可能な上司
          * @param profiles 参照可能なプロファイル
@@ -101,7 +101,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 可視性確認済みの取得結果から新しい所属一覧を生成
+     * 参照可能なメンバーの表示一覧
      * @param wrapper 同じページの可視確認済み照会結果
      * @param request 可視な親と取得条件
      * @param access 現在の項目権限
@@ -136,7 +136,7 @@ public with sharing class OrgExplorerMemberService {
         return response;
     }
 
-    // 一覧の基本項目・関係・関連先を指定件数以内で一度だけ変換
+    // メンバーページの表示行の作成
     private List<OrgExplorerPageResponse.Node> createMemberNodes(
         MemberPageData wrapper,
         OrgExplorerPageRequest request,
@@ -187,7 +187,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * ページに必要なプロファイルを重複排除
+     * ページ内のプロファイル ID
      * @param records 所属一覧の取得結果
      * @param access 現在の参照権限
      * @return 参照許可された関連IDの集合
@@ -197,7 +197,7 @@ public with sharing class OrgExplorerMemberService {
         return getRelatedUserIds(records, access.profileEnabled, 'ProfileId');
     }
 
-    // 固定の関連項目だけを、参照可否の確認後に抽出
+    // 参照可能な関連ユーザー ID の抽出
     private Set<Id> getRelatedUserIds(List<User> records, Boolean canRead, String fieldName) {
         // 参照不能な項目へアクセスする前に全件を短絡
         Set<Id> ids = new Set<Id>();
@@ -215,7 +215,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 標準取得結果に含まれるIDだけを再照会対象にする
+     * 再照会対象のユーザー ID
      * @param fetched 標準ページ、空集合ではnull
      * @return 最大50件のID
      */
@@ -227,7 +227,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * 再確認済みユーザーを標準カーソルの順序へ対応
+     * カーソル順のユーザー一覧
      * @param fetched 標準APIのページ
      * @param records 現在の条件で再確認済みのレコード
      * @return 参照できたレコードだけを持つ新しい一覧

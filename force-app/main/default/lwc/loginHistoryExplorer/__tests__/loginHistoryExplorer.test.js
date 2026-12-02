@@ -316,7 +316,7 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
     } finally {
         if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
         else delete URL.createObjectURL;
-        // jsdomにはブラウザーのBlob URL解放機能がないため、切断時だけ補う。
+        // 切断時に呼ばれる Blob URL の解放を jsdom で模擬
         const revoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
         Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
         root.host.remove();

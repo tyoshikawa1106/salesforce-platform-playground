@@ -1,10 +1,10 @@
 /**
- * 取引先削除の対象と標準バッチジョブを検索
+ * 削除対象の取引先とバッチジョブの照会
  */
 public with sharing class AccountDeleteBatchSelector {
 
     /**
-     * 実行ユーザーが参照できる取引先全件の削除対象を取得
+     * 参照可能な取引先の削除カーソル
      * @return 個人取引先を含むQueryLocator
      */
     public Database.QueryLocator getAccounts() {
@@ -17,7 +17,7 @@ public with sharing class AccountDeleteBatchSelector {
     }
 
     /**
-     * 開始拒否時の空カーソルを取得
+     * 開始拒否時の空カーソル
      * @return Accountを一切含まないQueryLocator
      */
     public Database.QueryLocator getNoAccounts() {
@@ -30,9 +30,9 @@ public with sharing class AccountDeleteBatchSelector {
     }
 
     /**
-     * 通知対象の標準ジョブを取得
+     * 通知対象ジョブの取得
      * @param jobId 実行コンテキストのジョブID
-     * @return 対応するジョブ
+     * @return 指定 ID のバッチジョブ 1 件。該当しなければ空リスト
      */
     public List<AsyncApexJob> getJobs(Id jobId) {
         return [
@@ -45,7 +45,7 @@ public with sharing class AccountDeleteBatchSelector {
     }
 
     /**
-     * 受付済みの重複ジョブを確認
+     * 受付済みジョブの重複確認
      * @return 実行中の同機能ジョブ、最大一件
      */
     public List<AsyncApexJob> getActiveJobs() {

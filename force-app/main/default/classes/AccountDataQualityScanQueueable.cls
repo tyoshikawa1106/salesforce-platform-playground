@@ -1,5 +1,5 @@
 /**
- * Cursorを分割取得して取引先データ品質を集計する非同期処理
+ * 取引先データ品質の分割スキャン
  */
 public with sharing class AccountDataQualityScanQueueable implements Queueable, Finalizer {
 
@@ -14,10 +14,10 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
     private AccountDataQualityScanSelector selector = new AccountDataQualityScanSelector();
 
     /**
-     * 次の取得位置を保持したQueueableを作成
+     * スキャン再開位置の初期化
      *
      * @param accountCursor Queueable間で引き継ぐ取引先Cursor
-     * @param position 今回の取得開始位置
+     * @param position 次に読み取る取引先の位置（先頭は 0）
      * @param scanId 更新対象のスキャン管理レコードID
      */
     public AccountDataQualityScanQueueable(Database.Cursor accountCursor, Integer position, Id scanId) {
@@ -28,7 +28,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
     }
 
     /**
-     * Queueable連鎖の境界確認用に取得件数を変更
+     * テスト用の取得件数設定
      *
      * @param fetchSize テストで使用する取得件数
      */
@@ -38,7 +38,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
     }
 
     /**
-     * 残りの区間数を連鎖上限に設定して初回ジョブを登録
+     * 初回スキャンジョブの登録
      *
      * @return 登録した非同期ジョブID
      * @throws AccountDataQualityScanService.ScanException Cursorまたは保存済みスキャンがない場合
@@ -57,7 +57,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
     }
 
     /**
-     * 1区間を集計し、残りがある場合は次のQueueableを登録
+     * スキャン区間の集計と次回ジョブの登録
      *
      * @param context 現在のQueueable実行コンテキスト
      */
@@ -65,7 +65,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         System.attachFinalizer(this);
         // 更新対象スキャンの未加工検索結果を取得
         List<DataQualityScan__c> scans = this.selector.getScansById(this.scanId);
-        // 単一スキャンへの変換を Service へ委譲
+        // 照会結果から対象のスキャンを特定
         DataQualityScan__c scanRecord = this.service.getFirstScan(scans);
         // 継続処理に必要な保存済みスキャンと Cursor の欠落を拒否
         if (scanRecord.Id == null || this.accountCursor == null) {
@@ -91,7 +91,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
     }
 
     /**
-     * Queueableの未処理例外をスキャン失敗状態へ記録
+     * 未処理例外によるスキャン失敗の記録
      *
      * @param context 親Queueableの実行結果
      */
@@ -101,7 +101,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         }
         // 失敗記録対象スキャンの未加工検索結果を取得
         List<DataQualityScan__c> scans = this.selector.getScansById(this.scanId);
-        // 単一スキャンへの変換を Service へ委譲
+        // 照会結果から対象のスキャンを特定
         DataQualityScan__c scanRecord = this.service.getFirstScan(scans);
         // 利用者へ公開できる文言で失敗状態を作成
         DataQualityScan__c failedScan = this.service.markFailed(scanRecord, AccountDataQualityScanService.SAFE_FAILURE_MESSAGE);

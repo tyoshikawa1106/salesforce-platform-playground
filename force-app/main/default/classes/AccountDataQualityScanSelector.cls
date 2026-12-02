@@ -1,5 +1,5 @@
 /**
- * 取引先Cursorとスキャン管理レコードのデータアクセス
+ * スキャン対象と管理レコードの照会
  */
 public with sharing class AccountDataQualityScanSelector {
 
@@ -10,7 +10,7 @@ public with sharing class AccountDataQualityScanSelector {
         'FROM Account ORDER BY Id';
 
     /**
-     * 利用者が参照できる取引先のCursorを作成
+     * 参照可能な取引先のカーソル作成
      *
      * @return ID順に固定された取引先Cursor
      */
@@ -19,11 +19,11 @@ public with sharing class AccountDataQualityScanSelector {
     }
 
     /**
-     * Cursorの指定位置から取引先を取得
+     * 指定区間の取引先の取得
      *
      * @param accountCursor 取引先Cursor
-     * @param position 取得開始位置
-     * @param fetchSize 1トランザクションの取得件数
+     * @param position 読み取りを開始する取引先の位置（先頭は 0）
+     * @param fetchSize 今回のカーソル取得件数
      * @return 品質判定対象の取引先
      */
     public List<Account> fetchAccounts(Database.Cursor accountCursor, Integer position, Integer fetchSize) {
@@ -38,9 +38,9 @@ public with sharing class AccountDataQualityScanSelector {
     }
 
     /**
-     * Accountを対象に実行中のスキャンを取得
+     * 実行中の取引先スキャン
      *
-     * @return 実行中スキャン一覧、存在しない場合は空の List
+     * @return 実行中のスキャン 1 件。該当しなければ空リスト
      */
     public List<DataQualityScan__c> getActiveScans() {
         // Account を対象にした実行中スキャンだけを取得
@@ -54,9 +54,9 @@ public with sharing class AccountDataQualityScanSelector {
     }
 
     /**
-     * 利用者が参照できる直近スキャンを取得
+     * 最新の参照可能なスキャン
      *
-     * @return 作成日時が最新のスキャン一覧、存在しない場合は空の List
+     * @return 作成日時が最新のスキャン 1 件。履歴がなければ空リスト
      */
     public List<DataQualityScan__c> getLatestScans() {
         // 利用者が参照できる直近スキャンだけを取得
@@ -74,10 +74,10 @@ public with sharing class AccountDataQualityScanSelector {
     }
 
     /**
-     * IDでスキャン管理レコードを取得
+     * ID によるスキャン管理レコードの取得
      *
      * @param scanId 取得対象のスキャン管理レコードID
-     * @return 指定スキャン一覧、存在しない場合は空の List
+     * @return 指定 ID のスキャン 1 件。該当しなければ空リスト
      */
     public List<DataQualityScan__c> getScansById(Id scanId) {
         // スキャン ID 未指定時は SOQL を実行せず空結果へ短絡

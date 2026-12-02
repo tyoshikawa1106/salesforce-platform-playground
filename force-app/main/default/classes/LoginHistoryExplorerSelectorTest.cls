@@ -1,10 +1,10 @@
-/** ログイン履歴のSelectorの振る舞いを検証する。 */
+/** ログイン履歴照会のテスト */
 @IsTest
 private class LoginHistoryExplorerSelectorTest {
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 保持期間外の月を権限付きで検索する。 */
+    /** 保持期間を過ぎた月の検索 */
     @IsTest
     static void readsFilteredEmptyPage() {
         System.runAs(testUser) {

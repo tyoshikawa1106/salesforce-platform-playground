@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面に返す検索結果 Wrapper
+ * レコードの検索結果
  */
 public with sharing class ObjectRecordSearchResultWrapper {
 
@@ -36,7 +36,7 @@ public with sharing class ObjectRecordSearchResultWrapper {
     public Boolean isResultLimitReached { get; private set; }
 
     /**
-     * レコード検索結果を作成
+     * 検索結果の初期化
      *
      * @param config 検索画面設定
      * @param records 一覧に表示するレコード行
@@ -55,7 +55,7 @@ public with sharing class ObjectRecordSearchResultWrapper {
     }
 
     /**
-     * 検索結果にページング状態反映
+     * 検索結果へのページ情報の反映
      *
      * @param pageNumber 現在のページ番号
      * @param paginationCursor 標準カーソル

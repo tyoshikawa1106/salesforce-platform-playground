@@ -33,7 +33,7 @@ private with sharing class TestDataDeleteBatchWrapperTest {
         }
     }
 
-    /** 複製した状態の変更が元へ影響しない */
+    /** コピー元と複製後の集計状態の独立性 */
     @IsTest
     static void copiesStateWithoutAliasing() {
 

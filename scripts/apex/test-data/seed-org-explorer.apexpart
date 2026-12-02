@@ -1,8 +1,8 @@
-// 対象組織とデモ定義を、呼び出し側で検証したJSONから復元
+// 組織図のデモロール・ユーザー作成
 Map<String, Object> plan = (Map<String, Object>) JSON.deserializeUntyped(EncodingUtil.base64Decode('__PAYLOAD__').toString());
 // CLIの対象組織とサーバーの実行組織が同一であることをDML前に確認
 Assert.areEqual(Id.valueOf((String) plan.get('orgId')), UserInfo.getOrganizationId(), '対象組織が変わっています');
-// プロファイルはローカライズ名の候補とSalesforceライセンスで限定
+// 表示名と Salesforce ライセンスから対象プロファイルを特定
 Set<String> profileNames = new Set<String>();
 for (Object name : (List<Object>) plan.get('profileNames')) {
     profileNames.add((String) name);
@@ -89,7 +89,7 @@ while (completedRoles.size() < roleDefinitions.size()) {
             pendingKeys.add(key);
         }
     }
-    // 不完全な定義でループを継続しない
+    // 未作成ロールの親を特定できなければ終了
     Assert.isFalse(pending.isEmpty(), 'ロール階層に参照漏れまたは循環があります');
     // この階層で不足していたロールだけを作成
     insert pending;

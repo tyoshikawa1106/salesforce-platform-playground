@@ -1,11 +1,11 @@
-// メール一覧のページング、長文表示、短文表示を確認する件数と識別値を定義
+// ケースのメール履歴のテストデータ作成
 Integer bulkEmailCount = 240;
 Integer shortBodySequence = 18;
 String targetCaseSubject = '[TEST] ノートPCの初期設定方法を確認したい';
 String bulkEmailSubjectPrefix = '[TEST-LWC-BULK]';
 String bulkEmailSubjectLike = bulkEmailSubjectPrefix + '%';
 
-// 組織で存在し、作成可能なEmailMessage項目だけへ値を設定
+// メールの作成可能項目への値の設定
 void putIfCreateable(SObject record, String fieldName, Object value) {
     Map<String, Schema.SObjectField> fields = record.getSObjectType().getDescribe().fields.getMap();
     if (value != null && fields.containsKey(fieldName) && fields.get(fieldName).getDescribe().isCreateable()) {
@@ -13,7 +13,7 @@ void putIfCreateable(SObject record, String fieldName, Object value) {
     }
 }
 
-// 1件だけ短文、残りは複数行の長文となるメール本文を生成
+// 一覧確認用の短文・長文メールの生成
 String buildBody(Integer sequence, Integer shortSequence, String detail) {
     String sequenceLabel = String.valueOf(sequence).leftPad(3, '0');
     if (sequence == shortSequence) {
@@ -115,7 +115,7 @@ for (Database.SaveResult result : insertResults) {
     }
 }
 
-// 作成・削除件数を記録し、失敗があればスクリプト全体をエラーにする
+// 削除・作成件数を記録し、失敗した行があればエラーを返す
 System.debug('Deleted records: Case email message list: ' + deletedCount);
 System.debug('Created records: Case email message list: ' + createdCount);
 System.assert(errors.isEmpty(), 'メールテストデータの再作成に失敗しました: ' + String.join(errors, ' / '));

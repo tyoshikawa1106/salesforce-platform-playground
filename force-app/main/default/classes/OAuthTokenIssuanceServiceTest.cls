@@ -71,7 +71,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
         }
     }
 
-    /** JSON オブジェクト以外の応答には画面向けのエラーを返す */
+    /** JSON オブジェクト以外の応答のエラー表示 */
     @IsTest
     static void rejectsNonObjectTokenResponse() {
 

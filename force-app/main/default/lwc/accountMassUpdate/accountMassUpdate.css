@@ -1,4 +1,4 @@
-/* 末尾行の選択肢も表示し、候補クリックまで領域を縮めない */
+/* 最終行の選択肢を開くための下余白 */
 .c-table-scroll[data-empty="false"] {
     padding-block-end: var(--slds-g-sizing-16, 30rem);
 }

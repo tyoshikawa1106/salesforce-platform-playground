@@ -1,11 +1,11 @@
-/** 法人取引先の検索と最大200件の一括更新の入口 */
+/** 法人取引先の検索と一括更新 */
 public with sharing class AccountMassUpdateController {
 
     private static AccountMassUpdateService service = new AccountMassUpdateService();
     private static AccountMassUpdateSelector selector = new AccountMassUpdateSelector();
 
     /**
-     * 利用者権限で法人取引先を検索
+     * 法人取引先の検索
      * @param request 名前・作成日・ページ境界を持つ検索条件
      * @return 最大200件の検索結果
      */
@@ -17,25 +17,25 @@ public with sharing class AccountMassUpdateController {
             AccountMassUpdateWrapper wrapper = service.prepareSearch(request);
             // 拒否時はクエリを実行しない
             if (String.isNotEmpty(wrapper.errorMessage)) {
-                // 判定結果を呼び出し元へ返却
+                // 検索できない理由を返す
                 return wrapper;
             }
             // 現在ページに必要な件数のみ問い合わせ
             List<Account> records = selector.searchAccounts(wrapper);
             // 表示件数と後続ページの有無を組み立て
             wrapper = service.createPage(records, wrapper.editableFields);
-            // 判定結果を呼び出し元へ返却
+            // 取引先の検索結果を返す
             return wrapper;
         } catch (Exception e) {
-            // 安全な共通エラーへ変換
+            // 詳細を伏せた検索エラーを返す
             throw new AuraHandledException('検索できませんでした。日付と参照権限を確認してください。');
         }
     }
 
     /**
-     * 変更された項目だけを利用者権限で部分成功保存
-     * @param changes 最大200件の変更値
-     * @param versions 読取時点の最終更新日時
+     * 変更項目の部分成功保存
+     * @param changes 取引先 ID と画面で変更した項目を含む更新行
+     * @param versions 取引先 ID ごとの、画面で読み込んだ時点の LastModifiedDate
      * @return 保存済みIDと行単位エラー、保存後は再検索が必要
      */
     @AuraEnabled
@@ -48,7 +48,7 @@ public with sharing class AccountMassUpdateController {
             AccountMassUpdateWrapper wrapper = service.prepareSave(changes, versions);
             // 不正な要求は検索前に終了
             if (String.isNotEmpty(wrapper.errorMessage)) {
-                // 判定結果を呼び出し元へ返却
+                // 保存できない理由を返す
                 return wrapper;
             }
             // ロックした現在値を取得
@@ -59,14 +59,14 @@ public with sharing class AccountMassUpdateController {
             List<Database.SaveResult> results = Database.update(wrapper.records, false, AccessLevel.USER_MODE);
             // 行ごとの保存結果を一括で返却
             wrapper = service.createSaveResult(wrapper, results);
-            // 判定結果を呼び出し元へ返却
+            // 保存した取引先 ID と行ごとのエラーを返す
             return wrapper;
         } catch (Exception e) {
             throw rollbackSave(savepoint, e);
         }
     }
 
-    /** 一括更新で結果を返せなかった場合、部分的な変更を取り消して操作時の案内を返す
+    /** 一括更新失敗時のロールバックとエラー通知
      * @param savepoint 保存前の状態
      * @param cause 保存結果の確定を妨げた例外
      * @return 表示用メッセージを持つ例外

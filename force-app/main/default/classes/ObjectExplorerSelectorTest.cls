@@ -5,7 +5,7 @@ private with sharing class ObjectExplorerSelectorTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /** 必須条件なしで照会しない */
+    /** 必須条件の欠落時の照会省略 */
     @IsTest
     static void emptyConditionsDoNotQuery() {
         System.runAs(testUser) {

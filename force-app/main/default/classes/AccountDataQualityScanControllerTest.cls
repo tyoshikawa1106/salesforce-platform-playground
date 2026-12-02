@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャンのApex入口テスト
+ * 取引先データ品質スキャンのテスト
  */
 @IsTest
 private with sharing class AccountDataQualityScanControllerTest {
@@ -7,7 +7,7 @@ private with sharing class AccountDataQualityScanControllerTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 履歴がない場合は直近スキャンを返さない
+     * スキャン履歴がない場合の応答
      */
     @IsTest
     static void shouldReturnNullWhenNoScanExists() {
@@ -84,7 +84,7 @@ private with sharing class AccountDataQualityScanControllerTest {
         }
     }
 
-    /** 開始前の照会を同時に通過した二つの要求も、一意キーの競合として通知 */
+    /** 同時開始要求の一意キー競合 */
     @IsTest
     static void explainsDuplicateActiveKeyDuringInsert() {
         System.runAs(testUser) {

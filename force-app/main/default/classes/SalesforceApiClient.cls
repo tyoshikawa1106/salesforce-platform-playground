@@ -1,4 +1,4 @@
-/** 組織内LWCのApex入口から使用する同一組織Salesforce APIの共通通信 */
+/** 同一組織の Salesforce API 通信 */
 public with sharing class SalesforceApiClient {
 
     private static final String NAMED_CREDENTIAL = 'InternalSalesforceApi';
@@ -11,9 +11,9 @@ public with sharing class SalesforceApiClient {
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
 
-    /** 固定した本人用資格情報の標準API呼び出し */
+    /** 実行ユーザーの標準認証 API */
     public virtual class CredentialAccess {
-        /** 本人の保存済み認証状態を取得
+        /** 保存済みの認証状態
          * @return 標準APIの認証状態
          */
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
@@ -23,7 +23,7 @@ public with sharing class SalesforceApiClient {
             )?.authenticationStatus;
         }
 
-        /** 本人用OAuth認証URLを取得
+        /** 本人の OAuth 認証 URL
          * @return 標準APIが生成した認証開始URL
          */
         public virtual String getUrl() {
@@ -39,7 +39,7 @@ public with sharing class SalesforceApiClient {
             return ConnectApi.NamedCredentials.getOAuthCredentialAuthUrl(input)?.authenticationUrl;
         }
 
-        /** 実行ユーザー本人の資格情報を解除 */
+        /** 本人の資格情報の解除 */
         public virtual void revoke() {
             // 設定本体や他ユーザーのPrincipalへ変更を加えない
             ConnectApi.NamedCredentials.deleteCredential(NAMED_CREDENTIAL, 'InternalSalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal);
@@ -47,7 +47,7 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * 実行ユーザー自身のPer User認証状態を取得
+     * ユーザー別の認証状態
      * @return 認証値を含まない標準の状態
      */
     public ConnectApi.CredentialAuthenticationStatus getAuthenticationStatus() {
@@ -56,7 +56,7 @@ public with sharing class SalesforceApiClient {
         try {
             status = credentialAccess.getStatus();
         } catch (Exception unavailable) {
-            // 保存状態を取得できない場合も、同じ指定ログイン情報で接続先を照合する
+            // 保存状態を取得できない場合も、同じ指定ログイン情報で接続先を照合
             status = null;
         }
         if (status != null && status != ConnectApi.CredentialAuthenticationStatus.Configured) { return status; }
@@ -65,11 +65,11 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * 標準OAuthフローを開始する実行ユーザー用URLを取得
+     * 標準 OAuth 認証 URL
      * @return プラットフォームが生成した認証開始URL
      */
     public String getAuthenticationUrl() {
-        // 標準API例外の内部情報を通信境界で遮断する
+        // 標準 API の例外は、応答本文を含まない通信エラーに変換
         try {
             // 標準APIの接続境界から本人用URLを取得
             String authenticationUrl = credentialAccess.getUrl();
@@ -82,7 +82,7 @@ public with sharing class SalesforceApiClient {
         }
     }
 
-    /** 実行ユーザー本人の同一組織API用資格情報だけを削除 */
+    /** 本人の同一組織 API 資格情報の削除 */
     public void revokeAuthentication() {
         // 設定本体や共有Principalではなく、実行ユーザーの保存済み資格情報を対象にする
         try {
@@ -95,7 +95,7 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * Named Credentialで認証したAPIを呼び出す
+     * 指定ログイン情報による API 呼び出し
      * @param path 固定APIパス
      * @param method GETまたはPATCH
      * @param body 認証情報を含まない更新内容
@@ -108,28 +108,28 @@ public with sharing class SalesforceApiClient {
         HttpResponse response = sendRequest('/services/data/v' + API_VERSION + '/' + path, method, jsonBody);
         if (response.getStatusCode() / 100 != 2) {
             IntegrationException failure = new IntegrationException(SalesforceApiProtocol.httpMessage(response));
-            // 更新要求の明示的な拒否だけを、結果不明と区別する
+            // 更新要求の明示的な拒否だけを、結果不明と区別
             if (method == 'PATCH' && new Set<Integer>{400, 401, 403, 404, 409, 422, 429}.contains(response.getStatusCode())) { throw new RejectedUpdateException(failure.getMessage()); }
             throw failure;
         }
-        // 応答本文の型検証を共通プロトコルへ委譲
+        // API 応答を JSON オブジェクトとして検証
         return new SalesforceApiProtocol.RecordReader().readResponse(response.getBody());
     }
 
     /**
-     * 同一組織の相対APIパスと対応操作だけを許可
+     * 組織内の API パスと操作の検証
      * @param path APIバージョン以降の固定相対パス
      * @param method GETまたはPATCH
      */
     private void requireRequest(String path, String method) {
-        // 検索語をパスの禁止文字として扱わず、利用中の照会ルートと完全一致で照合する
+        // 検索語をパスの禁止文字として扱わず、利用中の照会ルートと完全一致で照合
         String resourcePath = path?.substringBefore('?');
         if (!new Set<String>{'query/', 'tooling/query/'}.contains(resourcePath)) { throw new IntegrationException('Salesforce APIの要求形式が不正です。'); }
         if (!new Set<String>{'GET', 'PATCH'}.contains(method)) { throw new IntegrationException('Salesforce APIの要求形式が不正です。'); }
     }
 
     /**
-     * RESTとSOAPで同じ認証・待ち時間・通信エラー処理を使用
+     * REST・SOAP 共通の HTTP 通信
      * @param path 固定APIパス
      * @param method HTTPメソッド
      * @param body 認証値を含まない本文テンプレート
@@ -155,7 +155,7 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * 接続先が実行中の組織であることを確認
+     * 接続先組織の確認
      */
     public void verifyOrganization() {
         Map<String, Object> response = request('query/?q=SELECT+Id+FROM+Organization', 'GET', null);
@@ -171,13 +171,13 @@ public with sharing class SalesforceApiClient {
 
     }
 
-    /** 認証値やAPI応答本文を含まない連携エラー */
+    /** 機密情報を除いた通信エラー */
     public class IntegrationException extends Exception {}
 
-    /** APIが明示的に拒否した分類更新 */
+    /** 分類更新の明示的な拒否 */
     public class RejectedUpdateException extends Exception {}
     /**
-     * Metadata APIの更新要求を同一組織の指定ログイン情報へ送信
+     * 同一組織への Metadata API 更新要求
      * @param body 認証値を含まないSOAP本文テンプレート
      * @return 検証対象のHTTP応答
      */

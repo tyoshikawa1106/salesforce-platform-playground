@@ -1,4 +1,4 @@
-/** AccountDeleteBatchServiceの集計・通知・入力値の保持を確認 */
+/** 取引先削除の実行判定・集計・通知テスト */
 @IsTest
 private with sharing class AccountDeleteBatchServiceTest {
 
@@ -7,7 +7,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 公開入口の検証で必要な機能権限を割り当て
+     * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
         if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
@@ -57,7 +57,7 @@ private with sharing class AccountDeleteBatchServiceTest {
         }
     }
 
-    /** 公開入口の判定を現在の組織環境と一致させる */
+    /** 現在の組織環境に応じた実行可否 */
     @IsTest
     static void matchesPublicConditionsToCurrentEnvironment() {
         setupDeleteAccess();
@@ -380,7 +380,7 @@ private with sharing class AccountDeleteBatchServiceTest {
         return results;
     }
 
-    /** 開始できない理由の通知を受け付ける */
+    /** 開始拒否理由の通知 */
     @IsTest
     static void notifiesRejectedStart() {
 

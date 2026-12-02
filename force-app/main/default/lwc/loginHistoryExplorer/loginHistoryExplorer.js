@@ -6,7 +6,7 @@ import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
-// 月・検索・ページ・画面離脱をまたぐ古い応答は画面へ反映しない。
+// ログイン履歴エクスプローラー
 export default class LoginHistoryExplorer extends LightningElement {
     // 起動時は Salesforce 利用者の現地月を選ぶ。
     month = localTime(new Date()).slice(0, 7);
@@ -14,11 +14,11 @@ export default class LoginHistoryExplorer extends LightningElement {
     tab = 'list';
     // 入力中の条件は検索するまで一覧へ反映しない。
     draft = {};
-    // 出力とページ移動に使う確定条件を保持する。
+    // 出力とページ移動に使う確定条件を保持
     applied = {};
-    // 現在の表示ページだけを保持する。
+    // 現在の表示ページだけを保持
     rows = [];
-    // アクセス確認後に項目ラベルを反映する。
+    // アクセス確認後に項目ラベルを反映
     columns = [];
     // 項目ラベル取得の成功を利用可能状態として扱う。
     labels;
@@ -26,42 +26,42 @@ export default class LoginHistoryExplorer extends LightningElement {
     cutoff;
     // 一覧の手動更新後も CSV に同じ時刻を渡す。
     searchCutoff;
-    // 完了した月の集計だけを再利用する。
+    // 完了した月の集計だけを再利用
     charts;
-    // 履歴操作のエラーを表示する。
+    // 履歴操作のエラーを表示
     error;
     // 履歴へアクセスできない場合の案内。
     accessError;
     // 分析だけの失敗は再取得できるようにする。
     chartError;
-    // ページ移動の重複を抑止する。
+    // ページ移動の重複を抑止
     busy = false;
     // 分析タブへの復帰で同じ集計を二重に開始しない。
     analyzing = false;
     // 利用者に表示するページ番号。
     pageNumber = 1;
-    // 前ページに戻るため、明細に代えて開始位置を保存する。
+    // 前ページに戻るため、明細に代えて開始位置を保存
     boundaries = [null];
-    // 続きが取得できるときだけ次ページへの移動を許可する。
+    // 続きが取得できるときだけ次ページへの移動を許可
     next;
-    // 月と画面接続の世代をすべての取得で共有する。
+    // 月と画面接続の世代をすべての取得で共有
     generation = 0;
-    // 同じ月の再検索でも古い応答を破棄する。
+    // 同じ月の再検索でも古い応答を破棄
     listVersion = 0;
-    // 分析再試行の応答を区別する。
+    // 分析再試行の応答を区別
     analysisVersion = 0;
     // 出力を一つに制限し、離脱時にモーダルへ中断を伝える。
     activeExport;
-    // 生成済み URL を次回保存時または離脱時に解放する。
+    // 生成済み URL を次回保存時または離脱時に解放
     downloadUrl;
 
-    // 閲覧中のタブに関係する理由をヘッダー直下にまとめる。
+    // 表示中のタブのエラー
     get visibleError() {
         return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error || this.countError || this.optionsError);
     }
 
     get errorPreview() {
-        // 重複を除いた先頭5件と総数を共通の規則で表示する。
+        // 重複を除いた先頭5件と総数を共通の規則で表示
         return errorNoticePreview(this.visibleError);
     }
 
@@ -87,7 +87,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.focusNotice = false;
             // ブラウザーの自動スクロールと画面側の移動を重複させない。
             this.refs.notice.focus({ preventScroll: true });
-            // 操作した画面の先頭と通知を表示する。
+            // 操作した画面の先頭と通知を表示
             scrollToScreenStart(this.refs.start);
         }
     }
@@ -103,22 +103,22 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     invalidate() {
-        // 以前の月・接続からの応答を識別する。
+        // 以前の月・接続からの応答を識別
         this.generation++;
         this.resetOptions();
         this.countError = undefined;
-        // 開いている確認画面とページ取得を中断する。
+        // 開いている確認画面とページ取得を中断
         this.activeExport?.cancel();
         // 終了したモーダルへの参照を外す。
         this.activeExport = undefined;
-        // 作成済みダウンロード URL を解放する。
+        // 作成済みダウンロード URL を解放
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
         // 解放済み URL を再利用しない。
         this.downloadUrl = undefined;
     }
 
     fail(error, fallback, field) {
-        // 未処理の Apex 例外は操作別の案内へ変換する。
+        // 未処理の Apex 例外は操作別の案内へ変換
         const message = getApexMessage(error, fallback);
         // 権限が失われた場合は、取得済みの画面や CSV を閉じる。
         if (message.includes('ログイン履歴の監視権限')) {
@@ -126,10 +126,10 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.invalidate();
             // アクセス確認が済むまで履歴と出力操作を閉じる。
             this.labels = undefined;
-            // 再確認できる状態で理由を表示する。
+            // 再確認できる状態で理由を表示
             this.accessError = message;
         } else {
-            // 失敗した操作の領域にだけ案内を表示する。
+            // 失敗した操作の領域にだけ案内を表示
             this[field] = message;
         }
         // 非表示のタブで失敗しても閲覧中の画面を移動しない。
@@ -137,9 +137,9 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     async startMonth() {
-        // 表示対象の切替前に前回の要求を終了する。
+        // 表示対象の切替前に前回の要求を終了
         this.invalidate();
-        // 対象月や接続が変わった後の応答を識別する。
+        // 対象月や接続が変わった後の応答を識別
         const generation = this.generation;
         // アクセス確認が済むまで履歴と出力操作を閉じる。
         this.labels = undefined;
@@ -166,7 +166,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.rows = [];
         this.visibleRows = [];
         try {
-            // 履歴の取得前に権限と列ラベルを取得する。
+            // 履歴の取得前に権限と列ラベルを取得
             const result = await initialize();
             // 切替済みの月には権限や項目名を反映しない。
             if (generation !== this.generation) return;
@@ -174,9 +174,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.labels = result.labels;
             // 一覧の列と CSV の項目順を対応付ける。
             this.columns = columnsFor(result.labels);
-            // 月全体の検索の起点をサーバー時刻で固定する。
+            // 月全体の検索の起点をサーバー時刻で固定
             this.cutoff = result.cutoff;
-            // 選択中のタブに応じて分析も再取得する。
+            // 選択中のタブに応じて分析も再取得
             if (this.tab === 'analysis') this.readAnalysis();
             // 初回一覧と分析の対象時刻を揃える。
             await this.applyFilters(this.cutoff);
@@ -189,7 +189,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     moveMonth(event) {
         // 月が変わったら絞り込みとページ境界をリセットする。
         this.month = shiftMonth(this.month, Number(event.currentTarget.dataset.step));
-        // 対象月の閲覧権限から確認する。
+        // 対象月の閲覧権限から確認
         this.startMonth();
     }
 
@@ -433,7 +433,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         const captions = { day: '日付', ...filterCaptions(this.labels) };
         this.appliedLabels = Object.entries(this.applied).filter(([, value]) => value).map(([key, value]) =>
             captions[key] + '：' + filterLabel(key, value, this.selectedUsername)).join(' / ');
-        // 別条件の開始位置を破棄する。
+        // 別条件の開始位置を破棄
         this.boundaries = [null];
         // 応答が返るまで続きを無効にする。
         this.next = undefined;
@@ -444,12 +444,12 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.pageNumber = 1;
         this.resultTotal = undefined;
         this.countError = undefined;
-        // 確定した条件で最初の履歴を取得する。
+        // 確定した条件で最初の履歴を取得
         await this.readPage(1);
     }
 
     movePage(event) {
-        // 表示に成功するまで現在のページ番号を維持する。
+        // 表示に成功するまで現在のページ番号を維持
         this.readPage(this.pageNumber + Number(event.currentTarget.dataset.step));
     }
 
@@ -459,11 +459,11 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     async readPage(number) {
-        // 対象月や接続が変わった後の応答を識別する。
+        // 対象月や接続が変わった後の応答を識別
         const generation = this.generation;
-        // 同じ月で重なった検索を区別する。
+        // 同じ月で重なった検索を区別
         const version = ++this.listVersion;
-        // 最新の一覧要求だけを反映対象にする。
+        // 一覧要求の有効判定
         const current = () => generation === this.generation && version === this.listVersion;
         // 完了までページ移動を無効にする。
         this.downloadError = undefined;
@@ -471,15 +471,15 @@ export default class LoginHistoryExplorer extends LightningElement {
         // 前回の失敗を読み込み表示へ切り替える。
         this.error = undefined;
         try {
-            // 日時と ID の組で同一時刻のレコードも順序を維持する。
+            // 日時と ID の組で同一時刻のレコードも順序を維持
             const request = { ...searchRequest(this.month, this.applied, this.searchCutoff), ...this.boundaries[number - 1] };
-            // 表示列の照合時は一致行が表示件数に達するまで照合する。
+            // 表示列の照合時は一致行が表示件数に達するまで照合
             const page = needsRecordMatch(request) ? await this.readMatchingPage(request, current) : await this.loadHistoryPage(request, current);
             // 無効になった要求を後続処理へ引き継がない。
             if (!current()) return;
-            // 次ページと出力も初回と同じ上限に固定する。
+            // 次ページと出力も初回と同じ上限に固定
             this.searchCutoff = page.cutoff;
-            // 参照先の名前と現地時刻を一覧に表示する。
+            // 参照先の名前と現地時刻を一覧に表示
             this.rows = page.records.map(row => displayRow(row, page.displayNames ?? {}));
             this.visibleRows = this.rows.slice(0, 50);
             if (number === 1) {
@@ -498,7 +498,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             }
             // 取得できたページへ表示を切り替える。
             this.pageNumber = number;
-            // 続きがある場合にだけ境界を保存する。
+            // 続きがある場合にだけ境界を保存
             this.next = page.nextId ? { nextId: page.nextId, nextTime: page.nextTime } : undefined;
             // 戻った後も同じ順序でページ移動できるようにする。
             this.boundaries[number] = this.next;
@@ -521,32 +521,32 @@ export default class LoginHistoryExplorer extends LightningElement {
         }
     }
 
-    // 一致行が少なくても表示ページを一致行で満たし、次の一致行がある場合だけ次へ進める。
+    // 検索条件に一致する履歴のページ取得
     async readMatchingPage(request, current) {
         // 表示に必要な件数だけを組み立てる。
         const result = { records: [], displayNames: {}, cutoff: request.cutoff };
         // 空の照合ページも越えて続きを調べる。
         await this.visitPages(request, current, page => {
-            // 初回の明細取得で決まった時刻を維持する。
+            // 初回の明細取得で決まった時刻を維持
             result.cutoff = page.cutoff;
             // 表示上限を超えた一致行を先読みとして扱う。
             const remaining = 1000 - result.records.length;
-            // 現在の表示ページに収まる行だけを保持する。
+            // 現在の表示ページに収まる行だけを保持
             for (const row of page.records.slice(0, remaining)) {
-                // 元の日時・ID 順に一致行を追加する。
+                // 元の日時・ID 順に一致行を追加
                 result.records.push(row);
                 // 表示行に関係する参照先だけを残す。
                 result.displayNames[row.UserId] = page.displayNames?.[row.UserId];
             }
-            // 次の一致行が実在する場合に次ページを許可する。
+            // 次の一致行が実在する場合に次ページを許可
             if (page.records.length > remaining) {
                 // 表示末尾の直後から照合を再開する。
                 const last = result.records[result.records.length - 1];
-                // 同一時刻の後続レコードを区別する。
+                // 同一時刻の後続レコードを区別
                 result.nextId = last.Id;
                 // 日時をページ境界に含める。
                 result.nextTime = last.LoginTime;
-                // 続きの存在を確認できたら先読みを終了する。
+                // 続きの存在を確認できたら先読みを終了
                 return false;
             }
             // 次の一致行または元データの終端まで探索する。
@@ -557,10 +557,10 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     activateTab(event) {
-        // 月移動後も利用中のタブを維持する。
+        // 月移動後も利用中のタブを維持
         this.tab = event.target.value;
         this.closeLookup();
-        // 月全体の分析は利用されたときだけ取得する。
+        // 月全体の分析は利用されたときだけ取得
         if (this.tab === 'analysis' && !this.charts && !this.analyzing && this.labels) this.readAnalysis();
     }
 
@@ -569,11 +569,11 @@ export default class LoginHistoryExplorer extends LightningElement {
     }
 
     async readAnalysis() {
-        // 対象月や接続が変わった後の応答を識別する。
+        // 対象月や接続が変わった後の応答を識別
         const generation = this.generation;
-        // 再試行前の分析結果と区別する。
+        // 再試行前の分析結果と区別
         const version = ++this.analysisVersion;
-        // 現在の月で開始した最新の分析だけを表示する。
+        // 分析要求の有効判定
         const current = () => generation === this.generation && version === this.analysisVersion;
         // 完了まで重複した集計を防ぐ。
         this.downloadError = undefined;
@@ -594,10 +594,10 @@ export default class LoginHistoryExplorer extends LightningElement {
             });
             // 無効になった要求を後続処理へ引き継がない。
             if (!current()) return;
-            // 対象月の全ページを取得できてからグラフを表示する。
+            // 対象月の全ページを取得できてからグラフを表示
             this.charts = chartGroups(totals, this.labels);
         } catch (error) {
-            // 分析が失敗した場合に再試行操作を表示する。
+            // 分析が失敗した場合に再試行操作を表示
             if (current()) this.fail(error, '分析を取得できませんでした。', 'chartError');
         } finally {
             // 以前の取得完了で再試行中の表示を消さない。
@@ -605,7 +605,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         }
     }
 
-    // 月全体をメモリに保持せず、現在のページを消費してから次の境界を取得する。
+    // ログイン履歴のページ取得
     async loadHistoryPage(request, current) {
         const args = { request: JSON.stringify(request) };
         try {
@@ -619,11 +619,11 @@ export default class LoginHistoryExplorer extends LightningElement {
     async visitPages(request, current, consume) {
         // 無効になった要求を後続処理へ引き継がない。
         if (!current()) return;
-        // 現在の境界に対応する履歴を取得する。
+        // 現在の境界に対応する履歴を取得
         const page = await this.loadHistoryPage(request, current);
         // 無効になった要求を後続処理へ引き継がない。
         if (!current()) return;
-        // 一覧・分析・出力ごとの完了条件を確認する。
+        // 一覧・分析・出力ごとの完了条件を確認
         if (request.nextId && !needsRecordMatch(request) && !page.records.length) {
             throw new ScreenInputError('続きのログイン履歴を取得できませんでした。もう一度お試しください。');
         }
@@ -641,7 +641,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         if (this.draft.userId) this.selectedUsername = this.charts.find(group => group.key === 'userId')?.rows.find(row => row.filter?.userId === this.draft.userId)?.label;
         // 棒で選んだ条件の履歴を開く。
         this.tab = 'list';
-        // 集計に使った基準時刻で明細を取得する。
+        // 集計に使った基準時刻で明細を取得
         this.applyFilters(this.analysisCutoff);
     }
 
@@ -654,7 +654,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.downloadError = undefined;
         // モーダルに離脱と権限失効を伝える。
         const ownerSignal = loginHistoryExportSignal();
-        // 出力の終了まで新しい要求を抑止する。
+        // 出力の終了まで新しい要求を抑止
         this.activeExport = ownerSignal;
         // 再試行でも同じ範囲と基準時刻で出力する。
         const request = period === 'all' ? { allHistory: true } :
@@ -662,10 +662,10 @@ export default class LoginHistoryExplorer extends LightningElement {
         request.includeUserLabels = false;
         // 再試行でも元の対象月と出力日時を保つ。
         const fileName = csvFilename(period, this.month, new Date());
-        // モーダルが正常終了した場合だけ保存する。
+        // モーダルが正常終了した場合だけ保存
         let blob;
         try {
-            // 権限が失われた場合は確認画面からも履歴表示を閉じる。
+            // エクスポート時の参照権限確認
             const guarded = async operation => {
                 try {
                     // 確認画面に失敗を返して再試行を可能にする。
@@ -688,7 +688,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                 prepareSelection: current => guarded(async () => {
                     // SOQL だけで確定できる条件は件数照会を使う。
                     if (!needsRecordMatch(request)) return { count: await countMatches({ request: JSON.stringify(request) }) };
-                    // 再試行時は先頭から件数を計算する。
+                    // 再試行時は先頭から件数を計算
                     let count = 0;
                     // 照合に一致した行だけを件数に加える。
                     await this.visitPages(request, current, page => {
@@ -704,7 +704,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                     if (!current()) return;
                     const fields = historyFields(this.labels);
                     const parts = ['\uFEFF', csvLine(this.labels, fields)];
-                    // 再試行時は先頭から件数を計算する。
+                    // 再試行時は先頭から件数を計算
                     let count = 0;
                     // 空の照合ページも越えて続きを調べる。
                     await this.visitPages(request, current, page => {
@@ -715,7 +715,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                         }
                         // このページで一致した件数を加算する。
                         count += page.records.length;
-                        // 完了した行数をモーダルに通知する。
+                        // 完了した行数をモーダルに通知
                         progress(count);
                     });
                     // 無効になった要求を後続処理へ引き継がない。
@@ -726,7 +726,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                     blob = new Blob(parts, { type: 'application/octet-stream' });
                 })
             });
-            // 出力確認が正常に完了し、画面が有効な場合だけ保存する。
+            // 出力確認が正常に完了し、画面が有効な場合だけ保存
             if (confirmed && blob && !ownerSignal.aborted) {
                 if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
                 // 完了した CSV をブラウザーの保存先にする。
@@ -735,16 +735,16 @@ export default class LoginHistoryExplorer extends LightningElement {
                 const link = this.template.querySelector('a[data-download]');
                 // 生成済みのファイルを保存対象にする。
                 link.href = this.downloadUrl;
-                // 対象範囲とミリ秒を含む名前で保存する。
+                // 対象範囲とミリ秒を含む名前で保存
                 link.download = fileName;
-                // 利用者のブラウザーでダウンロードを開始する。
+                // 利用者のブラウザーでダウンロードを開始
                 link.click();
             }
         } catch (error) {
             // 中断された操作は失敗として表示しない。
             if (!ownerSignal.aborted) this.fail(error, 'CSVを出力できませんでした。もう一度お試しください。', 'downloadError');
         } finally {
-            // 現在の出力が終わったときだけ次の操作を許可する。
+            // 現在の出力が終わったときだけ次の操作を許可
             if (this.activeExport === ownerSignal) this.activeExport = undefined;
         }
     }

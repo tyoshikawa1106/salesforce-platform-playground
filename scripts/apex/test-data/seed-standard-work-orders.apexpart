@@ -1,4 +1,4 @@
-// 組織で利用可能なサービス系オブジェクトを実行時に確認
+// 作業指示のテストデータ作成
 Map<String, Schema.SObjectType> gd = Schema.getGlobalDescribe();
 // 作業指示に必要な取引先、取引先責任者、資産、ケース、任意の権利を取得
 List<Account> accounts = [SELECT Id FROM Account WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
@@ -32,6 +32,6 @@ if (gd.containsKey('WorkOrder') && gd.get('WorkOrder').getDescribe().isCreateabl
     }
     logResults('WorkOrder', Database.insert(records, false));
 } else {
-    // 機能または権限がない組織では、処理対象外として理由を記録
+    // 機能が無効、または権限が不足していればスキップ理由を記録
     System.debug('Skipped records: WorkOrder: object is not createable or not available');
 }

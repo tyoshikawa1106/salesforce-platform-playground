@@ -1,4 +1,4 @@
-/** Describeに基づくオブジェクト・項目・直接参照の表示モデル */
+/** オブジェクトの項目と直接参照 */
 public with sharing class ObjectExplorerService {
 
     // 候補の描画件数を検索処理と同じ上限で制御
@@ -7,7 +7,7 @@ public with sharing class ObjectExplorerService {
     private static final Set<String> AUDIT_FIELDS = new Set<String>{'CreatedById', 'LastModifiedById'};
 
     /**
-     * ラベルとAPI名で参照可能な通常オブジェクトを検索
+     * ラベル・API 名によるオブジェクト検索
      * @param term 部分一致の検索語
      * @return API名順の先頭候補
      */
@@ -29,7 +29,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 参照可否・部分一致を一つの候補条件へまとめる
+     * 参照可能な検索候補の判定
      * @param info 候補オブジェクトの定義
      * @param needle 正規化した検索語
      * @return 候補に含める場合true
@@ -41,7 +41,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * オブジェクトラベルを表示・検索で共通化
+     * 検索・表示用のオブジェクトラベル
      * @param info 対象オブジェクトの定義
      * @return ラベル欠落時はAPI名、それ以外は組織のラベル
      */
@@ -53,7 +53,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 指定オブジェクトの参照可能な構造を取得
+     * 参照可能なオブジェクト構造
      * @param objectName 必須のオブジェクトAPI名
      * @param mode referenceは関連探索を含め、classify・fieldsは項目のみ取得。nullはreference
      * @return 詳細と直接の参照関係
@@ -87,7 +87,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 項目の可視な参照先だけを関連カードへ変換
+     * 参照先の関連カード
      * @param field 可視性確認済みの項目
      * @return 参照先ごとの関連情報
      */
@@ -112,7 +112,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 個人取引先の間接関係を除き、起点を直接参照する項目だけ抽出
+     * 起点への直接参照項目
      * @param info 起点の定義
      * @return 直接参照する側の関連一覧
      */
@@ -127,7 +127,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 一つの子関係が直接かつ参照可能な場合だけ表示へ変換
+     * 参照可能な子リレーションの表示情報
      * @param child Describeが返した子関係
      * @param origin 起点のオブジェクト型
      * @return 可視な直接関係、対象外は空リスト
@@ -150,7 +150,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 関連先・方向・項目の情報を集約前の行として生成
+     * 関連先・方向・項目の明細
      * @param related 可視な相手オブジェクト
      * @param field 関連項目
      * @param direction 起点に対する参照方向
@@ -166,7 +166,7 @@ public with sharing class ObjectExplorerService {
     }
 
     /**
-     * 相手と方向が同じ関係を一枚のカードへ集約
+     * 関連先と方向ごとのカード集約
      * @param source 可視性を確認した関連一覧
      * @return 相手と方向ごとの関連一覧
      */

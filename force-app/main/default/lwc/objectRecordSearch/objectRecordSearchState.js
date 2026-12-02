@@ -8,7 +8,7 @@ export const DEFAULT_SORTED_BY = 'recordUrl';
 // 初期表示を昇順で統一
 export const DEFAULT_SORT_DIRECTION = 'asc';
 
-// 新しい検索条件に使う初期ページング状態を生成
+// ページ情報の初期化
 export function createInitialPaginationState() {
     // 履歴と次ページ情報を持たない1ページ目を返却
     return {
@@ -27,7 +27,7 @@ export function createInitialPaginationState() {
     };
 }
 
-// Apex応答を画面で保持するページング状態へ変換
+// 検索結果のページ情報
 export function createPaginationStateFromResponse(data, currentPageSize) {
     // 応答値を優先し、不足値には現在値または既定値を補完
     return {
@@ -45,7 +45,7 @@ export function createPaginationStateFromResponse(data, currentPageSize) {
     };
 }
 
-// 1つ前の検索境界へ戻すページング状態を生成
+// 前ページの位置
 export function createPreviousPageState({ pageNumber, pagePositionHistory }) {
     // 現在ページへ進む際に追加した末尾の取得位置を除外
     const previousHistory = pagePositionHistory.slice(0, -1);
@@ -60,7 +60,7 @@ export function createPreviousPageState({ pageNumber, pagePositionHistory }) {
     };
 }
 
-// 応答の次ページ境界へ進むページング状態を生成
+// 次ページの位置
 export function createNextPageState({
     pageNumber,
     pagePositionHistory,
@@ -77,13 +77,13 @@ export function createNextPageState({
     };
 }
 
-// datatableから受け取るソート方向をApex許可値へ正規化
+// ソート方向の正規化
 export function normalizeSortDirection(sortDirection) {
     // descだけを降順とし、それ以外は安全な昇順へ統一
     return sortDirection === 'desc' ? 'desc' : 'asc';
 }
 
-// 権限とフォーム対応状況から利用者向け案内を生成
+// 権限に関する案内の作成
 export function createAccessMessages({
     config,
     formCapabilityMessage,
@@ -169,7 +169,7 @@ export function createAccessMessages({
     return messages;
 }
 
-// 空文字を除外して案内一覧へ項目を追加
+// 案内の追加
 function addMessage(messages, key, message) {
     // 表示内容がある場合だけテンプレート用項目を作成
     if (message) {

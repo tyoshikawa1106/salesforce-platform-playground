@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージ一覧の Apex 入口テスト
+ * ケースのメール履歴テスト
  */
 @IsTest
 private with sharing class CaseEmailMessageControllerTest {
@@ -128,7 +128,7 @@ private with sharing class CaseEmailMessageControllerTest {
     }
 
     /**
-     * ケース ID が null の場合は既存 Cursor があっても空結果を返却
+     * ケース ID 未指定時の空ページ
      */
     @IsTest
     static void shouldReturnEmptyListWhenCaseIdIsNullAndCursorExists() {

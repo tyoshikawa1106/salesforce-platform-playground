@@ -1,18 +1,18 @@
-/** 外部クライアントアプリ管理の入力・状態検証と公開情報の選別 */
+/** 外部クライアントアプリの資格情報検証 */
 public with sharing class ExternalClientAppManagerService {
     private static final String ROOT = '/services/data/v68.0/apps/oauth/credentials/';
 
-    /** 画面へ公開できる検証エラー */
+    /** 画面表示用の検証エラー */
     public class ValidationException extends Exception {
     }
 
-    /** 実行権限を持たない直接呼び出しを拒否 */
+    /** 実行権限の確認 */
     public void requireAccess() {
         // 公開入口は実際のカスタム権限で判断
         requireFeatureAccess(FeatureManagement.checkPermission('ManageExternalClientAppCredentials'));
     }
 
-    /** ユーザーを追加せず許可・拒否を検証する共通判定
+    /** 取得済み権限による実行判定
      * @param allowed 機能利用権限の判定値
      */
     @TestVisible
@@ -23,7 +23,7 @@ public with sharing class ExternalClientAppManagerService {
         }
     }
 
-    /** 公開している操作と必須入力を検証
+    /** 操作名と必須入力の検証
      * @param input 操作と対象識別子
      */
     public void requireRequest(Map<String, String> input) {
@@ -44,7 +44,7 @@ public with sharing class ExternalClientAppManagerService {
         }
     }
 
-    /** 所属確認済みの候補と対象名を照合
+    /** 選択したアプリの所属確認
      * @param applications APIから取得した選択候補
      * @param input 画面で確認したアプリIDとAPI名
      * @return 所属と名前が一致する候補
@@ -52,10 +52,10 @@ public with sharing class ExternalClientAppManagerService {
     public Map<String, Object> requireApplication(List<Object> applications, Map<String, String> input) {
         // APIパスへ任意文字列を含めさせない
         requireId(input.get('appId'), '0xI');
-        // 本人が入力したIDも正式な外部クライアントアプリIDとして検証する
+        // 本人が入力したIDも正式な外部クライアントアプリIDとして検証
         String confirmationId = input.get('confirmationId')?.trim();
         requireId(confirmationId, '0xI');
-        // Id型で15桁と18桁を同じ対象として照合する
+        // Id型で15桁と18桁を同じ対象として照合
         if ((Id) confirmationId != (Id) input.get('appId')) {
             throw new ValidationException('選択したアプリと入力したIDが一致しません。IDを確認してください。');
         }
@@ -71,7 +71,7 @@ public with sharing class ExternalClientAppManagerService {
         throw new ValidationException('更新可能なローカルアプリと対象名を確認できません。一覧を再取得してください。');
     }
 
-    /** 唯一のコンシューマーから固定のステージAPIパスを構築
+    /** コンシューマーのステージ API パス
      * @param appId 所属確認済みのアプリID
      * @param consumers 秘密を除去したコンシューマー一覧
      * @return 外部URLを含まないAPIパス
@@ -95,7 +95,7 @@ public with sharing class ExternalClientAppManagerService {
         }
     }
 
-    /** 外部応答の各行と操作に必要な文字列を参照前に検証
+    /** API 応答行と必須項目の検証
      * @param item 応答配列の未検証要素
      * @param required 操作対象の識別に必要な文字列属性
      * @return 必須属性の欠落がない行
@@ -114,9 +114,9 @@ public with sharing class ExternalClientAppManagerService {
         }
     }
 
-    /** ステージの生成・適用・削除に必要な状態を検証 */
+    /** ステージ操作の実行条件 */
     public class Stages {
-        /** 変更後の一覧と今回の操作結果を照合
+        /** 操作結果とステージ一覧の照合
          * @param action 実行した変更操作
          * @param rows 再取得した一覧
          * @param stageId 変更対象のステージID
@@ -137,7 +137,7 @@ public with sharing class ExternalClientAppManagerService {
             }
         }
 
-        /** 新規生成前にすべてのステージが整理済みであることを検証
+        /** 新規ステージの生成条件
          * @param rows 現在のステージ一覧
          */
         public void requireEmptyStages(List<Object> rows) {
@@ -149,7 +149,7 @@ public with sharing class ExternalClientAppManagerService {
             }
         }
 
-        /** 生成したステージの一意性と状態を検証
+        /** 生成済みステージの一意性と状態確認
          * @param rows 生成APIの公開応答
          * @return 適用対象のステージID
          */
@@ -175,7 +175,7 @@ public with sharing class ExternalClientAppManagerService {
             return stageId;
         }
 
-        /** 適用APIの成功状態を検証
+        /** ステージ適用結果の確認
          * @param response 適用APIの応答
          */
         public void requireRotated(Map<String, Object> response) {
@@ -186,7 +186,7 @@ public with sharing class ExternalClientAppManagerService {
             }
         }
 
-        /** 適用後の同一ステージが旧資格情報になったことを検証
+        /** 適用後の旧資格情報の確認
          * @param rows 適用後に取得したステージ一覧
          * @param stageId 今回生成・適用したステージID
          */
@@ -210,7 +210,7 @@ public with sharing class ExternalClientAppManagerService {
             requireRotated(matches[0]);
         }
 
-        /** 利用者が確認したステージと現在の状態を照合
+        /** 確認済みステージと現在の状態の照合
          * @param rows 削除直前のステージ一覧
          * @param input 削除対象IDと画面で確認した状態
          */
@@ -219,7 +219,7 @@ public with sharing class ExternalClientAppManagerService {
             requireId(input.get('stageId'), '0ug');
             for (Object item : rows) {
                 Map<String, Object> row = (Map<String, Object>) item;
-                // 確認中に適用されたステージは別の削除対象として再確認する
+                // 確認中に適用されたステージは別の削除対象として再確認
                 if (row.get('id') == input.get('stageId') && row.get('state') == input.get('stageState')) {
                     return;
                 }
@@ -227,7 +227,7 @@ public with sharing class ExternalClientAppManagerService {
             throw new ValidationException('ステージが削除または変更されています。一覧を再取得して確認してください。');
         }
 
-        /** 未適用の現在ステージだけを適用可能とする
+        /** 未適用ステージの適用可否
          * @param rows 最新のステージ一覧
          * @param input 本人が確認したステージIDと状態
          */
@@ -245,7 +245,7 @@ public with sharing class ExternalClientAppManagerService {
             throw new ValidationException('未適用のステージだけを適用できます。一覧を再取得してください。');
         }
 
-        /** 削除対象が一覧から消えたことを検証
+        /** 削除済みステージの消失確認
          * @param rows 削除後に再取得したステージ一覧
          * @param stageId 削除要求を送った識別子
          */
@@ -259,9 +259,9 @@ public with sharing class ExternalClientAppManagerService {
         }
     }
 
-    /** API応答から画面へ返す項目だけを選別 */
+    /** 画面公開項目の抽出 */
     public class View {
-        /** ローカルアプリを画面の候補へ変換
+        /** 管理対象アプリの選択候補
          * @param response Tooling APIの応答
          * @return 認証元を除いた候補
          */
@@ -286,7 +286,7 @@ public with sharing class ExternalClientAppManagerService {
             return result;
         }
 
-        /** 鍵を公開しないコンシューマー一覧へ変換
+        /** 鍵を除いたコンシューマー一覧
          * @param response 資格情報一覧APIの応答
          * @return コンシューマーの識別子と名前
          */
@@ -301,7 +301,7 @@ public with sharing class ExternalClientAppManagerService {
             return result;
         }
 
-        /** 鍵・秘密を返さずステージの確認情報だけを公開
+        /** ステージの公開情報
          * @param response ステージAPIの応答
          * @return ステージID・状態・有効期限
          */

@@ -1,4 +1,4 @@
-/** Sandboxマスキングの Controller の動作を確認 */
+/** Sandbox マスキングの対象選択と受付テスト */
 @IsTest
 private class SandboxMaskingControllerTest {
     /** 機能に同梱する権限セットをテスト内でのみ割り当て */

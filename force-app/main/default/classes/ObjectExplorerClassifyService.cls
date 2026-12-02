@@ -1,10 +1,10 @@
-/** 分類編集の権限・入力・競合と表示モデルの生成 */
+/** 項目分類の編集・競合判定 */
 public with sharing class ObjectExplorerClassifyService {
 
     private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
     /**
-     * 分類属性だけを編集用の基準値へ抽出
+     * 編集基準となる分類属性
      * @param metadata APIから取得した最新定義
      * @return 5属性の基準値
      */
@@ -23,7 +23,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 許可した分類属性だけを編集要求で受け付ける
+     * 編集要求の分類属性の検証
      * @param original 編集開始時の分類
      * @param draft 編集後の分類
      * @param allowed 許可する分類属性
@@ -36,7 +36,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 最新分類との競合を確認して変更属性だけを合成
+     * 最新分類との競合確認と変更値の合成
      * @param current APIから取得した最新定義
      * @param original 編集を始めた時点の5属性
      * @param draft 編集した5属性
@@ -60,7 +60,7 @@ public with sharing class ObjectExplorerClassifyService {
         return updated;
     }
 
-    /** 同じ項目の入力・現在値・期待値・確定結果を保持する内部DTO */
+    /** 項目ごとの分類編集状態 */
     public class FieldContext {
         public String objectName;
         public String fieldName;
@@ -77,7 +77,7 @@ public with sharing class ObjectExplorerClassifyService {
         public Boolean completed;
         public Map<String, Object> result;
 
-        /** 未確定の一項目を空の状態で初期化 */
+        /** 未確定項目の初期化 */
         public FieldContext() {
             // 対象オブジェクトを保持
             this.objectName = '';
@@ -108,7 +108,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 入力の状態へ変更を加えず次の処理用の状態を複製
+         * 分類編集状態のコピー
          * @param source 既定値を初期化済みの状態、コレクションの内容は変更しない
          */
         public FieldContext(FieldContext source) {
@@ -143,14 +143,14 @@ public with sharing class ObjectExplorerClassifyService {
         }
     }
 
-    /** 同じ項目の最新分類・所有者と編集値を照合して保存定義を生成 */
+    /** 最新分類と編集値による保存定義 */
     public class Preparation {
         private ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
         private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
         private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
 
         /**
-         * 項目ごとの入力・所有者・競合を照合し事前失敗を分離
+         * 保存前の項目別エラー
          * @param contexts 検証済みの対象一覧
          * @param rows 現在の分類と所有者ID
          * @param owners 可視な所有者の索引
@@ -167,7 +167,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 同じ完全IDの最新分類と所有者から照合値を生成
+         * 最新分類と所有者の照合値
          * @param source 検証済みの対象と入力
          * @param row 最新API応答の一項目
          * @param ownerRecords IDで一括取得した所有者
@@ -198,7 +198,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 競合と所有者IDを更新前に検証し標準項目の更新定義を生成
+         * 標準項目の分類更新定義
          * @param source 検証済みの対象と編集要求
          * @param row 最新の分類と所有者ID
          * @param ownerRecords 現在と編集後の所有者を含む索引
@@ -238,7 +238,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * カスタム項目の完全な定義を同じ対象へ照合して分類だけを変更
+         * カスタム項目の分類更新定義
          * @param source 所有者と基準値を確認済みの対象
          * @param response 最新定義のAPI応答
          * @return 分類以外を保持した更新状態
@@ -254,7 +254,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 基準値と編集値から更新が必要な属性だけを合成
+         * 変更された分類属性の抽出
          * @param source 競合確認済みの対象
          * @param current 更新前の最新定義
          * @return 更新要否と照合値を保持した新しい状態
@@ -271,7 +271,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 保存後の分類と所有者IDの一致を同じ項目で確認
+         * 保存後の分類値と所有者の照合
          * @param source 保存前の基準と期待値を保持した対象
          * @param row 別API要求で取得した保存後の値
          * @param ownerRecords 保存後のIDで取得した所有者
@@ -295,7 +295,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 取得した単一定義の完全名・型を確認
+         * 単一項目定義の完全名・型の確認
          * @param response APIの項目定義応答
          * @param fullName 期待する完全名
          * @return 同じ項目と照合済みの定義
@@ -308,11 +308,11 @@ public with sharing class ObjectExplorerClassifyService {
         }
     }
 
-    /** 項目別の確定結果と未確定結果を入力順で管理 */
+    /** 入力順の項目別保存結果 */
     public class SaveResults {
 
         /**
-         * 定義取得が必要なカスタム項目を完全名と入力位置で選択
+         * 定義取得が必要なカスタム項目
          * @param contexts 事前検証済みの項目状態
          * @return 未確定かつ変更があるカスタム項目の完全名と位置
          */
@@ -333,7 +333,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 一括送信する変更項目だけを完全名で選択
+         * 一括更新する項目の完全名
          * @param contexts 項目別の検証結果
          * @return 完全名と同じ項目の状態の対応
          */
@@ -350,7 +350,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 一括更新失敗を今回の更新対象だけへ反映
+         * 一括更新失敗の対象項目への反映
          * @param contexts 保存対象の状態
          * @param error Controllerで捕捉した一括通信の失敗
          * @return 確定済み・変更なしを保持した入力順の状態
@@ -367,7 +367,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 一括更新の個別結果を応答順ではなく完全名で反映
+         * 完全名による保存結果の照合
          * @param contexts 保存対象の状態
          * @param results 接続クライアントで対象を照合済みの結果
          * @return 明示的な拒否だけを失敗へ変更した新しい状態
@@ -388,7 +388,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 成功・失敗が確定していない項目だけを再取得対象へ選択
+         * 結果が未確定の項目の抽出
          * @param contexts 保存対象の状態
          * @return 保存後に確認する項目API名
          */
@@ -402,7 +402,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 制御済みのエラーだけを項目別結果へ変換
+         * 項目別の公開エラー
          * @param source 対象と更新送信状態
          * @param error 認証値やAPI応答本文を含めないエラー
          * @return 入力を維持した失敗状態
@@ -428,7 +428,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 未確定の対象だけを通信失敗へ変更
+         * 未確定項目への通信エラーの反映
          * @param contexts 保存対象の状態
          * @param error 保存中のエラー
          * @return 確定済みの結果を維持した状態
@@ -443,7 +443,7 @@ public with sharing class ObjectExplorerClassifyService {
         }
 
         /**
-         * 項目別の結果を保存要求と同じ順番に組み立て
+         * 入力順の保存結果の組み立て
          * @param contexts 保存処理を終えた項目
          * @return 成功・失敗・再取得値の一覧
          */
@@ -464,7 +464,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 項目ごとの状態から一括取得の対象を生成
+     * 一括取得する項目の抽出
      * @param contexts 検証済みの保存対象
      * @return 項目API名の集合
      */

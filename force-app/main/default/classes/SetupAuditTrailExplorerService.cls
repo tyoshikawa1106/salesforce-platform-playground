@@ -1,8 +1,8 @@
-/** 検索期間を検証し、設定変更履歴を画面用に整形する。 */
+/** 設定変更履歴の検索期間と表示データ */
 public with sharing class SetupAuditTrailExplorerService {
     private static final Integer CSV_TEXT_BUDGET = 500000;
 
-    /** 履歴の参照権限を取得でき、明示的に付与されていることを確認
+    /** 履歴参照権限の判定
      * @param permissions 実行ユーザーの実効権限
      * @throws AuraHandledException 権限を確認できないか、権限が不足する場合
      */
@@ -23,7 +23,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 指定月と日付の整合性を検証する。
+     * 対象月と指定日の検証
      * @param monthStart 対象月の初日。
      * @param day 指定日。未指定なら月全体。
      */
@@ -34,7 +34,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * カーソルの日時とIDの組を検証する。
+     * カーソルの日時と ID の検証
      * @param nextId 直前ページの境界レコードID。
      * @param nextTime 直前ページの境界日時。
      */
@@ -45,7 +45,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 日付を実行ユーザーのタイムゾーンの午前0時に変換する。
+     * 利用者のタイムゾーンでの日付境界
      * @param day 指定日。未指定なら月全体。
      * @return 日付に対応する午前0時。
      */
@@ -53,7 +53,7 @@ public with sharing class SetupAuditTrailExplorerService {
         return Datetime.newInstance(day, Time.newInstance(0, 0, 0, 0));
     }
 
-    /** 複数回の明細照会を件数・文字数上限のあるCSVページにまとめる。 */
+    /** 件数・文字数上限付き CSV ページ */
     public class CsvPage {
         public SetupAuditTrailExplorerWrapper result { get; private set; }
         private Integer maximum;
@@ -61,7 +61,7 @@ public with sharing class SetupAuditTrailExplorerService {
         private Integer textLength = 0;
 
         /**
-         * 出力ページを空の状態で開始する。
+         * CSV ページの初期化
          * @param maximum 出力可能な最大件数。
          */
         public CsvPage(Integer maximum) {
@@ -70,7 +70,7 @@ public with sharing class SetupAuditTrailExplorerService {
         }
 
         /**
-         * 取得順に明細を追加し、収まらない行を次の出力ページに残す。
+         * CSV ページへの明細追加と次ページへの繰り越し
          * @param rows 前回の照会に続く明細。
          * @return 上限を超える行がまだ見つからなければtrue。
          */
@@ -96,7 +96,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 候補の値を重複排除して返す。
+     * 重複を除いた絞り込み候補
      * @param rows 取得した設定変更履歴。
      * @param sizeLimit ページに含める最大件数。
      * @return 取得ページと続きのカーソル。
@@ -129,7 +129,7 @@ public with sharing class SetupAuditTrailExplorerService {
         return response;
     }
 
-    // 履歴の作成者IDに対応する検索候補だけを集める。
+    // 履歴の作成者 ID に対応する絞り込み候補
     private static void collectUserOption(SetupAuditTrailExplorerWrapper response, SetupAuditTrail row) {
         if (row.CreatedById == null || row.CreatedBy == null) {
             return;
@@ -158,7 +158,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 取得元のページ境界を確定し、選択したセクションに一致する照合行を返す。
+     * セクション照合結果とページ境界
      * @param rows 作成日時・ID降順の照合行。
      * @param sizeLimit 読み進める元ページの件数。
      * @param section 表示言語のセクション名。未指定なら全行を返す。
@@ -179,7 +179,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * ページの明細を返す。
+     * 履歴明細ページ
      * @param rows 取得した設定変更履歴。
      * @param sizeLimit ページに含める最大件数。
      * @return 取得ページと続きのカーソル。
@@ -191,7 +191,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * ページの分析集計を返す。
+     * ページ単位の履歴集計
      * @param rows 取得した設定変更履歴。
      * @param sizeLimit ページに含める最大件数。
      * @return 分析集計と続きのカーソル。

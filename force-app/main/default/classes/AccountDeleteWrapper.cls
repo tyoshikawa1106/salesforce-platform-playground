@@ -1,4 +1,4 @@
-/** 画面に返す受付結果と標準ジョブの状態 */
+/** 取引先削除の受付結果とジョブ状態 */
 public with sharing class AccountDeleteWrapper {
 
     // 実行を拒否する理由
@@ -14,7 +14,7 @@ public with sharing class AccountDeleteWrapper {
     @AuraEnabled
     public AsyncApexJob latestJob { get; set; }
 
-    /** 未受付の画面を初期化 */
+    /** 未受付時の初期値 */
     public AccountDeleteWrapper() {
         this.blockMessage = '';
         this.message = '';

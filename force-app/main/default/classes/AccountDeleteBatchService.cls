@@ -1,17 +1,17 @@
 /**
- * 取引先削除の実行条件判定、件数集計、実行者への通知を行う
+ * 取引先削除の実行判定・集計・通知
  */
 public with sharing class AccountDeleteBatchService {
 
     private final Integer detailLimit;
 
-    /** 通常の削除結果で表示する詳細件数を固定 */
+    /** 失敗明細件数の初期設定 */
     public AccountDeleteBatchService() {
         // 公開入口では既存の200件を維持
         this.detailLimit = 200;
     }
 
-    /** 少量の失敗レコードで詳細上限の境界を確認する内部生成
+    /** 失敗明細の上限を指定した初期化
      * @param detailLimit 正の詳細表示上限
      */
     @TestVisible
@@ -21,7 +21,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 現在の実行条件から開始拒否理由を取得
+     * 削除を開始できない理由
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
     public String getBlockMessage() {
@@ -37,7 +37,7 @@ public with sharing class AccountDeleteBatchService {
         return getBlockMessageForConditions(developmentEnvironment, canUseFeature, canReadAndDelete);
     }
 
-    /** 環境と権限の判定値から優先順位に従って拒否理由を決定
+    /** 環境・権限による開始拒否理由の判定
      * 組織やユーザーの設定を変更せず各拒否条件をテストできるよう公開
      * @param developmentEnvironment 開発環境ならtrue、falseまたはnullの場合は実行不可
      * @param canUseFeature 機能利用のカスタム権限があるか
@@ -66,7 +66,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 対象取得前の実行条件を判定
+     * 削除開始時の条件確認
      * @param current これまでの集計結果
      * @return 開始可否と拒否理由を設定した新しいWrapper
      */
@@ -75,7 +75,7 @@ public with sharing class AccountDeleteBatchService {
         return applyStartConditions(current, getBlockMessage());
     }
 
-    /** 開始判定の結果を反映し、既存の集計値を保持
+    /** 開始判定の集計結果への反映
      * 拒否時の状態保持を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由
@@ -96,7 +96,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 削除直前の実行条件を判定し、中止時の対象を失敗に加算
+     * 削除直前の条件確認と中止件数の集計
      * @param current これまでの集計結果
      * @param accounts 今回の削除対象
      * @return 実行可否と集計結果を設定した新しいWrapper
@@ -106,7 +106,7 @@ public with sharing class AccountDeleteBatchService {
         return applyExecutionConditions(current, accounts, getBlockMessage());
     }
 
-    /** 実行判定の結果を反映し、拒否時の対象を失敗に集計
+    /** 実行拒否時の件数集計
      * 拒否時の失敗集計を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param accounts 今回の削除対象
@@ -135,7 +135,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 削除結果をレコード単位で累積集計
+     * レコード別の削除結果集計
      * @param results メイン処理で実行したDMLの結果
      * @param accounts DMLへ渡した削除対象（結果と同じ順序）
      * @param current これまでの集計結果
@@ -143,7 +143,7 @@ public with sharing class AccountDeleteBatchService {
      */
     public AccountDeleteBatchWrapper aggregateDeleteResults(List<Database.DeleteResult> results, List<Account> accounts, AccountDeleteBatchWrapper current) {
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
-        // DeleteResultのIDが空でも、DMLへ渡した同じ位置のレコードを識別する
+        // DeleteResultのIDが空でも、DMLへ渡した同じ位置のレコードを識別
         for (Integer index = 0; index < results.size(); index++) {
             Database.DeleteResult result = results[index];
             Boolean succeeded = result.isSuccess();
@@ -166,7 +166,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * レコード名とコードを分離し、削除理由を箇条書きに整形
+     * 削除失敗理由の表示形式
      * @param accountName 削除対象の取引先名
      * @param codes Salesforceのエラーコード
      * @param messages Salesforceのエラーメッセージ
@@ -194,7 +194,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 削除を実行できなかった対象を失敗件数へ加算
+     * 未削除レコードの失敗件数加算
      * @param current これまでの集計結果
      * @param failureCount 削除を実行できなかった対象件数
      * @param code 公開可能な固定理由コード
@@ -215,7 +215,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * finish時点で確定したexecute結果を通知
+     * 削除結果の通知
      * @param jobs 検索したバッチジョブ、nullまたは空の場合は通知不可
      * @param wrapper バッチが保持する集計結果
      * @return ジョブが取得でき、メール送信が受け付けられた場合true
@@ -234,7 +234,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * Account単位の確定件数からメール本文を生成
+     * 削除結果メールの本文
      * @param job 現在のバッチジョブ
      * @param current バッチが保持する集計結果
      * @return 件数、失敗理由、実行条件を含む通知本文
@@ -275,7 +275,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 定期起動の拒否を実行者へ通知
+     * 定期実行の拒否通知
      * @param reason 公開可能な拒否理由
      * @return メール送信が受け付けられた場合true
      */
@@ -285,7 +285,7 @@ public with sharing class AccountDeleteBatchService {
     }
 
     /**
-     * 通知用の失敗理由を重複させずに収集
+     * 重複を除いた失敗理由
      * @param current これまでの失敗理由
      * @param code エラーコード
      * @param message Salesforceの削除エラーまたは実行拒否理由

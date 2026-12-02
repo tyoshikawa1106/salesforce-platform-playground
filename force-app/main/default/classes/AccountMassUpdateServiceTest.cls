@@ -188,7 +188,7 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
-    /** nullキーの版情報があってもnull行を更新対象にしない */
+    /** 更新対象からの null 行の除外 */
     @IsTest
     static void rejectsNullChangeWithNullVersionKey() {
         System.runAs(testUser) {

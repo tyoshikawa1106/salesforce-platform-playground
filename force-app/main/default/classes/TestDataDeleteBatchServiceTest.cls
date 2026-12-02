@@ -35,7 +35,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
         }
     }
 
-    /** 正常終了の本文に停止扱いを含めない */
+    /** 正常終了時のメール本文 */
     @IsTest
     static void buildsCompletedMail() {
 

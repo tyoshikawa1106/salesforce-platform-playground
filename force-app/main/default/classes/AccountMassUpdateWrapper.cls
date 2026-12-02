@@ -1,4 +1,4 @@
-/** 法人取引先の検索条件・更新判定・画面応答 */
+/** 法人取引先の一括更新データ */
 public with sharing class AccountMassUpdateWrapper {
 
     // 利用者へ返す拒否理由
@@ -40,7 +40,7 @@ public with sharing class AccountMassUpdateWrapper {
     public Boolean personAccountsEnabled;
     public Boolean recordTypesEnabled;
 
-    /** 空の検索・保存結果を初期化 */
+    /** 検索結果と保存結果の初期化 */
     public AccountMassUpdateWrapper() {
         // 未実行の応答をエラーなしで開始
         this.errorMessage = '';

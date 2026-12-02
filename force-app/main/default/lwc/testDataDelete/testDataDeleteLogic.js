@@ -10,7 +10,7 @@ const STATUS_LABELS = {
     Aborted: '受付ジョブ中断'
 };
 
-// 固定順序、対象外の機能、取得できた件数を画面行へまとめる
+// 削除対象の表示行
 export function createRows(response, counts) {
     // 未取得の件数をゼロと表示しない
     return (response?.objectNames || []).map((name, index) => {
@@ -30,7 +30,7 @@ export function createRows(response, counts) {
     });
 }
 
-// 権限・通信・受付状況から開始可否と結果案内を生成
+// 削除状況の表示データ作成
 export function createView(response, counts, busy, acceptedJobId, acceptanceUnknown) {
     // 複数箇所で残存状態の判定を重複させない
     const rows = createRows(response, counts);
@@ -78,16 +78,16 @@ export function createView(response, counts, busy, acceptedJobId, acceptanceUnkn
     };
 }
 
-// 組織で有効な固定対象だけを残件数照会へ渡す
+// 削除可能なオブジェクト名
 export function getAvailableObjectNames(response) {
     // optional objectの欠落を照会失敗へ変換しない
     return response.objectNames.filter((name) => !response.unavailableObjects.includes(name));
 }
-// エラー本文を使わず、画面名・固定の処理名・例外種別だけを診断用に生成
+// 画面エラーの診断情報
 export function clientErrorDetails(error, operation, phase) {
-    // 例外の種類とSalesforce応答形式の判定はこの画面で管理
+    // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 判定済みの種類と固定位置だけを共通のログ整形へ渡す
+    // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'testDataDelete.js', operation, phase, errorType, stack: error?.stack });
 }

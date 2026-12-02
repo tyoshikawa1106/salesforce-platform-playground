@@ -7,7 +7,7 @@ private with sharing class AccountDeleteWrapperTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 未受付の応答を成功と誤認しない
+     * 未受付時の応答
      */
     @IsTest
     static void initializesWithoutJob() {

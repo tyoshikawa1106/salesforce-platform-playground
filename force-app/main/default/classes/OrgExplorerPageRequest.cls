@@ -1,5 +1,5 @@
 /**
- * 固定範囲の階層一覧要求
+ * 組織の階層一覧の取得条件
  */
 public with sharing class OrgExplorerPageRequest {
 
@@ -36,7 +36,7 @@ public with sharing class OrgExplorerPageRequest {
     public Integer pageSize { get; set; }
 
     /**
-     * 階層一覧の取得条件を未指定で初期化
+     * 階層一覧の初期条件
      */
     public OrgExplorerPageRequest() {
         // 要求との対応キーを初期化

@@ -1,4 +1,4 @@
-// 取引先、キャンペーン、標準価格表を関連付けた商談を作成
+// 商談のテストデータ作成
 List<Account> accounts = [SELECT Id, Name FROM Account WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<Campaign> campaigns = [SELECT Id FROM Campaign WHERE Name LIKE '[TEST] 20%' ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<PricebookEntry> pricebookEntries = [
@@ -40,6 +40,6 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
         Description = '標準オブジェクト seed 用商談。'
     ));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Opportunity', Database.insert(records, false));

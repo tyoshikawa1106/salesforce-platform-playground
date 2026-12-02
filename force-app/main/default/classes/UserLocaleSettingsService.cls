@@ -1,8 +1,8 @@
-/** 言語・地域の候補生成と本人設定の更新検証 */
+/** 言語・地域の選択候補と更新条件 */
 public with sharing class UserLocaleSettingsService {
 
     /**
-     * 現在値と利用可能な選択肢を画面用に生成
+     * 現在値と選択肢の表示データ
      * @param records 本人の設定、nullと空を許容
      * @return 現在値、候補、編集可否または取得失敗の案内
      */
@@ -29,7 +29,7 @@ public with sharing class UserLocaleSettingsService {
     }
 
     /**
-     * 最新の項目定義と権限に基づき保存要求を検証
+     * 保存要求の項目・権限検証
      * @param language 保存する言語コード
      * @param locale 保存する地域コード
      * @return 本人の更新レコードまたは拒否理由
@@ -44,8 +44,8 @@ public with sharing class UserLocaleSettingsService {
     }
 
     /**
-     * Salesforceが提供する有効な候補と編集可否を取得
-     * @return 現在の候補と権限
+     * 有効な選択候補と編集可否
+     * @return 選択可能な言語・地域と、両項目を編集できるかどうか
      */
     private UserLocaleSettingsWrapper createOptions() {
         // 候補と権限をまとめる結果を用意
@@ -66,9 +66,9 @@ public with sharing class UserLocaleSettingsService {
     }
 
     /**
-     * 選択リスト定義から有効なコードと表示名を生成
+     * 選択リストのコードと表示名
      * @param entries 項目の選択リスト定義
-     * @return 有効な選択肢
+     * @return 有効な選択肢の保存値と表示ラベルの対応
      */
     private Map<String, String> createChoices(List<Schema.PicklistEntry> entries) {
         // 有効な候補の格納先を作成
@@ -86,7 +86,7 @@ public with sharing class UserLocaleSettingsService {
     }
 
     /**
-     * 検証済みの候補と権限から本人の更新レコードを生成
+     * 本人の設定更新レコード
      * @param language 保存する言語コード、nullを許容
      * @param locale 保存する地域コード、nullを許容
      * @param options サーバーが取得した候補と権限

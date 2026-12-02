@@ -1,4 +1,4 @@
-// 取引先、署名者、価格表を関連付けたドラフト契約を作成
+// 契約のテストデータ作成
 List<Account> accounts = [SELECT Id FROM Account WHERE Name LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<Contact> contacts = [SELECT Id FROM Contact WHERE LastName LIKE :seedLike ORDER BY CreatedDate ASC LIMIT :parentPoolSize];
 List<PricebookEntry> pricebookEntries = [
@@ -23,6 +23,6 @@ for (Integer i = 1; i <= countPerObject; i += 1) {
     Integer sequence = existingCount + i;
     records.add(new Contract(AccountId = accounts[Math.mod(sequence - 1, accounts.size())].Id, Pricebook2Id = pricebookEntries[Math.mod(sequence - 1, pricebookEntries.size())].Pricebook2Id, StartDate = Date.today().addDays(Math.mod(sequence, 180)), ContractTerm = 12, Status = status, CustomerSignedId = contacts[Math.mod(sequence - 1, contacts.size())].Id, CustomerSignedTitle = '部門責任者', CustomerSignedDate = Date.today().addDays(Math.mod(sequence, 180)), OwnerExpirationNotice = notice, CompanySignedId = UserInfo.getUserId(), CompanySignedDate = Date.today(), Description = '年間利用契約のドラフト。'));
 }
-// 部分成功を許可し、作成件数と失敗理由を共通形式で記録
+// DML の結果から作成件数とレコードごとの失敗理由を記録
 System.debug('Seed run key: ' + seedRunKey);
 logResults('Contract', Database.insert(records, false));

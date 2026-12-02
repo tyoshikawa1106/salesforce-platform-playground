@@ -14,20 +14,20 @@ const DEPENDENCY_ERROR = '連動選択リストの候補を取得できません
 const UNKNOWN_SAVE_RESULT = '作成結果を確認できません。再実行する前に、設定の［ユーザー］で入力したユーザー名を確認してください。';
 const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピー元と同じです。右側の「ユーザー名」に、別の未使用のユーザー名を入力してください。';
 
-// 参照元の選択から入力、割り当てを含む作成までを制御
+// ユーザー作成アシスタント
 export default class UserCreateAssistant extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // ユーザー作成エラーの要約
     get displayedErrorPreview() {
         return errorNoticePreview(this.displayedError);
     }
 
     // 同姓同名の利用者をユーザー名でも検索
     matchingInfo = { primaryField: { fieldPath: 'Name' }, additionalFields: [{ fieldPath: 'Username' }] };
-    // Apex の保存条件と同じ社内プロファイルで検索する
+    // Apex の保存条件と同じ社内プロファイルで検索
     sourceProfileIds;
-    // 初期取得の失敗と権限不足を画面に通知する
+    // 初期取得の失敗と権限不足を画面に通知
     profileError;
-    // 離脱前に開始した権限確認の結果を破棄する
+    // 離脱前に開始した権限確認の結果を破棄
     profileRequest = 0;
 
     get sourceFilter() {
@@ -44,7 +44,7 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     async loadSourceProfiles() {
-        // 画面の接続時に現在の権限で検索条件を取得する
+        // 画面の接続時に現在の権限で検索条件を取得
         const request = ++this.profileRequest;
         this.sourceProfileIds = undefined;
         this.profileError = undefined;
@@ -113,7 +113,7 @@ export default class UserCreateAssistant extends LightningElement {
     createdUrl;
 
     connectedCallback() {
-        // フォームを表示する前に利用権限を確認する
+        // フォームを表示する前に利用権限を確認
         this.loadSourceProfiles();
     }
 
@@ -198,7 +198,7 @@ export default class UserCreateAssistant extends LightningElement {
             this.targetDraft = initialTargetValues(this.fields);
             // 対象が確定した時点で両側の項目を構築
             if (this.fields.some(field => field.controllerName)) {
-                // User はマスターレコードタイプの選択肢を使用する。
+                // User はマスターレコードタイプの選択肢を使用
                 this.dependencyRecordTypeId = MASTER_RECORD_TYPE_ID;
             } else {
                 this.rebuildPanels();
@@ -227,7 +227,7 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     get isCurrentUserSource() {
-        // ピッカーとログインユーザーの ID を15桁・18桁のどちらでも照合する
+        // ピッカーとログインユーザーの ID を15桁・18桁のどちらでも照合
         return this.sourceId?.slice(0, 15) === CURRENT_USER_ID.slice(0, 15);
     }
 
@@ -344,7 +344,7 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     async showError(message) {
-        // エラーを描画してから見出し直下の通知へ移動する。
+        // エラーを描画してから見出し直下の通知へ移動
         this.errorMessage = message;
         await Promise.resolve();
         if (this.errorMessage === message && this.isConnected) {
@@ -459,7 +459,7 @@ export default class UserCreateAssistant extends LightningElement {
     async handleConfirmedSave() {
         // キャンセル後と二重送信は保存しない
         if (!this.confirmationSections || this.saving || !this.panels) return;
-        // 確定操作で確認画面を閉じ、検証結果または保存状態をフォームに表示する。
+        // 確定操作で確認画面を閉じ、検証結果または保存状態をフォームに表示
         this.returnToPageTop();
         try {
             if (this.reportMatchingUsername()) return;
@@ -481,7 +481,7 @@ export default class UserCreateAssistant extends LightningElement {
             // 次回は元ユーザーの最新状態を取り直す
             this.sourceId = undefined;
             this.dependencyRecordTypeId = undefined;
-            // 保存成功後はこのフォームに対する通知を終了する
+            // 保存成功後はこのフォームに対する通知を終了
             this.errorMessage = undefined;
             this.loading = false;
             // 入力済み項目を画面から除去
@@ -496,12 +496,12 @@ export default class UserCreateAssistant extends LightningElement {
             // 作成済みの入力を消去
             this.targetDraft = {};
         } catch (error) {
-            // 権限不足では保存の再試行より先に利用権限を再確認する
+            // 権限不足では保存の再試行より先に利用権限を再確認
             if (this.handleAccessDenial(error)) return;
             // 入力とチェック状態を維持して再試行できるようにする
             const transportFailure = error?.errorType === 'networkResponse' || [0, 408, 502, 503, 504].includes(error?.status);
             const message = (!transportFailure && getApexMessage(error)) || UNKNOWN_SAVE_RESULT;
-            // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示する
+            // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示
             if (!this.dependencyRecordTypeId && this.fields.some(field => field.controllerName)) {
                 this.panels = undefined;
                 this.showError(message + ' ' + DEPENDENCY_ERROR);

@@ -1,10 +1,10 @@
-// 複数選択の順序や空値の表現に依存しない分類値を生成
+// 分類設定値の正規化
 export function normalizeClassify(values) {
     // 所有者と単一選択は空文字へ揃え、分類集合だけを整列
     return Object.fromEntries(['complianceGroup', 'securityClassification', 'businessStatus'].map((key) => [key, key === 'complianceGroup' ? [...new Set((values[key] || '').split(';').filter(Boolean))].sort().join(';') : values[key] || '']));
 }
 
-// 候補への対応が確認できない入力を未設定へ変換しない
+// 分類の入力値
 export function classifyInput(key, value, options, original) {
     // サーバーの分類候補名だけを受け付ける
     const properties = { complianceGroup: { source: 'ComplianceGroup', label: 'コンプライアンス分類' }, securityClassification: { source: 'SecurityClassification', label: 'データ機密度' }, businessStatus: { source: 'BusinessStatus', label: '項目の利用状況' } };
@@ -28,7 +28,7 @@ export function classifyInput(key, value, options, original) {
     return { valid: true, value: multiple ? value.join(';') : value };
 }
 
-// 検索範囲外の現在値を所有者候補へ維持
+// 所有者の選択候補
 export function createOwnerOptions(options, owner) {
     // IDに対応する表示名を別の候補から補完しない
     return [...options, ...(owner.value && !options.some((option) => option.value === owner.value) ? [owner] : [])];

@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数結果を LWC に返す Wrapper
+ * データボードの件数サマリ
  */
 public with sharing class ObjectMetricsOverviewSummaryWrapper {
 
@@ -8,7 +8,7 @@ public with sharing class ObjectMetricsOverviewSummaryWrapper {
     public List<ObjectMetricsOverviewItemWrapper> metrics { get; private set; }
 
     /**
-     * 順序付き件数項目を保持するサマリを作成
+     * 表示順の件数サマリの初期化
      *
      * @param metrics LWC に返す順序付き件数項目
      */

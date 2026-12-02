@@ -112,7 +112,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
-     * Developer Editionの既定5段を超える連鎖でも全区間を完了
+     * 既定の連鎖数を超えるスキャンの完了
      */
     @IsTest
     static void shouldCompleteScanBeyondFiveChainedJobs() {
@@ -174,7 +174,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
-     * Cursorがない初回ジョブを登録しない
+     * カーソル未指定時のジョブ登録拒否
      */
     @IsTest
     static void shouldRejectInitialJobWithoutCursor() {
@@ -195,7 +195,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
-     * スキャンIDがない初回ジョブを登録しない
+     * スキャン ID 未指定時のジョブ登録拒否
      */
     @IsTest
     static void shouldRejectInitialJobWithoutScanId() {
@@ -216,7 +216,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
-     * 未処理例外で終了したQueueableの実行結果を返すテストコンテキスト
+     * Queueable 未処理例外のテストコンテキスト
      */
     private class FailedFinalizerContext implements FinalizerContext {
         /**
@@ -276,7 +276,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         return scan;
     }
 
-    /** 継続時にCursorが失われていた場合は集計を進めない */
+    /** 継続カーソル消失時の集計停止 */
     @IsTest
     static void rejectsMissingCursorDuringExecution() {
 

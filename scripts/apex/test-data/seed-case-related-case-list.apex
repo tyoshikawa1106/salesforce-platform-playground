@@ -1,4 +1,4 @@
-// 最近の問い合わせ一覧で使用する関連ケースの件数と識別用件名を定義
+// 関連ケース一覧のテストデータ作成
 Integer relatedCaseCount = 5;
 String targetCaseSubject = '[TEST] ノートPCの初期設定方法を確認したい';
 String relatedCaseSubjectPrefix = '[TEST-LWC-RELATED]';
@@ -81,7 +81,7 @@ for (Database.SaveResult result : insertResults) {
     }
 }
 
-// 作成・削除件数を記録し、失敗があればスクリプト全体をエラーにする
+// 削除・作成件数を記録し、失敗した行があればエラーを返す
 System.debug('Deleted records: Case related case list: ' + deletedCount);
 System.debug('Created records: Case related case list: ' + createdCount);
 System.assert(errors.isEmpty(), '関連ケーステストデータの再作成に失敗しました: ' + String.join(errors, ' / '));

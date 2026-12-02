@@ -1,5 +1,5 @@
 /**
- * 1 つのオブジェクト件数カードを LWC に返す Wrapper
+ * オブジェクト件数カード
  */
 public with sharing class ObjectMetricsOverviewItemWrapper {
 
@@ -32,7 +32,7 @@ public with sharing class ObjectMetricsOverviewItemWrapper {
     public Boolean available { get; private set; }
 
     /**
-     * Service の件数結果から LWC 用の件数項目を作成
+     * 件数カードの初期化
      *
      * @param definition LWC 側のカード設定と対応するオブジェクト定義
      * @param metricCount 表示上限情報を含む件数結果

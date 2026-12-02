@@ -1,11 +1,11 @@
-/** AccountDeleteBatchSchedulerの正常系・拒否・エラー処理テスト */
+/** 取引先削除バッチの定期実行テスト */
 @IsTest
 private with sharing class AccountDeleteBatchSchedulerTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 公開入口の検証で必要な機能権限を割り当て
+     * 取引先削除のテスト用権限の割り当て
      */
     private static void setupDeleteAccess() {
         if (FeatureManagement.checkPermission('RunAccountDelete')) { return; }
@@ -34,7 +34,7 @@ private with sharing class AccountDeleteBatchSchedulerTest {
         }
     }
 
-    /** 実行中ジョブまたは環境で拒否された場合は追加登録しない */
+    /** ジョブ重複・実行環境による追加登録の拒否 */
     @IsTest
     static void doesNotAddBatchWhenExecutionIsBlocked() {
         setupDeleteAccess();

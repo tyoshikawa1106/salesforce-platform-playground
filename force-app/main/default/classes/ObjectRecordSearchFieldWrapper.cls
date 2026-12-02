@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索画面の一覧に表示する固定項目の Wrapper
+ * 検索結果の列情報
  */
 public with sharing class ObjectRecordSearchFieldWrapper {
 
@@ -20,7 +20,7 @@ public with sharing class ObjectRecordSearchFieldWrapper {
     public Boolean sortable { get; private set; }
 
     /**
-     * 固定項目定義を作成
+     * 固定表示項目の初期化
      *
      * @param apiName 項目 API 参照名
      * @param label 項目の画面表示ラベル
@@ -29,7 +29,7 @@ public with sharing class ObjectRecordSearchFieldWrapper {
     public ObjectRecordSearchFieldWrapper(String apiName, String label, String dataType) {
         // datatable の列キーとして使えるようにする
         this.apiName = apiName ?? '';
-        // datatable の列見出しへ表示する
+        // datatable の列見出しへ表示
         this.label = label ?? '';
         // datatable の表示形式を指定できるようにする
         this.dataType = dataType ?? '';
@@ -38,7 +38,7 @@ public with sharing class ObjectRecordSearchFieldWrapper {
     }
 
     /**
-     * Describeから表示項目とソート可否を作成
+     * 項目定義に基づく表示・ソート設定
      *
      * @param fieldDescribe 表示項目のDescribe情報、nullの場合は空項目
      * @param dataType lightning-datatableで使う表示型

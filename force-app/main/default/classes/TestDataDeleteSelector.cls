@@ -1,6 +1,6 @@
-/** 削除画面の実効権限、残件数、標準ジョブを検索 */
+/** テストデータ削除の権限・残件数・ジョブ照会 */
 public with sharing class TestDataDeleteSelector {
-    /** 現在組織の削除許可判定に必要な情報を取得
+    /** 削除の環境判定に必要な組織情報
      * @return 組織種別とScratchの有効期限
      */
     public List<Organization> getOrganizations() {
@@ -8,7 +8,7 @@ public with sharing class TestDataDeleteSelector {
         return [SELECT IsSandbox, OrganizationType, TrialExpirationDate FROM Organization WITH SYSTEM_MODE LIMIT 1];
     }
 
-    /** 現在のユーザーの実効権限を取得
+    /** 実行ユーザーの実効権限
      * @return 合成済み実効権限
      */
     public List<UserPermissionAccess> getPermissions() {
@@ -21,7 +21,7 @@ public with sharing class TestDataDeleteSelector {
         ];
     }
 
-    /** 同機能の重複起動を確認
+    /** 削除ジョブの重複確認
      * @return 実行中ジョブ、最大一件
      */
     public List<AsyncApexJob> getActiveJobs() {
@@ -39,7 +39,7 @@ public with sharing class TestDataDeleteSelector {
     }
 
     /**
-     * 受付したIDだけを追跡し後から作成された別実行へ置き換えない
+     * 受付 ID に対応する削除ジョブ
      * @param jobId 追跡ID、未指定の場合は検索しない
      * @return 実行者自身の対象ジョブ
      */
@@ -61,7 +61,7 @@ public with sharing class TestDataDeleteSelector {
     }
 
     /**
-     * 一回の呼び出しで一オブジェクトの件数を取得
+     * オブジェクト別の残件数
      * @param objectName Serviceが検証済みのAPI名
      * @return ごみ箱を除いた全件数
      */

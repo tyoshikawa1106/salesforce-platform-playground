@@ -1,4 +1,4 @@
-/** ObjectExplorerControllerの公開操作と外部境界テスト */
+/** オブジェクト構造の探索と項目分類テスト */
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
     /** 分類要求の変更状態 */
@@ -85,7 +85,7 @@ private with sharing class ObjectExplorerControllerTest {
         return message;
     }
 
-    /** 組織に作成せず、確認済みの監査対象とTooling応答に同じIDを使用する。
+    /** 監査対象 ID と Tooling 応答の照合
      * @return 監査対象のIDと正式名
      */
     private static Map<Id, String> auditTargets() {
@@ -127,7 +127,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 監査APIの各失敗段階を呼び出し元に示し、外部応答の本文は公開しない。 */
+    /** 監査 API の失敗箇所の通知と応答本文の非公開 */
     @IsTest
     static void reportsAuditFailuresByStage() {
         System.runAs(testUser) {
@@ -145,7 +145,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 日時取得の公開例外だけを取り出して比較可能にする
+     * 日時取得の公開例外の抽出
      * @param responses 接続先確認からの応答順
      * @param expected 失敗段階と公開可能な理由
      */
@@ -215,7 +215,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 入力の構文エラーで解析詳細を利用者へ公開しない */
+    /** 入力構文エラーの解析詳細の非公開 */
     @IsTest
     static void hidesMalformedOwnerJsonDetails() {
         System.runAs(testUser) {
@@ -282,7 +282,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 変更なしのカスタム項目では定義取得も更新もしない */
+    /** 変更のないカスタム項目の取得・更新省略 */
     @IsTest
     static void skipsUnchangedCustomDefinitions() {
         System.runAs(testUser) {
@@ -338,7 +338,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 保存後の不一致を成功扱いしない */
+    /** 保存後の値の不一致 */
     @IsTest
     static void doesNotConfirmUnverifiedSave() {
         System.runAs(testUser) {
@@ -386,7 +386,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 接続・定義取得・事前照合の失敗では更新要求を送らない */
+    /** 接続・定義取得・事前照合失敗時の更新抑止 */
     @IsTest
     static void rejectsFailuresBeforeMetadataUpdate() {
         System.runAs(testUser) {
@@ -452,7 +452,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 標準項目には組織の現在値を使用し、テスト用カスタム項目はメモリ上で定義する。
+     * 標準項目とテスト用カスタム項目の定義
      * @param objectName 対象オブジェクト
      * @param names テストで使用する項目名
      * @return 模擬要求と応答に共通の項目定義
@@ -500,7 +500,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
 
         /**
-         * Describe後の対象に模擬定義を渡し、保存・再照合を実際の処理で確認する。
+         * 模擬項目定義による保存・再照合
          * @param request 更新内容
          * @return 項目別の保存結果
          */
@@ -520,7 +520,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
 
         /**
-         * 要求先に対応するモック応答を返す
+         * 要求先別の模擬応答
          * @param request 検証対象のHTTP要求
          * @return 模擬応答
          */
@@ -628,7 +628,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
 
         /**
-         * 保存後の分類を要求した名前だけで返す
+         * 保存後に指定項目だけを含む分類応答
          * @param endpoint 要求先のAPIパス
          * @param response 返却する模擬応答
          */
@@ -654,7 +654,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** HTTPモックへ返す応答を組み立てる。
+    /** テスト用 HTTP 応答
      * @param status HTTPステータス
      * @param body 応答本文
      * @return 模擬HTTP応答
@@ -666,7 +666,7 @@ private with sharing class ObjectExplorerControllerTest {
         return response;
     }
 
-    /** 接続先が実行組織と一致する応答を返す。
+    /** 接続先組織の模擬応答
      * @return 組織確認用のREST応答
      */
     private static HttpResponse organizationResponse() {
@@ -675,13 +675,13 @@ private with sharing class ObjectExplorerControllerTest {
         }));
     }
 
-    /** 監査APIの要求順を記録し、各ケースで指定した応答を順番に返す。 */
+    /** 監査 API の要求順と模擬応答 */
     private class AuditMock implements HttpCalloutMock {
         public List<HttpResponse> responses = new List<HttpResponse>{organizationResponse()};
         public List<HttpRequest> requests = new List<HttpRequest>();
 
         /**
-         * 各要求に対して準備済みの応答を消費する。
+         * 要求順の応答の取り出し
          * @param request 実際に送信された監査または認証要求
          * @return 指定順のAPI応答
          */
@@ -743,7 +743,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
-    /** 公開入口から実際の認証設定を変更しないための標準API境界 */
+    /** 標準認証 API のテスト用代替 */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';

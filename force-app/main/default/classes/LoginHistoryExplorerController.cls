@@ -1,11 +1,11 @@
-/** ログイン履歴の各操作で権限を確認し、条件の検証と取得を制御する。 */
+/** ログイン履歴の検索 */
 public with sharing class LoginHistoryExplorerController {
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
 
     private static final Integer PAGE_SIZE = 1000;
 
-    /** 項目名と初回検索の基準時刻を取得する。
+    /** 履歴項目と検索基準時刻
      * @return 実行ユーザーの言語の列見出しとサーバー時刻。
      */
     @AuraEnabled
@@ -17,7 +17,7 @@ public with sharing class LoginHistoryExplorerController {
         return wrapper;
     }
 
-    /** 指定した検索条件のページを読む。
+    /** 検索条件に一致する履歴ページ
      * @param request 月・条件・基準時刻・前ページ末尾を含む JSON。
      * @return 最大 1,000 件の履歴と次ページの境界。
      */
@@ -36,7 +36,7 @@ public with sharing class LoginHistoryExplorerController {
         return wrapper;
     }
 
-    /** 一覧と同じ条件・基準時刻で出力前の件数を取得する。
+    /** 検索基準時刻における CSV 対象件数
      * @param request ページ境界を含まない検索条件。
      * @return 一致件数。
      */
