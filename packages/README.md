@@ -1,19 +1,19 @@
-# Salesforce 管理者向けツール
+# Salesforce 組織運用ツール
 
-`admin-tools.zip` に7機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
+`org-toolkit.zip` に7機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
 
 1. このリポジトリの `packages` フォルダを対象プロジェクトのルートにコピーします。Finderなどでコピーできます。
 2. 下記「デプロイ前の接続設定」に従い、導入先で外部クライアントアプリと外部認証 ID プロバイダーを準備します。
-3. ZIPを展開します。`packages/admin-tools` は今回のZIP専用の新しい展開先を使ってください。
+3. ZIPを展開します。`packages/org-toolkit` は今回のZIP専用の新しい展開先を使ってください。
 
 ```sh
-unzip packages/admin-tools.zip -d packages/admin-tools
+unzip packages/org-toolkit.zip -d packages/org-toolkit
 ```
 
 4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドで7機能を一括デプロイします。
 
 ```sh
-sf project deploy start --metadata-dir packages/admin-tools --target-org <alias> --wait 60
+sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias> --wait 60
 ```
 
 以下は各機能の接続設定と利用権限です。
