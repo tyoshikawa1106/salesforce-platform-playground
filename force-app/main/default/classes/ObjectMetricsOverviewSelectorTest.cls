@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数一覧 Selector の件数 SOQL 実行テスト
+ * オブジェクト別件数の SOQL 照会テスト
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewSelectorTest {

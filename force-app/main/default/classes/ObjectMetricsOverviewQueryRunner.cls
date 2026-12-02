@@ -1,5 +1,5 @@
 /**
- * 固定カタログに含まれる異なる SObject の件数問い合わせを調整
+ * オブジェクト別件数の一括照会
  *
  * 異なる SObject の COUNT は単一 SOQL に統合できないため、Service が許可リストから
  * 作成した最大 50 件の計画に限り、残りの SOQL 枠を確認して Selector を順次呼び出す。
@@ -11,7 +11,7 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
     private ObjectMetricsOverviewSelector selector;
 
     /**
-     * 本番用 Selector で Coordinator を初期化
+     * 件数照会の初期化
      */
     public ObjectMetricsOverviewQueryRunner() {
         // 固定カタログの件数取得に使う Selector を設定
@@ -19,7 +19,7 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
     }
 
     /**
-     * 固定カタログの件数取得計画を明示上限内で実行
+     * カタログの件数照会
      *
      * @param countQueries Service が許可リストから作成した最大 50 件の取得計画
      * @return 取得計画と同じ順序の取得状態付き件数
@@ -28,11 +28,11 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
     public List<ObjectMetricsOverviewService.ObjectMetricCount> execute(
         List<ObjectMetricsOverviewService.CountQuery> countQueries
     ) {
-        // 公開入口では現在のトランザクションの実際の残り枠を使用
+        // SOQL 上限から実行済み回数を引いて、残りの照会回数を算出
         return executeWithBudget(countQueries, Limits.getLimitQueries() - Limits.getQueries());
     }
 
-    /** 少ない計画で残りSOQL枠の境界を検証する共通処理
+    /** 残り SOQL 回数に応じた件数照会
      * @param countQueries 検証済みの取得計画
      * @param remainingQueryCount 実行できるSOQLの残り枠
      * @return 計画と同じ順序の取得状態付き件数

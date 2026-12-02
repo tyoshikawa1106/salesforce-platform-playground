@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数問い合わせ Coordinator のテスト
+ * オブジェクト別件数の一括照会テスト
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewQueryRunnerTest {

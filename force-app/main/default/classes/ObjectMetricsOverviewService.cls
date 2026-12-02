@@ -1,5 +1,5 @@
 /**
- * データボードで表示するオブジェクト件数の検証、集計、サマリ組み立て
+ * データボードの件数集計
  */
 public with sharing class ObjectMetricsOverviewService {
 
@@ -10,13 +10,13 @@ public with sharing class ObjectMetricsOverviewService {
 
     private final Integer countQueryLimit;
 
-    /** 通常の件数取得計画上限を設定 */
+    /** 件数照会の上限設定 */
     public ObjectMetricsOverviewService() {
         // 同期SOQLに余裕を残す上限を維持
         this.countQueryLimit = MAX_COUNT_QUERY_COUNT;
     }
 
-    /** 少ない計画で境界を検証するための内部生成
+    /** 上限を指定した初期化
      * @param countQueryLimit 正の件数取得計画上限
      */
     @TestVisible
@@ -26,7 +26,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 固定カタログから Selector へ渡す件数取得計画を作成
+     * カタログの件数照会計画
      *
      * @param definitions カタログ定義済みのオブジェクトメトリクス
      * @return カタログ順の件数取得計画
@@ -65,7 +65,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * カタログ定義と利用者権限から単一件数 SOQL を作成
+     * オブジェクト別の件数 SOQL
      *
      * @param definition カタログ定義済みのオブジェクトメトリクス
      * @param objectAvailable 組織に対象オブジェクトが存在するか
@@ -99,7 +99,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 取得計画と件数結果をメトリクスキーへ対応付け
+     * カードキーと件数の対応付け
      *
      * @param countQueries カタログ順の件数取得計画
      * @param visibleRecordCounts Coordinator が返した取得状態付きの件数
@@ -141,7 +141,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 表示順を固定したオブジェクト件数サマリを作成
+     * 表示順の件数サマリ
      *
      * @param metricValues 表示キー別の件数、キーは ObjectMetricCatalog の定義キーと対応
      * @return カタログ定義順に整列したオブジェクト件数サマリ
@@ -171,16 +171,16 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 固定カタログのメトリクスキーと検証済み件数 SOQL の対応
+     * カードキーと件数 SOQL
      */
     public class CountQuery {
         /**
-         * LWC 側のカードキー
+         * カードの表示キー
          */
         public String metricKey { get; private set; }
 
         /**
-         * 利用者権限で実行する検証済み件数 SOQL
+         * 利用者権限で実行する件数 SOQL
          */
         public String query { get; private set; }
 
@@ -193,23 +193,23 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 表示上限情報を含む件数結果
+     * 上限情報付きの件数
      */
     public class ObjectMetricCount {
         // 件数の取得に成功したか
         public Boolean available = false;
 
         /**
-         * 表示上限で丸めた件数値
+         * 表示上限を適用した件数
          */
         public Integer value { get; private set; }
 
         /**
-         * 件数が表示上限に達したかどうかを示す
+         * 表示上限への到達判定
          */
         public Boolean capped { get; private set; }
 
-        /** 未取得の件数を正常なゼロ件と区別して初期化 */
+        /** 未取得時の件数の初期値 */
         public ObjectMetricCount() {
             // 未取得の状態を明示
             this.available = false;
@@ -220,7 +220,7 @@ public with sharing class ObjectMetricsOverviewService {
         }
 
         /**
-         * 取得に成功した件数を表示上限へ正規化
+         * 取得件数への表示上限の適用
          * @param value 取得した件数、nullはゼロへ正規化
          */
         public ObjectMetricCount(Integer value) {

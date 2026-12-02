@@ -1,5 +1,5 @@
 /**
- * データボードで扱うオブジェクト定義一元管理
+ * データボードのオブジェクト定義
  */
 public with sharing class ObjectMetricCatalog {
 
@@ -11,7 +11,7 @@ public with sharing class ObjectMetricCatalog {
     private static final Set<String> OBJECT_API_NAMES = createObjectApiNames();
 
     /**
-     * 表示キー順に並べた定義を返す
+     * 表示キー順のカード定義
      *
      * @return データボード表示順のオブジェクト定義
      */
@@ -20,7 +20,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * 表示キーに対応する定義を返す
+     * 表示キーに対応するカード定義
      * @param metricKey LWC から渡される表示キー
      * @return 表示キーに対応する定義、未定義または空白の場合は null
      */
@@ -35,7 +35,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * 表示キーに対応する定義が存在するかを返す
+     * 表示キーの登録判定
      * @param metricKey LWC から渡される表示キー
      * @return 対応定義が存在する場合 true
      */
@@ -45,7 +45,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * 対象オブジェクト API 参照名がデータボード定義に含まれるかを返す
+     * 対象オブジェクトの登録判定
      * @param objectApiName 対象オブジェクト API 参照名
      * @return 定義済みオブジェクトの場合 true
      */
@@ -188,7 +188,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * カード表示情報
+     * カードの表示情報
      */
     private class MetricPresentation {
 
@@ -198,7 +198,7 @@ public with sharing class ObjectMetricCatalog {
         private String iconName;
 
         /**
-         * カード表示情報を作成
+         * カードの表示情報の初期化
          *
          * @param label カード見出しとして LWC に渡す表示名
          * @param iconName カードに表示する Lightning icon 名
@@ -211,18 +211,18 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * データボードカードと対象オブジェクトを対応付ける定義
+     * カードと対象オブジェクトの対応
      */
     public class MetricDefinition {
 
         /**
-         * LWC 側のカードキー
+         * カードの表示キー
          */
         @AuraEnabled
         public String key { get; private set; }
 
         /**
-         * 対象オブジェクト API 参照名
+         * 対象オブジェクトの API 名
          */
         @AuraEnabled
         public String objectApiName { get; private set; }
@@ -234,13 +234,13 @@ public with sharing class ObjectMetricCatalog {
         public String label { get; private set; }
 
         /**
-         * LWC 件数カードに表示する Lightning icon 名
+         * 件数カードの Lightning アイコン名
          */
         @AuraEnabled
         public String iconName { get; private set; }
 
         /**
-         * データボードカード定義を作成
+         * カード定義の初期化
          *
          * @param key LWC 側のカードキー
          * @param objectApiName 対象オブジェクト API 参照名

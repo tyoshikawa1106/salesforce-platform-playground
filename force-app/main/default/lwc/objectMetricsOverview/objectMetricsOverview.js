@@ -9,29 +9,29 @@ import {
     normalizeMetricItems
 } from './objectMetricsOverviewLogic';
 
-// 主要オブジェクトの件数カードと検索画面の切り替えを管理
+// オブジェクト別レコード件数
 export default class ObjectMetricsOverview extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 件数取得エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -46,10 +46,10 @@ export default class ObjectMetricsOverview extends LightningElement {
     // refreshApexへ渡すwireレスポンス全体を保持
     wiredObjectMetricsResult;
 
-    // Apexから件数一覧を取得して表示状態へ反映
+    // オブジェクト別件数の取得
     @wire(getObjectMetrics)
     wiredObjectMetrics(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // オブジェクト別件数の取得中の例外を捕捉
         try {
             // 後続の再読み込みに使えるwireレスポンスを保存
             this.wiredObjectMetricsResult = result;
@@ -75,30 +75,30 @@ export default class ObjectMetricsOverview extends LightningElement {
                 );
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // オブジェクト別件数の取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'wiredObjectMetrics', 'wire');
         }
     }
 
-    // 件数項目をテンプレート表示用カードへ変換
+    // 件数カードの一覧
     get countCards() {
         // 最新の読込状態を含む表示カード生成をLogicへ委譲
         return createCountCards(this.metricItems, this.isBusy);
     }
 
-    // 応答前に先行表示したカードは選択を保留
+    // カードからの移動可否
     get disableCardNavigation() {
         // 件数応答でカードの対象が確定してから検索画面へ遷移可能にする
         return this.metricItems.length === 0;
     }
 
-    // 初回取得と手動再取得をまとめた操作中状態を返却
+    // 件数取得の処理状態
     get isBusy() {
         // いずれかの読込処理中は操作を抑止
         return this.isLoading || this.isRefreshing;
     }
 
-    // wireの初回レスポンス待ち状態を判定
+    // 初回読み込み状態
     get isLoading() {
         // データ、エラー、明示エラーのいずれもない間だけ読込中とする
         return (
@@ -108,9 +108,9 @@ export default class ObjectMetricsOverview extends LightningElement {
         );
     }
 
-    // 利用者操作または子の変更通知で件数一覧を再取得
+    // 件数の再読み込み
     async handleRefresh() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 件数の再読み込み中の例外を捕捉
         try {
             // wire初期化前の再読み込み要求は処理しない
             if (!this.wiredObjectMetricsResult) {
@@ -128,7 +128,7 @@ export default class ObjectMetricsOverview extends LightningElement {
                 this.errorMessage = undefined;
             // 再読み込み失敗時は画面上のエラーへ移行
             } catch (error) {
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // 件数の再読み込みで発生したエラーを記録
                 this.reportClientError(error, 'handleRefresh', 'processing');
                 // 再読み込み失敗を画面上のエラーへ反映
                 this.errorMessage = reduceErrors(
@@ -141,40 +141,40 @@ export default class ObjectMetricsOverview extends LightningElement {
                 this.isRefreshing = false;
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 件数の再読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRefresh', 'ui-event');
         }
     }
 
-    // 選択したカードの汎用レコード検索画面を開く
+    // 件数カードからのレコード検索
     handleCardClick(event) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 件数カードからのレコード検索中の例外を捕捉
         try {
             // data属性のカードキーを検索条件として保存
             this.selectedMetricKey = event.currentTarget.dataset.key;
             // 画面切り替え後に先頭から操作できるようスクロール
             this.scrollToTop();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 件数カードからのレコード検索で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleCardClick', 'ui-event');
         }
     }
 
-    // 検索画面を閉じてデータボードへ戻る
+    // ダッシュボードへの復帰
     handleBackToDashboard() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // ダッシュボードへの復帰中の例外を捕捉
         try {
             // 選択状態を解除してカード一覧へ切り替え
             this.selectedMetricKey = undefined;
             // 復帰後のカード一覧を先頭から表示
             this.scrollToTop();
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // ダッシュボードへの復帰で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleBackToDashboard', 'ui-event');
         }
     }
 
-    // 描画完了後にブラウザ表示位置をページ先頭へ移動
+    // 画面先頭へのスクロール
     scrollToTop() {
         // DOM更新後のマイクロタスクでスクロールを実行
         Promise.resolve().then(() => {

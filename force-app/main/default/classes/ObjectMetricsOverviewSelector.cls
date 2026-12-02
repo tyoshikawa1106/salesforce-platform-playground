@@ -1,10 +1,10 @@
 /**
- * オブジェクト件数一覧で使う件数 SOQL の実行
+ * オブジェクト別件数の SOQL 照会
  */
 public with sharing class ObjectMetricsOverviewSelector {
 
     /**
-     * 作成済みの件数 SOQL を利用者権限で実行
+     * 利用者権限での件数照会
      *
      * @param query 実行する件数 SOQL
      * @return 利用者が参照できるレコード件数、クエリ未指定の場合は 0

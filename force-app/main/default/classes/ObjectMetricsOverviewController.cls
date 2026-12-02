@@ -1,5 +1,5 @@
 /**
- * データボード LWC に表示するレコード件数サマリ提供
+ * データボードのオブジェクト別件数
  */
 public with sharing class ObjectMetricsOverviewController {
 
@@ -7,7 +7,7 @@ public with sharing class ObjectMetricsOverviewController {
     private static ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
 
     /**
-     * 現在のユーザーが参照できる各オブジェクトの件数取得
+     * 参照可能なオブジェクトの件数
      *
      * @return LWC 表示順に整列済みのレコード件数サマリ
      */
