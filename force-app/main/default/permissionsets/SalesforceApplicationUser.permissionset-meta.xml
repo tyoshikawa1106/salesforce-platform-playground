@@ -163,6 +163,10 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
+        <tab>LoginHistoryExplorer</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
         <tab>OAuthTokenIssuance</tab>
         <visibility>Visible</visibility>
     </tabSettings>
@@ -176,10 +180,6 @@
     </tabSettings>
     <tabSettings>
         <tab>SetupAuditTrailExplorer</tab>
-        <visibility>Visible</visibility>
-    </tabSettings>
-    <tabSettings>
-        <tab>LoginHistoryExplorer</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
