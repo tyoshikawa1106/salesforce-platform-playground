@@ -12,7 +12,7 @@ jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => 
 const cutoff = '2026-11-01T12:00:00Z';
 const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol'].map(field => [field, field]));
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
-const page = { cutoff, records: [row], usernames: { user: 'sample' } };
+const page = { cutoff, records: [row], usernames: { user: 'sample' }, displayNames: { user: '山田 太郎' } };
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
 const mount = () => document.body.appendChild(createElement('c-login-history-explorer', { is: Explorer }));
 const button = (root, label) => [...root.querySelectorAll('lightning-button')].find(element => element.label === label);
@@ -36,8 +36,18 @@ it('keeps history and exports closed until access is confirmed and allows retry'
     expect(root.querySelector('[data-period]')).toBeNull();
     button(root, '再読み込み').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').data[0].UserId).toBe('user');
+    const table = root.querySelector('lightning-datatable');
+    const column = table.columns.find(item => item.label === 'ユーザー氏名');
+    expect(table.data[0][column.fieldName]).toBe('山田 太郎');
+    expect(table.data[0].UserId).toBe('user');
     await expect(root.host).toBeAccessible();
+});
+
+it('氏名を取得できないユーザーの履歴には元のIDを表示する', async () => {
+    load.mockResolvedValue({ ...page, displayNames: {} });
+    const root = mount().shadowRoot;
+    await flush();
+    expect(root.querySelector('lightning-datatable').data[0].userDisplayName).toBe('user');
 });
 
 it('pages by time and id, and ignores a late response from another month', async () => {

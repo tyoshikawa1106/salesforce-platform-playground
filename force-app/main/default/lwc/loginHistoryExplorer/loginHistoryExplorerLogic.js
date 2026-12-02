@@ -52,7 +52,9 @@ export function historyFields(labels) {
 // Salesforce の項目ラベルから表の列定義を作る。
 export function columnsFor(labels) {
     return historyFields(labels).map(fieldName => ({
-        fieldName, label: labels[fieldName], type: 'text', initialWidth: HISTORY_WIDTHS[fieldName] || 160,
+        fieldName: fieldName === 'UserId' ? 'userDisplayName' : fieldName,
+        label: fieldName === 'UserId' ? 'ユーザー氏名' : labels[fieldName],
+        type: 'text', initialWidth: HISTORY_WIDTHS[fieldName] || 160,
         wrapText: true, hideDefaultActions: true
     }));
 }

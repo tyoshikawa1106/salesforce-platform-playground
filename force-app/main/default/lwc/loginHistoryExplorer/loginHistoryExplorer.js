@@ -486,7 +486,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 次ページと出力も初回と同じ上限に固定する。
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示する。
-            this.rows = displayRows(page);
+            this.rows = displayRows(page).map(row => ({
+                ...row, userDisplayName: page.displayNames?.[row.UserId] || row.UserId
+            }));
             this.visibleRows = this.rows.slice(0, 50);
             if (number === 1) {
                 const unfiltered = !Object.values(this.applied).some(Boolean);
