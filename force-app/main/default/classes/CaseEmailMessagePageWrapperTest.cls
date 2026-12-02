@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージページ Wrapper テスト
+ * ケースのメール履歴ページテスト
  */
 @IsTest
 private with sharing class CaseEmailMessagePageWrapperTest {

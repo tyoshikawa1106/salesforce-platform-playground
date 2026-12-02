@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージ一覧 Service の入力値検証テスト
+ * ケース別メール履歴の検索条件テスト
  */
 @IsTest
 private with sharing class CaseEmailMessageServiceTest {
@@ -255,7 +255,7 @@ private with sharing class CaseEmailMessageServiceTest {
         Assert.areEqual(0, result.fetchSize, 'Cursor の終端では追加取得しない必要あり');
     }
 
-    /** カーソルなしでも入力の問い合わせ条件を変更しない */
+    /** カーソル未指定時の入力条件の維持 */
     @IsTest
     static void preservesQueryWithoutCursor() {
         CaseEmailMessageService.PageQuery source = new CaseEmailMessageService.PageQuery();

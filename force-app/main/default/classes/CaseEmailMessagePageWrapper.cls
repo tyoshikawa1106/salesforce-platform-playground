@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージ一覧に返すページ情報 Wrapper
+ * ケースのメール履歴ページ
  */
 public with sharing class CaseEmailMessagePageWrapper {
     // 活動タイムラインに追加表示するメールメッセージ
@@ -19,7 +19,7 @@ public with sharing class CaseEmailMessagePageWrapper {
     public Integer nextIndex { get; private set; }
 
     /**
-     * 空のメールメッセージページを作成
+     * 空のメール履歴ページ
      */
     public CaseEmailMessagePageWrapper() {
         this.emailMessages = new List<EmailMessage>();
@@ -29,7 +29,7 @@ public with sharing class CaseEmailMessagePageWrapper {
     }
 
     /**
-     * メールメッセージとページ情報を初期化
+     * メールとページ情報の初期化
      *
      * @param emailMessages 活動タイムラインに返すメールメッセージ
      * @param paginationCursor 次ページ取得へ引き継ぐ PaginationCursor

@@ -1,5 +1,5 @@
 /**
- * ケースに紐づくメールメッセージ問い合わせ
+ * ケース別メール履歴の照会
  */
 public with sharing class CaseEmailMessageSelector {
     // UI で表示する最古メールを最大 100,000 件へ制限
@@ -12,10 +12,10 @@ public with sharing class CaseEmailMessageSelector {
         'LIMIT 100000';
 
     /**
-     * 指定ケースに紐づくメールメッセージ件数を取得
+     * ケース別メール件数
      *
-     * @param caseId ケースレコード ID、null の場合は 0 件
-     * @return ケースに紐づくメールメッセージ件数
+     * @param caseId メールの親ケース ID
+     * @return ケースに紐づくメール件数。ケース ID が null なら 0
      */
     public Integer getCountByCaseId(Id caseId) {
         if (caseId == null) {
@@ -31,10 +31,10 @@ public with sharing class CaseEmailMessageSelector {
     }
 
     /**
-     * 指定ケースに紐づくメールメッセージの PaginationCursor を作成
+     * メール履歴カーソルの作成
      *
-     * @param caseId ケースレコード ID、null の場合は null
-     * @return 利用者権限で作成した PaginationCursor
+     * @param caseId メールの親ケース ID
+     * @return 古い順にメールを読むためのカーソル。ケース ID が null なら null
      */
     public Database.PaginationCursor getPaginationCursorByCaseId(Id caseId) {
         // ケース ID 未指定時は Cursor を作成せず短絡
@@ -54,10 +54,10 @@ public with sharing class CaseEmailMessageSelector {
     }
 
     /**
-     * 指定ケースに紐づくメールメッセージを PaginationCursor で取得
+     * カーソルによるメール履歴の取得
      *
      * @param pageQuery ケース ID、PaginationCursor、取得位置、取得件数を持つ問い合わせ条件
-     * @return 送信日時、作成日時、ID の昇順で取得したページ結果
+     * @return 指定範囲のメール取得結果。ケース ID・カーソル・開始位置がない場合や、取得件数が正でない場合は null
      */
     public Database.CursorFetchResult getByCaseId(CaseEmailMessageService.PageQuery pageQuery) {
         // Cursor と取得範囲が不足する場合はページ取得を実行せず短絡

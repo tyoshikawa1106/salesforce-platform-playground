@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージ一覧の入力値検証
+ * ケース別メール履歴の検索条件
  */
 public with sharing class CaseEmailMessageService {
     // 画面が 1 回に追加表示するメール件数
@@ -10,7 +10,7 @@ public with sharing class CaseEmailMessageService {
     private static final String INVALID_START_INDEX_MESSAGE = '次のメールを読み込めませんでした。再読み込みしてください。';
 
     /**
-     * 画面から受け取った ID が Case ID かを検証
+     * ケース ID の検証
      *
      * @param caseId Case レコード ID
      * @return 検証結果、入力が null の場合も有効な結果
@@ -28,12 +28,12 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * ケース ID と PaginationCursor から問い合わせ条件を作成
+     * メール履歴のページ条件
      *
      * @param caseId 検証済みケースレコード ID
      * @param paginationCursor 前回ページから引き継いだ PaginationCursor
-     * @param startIndex ページ取得を開始する 0 始まりの位置
-     * @return ページ問い合わせ条件の作成結果
+     * @param startIndex 取得開始位置（0 始まり）。初回は 0 または null
+     * @return 有効な場合はページの取得条件、開始位置が不正な場合はエラーメッセージ
      */
     public PageQueryResult createPageQuery(Id caseId, Database.PaginationCursor paginationCursor, Integer startIndex) {
         // 未指定の開始位置を初回ページの 0 へ正規化
@@ -58,7 +58,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * PaginationCursor の残件数に合わせてページ取得条件を確定
+     * 残件数に応じた取得範囲
      *
      * @param pageQuery 検証済みのページ問い合わせ条件
      * @param paginationCursor Selector が作成した PaginationCursor
@@ -90,7 +90,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * PaginationCursor の取得結果から LWC 返却用ページを作成
+     * メール履歴の表示ページ
      *
      * @param paginationCursor ページ取得に使用した PaginationCursor
      * @param cursorFetchResult PaginationCursor が返したページ取得結果
@@ -114,7 +114,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * Selector へ渡すメールメッセージページ問い合わせ条件
+     * メール履歴の問い合わせ条件
      */
     public class PageQuery {
         public Id caseId;

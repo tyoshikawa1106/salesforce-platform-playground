@@ -13,34 +13,34 @@ import {
     createNextPageState
 } from './caseEmailMessageListLogic';
 
-// Caseレコードページにメールログをカーソルページングで表示
+// ケースのメール履歴
 export default class CaseEmailMessageList extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // メール取得エラーの要約
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
 
-    // 複数の修正理由を通知の表示順で返す
+    // 追加読み込みエラーの要約
     get loadMoreErrorMessagePreview() {
         return errorNoticePreview(this.loadMoreErrorMessage);
     }
 
-    // 診断表示は失敗時だけ生成し、成功ログは保持しない
+    // 直近の画面エラー
     clientError;
 
-    // 明示的に捕捉した例外を本文なしの診断へ変換
+    // 画面エラーの記録
     reportClientError(error, operation, phase) {
-        // この画面専用のLogicで固定の処理位置を生成
+        // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
-        // 記録の重複だけ共通処理で抑止し、表示状態は画面側で更新
+        // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details)) return;
-        // 同じ画面の診断表示へ新しい記録を反映
+        // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子の描画と宣言的イベントの失敗を親画面内で受け止める
+    // 子コンポーネントのエラー通知
     errorCallback(error) {
-        // Salesforce全体の例外ではなく、この境界内の子だけを扱う
+        // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
     }
 
@@ -49,16 +49,16 @@ export default class CaseEmailMessageList extends LightningElement {
     // ケース切り替えと初期ページ再取得を識別する世代
     paginationGeneration = 0;
 
-    // wireとテンプレートへ現在のケースIDを公開
+    // 表示中のケース ID
     @api
     get recordId() {
         // 親から設定されたケースIDを返却
         return this._recordId;
     }
 
-    // ケース変更時に処理中の追加ページを無効化
+    // 表示対象ケースの切り替え
     set recordId(value) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // 表示対象ケースの切り替え中の例外を捕捉
         try {
             // 同じケースの再設定では取得状態を維持
             if (value === this._recordId) {
@@ -82,7 +82,7 @@ export default class CaseEmailMessageList extends LightningElement {
             // 古い追加取得の完了を待たず新しいケースを操作可能にする
             this.isLoadingMore = false;
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // 表示対象ケースの切り替えで発生したエラーを記録
             this.reportClientError(boundaryError, 'recordId', 'ui-event');
         }
     }
@@ -114,10 +114,10 @@ export default class CaseEmailMessageList extends LightningElement {
     // 総件数のrefreshApexに使うwireレスポンスを保持
     wiredEmailMessageCountResult;
 
-    // 初期ページより先にCaseのメール総件数を取得
+    // メール総件数の取得
     @wire(getEmailMessageCount, { caseId: '$recordId' })
     wiredEmailMessageCount(result) {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // メール総件数の取得中の例外を捕捉
         try {
             // 手動再読み込みに使えるwireレスポンスを保存
             this.wiredEmailMessageCountResult = result;
@@ -147,7 +147,7 @@ export default class CaseEmailMessageList extends LightningElement {
                 this.paginationGeneration++;
                 // 無効化した追加取得の完了を待たず操作状態を解除
                 this.isLoadingMore = false;
-                // 件数を安全な0件へ戻す
+                // 件数取得エラー時の初期値
                 this.totalEmailMessageCount = 0;
                 // 以前の一覧とページング状態を共通処理で破棄
                 Object.assign(this, createEmptyPaginationState());
@@ -159,12 +159,12 @@ export default class CaseEmailMessageList extends LightningElement {
                 this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // メール総件数の取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'wiredEmailMessageCount', 'wire');
         }
     }
 
-    // AuraEnabled応答として初期ページとPaginationCursorを取得
+    // 先頭ページの取得
     async loadInitialPage() {
         // 件数取得失敗中はページを取得せず、進行中の初期取得も重複させない
         if (!this.recordId || this.isLoadingInitialPage || this.wiredEmailMessageCountResult?.error) {
@@ -206,7 +206,7 @@ export default class CaseEmailMessageList extends LightningElement {
                 // 新しいCaseの取得へ処理を引き継ぐ
                 return;
             }
-            // 例外本文を記録せず、失敗した処理だけを通知
+            // 先頭ページの取得で発生したエラーを記録
             this.reportClientError(error, 'loadInitialPage', 'processing');
             // 以前の一覧とページング状態を共通処理で破棄
             Object.assign(this, createEmptyPaginationState());
@@ -230,15 +230,15 @@ export default class CaseEmailMessageList extends LightningElement {
         }
     }
 
-    // 1件以上のメールを表示できるか判定
+    // メールの有無
     get hasEmailMessages() {
         // 一覧の要素数をテンプレート用真偽値へ変換
         return this.emailMessages.length > 0;
     }
 
-    // 一覧が空の場合は、取得済みの総件数に応じて案内を切り替える
+    // 件数不一致の表示条件
     get showCountMismatch() {
-        // 最終ページまで取得したときだけ、標準カーソルの表示上限内で件数を照合する。
+        // 最終ページまで取得したときだけ、標準カーソルの表示上限内で件数を照合
         return this.hasLoaded && !this.isBusy && !this.hasNextPage &&
             this.emailMessages.length !== Math.min(this.totalEmailMessageCount, 100000);
     }
@@ -252,7 +252,7 @@ export default class CaseEmailMessageList extends LightningElement {
             : 'このケースに紐づくメールメッセージはありません。';
     }
 
-    // 取得状態と総件数を反映したカードタイトルを返却
+    // メール一覧の見出し
     get cardTitle() {
         // 取得状態と総件数に応じたタイトル生成をLogicへ委譲
         return createCardTitle({
@@ -265,27 +265,27 @@ export default class CaseEmailMessageList extends LightningElement {
         });
     }
 
-    // 初期ページが最初のレスポンスを受信したか判定
+    // 初回取得の完了判定
     get hasLoaded() {
         // 成功または失敗のどちらかを受信済みなら完了扱い
         return this.hasLoadedInitialPage;
     }
 
-    // 初期取得、再取得、追加取得をまとめた操作中状態を返却
+    // メール一覧の処理状態
     get isBusy() {
         // いずれかの非同期処理中は重複操作を抑止
         return this.isLoading || this.isRefreshing || this.isLoadingMore;
     }
 
-    // 初期ページのレスポンス待ち状態を判定
+    // 初回読み込み状態
     get isLoading() {
         // 成功または失敗が確定していない間だけ読込中とする
         return !this.errorMessage && !this.hasLoadedInitialPage;
     }
 
-    // 利用者操作で総件数と初期ページを再取得
+    // メール一覧の再読み込み
     async handleRefresh() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // メール一覧の再読み込み中の例外を捕捉
         try {
             // 件数wireの初期化前は整合した再取得を開始しない
             if (!this.wiredEmailMessageCountResult || this.isBusy) {
@@ -314,7 +314,7 @@ export default class CaseEmailMessageList extends LightningElement {
                     // 現在ケースの取得状態を維持
                     return;
                 }
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // メール一覧の再読み込みで発生したエラーを記録
                 this.reportClientError(error, 'handleRefresh', 'processing');
                 // どちらかの失敗をカード全体のエラーへ反映
                 this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
@@ -329,14 +329,14 @@ export default class CaseEmailMessageList extends LightningElement {
                 }
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // メール一覧の再読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRefresh', 'ui-event');
         }
     }
 
-    // PaginationCursorと次indexを使ってメール一覧を追加取得
+    // メールの追加読み込み
     async handleLoadMore() {
-        // 操作・取得・描画の入口で自画面の例外を捕捉
+        // メールの追加読み込み中の例外を捕捉
         try {
             // 次ページなしまたは処理中の場合は重複取得しない
             if (!this.hasNextPage || this.isBusy) {
@@ -389,7 +389,7 @@ export default class CaseEmailMessageList extends LightningElement {
                     // 新しい取得の状態を維持
                     return;
                 }
-                // 例外本文を記録せず、失敗した処理だけを通知
+                // メールの追加読み込みで発生したエラーを記録
                 this.reportClientError(error, 'handleLoadMore', 'processing');
                 // 初期一覧を残したまま追加取得エラーだけを表示
                 this.loadMoreErrorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
@@ -402,12 +402,12 @@ export default class CaseEmailMessageList extends LightningElement {
                 }
             }
         } catch (boundaryError) {
-            // 利用者の入力や応答本文を含めず処理場所を表示
+            // メールの追加読み込みで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleLoadMore', 'ui-event');
         }
     }
 
-    // Apex初期ページ応答を一覧とページング状態へ反映
+    // 先頭ページの表示
     applyInitialPage(page, paginationCursor) {
         // 初期ページから生成した一覧とページング状態をまとめて反映
         Object.assign(this, createInitialPageState(page, paginationCursor));
