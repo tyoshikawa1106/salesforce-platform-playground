@@ -227,13 +227,6 @@ export default class LoginHistoryExplorer extends LightningElement {
     get monthHeading() {
         const [year, month] = this.month.split('-');
         const heading = year + '年' + Number(month) + '月';
-        if (this.tab === 'investigation') {
-            // 全ページが揃った月別イベントだけに確定件数を表示する。
-            if (this.eventOverview && !this.eventBusy && !this.eventError && !this.eventCursor) {
-                return heading + '（' + this.eventRows.length.toLocaleString('ja-JP') + '件）';
-            }
-            return heading;
-        }
         const total = this.tab === 'analysis' && this.charts ? this.analysisCount : this.monthTotal;
         return total == null ? heading : heading + '（' + total.toLocaleString('ja-JP') + '件）';
     }

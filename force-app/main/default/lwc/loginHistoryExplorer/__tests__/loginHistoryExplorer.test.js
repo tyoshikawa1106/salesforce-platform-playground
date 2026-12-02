@@ -18,6 +18,7 @@ const page = { cutoff, records: [row], usernames: { user: 'sample' } };
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
 const mount = () => document.body.appendChild(createElement('c-login-history-explorer', { is: Explorer }));
 const button = (root, label) => [...root.querySelectorAll('lightning-button')].find(element => element.label === label);
+const eventSearchButton = root => button([...root.querySelectorAll('lightning-tab')].find(tab => tab.value === 'investigation'), '検索');
 
 beforeEach(() => {
     initialize.mockReset().mockResolvedValue({ cutoff, labels });
@@ -197,7 +198,7 @@ it.each(['day', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'cou
     await flush();
     searchEvents.mockResolvedValueOnce({ events: [], cutoff, nextTime: cutoff, eventIdentifier: 'cursor' })
         .mockResolvedValueOnce({ events: [{ EventIdentifier: 'E1', LoginKey: 'sample' }], cutoff });
-    button(root, 'イベントを検索').click();
+    eventSearchButton(root).click();
     await flush();
     const request = JSON.parse(searchEvents.mock.lastCall[0].request);
     expect({ ...request, ...request.eventFilter }).toMatchObject({ [field]: value, eventTime: cutoff, eventIdentifier: 'cursor' });
@@ -205,7 +206,7 @@ it.each(['day', 'username', 'status', 'sourceIp', 'loginKey', 'sessionKey', 'cou
     expect(button(root, 'CSV出力')).toBeUndefined();
 });
 
-it('イベント調査を開くと月内の記録を表示し、月変更後は前月の応答と履歴件数を表示しない', async () => {
+it('イベント調査の見出しは月の履歴件数を表示し、月変更前のイベント応答は破棄する', async () => {
     const root = mount().shadowRoot;
     await flush();
     const tab = () => [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
@@ -213,11 +214,11 @@ it('イベント調査を開くと月内の記録を表示し、月変更後は�
     searchEvents.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     tab().dispatchEvent(new CustomEvent('active'));
     await flush();
-    expect(root.querySelector('h2').textContent).not.toContain('件');
+    expect(root.querySelector('h2').textContent).toContain('（1件）');
     button(root, '前月').click();
     await flush();
     expect(JSON.parse(searchEvents.mock.lastCall[0].request).eventFilter).toEqual({});
-    expect(root.querySelector('h2').textContent).toContain('（0件）');
+    expect(root.querySelector('h2').textContent).toContain('（1件）');
     expect(tab().textContent).toContain('この月に記録されたログインイベントはありません。');
     finish({ events: [{ EventIdentifier: 'old' }], cutoff });
     await flush();
@@ -225,9 +226,9 @@ it('イベント調査を開くと月内の記録を表示し、月変更後は�
     searchEvents.mockResolvedValueOnce({ events: [{ EventIdentifier: 'A' }, { EventIdentifier: 'B' }], cutoff });
     button(root, '次月').click();
     await flush();
-    expect(root.querySelector('h2').textContent).toContain('（2件）');
+    expect(root.querySelector('h2').textContent).toContain('（1件）');
     expect(tab().querySelector('lightning-datatable').data).toHaveLength(2);
-    button(root, 'イベントを検索').click();
+    eventSearchButton(root).click();
     await flush();
     expect(tab().querySelector('lightning-datatable').data).toHaveLength(2);
 });
@@ -237,7 +238,7 @@ it('条件なしのイベント検索はヘッダーにエラーを1件表示し
     await flush();
     const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'investigation');
     tab.dispatchEvent(new CustomEvent('active'));
-    const submit = button(root, 'イベントを検索');
+    const submit = eventSearchButton(root);
     expect(submit.disabled).toBeFalsy();
     const before = searchEvents.mock.calls.length;
     submit.click();
@@ -252,6 +253,7 @@ it('条件なしのイベント検索はヘッダーにエラーを1件表示し
     await flush();
     expect(JSON.parse(searchEvents.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', eventFilter: {} });
     expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('h2').textContent).toContain('（1件）');
 });
 
 it('調査日付を消してユーザー名で再検索したとき、空の日付をApexへ渡さない', async () => {
@@ -265,7 +267,7 @@ it('調査日付を消してユーザー名で再検索したとき、空の日�
     user.dispatchEvent(new CustomEvent('change'));
     searchEvents.mockResolvedValueOnce({ events: [], cutoff });
     await flush();
-    button(root, 'イベントを検索').click();
+    eventSearchButton(root).click();
     expect(JSON.parse(searchEvents.mock.lastCall[0].request).eventFilter).toEqual({ username: 'sample' });
 });
 

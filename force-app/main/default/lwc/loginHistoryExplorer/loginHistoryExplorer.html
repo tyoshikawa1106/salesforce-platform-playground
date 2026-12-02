@@ -126,7 +126,7 @@
                                 <lightning-input key={field.key} type="search" label={field.label} value={field.value} data-event-field={field.key} onchange={changeEventFilter}></lightning-input>
                             </template>
                         </div>
-                        <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="イベントを検索" onclick={searchEvents}></lightning-button>
+                        <lightning-button class="slds-show_inline-block slds-m-top_small" variant="brand" label="検索" onclick={searchEvents}></lightning-button>
                     </section>
                     <p lwc:if={relatedHistory} class="slds-m-top_small">選択したログイン履歴に関連するイベント</p>
                     <p lwc:if={nearbySearch} class="slds-m-top_small">対象月内で、同じユーザー・IPの前後1分に記録された候補</p>
