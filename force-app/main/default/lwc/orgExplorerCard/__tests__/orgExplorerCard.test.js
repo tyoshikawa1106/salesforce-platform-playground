@@ -2,6 +2,9 @@ import { createElement } from 'lwc';
 import OrgExplorerCard from 'c/orgExplorerCard';
 import { buildView, createStructureGraph } from '../../orgExplorer/orgExplorerLogic';
 
+/**
+ * 指定したノードから組織図を生成する
+ */
 const graphFor = (node) => createStructureGraph({ [node.key]: node });
 const role = { key: 'ROLE:root', recordId: 'root', kind: 'ROLE', label: '営業部', memberCount: 12 };
 afterEach(() => {

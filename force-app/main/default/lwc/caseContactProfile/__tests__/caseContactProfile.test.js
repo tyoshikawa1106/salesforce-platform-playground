@@ -7,7 +7,13 @@ const mockGenerateUrl = jest.fn();
 
 jest.mock('lightning/navigation', () => {
     const GenerateUrl = Symbol('GenerateUrl');
+    /**
+     * ナビゲーションをテスト用の実装に置き換える
+     */
     const NavigationMixin = (Base) => class extends Base {
+        /**
+         * テスト用の遷移先 URL を生成する
+         */
         [GenerateUrl](pageReference) {
             return mockGenerateUrl(pageReference);
         }
@@ -20,6 +26,9 @@ const CASE_RECORD_ID = '500000000000001AAA';
 const CONTACT_RECORD_ID = '003000000000001AAA';
 const CASE_ACCOUNT_RECORD_ID = '001000000000001AAA';
 
+/**
+ * 保留中の Promise の完了を待つ
+ */
 const flushPromises = async () => {
     await Promise.resolve();
     await Promise.resolve();
@@ -27,6 +36,9 @@ const flushPromises = async () => {
     await Promise.resolve();
 };
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 const createComponent = () => {
     const element = createElement('c-case-contact-profile', {
         is: CaseContactProfile
@@ -36,6 +48,9 @@ const createComponent = () => {
     return element;
 };
 
+/**
+ * ケースの件数を通知する
+ */
 const emitCaseCount = (parentRecordId, count, hasMore = false) => {
     getRelatedListCount.emit(
         { count, hasMore },
@@ -46,6 +61,9 @@ const emitCaseCount = (parentRecordId, count, hasMore = false) => {
     );
 };
 
+/**
+ * テスト用のケースを生成する
+ */
 const createCaseRecord = ({
     contactId = CONTACT_RECORD_ID,
     contactName = '山田 太郎',
@@ -145,7 +163,9 @@ describe('c-case-contact-profile', () => {
         expect(element.shadowRoot.querySelectorAll('a').length).toBe(2);
 
         let rejectUrls;
-        mockGenerateUrl.mockReturnValue(new Promise((resolve, reject) => { rejectUrls = reject; }));
+        mockGenerateUrl.mockReturnValue(new Promise((resolve, reject) => {
+            rejectUrls = reject;
+        }));
         getRecord.emit(createCaseRecord({
             contactId: '003000000000002AAA',
             contactName: '新しい顧客',
@@ -402,7 +422,10 @@ describe('c-case-contact-profile', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('取得失敗の案内と診断の処理位置を表示する', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

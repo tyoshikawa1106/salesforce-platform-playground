@@ -10,41 +10,85 @@ jest.mock('@salesforce/apex/UserCreateAssistantController.getSourceProfileIds', 
 jest.mock('@salesforce/user/Id', () => ({ default: '005000000000001AAA' }), { virtual: true });
 jest.mock('@salesforce/apex/UserCreateAssistantController.getForm', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/UserCreateAssistantController.saveUser', () => ({ default: jest.fn() }), { virtual: true });
-afterEach(() => { jest.useRealTimers(); });
+afterEach(() => {
+    jest.useRealTimers();
+});
 
 const fields = [{ apiName: 'LastName', label: '姓', type: 'text', value: '参照元', canCreate: true, canUpdate: true, required: true }];
-const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
+const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+};
+/**
+ * テストから完了の時点を制御できる Promise を生成する
+ */
 function deferred() {
     let resolve, reject;
-    const promise = new Promise((ok, no) => { resolve = ok; reject = no; });
+    const promise = new Promise((ok, no) => {
+        resolve = ok;
+        reject = no;
+    });
     return { promise, resolve, reject };
 }
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 async function mount() {
     const el = createElement('c-user-create-assistant', { is: UserCreateAssistant });
     document.body.appendChild(el);
     await flush();
     return el;
 }
+/**
+ * 対象を選択する
+ */
 const select = (root, recordId) => root.querySelector('lightning-record-picker').dispatchEvent(new CustomEvent('change', {detail: {recordId}}));
+/**
+ * 対象側の姓の入力項目を取得する
+ */
 const input = (root, side) => root.querySelector('[data-side="' + side + '"][data-name="LastName"]');
+/**
+ * 指定した名前のオプションを取得する
+ */
 const option = (root, name) => [...root.querySelectorAll('lightning-input')].find((i) => i.name === name);
+/**
+ * オプションの選択状態を変更する
+ */
 async function toggle(root, name, checked) {
     const el = option(root, name);
     el.checked = checked;
     el.dispatchEvent(new CustomEvent('change'));
     await flush();
 }
+/**
+ * 編集操作を行う
+ */
 function edit(el, value) {
     el.value = value;
     el.dispatchEvent(new CustomEvent('change', {detail: {value}}));
 }
+/**
+ * 表示中のモーダルを取得する
+ */
 const modal = root => root.querySelector('[role="dialog"]');
+/**
+ * 確認画面を開く
+ */
 async function review(root) {
-    root.querySelectorAll('[data-side]').forEach(el => { el.checkValidity = () => true; });
+    root.querySelectorAll('[data-side]').forEach(el => {
+        el.checkValidity = () => true;
+    });
     [...root.querySelectorAll('main lightning-button')].find(el => el.variant === 'brand').click();
     await flush();
     return modal(root);
 }
+/**
+ * 確認した内容を送信する
+ */
 async function submit(root) {
     const dialog = await review(root);
     dialog?.querySelectorAll('lightning-button')[1].click();
@@ -90,27 +134,36 @@ it('コピー元の未変更項目は更新に含めず、変更した項目と�
     expect(request.deactivateSource).toBe(true);
     expect(JSON.parse(request.sourceValuesJson)).toEqual({});
 });
-beforeEach(() => { getSourceProfileIds.mockResolvedValue(['internal']); });
-afterEach(() => { document.body.replaceChildren(); jest.resetAllMocks(); });
+beforeEach(() => {
+    getSourceProfileIds.mockResolvedValue(['internal']);
+});
+afterEach(() => {
+    document.body.replaceChildren();
+    jest.resetAllMocks();
+});
 it.each([15, 18])('本人の %i 桁 ID を選ぶと無効化を解除し、コピー元を変更せずに作成できる', async (length) => {
     getForm.mockResolvedValue({ fields });
     saveUser.mockResolvedValue('new');
     const root = (await mount()).shadowRoot;
-    select(root, 'other'); await flush();
+    select(root, 'other');
+    await flush();
     await toggle(root, 'deactivateSource', true);
     edit(input(root, 'source'), '元の編集');
 
     const selfId = CURRENT_USER_ID.slice(0, length);
-    select(root, selfId); await flush();
+    select(root, selfId);
+    await flush();
     expect(option(root, 'deactivateSource')).toMatchObject({ checked: false, disabled: true });
     expect(input(root, 'source')).toBeNull();
     edit(input(root, 'target'), '新規');
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(saveUser.mock.calls[0][0].request).toMatchObject({
         sourceId: selfId, deactivateSource: false, sourceValuesJson: '{}', targetValuesJson: '{"LastName":"新規"}'
     });
 
-    select(root, 'other'); await flush();
+    select(root, 'other');
+    await flush();
     expect(option(root, 'deactivateSource')).toMatchObject({ checked: false, disabled: false });
     await toggle(root, 'deactivateSource', true);
     expect(input(root, 'source').value).toBe('参照元');
@@ -122,7 +175,8 @@ it('確認で対象と各設定を示し、キャンセルとユーザー名の�
         {apiName:'IsActive', type:'checkbox', value:'true', canCreate:true}
     ]});
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     await toggle(root,'deactivateSource',true);
     await toggle(root,'copyPermissionSetGroups',false);
     const username = root.querySelector('[data-side="target"][data-name="Username"]');
@@ -136,13 +190,15 @@ it('確認で対象と各設定を示し、キャンセルとユーザー名の�
         ['有効', false, true], ['有効', true, true]
     ]);
     expect(dialog.textContent).toContain('無効化します');
-    dialog.querySelector('lightning-button').click(); await flush();
+    dialog.querySelector('lightning-button').click();
+    await flush();
     expect(modal(root)).toBeNull();
     expect(root.querySelector('main').hasAttribute('inert')).toBe(false);
     expect(saveUser).not.toHaveBeenCalled();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     edit(username, 'COPY@example.com');
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(modal(root)).toBeNull();
     expect(root.querySelector('[role="alert"]').textContent).toContain('コピー元と同じ');
     expect(saveUser).not.toHaveBeenCalled();
@@ -151,7 +207,8 @@ it('確認で対象と各設定を示し、キャンセルとユーザー名の�
     expect(banner.querySelector('a, lightning-button')).toBeNull();
     expect(root.activeElement).toBe(banner);
     edit(username, 'new@example.com');
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(saveUser).toHaveBeenCalledTimes(1);
 });
 it.each([[['Green'], 'Green'], [[], '']])('複数選択の初期値から %j に変更して新規側だけを保存する', async (selected, stored) => {
@@ -176,8 +233,10 @@ it.each([2, 7])('同じ保存で返った%d件の理由を一つの通知内に�
     getForm.mockResolvedValue({fields});
     saveUser.mockRejectedValueOnce({body: {message: reasons.join('\n')}});
     const root = (await mount()).shadowRoot;
-    select(root, 'source'); await flush();
-    await submit(root); await flush();
+    select(root, 'source');
+    await flush();
+    await submit(root);
+    await flush();
     expect([...root.querySelectorAll('[role="alert"] li')].map(item => item.textContent)).toEqual(reasons.slice(0, 5));
     expect(root.querySelector('[role="alert"]').textContent.includes('全7件のうち先頭5件')).toBe(count === 7);
     expect(saveUser).toHaveBeenCalledTimes(1);
@@ -218,7 +277,8 @@ it('参照先を ID 入力に切り替えた後も、元側の表示切替で新
     getForm.mockResolvedValue({fields: [...fields, {apiName:'ManagerId', label:'上司', type:'reference',
         referenceTo:'User', canCreate:true, canUpdate:true}]});
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     const picker = root.querySelector('.c-target lightning-record-picker');
     edit(input(root,'target'), '新規の姓');
     picker.dispatchEvent(new CustomEvent('error', {detail:{error:{errorCode:'ERR_RP003'}}}));
@@ -239,7 +299,8 @@ it('対象変更・切断前の応答を破棄し、現在のユーザーだけ�
     const first=deferred(), second=deferred();
     getForm.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise).mockResolvedValue({fields});
     const el=await mount(), root=el.shadowRoot;
-    select(root,'one'); select(root,'two');
+    select(root,'one');
+    select(root,'two');
     first.reject({body:{message:'古い失敗'}});
     await flush();
     expect(root.querySelector('[role="alert"]')).toBeNull();
@@ -259,28 +320,35 @@ it('送信済みの無効化付き保存は再接続後も二重実行せず、�
     const pending=deferred();
     saveUser.mockReturnValue(pending.promise);
     const el=await mount(), root=el.shadowRoot;
-    select(root,'one'); await flush();
+    select(root,'one');
+    await flush();
     await toggle(root,'deactivateSource',true);
     edit(input(root,'source'),'旧');
     edit(input(root,'target'),'新');
     await submit(root);
     await flush();
-    el.remove(); document.body.appendChild(el); await flush();
+    el.remove();
+    document.body.appendChild(el);
+    await flush();
     expect(root.querySelector('lightning-record-picker').disabled).toBe(true);
     expect(saveUser).toHaveBeenCalledTimes(1);
     expect(saveUser.mock.calls[0][0].request.sourceValuesJson).toBe('{"LastName":"旧"}');
-    pending.resolve('new'); await flush();
+    pending.resolve('new');
+    await flush();
     expect(root.querySelector('.c-source')).toBeNull();
 });
 it('取得エラーを表示し、コピー元を選び直すとフォームを開く', async () => {
     getForm.mockRejectedValueOnce({body:{message:'取得失敗'}}).mockResolvedValueOnce({fields});
     const root = (await mount()).shadowRoot;
-    select(root,'one'); await flush();
+    select(root,'one');
+    await flush();
     const alert = root.querySelector('[role="alert"]');
     expect(alert.textContent).toContain('取得失敗');
     expect(alert.querySelector('lightning-button')).toBeNull();
-    select(root, null); await flush();
-    select(root, 'one'); await flush();
+    select(root, null);
+    await flush();
+    select(root, 'one');
+    await flush();
     expect(root.querySelector('.c-target')).toBeTruthy();
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });
@@ -294,11 +362,13 @@ it('未編集の新規項目も保存し、明示的なクリアとコピー元�
     ]});
     saveUser.mockResolvedValue('new');
     const root = (await mount()).shadowRoot;
-    select(root,'one'); await flush();
+    select(root,'one');
+    await flush();
     await toggle(root,'deactivateSource',true);
     edit(input(root,'source'),'元だけ変更');
     edit(root.querySelector('[data-side="target"][data-name="Department"]'),'');
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     const {sourceValuesJson,targetValuesJson}=saveUser.mock.calls[0][0].request;
     expect(JSON.parse(sourceValuesJson)).toEqual({LastName:'元だけ変更'});
     expect(JSON.parse(targetValuesJson)).toEqual({LastName:'参照元',Department:null,Choice__c:null,IsActive:true});
@@ -311,18 +381,22 @@ it.each([[true, true], [false, false]])('コピー元の有効状態が %s で�
     ]});
     saveUser.mockResolvedValue('new');
     const root = (await mount()).shadowRoot;
-    select(root,'source'); await flush();
+    select(root,'source');
+    await flush();
     const source = root.querySelector('.c-source lightning-input');
     const target = root.querySelector('.c-target lightning-input');
     expect(source).toMatchObject({type:'checkbox', checked:initial, readOnly:true});
     expect(target).toMatchObject({type:'checkbox', checked:true, readOnly:true});
     expect(option(root,'sendResetEmail').checked).toBe(true);
-    if (!sendEmail) await toggle(root,'sendResetEmail',false);
-    const dialog = await review(root); await flush();
+    if (!sendEmail)
+        await toggle(root,'sendResetEmail',false);
+    const dialog = await review(root);
+    await flush();
     const emailSetting = [...dialog.querySelectorAll('dt')].find(label => label.textContent === 'パスワードリセットメール');
     expect(emailSetting.nextElementSibling.textContent).toBe(sendEmail ? '送信する' : '送信しない');
     expect(dialog.textContent).toContain('new@example.com');
-    dialog.querySelectorAll('lightning-button')[1].click(); await flush();
+    dialog.querySelectorAll('lightning-button')[1].click();
+    await flush();
     expect(saveUser.mock.calls[0][0].request.sendResetEmail).toBe(sendEmail);
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson).IsActive).toBe(true);
 });
@@ -335,26 +409,35 @@ it('対象外の値を明示し、制御項目を左右独立に評価して選�
             canCreate:true, canUpdate:true, value:'Green;Retired', displayValue:'緑、旧値', options:choices}
     ]});
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     getPicklistValuesByRecordType.emit({picklistFieldValues:{Colors__c:{
         controllerValues:{true:1,false:0}, values:choices.map((choice,i)=>({...choice,validFor:[1-i]}))
     }}});
     await flush();
+    /**
+     * 対象側のグループ選択欄を取得する
+     */
     const group = side => root.querySelector('.c-' + side + ' lightning-dual-listbox');
     expect(root.querySelector('.c-source').textContent).toContain('緑、旧値');
     expect(group('target').options.map(o => o.label)).toEqual(['Green','Retired（選択対象外）']);
-    expect(await review(root)).toBeNull(); await flush();
+    expect(await review(root)).toBeNull();
+    await flush();
     expect(root.querySelector('[role="alert"]').textContent).toContain('選択対象外');
-    edit(group('target'), ['Green']); await flush();
+    edit(group('target'), ['Green']);
+    await flush();
     await toggle(root, 'deactivateSource', true);
     const control = root.querySelector('.c-target [data-name="Enabled__c"]');
     control.checked = false;
-    control.dispatchEvent(new CustomEvent('change')); await flush();
+    control.dispatchEvent(new CustomEvent('change'));
+    await flush();
     expect(group('source').options[0].value).toBe('Green');
     expect(group('target').options.map(o => o.label)).toEqual(['Blue','Green（選択対象外）']);
     expect(await review(root)).toBeNull();
-    edit(group('target'), ['Blue']); await flush();
-    await submit(root); await flush();
+    edit(group('target'), ['Blue']);
+    await flush();
+    await submit(root);
+    await flush();
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson)).toMatchObject({Colors__c:'Blue',Enabled__c:false});
     expect(JSON.parse(saveUser.mock.calls[0][0].request.sourceValuesJson)).toEqual({});
 });
@@ -363,9 +446,13 @@ it('リッチテキストを書式付きで表示し、必須・文字数を確�
     getForm.mockResolvedValue({fields:[{apiName:'Note__c',label:'備考',type:'textarea',richText:true,
         canCreate:true,required:true,maxLength:40,value:'<p><b>元</b></p>'}]});
     const root = (await mount()).shadowRoot;
-    select(root,'one'); await flush();
+    select(root,'one');
+    await flush();
     expect(root.querySelector('lightning-formatted-rich-text').value).toBe('<p><b>元</b></p>');
     const editor = root.querySelector('lightning-input-rich-text');
+    /**
+     * 無効な入力に対する画面の応答を検証する
+     */
     const expectInvalid = async (invalid) => {
         edit(editor, invalid);
         expect(await review(root)).toBeNull();
@@ -375,7 +462,8 @@ it('リッチテキストを書式付きで表示し、必須・文字数を確�
     await expectInvalid('<p><br></p>');
     await expectInvalid('長'.repeat(41));
     edit(editor,'<p><b>編集</b></p>');
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson).Note__c).toBe('<p><b>編集</b></p>');
 });
 
@@ -383,13 +471,16 @@ it('無効になった単一選択値を解除すると任意項目を空で保�
     getForm.mockResolvedValue({fields:[{apiName:'Choice__c',label:'区分',type:'picklist',canCreate:true,
         value:'Old',options:[{label:'現行',value:'Current'}]}]});
     const root = (await mount()).shadowRoot;
-    select(root,'one'); await flush();
+    select(root,'one');
+    await flush();
     const choice = root.querySelector('.c-target lightning-combobox');
     expect(choice.options).toContainEqual({label:'Old（選択対象外）',value:'Old'});
     expect(await review(root)).toBeNull();
-    edit(choice, ''); await flush();
+    edit(choice, '');
+    await flush();
     expect(choice.options.map(item=>item.value)).toEqual(['','Current']);
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson)).toEqual({Choice__c:null});
 });
 
@@ -398,12 +489,18 @@ const dependentForm = [...fields,
     { apiName: 'Color__c', label: '色', type: 'picklist', controllerName: 'Flag__c', value: 'Green', canCreate: true }
 ];
 
+/**
+ * 指定した制御値に対応する色の候補を通知する
+ */
 function emitColors(validFor) {
     getPicklistValuesByRecordType.emit({ picklistFieldValues: {
         Color__c: { controllerValues: { true: 0, false: 1 }, values: [{ label: '緑', value: 'Green', validFor }] }
     } });
 }
 
+/**
+ * アクセスエラーの応答を生成する
+ */
 function accessError(reason) {
     return { body: { message: '利用権限の確認：' + reason } };
 }
@@ -420,7 +517,8 @@ it.each([
     getSourceProfileIds.mockReturnValueOnce(access.promise);
     const root = (await mount()).shadowRoot;
     expect(root.querySelector('lightning-record-picker')).toBeNull();
-    access.reject(accessError(reason)); await flush();
+    access.reject(accessError(reason));
+    await flush();
     const alert = root.querySelector('[role="alert"]');
     expect(alert.textContent).toBe(reason);
     expect(alert.querySelector('lightning-button')).toBeNull();
@@ -442,7 +540,8 @@ it('コピー元取得時に権限を失った場合は検索を閉じる', asyn
     const reason = '「ユーザーの管理」権限が必要です。';
     getForm.mockRejectedValueOnce(accessError(reason));
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     expect(root.querySelector('lightning-record-picker')).toBeNull();
     expect(root.querySelector('[role="alert"]').textContent).toContain(reason);
 });
@@ -452,30 +551,40 @@ it('保存時に権限を失った場合は入力と検索を閉じる', async (
     const reason = 'ユーザーオブジェクトの編集権限が必要です。';
     saveUser.mockRejectedValueOnce(accessError(reason));
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
-    await submit(root); await flush();
+    select(root, 'one');
+    await flush();
+    await submit(root);
+    await flush();
     expect(root.querySelector('.c-target')).toBeNull();
     expect(root.querySelector('[role="alert"]').textContent).toContain(reason);
     expect(root.querySelector('lightning-record-picker')).toBeNull();
 });
 
+/**
+ * 保存中に依存データの取得を失敗させる
+ */
 async function failDependenciesWhileSaving() {
     getForm.mockResolvedValue({ fields: dependentForm });
     const save = deferred();
     saveUser.mockReturnValue(save.promise);
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
-    emitColors([0]); await flush();
+    select(root, 'one');
+    await flush();
+    emitColors([0]);
+    await flush();
     edit(input(root, 'target'), '編集した姓');
-    await submit(root); await flush();
-    getPicklistValuesByRecordType.error(); await flush();
+    await submit(root);
+    await flush();
+    getPicklistValuesByRecordType.error();
+    await flush();
     return { root, save };
 }
 
 it('保存中の候補取得エラーは再読み込みを促さず、作成成功後に通知を残さない', async () => {
     const { root, save } = await failDependenciesWhileSaving();
     expect(root.querySelector('[role="alert"]')).toBeNull();
-    save.resolve('new'); await flush();
+    save.resolve('new');
+    await flush();
     expect(root.querySelector('a').textContent).toContain('作成したユーザー');
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.textContent).not.toContain('読み込み中');
@@ -483,7 +592,8 @@ it('保存中の候補取得エラーは再読み込みを促さず、作成成�
 
 it('保存と候補取得の失敗を一つの通知に表示する', async () => {
     const { root, save } = await failDependenciesWhileSaving();
-    save.reject({ body: { message: '保存失敗' } }); await flush();
+    save.reject({ body: { message: '保存失敗' } });
+    await flush();
     const alerts = root.querySelectorAll('[role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(alerts[0].textContent).toContain('保存失敗');
@@ -495,11 +605,14 @@ it('保存と候補取得の失敗を一つの通知に表示する', async () =
 it('候補取得に失敗すると確認画面を閉じ、エラーを表示して保存を止める', async () => {
     getForm.mockResolvedValue({ fields: dependentForm });
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
-    emitColors([0]); await flush();
+    select(root, 'one');
+    await flush();
+    emitColors([0]);
+    await flush();
     const dialog = await review(root);
     expect(modal(root)).toBe(dialog);
-    getPicklistValuesByRecordType.error(); await flush();
+    getPicklistValuesByRecordType.error();
+    await flush();
     expect(modal(root)).toBeNull();
     expect(root.querySelector('[role="alert"]').textContent).toContain('連動選択リストの候補を取得できませんでした。');
     expect(root.querySelector('.c-target')).toBeNull();
@@ -509,18 +622,25 @@ it('候補取得に失敗すると確認画面を閉じ、エラーを表示し�
 it('確認中の候補更新で選択が無効になると確認を閉じ、修正後の値だけを送信する', async () => {
     getForm.mockResolvedValue({ fields: dependentForm });
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
-    emitColors([0]); await flush();
-    const dialog = await review(root); await flush();
-    emitColors([0, 1]); await flush();
+    select(root, 'one');
+    await flush();
+    emitColors([0]);
+    await flush();
+    const dialog = await review(root);
+    await flush();
+    emitColors([0, 1]);
+    await flush();
     expect(modal(root)).toBe(dialog);
-    emitColors([1]); await flush();
+    emitColors([1]);
+    await flush();
     expect(modal(root)).toBeNull();
     expect(root.querySelector('[role="alert"]').textContent).toContain('新規ユーザーの「色」');
     dialog.querySelectorAll('lightning-button')[1].click();
     expect(saveUser).not.toHaveBeenCalled();
-    edit(root.querySelector('.c-target lightning-combobox'), ''); await flush();
-    await submit(root); await flush();
+    edit(root.querySelector('.c-target lightning-combobox'), '');
+    await flush();
+    await submit(root);
+    await flush();
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson).Color__c).toBeNull();
 });
 
@@ -529,12 +649,14 @@ it('画像を含む既存の HTML を未編集のまま新規側へコピーす�
     getForm.mockResolvedValue({ fields: [{ apiName: 'Note__c', label: '備考', type: 'textarea',
         richText: true, value: html, canCreate: true, required: true }] });
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     expect(root.querySelector('.c-source lightning-formatted-rich-text').value).toBe(html);
     expect(root.querySelector('.c-target lightning-input-rich-text')).toMatchObject({
         disabledCategories: 'INSERT_CONTENT', value: html
     });
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(JSON.parse(saveUser.mock.calls[0][0].request.targetValuesJson).Note__c).toBe(html);
 });
 
@@ -543,7 +665,8 @@ it('確定後はダイアログの終了APIに依存せず保存要求を一度�
     getForm.mockResolvedValue({ fields });
     saveUser.mockResolvedValue('new');
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     const dialog = await review(root);
     const confirm = dialog.querySelectorAll('lightning-button')[1];
     expect(confirm.label).toBe('保存');
@@ -557,22 +680,27 @@ it('Escapeで保存せずに戻り、再度開いて確定した結果が空な�
     getForm.mockResolvedValue({ fields });
     saveUser.mockResolvedValue(null);
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
+    select(root, 'one');
+    await flush();
     const dialog = await review(root);
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await flush();
     expect(modal(root)).toBeNull();
     expect(saveUser).not.toHaveBeenCalled();
     expect(root.activeElement).toBe(root.querySelector('h1'));
-    await submit(root); await flush();
+    await submit(root);
+    await flush();
     expect(root.textContent).toContain('作成結果を確認できません');
 });
 
 it('画面の入力検証が例外になった場合は保存前の失敗を表示する', async () => {
     getForm.mockResolvedValue({ fields });
     const root = (await mount()).shadowRoot;
-    select(root, 'one'); await flush();
-    input(root, 'target').checkValidity = () => { throw new Error('PRIVATE'); };
+    select(root, 'one');
+    await flush();
+    input(root, 'target').checkValidity = () => {
+        throw new Error('PRIVATE');
+    };
     [...root.querySelectorAll('lightning-button')].find(el => el.variant === 'brand').click();
     await flush();
     expect(root.querySelector('[role="alert"]').textContent).toContain('作成は開始していません');
@@ -590,8 +718,10 @@ it.each([
     getForm.mockResolvedValue({fields});
     saveUser.mockRejectedValueOnce(error);
     const root = (await mount()).shadowRoot;
-    select(root, 'source'); await flush();
-    await submit(root); await flush();
+    select(root, 'source');
+    await flush();
+    await submit(root);
+    await flush();
     const alert = root.querySelector('[role="alert"]');
     expect(alert.textContent).toContain('設定の［ユーザー］');
     expect(alert.textContent).not.toContain('作成できませんでした');
@@ -605,18 +735,22 @@ it.each([true, false])('応答が遅れたときは再送を防ぎ、後から�
     const pending = deferred();
     saveUser.mockReturnValueOnce(pending.promise);
     const el = await mount(), root = el.shadowRoot;
-    select(root, 'source'); await flush();
-    await submit(root); await flush();
+    select(root, 'source');
+    await flush();
+    await submit(root);
+    await flush();
     el.remove();
     jest.advanceTimersByTime(30000);
-    document.body.appendChild(el); await flush();
+    document.body.appendChild(el);
+    await flush();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.textContent).toContain('保存中です');
     const button = root.querySelector('main .slds-text-align_right lightning-button');
     expect(button.disabled).toBe(true);
     button.click();
     expect(saveUser).toHaveBeenCalledTimes(1);
-    if (success) pending.resolve('new');
+    if (success)
+        pending.resolve('new');
     else pending.reject({body:{message:'権限セットの引き継ぎに失敗しました。'}});
     await flush();
     expect(root.textContent).not.toContain('30秒');

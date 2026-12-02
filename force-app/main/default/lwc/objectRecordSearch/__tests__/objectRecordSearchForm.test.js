@@ -8,6 +8,9 @@ import {
     getObjectUiCapability
 } from '../objectRecordSearchForm';
 
+/**
+ * 項目定義のテストデータを生成する
+ */
 function createFieldInfo(overrides = {}) {
     return {
         custom: false,
@@ -17,6 +20,9 @@ function createFieldInfo(overrides = {}) {
     };
 }
 
+/**
+ * レイアウトのテストデータを生成する
+ */
 function createLayout({ heading = '基本情報', fields = [] } = {}) {
     return {
         sections: [

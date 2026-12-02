@@ -3,7 +3,9 @@ const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる
 const collator = new Intl.Collator('ja', { numeric: true });
 
-// 表示項目の抽出
+/**
+ * 表示項目の抽出
+ */
 function getEntries(fields) {
     // サーバーが返した標準ユーザー画面の項目順を維持
     const standard = fields.filter((field) => !field.custom);
@@ -16,7 +18,8 @@ function getEntries(fields) {
         // 各列で同じ位置にセクション名を表示
         entries.push({ key: label, title: label, section: true });
         // 空のセクションは参照可能な項目がないことを示す
-        if (!items.length) entries.push({ key: label + '-empty', empty: true });
+        if (!items.length)
+            entries.push({ key: label + '-empty', empty: true });
         // 標準画面内の小見出しを連続する項目間で共有
         let previousGroup;
         // 左右それぞれの入力形式は後で組み立てる
@@ -39,7 +42,9 @@ function getEntries(fields) {
     return entries;
 }
 
-// フォームのセル作成
+/**
+ * フォームのセル作成
+ */
 function makeCell(field, source, draft, deactivate, originalController) {
     // ライセンス、プロファイル、ロールは保存時もサーバーがコピー元から決定
     const fixed = LOCKED.has(field.apiName);
@@ -60,7 +65,8 @@ function makeCell(field, source, draft, deactivate, originalController) {
     if (field.controllerName) {
         const dependency = field.dependency;
         let controller = Object.hasOwn(draft, field.controllerName) ? draft[field.controllerName] : source ? originalController : null;
-        if (source && deactivate && field.controllerName === 'IsActive') controller = false;
+        if (source && deactivate && field.controllerName === 'IsActive')
+            controller = false;
         const index = dependency?.controllerValues?.[String(controller)];
         choices = dependency?.values.filter(option => option.validFor.includes(index)) || [];
     }
@@ -89,7 +95,9 @@ function makeCell(field, source, draft, deactivate, originalController) {
     };
 }
 
-// 作成先ユーザーの初期値
+/**
+ * 作成先ユーザーの初期値
+ */
 export function initialTargetValues(fields) {
     // 空にできる項目は null を明示して、作成時の既定値による置き換えを防ぐ
     return Object.fromEntries(fields
@@ -97,7 +105,9 @@ export function initialTargetValues(fields) {
         .map((field) => [field.apiName, field.type === 'checkbox' ? field.apiName === 'IsActive' || String(field.value) === 'true' : field.value ?? null]));
 }
 
-// 項目の行配置
+/**
+ * 項目の行配置
+ */
 export function buildFieldLines(fields) {
     // 左右共通の行順を組み立てる
     const lines = [];
@@ -105,7 +115,8 @@ export function buildFieldLines(fields) {
     // 見出しと空の案内は単独で一行を使う
     for (const entry of getEntries(fields)) {
         // 直前の行に相方のない項目があれば隣に配置する
-        if (entry.field?.controllerName) entry.originalController = originals.get(entry.field.controllerName);
+        if (entry.field?.controllerName)
+            entry.originalController = originals.get(entry.field.controllerName);
         const previous = lines[lines.length - 1];
         // 複数選択リストは候補と選択済みの二つの欄で一行を使う。
         const paired = Boolean(entry.field) && entry.field.type !== 'multipicklist';
@@ -120,7 +131,9 @@ export function buildFieldLines(fields) {
     return lines;
 }
 
-// フォームパネルの作成
+/**
+ * フォームパネルの作成
+ */
 export function buildPanel(lines, side, draft, deactivate = false) {
     // コピー元を編集できる条件は無効化の選択に従う
     const source = side === 'source';
@@ -135,13 +148,17 @@ export function buildPanel(lines, side, draft, deactivate = false) {
     };
 }
 
-// 編集中の項目値
+/**
+ * 編集中の項目値
+ */
 export function getDraftValue(value) {
     // 多値選択は Salesforce の保存形式にそろえる
     return Array.isArray(value) ? value.join(';') : value === '' ? null : value;
 }
 
-// 確認画面のユーザー情報
+/**
+ * 確認画面のユーザー情報
+ */
 function confirmationUserRows(user, active) {
     // 日本語画面では姓・名の順に並べ、未入力の名前部分は省く。
     const name = [user.LastName, user.FirstName, user.MiddleName, user.Suffix].filter(Boolean).join(' ');
@@ -153,11 +170,14 @@ function confirmationUserRows(user, active) {
     ];
 }
 
-// 確認画面のセクション構成
+/**
+ * 確認画面のセクション構成
+ */
 export function buildConfirmationSections(fields, sourceDraft, target, options) {
     // 無効化するときは、保存が予定されているコピー元の変更も示す。
     const source = Object.fromEntries(fields.map(field => [field.apiName, field.value]));
-    if (options.deactivateSource) Object.assign(source, sourceDraft);
+    if (options.deactivateSource)
+        Object.assign(source, sourceDraft);
     const sourceActive = source.IsActive == null ? null : String(source.IsActive) === 'true';
     return [
         { title: 'コピー元ユーザー', rows: confirmationUserRows(source, options.deactivateSource ? false : sourceActive),

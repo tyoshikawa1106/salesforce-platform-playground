@@ -1,18 +1,24 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
 const ACCOUNT_ID_PATTERN = /^001[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/;
 
-// 取引先 ID の形式判定
+/**
+ * 取引先 ID の形式判定
+ */
 export const isAccountRecordId = (recordId) =>
     ACCOUNT_ID_PATTERN.test(recordId || '');
 
-// 取引先 PDF のページ参照
+/**
+ * 取引先 PDF のページ参照
+ */
 export const createPdfPageReference = (recordId) => ({
     type: 'standard__webPage',
     attributes: {
         url: `/apex/AccountPdf?accountId=${encodeURIComponent(recordId)}`
     }
 });
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

@@ -81,6 +81,9 @@ const nextPage = {
     nextIndex: 51
 };
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 function createComponent() {
     const element = createElement('c-case-email-message-list', {
         is: CaseEmailMessageList
@@ -90,6 +93,9 @@ function createComponent() {
     return element;
 }
 
+/**
+ * 保留中の Promise の完了を待つ
+ */
 async function flushPromises() {
     await Promise.resolve();
     await Promise.resolve();
@@ -97,6 +103,9 @@ async function flushPromises() {
     await Promise.resolve();
 }
 
+/**
+ * 件数とページの応答を順に通知する
+ */
 async function emitCountAndPage(count, page) {
 
     getEmailMessages.mockResolvedValueOnce(page);
@@ -132,7 +141,9 @@ describe('c-case-email-message-list', () => {
             await emitCountAndPage(100, initialPage);
         }
         let finishPage;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishPage = resolve; }));
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
+            finishPage = resolve;
+        }));
         if (phase === 'initial') {
 
             getEmailMessageCount.emit(100);
@@ -153,7 +164,9 @@ describe('c-case-email-message-list', () => {
         expect(getEmailMessages).toHaveBeenCalledTimes(callsBeforeCompletion);
         expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
 
-        refreshApex.mockImplementationOnce(async () => { getEmailMessageCount.emit(0); });
+        refreshApex.mockImplementationOnce(async () => {
+            getEmailMessageCount.emit(0);
+        });
 
         getEmailMessages.mockResolvedValueOnce(emptyPage);
         element.shadowRoot.querySelector('lightning-button-icon').click();
@@ -168,7 +181,9 @@ describe('c-case-email-message-list', () => {
         const element = createComponent();
         let finishPage;
 
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishPage = resolve; }));
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
+            finishPage = resolve;
+        }));
         getEmailMessageCount.emit(100);
         await flushPromises();
         getEmailMessageCount.error({ message: '件数取得失敗' });
@@ -204,7 +219,9 @@ describe('c-case-email-message-list', () => {
         refreshApex.mockResolvedValue();
 
         let finishOldRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishOldRequest = resolve; }));
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
+            finishOldRequest = resolve;
+        }));
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         await flushPromises();
@@ -245,7 +262,9 @@ describe('c-case-email-message-list', () => {
 
         // 旧ケースの応答後も、新しいケースの追加取得中は操作をロック
         let finishNewRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishNewRequest = resolve; }));
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
+            finishNewRequest = resolve;
+        }));
         element.shadowRoot.querySelector('lightning-button').click();
         await flushPromises();
         finishOldRequest();
@@ -268,7 +287,9 @@ describe('c-case-email-message-list', () => {
         await emitCountAndPage(100, initialPage);
         await flushPromises();
         let finishOldRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => { finishOldRequest = resolve; }));
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
+            finishOldRequest = resolve;
+        }));
         element.shadowRoot.querySelector('lightning-button').click();
         await flushPromises();
         element.recordId = '500000000000002AAA';
@@ -360,7 +381,9 @@ describe('c-case-email-message-list', () => {
         expect(element.shadowRoot.textContent).not.toContain('このケースに紐づくメールメッセージはありません。');
         expect(getEmailMessages).toHaveBeenCalledTimes(1);
 
-        refreshApex.mockImplementationOnce(async () => { getEmailMessageCount.emit(1); });
+        refreshApex.mockImplementationOnce(async () => {
+            getEmailMessageCount.emit(1);
+        });
         getEmailMessages.mockResolvedValueOnce({ ...emptyPage, emailMessages: [emailMessages[0]] });
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
@@ -471,7 +494,10 @@ describe('c-case-email-message-list', () => {
 
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

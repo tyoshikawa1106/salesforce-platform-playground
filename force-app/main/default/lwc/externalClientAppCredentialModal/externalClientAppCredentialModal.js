@@ -2,7 +2,9 @@ import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
 import { matchesApplicationId } from './externalClientAppCredentialModalLogic';
 
-// 外部クライアントアプリの資格情報確認
+/**
+ * 外部クライアントアプリの資格情報確認
+ */
 export default class ExternalClientAppCredentialModal extends LightningModal {
     // 親で正規化した18桁の対象IDを照合に使用
     @api expectedId;
@@ -11,6 +13,9 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
     // 確認IDは毎回空欄から入力する
     confirmationId = '';
 
+    /**
+     * 入力した認証情報の反映
+     */
     handleChange(event) {
         // 入力値を秘密情報と混同せず確認用途だけに保持
         this.confirmationId = event.target.value;
@@ -20,6 +25,9 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
         event.target.reportValidity();
     }
 
+    /**
+     * 入力した認証情報の確定
+     */
     handleSubmit() {
         // 標準入力欄のエラー表示を利用する
         const input = this.template.querySelector('lightning-input');
@@ -30,9 +38,13 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
         // エラーを入力欄の直下に表示
         input.reportValidity();
         // 検証済みの入力だけを更新処理へ渡す
-        if (valid) this.close(this.confirmationId.trim());
+        if (valid)
+            this.close(this.confirmationId.trim());
     }
 
+    /**
+     * 編集内容の取り消し
+     */
     handleCancel() {
         // キャンセルでは生成・適用へ進めない
         this.close();

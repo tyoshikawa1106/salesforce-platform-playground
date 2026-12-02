@@ -29,6 +29,9 @@ const response = {
     editableFields: ['OwnerId', 'Industry', 'Type', 'Rating'],
     errorMessage: ''
 };
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
@@ -39,9 +42,15 @@ const flush = async () => {
     await Promise.resolve();
     await Promise.resolve();
 };
+/**
+ * ラベルに対応するボタンを取得する
+ */
 const button = (element, label) =>
     [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
 
+/**
+ * テスト対象のコンポーネントを生成する
+ */
 async function createComponent() {
     const element = createElement('c-account-mass-update', { is: AccountMassUpdate });
     document.body.appendChild(element);
@@ -53,6 +62,9 @@ async function createComponent() {
     return element;
 }
 
+/**
+ * テスト対象の画面で検索を実行する
+ */
 async function search(element) {
     button(element, '検索').click();
     await flush();
@@ -75,6 +87,9 @@ async function search(element) {
     });
 }
 
+/**
+ * 編集操作を行う
+ */
 function edit(element, value = 'Cold') {
     element.shadowRoot
         .querySelector('[data-field="Rating"]')
@@ -141,8 +156,12 @@ describe('取引先一括更新画面', () => {
         await flush();
         let oldConfirm;
         let newConfirm;
-        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { oldConfirm = resolve; }))
-            .mockImplementationOnce(() => new Promise(resolve => { newConfirm = resolve; }));
+        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
+            oldConfirm = resolve;
+        }))
+            .mockImplementationOnce(() => new Promise(resolve => {
+                newConfirm = resolve;
+            }));
         button(element, label).click();
         await flush();
         element.remove();
@@ -166,7 +185,9 @@ describe('取引先一括更新画面', () => {
         edit(element);
         await flush();
         let finish;
-        searchAccounts.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        searchAccounts.mockImplementationOnce(() => new Promise(resolve => {
+            finish = resolve;
+        }));
         button(element, '次へ').click();
         await flush();
         element.remove();
@@ -379,7 +400,10 @@ describe('選択肢の再取得', () => {
         searchAccounts.mockResolvedValue(response);
         LightningConfirm.open.mockResolvedValue(true);
     });
-    afterEach(() => { document.body.replaceChildren(); jest.resetAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.resetAllMocks();
+    });
 
     it.each([null, record.RecordTypeId])('取得失敗後の再検索でタイプ%sの編集を復旧する', async (recordTypeId) => {
         searchAccounts.mockResolvedValue({ ...response, records: [{ ...record, RecordTypeId: recordTypeId }] });
@@ -436,7 +460,10 @@ describe('選択肢の再取得', () => {
 });
 
 describe('処理場所付きエラー表示', () => {
-    afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+    afterEach(() => {
+        document.body.replaceChildren();
+        jest.restoreAllMocks();
+    });
     it('失敗した取得元を表示し、診断を閉じるボタンを表示しない', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
 

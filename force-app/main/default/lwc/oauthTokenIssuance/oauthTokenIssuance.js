@@ -14,9 +14,13 @@ import {
     readAuthorizationCallback
 } from './oauthTokenIssuanceLogic';
 
-// OAuth トークンの発行
+/**
+ * OAuth トークンの発行
+ */
 export default class OauthTokenIssuance extends LightningElement {
-    // 発行エラーの要約
+    /**
+     * 発行エラーの要約
+     */
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
@@ -41,11 +45,17 @@ export default class OauthTokenIssuance extends LightningElement {
     @wire(getRecord, { recordId: CURRENT_USER_ID, fields: [USER_NAME, USER_USERNAME] })
     currentUser;
 
+    /**
+     * 接続時の初期化
+     */
     connectedCallback() {
         // Salesforce の認可先とこの画面で使用する PKCE を準備
         this.prepare();
     }
 
+    /**
+     * 切断時の後処理
+     */
     disconnectedCallback() {
         // 離脱前に開始された非同期処理の結果を無効化
         this.generation += 1;
@@ -64,26 +74,41 @@ export default class OauthTokenIssuance extends LightningElement {
         this.exchanging = false;
     }
 
+    /**
+     * 認可の開始を無効にする条件
+     */
     get startDisabled() {
         // 準備中と発行処理中だけボタンを無効にする
         return this.preparing || this.exchanging;
     }
 
+    /**
+     * 認可操作の表示名
+     */
     get authorizeLabel() {
         // 準備が失敗した場合も同じボタンで再試行できるようにする
         return !this.preparing && !this.proof ? '認可を準備する' : '別タブで認可する';
     }
 
+    /**
+     * 認可リクエストの設定
+     */
     get authorizationConfig() {
         // 画面の入力を認可要求と交換で共通の形式にそろえる
         return { clientId: this.clientId.trim(), redirectUri: this.redirectUri.trim() };
     }
 
+    /**
+     * 認可画面への遷移先
+     */
     get authorizationHref() {
         // 描画とクリックで同じ認可リンクを使う
         return this.authorizationLink?.href;
     }
 
+    /**
+     * 認可リンクの更新
+     */
     updateAuthorizationLink() {
         // 入力または PKCE の変更時にだけリンクを作り直す
         this.authorizationLink = undefined;
@@ -102,31 +127,49 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * トークン交換を無効にする条件
+     */
     get exchangeDisabled() {
         // 今回の認可コードが確認済みの場合に限り交換を許可
         return !this.code || this.exchanging;
     }
 
+    /**
+     * 認証設定の入力を無効にする条件
+     */
     get configDisabled() {
         // 送信済みリクエストの処理中は設定を固定
         return this.exchanging;
     }
 
+    /**
+     * コールバック入力を無効にする条件
+     */
     get callbackDisabled() {
         // 認可を開始してから戻り先 URL の貼り付けを受け付ける
         return !this.attempt || this.exchanging;
     }
 
+    /**
+     * 認可コードの取得状態
+     */
     get codeReady() {
         // 入力欄にコードの文字列を表示せず取得結果を伝える
         return Boolean(this.code);
     }
 
+    /**
+     * トークン取得結果の表示行
+     */
     get tokenRows() {
         // 結果画面のトークン項目を組み立てる
         return this.result ? getTokenRows(this.result, this.copyFeedback) : [];
     }
 
+    /**
+     * 実行ユーザーの表示名
+     */
     get executionUserLabel() {
         // 表示用の氏名と Salesforce のログインユーザー名を取得
         const name = getFieldValue(this.currentUser?.data, USER_NAME);
@@ -136,12 +179,17 @@ export default class OauthTokenIssuance extends LightningElement {
         return formatExecutionUser(name, username, this.currentUser);
     }
 
+    /**
+     * API接続先の表示名
+     */
     get apiEndpointLabel() {
         // 発行前は認可先の組織、発行後は Salesforce が返した接続先を表示
         return this.result?.instanceUrl || this.origin || (this.preparing ? '確認中' : '確認できませんでした');
     }
 
-    // 発行エラーの表示
+    /**
+     * 発行エラーの表示
+     */
     async showIssueError(message) {
         this.error = message;
         await Promise.resolve();
@@ -150,6 +198,9 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * 認可開始に必要な設定の準備
+     */
     async prepare(retry = false) {
         // 準備と離脱・再接続の順序を識別
         const generation = ++this.generation;
@@ -174,7 +225,8 @@ export default class OauthTokenIssuance extends LightningElement {
         } else if (!this.attempt && !this.exchanging) {
             // 進行中の認可がない場合に準備のやり直しを案内
             const message = '認可の準備ができませんでした。利用権限を確認し、もう一度準備してください。';
-            if (retry) this.showIssueError(message);
+            if (retry)
+                this.showIssueError(message);
             else this.error = message;
         }
         // ブラウザが前の認可リンクを開いたあと、次のリンクへ差し替える
@@ -182,6 +234,9 @@ export default class OauthTokenIssuance extends LightningElement {
         this.preparing = false;
     }
 
+    /**
+     * コールバック入力の消去
+     */
     clearCallback() {
         // PKCE 検証値とコールバックを取引ごとに廃棄
 
@@ -192,6 +247,9 @@ export default class OauthTokenIssuance extends LightningElement {
         this.callbackUrl = '';
     }
 
+    /**
+     * トークン取得結果の消去
+     */
     clearResult() {
         // 前回のトークンを表示から削除
         this.result = undefined;
@@ -199,6 +257,9 @@ export default class OauthTokenIssuance extends LightningElement {
         this.copyFeedback = undefined;
     }
 
+    /**
+     * 認証設定の変更
+     */
     handleConfigChange(event) {
         // 認可前に入力した設定を保持
         const { name, value } = event.target;
@@ -220,6 +281,9 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * 認可画面への移動
+     */
     handleAuthorize(event) {
         // 準備中や送信済みの発行処理との重複を防止
         if (this.startDisabled) {
@@ -272,6 +336,9 @@ export default class OauthTokenIssuance extends LightningElement {
         this.prepare();
     }
 
+    /**
+     * 補助操作から認可画面への移動
+     */
     handleAuxiliaryAuthorize(event) {
         // 中ボタンで開く場合も、そのタブに対応する認可を開始
         if (event.button === 1) {
@@ -279,6 +346,9 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * コールバック入力の反映
+     */
     handleCallbackChange(event) {
         // 現在の取引が終了した後に届いた入力イベントを無視
         if (this.callbackDisabled) {
@@ -310,6 +380,9 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * 認可コードとトークンの交換
+     */
     async handleExchange() {
         // 同じコードを二重送信しない
         if (this.exchangeDisabled) {
@@ -361,6 +434,9 @@ export default class OauthTokenIssuance extends LightningElement {
         }
     }
 
+    /**
+     * 表示値のコピー
+     */
     async handleCopy(event) {
         // コピーしようとした結果を操作の単位として保持
         const result = this.result;

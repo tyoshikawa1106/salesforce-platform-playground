@@ -1,8 +1,12 @@
 import { errorNoticePreview } from 'c/salesforceApiUtils';
 import { LightningElement, api } from 'lwc';
-// 組織メンバーの詳細
+/**
+ * 組織メンバーの詳細
+ */
 export default class OrgExplorerDetails extends LightningElement {
-    // メンバー取得エラーの要約
+    /**
+     * メンバー取得エラーの要約
+     */
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
@@ -21,27 +25,37 @@ export default class OrgExplorerDetails extends LightningElement {
     @api loading = false;
     // 失敗を対象ユーザーなしとして扱わない。
     @api error = '';
-    // メンバー詳細の見出し
+    /**
+     * メンバー詳細の見出し
+     */
     get heading() {
         // 選択したロール名または上司名を見出しへ補足する。
         return this.targetLabel ? `${this.listLabel} (${this.targetLabel})` : this.listLabel;
     }
-    // メンバー一覧の表示名
+    /**
+     * メンバー一覧の表示名
+     */
     get listLabel() {
         // 対象の種別によらずメンバーと表示する。
         return 'メンバー';
     }
-    // メンバーがいない場合の案内
+    /**
+     * メンバーがいない場合の案内
+     */
     get emptyMessage() {
         // 表示条件の対象を明示する。
         return this.rowNumberOffset > 0 ? 'このページに表示できるメンバーはいません。' : 'この条件で表示できるメンバーはいません。';
     }
-    // メンバー選択の案内
+    /**
+     * メンバー選択の案内
+     */
     get selectionMessage() {
         // 上司とロールで対象名称を切り替える。
         return this.mode === 'MANAGER' ? '組織図から上司を選択してください。' : '組織図からロールを選択してください。';
     }
-    // メンバー行の有無
+    /**
+     * メンバー行の有無
+     */
     get hasRows() {
         // 親から渡された現在のページだけを確認する。
         return this.rows.length > 0;

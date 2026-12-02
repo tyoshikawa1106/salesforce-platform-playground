@@ -7,14 +7,20 @@ import startRun from '@salesforce/apex/AccountDeleteController.startRun';
 import AccountDeleteConfirm from 'c/accountDeleteConfirm';
 import { createDeleteView } from './accountDeleteLogic';
 
-// 取引先の一括削除
+/**
+ * 取引先の一括削除
+ */
 export default class AccountDelete extends LightningElement {
-    // 削除を開始できない理由
+    /**
+     * 削除を開始できない理由
+     */
     get viewBlockmessagePreview() {
         return errorNoticePreview(this.view?.blockMessage);
     }
 
-    // 削除エラーの要約
+    /**
+     * 削除エラーの要約
+     */
     get errorMessagePreview() {
         return errorNoticePreview(this.errorMessage);
     }
@@ -22,17 +28,22 @@ export default class AccountDelete extends LightningElement {
     // 直近の画面エラー
     clientError;
 
-    // 画面エラーの記録
+    /**
+     * 画面エラーの記録
+     */
     reportClientError(error, operation, phase) {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details)) return;
+        if (!recordLog(this.clientError, details))
+            return;
         // 今回のエラーを画面に反映
         this.clientError = details;
     }
 
-    // 子コンポーネントのエラー通知
+    /**
+     * 子コンポーネントのエラー通知
+     */
     errorCallback(error) {
         // 子コンポーネントの例外を画面に記録
         this.reportClientError(error, 'errorCallback', 'child-component');
@@ -52,37 +63,48 @@ export default class AccountDelete extends LightningElement {
     // 受付要求の送信後は再接続しても結果が戻るまで開始をロックする。
     startPending = false;
 
-    // 画面離脱時の要求の無効化
+    /**
+     * 画面離脱時の要求の無効化
+     */
     disconnectedCallback() {
         // 同じインスタンスが再接続しても古い確認は再利用しない。
         this.connectionVersion += 1;
     }
 
-    // 削除状況の初回取得
+    /**
+     * 削除状況の初回取得
+     */
     connectedCallback() {
         // 削除状況の初回取得中の例外を捕捉
         try {
             // 初期画面を取得結果から構成
-            if (!this.startPending) this.loadView();
+            if (!this.startPending)
+                this.loadView();
         } catch (boundaryError) {
             // 削除状況の初回取得で発生したエラーを記録
             this.reportClientError(boundaryError, 'connectedCallback', 'lifecycle');
         }
     }
 
-    // 削除状況の表示データ
+    /**
+     * 削除状況の表示データ
+     */
     get view() {
         // 未確認時と受付直後の二重起動もLogicで抑止
         return createDeleteView(this.response, this.isBusy, this.acceptedJobId);
     }
 
-    // 削除ボタンの無効判定
+    /**
+     * 削除ボタンの無効判定
+     */
     get isExecuteDisabled() {
         // 読み込み・確認・受付済みの状態をまとめて反映
         return !this.view.canStart;
     }
 
-    // 削除権限とジョブの取得
+    /**
+     * 削除権限とジョブの取得
+     */
     async loadView() {
         // 再接続後に新しい照会結果だけを反映
         const version = this.connectionVersion;
@@ -95,7 +117,8 @@ export default class AccountDelete extends LightningElement {
             // サーバーから現在の応答を取得
             const response = await getView({ jobId: this.acceptedJobId || null });
             // 離脱後の応答で新しい画面を上書きしない。
-            if (version !== this.connectionVersion) return;
+            if (version !== this.connectionVersion)
+                return;
             // 最新の応答から権限とジョブ状態を更新
             this.response = response;
             // この画面で確認した実行中ジョブを、完了後も追跡する
@@ -104,7 +127,8 @@ export default class AccountDelete extends LightningElement {
             }
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
-            if (version !== this.connectionVersion) return;
+            if (version !== this.connectionVersion)
+                return;
             // 削除権限とジョブの取得で発生したエラーを記録
             this.reportClientError(caughtError, 'loadView', 'processing');
             // 内部の例外内容を画面へ転記しない
@@ -113,11 +137,14 @@ export default class AccountDelete extends LightningElement {
             this.response = undefined;
         } finally {
             // 再取得操作を可能にする
-            if (version === this.connectionVersion) this.isBusy = false;
+            if (version === this.connectionVersion)
+                this.isBusy = false;
         }
     }
 
-    // 削除の確認と受付
+    /**
+     * 削除の確認と受付
+     */
     async handleExecute() {
         // 削除の確認と受付中の例外を捕捉
         try {
@@ -154,7 +181,8 @@ export default class AccountDelete extends LightningElement {
                 this.acceptedJobId = this.response?.jobId || '';
             } catch (caughtError) {
                 // 前の画面の確認失敗を新しい操作へ混ぜない。
-                if (!requested && version !== this.connectionVersion) return;
+                if (!requested && version !== this.connectionVersion)
+                    return;
                 // 削除の確認と受付で発生したエラーを記録
                 this.reportClientError(caughtError, 'handleExecute', 'processing');
                 // 受付の成否を断定せず再確認を案内
@@ -163,9 +191,11 @@ export default class AccountDelete extends LightningElement {
                 this.response = undefined;
             } finally {
                 // 通信終了後の状態更新を許可
-                if (requested) this.startPending = false;
+                if (requested)
+                    this.startPending = false;
                 // 古い確認の終了で再接続後の確認や照会を解放しない。
-                if (requested || version === this.connectionVersion) this.isBusy = false;
+                if (requested || version === this.connectionVersion)
+                    this.isBusy = false;
             }
         } catch (boundaryError) {
             // 削除の確認と受付で発生したエラーを記録
@@ -173,7 +203,9 @@ export default class AccountDelete extends LightningElement {
         }
     }
 
-    // 削除状況の再読み込み
+    /**
+     * 削除状況の再読み込み
+     */
     handleRefresh() {
         // 削除状況の再読み込み中の例外を捕捉
         try {

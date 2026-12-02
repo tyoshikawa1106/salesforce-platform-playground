@@ -66,24 +66,39 @@ beforeEach(() => {
 jest.mock('@salesforce/i18n/timeZone', () => ({ default: 'Asia/Tokyo' }), { virtual: true });
 
 
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
 
+/**
+ * 表示中のダイアログを取得する
+ */
 function currentDialog() {
     return activeModal?.shadowRoot;
 }
 
+/**
+ * CSV 出力の確認操作を行う
+ */
 function confirmCsv() {
     const dialog = currentDialog();
     expect(dialog).not.toBeNull();
     [...dialog.querySelectorAll('lightning-button')].find(button => button.label === '出力').click();
 }
 
+/**
+ * コンポーネントを画面に追加して初期表示を待つ
+ */
 function mount() {
     const component = createElement('c-setup-audit-trail-explorer', { is: Explorer });
     document.body.appendChild(component);
     return component;
 }
 
+/**
+ * 参照検索で指定した候補を選択する
+ */
 async function chooseLookup(component, field, value) {
     const root = component.shadowRoot;
     const clear = root.querySelector(`lightning-button-icon[data-field="${field}"]`);
@@ -101,6 +116,9 @@ async function chooseLookup(component, field, value) {
     await flush();
 }
 
+/**
+ * テスト対象の画面で検索を実行する
+ */
 async function search(component) {
     [...component.shadowRoot.querySelectorAll('lightning-button')].find(button => button.label === '検索').click();
     await flush();
@@ -120,7 +138,9 @@ const accessDenied = { body: { message: '利用権限の確認：「設定変更
 
 it('権限を確認できるまで履歴・分析・CSVの操作と取得を開始しない', async () => {
     let deny;
-    startSearch.mockImplementationOnce(() => new Promise((resolve, reject) => { deny = reject; }));
+    startSearch.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        deny = reject;
+    }));
     const root = mount().shadowRoot;
     expect(root.querySelector('[role="status"]').textContent).toContain('利用権限を確認');
     expect(root.querySelector('lightning-button, lightning-tabset, lightning-button-menu')).toBeNull();
@@ -138,7 +158,9 @@ it('権限を確認できるまで履歴・分析・CSVの操作と取得を開�
 
 it('権限照会の通信失敗と再接続前の古い許可応答で機能を開かない', async () => {
     let allow;
-    startSearch.mockImplementationOnce(() => new Promise(resolve => { allow = resolve; }))
+    startSearch.mockImplementationOnce(() => new Promise(resolve => {
+        allow = resolve;
+    }))
         .mockRejectedValueOnce(new Error('offline'));
     const component = mount();
     component.remove();
@@ -422,6 +444,9 @@ it.each(['month', 'all'])('downloads %s history with UTF-8 text and standard dat
             reader.readAsText(blob, 'utf-8');
         });
         const header = expectedHeader;
+        /**
+         * 権限変更を表す監査履歴を生成する
+         */
         const permissionLine = (username, id, creatorId) =>
             '"2026/11/18 9:00:00 JST","' + username + '","sample","","=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' + id + '","' + creatorId + '","","",""\n';
         expect(csv).toBe(header + permissionLine('audit@example.com', '', '') + permissionLine('', 'permission', 'employee') +
@@ -473,7 +498,9 @@ it.each(['month', 'all'])('rejects an empty continuation for %s but allows an em
         expect(download).toHaveBeenCalledTimes(1);
         expect(currentDialog()).toBeUndefined();
         const reader = new FileReader();
-        const contents = new Promise(resolve => { reader.onload = () => resolve(reader.result); });
+        const contents = new Promise(resolve => {
+            reader.onload = () => resolve(reader.result);
+        });
         reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
         expect(await contents).toBe(expectedHeader);
     } finally {
@@ -640,12 +667,17 @@ it('moves through adjacent pages and resets the cursor only after search', async
     });
     const component = mount();
     const root = component.shadowRoot;
+    /**
+     * ラベルに対応するボタンを取得する
+     */
     const button = label => [...root.querySelectorAll('nav lightning-button')].find(item => item.label === label);
     await flush();
     expect([...root.querySelectorAll('nav lightning-button')].map(item => item.label)).toEqual(['次へ']);
     expect(load.request.mock.calls[0][0].input).toMatchObject({ pageSize: 1000, chart: false });
     let finishPage;
-    load.request.mockImplementationOnce(() => new Promise(resolve => { finishPage = resolve; }));
+    load.request.mockImplementationOnce(() => new Promise(resolve => {
+        finishPage = resolve;
+    }));
     button('次へ').click();
     await flush();
     expect(root.querySelector('.c-history-viewport')).not.toBeNull();
@@ -735,7 +767,9 @@ it.each([true, false])('ignores an old monthly analysis after switching months (
 
 it('keeps a pending filtered count independent of the monthly analysis', async () => {
     let finishCount;
-    countMatches.request.mockImplementation(() => new Promise(resolve => { finishCount = resolve; }));
+    countMatches.request.mockImplementation(() => new Promise(resolve => {
+        finishCount = resolve;
+    }));
     load.request.mockImplementation(({ input }) => (input.chart ? { buckets: [{ action: 'change', count: 2001 }] } :
         { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' }));
     const component = mount();
@@ -764,7 +798,9 @@ it('finishes monthly analysis in the background without replacing a newer histor
         if (!input.chart) {
             return { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' };
         }
-        return input.nextId ? new Promise(resolve => { finishChart = resolve; }) :
+        return input.nextId ? new Promise(resolve => {
+            finishChart = resolve;
+        }) :
             { buckets: [{ action: 'change', count: 1 }], nextId: 'more', nextTime: 'time' };
     });
     countMatches.request.mockResolvedValue(1001);
@@ -907,6 +943,9 @@ it('shows recorded usernames and actions on screen and indexes the section acros
     });
     const component = mount();
     await flush();
+    /**
+     * データテーブルを取得する
+     */
     const table = () => component.shadowRoot.querySelector('lightning-datatable');
     expect(table().data.map(row => row.displayedUser)).toEqual(['admin', undefined]);
     expect(table().data.map(row => row.DelegateUser)).toEqual(['admin', undefined]);
@@ -944,6 +983,9 @@ it('preserves the lookup through keyboard selection, IME composition and clearin
     const root = mount().shadowRoot;
     await flush();
     const input = root.querySelector('input[data-field="action"]');
+    /**
+     * キー入力を通知する
+     */
     const key = (value, composing = false) => input.dispatchEvent(new KeyboardEvent('keydown', { key: value, isComposing: composing }));
     input.focus();
     await flush();
@@ -985,7 +1027,9 @@ it('allows retry inside the failed lookup and displays the returned options', as
 
 it('refreshes monthly pagination and ignores the previous monthly count after search', async () => {
     let finishInitialCount;
-    countMonth.mockImplementationOnce(() => new Promise(resolve => { finishInitialCount = resolve; }))
+    countMonth.mockImplementationOnce(() => new Promise(resolve => {
+        finishInitialCount = resolve;
+    }))
         .mockResolvedValueOnce(1001);
     // Apex 応答に総件数とページ境界を設定し、明細は各ページの代表行に限定
     const firstPage = [{ Id: 'first' }];
@@ -1008,10 +1052,15 @@ it('reloads candidates after each search even if a previous options request fini
     load.request.mockResolvedValue({ records: [] });
     let finishStale;
     loadFilterOptions.mockResolvedValueOnce({ options: { action: ['original'] } })
-        .mockImplementationOnce(() => new Promise(resolve => { finishStale = resolve; }))
+        .mockImplementationOnce(() => new Promise(resolve => {
+            finishStale = resolve;
+        }))
         .mockResolvedValueOnce({ options: { action: ['latest'] } });
     const component = mount();
     const root = component.shadowRoot;
+    /**
+     * 操作メニューを開く
+     */
     const openActions = async () => {
         root.querySelector('input[data-field="action"]').click();
         await flush();
@@ -1055,7 +1104,9 @@ it.each([
 
 it('uses the actual last page when a delayed filtered count includes unavailable pages', async () => {
     let finishCount;
-    countMatches.request.mockImplementation(() => new Promise(resolve => { finishCount = resolve; }));
+    countMatches.request.mockImplementation(() => new Promise(resolve => {
+        finishCount = resolve;
+    }));
     load.request.mockImplementation(({ input }) => (input.nextId ? { records: [{ Id: 'last' }] } :
         { records: [{ Id: 'first' }], nextId: 'second-page', nextTime: 'time' }));
     const component = mount();
@@ -1128,7 +1179,9 @@ it('shows a full matched page while probing later source batches and resumes at 
                 return { records: [], nextId: 'skip', nextTime: 'time' };
             }
             if (++probeReads === 1) {
-                return new Promise(resolve => { finishProbe = resolve; });
+                return new Promise(resolve => {
+                    finishProbe = resolve;
+                });
             }
             return { records: [{ Id: 'c' }] };
         }
@@ -1139,6 +1192,9 @@ it('shows a full matched page while probing later source batches and resumes at 
     await chooseLookup(component, 'section', 'A');
     await search(component);
     const root = component.shadowRoot;
+    /**
+     * 表示行のレコード ID を取得する
+     */
     const rows = () => root.querySelector('lightning-datatable').data.map(row => row.Id);
     expect(rows()).toEqual(['a', 'b']);
     expect(root.querySelector('nav [aria-live]').textContent).toBe('1ページ');
@@ -1178,7 +1234,9 @@ it('uses one server cutoff across views and renews it on explicit search', async
 
 it('cancels a confirmed CSV export and ignores its outstanding page', async () => {
     let finish;
-    exportAllHistory.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    exportAllHistory.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
     await flush();
@@ -1203,10 +1261,16 @@ it('reuses five pages and refetches the evicted page with the original cutoff', 
     const component = mount();
     await flush();
     const root = component.shadowRoot;
+    /**
+     * 指定したボタンでページを移動する
+     */
     async function move(label) {
         [...root.querySelectorAll('nav lightning-button')].find(button => button.label === label).click();
         await flush();
     }
+    /**
+     * 指定した方向へページを順に移動する
+     */
     function visit(pages, direction) {
         return pages.reduce((previous, page) => previous.then(async () => {
             await move(direction);
@@ -1217,7 +1281,9 @@ it('reuses five pages and refetches the evicted page with the original cutoff', 
     await visit([5, 4, 3, 2], '前へ');
     expect(load.request).toHaveBeenCalledTimes(6);
     let finishPage;
-    load.request.mockImplementationOnce(() => new Promise(resolve => { finishPage = resolve; }));
+    load.request.mockImplementationOnce(() => new Promise(resolve => {
+        finishPage = resolve;
+    }));
     await move('前へ');
     expect(load.request).toHaveBeenCalledTimes(7);
     expect(load.request.mock.lastCall[0].input).toMatchObject({ cutoff });
@@ -1283,6 +1349,9 @@ it('retains monthly lookup options from the chart until the next explicit search
     await flush();
     root.querySelector('c-setup-audit-trail-chart').dispatchEvent(new CustomEvent('selectfilter', { detail: { action: 'change' } }));
     await flush();
+    /**
+     * セクションの一覧を開く
+     */
     const openSections = async () => {
         root.querySelector('input[data-field="section"]').click();
         await flush();
@@ -1330,9 +1399,15 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     const root = mount().shadowRoot;
     await flush();
     const input = root.querySelector('input[data-field="action"]');
+    /**
+     * キー入力を通知する
+     */
     const key = value => input.dispatchEvent(new KeyboardEvent('keydown', { key: value }));
     input.focus();
     await flush();
+    /**
+     * 選択可能な候補を取得する
+     */
     const options = () => [...root.querySelectorAll('[role="option"]')];
     const initialLength = options().length;
     expect(initialLength).toBeLessThan(actions.length);
@@ -1365,11 +1440,18 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
 it.each(['before', 'after'])('uses a complete monthly chart if the monthly count fails %s analysis', async timing => {
     let failCount;
     let finishChart;
-    countMonth.mockImplementationOnce(() => new Promise((resolve, reject) => { failCount = reject; }));
+    countMonth.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        failCount = reject;
+    }));
     load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' })
         .mockResolvedValueOnce({ buckets: [{ count: 1000 }], nextId: 'chart', nextTime: 'time' })
-        .mockImplementationOnce(() => new Promise(resolve => { finishChart = resolve; }));
+        .mockImplementationOnce(() => new Promise(resolve => {
+            finishChart = resolve;
+        }));
     const root = mount().shadowRoot;
+    /**
+     * 再試行ボタンの表示を確認する
+     */
     const retryShown = () => [...root.querySelectorAll('lightning-button')].some(button => button.label === '総件数を再取得');
     await flush();
     const [history, chart] = root.querySelectorAll('lightning-tab');
@@ -1413,7 +1495,9 @@ it('retries only the failed chart page with the same snapshot and counts it once
 it('keeps a failed monthly analysis retry separate from the visible history tab', async () => {
     let failChart;
     load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }] })
-        .mockImplementationOnce(() => new Promise((resolve, reject) => { failChart = reject; }));
+        .mockImplementationOnce(() => new Promise((resolve, reject) => {
+            failChart = reject;
+        }));
     const root = mount().shadowRoot;
     await flush();
     const [history, chart] = root.querySelectorAll('lightning-tab');
@@ -1441,11 +1525,16 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
 
 it('closes the unfinished lookup on reconnect and uses fresh candidates when reopened', async () => {
     let finishOldOptions;
-    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => { finishOldOptions = resolve; }))
+    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => {
+        finishOldOptions = resolve;
+    }))
         .mockResolvedValueOnce({ options: { action: ['current'] } });
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
     await flush();
+    /**
+     * 操作名の入力項目を取得する
+     */
     const action = () => component.shadowRoot.querySelector('input[data-field="action"]');
     action().click();
     await flush();
@@ -1465,9 +1554,13 @@ it('restores an open lookup and its typed search after recovering an expired pag
     let finishPage;
     let finishOldOptions;
     load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'expired', nextTime: 'time' })
-        .mockImplementationOnce(() => new Promise(resolve => { finishPage = resolve; }))
+        .mockImplementationOnce(() => new Promise(resolve => {
+            finishPage = resolve;
+        }))
         .mockResolvedValueOnce({ records: [{ Id: 'remaining' }] });
-    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => { finishOldOptions = resolve; }))
+    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => {
+        finishOldOptions = resolve;
+    }))
         .mockResolvedValueOnce({ options: { action: ['change', 'create'] } });
     const root = mount().shadowRoot;
     await flush();
@@ -1520,7 +1613,9 @@ it.each(['lookup', 'chart'])('offers name-only users by ID from %s data, includi
 it.each([false, true])('shares the pending list count with CSV confirmation (filtered: %s)', async filtered => {
     const counter = filtered ? countMatches.request : countMonth;
     let finishCount;
-    counter.mockImplementation(() => new Promise(resolve => { finishCount = resolve; }));
+    counter.mockImplementation(() => new Promise(resolve => {
+        finishCount = resolve;
+    }));
     load.request.mockResolvedValue({ records: [{ Id: 'first' }], nextId: 'next', nextTime: cutoff });
     const component = mount();
     await flush();
@@ -1578,7 +1673,9 @@ it('exports all result pages with the applied action and original cutoff from th
         const exportMonth = queries[0].monthStart.slice(0, 7).replace('-', '');
         expect(root.querySelector('a[data-download]').download).toMatch(new RegExp('^SetupAuditTrailSearchResults' + exportMonth + '_\\d{17}\\.csv$'));
         const reader = new FileReader();
-        const csv = new Promise(resolve => { reader.onload = () => resolve(reader.result); });
+        const csv = new Promise(resolve => {
+            reader.onload = () => resolve(reader.result);
+        });
         reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
         expect((await csv).split('\n').slice(1, 3)).toEqual([expect.stringContaining('"first"'), expect.stringContaining('"second"')]);
     } finally {
@@ -1628,8 +1725,10 @@ it('照合IDの一部が消えた一覧は再試行時にIDから読み直す', 
     let changed = false;
     loadFilterOptions.mockResolvedValue({ options: { section: ['A'] } });
     load.request.mockImplementation(({ input }) => {
-        if (input.matchIndex) return { records: changed ? rows.slice(0, 1) : rows };
-        if (input.recordIds) changed = true;
+        if (input.matchIndex)
+            return { records: changed ? rows.slice(0, 1) : rows };
+        if (input.recordIds)
+            changed = true;
         return { records: rows.slice(0, 1) };
     });
     const component = mount();

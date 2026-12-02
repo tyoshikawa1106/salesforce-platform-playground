@@ -15,6 +15,9 @@ jest.mock('@salesforce/userPermission/CustomizeApplication', () => ({ default: u
 
 jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthentication', () => ({ default: jest.fn() }), { virtual: true });
 
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => Array.from({ length: 30 }).reduce((p) => p.then(() => Promise.resolve()), Promise.resolve());
 beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -43,7 +46,9 @@ it('編集権限がない利用者にも保存済み分類を表示し、編集�
     lookup.dispatchEvent(new CustomEvent('candidatepick', { detail: { apiName: 'Account' } }));
     await flush();
     const table = element.shadowRoot.querySelector('tbody');
-    for (const label of ['個人情報', '制限', '使用中', '分類所有者']) { expect(table.textContent).toContain(label); }
+    for (const label of ['個人情報', '制限', '使用中', '分類所有者']) {
+        expect(table.textContent).toContain(label);
+    }
     expect(table.textContent).not.toContain('設定不可');
     expect(table.querySelector('[data-property]')).toBeNull();
     expect(table.querySelector('input')).toBeNull();

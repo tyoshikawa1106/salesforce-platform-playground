@@ -1,6 +1,8 @@
 import { LightningElement, api } from 'lwc';
 
-// オブジェクト選択ルックアップ
+/**
+ * オブジェクト選択ルックアップ
+ */
 export default class ObjectExplorerLookup extends LightningElement {
     @api selected;
     @api selectedLabel = '';
@@ -14,12 +16,17 @@ export default class ObjectExplorerLookup extends LightningElement {
     @api candidateRowHeight = 0;
     appliedScrollTop;
 
-    // 選択候補へのスクロール
+    /**
+     * 選択候補へのスクロール
+     */
     renderedCallback() {
         // 閉じた候補のDOMへ以前のスクロール反映状態を持ち越さない
         const list = this.template.querySelector('.c-option-scroll');
         // 表示中の候補だけを計測
-        if (!list) { this.appliedScrollTop = undefined; return; }
+        if (!list) {
+            this.appliedScrollTop = undefined;
+            return;
+        }
         // 行高をCSSで上書きせず、SLDSとブラウザの実測値を座標計算へ渡す
         const rowHeight = list.querySelector('[role="option"]')?.getBoundingClientRect().height;
         // 初回と行高が変わった時だけ仮想余白を更新
@@ -38,86 +45,143 @@ export default class ObjectExplorerLookup extends LightningElement {
         }
     }
 
-    // 検索欄へのフォーカス
+    /**
+     * 検索欄へのフォーカス
+     */
     @api focusSearchInput() {
         this.template.querySelector('input:not([readonly])')?.focus();
     }
 
-    // 検索語の変更通知
+    /**
+     * 検索語の変更通知
+     */
     handleSearch(event) {
         // 取得処理は親の要求世代で制御
         this.dispatchEvent(new CustomEvent('searchchange', { detail: { value: event.target.value } }));
     }
 
-    // 検索欄のクリック通知
+    /**
+     * 検索欄のクリック通知
+     */
     handleSearchClick() {
         // フォーカス移動だけでは検索を開始しない
         this.dispatchEvent(new CustomEvent('lookupopen'));
     }
 
-    // 候補のキー操作通知
+    /**
+     * 候補のキー操作通知
+     */
     handleSearchKey(event) {
         // IME変換中は候補を確定しない
-        if (event.isComposing || this.disabled) { return; }
+        if (event.isComposing || this.disabled) {
+            return;
+        }
         // Deleteによる解除も親の未保存確認を経由する
         if (this.selected) {
             // 他のキーでは現在の選択を変更しない
-            if (event.key === 'Delete') { event.preventDefault(); this.handleClearObject(); }
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                this.handleClearObject();
+            }
             // 選択済みの名称から検索を開始しない
             return;
         }
         // 対応するキーだけブラウザ標準の移動を抑止
-        if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) { event.preventDefault(); }
+        if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
+            event.preventDefault();
+        }
         // 候補の現在の表示領域を取得
         const list = this.template.querySelector('.c-option-scroll');
         // DOMを親へ渡さず必要な座標だけを通知
         this.dispatchEvent(new CustomEvent('searchkey', { detail: { key: event.key, scrollTop: list?.scrollTop, height: list?.clientHeight } }));
     }
 
-    // 候補オブジェクトの選択通知
+    /**
+     * 候補オブジェクトの選択通知
+     */
     handleCandidate(event) {
         // 表示した候補以外の入力は親でも検証
         this.dispatchEvent(new CustomEvent('candidatepick', { detail: { apiName: event.currentTarget.dataset.name } }));
     }
 
-    // 選択解除の通知
+    /**
+     * 選択解除の通知
+     */
     handleClearObject() {
         // 破棄確認後にだけ親が選択状態を変更
         this.dispatchEvent(new CustomEvent('clear'));
     }
 
-    // 検索欄を離れたときの通知
+    /**
+     * 検索欄を離れたときの通知
+     */
     handleSearchBlur(event) {
         // 同じ候補内の移動は維持
-        if (event.currentTarget.contains(event.relatedTarget)) { return; }
+        if (event.currentTarget.contains(event.relatedTarget)) {
+            return;
+        }
         // 未確定の候補を閉じる
         this.dispatchEvent(new CustomEvent('lookupclose'));
     }
 
-    // 候補選択時のフォーカス維持
+    /**
+     * 候補選択時のフォーカス維持
+     */
     handleOptionMouseDown(event) {
         // スクロール領域全体の操作は妨げない
-        if (event.target.closest('[role="option"]')) { event.preventDefault(); }
+        if (event.target.closest('[role="option"]')) {
+            event.preventDefault();
+        }
     }
 
-    // 候補のスクロール位置通知
+    /**
+     * 候補のスクロール位置通知
+     */
     handleCandidateScroll(event) {
         // DOM要素はコンポーネントの外へ渡さない
         this.dispatchEvent(new CustomEvent('candidatescroll', { detail: { top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight } }));
     }
 
-    // 検索欄コンテナの CSS クラス
-    get lookupContainerClass() { return `slds-combobox_container${this.selected ? ' slds-has-selection' : ''}`; }
-    // コンボボックスの CSS クラス
-    get lookupComboboxClass() { return `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${this.candidatesOpen ? ' slds-is-open' : ''}`; }
-    // 候補リスト ID
-    get objectListboxId() { return this.candidatesOpen ? 'object-options' : null; }
-    // 表示範囲内の候補
-    get lookupOptions() { return this.candidateView.items; }
-    // 候補リスト上端の余白
-    get candidateTopStyle() { return this.candidateView.topStyle; }
-    // 候補リスト下端の余白
-    get candidateBottomStyle() { return this.candidateView.bottomStyle; }
-    // 候補の空判定
-    get noCandidates() { return !this.loading && !this.candidateView.items.length; }
+    /**
+     * 検索欄コンテナの CSS クラス
+     */
+    get lookupContainerClass() {
+        return `slds-combobox_container${this.selected ? ' slds-has-selection' : ''}`;
+    }
+    /**
+     * コンボボックスの CSS クラス
+     */
+    get lookupComboboxClass() {
+        return `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${this.candidatesOpen ? ' slds-is-open' : ''}`;
+    }
+    /**
+     * 候補リスト ID
+     */
+    get objectListboxId() {
+        return this.candidatesOpen ? 'object-options' : null;
+    }
+    /**
+     * 表示範囲内の候補
+     */
+    get lookupOptions() {
+        return this.candidateView.items;
+    }
+    /**
+     * 候補リスト上端の余白
+     */
+    get candidateTopStyle() {
+        return this.candidateView.topStyle;
+    }
+    /**
+     * 候補リスト下端の余白
+     */
+    get candidateBottomStyle() {
+        return this.candidateView.bottomStyle;
+    }
+    /**
+     * 候補の空判定
+     */
+    get noCandidates() {
+        return !this.loading && !this.candidateView.items.length;
+    }
 }

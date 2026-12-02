@@ -5,6 +5,9 @@ const WINDOW_BUFFER = 8;
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const NUMBER_FORMAT = new Intl.NumberFormat('ja-JP');
 
+/**
+ * グループごとの件数の加算
+ */
 function accumulate(groups, key, label, filter, count) {
     // 空欄の件数も保持し、実際に「-」という値がある場合は区別
     const hasValue = Boolean(key?.trim() && label?.trim());
@@ -22,26 +25,40 @@ function accumulate(groups, key, label, filter, count) {
     }
 }
 
+/**
+ * 件数順のグループ一覧
+ */
 function rank(groups) {
     return [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-// 履歴の集計グラフ
+/**
+ * 履歴の集計グラフ
+ */
 export default class SetupAuditTrailChart extends LightningElement {
     charts = [];
     selections = new Map();
     values = [];
 
+    /**
+     * グラフの集計区分の取得
+     */
     @api
     get buckets() {
         return this.values;
     }
 
+    /**
+     * グラフの集計区分の設定
+     */
     set buckets(values) {
         this.values = values || [];
         this.updateCharts();
     }
 
+    /**
+     * 集計結果からグラフの表示を更新
+     */
     updateCharts() {
         const users = new Map();
         const loginNames = new Map();
@@ -96,12 +113,17 @@ export default class SetupAuditTrailChart extends LightningElement {
         ];
     }
 
-    // グラフの集計グループ
+    /**
+     * グラフの集計グループ
+     */
     @api
     get groups() {
         return this.loginGroups;
     }
 
+    /**
+     * グラフ用グループの組み立て
+     */
     set groups(groups) {
         // 次の結果に切り替える前に以前の絞り込み先を破棄
         this.selections = new Map();
@@ -113,6 +135,9 @@ export default class SetupAuditTrailChart extends LightningElement {
         });
     }
 
+    /**
+     * ログイン件数グラフの組み立て
+     */
     loginChart(group, peak, start) {
         const virtual = group.rows.length > WINDOW_SIZE;
         const rows = virtual ? group.rows.slice(start, start + WINDOW_SIZE) : group.rows;
@@ -127,22 +152,31 @@ export default class SetupAuditTrailChart extends LightningElement {
         return chart;
     }
 
+    /**
+     * グラフのスクロール位置の反映
+     */
     scrollChart(event) {
         const area = event.currentTarget;
         const index = Number(area.dataset.index);
         const chart = this.charts[index];
-        if (chart.start == null) return;
+        if (chart.start == null)
+            return;
         const height = area.querySelector('.c-chart-row')?.getBoundingClientRect().height;
-        if (!height) return;
+        if (!height)
+            return;
         const group = this.loginGroups[index];
         const start = Math.max(0, Math.min(group.rows.length - WINDOW_SIZE, Math.floor(area.scrollTop / height) - WINDOW_BUFFER));
-        if (start === chart.start) return;
+        if (start === chart.start)
+            return;
         for (const row of chart.rows) this.selections.delete(row.id);
         const charts = [...this.charts];
         charts[index] = this.loginChart(group, chart.peak, start);
         this.charts = charts;
     }
 
+    /**
+     * 集計結果からグラフの表示データを作成
+     */
     makeChart(key, title, rows, describeRow = () => ({}), knownPeak, start = 0) {
         // 最大件数を覆うように整数の間隔で目盛りを作る。
         const peak = knownPeak ?? rows.reduce((value, row) => Math.max(value, row.count), 0);
@@ -180,7 +214,9 @@ export default class SetupAuditTrailChart extends LightningElement {
         };
     }
 
-    // グラフからの履歴絞り込み
+    /**
+     * グラフからの履歴絞り込み
+     */
     selectSegment(event) {
         const filter = this.selections.get(event.currentTarget.dataset.id);
         this.dispatchEvent(new CustomEvent('selectfilter', { detail: filter }));

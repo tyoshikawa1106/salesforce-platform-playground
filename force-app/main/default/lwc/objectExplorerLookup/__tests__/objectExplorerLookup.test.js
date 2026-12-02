@@ -1,13 +1,22 @@
 import { createElement } from 'lwc';
 import ObjectExplorerLookup from 'c/objectExplorerLookup';
 
+/**
+ * 参照検索用のコンポーネントを生成する
+ */
 function createLookup() {
     const element = createElement('c-object-explorer-lookup', { is: ObjectExplorerLookup });
     document.body.appendChild(element);
     return element;
 }
+/**
+ * 非同期処理と画面の更新を待つ
+ */
 const flush = () => Promise.resolve();
-afterEach(() => { document.body.replaceChildren(); jest.restoreAllMocks(); });
+afterEach(() => {
+    document.body.replaceChildren();
+    jest.restoreAllMocks();
+});
 it('検索と候補選択を値だけのイベントで親へ通知する', async () => {
     const element = createLookup();
     const change = jest.fn();

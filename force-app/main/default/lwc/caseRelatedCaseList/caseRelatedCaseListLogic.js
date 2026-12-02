@@ -6,7 +6,9 @@ const UNAVAILABLE_VALUE = '-';
 // 件名が空のケースを識別できるよう代替表示
 const MISSING_SUBJECT = '（件名なし）';
 
-// ケースのレイアウト項目
+/**
+ * ケースのレイアウト項目
+ */
 export function getCaseLayoutFields(layout) {
     const fields = {};
     for (const section of layout?.sections ?? []) {
@@ -22,14 +24,20 @@ export function getCaseLayoutFields(layout) {
     return fields;
 }
 
-// ケース作成日時
+/**
+ * ケース作成日時
+ */
 const getCreatedDate = (record) => record?.fields?.CreatedDate?.value || '';
 
-// 作成日時の降順比較
+/**
+ * 作成日時の降順比較
+ */
 const compareCreatedDateDescending = (left, right) =>
     getCreatedDate(right).localeCompare(getCreatedDate(left));
 
-// 表示対象ケースの抽出
+/**
+ * 表示対象ケースの抽出
+ */
 export function selectRelatedCaseRecords(records = [], currentRecord) {
     // 関連リスト側の表示中Caseを除き、別Caseを作成日時の降順に並べる
     const otherRecords = records
@@ -48,7 +56,9 @@ export function selectRelatedCaseRecords(records = [], currentRecord) {
     ].sort(compareCreatedDateDescending);
 }
 
-// ケースカードの作成
+/**
+ * ケースカードの作成
+ */
 export function createCaseCard({
     id,
     caseNumber,
@@ -104,7 +114,9 @@ export function createCaseCard({
         url
     };
 }
-// 画面エラーの診断情報
+/**
+ * 画面エラーの診断情報
+ */
 export function clientErrorDetails(error, operation, phase) {
     // 例外名がなければ Salesforce の応答形式から種類を判定
     const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)

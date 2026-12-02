@@ -1,5 +1,7 @@
 import { getApexMessage } from 'c/salesforceApiUtils';
-// アプリの選択候補
+/**
+ * アプリの選択候補
+ */
 export function applicationOptions(applications = [], activeIndex = -1) {
     // 選択値にはIDを使い、表示に必要な公開属性だけを渡す
     return applications.map((app, index) => ({
@@ -12,13 +14,17 @@ export function applicationOptions(applications = [], activeIndex = -1) {
     }));
 }
 
-// 操作失敗時のメッセージ
+/**
+ * 操作失敗時のメッセージ
+ */
 export function errorMessage(error) {
     // JavaScript例外や生の通信本文は公開しない
     return getApexMessage(error, '処理結果を確認できません。再実行せず、現在の状態を確認してください。');
 }
 
-// 資格情報ステージの表示行
+/**
+ * 資格情報ステージの表示行
+ */
 export function stageRows(stages) {
     // 応答欠落を空一覧とみなして更新ボタンを有効にしない
     if (!Array.isArray(stages)) {
@@ -37,10 +43,13 @@ export function stageRows(stages) {
     }));
 }
 
-// ステージ操作の確認内容
+/**
+ * ステージ操作の確認内容
+ */
 export function stageOperation(action, application, stage, confirmationId) {
     // 公開された参照・更新操作だけをサーバーへ送る
-    if (!['stages', 'generate', 'apply', 'deleteStage'].includes(action)) throw new Error('操作が不正です。');
+    if (!['stages', 'generate', 'apply', 'deleteStage'].includes(action))
+        throw new Error('操作が不正です。');
     // 適用と削除では同じ確認済みの行をサーバーへ照合させる
     const input = {
         action,
@@ -71,12 +80,15 @@ export function stageOperation(action, application, stage, confirmationId) {
     return { input };
 }
 
-// アプリケーション ID の正規化
+/**
+ * アプリケーション ID の正規化
+ */
 export function normalizedApplicationId(value) {
     // 入力前後の空白だけを除く
     const id = (value || '').trim();
     // 外部クライアントアプリの正式な長さと文字だけを受け付ける
-    if (!/^0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id)) return '';
+    if (!/^0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id))
+        return '';
     // 15桁部分の大文字位置からSalesforceのチェックサムを計算
     const suffix = [0, 5, 10]
         .map((offset) => {
@@ -93,7 +105,9 @@ export function normalizedApplicationId(value) {
     return id.length === 18 && id.slice(15) !== suffix ? '' : id.slice(0, 15) + suffix;
 }
 
-// 自動更新対象のステージ照合
+/**
+ * 自動更新対象のステージ照合
+ */
 export function automationStage(stages, stageId, expectedState) {
     // 今回のIDと期待する状態に一致する行だけを候補にする
     const matches = stages.filter(
@@ -108,7 +122,9 @@ export function automationStage(stages, stageId, expectedState) {
     return matches[0];
 }
 
-// ステージ操作を開始できない理由
+/**
+ * ステージ操作を開始できない理由
+ */
 export function stageBlockingMessage(stages) {
     // 未知の状態を削除可能な旧資格情報とみなさない
     if (stages.some((row) => !['active', 'rotated', 'expired'].includes(row.state?.toLowerCase()))) {
