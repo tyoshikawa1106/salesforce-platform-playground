@@ -27,7 +27,8 @@ public with sharing class SetupAuditTrailExplorerController {
         Map<String, String> labels = new Map<String, String>();
         for (Schema.SObjectField field : new List<Schema.SObjectField>{
             SetupAuditTrail.CreatedDate, User.Username, SetupAuditTrail.ResponsibleNamespacePrefix,
-            SetupAuditTrail.Action, SetupAuditTrail.Display, SetupAuditTrail.Section, SetupAuditTrail.DelegateUser
+            SetupAuditTrail.Action, SetupAuditTrail.Display, SetupAuditTrail.Section, SetupAuditTrail.DelegateUser,
+            SetupAuditTrail.Id, SetupAuditTrail.CreatedById, SetupAuditTrail.SystemModstamp, SetupAuditTrail.CreatedByContext, SetupAuditTrail.CreatedByIssuer
         }) {
             Schema.DescribeFieldResult definition = field.getDescribe();
             labels.put(definition.getName(), definition.getLabel());

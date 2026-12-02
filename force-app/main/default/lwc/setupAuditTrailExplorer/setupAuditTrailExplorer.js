@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
+import { getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import SetupAuditTrailExportModal from 'c/setupAuditTrailExportModal';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
@@ -9,7 +9,7 @@ import loadFilterOptions from '@salesforce/apex/SetupAuditTrailExplorerControlle
 import exportAllHistory from '@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory';
 import load from '@salesforce/apex/SetupAuditTrailExplorerController.load';
 import {
-    historyColumnDefinitions, PAGE_SIZE, LOOKUP_WINDOW, matchingLookupValues, FILTER_OPTION_FIELDS, buildDateOptions, buildFilterFields, collectFilterOptions, currentMonth,
+    auditExportSignal, historyColumnDefinitions, PAGE_SIZE, LOOKUP_WINDOW, matchingLookupValues, FILTER_OPTION_FIELDS, buildDateOptions, buildFilterFields, collectFilterOptions, currentMonth,
     appliedFilterLabels, auditCsvFileName, historyRow, filterOptionGroups, formatCsvPage, mergeChartPage, offsetMonth, pageCursor, matchPageBoundary, remainingMatchRecords, sameRecordIds, sortFilterOptions
 } from './setupAuditTrailExplorerLogic';
 
@@ -163,7 +163,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     // 履歴の最新の要求を識別する。
     request = 0;
     // 画面離脱時に開いている確認画面と取得中の要求を一緒に終了する。
-    exportController;
+    exportSignal;
     // 確認画面を開けない場合や保存を開始できない場合は呼び出し元に表示する。
     downloadError;
     // ダウンロードに使ったBlobを後から解放できるようにする。
@@ -256,9 +256,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         // 絞り込み件数の再取得を可能にする。
         this.matchLoading = false;
         // 開いている標準モーダルを閉じ、遅れて完了したCSVを破棄する。
-        this.exportController?.abort();
+        this.exportSignal?.cancel();
         // 再接続後は新しい出力を開始できるようにする。
-        this.exportController = undefined;
+        this.exportSignal = undefined;
         // 表示中に作成したダウンロードURLを解放する。
         this.releaseDownload();
     }
@@ -1308,11 +1308,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     // 標準モーダルが出力完了で閉じた場合だけダウンロードを開始する。
     async openExportDialog(period, filters) {
         // 一つの操作で複数の確認画面を開かない。
-        if (this.exportController) return;
+        if (this.exportSignal) return;
         // 再接続や別の出力と進行中の操作を区別する。
-        const controller = createExportCancellation();
+        const signal = auditExportSignal();
         // 呼び出し元の離脱時に確認画面へ中断を伝える。
-        this.exportController = controller;
+        this.exportSignal = signal;
         // 再試行前に前回の開始エラーを取り下げる。
         this.downloadError = undefined;
         // 表示と取得で同じ月を使う。
@@ -1325,7 +1325,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         try {
             // 検索結果の確定とページ取得を、各モーダルの有効期間に限定する。
             const completed = await SetupAuditTrailExportModal.open({
-                size: 'small', label: 'CSV出力', period, month, filters, ownerSignal: controller.signal,
+                size: 'small', label: 'CSV出力', period, month, filters, ownerSignal: signal,
                 prepareSelection: isCurrent => this.prepareResultExport(isCurrent),
                 buildFile: async (selection, isCurrent, progress) => {
                     // 検索結果には一覧で適用した条件と基準時刻を使う。
@@ -1337,18 +1337,18 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                 }
             });
             // 中断または画面離脱後に完成したファイルを保存しない。
-            if (completed && file && !controller.signal.aborted) {
+            if (completed && file && !signal.aborted) {
                 // ダウンロードURLは呼び出し元で次の出力または離脱まで管理する。
                 this.downloadCsv(file);
             }
         } catch (error) {
             // 現在の画面に属する開始・保存エラーだけを表示する。
-            if (!controller.signal.aborted) this.downloadError = getApexMessage(error, 'CSV出力を開始できませんでした。');
+            if (!signal.aborted) this.downloadError = getApexMessage(error, 'CSV出力を開始できませんでした。');
         } finally {
             // 前のモーダルの終了で再接続後の操作を解除しない。
-            if (this.exportController === controller) {
+            if (this.exportSignal === signal) {
                 // 次の出力を受け付ける。
-                this.exportController = undefined;
+                this.exportSignal = undefined;
                 // メニュー項目から開いた場合も、元の起点にキーボード操作を戻す。
                 const launcher = { all: 'lightning-button-menu', month: '[data-monthly-export]', results: '[data-result-export]' }[period];
                 // 起点が現在も表示されている場合だけフォーカスを戻す。

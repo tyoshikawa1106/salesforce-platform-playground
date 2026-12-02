@@ -44,7 +44,7 @@ Salesforce の設定変更履歴（`SetupAuditTrail`）を月単位で検索・�
 
 ファイル名は検索結果が `SetupAuditTrailSearchResultsYYYYMM_出力日時.csv`、月別が `SetupAuditTrailMonthlyYYYYMM_出力日時.csv`、全期間が `SetupAuditTrailAll_出力日時.csv` です。YYYYMM は取得条件の対象年月です。出力日時にはSalesforce利用者のタイムゾーンを使い、`YYYYMMDDHHmmssSSS` 形式でミリ秒まで記録します。
 
-検索結果・月別・全期間のCSVは、ユーザーの言語設定にかかわらず出力できます。一覧とCSVの列名は、実行ユーザーの言語で取得したSalesforceの項目ラベルです。「ユーザー名」には参照先の `User.Username` のラベルを使います。月別・検索結果・全期間のCSVは7列です。「アクション」列に `Action`、「表示」列に `Display` をそれぞれ原文のまま出力します。各行には下表のAPI項目の値を使い、取得値が空の列は空欄にします。
+検索結果・月別・全期間のCSVは、ユーザーの言語設定にかかわらず出力できます。一覧とCSVの列名は、実行ユーザーの言語で取得したSalesforceの項目ラベルです。「ユーザー名」には参照先の `User.Username` のラベルを使います。月別・検索結果・全期間のCSVは12列です。履歴本体の11項目とユーザー名を出力します。「アクション」列に `Action`、「表示」列に `Display` をそれぞれ原文のまま出力します。各行には下表のAPI項目の値を使い、取得値が空の列は空欄にします。
 
 いずれの CSV も BOM 付き UTF-8 です。レコードの区切りには LF を使い、セル内の改行は原文どおり保持し、セル内の引用符は二重にします。履歴の文字は Unicode のまま出力します。表計算ソフトでは、先頭が `=` などの値が数式として解釈される場合があります。原文を確認する場合は、CSV のインポートで各列を文字列として指定します。
 
@@ -57,6 +57,11 @@ Salesforce の設定変更履歴（`SetupAuditTrail`）を月単位で検索・�
 | 表示                           | `Display`                                                                   |
 | セクション                     | `Section`                                                                   |
 | 代理ユーザー                   | `DelegateUser`                                                              |
+| 設定変更履歴 ID                | `Id`                                                                        |
+| 作成者 ID                      | `CreatedById`                                                               |
+| System Modstamp                | `SystemModstamp` を作成日と同じ形式で表記                                   |
+| コンテキストによって作成       | `CreatedByContext`                                                          |
+| 発行者によって作成             | `CreatedByIssuer`                                                           |
 
 ### SOQLで参照するデータ
 

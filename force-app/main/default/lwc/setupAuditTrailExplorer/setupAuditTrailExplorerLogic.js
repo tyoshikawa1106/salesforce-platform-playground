@@ -3,18 +3,25 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 // 一覧の取得件数、照合の区切り、表示行番号に共通のページサイズを使う。
 export const PAGE_SIZE = 1000;
 
+const DATE_COLUMN = { type: 'date', initialWidth: 185, typeAttributes: {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    timeZone: TIME_ZONE
+}};
+
 // CSVの列順。画面ではDisplayをActionと同じセルに表示する。
 const HISTORY_FIELDS = [
-    ['CreatedDate', { type: 'date', initialWidth: 185, typeAttributes: {
-        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-        timeZone: TIME_ZONE
-    }}],
+    ['CreatedDate', DATE_COLUMN],
     ['Username', { fieldName: 'displayedUser', initialWidth: 300, wrapText: true }],
     ['ResponsibleNamespacePrefix', { initialWidth: 165, wrapText: true }],
-    ['Action', { fieldName: 'actionDetail', wrapText: true }],
+    ['Action', { fieldName: 'actionDetail', initialWidth: 500, wrapText: true }],
     ['Display', null],
     ['Section', { initialWidth: 240, wrapText: true }],
-    ['DelegateUser', { initialWidth: 175, wrapText: true }]
+    ['DelegateUser', { initialWidth: 175, wrapText: true }],
+    ['Id', { initialWidth: 180 }],
+    ['CreatedById', { initialWidth: 180 }],
+    ['SystemModstamp', DATE_COLUMN],
+    ['CreatedByContext', { initialWidth: 195, wrapText: true }],
+    ['CreatedByIssuer', { initialWidth: 195, wrapText: true }]
 ];
 
 // Salesforceの項目ラベルから一覧とCSVの見出しを作る。
@@ -175,6 +182,27 @@ function csvCell(value) {
     return '"' + (text.includes('"') ? text.replaceAll('"', '""') : text) + '"';
 }
 
+// 出力元の離脱を、その画面で開いたCSVモーダルに通知する。
+export function auditExportSignal() {
+    let aborted = false;
+    const listeners = new Set();
+    return {
+        get aborted() { return aborted; },
+        addEventListener(type, listener) {
+            if (type === 'abort') listeners.add(listener);
+        },
+        removeEventListener(type, listener) {
+            if (type === 'abort') listeners.delete(listener);
+        },
+        cancel() {
+            if (aborted) return;
+            aborted = true;
+            listeners.forEach(listener => listener());
+            listeners.clear();
+        }
+    };
+}
+
 // 両方の出力期間で同じ規則を使って明細ページを書き出す。
 export function formatCsvPage(records) {
     // 同じ秒に続く履歴で日時の書式変換を共有する。
@@ -190,9 +218,14 @@ export function formatCsvPage(records) {
             // 秒とタイムゾーンを含む日時に整える。
             formattedDate = CSV_DATE_FORMAT.format(new Date(lastDate));
         }
-        // ユーザー・本文をCSV用に整形し、代理ユーザーを独立した列に保存する。
+        let stamp = '';
+        if (row.SystemModstamp) {
+            stamp = row.SystemModstamp === row.CreatedDate ? formattedDate : CSV_DATE_FORMAT.format(new Date(row.SystemModstamp));
+        }
+        // 既存の7列に続けて監査レコード自身のID・更新日時・認証情報を書く。
         return [formattedDate, row.CreatedBy?.Username, row.ResponsibleNamespacePrefix,
-            row.Action, row.Display, row.Section, row.DelegateUser].map(csvCell).join(',') + '\n';
+            row.Action, row.Display, row.Section, row.DelegateUser, row.Id, row.CreatedById,
+            stamp, row.CreatedByContext, row.CreatedByIssuer].map(csvCell).join(',') + '\n';
     }).join('');
 }
 
