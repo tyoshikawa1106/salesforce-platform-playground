@@ -63,6 +63,12 @@ Salesforce DX 開発について調査、整理した時点の記録を分野別
 | [retrieveのワイルドカードと具体名取得の検証](salesforce-retrieve-wildcard-verification.md) | 標準選択リスト・メールテンプレートの列挙コマンドと取得漏れの実検証 |
 | [Salesforce Settings の有効化状況](salesforce-settings-enable-status.md)                            | Settings の状態分類と有効化候補の扱い      |
 
+## 自動化の実行ユーザー
+
+| タイトル | 概要 |
+| --- | --- |
+| [Salesforce の自動プロセスユーザー（Automated Process）](automated-process-user.md) | 実行者の決まり方、権限とロール、監査項目とデバッグログでの確認方法 |
+
 ## 標準オブジェクト
 
 | タイトル                                                                              | 概要                                  |
