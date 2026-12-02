@@ -334,7 +334,7 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     matchOptions() {
         const term = this.lookupTerm.trim().toLocaleLowerCase();
-        this.matches = (this.monthChoices?.[this.lookupField] || []).filter(item => item.label.toLocaleLowerCase().includes(term) || item.value.toLocaleLowerCase().includes(term));
+        this.matches = (this.monthChoices?.[this.lookupField] || []).filter(item => item.label.toLocaleLowerCase().includes(term) || item.code?.toLocaleLowerCase().includes(term) || item.value.toLocaleLowerCase().includes(term));
         this.optionIndex = -1;
         this.optionStart = 0;
         this.template.querySelector('[role="listbox"]')?.scrollTo?.(0, 0);
@@ -530,7 +530,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     // 一致行が少なくても表示ページを一致行で満たし、次の一致行がある場合だけ次へ進める。
     async readMatchingPage(request, current) {
         // 表示に必要な件数だけを組み立てる。
-        const result = { records: [], usernames: {}, cutoff: request.cutoff };
+        const result = { records: [], usernames: {}, displayNames: {}, cutoff: request.cutoff };
         // 空の照合ページも越えて続きを調べる。
         await this.visitPages(request, current, page => {
             // 初回の明細取得で決まった時刻を維持する。
@@ -543,6 +543,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                 result.records.push(row);
                 // 表示行に関係する参照先だけを残す。
                 result.usernames[row.UserId] = page.usernames[row.UserId];
+                result.displayNames[row.UserId] = page.displayNames?.[row.UserId];
             }
             // 次の一致行が実在する場合に次ページを許可する。
             if (page.records.length > remaining) {
@@ -588,7 +589,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.chartError = undefined;
         try {
             // 応答の逆転や離脱後に未完成の集計を表示しない。
-            const totals = { day: new Map(), userId: new Map(), loginType: new Map(), status: new Map(), sourceIp: new Map() };
+            const totals = { day: new Map(), ...emptyFilterGroups() };
             // 集計には検索欄の絞り込みを適用しない。
             this.analysisCutoff = this.searchCutoff || this.cutoff;
             this.analysisCount = 0;

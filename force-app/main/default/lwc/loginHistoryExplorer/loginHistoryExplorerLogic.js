@@ -34,10 +34,10 @@ export function shiftMonth(month, delta) {
 // 未指定条件は Apex へ渡さず、未選択の参照 ID を空文字にしない。
 export function searchRequest(month, filters, cutoff) {
     // 月初日は Apex 側で実行ユーザーの午前0時として解釈する。
-    const { application, browser, platform, ...other } = filters;
+    const { application, browser, platform, loginUrl, loginSubType, tlsProtocol, ...other } = filters;
     const specified = values => Object.fromEntries(Object.entries(values).filter(([, value]) => value));
     const request = { monthStart: month + '-01', cutoff, ...specified(other) };
-    const historyFilter = specified({ application, browser, platform });
+    const historyFilter = specified({ application, browser, platform, loginUrl, loginSubType, tlsProtocol });
     if (Object.keys(historyFilter).length) request.historyFilter = historyFilter;
     return request;
 }
@@ -62,16 +62,22 @@ export function displayRows({ records }) {
     return records.map(row => ({ ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') }));
 }
 
+const FILTER_COLUMNS = {
+    userId: 'UserId', loginType: 'LoginType', status: 'Status',
+    sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform',
+    loginUrl: 'LoginUrl', loginSubType: 'LoginSubType', tlsProtocol: 'TlsProtocol'
+};
+
 // 全ページを保持せず、分類ごとの件数だけを積み上げる。
 export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
     for (const row of page.records) {
         // ユーザー名が同一でも ID 単位で集計する。
-        const dimensions = { userId: row.UserId, day: localTime(new Date(row.LoginTime)).slice(0, 10), loginType: row.LoginType, status: row.Status, sourceIp: row.SourceIp };
+        const day = localTime(new Date(row.LoginTime)).slice(0, 10);
         // 空欄も集計件数に含める。
-        for (const [key, value] of Object.entries(dimensions)) {
+        for (const [key, groups] of Object.entries(totals)) {
             // 分類内で同じ値の履歴だけをまとめる。
-            const groups = totals[key];
+            const value = key === 'day' ? day : row[FILTER_COLUMNS[key]];
             // ユーザー以外の表示名は取得値をそのまま使う。
             const label = key === 'userId' ? page.usernames[value] || value : value;
             // 空欄の棒は件数のみ表示する。
@@ -83,7 +89,10 @@ export function addToGroups(totals, page) {
 // 履歴の検索条件を引き継げる順序付きのグラフを作る。
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
-    const titles = { userId: 'ユーザー名', day: '日付', loginType: labels.LoginType, status: labels.Status, sourceIp: labels.SourceIp };
+    const titles = { userId: 'ユーザー名', day: '日付' };
+    for (const [key, field] of Object.entries(FILTER_COLUMNS)) {
+        if (key !== 'userId' && labels[field]) titles[key] = labels[field];
+    }
     // 共通グラフの入力形式に合わせる。
     return Object.entries(titles).map(([key, title]) => ({
         key, title, rows: [...totals[key].values()].sort((a, b) => (key === 'day' ? b.label.localeCompare(a.label) : b.count - a.count || a.label.localeCompare(b.label)))
@@ -127,13 +136,8 @@ export function loginHistoryExportSignal() {
 }
 
 // 候補の値と表示名は、対象月に実在する履歴行から組み立てる。
-const FILTER_COLUMNS = {
-    userId: 'UserId', loginType: 'LoginType', status: 'Status',
-    sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform'
-};
-
 export function needsRecordMatch(request) {
-    return Boolean(request.status || request.historyFilter?.application || request.historyFilter?.browser || request.historyFilter?.platform);
+    return Boolean(request.status || Object.keys(request.historyFilter || {}).length);
 }
 
 export function filterCaptions(labels) {
@@ -154,31 +158,44 @@ export function collectFilterValues(groups, page) {
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
         for (const record of page.records) {
             const value = record[column];
-            if (value && !groups[key].has(value)) groups[key].set(value, filterLabel(key, value, page.usernames[value]));
+            if (value && !groups[key].has(value)) {
+                const label = filterLabel(key, value, page.displayNames?.[value] || page.usernames[value]);
+                const code = key === 'userId' ? page.usernames[value] : undefined;
+                groups[key].set(value, { value, label, code });
+            }
         }
     }
 }
 
 export function sortedFilterValues(groups) {
     return Object.fromEntries(Object.entries(groups).map(([key, group]) => [
-        key, [...group].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'ja'))
+        key, [...group.values()].sort((a, b) => a.label.localeCompare(b.label, 'ja'))
     ]));
 }
 
 export function filterControls(labels, values, choices, active, term, matches, index, start, username) {
     const captions = filterCaptions(labels);
-    return Object.entries(captions).map(([key, label]) => {
+    // グラフ専用の条件は、対応する棒から履歴を開いたときだけ検索欄に表示する。
+    const visible = Object.entries(captions).filter(([key]) =>
+        !['loginUrl', 'loginSubType', 'tlsProtocol'].includes(key) || Object.hasOwn(values, key));
+    return visible.map(([key, label]) => {
         const selected = values[key];
-        const open = key === active;
+        const open = key === active && !selected;
         const listId = key + '-choices';
         return {
-            key, label, open, selected: Boolean(selected), listId, controlledList: open ? listId : undefined, clearLabel: label + 'の選択を解除',
+            key, label, open, total: matches.length, selected: Boolean(selected), listId, controlledList: open ? listId : undefined, clearLabel: label + 'の選択を解除',
             text: selected ? choices?.[key]?.find(item => item.value === selected)?.label || filterLabel(key, selected, username) : open ? term : '',
             activeId: open && index >= 0 ? listId + '-' + index : undefined,
+            objectApiName: key === 'userId' ? 'User' : undefined,
+            containerClass: 'slds-combobox_container' + (selected ? ' slds-has-selection' : ''),
+            controlClass: 'slds-combobox__form-element slds-input-has-icon ' +
+                (selected ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right'),
+            inputClass: 'slds-input slds-combobox__input' + (selected ? ' slds-combobox__input-value' : ''),
             comboClass: 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
             options: open ? matches.slice(start, start + 30).map((item, offset) => ({
                 ...item, id: listId + '-' + (start + offset), active: index === start + offset,
-                optionClass: 'slds-listbox__option slds-listbox__option_plain' + (index === start + offset ? ' slds-has-focus' : '')
+                position: start + offset + 1,
+                optionClass: 'slds-listbox__option slds-listbox__option_entity slds-media slds-media_small' + (index === start + offset ? ' slds-has-focus' : '')
             })) : []
         };
     });

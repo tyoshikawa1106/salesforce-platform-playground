@@ -68,6 +68,10 @@
     font-size: var(--c-history-font-size);
 }
 
+.c-search-lookup input {
+    text-overflow: ellipsis;
+}
+
 .c-lookup-list {
     overflow-anchor: none;
 }

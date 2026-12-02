@@ -23,7 +23,9 @@ public with sharing class LoginHistoryExplorerService {
         public Map<String, String> historyTerms() {
             return populatedTerms(new Map<String, String>{
                 'Status' => status, 'Application' => historyFilter?.application,
-                'Browser' => historyFilter?.browser, 'Platform' => historyFilter?.platform
+                'Browser' => historyFilter?.browser, 'Platform' => historyFilter?.platform,
+                'LoginUrl' => historyFilter?.loginUrl, 'LoginSubType' => historyFilter?.loginSubType,
+                'TlsProtocol' => historyFilter?.tlsProtocol
             });
         }
 
@@ -52,6 +54,9 @@ public with sharing class LoginHistoryExplorerService {
         public String application;
         public String browser;
         public String platform;
+        public String loginUrl;
+        public String loginSubType;
+        public String tlsProtocol;
     }
 
     private static Map<String, String> populatedTerms(Map<String, String> values) {
@@ -137,15 +142,14 @@ public with sharing class LoginHistoryExplorerService {
         return wrapper;
     }
 
-    /** 閲覧可能なログイン名を表示行へ対応付ける。
-     * @param users ページ内の参照先。
-     * @return ユーザー ID とログイン名の対応。
+    /** ユーザーの氏名とログイン名を同じ参照 ID に対応付ける。
+     * @param users 閲覧できるユーザー。
+     * @param page ルックアップとグラフに返すページ。
      */
-    public Map<Id, String> mapUsernames(List<User> users) {
-        Map<Id, String> names = new Map<Id, String>();
+    public void setUserLabels(List<User> users, LoginHistoryExplorerWrapper page) {
         for (User person : users) {
-            names.put(person.Id, person.Username);
+            page.usernames.put(person.Id, person.Username);
+            page.displayNames.put(person.Id, person.Name);
         }
-        return names;
     }
 }

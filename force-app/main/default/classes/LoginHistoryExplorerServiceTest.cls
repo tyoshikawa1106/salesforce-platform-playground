@@ -40,12 +40,12 @@ private class LoginHistoryExplorerServiceTest {
     static void matchesDisplayedColumns() {
         System.runAs(testUser) {
             String request = '{"monthStart":"2024-02-01","day":"2024-02-10","historyFilter":{'
-                + '"application":"Browser","browser":"Chrome","platform":"Linux"}}';
+                + '"application":"Browser","browser":"Chrome","platform":"Linux","loginUrl":"example.test","loginSubType":"Other","tlsProtocol":"TLS 1.3"}}';
             LoginHistoryExplorerService.Criteria criteria = service.readCriteria(request);
             Assert.areEqual(Datetime.newInstance(2024, 2, 10, 0, 0, 0), criteria.startAt, '利用者の現地日付の開始');
             Assert.areEqual(Datetime.newInstance(2024, 2, 11, 0, 0, 0), criteria.endAt, '翌日開始を含めない');
-            String row = '{"Application":"Browser","Browser":"Chrome","Platform":"Linux"}';
-            List<LoginHistory> rows = (List<LoginHistory>)JSON.deserialize('[' + row + ',' + row.replace('Linux','Mac') + ']', List<LoginHistory>.class);
+            String row = '{"Application":"Browser","Browser":"Chrome","Platform":"Linux","LoginUrl":"example.test","LoginSubType":"Other","TlsProtocol":"TLS 1.3"}';
+            List<LoginHistory> rows = (List<LoginHistory>)JSON.deserialize('[' + row + ',' + row.replace('TLS 1.3','TLS 1.2') + ']', List<LoginHistory>.class);
             Assert.areEqual(1, service.buildPage(rows, 2, criteria.historyTerms()).records.size(), '全列が一致する履歴のみ');
         }
     }

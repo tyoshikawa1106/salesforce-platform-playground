@@ -10,7 +10,7 @@ jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ defau
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
 
 const cutoff = '2026-11-01T12:00:00Z';
-const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application'].map(field => [field, field]));
+const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol'].map(field => [field, field]));
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
 const page = { cutoff, records: [row], usernames: { user: 'sample' } };
 const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
@@ -67,6 +67,46 @@ it.each([['Success', 'status'], ['192.0.2.8', 'sourceIp']])('opens the selected 
     chart.shadowRoot.querySelector(`button[aria-label="${value} 1件"]`).click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, [field]: value });
+});
+
+it.each([
+    ['application', 'Application'], ['browser', 'Browser'], ['platform', 'Platform'],
+    ['loginUrl', 'LoginUrl'], ['loginSubType', 'LoginSubType'], ['tlsProtocol', 'TlsProtocol']
+])('keeps the %s chart selection visible and filters history with it', async (field, column) => {
+    load.mockResolvedValue({ ...page, records: [{ ...row, [column]: 'example' }] });
+    const root = mount().shadowRoot;
+    await flush();
+    const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'analysis');
+    tab.dispatchEvent(new CustomEvent('active'));
+    await flush();
+    const chart = root.querySelector('c-setup-audit-trail-chart');
+    chart.shadowRoot.querySelector(`button[data-id="${field}-0"]`).click();
+    await flush();
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, historyFilter: { [field]: 'example' } });
+    expect(root.querySelector(`input[data-field="${field}"]`).value).toBe('example');
+});
+
+it('selects a user by login name and shows the name with the User icon', async () => {
+    load.mockResolvedValue({ ...page, displayNames: { user: '山田 太郎' } });
+    const root = mount().shadowRoot;
+    await flush();
+    const input = root.querySelector('input[data-field="userId"]');
+    input.click();
+    await flush();
+    input.value = 'sample';
+    input.dispatchEvent(new CustomEvent('input'));
+    await flush();
+    const option = root.querySelector('[role="option"]');
+    expect(option.textContent).toContain('山田 太郎');
+    expect(option.textContent).toContain('sample');
+    option.click();
+    await flush();
+    expect(input.value).toBe('山田 太郎');
+    expect(input.parentElement.querySelector('c-lookup-object-icon').objectApiName).toBe('User');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    await flush();
+    expect(input.readOnly).toBe(false);
+    expect(input.parentElement.querySelector('c-lookup-object-icon')).toBeNull();
 });
 
 it('uses applied filters and checks the confirmed count before saving a results export', async () => {
@@ -359,6 +399,9 @@ it('長い月別候補は末尾までキーボードで選択でき、個別に�
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await flush();
     expect(input.value).toBe('192.0.2.9');
+    expect(input.closest('.slds-combobox_container').classList.contains('slds-has-selection')).toBe(true);
+    expect(input.classList.contains('slds-combobox__input-value')).toBe(true);
+    expect(input.parentElement.querySelector('c-lookup-object-icon')).not.toBeNull();
     const clear = root.querySelector('lightning-button-icon[data-field="sourceIp"]');
     clear.click();
     await flush();

@@ -29,7 +29,7 @@ public with sharing class LoginHistoryExplorerController {
         LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.historyTerms());
         Set<Id> userIds = service.collectUserIds(wrapper.records);
         List<User> users = selector.getUsers(userIds);
-        wrapper.usernames = service.mapUsernames(users);
+        service.setUserLabels(users, wrapper);
         wrapper.cutoff = criteria.cutoff;
         return wrapper;
     }

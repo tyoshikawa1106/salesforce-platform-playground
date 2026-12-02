@@ -15,7 +15,7 @@ public with sharing class LoginHistoryExplorerSelector {
         if (ids == null || ids.isEmpty()) {
             return new List<User>();
         }
-        return [SELECT Id, Username FROM User WHERE Id IN :ids WITH USER_MODE];
+        return [SELECT Id, Name, Username FROM User WHERE Id IN :ids WITH USER_MODE];
     }
 
     /** 件数と明細で同一の絞り込みを適用する。 */
@@ -78,8 +78,13 @@ public with sharing class LoginHistoryExplorerSelector {
         String fields = 'Id, LoginTime, UserId, LoginType, Status, SourceIp';
         if (criteria.analysis != true) {
             fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
-        } else if (!criteria.historyTerms().isEmpty()) {
-            fields += ', Application, Browser, Platform';
+        } else {
+            Map<String, String> readable = getFieldLabels();
+            for (String column : new List<String>{ 'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol' }) {
+                if (readable.containsKey(column)) {
+                    fields += ', ' + column;
+                }
+            }
         }
         filter.binds.put('fetchSize', fetchSize);
         return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC, Id DESC LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);

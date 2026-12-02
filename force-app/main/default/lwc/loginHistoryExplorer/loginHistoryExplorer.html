@@ -49,32 +49,40 @@
                         <div class="c-filters">
                             <lightning-combobox label="日付" data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
                             <template for:each={filterFields} for:item="field">
-                                <div key={field.key} class="slds-form-element slds-no-space" onfocusout={leaveLookup}>
+                                <div key={field.key} class="c-search-lookup slds-form-element slds-no-space" onfocusout={leaveLookup}>
                                     <label class="slds-form-element__label" for={field.key}>{field.label}</label>
                                     <div class="slds-form-element__control">
-                                        <div class={field.comboClass}>
-                                            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-                                                <input class="slds-input slds-combobox__input" id={field.key} role="combobox" aria-haspopup="listbox"
-                                                    aria-autocomplete="list" aria-expanded={field.open} aria-controls={field.controlledList} aria-activedescendant={field.activeId}
-                                                    autocomplete="off" data-field={field.key} value={field.text} title={field.text} readonly={field.selected} disabled={optionsUnavailable}
-                                                    onfocus={openLookup} onclick={openLookup} oninput={narrowOptions} onkeydown={keyLookup} />
-                                                <lightning-button-icon lwc:if={field.selected} class="slds-input__icon slds-input__icon_right" variant="bare"
-                                                    icon-name="utility:close" alternative-text={field.clearLabel} data-field={field.key} onclick={clearChoice}></lightning-button-icon>
-                                                <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
-                                            </div>
-                                            <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
-                                                <ul id={field.listId} role="listbox" aria-label={field.label} class="c-lookup-list slds-listbox slds-listbox_vertical slds-dropdown_length-5"
-                                                    onmousedown={keepLookupFocus} onscroll={scrollOptions}>
-                                                    <li role="presentation" aria-hidden="true" style={beforeOptions}></li>
-                                                    <li for:each={field.options} for:item="item" key={item.value} role="presentation">
-                                                        <div role="option" id={item.id} aria-selected={item.active} data-value={item.value} class={item.optionClass} onclick={chooseOption}>
-                                                            <span class="slds-truncate" title={item.label}>{item.label}</span>
-                                                        </div>
-                                                    </li>
-                                                    <li role="presentation" aria-hidden="true" style={afterOptions}></li>
-                                                </ul>
-                                                <p lwc:if={optionsLoading} role="status" class="slds-p-horizontal_small">候補を読み込み中…</p>
-                                                <p lwc:elseif={lookupEmpty} role="status" class="slds-p-horizontal_small">候補がありません。</p>
+                                        <div class={field.containerClass}>
+                                            <div class={field.comboClass}>
+                                                <div class={field.controlClass} role="none">
+                                                    <span lwc:if={field.selected} class="slds-icon_container slds-combobox__input-entity-icon">
+                                                        <c-lookup-object-icon object-api-name={field.objectApiName} size="x-small" alternative-text=""></c-lookup-object-icon>
+                                                    </span>
+                                                    <input class={field.inputClass} type="text" aria-readonly={field.selected} id={field.key} role="combobox" aria-haspopup="listbox"
+                                                        aria-autocomplete="list" aria-expanded={field.open} aria-controls={field.controlledList} aria-activedescendant={field.activeId}
+                                                        autocomplete="off" data-field={field.key} value={field.text} title={field.text} readonly={field.selected} disabled={optionsUnavailable}
+                                                        onfocus={openLookup} onclick={openLookup} oninput={narrowOptions} onkeydown={keyLookup} />
+                                                    <lightning-button-icon lwc:if={field.selected} class="slds-input__icon slds-input__icon_right" variant="bare" type="button" title={field.clearLabel}
+                                                        icon-name="utility:close" alternative-text={field.clearLabel} data-field={field.key} onclick={clearChoice}></lightning-button-icon>
+                                                    <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                                </div>
+                                                <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
+                                                    <ul id={field.listId} role="listbox" aria-label={field.label} class="c-lookup-list slds-listbox slds-listbox_vertical slds-dropdown_length-5"
+                                                        onmousedown={keepLookupFocus} onscroll={scrollOptions}>
+                                                        <li role="presentation" aria-hidden="true" style={beforeOptions}></li>
+                                                        <li for:each={field.options} for:item="item" key={item.value} role="presentation">
+                                                            <div role="option" id={item.id} aria-setsize={field.total} aria-posinset={item.position} aria-selected={item.active} data-value={item.value} class={item.optionClass} onclick={chooseOption}>
+                                                                <span class="slds-media__body slds-grid slds-grid_vertical">
+                                                                    <span class="slds-listbox__option-text slds-listbox__option-text_entity slds-truncate slds-show" title={item.label}>{item.label}</span>
+                                                                    <span lwc:if={item.code} class="slds-listbox__option-meta slds-listbox__option-meta_entity slds-truncate slds-show">{item.code}</span>
+                                                                </span>
+                                                            </div>
+                                                        </li>
+                                                        <li role="presentation" aria-hidden="true" style={afterOptions}></li>
+                                                    </ul>
+                                                    <p lwc:if={optionsLoading} role="status" class="slds-p-horizontal_small">候補を読み込み中…</p>
+                                                    <p lwc:elseif={lookupEmpty} role="status" class="slds-p-horizontal_small">候補がありません。</p>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
