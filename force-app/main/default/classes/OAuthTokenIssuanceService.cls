@@ -1,12 +1,12 @@
-/** OAuth 認可コード交換に必要な検証と Salesforce へのトークン要求 */
+/** OAuth 認可コードの検証と交換 */
 public with sharing class OAuthTokenIssuanceService {
     private static final Pattern VERIFIER = Pattern.compile('^[A-Za-z0-9._~-]{43,128}$');
     private static final String TOKEN_PATH = '/services/oauth2/token';
 
     /**
-     * この組織のトークンエンドポイントで認可コードを交換
+     * 現在の組織での認可コード交換
      * @param authorization 認可に対応する clientId、redirectUri、code、codeVerifier、および任意の clientSecret
-     * @return 画面に返せる発行結果
+     * @return 交換に成功した場合はトークンと関連情報、失敗した場合は画面に表示する理由
      */
     public OAuthTokenIssuanceResult exchangeCode(Map<String, String> authorization) {
         // どのエラーでも認証情報を画面へ返さず理由だけを通知
@@ -79,9 +79,9 @@ public with sharing class OAuthTokenIssuanceService {
     }
 
     /**
-     * 決められた成功項目と安全な失敗理由だけを抽出
+     * トークン応答の公開項目と失敗理由
      * @param response Salesforce のトークン交換応答
-     * @param wrapper 抽出結果を書き込む未設定の応答
+     * @param wrapper 発行されたトークンと関連情報、またはエラーメッセージを書き込む結果
      */
     private void readResponse(HttpResponse response, OAuthTokenIssuanceResult wrapper) {
         // 不正な JSON や異なる型が返る場合に備える
@@ -100,7 +100,7 @@ public with sharing class OAuthTokenIssuanceService {
             // 応答の詳細を露出せず終了
             return;
         }
-        // JSON の null は従来どおり各フィールドが未返却の応答として扱う
+        // JSON の null はトークン項目がない応答として扱う
         Map<String, Object> payload = (Map<String, Object>) decoded;
         // Salesforce の HTTP ステータスで発行結果を区別
         if (response.getStatusCode() != 200) {
@@ -135,7 +135,7 @@ public with sharing class OAuthTokenIssuanceService {
     }
 
     /**
-     * 応答のうち文字列型のフィールドのみ取得
+     * 応答からの文字列項目の抽出
      * @param payload 解析済み応答、null を許容
      * @param key 画面に返せる応答フィールド
      * @return 文字列値または未返却を示す null
@@ -148,7 +148,7 @@ public with sharing class OAuthTokenIssuanceService {
     }
 
     /**
-     * OAuth エラーコードを秘密情報のない画面表示へ変換
+     * OAuth エラーの画面表示
      * @param errorCode Salesforce が返したエラーの識別子、null を許容
      * @return 利用者向けの固定文言
      */

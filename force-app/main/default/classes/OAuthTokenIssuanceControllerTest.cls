@@ -1,4 +1,4 @@
-/** 認可先の取得とコード交換の公開入口 */
+/** 認可先の取得とコード交換のテスト */
 @IsTest
 private with sharing class OAuthTokenIssuanceControllerTest {
     @IsTest

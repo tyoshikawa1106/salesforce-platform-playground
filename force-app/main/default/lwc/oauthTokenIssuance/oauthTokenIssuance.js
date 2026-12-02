@@ -14,8 +14,9 @@ import {
     readAuthorizationCallback
 } from './oauthTokenIssuanceLogic';
 
+// OAuth トークンの発行
 export default class OauthTokenIssuance extends LightningElement {
-    // 複数の修正理由を通知の表示順で返す
+    // 発行エラーの要約
     get errorPreview() {
         return errorNoticePreview(this.error);
     }
@@ -140,7 +141,7 @@ export default class OauthTokenIssuance extends LightningElement {
         return this.result?.instanceUrl || this.origin || (this.preparing ? '確認中' : '確認できませんでした');
     }
 
-    // 発行操作の失敗が現在の画面上部に表示されたときだけ、その通知を見える位置に戻す。
+    // 発行エラーの表示
     async showIssueError(message) {
         this.error = message;
         await Promise.resolve();

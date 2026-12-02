@@ -1,4 +1,4 @@
-/** OAuth トークン発行画面に返す交換結果 */
+/** OAuth トークン交換結果 */
 public with sharing class OAuthTokenIssuanceResult {
     // API 呼び出しに使用するアクセストークン
     @AuraEnabled public String accessToken { get; set; }
@@ -15,7 +15,7 @@ public with sharing class OAuthTokenIssuanceResult {
     // 秘密値や生の応答を含まない失敗理由
     @AuraEnabled public String errorMessage { get; set; }
 
-    /** 未取得状態を初期化 */
+    /** トークン取得前の初期値 */
     public OAuthTokenIssuanceResult() {
         // 返却されていない項目を空値で統一
         accessToken = null;
