@@ -1,4 +1,4 @@
-/** Sandboxマスキングの BatchSelector の動作を確認 */
+/** マスキング対象とジョブの照会テスト */
 @IsTest
 private class SandboxMaskingBatchSelectorTest {
     @IsTest

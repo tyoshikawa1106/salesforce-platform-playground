@@ -1,4 +1,4 @@
-/** Sandboxマスキングの許可条件と項目別ルールの検証 */
+/** マスキングの実行条件と項目別ルール */
 public with sharing class SandboxMaskingService {
     public static final String PERSON_STATE_FIELD = 'PersonMailingState';
     private static final Map<Schema.SObjectType, String> STATE_FIELDS = new Map<Schema.SObjectType, String>{
@@ -19,14 +19,14 @@ public with sharing class SandboxMaskingService {
         'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
     };
 
-    /** 画面受付とバッチ連鎖が使用する対象順序
+    /** オブジェクトの処理順
      * @return 処理順のオブジェクト API 名
      */
     public static List<String> runOrder() {
         return new List<String>{'Account', 'Contact', 'Lead'};
     }
 
-    /** 電話・FAXの局番に使う主住所の都道府県を特定する。
+    /** 電話・FAX の局番に使う都道府県
      * @param objectType マスキング対象の型。
      * @return 読み取り専用で照会する標準項目名。
      */
@@ -34,10 +34,10 @@ public with sharing class SandboxMaskingService {
         return STATE_FIELDS.get(objectType);
     }
 
-    /** 呼び出し元に表示できる検証結果 */
+    /** 画面に返す検証結果 */
     public class MaskingException extends Exception {}
 
-    /** 現在の組織と実行者の専用権限を確認 */
+    /** 組織種別と実行権限の確認 */
     public void requireAccess() {
         checkAccess(OrgEnvironment.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
     }
@@ -52,7 +52,7 @@ public with sharing class SandboxMaskingService {
         }
     }
 
-    /** 更新可能な対象オブジェクトの候補を取得
+    /** 更新可能なオブジェクト候補
      * @return 更新可能なオブジェクト一覧
      */
     public List<SandboxMaskingWrapper> getObjects() {
@@ -70,7 +70,7 @@ public with sharing class SandboxMaskingService {
         return info.isQueryable() && info.isAccessible() && info.isUpdateable();
     }
 
-    /** 選択されたオブジェクトを再検証
+    /** 選択オブジェクトの検証
      * @param objectName 対象オブジェクト API 名
      * @return 検証したオブジェクト定義
      */
@@ -85,14 +85,14 @@ public with sharing class SandboxMaskingService {
         throw new MaskingException('選択したオブジェクトを更新できません。');
     }
 
-    /** 組織が個人取引先を使用しているか確認
+    /** 個人取引先の利用判定
      * @return 個人取引先の種別項目が存在する場合 true
      */
     public Boolean hasPersonAccounts() {
         return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
     }
 
-    /** オブジェクトに適用する全ルールをサーバーで確定
+    /** オブジェクト別のマスキングルール
      * @param info 対象オブジェクト定義
      * @return 項目 API 名と固定の置換方法
      */
@@ -138,7 +138,7 @@ public with sharing class SandboxMaskingService {
         }
     }
 
-    /** 固定ルールを確認画面用の項目一覧へ変換
+    /** 確認画面の対象項目
      * @param info 対象オブジェクト定義
      * @return 実際に適用する項目と方法
      */
@@ -155,7 +155,7 @@ public with sharing class SandboxMaskingService {
         return fields;
     }
 
-    /** 件数とカーソルに共通の抽出条件を提供
+    /** 件数・カーソル共通の抽出条件
      * @param objectName 検証済みの対象オブジェクト
      * @return 個人取引先に対応する Contact を除く条件
      */

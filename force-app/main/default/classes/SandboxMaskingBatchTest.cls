@@ -1,4 +1,4 @@
-/** Sandboxマスキングの Batch の動作を確認 */
+/** Sandbox・スクラッチ組織のマスキングバッチテスト */
 @IsTest
 private class SandboxMaskingBatchTest {
     /** 機能に同梱する権限セットをテスト内でのみ割り当て */
@@ -38,7 +38,7 @@ private class SandboxMaskingBatchTest {
         }
     }
 
-    /** 直接実行しても権限がなければ対象を変更しない */
+    /** 直接実行時の権限不足による更新拒否 */
     @IsTest
     static void rejectsDirectUpdateWithoutAccess() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
@@ -57,7 +57,7 @@ private class SandboxMaskingBatchTest {
         }
     }
 
-    /** 法人・個人の住所で Street だけを消し、地域情報と対象件数を確認 */
+    /** 法人・個人の住所マスキングと地域情報の保持 */
     @IsTest
     static void preservesRegionalAddress() {
         grantFeatureAccess();
@@ -117,11 +117,12 @@ private class SandboxMaskingBatchTest {
         Assert.areNotEqual(saved.Phone, saved.Fax, '同じレコードでも入力済み項目ごとに採番する。');
     }
 
-    // 未有効組織には存在しない IsPersonType を静的 SOQL に含めない
+    // 個人取引先レコードタイプの取得
     private static Id findPersonRecordType() {
         if (!new SandboxMaskingService().hasPersonAccounts()) {
             return null;
         }
+        // IsPersonType は個人取引先が有効な組織だけで照会
         List<RecordType> types = Database.queryWithBinds(
             'SELECT Id FROM RecordType WHERE SObjectType = :objectName AND IsPersonType = true AND IsActive = true LIMIT 1',
             new Map<String,Object>{'objectName' => 'Account'}, AccessLevel.USER_MODE);

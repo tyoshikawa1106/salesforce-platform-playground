@@ -1,4 +1,4 @@
-/** Sandboxマスキングの BatchWrapper の動作を確認 */
+/** マスキングバッチの集計結果テスト */
 @IsTest
 private class SandboxMaskingBatchWrapperTest {
     @IsTest

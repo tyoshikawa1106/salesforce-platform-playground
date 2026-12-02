@@ -1,4 +1,4 @@
-/** Sandboxマスキングの Service の動作を確認 */
+/** マスキングの実行条件と項目別ルールテスト */
 @IsTest
 private class SandboxMaskingServiceTest {
     @IsTest

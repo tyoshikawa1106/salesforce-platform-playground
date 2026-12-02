@@ -1,7 +1,7 @@
-/** Sandboxマスキングの BatchService の動作を確認 */
+/** マスキングの置換値・集計・通知テスト */
 @IsTest
 private class SandboxMaskingBatchServiceTest {
-    /** 主住所、空欄、未知の値と、重複する局番での採番を確認する。 */
+    /** 主住所別の採番と空欄・未知の都道府県の扱い */
     @IsTest
     static void assignsRegionalPhoneNumbers() {
         System.runAs(new User(Id = UserInfo.getUserId())) {

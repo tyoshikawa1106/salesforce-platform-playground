@@ -1,4 +1,4 @@
-/** Sandboxマスキングの Wrapper の動作を確認 */
+/** マスキング対象と項目別の置換方法テスト */
 @IsTest
 private class SandboxMaskingWrapperTest {
     @IsTest

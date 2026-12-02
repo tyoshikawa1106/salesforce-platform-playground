@@ -1,6 +1,6 @@
-/** マスキング実行前の対象件数を取得 */
+/** マスキング対象の件数照会 */
 public with sharing class SandboxMaskingSelector {
-    /** 検証済みオブジェクトを実行者の参照範囲で集計
+    /** 参照可能な対象レコードの件数
      * @param objectName 検証済み API 名
      * @param recordFilter 固定ルールの抽出条件
      * @return 対象レコード数

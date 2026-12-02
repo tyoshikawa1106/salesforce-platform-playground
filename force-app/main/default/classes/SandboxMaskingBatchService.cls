@@ -1,4 +1,4 @@
-/** Sandboxマスキングの置換値生成・結果集計・終了通知 */
+/** マスキングの置換値・集計・通知 */
 public with sharing class SandboxMaskingBatchService {
     private static final Map<String, String> PREFIXES = new Map<String, String>{
         '北海道' => '011', '青森県' => '017', '岩手県' => '019', '宮城県' => '022', '秋田県' => '018',
@@ -15,7 +15,7 @@ public with sharing class SandboxMaskingBatchService {
     private static final Set<String> AREA_CODES = new Set<String>(PREFIXES.values());
     @TestVisible private Map<String, Integer> lastSequence = new Map<String, Integer>();
 
-    /** 値がある対象項目だけを含む更新用レコードを生成
+    /** 入力済み項目のマスキング更新レコード
      * @param scope 今回の処理対象レコード
      * @param rules 項目 API 名ごとの置換方法
      * @param objectType 検証済みの対象型
@@ -94,7 +94,7 @@ public with sharing class SandboxMaskingBatchService {
         return prefix + suffix;
     }
 
-    /** 各レコードの成否とコード別の失敗件数を集計
+    /** 成否とエラーコード別の件数
      * @param current 前のスコープまでの集計
      * @param results 個々のレコードの更新結果
      * @return 結果を加えた集計値
@@ -121,7 +121,7 @@ public with sharing class SandboxMaskingBatchService {
         return wrapper;
     }
 
-    /** オブジェクト別の集計を本文へ変換
+    /** オブジェクト別の通知本文
      * @param objectName 対象オブジェクト API 名
      * @param wrapper 成功・失敗とエラー別件数
      * @return レコード値を含まない結果
@@ -140,7 +140,7 @@ public with sharing class SandboxMaskingBatchService {
         return String.join(lines, '\n');
     }
 
-    /** 実行済みの対象から確定した全体件数と内訳を組み立て
+    /** マスキングの総件数と内訳
      * @param results 完了した対象別の集計値
      * @return 確定した成功・失敗件数と未集計ブロック数
      */
@@ -160,7 +160,7 @@ public with sharing class SandboxMaskingBatchService {
         return String.join(sections, '\n\n');
     }
 
-    /** 全対象の集計を実行者へ通知
+    /** 実行者へのマスキング結果通知
      * @param summary オブジェクト別の結果
      */
     public void notifyUser(String summary) {

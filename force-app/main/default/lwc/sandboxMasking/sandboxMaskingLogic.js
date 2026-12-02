@@ -7,7 +7,7 @@ const labels = {
     STREET: '◯◯◯◯ ◯◯◯◯'
 };
 
-// Describe が返す型の順序と日本語の見出しを固定する
+// Describe が返す型の順序と日本語の見出しを固定
 const sectionLabels = {
     STRING: 'テキスト',
     TEXTAREA: 'テキストエリア',
@@ -16,7 +16,7 @@ const sectionLabels = {
     PICKLIST: '選択リスト'
 };
 
-// 項目があるセクションだけを表示し、各項目の置換方法を維持する
+// マスキング対象のセクション一覧
 export function createSections(fields) {
     const rows = [...fields].sort((first, second) => first.label.localeCompare(second.label, 'ja'));
     return Object.entries(sectionLabels).map(([key, label]) => ({
