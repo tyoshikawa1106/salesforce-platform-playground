@@ -56,6 +56,19 @@ function readPosition(element) {
 afterEach(() => {
     while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
 });
+it('枠を接続線の背面に表示し、対象を解除すると枠も消える', async () => {
+    const { element } = await createDraggableCanvas();
+    const model = { rows: [], edges: [{ key: 'edge', d: 'M0,0 H10' }], width: 600, height: 420 };
+    element.model = { ...model, frames: [{ key: 'branch', x: 12, y: 16, width: 240, height: 120 }] };
+    await Promise.resolve();
+    const svg = element.shadowRoot.querySelector('svg');
+    expect(svg.firstElementChild.tagName.toLowerCase()).toBe('rect');
+    expect(svg.firstElementChild.getAttribute('width')).toBe('240');
+    expect(svg.lastElementChild.tagName.toLowerCase()).toBe('path');
+    element.model = model;
+    await Promise.resolve();
+    expect(svg.querySelector('rect')).toBeNull();
+});
 it('拡大と縮小の後も等倍操作で正確に100%へ戻す', async () => {
     const element = createElement('c-org-explorer-canvas', { is: OrgExplorerCanvas });
     document.body.appendChild(element);

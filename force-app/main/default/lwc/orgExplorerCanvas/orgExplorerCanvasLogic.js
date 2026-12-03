@@ -60,6 +60,11 @@ export function alignRoot(node, bounds) {
  */
 export function isCanvasModel(model) {
     // 内容や個人情報は診断へ含めない
+    const frames = model?.frames;
+    if (frames !== undefined && !(Array.isArray(frames) && frames.every(frame =>
+        frame && typeof frame.key === 'string' && [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)
+        && frame.width > 0 && frame.height > 0)))
+        return false;
     return Boolean(model && Array.isArray(model.rows) && Array.isArray(model.edges) && Number.isFinite(model.width) && model.width > 0 && Number.isFinite(model.height) && model.height > 0 && model.rows.every((row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key.length > 0) && model.edges.every((edge) => edge && typeof edge.key === 'string' && typeof edge.d === 'string'));
 }
 
