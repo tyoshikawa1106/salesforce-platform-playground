@@ -57,7 +57,9 @@ describe('Sandboxマスキング', () => {
         const boxes = root.querySelectorAll('section.slds-box');
         expect(boxes).toHaveLength(5);
         for (const box of [...boxes].slice(3)) {
-            expect(box.querySelector('h3').textContent).toBe('説明');
+            expect(box.querySelector('table').parentElement.classList.contains('slds-scrollable')).toBe(false);
+            expect(box.querySelector('table').parentElement.hasAttribute('tabindex')).toBe(false);
+            expect(box.querySelector('[data-group="activity"] h3').textContent).toBe('活動情報');
             expect([...box.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
                 '説明', 'Description', '********'
             ]);
@@ -65,6 +67,7 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelector('header').nextElementSibling.contains(boxes[0])).toBe(true);
         for (const box of [...boxes].slice(0, 3)) {
             const table = box.querySelector('table');
+            expect(table.parentElement.hasAttribute('tabindex')).toBe(false);
             expect(box.querySelector('h3').textContent).toBe('メール型項目');
             expect([...table.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['項目名', 'API参照名', '置換方法']);
             expect([...table.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
@@ -84,6 +87,17 @@ describe('Sandboxマスキング', () => {
         expect(startRun).toHaveBeenCalledWith();
         expect(run.disabled).toBe(true);
         await expect(element).toBeAccessible();
+    });
+
+    it.each(['EMAIL', 'PHONE'])('%sの表は6行目からスクロールする', (type) => {
+        const fields = Array.from({ length: 6 }, (_, index) => ({
+            label: String(index), value: String(index), dataType: type, methods: [type]
+        }));
+        for (const count of [5, 6]) {
+            const [group] = createSectionGroups(fields.slice(0, count), '取引先');
+            expect(group.sections[0].tabIndex).toBe(count === 6 ? 0 : null);
+            expect(group.sections[0].rows).toHaveLength(count);
+        }
     });
 
     it('キャンセルすると送信せず、再確認してOKを押した場合だけ開始する', async () => {

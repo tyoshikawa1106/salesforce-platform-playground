@@ -4,7 +4,7 @@ import LightningConfirm from 'lightning/confirm';
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
-import { createSectionGroups } from './sandboxMaskingLogic';
+import { createSectionGroups, VISIBLE_FIELD_ROWS } from './sandboxMaskingLogic';
 
 const targets = [
     { name: 'Account', label: '取引先' },
@@ -33,6 +33,7 @@ export default class SandboxMasking extends LightningElement {
     version = 0;
     confirming = false;
     submitting = false;
+    tableObserver;
 
     /**
      * 接続時の初期化
@@ -42,9 +43,27 @@ export default class SandboxMasking extends LightningElement {
     }
 
     /**
+     * 折り返しを含む先頭5行の高さにスクロール領域を合わせる
+     */
+    renderedCallback() {
+        this.tableObserver?.disconnect();
+        const tables = this.template.querySelectorAll('.c-table-scroll table');
+        if (!tables.length) return;
+        this.tableObserver = new ResizeObserver((entries) => {
+            for (const { target: table } of entries) {
+                const lastRow = table.tBodies[0].rows[VISIBLE_FIELD_ROWS - 1];
+                const height = lastRow.getBoundingClientRect().bottom - table.getBoundingClientRect().top;
+                table.parentElement.style.maxHeight = `${height}px`;
+            }
+        });
+        tables.forEach((table) => this.tableObserver.observe(table));
+    }
+
+    /**
      * 切断時の後処理
      */
     disconnectedCallback() {
+        this.tableObserver?.disconnect();
         this.version++;
         this.confirming = false;
     }

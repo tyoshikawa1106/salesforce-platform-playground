@@ -42,7 +42,7 @@
                             <template for:each={group.sections} for:item="section">
                                 <div key={section.key}>
                                     <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">{section.label}</h3>
-                                    <div class="c-table-scroll slds-scrollable" role="region" aria-label={section.label} tabindex="0">
+                                    <div class={section.tableClass} role={section.tableRole} aria-label={section.regionLabel} tabindex={section.tabIndex}>
                                         <table class="slds-table slds-table_bordered slds-table_fixed-layout" aria-label={section.label}>
                                             <thead>
                                                 <tr>

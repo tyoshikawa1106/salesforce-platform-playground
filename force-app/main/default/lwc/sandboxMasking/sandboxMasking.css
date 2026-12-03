@@ -8,8 +8,7 @@
     gap: var(--slds-g-spacing-4, 1rem);
 }
 
-.c-table-scroll {
-    max-height: var(--slds-g-sizing-13, 10rem);
+.c-table {
     border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
     border-radius: var(--slds-g-radius-border-2, .25rem);
 }
@@ -20,9 +19,13 @@
     padding-top: var(--slds-g-spacing-4, 1rem);
 }
 
-[data-group="communication"] .c-table-scroll {
-    height: var(--slds-g-sizing-14, 15rem);
-    max-height: none;
+[data-group="activity"],
+[data-group="communication"] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.c-table-scroll {
+    box-sizing: content-box;
 }
 
 .c-table-scroll:focus-visible {
@@ -36,8 +39,8 @@
     background: var(--slds-g-color-surface-2, #f3f3f3);
 }
 
-.c-table-scroll th,
-.c-table-scroll td {
+.c-table th,
+.c-table td {
     white-space: normal;
     overflow-wrap: anywhere;
 }
