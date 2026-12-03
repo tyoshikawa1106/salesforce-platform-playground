@@ -34,15 +34,15 @@
             <div class="slds-media__body slds-hyphenate">
                 <p lwc:if={errorHeading}><strong>{errorHeading}</strong></p>
                 <div>
-                    <template lwc:if={displayedErrorPreview}>
-                        <p lwc:if={displayedErrorPreview.summary}>{displayedErrorPreview.summary}</p>
+                    <template lwc:if={displayedError.reasons}>
+                        <p lwc:if={displayedError.summary}>{displayedError.summary}</p>
                         <ul class="slds-list_dotted">
-                            <template for:each={displayedErrorPreview.reasons} for:item="reason">
-                                <li key={reason}>{reason}</li>
+                            <template for:each={displayedError.reasons} for:item="reason">
+                                <li key={reason.key} class="c-error-text">{reason.text}</li>
                             </template>
                         </ul>
                     </template>
-                    <template lwc:else>{displayedError}</template>
+                    <p lwc:else class="c-error-text">{displayedError.text}</p>
                 </div>
             </div>
         </div>

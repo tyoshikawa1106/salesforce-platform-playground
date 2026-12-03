@@ -228,16 +228,32 @@ it.each([[['Green'], 'Green'], [[], '']])('複数選択の初期値から %j に
     expect(JSON.parse(request.targetValuesJson)).toEqual({Colors__c:stored});
     expect(JSON.parse(request.sourceValuesJson)).toEqual({});
 });
+it('単一の保存エラーでは改行タグだけを改行し、本文と項目名を保持する', async () => {
+    getForm.mockResolvedValue({fields});
+    saveUser.mockRejectedValueOnce({body: {message: 'ユーザー名：<b>重複</b><BR><br/>別の値を入力してください。<br />（DUPLICATE_USERNAME）'}});
+    const root = (await mount()).shadowRoot;
+    select(root, 'source');
+    await flush();
+    await submit(root);
+    await flush();
+    const alert = root.querySelector('[role="alert"]');
+    expect(alert.textContent).toContain('ユーザー名：<b>重複</b>\n\n別の値を入力してください。\n（DUPLICATE_USERNAME）');
+    expect(alert.querySelector('b, li')).toBeNull();
+});
 it.each([2, 7])('同じ保存で返った%d件の理由を一つの通知内に最大5件表示する', async count => {
     const reasons = Array.from({ length: count }, (_, index) => `duplicate value on Field${index + 1}__c（DUPLICATE_VALUE）`);
     getForm.mockResolvedValue({fields});
+    // 先頭の理由に含まれる改行は同じリスト項目に収める
+    reasons[0] += '<Br>別の値を入力してください。';
     saveUser.mockRejectedValueOnce({status: 500, errorType: 'networkResponse', body: {exceptionType: 'System.DmlException', stackTrace: 'Class.Internal', message: reasons.join('\n')}});
     const root = (await mount()).shadowRoot;
     select(root, 'source');
     await flush();
     await submit(root);
     await flush();
-    expect([...root.querySelectorAll('[role="alert"] li')].map(item => item.textContent)).toEqual(reasons.slice(0, 5));
+    const visibleReasons = reasons.slice(0, 5);
+    visibleReasons[0] = 'duplicate value on Field1__c（DUPLICATE_VALUE）\n別の値を入力してください。';
+    expect([...root.querySelectorAll('[role="alert"] li')].map(item => item.textContent)).toEqual(visibleReasons);
     expect(root.querySelector('[role="alert"]').textContent.includes('全7件のうち先頭5件')).toBe(count === 7);
     expect(root.querySelector('[role="alert"]').textContent).not.toContain('Class.Internal');
     expect(saveUser).toHaveBeenCalledTimes(1);
