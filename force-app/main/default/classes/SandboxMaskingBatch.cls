@@ -37,7 +37,10 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         List<String> columns = new List<String>(this.definition.rulesFor(info).keySet());
         columns.add('Id');
-        columns.add(SandboxMaskingService.phoneStateField(info.getSObjectType()));
+        String stateField = SandboxMaskingService.phoneStateField(info.getSObjectType());
+        if (stateField != null) {
+            columns.add(stateField);
+        }
         String filter = this.definition.recordFilter(this.objectName);
         if (this.objectName == 'Account' && this.definition.hasPersonAccounts()) {
             columns.add('IsPersonAccount');
@@ -78,7 +81,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
                 SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results);
                 // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
                 nextBatch.service = this.service;
-                Database.executeBatch(nextBatch, 200);
+                // 活動の長い説明を同時に読み込む件数を抑える
+                Integer scopeSize = order[next] == 'Task' || order[next] == 'Event' ? 50 : 200;
+                Database.executeBatch(nextBatch, scopeSize);
                 return;
             } catch (Exception e) {
                 String partial = this.service.describeRun(this.results);

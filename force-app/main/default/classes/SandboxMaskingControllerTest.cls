@@ -53,6 +53,11 @@ private class SandboxMaskingControllerTest {
             Lead lead = new Lead(LastName='リード', Company='一括実行テスト');
             insert as user contact;
             insert as user lead;
+            Task todo = new Task(Subject='確認する', Description='ToDoの記録');
+            Event meeting = new Event(Subject='打ち合わせ', Description='行動の記録',
+                StartDateTime=System.now(), EndDateTime=System.now().addHours(1));
+            insert as user todo;
+            insert as user meeting;
             Test.startTest();
             Id firstJob = SandboxMaskingController.startRun();
             Test.stopTest();
@@ -79,7 +84,13 @@ private class SandboxMaskingControllerTest {
                     Id !=: firstJob
                 WITH USER_MODE
             ];
-            Assert.areEqual(2, nextJobs.size(), '1回の受付から取引先責任者・リードの後続ジョブを登録');
+            Assert.areEqual(4, nextJobs.size(), '1回の受付で行動まで後続ジョブを登録');
+            Task savedTask = [SELECT Subject, Description FROM Task WHERE Id = :todo.Id WITH USER_MODE];
+            Event savedEvent = [SELECT Subject, Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE];
+            Assert.areEqual('********', savedTask.Description);
+            Assert.areEqual(todo.Subject, savedTask.Subject);
+            Assert.areEqual('********', savedEvent.Description);
+            Assert.areEqual(meeting.Subject, savedEvent.Subject);
             Contact queriedContact = [
                 SELECT
                      LastName

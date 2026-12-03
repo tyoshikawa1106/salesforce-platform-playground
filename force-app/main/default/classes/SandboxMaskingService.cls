@@ -7,7 +7,8 @@ public with sharing class SandboxMaskingService {
         Account.SObjectType => 'BillingState', Contact.SObjectType => 'MailingState', Lead.SObjectType => 'State'
     };
     private static final Map<String, Schema.SObjectType> OBJECT_TYPES = new Map<String, Schema.SObjectType>{
-        'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType
+        'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType,
+        'Task' => Task.SObjectType, 'Event' => Event.SObjectType
     };
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
         'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
@@ -26,7 +27,7 @@ public with sharing class SandboxMaskingService {
      * @return 処理順のオブジェクト API 名
      */
     public static List<String> runOrder() {
-        return new List<String>{'Account', 'Contact', 'Lead'};
+        return new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
     }
 
     /**
@@ -120,6 +121,30 @@ public with sharing class SandboxMaskingService {
      */
     public Map<String, String> rulesFor(Schema.DescribeSObjectResult info) {
         Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        Boolean activity = info.getSObjectType() == Task.SObjectType || info.getSObjectType() == Event.SObjectType;
+        Map<String, String> rules;
+        if (activity) {
+            rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
+        } else {
+            rules = customerRules(info);
+            addCommunicationFields(rules, fields);
+        }
+        // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
+        for (String name : rules.keySet()) {
+            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
+            if (!field.isAccessible() || !field.isUpdateable()) {
+                throw new MaskingException('対象項目の参照・更新権限が必要です。');
+            }
+        }
+        return rules;
+    }
+
+    /**
+     * 顧客オブジェクトの固定項目と置換方法
+     * @param info 取引先・取引先責任者・リードの定義
+     * @return 固定対象の項目 API 名と置換方法
+     */
+    private Map<String, String> customerRules(Schema.DescribeSObjectResult info) {
         Map<String, String> rules;
         if (info.getSObjectType() == Account.SObjectType) {
             rules = ACCOUNT_RULES.clone();
@@ -134,14 +159,6 @@ public with sharing class SandboxMaskingService {
             } else {
                 rules.put('MailingStreet', 'STREET');
                 rules.put('OtherStreet', 'STREET');
-            }
-        }
-        addCommunicationFields(rules, fields);
-        // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
-        for (String name : rules.keySet()) {
-            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
-            if (!field.isAccessible() || !field.isUpdateable()) {
-                throw new MaskingException('対象項目の参照・更新権限が必要です。');
             }
         }
         return rules;

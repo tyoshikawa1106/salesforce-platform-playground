@@ -52,7 +52,7 @@ public with sharing class SandboxMaskingBatchService {
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
         String stateField = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(objectType);
-        String state = (String)populated.get(stateField);
+        String state = stateField == null ? null : (String)populated.get(stateField);
         String prefix = resolvePrefix(state);
         for (String field : rules.keySet()) {
             String original = (String)populated.get(field);
@@ -91,6 +91,9 @@ public with sharing class SandboxMaskingBatchService {
         switch on method {
             when 'RECORD_ID' {
                 return String.valueOf(recordId);
+            }
+            when 'DESCRIPTION' {
+                return '********';
             }
             when 'COMPANY' {
                 return '株式会社' + recordId;
