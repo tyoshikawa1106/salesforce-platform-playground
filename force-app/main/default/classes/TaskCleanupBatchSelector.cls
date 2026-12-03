@@ -5,10 +5,10 @@ public with sharing class TaskCleanupBatchSelector {
 
     /**
      * バッチ開始時の候補
-     * @param cutoff 削除対象に含める作成日時の上限
+     * @param cutoffExclusive 対象最終日の翌日0時
      * @return 実行者が参照できる候補のカーソル
      */
-    public Database.QueryLocator getCandidates(Datetime cutoff) {
+    public Database.QueryLocator getCandidates(Datetime cutoffExclusive) {
         // シリーズ親を除き、完了済みの回への連動削除を防止
         return Database.getQueryLocator([
             SELECT
@@ -16,7 +16,7 @@ public with sharing class TaskCleanupBatchSelector {
             FROM
                 Task
             WHERE
-                CreatedDate <=: cutoff
+                CreatedDate <: cutoffExclusive
             AND
                 IsClosed = false
             AND
@@ -28,10 +28,10 @@ public with sharing class TaskCleanupBatchSelector {
     /**
      * 削除直前の対象確認とロック
      * @param scope 今回の処理単位の候補
-     * @param cutoff 開始時に確定した作成日時の上限
+     * @param cutoffExclusive 開始時に確定した対象最終日の翌日0時
      * @return 対象条件を満たすロック済みのToDo
      */
-    public List<Task> getDeletableTasks(List<Task> scope, Datetime cutoff) {
+    public List<Task> getDeletableTasks(List<Task> scope, Datetime cutoffExclusive) {
         // 候補がない場合は照会を省略
         if (scope == null || scope.isEmpty()) {
             // 削除対象がないことをバッチへ返す
@@ -46,7 +46,7 @@ public with sharing class TaskCleanupBatchSelector {
             WHERE
                 Id IN: scope
             AND
-                CreatedDate <=: cutoff
+                CreatedDate <: cutoffExclusive
             AND
                 IsClosed = false
             AND

@@ -76,11 +76,12 @@ private with sharing class TaskCleanupBatchTest {
     @IsTest
     static void softDeletesOnlyExpiredOpenTasks() {
         Task expired = new Task(Subject = '削除対象');
-        Task recent = new Task(Subject = '最近作成');
+        Task recent = new Task(Subject = '対象最終日の翌日');
         insert new List<Task>{expired, recent};
-        Datetime now = System.now();
-        Datetime oldDate = now.addYears(-4);
-        Test.setCreatedDate(expired.Id, oldDate);
+        Date lastEligibleDate = Date.today().addYears(-3);
+        Datetime lastSecond = Datetime.newInstance(lastEligibleDate, Time.newInstance(23, 59, 59, 0));
+        Test.setCreatedDate(expired.Id, lastSecond);
+        Test.setCreatedDate(recent.Id, lastSecond.addSeconds(1));
 
         System.runAs(testUser) {
             Test.startTest();
@@ -101,9 +102,9 @@ private with sharing class TaskCleanupBatchTest {
             ];
             Map<Id, Task> records = new Map<Id, Task>(tasks);
             Task expiredResult = records.get(expired.Id);
-            Assert.isTrue(expiredResult.IsDeleted, '期限を過ぎた未完了ToDoはごみ箱に移動');
+            Assert.isTrue(expiredResult.IsDeleted, '対象最終日の23時59分59秒の未完了ToDoはごみ箱に移動');
             Task recentResult = records.get(recent.Id);
-            Assert.isFalse(recentResult.IsDeleted, '最近作成したToDoは保持');
+            Assert.isFalse(recentResult.IsDeleted, '翌日0時のToDoは保持');
             List<AsyncApexJob> jobs = [
                 SELECT
                      NumberOfErrors

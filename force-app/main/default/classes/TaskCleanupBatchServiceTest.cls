@@ -7,20 +7,20 @@ private with sharing class TaskCleanupBatchServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * うるう日をまたいでも3暦年前の同時刻を使用
+     * うるう日の3暦年前は2月末日まで対象
      */
     @IsTest
-    static void preservesTimeAcrossLeapYear() {
-        Datetime startedAt = Datetime.newInstanceGMT(2026, 3, 1, 12, 34, 56);
+    static void includesLastDayOfFebruaryForLeapDayStart() {
+        Date startDate = Date.newInstance(2024, 2, 29);
 
         System.runAs(testUser) {
             Test.startTest();
             TaskCleanupBatchService service = new TaskCleanupBatchService();
-            Datetime cutoff = service.getCutoff(startedAt);
+            Datetime cutoff = service.getCutoffExclusive(startDate);
             Test.stopTest();
 
-            Datetime expected = Datetime.newInstanceGMT(2023, 3, 1, 12, 34, 56);
-            Assert.areEqual(expected, cutoff, '3暦年前の同時刻が上限');
+            Datetime expected = Datetime.newInstance(2021, 3, 1, 0, 0, 0);
+            Assert.areEqual(expected, cutoff, '実行ユーザーの現地時刻で3月1日0時から保持');
         }
     }
 }

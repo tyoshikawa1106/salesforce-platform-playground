@@ -6,20 +6,20 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
     private TaskCleanupBatchService service = new TaskCleanupBatchService();
     private TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
 
-    private Datetime cutoff;
+    private Datetime cutoffExclusive;
 
     /**
-     * 作成日時の上限の確定と削除候補の抽出
+     * 作成日の境界の確定と削除候補の抽出
      * @param context 実行中のバッチ
      * @return 削除候補のカーソル
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
-        // 全処理単位で共有する基準として開始日時を取得
-        Datetime startedAt = System.now();
-        // 開始日時から3暦年前の作成日時を算出
-        this.cutoff = this.service.getCutoff(startedAt);
+        // 実行ユーザーのタイムゾーンで開始日を取得
+        Date startDate = Date.today();
+        // 全処理単位で共有する対象最終日の翌日0時を算出
+        this.cutoffExclusive = this.service.getCutoffExclusive(startDate);
         // 実行者から参照できる未完了ToDoを取得
-        Database.QueryLocator candidates = this.selector.getCandidates(this.cutoff);
+        Database.QueryLocator candidates = this.selector.getCandidates(this.cutoffExclusive);
         // 候補を処理単位に分割するためのカーソルを返す
         return candidates;
     }
@@ -31,7 +31,7 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
      */
     public void execute(Database.BatchableContext context, List<Task> scope) {
         // 現在も対象のToDoを削除までロック
-        List<Task> tasks = this.selector.getDeletableTasks(scope, this.cutoff);
+        List<Task> tasks = this.selector.getDeletableTasks(scope, this.cutoffExclusive);
         // 実行者の削除権限を適用し、失敗時はこの処理単位をロールバック
         delete as user tasks;
     }
