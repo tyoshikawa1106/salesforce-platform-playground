@@ -368,7 +368,7 @@
                                         <template lwc:else><span class="slds-assistive-text">標準項目</span></template>
                                     </td>
                                     <template lwc:if={isReference}>
-                                        <td><div class="c-field-text">{field.description}</div></td>
+                                        <td><div class="c-field-text">{field.descriptionDisplay}</div></td>
                                         <td><div class="c-field-text">{field.helpDisplay}</div></td>
                                         <td class="c-audit-value">
                                             <span>{field.createdAudit.prefix}</span><template lwc:if={field.createdAudit.userName}><template lwc:if={field.createdAudit.url}><a href={field.createdAudit.url}>{field.createdAudit.userName}</a></template><template lwc:else><span>{field.createdAudit.userName}</span></template></template>

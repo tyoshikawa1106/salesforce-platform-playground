@@ -57,7 +57,7 @@ export function formatStructureRows(fields, locale, timeZone) {
     return fields.map((field) => ({
         ...field,
         typeLabel: fieldTypeLabel(field),
-        description: field.description || '—',
+        descriptionDisplay: field.description || '—',
         helpDisplay: field.help || '—',
         createdAudit: auditDisplay(field.createdDate, field.createdByName, field.createdById, formatter),
         modifiedAudit: auditDisplay(field.lastModifiedDate, field.lastModifiedByName, field.lastModifiedById, formatter)
