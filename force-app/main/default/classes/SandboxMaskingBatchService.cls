@@ -32,8 +32,7 @@ public with sharing class SandboxMaskingBatchService {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
             SObject target = maskedFields(source, rules, objectType);
-            if (!target.getPopulatedFieldsAsMap().isEmpty()) {
-                target.put('Id', recordId);
+            if (target != null) {
                 updates.add(target);
             }
         }
@@ -45,10 +44,10 @@ public with sharing class SandboxMaskingBatchService {
      * @param source 置換元のレコード
      * @param rules 項目ごとのマスキング規則
      * @param objectType 対象のオブジェクト型
-     * @return マスキング対象の項目値
+     * @return 変更がある場合は ID と置換後の項目値、変更がない場合は null
      */
     private SObject maskedFields(SObject source, Map<String, String> rules, Schema.SObjectType objectType) {
-        SObject target = objectType.newSObject();
+        SObject target;
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
         String stateField = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(objectType);
@@ -61,6 +60,10 @@ public with sharing class SandboxMaskingBatchService {
             }
             String masked = replacement(rules.get(field), source.Id, prefix);
             if (!masked.equals(original)) {
+                if (target == null) {
+                    target = objectType.newSObject();
+                    target.put('Id', source.Id);
+                }
                 target.put(field, masked);
             }
         }

@@ -4,6 +4,57 @@
 @IsTest
 private class SandboxMaskingBatchServiceTest {
     /**
+     * 活動の空欄・置換済みの説明は対象外とし、変更分だけ返す
+     */
+    @IsTest
+    static void selectsOnlyChangedActivities() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Task sample = new Task(Subject='確認対象');
+            insert as user sample;
+            List<SObject> scope = new List<SObject>{
+                new Task(Id=sample.Id),
+                new Task(Id=sample.Id, Description='********'),
+                new Task(Id=sample.Id, Description='変更対象')
+            };
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            Map<String, String> rules = new Map<String, String>{'Description'=>'DESCRIPTION'};
+            List<SObject> updates = service.buildUpdates(scope, rules, Task.SObjectType);
+            Assert.areEqual(1, updates.size());
+            Assert.areEqual(sample.Id, updates[0].Id);
+            Assert.areEqual('********', updates[0].get('Description'));
+            try {
+                service.buildUpdates(scope, rules, Event.SObjectType);
+                Assert.fail('異なる活動の ID を拒否');
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isTrue(expected.getMessage().contains('対象外'));
+            }
+        }
+    }
+
+    /**
+     * 市外局番の上限値と番号の使い切り
+     */
+    @IsTest
+    static void rejectsExhaustedPhoneSequence() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Contact sample = new Contact(LastName='確認対象', Phone='元の番号');
+            insert as user sample;
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            service.lastSequence.put('03', 99999998);
+            Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE'};
+            List<SObject> scope = new List<SObject>{sample};
+            List<SObject> updates = service.buildUpdates(scope, rules, Contact.SObjectType);
+            Assert.areEqual('0399999999', updates[0].get('Phone'));
+            try {
+                service.buildUpdates(scope, rules, Contact.SObjectType);
+                Assert.fail('番号を使い切ったら新しい番号を発行しない');
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isTrue(expected.getMessage().contains('使い切り'));
+            }
+        }
+    }
+
+    /**
      * 主住所別の採番と空欄・未知の都道府県の扱い
      */
     @IsTest
