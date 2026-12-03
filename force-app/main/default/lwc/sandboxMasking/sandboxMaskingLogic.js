@@ -9,8 +9,8 @@ const labels = {
 
 // Describe が返す型の順序と日本語の見出しを固定
 const sectionLabels = {
-    STRING: 'テキスト型項目',
-    TEXTAREA: 'テキストエリア型項目',
+    STRING: '氏名',
+    TEXTAREA: '住所',
     EMAIL: 'メール型項目',
     PHONE: '電話型項目',
     PICKLIST: '選択リスト型項目'
