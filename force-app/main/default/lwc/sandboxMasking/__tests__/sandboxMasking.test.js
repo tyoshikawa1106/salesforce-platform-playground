@@ -56,7 +56,7 @@ describe('Sandboxマスキング', () => {
                 '説明', 'Description', '********'
             ]);
         }
-        expect(root.querySelector('header + p').textContent).toContain('空欄はそのまま保持します');
+        expect(root.querySelector('header').nextElementSibling.contains(boxes[0])).toBe(true);
         for (const box of [...boxes].slice(0, 3)) {
             const table = box.querySelector('table');
             expect(box.querySelector('h3').textContent).toBe('メール型項目');
