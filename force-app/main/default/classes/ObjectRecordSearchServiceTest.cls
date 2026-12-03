@@ -383,6 +383,7 @@ private with sharing class ObjectRecordSearchServiceTest {
                 deleteResults
             );
 
+            Assert.isTrue(result.errors[0].contains(deleteResults[0].getErrors()[0].getMessage()), '削除拒否の原文を保持');
             Test.stopTest();
         }
 

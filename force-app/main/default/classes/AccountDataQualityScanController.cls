@@ -108,8 +108,6 @@ public with sharing class AccountDataQualityScanController {
     @TestVisible
     private static void insertScanRecord(DataQualityScan__c scanRecord) {
         UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(DataQualityScan__c.SObjectType, 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。');
-        // 実行中キーの重複は先行スキャンの完了後に再実行できる
-        issues.guidance.put(StatusCode.DUPLICATE_VALUE, '受付情報が重複しています。実行中のスキャンを確認し、完了後にもう一度お試しください。');
         try {
             Database.SaveResult result = Database.insert(scanRecord, false, AccessLevel.USER_MODE);
             if (!result.isSuccess()) {

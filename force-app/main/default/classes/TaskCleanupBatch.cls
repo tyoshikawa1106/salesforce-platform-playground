@@ -33,7 +33,11 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
         // 現在も対象のToDoを削除までロック
         List<Task> tasks = this.selector.getDeletableTasks(scope, this.cutoffExclusive);
         // 実行者の削除権限を適用し、失敗時はこの処理単位をロールバック
-        delete as user tasks;
+        try {
+            delete as user tasks;
+        } catch (DmlException e) {
+            throw UserCreateAssistantSaveErrors.jobFailure('未完了ToDoの削除', e);
+        }
     }
 
     /**

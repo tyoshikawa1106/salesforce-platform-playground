@@ -180,7 +180,7 @@ private with sharing class AccountMassUpdateControllerTest {
                 Assert.fail('必須項目のない保存を拒否する');
             } catch (DmlException e) {
                 String reason = AccountMassUpdateController.rollbackSave(beforeSave, e).getMessage();
-                Assert.isTrue(reason.contains('必須項目'), 'DML の公開可能な修正方法を返す');
+                Assert.isTrue(reason.contains(e.getDmlMessage(0)), 'DML の公開可能な修正方法を返す');
             }
             Account restored = [
                 SELECT

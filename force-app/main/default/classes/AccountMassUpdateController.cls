@@ -43,9 +43,10 @@ public with sharing class AccountMassUpdateController {
     @AuraEnabled
     public static AccountMassUpdateWrapper saveAccounts(List<Account> changes, Map<Id, Datetime> versions) {
         // 想定外のエラー後も部分的な更新を残さない
-        Savepoint savepoint = Database.setSavepoint();
+        Savepoint savepoint;
         // 読取から更新まで同じトランザクションで実行
         try {
+            savepoint = Database.setSavepoint();
             // 件数と更新可能な項目を検証
             AccountMassUpdateWrapper wrapper = service.prepareSave(changes, versions);
             // 不正な要求は検索前に終了
@@ -76,7 +77,9 @@ public with sharing class AccountMassUpdateController {
      */
     @TestVisible
     private static AuraHandledException rollbackSave(Savepoint savepoint, Exception cause) {
-        Database.rollback(savepoint);
+        if (savepoint != null) {
+            Database.rollback(savepoint);
+        }
         String message = '保存できませんでした。時間をおいて再実行してください。';
         if (cause instanceof DmlException) {
             UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(

@@ -76,7 +76,11 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         Integer nextPosition = Math.min(this.position + this.fetchSize, this.accountCursor.getNumRecords());
         DataQualityScan__c updatedScan = this.service.applyChunk(scanRecord, accounts, nextPosition);
         // 区間処理後の進捗と集計値を利用者権限で保存
-        update as user updatedScan;
+        try {
+            update as user updatedScan;
+        } catch (DmlException e) {
+            throw UserCreateAssistantSaveErrors.jobFailure('スキャン進捗の保存', e);
+        }
 
         Boolean completed = this.service.isCompleted(updatedScan);
         if (!completed) {
@@ -103,11 +107,21 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         List<DataQualityScan__c> scans = this.selector.getScansById(this.scanId);
         // 照会結果から対象のスキャンを特定
         DataQualityScan__c scanRecord = this.service.getFirstScan(scans);
-        // 利用者へ公開できる文言で失敗状態を作成
-        DataQualityScan__c failedScan = this.service.markFailed(scanRecord, AccountDataQualityScanService.SAFE_FAILURE_MESSAGE);
+        // 親ジョブの DML 失敗は行別の本文、その他の障害はスキャン用の案内を保存
+        Exception failure = context.getException();
+        Exception cause = failure instanceof AsyncException ? failure.getCause() : failure;
+        String reason = AccountDataQualityScanService.SAFE_FAILURE_MESSAGE;
+        if (cause instanceof DmlException) {
+            reason = new UserCreateAssistantSaveErrors.RecordErrors(DataQualityScan__c.SObjectType, reason).describe((DmlException)cause);
+        }
+        DataQualityScan__c failedScan = this.service.markFailed(scanRecord, reason);
         // 保存済みスキャンがある場合だけ失敗状態を永続化
         if (failedScan.Id != null) {
-            update as user failedScan;
+            try {
+                update as user failedScan;
+            } catch (DmlException e) {
+                throw UserCreateAssistantSaveErrors.jobFailure('スキャン失敗状態の保存', e);
+            }
         }
     }
 }

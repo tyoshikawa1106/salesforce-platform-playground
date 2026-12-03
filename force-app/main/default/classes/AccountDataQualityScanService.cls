@@ -131,8 +131,8 @@ public with sharing class AccountDataQualityScanService {
         failedScan.Status__c = STATUS_FAILED;
         // 失敗を確定した時刻を記録
         failedScan.Completed_At__c = System.now();
-        // 内部情報を含まない利用者向け文言へ統一
-        failedScan.Error_Message__c = String.isBlank(errorMessage) ? SAFE_FAILURE_MESSAGE : errorMessage;
+        // 複数行の拒否理由が保存先の文字数を超えても失敗状態を記録
+        failedScan.Error_Message__c = String.isBlank(errorMessage) ? SAFE_FAILURE_MESSAGE : errorMessage.left(DataQualityScan__c.Error_Message__c.getDescribe().getLength());
         // 後続の再実行を許可するため重複防止キーを解放
         failedScan.Active_Key__c = null;
         // 失敗状態を反映したスキャン管理レコードを返却

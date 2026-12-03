@@ -72,10 +72,11 @@ private class UserLocaleSettingsControllerTest {
             UserLocaleSettingsWrapper prepared = new UserLocaleSettingsWrapper();
             prepared.language = 'ja';
             prepared.locale = 'ja_JP';
+            Database.SaveResult rejected = Database.update(prepared.record, false, AccessLevel.USER_MODE);
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.updateSettings(prepared);
             Test.stopTest();
-            Assert.isTrue(result.errorMessage.contains('更新権限'), '更新失敗の確認事項を返す');
+            Assert.isTrue(result.errorMessage.contains(rejected.getErrors()[0].getMessage()), '更新失敗の原文を返す');
             Assert.areEqual('ja_JP', result.locale, '更新を拒否された選択値を保持する');
         }
     }

@@ -60,8 +60,12 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
             return;
         }
         // DMLはバッチ入口に置き実行ユーザーの権限を適用
-        List<Database.DeleteResult> results = Database.delete(scope, false, AccessLevel.USER_MODE);
-        this.wrapper = this.service.aggregateResults(this.wrapper, results);
+        try {
+            List<Database.DeleteResult> results = Database.delete(scope, false, AccessLevel.USER_MODE);
+            this.wrapper = this.service.aggregateResults(this.wrapper, results);
+        } catch (DmlException e) {
+            throw UserCreateAssistantSaveErrors.jobFailure('テストデータの削除', e);
+        }
     }
 
     /**

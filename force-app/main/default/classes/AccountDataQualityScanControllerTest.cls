@@ -100,12 +100,13 @@ private with sharing class AccountDataQualityScanControllerTest {
             DataQualityScan__c first = service.createPendingScan(0, testUser.Id);
             DataQualityScan__c concurrent = service.createPendingScan(0, testUser.Id);
             insert first;
+            Database.SaveResult rejected = Database.insert(concurrent, false, AccessLevel.USER_MODE);
             Test.startTest();
             try {
                 AccountDataQualityScanController.insertScanRecord(concurrent);
                 Assert.fail('後から届いた開始要求を拒否する');
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('実行中'), '先行スキャンの完了を案内する');
+                Assert.isTrue(e.getMessage().contains(rejected.getErrors()[0].getMessage()), '同時実行キーの DML 原文を返す');
             }
             Test.stopTest();
             Assert.isNull(concurrent.Id, '同じ対象の受付レコードを重複作成しない');
