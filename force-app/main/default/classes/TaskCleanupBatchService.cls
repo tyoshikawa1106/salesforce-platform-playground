@@ -4,12 +4,14 @@
 public with sharing class TaskCleanupBatchService {
 
     /**
-     * 削除対象に含める作成日時の上限
-     * @param startedAt バッチ開始日時
-     * @return 開始日時の3年前の同時刻
+     * 削除対象となる最終日の翌日0時
+     * @param startDate 実行ユーザーのタイムゾーンでのバッチ開始日
+     * @return 開始日の3暦年前の翌日0時（実行ユーザーのタイムゾーン）
      */
-    public Datetime getCutoff(Datetime startedAt) {
-        // 暦年単位で作成日時の上限を算出
-        return startedAt.addYears(-3);
+    public Datetime getCutoffExclusive(Date startDate) {
+        // 対象最終日の翌日を暦日単位で算出
+        Date firstRetainedDate = startDate.addYears(-3).addDays(1);
+        // 実行ユーザーのタイムゾーンで翌日の開始時刻を返す
+        return Datetime.newInstance(firstRetainedDate, Time.newInstance(0, 0, 0, 0));
     }
 }

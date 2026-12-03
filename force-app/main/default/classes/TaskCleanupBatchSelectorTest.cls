@@ -8,26 +8,24 @@ private with sharing class TaskCleanupBatchSelectorTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 境界時刻・完了状態・処理単位の識別
+     * 対象最終日と翌日・完了状態・処理単位の識別
      */
     @IsTest
     static void selectsOnlyEligibleTasksWithinScope() {
-        Datetime now = System.now();
-        Datetime cutoff = now.addYears(-3);
+        Date lastEligibleDate = Date.today().addYears(-3);
+        Datetime cutoff = Datetime.newInstance(lastEligibleDate.addDays(1), Time.newInstance(0, 0, 0, 0));
         List<Task> tasks = new List<Task>{
-            new Task(Subject = '境界', Status = 'In Progress'),
-            new Task(Subject = '境界の1秒後'),
+            new Task(Subject = '対象最終日の深夜', Status = 'In Progress'),
+            new Task(Subject = '翌日0時'),
             new Task(Subject = '完了', Status = 'Completed'),
             new Task(Subject = '別の処理単位')
         };
         insert tasks;
-        Test.setCreatedDate(tasks[0].Id, cutoff);
-        Datetime afterCutoff = cutoff.addSeconds(1);
-        Test.setCreatedDate(tasks[1].Id, afterCutoff);
+        Test.setCreatedDate(tasks[0].Id, cutoff.addSeconds(-1));
+        Test.setCreatedDate(tasks[1].Id, cutoff);
         Datetime previousDay = cutoff.addDays(-1);
         Test.setCreatedDate(tasks[2].Id, previousDay);
-        Datetime beforeCutoff = cutoff.addSeconds(-1);
-        Test.setCreatedDate(tasks[3].Id, beforeCutoff);
+        Test.setCreatedDate(tasks[3].Id, previousDay);
         List<Task> scope = new List<Task>{tasks[0], tasks[1], tasks[2]};
 
         System.runAs(testUser) {
@@ -45,7 +43,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Integer emptyScopeQueries = Limits.getQueries() - queriesBeforeEmptyScope;
             Test.stopTest();
 
-            Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids, '未完了で境界以前のToDoだけを抽出');
+            Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids, '対象最終日の23時59分59秒を含み翌日0時を除外');
             Map<Id, Task> lockedById = new Map<Id, Task>(locked);
             Set<Id> lockedIds = lockedById.keySet();
             Assert.areEqual(new Set<Id>{tasks[0].Id}, lockedIds, '指定した処理単位内で再判定');
@@ -67,9 +65,9 @@ private with sharing class TaskCleanupBatchSelectorTest {
             RecurrenceEndDateOnly = firstDay.addDays(1), RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
         );
         insert series;
-        Datetime now = System.now();
-        Datetime cutoff = now.addYears(-3);
-        Test.setCreatedDate(series.Id, cutoff);
+        Date lastEligibleDate = Date.today().addYears(-3);
+        Datetime cutoff = Datetime.newInstance(lastEligibleDate.addDays(1), Time.newInstance(0, 0, 0, 0));
+        Test.setCreatedDate(series.Id, cutoff.addSeconds(-1));
 
         System.runAs(testUser) {
             Test.startTest();
