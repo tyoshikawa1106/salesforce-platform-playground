@@ -2,6 +2,11 @@
  * Sandbox マスキングの対象選択と受付
  */
 public with sharing class SandboxMaskingController {
+    // 手動設定の初期値。キーはオブジェクトAPI名、値は画面に表示する項目API名。
+    // 例：'Account' => new List<String>{'Description'}, 'Product2' => new List<String>{'Name'}
+    @TestVisible
+    private static final Map<String, List<String>> INITIAL_MANUAL_FIELDS = new Map<String, List<String>>{};
+
     private static SandboxMaskingService service = new SandboxMaskingService();
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
 
@@ -14,6 +19,40 @@ public with sharing class SandboxMaskingController {
         try {
             service.requireAccess();
             return service.getObjects();
+        } catch (SandboxMaskingService.MaskingException e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /**
+     * 手動設定用に追加できるオブジェクトの一覧
+     * @return 追加候補のラベルと API 名
+     */
+    @AuraEnabled
+    public static List<SandboxMaskingWrapper> getAdditionalObjects() {
+        try {
+            service.requireAccess();
+            return service.additionalObjects();
+        } catch (SandboxMaskingService.MaskingException e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /**
+     * 追加するオブジェクトの対象件数
+     * @param objectName 選択したオブジェクトの API 名
+     * @return 実行者が参照できるレコード数
+     */
+    @AuraEnabled
+    public static Integer getAdditionalCount(String objectName) {
+        try {
+            service.requireAccess();
+            Schema.DescribeSObjectResult info = service.getObject(objectName);
+            String name = info.getName();
+            if (SandboxMaskingService.runOrder().contains(name)) {
+                throw new SandboxMaskingService.MaskingException('既定の対象です。');
+            }
+            return selector.countRecords(name, '');
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -43,12 +82,16 @@ public with sharing class SandboxMaskingController {
         try {
             service.requireAccess();
             Map<String, SandboxMaskingPreviewWrapper> targets = new Map<String, SandboxMaskingPreviewWrapper>();
-            for (String name : SandboxMaskingService.runOrder()) {
+            List<String> displayOrder = SandboxMaskingService.runOrder(INITIAL_MANUAL_FIELDS.keySet());
+            for (String name : displayOrder) {
                 Schema.DescribeSObjectResult info = service.getObject(name);
                 List<SandboxMaskingWrapper> fields = service.getFields(info);
                 String filter = service.recordFilter(name);
                 Integer recordCount = selector.countRecords(name, filter);
-                targets.put(name, new SandboxMaskingPreviewWrapper(recordCount, fields));
+                SandboxMaskingPreviewWrapper target = new SandboxMaskingPreviewWrapper(recordCount, fields);
+                target.objectLabel = info.getLabel();
+                target.initialFieldNames = INITIAL_MANUAL_FIELDS.get(name) ?? new List<String>();
+                targets.put(info.getName(), target);
             }
             return targets;
         } catch (SandboxMaskingService.MaskingException e) {
@@ -83,13 +126,25 @@ public with sharing class SandboxMaskingController {
      */
     @AuraEnabled
     public static Id startRun() {
+        return startRunWithFields(null);
+    }
+
+    /**
+     * 手動指定を含む全対象の検証と一括受付
+     * @param fieldsByObject この実行に追加する項目の入力
+     * @return 最初のバッチジョブ ID
+     */
+    @AuraEnabled
+    public static Id startRunWithFields(Map<String, String> fieldsByObject) {
         try {
             service.requireAccess();
             for (String name : SandboxMaskingService.runOrder()) {
                 Schema.DescribeSObjectResult info = service.getObject(name);
                 service.rulesFor(info);
             }
-            return Database.executeBatch(new SandboxMaskingBatch(), 200);
+            Map<String, List<String>> selection = service.resolveManualFields(fieldsByObject);
+            Integer size = service.scopeSize('Account', selection.get('Account'));
+            return Database.executeBatch(new SandboxMaskingBatch(selection), size);
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }

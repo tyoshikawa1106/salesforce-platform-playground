@@ -26,12 +26,13 @@ public with sharing class SandboxMaskingBatchService {
      */
     public List<SObject> buildUpdates(List<SObject> scope, Map<String, String> rules, Schema.SObjectType objectType) {
         List<SObject> updates = new List<SObject>();
+        List<String> fields = new List<String>(rules.keySet());
         for (SObject source : scope) {
             Id recordId = source.Id;
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
-            SObject target = maskedFields(source, rules, objectType);
+            SObject target = maskedFields(source, rules, fields);
             if (target != null) {
                 updates.add(target);
             }
@@ -43,17 +44,16 @@ public with sharing class SandboxMaskingBatchService {
      * マスキング対象の項目値の組み立て
      * @param source 置換元のレコード
      * @param rules 項目ごとのマスキング規則
-     * @param objectType 対象のオブジェクト型
+     * @param fields スコープ内で共通の対象項目名
      * @return 変更がある場合は ID と置換後の項目値、変更がない場合は null
      */
-    private SObject maskedFields(SObject source, Map<String, String> rules, Schema.SObjectType objectType) {
+    private SObject maskedFields(SObject source, Map<String, String> rules, List<String> fields) {
         SObject target;
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
-        Boolean person = objectType == Account.SObjectType && (Boolean)populated.get('IsPersonAccount') == true;
-        String stateField = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(objectType);
-        String state = stateField == null ? null : (String)populated.get(stateField);
-        String prefix = resolvePrefix(state);
-        for (String field : rules.keySet()) {
+        Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
+        String region = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(source.getSObjectType());
+        String prefix = region == null ? null : resolvePrefix((String)populated.get(region));
+        for (String field : fields) {
             String original = (String)populated.get(field);
             if (String.isBlank(original) || (person && field == 'Name')) {
                 continue;
@@ -61,7 +61,7 @@ public with sharing class SandboxMaskingBatchService {
             String masked = replacement(rules.get(field), source.Id, prefix);
             if (!masked.equals(original)) {
                 if (target == null) {
-                    target = objectType.newSObject();
+                    target = source.getSObjectType().newSObject();
                     target.put('Id', source.Id);
                 }
                 target.put(field, masked);
@@ -94,6 +94,9 @@ public with sharing class SandboxMaskingBatchService {
         switch on method {
             when 'RECORD_ID' {
                 return String.valueOf(recordId);
+            }
+            when 'MANUAL' {
+                return '********';
             }
             when 'DESCRIPTION' {
                 return '********';
@@ -200,7 +203,7 @@ public with sharing class SandboxMaskingBatchService {
     public String describeRun(Map<String, SandboxMaskingBatchWrapper> results) {
         SandboxMaskingBatchWrapper totals = new SandboxMaskingBatchWrapper();
         List<String> sections = new List<String>();
-        for (String name : SandboxMaskingService.runOrder()) {
+        for (String name : SandboxMaskingService.runOrder(results.keySet())) {
             SandboxMaskingBatchWrapper result = results.get(name);
             if (result != null) {
                 totals.succeeded += result.succeeded;

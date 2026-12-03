@@ -4,6 +4,26 @@
 @IsTest
 private class SandboxMaskingBatchServiceTest {
     /**
+     * 手動ルールの置換値と空欄・置換済みの保持
+     */
+    @IsTest
+    static void masksPopulatedManualValues() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            List<Account> scope = new List<Account>{
+                new Account(Name='入力済み', Description='検証値'),
+                new Account(Name='置換済み', Description='********'),
+                new Account(Name='空欄')
+            };
+            insert as user scope;
+            List<SObject> updates = service.buildUpdates(scope, new Map<String,String>{'Description' => 'MANUAL'}, Account.SObjectType);
+            Assert.areEqual(1, updates.size());
+            Assert.areEqual(scope[0].Id, updates[0].Id);
+            Assert.areEqual('********', updates[0].get('Description'));
+        }
+    }
+
+    /**
      * 活動の空欄・置換済みの説明は対象外とし、変更分だけ返す
      */
     @IsTest

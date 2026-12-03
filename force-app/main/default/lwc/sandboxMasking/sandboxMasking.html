@@ -36,7 +36,10 @@
             <template lwc:if={busy}><lightning-spinner alternative-text="処理中" size="small"></lightning-spinner></template>
             <template for:each={targets} for:item="target">
                 <section key={target.name} class="slds-box slds-theme_default slds-var-m-top_medium" aria-label={target.label}>
-                    <h2 class="slds-text-heading_medium slds-var-m-bottom_medium">{target.label} - {target.name}（{target.count} 件）</h2>
+                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_medium">
+                        <h2 class="slds-text-heading_medium">{target.label} - {target.name}（{target.count} 件）</h2>
+                        <lightning-button lwc:if={target.additional} label="取り除く" data-name={target.name} onclick={removeObject} disabled={editingDisabled}></lightning-button>
+                    </div>
                     <template for:each={target.groups} for:item="group">
                         <div key={group.key} class="c-section-grid" data-group={group.key}>
                             <template for:each={group.sections} for:item="section">
@@ -66,8 +69,37 @@
                             </template>
                         </div>
                     </template>
+                    <div class="slds-border_top slds-var-m-top_medium slds-var-p-top_medium">
+                        <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">手動設定</h3>
+                        <lightning-textarea
+                            data-object={target.name}
+                            label="項目のAPI名（カンマまたは改行区切り）"
+                            field-level-help="テキスト、テキストエリア、ロングテキストエリア型のみ指定できます。対象項目の値を ******** に置換します。その他の型は手動設定の処理から除外します。"
+                            value={target.manualInput}
+                            onchange={handleFieldChange}
+                            required={target.additional}
+                            disabled={editingDisabled}
+                        ></lightning-textarea>
+                    </div>
                 </section>
             </template>
+            <div class="slds-var-m-top_medium">
+                <template lwc:if={pickerOpen}>
+                    <div class="slds-box slds-theme_default">
+                        <lightning-input type="search" label="オブジェクトを検索" placeholder="ラベルまたはAPI名" value={search} onchange={searchObjects}></lightning-input>
+                        <ul lwc:if={options.length} class="c-object-options slds-var-m-vertical_small" aria-label="追加できるオブジェクト">
+                            <template for:each={options} for:item="option">
+                                <li key={option.value}>
+                                    <button type="button" class="slds-button" data-name={option.value} onclick={addObject} disabled={editingDisabled}>{option.label} - {option.value}</button>
+                                </li>
+                            </template>
+                        </ul>
+                        <p lwc:else class="slds-var-m-bottom_small">該当するオブジェクトがありません。</p>
+                        <lightning-button label="閉じる" onclick={closePicker} disabled={editingDisabled}></lightning-button>
+                    </div>
+                </template>
+                <lightning-button lwc:else label="オブジェクトを追加" icon-name="utility:add" onclick={openPicker} disabled={editingDisabled}></lightning-button>
+            </div>
         </div>
     </main>
 </template>

@@ -197,11 +197,14 @@
         <members>SandboxMaskingBatchWrapperTest</members>
         <members>SandboxMaskingController</members>
         <members>SandboxMaskingControllerTest</members>
+        <members>SandboxMaskingManualFieldService</members>
+        <members>SandboxMaskingObjectService</members>
         <members>SandboxMaskingPreviewWrapper</members>
         <members>SandboxMaskingSelector</members>
         <members>SandboxMaskingSelectorTest</members>
         <members>SandboxMaskingService</members>
         <members>SandboxMaskingServiceTest</members>
+        <members>SandboxMaskingStandardRules</members>
         <members>SandboxMaskingWrapper</members>
         <members>SandboxMaskingWrapperTest</members>
         <members>UserCreateAssistantControllerTest</members>

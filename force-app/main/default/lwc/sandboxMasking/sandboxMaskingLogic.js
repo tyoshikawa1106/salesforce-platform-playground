@@ -1,5 +1,33 @@
 export const VISIBLE_FIELD_ROWS = 5;
 
+const standardTargets = [
+    { name: 'Account', label: '取引先' },
+    { name: 'Contact', label: '取引先責任者' },
+    { name: 'Lead', label: 'リード' },
+    { name: 'Task', label: 'ToDo' },
+    { name: 'Event', label: '行動' }
+];
+
+/**
+ * 既定5件と環境で指定した追加オブジェクトの初期表示
+ * @param {Object} preview オブジェクト別の件数、適用ルール、手動設定の初期値
+ * @returns {Array} 画面に表示する順番のオブジェクトと編集可能な入力値
+ */
+export function createInitialTargets(preview) {
+    const fixedNames = new Set(standardTargets.map((target) => target.name));
+    const additions = Object.keys(preview).filter((name) => !fixedNames.has(name)).sort()
+        .map((name) => ({ name, label: preview[name].objectLabel, additional: true }));
+    return [...standardTargets, ...additions].map((target) => {
+        const entry = preview[target.name];
+        return {
+            ...target,
+            count: entry.recordCount,
+            groups: createSectionGroups(entry.fields, target.label),
+            manualInput: (entry.initialFieldNames ?? []).join('\n')
+        };
+    });
+}
+
 const labels = {
     DESCRIPTION: '********',
     RECORD_ID: 'レコードID',
@@ -42,4 +70,20 @@ export function createSectionGroups(fields, objectLabel) {
             };
         }).filter((section) => section.rows.length)
     })).filter((group) => group.sections.length);
+}
+
+
+/**
+ * 選択済みを除いたラベル・API名の部分一致候補
+ * @param {Array} choices 組織の候補
+ * @param {Array} targets 現在の対象
+ * @param {string} search 検索文字列
+ * @returns {Array} 表示ラベル順の選択肢
+ */
+export function additionalOptions(choices, targets, search) {
+    const selected = new Set(targets.map((target) => target.name));
+    const term = search.trim().toLowerCase();
+    return choices.filter(({ label, value }) =>
+        !selected.has(value) && (label.toLowerCase().includes(term) || value.toLowerCase().includes(term))
+    ).sort((a, b) => a.label.localeCompare(b.label, 'ja') || a.value.localeCompare(b.value));
 }
