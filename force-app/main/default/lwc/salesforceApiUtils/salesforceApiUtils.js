@@ -7,6 +7,9 @@ export class ScreenInputError extends Error {}
  * 内部エラーの判定
  */
 function isInternal(entry) {
+    // 型が確定した DML エラーは本文だけを取り出す
+    if (['System.DmlException', 'DmlException'].includes(entry?.exceptionType))
+        return false;
     return entry?.stackTrace || (entry?.exceptionType &&
         !['AuraHandledException', 'System.AuraHandledException'].includes(entry.exceptionType));
 }

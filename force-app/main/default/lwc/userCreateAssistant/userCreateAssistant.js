@@ -639,8 +639,7 @@ export default class UserCreateAssistant extends LightningElement {
             if (this.handleAccessDenial(error))
                 return;
             // 入力とチェック状態を維持して再試行できるようにする
-            const transportFailure = error?.errorType === 'networkResponse' || [0, 408, 502, 503, 504].includes(error?.status);
-            const message = (!transportFailure && getApexMessage(error)) || UNKNOWN_SAVE_RESULT;
+            const message = getApexMessage(error, UNKNOWN_SAVE_RESULT);
             // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示
             if (!this.dependencyRecordTypeId && this.fields.some(field => field.controllerName)) {
                 this.panels = undefined;

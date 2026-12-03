@@ -254,7 +254,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail('同じユーザー名で新規作成できない');
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('「新規ユーザー」の「ユーザー名」'), '重複時は新規側で変更する項目を通知');
+                Assert.isTrue((e.getMessage().contains('DUPLICATE_USERNAME') || e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」')), '重複時は新規側で変更する項目を通知');
             }
             Test.stopTest();
             User original = [
@@ -273,7 +273,7 @@ private with sharing class UserCreateAssistantControllerTest {
     }
 
     /**
-     * 桁数超過時の保存拒否と入力値を伏せた案内
+     * 桁数超過時の保存拒否と Salesforce の原文
      */
     @IsTest
     static void explainsOversizedInput() {
@@ -287,8 +287,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 UserCreateAssistantController.saveUser(buildRequest(source, target));
                 Assert.fail('桁数を超えた別名で作成できない');
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('文字数を減らし'), '入力を修正できる理由を表示');
-                Assert.isFalse(e.getMessage().contains('overlong-alias'), '入力値は通知に含めない');
+                Assert.isTrue(e.getMessage().contains('STRING_TOO_LONG'), '入力を修正できる理由を表示');
+                Assert.isTrue(e.getMessage().contains('overlong-alias'), 'Salesforce が本文で示した値を保持');
             }
             Test.stopTest();
         }
@@ -304,7 +304,7 @@ private with sharing class UserCreateAssistantControllerTest {
             insert source;
             // 組織の残り枠に依存せず、同じユーザーへの複数エラー応答を再現
             Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
-                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED"},{"statusCode":"STRING_TOO_LONG","fields":["Alias"]}]}',
+                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"no licenses left"},{"statusCode":"STRING_TOO_LONG","message":"alias is too long","fields":["Alias"]}]}',
                 Database.SaveResult.class
             );
             Test.startTest();
@@ -314,8 +314,8 @@ private with sharing class UserCreateAssistantControllerTest {
             } catch (AuraHandledException e) {
                 List<String> reasons = e.getMessage().split('\n');
                 Assert.areEqual(3, reasons.size(), 'DML の2件と実在する重複の理由を通知');
-                Assert.isTrue(reasons[0].contains('ライセンス'), '最初の DML エラー');
-                Assert.isTrue(reasons[1].contains('文字数'), '2件目の DML エラー');
+                Assert.isTrue(reasons[0].contains('no licenses left'), '最初の DML エラー');
+                Assert.isTrue(reasons[1].contains('alias is too long'), '2件目の DML エラー');
                 Assert.isTrue(reasons[2].contains('ユーザー名'), '照合で確認した重複');
             }
             Test.stopTest();

@@ -3,6 +3,7 @@
  */
 public with sharing class UserCreateAssistantSaveErrors {
     private final String stage;
+    private final RecordErrors fieldErrors;
     private final Set<String> codes = new Set<String>();
     private final List<String> messages = new List<String>();
     private final Set<String> seen = new Set<String>();
@@ -13,37 +14,40 @@ public with sharing class UserCreateAssistantSaveErrors {
      */
     public UserCreateAssistantSaveErrors(String stage) {
         this.stage = stage;
+        fieldErrors = new RecordErrors(stage == 'grant' ? PermissionSetAssignment.SObjectType : User.SObjectType, '保存結果を確認してください。');
     }
 
     /**
-     * 入力値を除いた修正案内の追加
-     * @param code Salesforce のエラーコード
-     * @param fields Salesforce が特定した対象項目
+     * 保存結果に含まれるユーザーの拒否理由
+     * @param failure Salesforce が返した行別エラー
      */
-    public void addUserError(String code, List<String> fields) {
-        codes.add(code);
-        addMessage(new UserSaveFailure(code, fields, stage).getMessage());
+    public void addUserError(Database.Error failure) {
+        codes.add(String.valueOf(failure.getStatusCode()));
+        addMessage(userContext() + fieldErrors.formatReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
     }
 
     /**
-     * 割り当て失敗と理由の対応付け
-     * @param grant 失敗行の割り当て
-     * @param code Salesforce のエラーコード
+     * 組織内の照合で追加確認できた重複
      */
-    public void addGrantError(PermissionSetAssignment grant, String code) {
-        // Salesforce が特定した場合だけ、種類別の解決方法を案内
-        String kind = grantKind(grant);
-        switch on code {
-            when 'UNABLE_TO_LOCK_ROW' {
-                addMessage(kind + ' の更新が競合しました。ほかの更新の完了後に再実行してください。');
-            }
-            when 'DUPLICATE_VALUE' {
-                addMessage(kind + ' の割り当てが重複しています。引き継ぎの選択を確認してください。');
-            }
-            when else {
-                addMessage(grantMessage(grant));
-            }
-        }
+    public void addConfirmedUsernameConflict() {
+        addMessage('同じ組織で「新規ユーザー」の「ユーザー名」がすでに使われています。');
+    }
+
+    /**
+     * 権限割り当ての行別エラー
+     * @param grant 対象の割り当て
+     * @param failure Salesforce が返した行別エラー
+     */
+    public void addGrantError(PermissionSetAssignment grant, Database.Error failure) {
+        addMessage(grantKind(grant) + '：' + fieldErrors.formatReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
+    }
+
+    /**
+     * 保存に失敗した操作
+     * @return 画面上の操作名
+     */
+    private String userContext() {
+        return stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
     }
 
     /**
@@ -64,12 +68,18 @@ public with sharing class UserCreateAssistantSaveErrors {
      */
     public AuraHandledException fromException(DmlException e, List<PermissionSetAssignment> grants) {
         for (Integer i = 0; i < e.getNumDml(); i++) {
+            String reason = e.getDmlMessage(i);
             if (stage == 'grant') {
                 Integer row = e.getDmlIndex(i);
-                addGrantError(row != null && row >= 0 && row < grants.size() ? grants[row] : null, String.valueOf(e.getDmlType(i)));
+                PermissionSetAssignment grant = row != null && row >= 0 && row < grants.size() ? grants[row] : null;
+                addMessage(grantKind(grant) + '：' + fieldErrors.formatReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
             } else {
-                addUserError(String.valueOf(e.getDmlType(i)), e.getDmlFieldNames(i));
+                addMessage(userContext() + fieldErrors.formatReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
             }
+        }
+        // 行別情報を持たない DML 例外にも Salesforce の例外本文を使う
+        if (messages.isEmpty() && String.isNotBlank(e.getMessage())) {
+            addMessage(e.getMessage());
         }
         return toException();
     }
@@ -81,7 +91,7 @@ public with sharing class UserCreateAssistantSaveErrors {
     public AuraHandledException toException() {
         // 行情報を含まない失敗にも操作に対応した確認方法を示す
         if (messages.isEmpty()) {
-            addMessage(stage == 'grant' ? grantMessage(null) : new UserSaveFailure(null, null, stage).getMessage());
+            addMessage(stage == 'grant' ? grantMessage(null) : userContext());
         }
         // Apex と LWC に同じ案内を返し、画面では各行をリスト項目にする
         String message = String.join(messages, '\n');
@@ -129,95 +139,33 @@ public with sharing class UserCreateAssistantSaveErrors {
     }
 
     /**
-     * コピー元更新・新規作成時の修正案内
+     * 権限割り当て結果の確認
+     * @param results 処理結果の一覧
+     * @param grants 対象の権限割り当て一覧
      */
-    private class UserSaveFailure {
-        private final String action;
-        private final String side;
-        private final String code;
-        private final List<String> names;
-
-        /**
-         * ユーザー保存時の失敗理由
-         * @param code 失敗の種類を示すコード
-         * @param names エラーに関係する名前の一覧
-         * @param stage 処理が失敗した段階
-         */
-        UserSaveFailure(String code, List<String> names, String stage) {
-            // 更新と作成で入力を見直すパネルを区別
-            side = stage == 'source' ? 'コピー元ユーザー' : '新規ユーザー';
-            action = stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
-            this.code = code;
-            this.names = names;
-        }
-
-        /**
-         * 保存失敗理由の取得
-         * @return 保存失敗理由
-         */
-        String getMessage() {
-            // 入力値を公開せず、該当操作と修正方法を示す
-            if (code == 'DUPLICATE_USERNAME') {
-                return action + 'このユーザー名はすでに使われています。「' + side + '」の「ユーザー名」に別の未使用の値を入力してください。';
-            }
-            // ライセンスの枠不足は入力値の変更では解消しない
-            if (code?.contains('LICENSE') == true) {
-                return action + '利用可能なユーザーライセンス数を確認してください。';
-            }
-            // Describe で現在の利用者が参照できる項目だけを追加
-            return action + describeRejectedFields() + getGuidance();
-        }
-
-        /**
-         * 保存失敗時の対処案内
-         * @return 保存失敗時の対処案内
-         */
-        private String getGuidance() {
-            // 制約ごとに再入力または管理者への確認方法を案内
-            switch on code {
-                when 'DUPLICATE_COMM_NICKNAME' {
-                    return 'ニックネームに別の未使用の値を入力してください。';
-                }
-                when 'DUPLICATE_VALUE', 'DUPLICATES_DETECTED' {
-                    return '一意である必要がある項目に別の値を入力してください。';
-                }
-                when 'FIELD_CUSTOM_VALIDATION_EXCEPTION' {
-                    return '組織の入力規則を確認して入力内容を修正してください。';
-                }
-                when 'STRING_TOO_LONG' {
-                    return '入力した文字数を減らしてください。';
-                }
-                when 'REQUIRED_FIELD_MISSING' {
-                    return '必須項目を入力してください。';
-                }
-                when 'INVALID_EMAIL_ADDRESS' {
-                    return 'メールアドレスの形式を確認してください。';
-                }
-                when 'UNABLE_TO_LOCK_ROW' {
-                    return 'ほかの更新が完了してから、もう一度保存してください。';
-                }
-                when else {
-                    return '入力内容、ユーザーの管理権限、コピー元の利用条件を確認してください。';
-                }
+    public static void checkGrantResults(List<Database.SaveResult> results, List<PermissionSetAssignment> grants) {
+        // 部分成功した割り当ても含め、1件でも失敗したら全操作を取り消す
+        UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors('grant');
+        for (Integer i = 0; i < results.size(); i++) {
+            // 成功行のエラー一覧は空。失敗行は Salesforce が返した全理由を確認
+            for (Database.Error failure : results[i].getErrors()) {
+                issues.addGrantError(grants[i], failure);
             }
         }
-
-        /**
-         * 保存できなかった項目の案内
-         * @return 保存できなかった項目の案内
-         */
-        private String describeRejectedFields() {
-            // Salesforce が特定した項目名は、画面で確認できる表示名に変換
-            List<String> labels = new List<String>();
-            for (String name : names ?? new List<String>()) {
-                Schema.DescribeFieldResult field = UserCreateAssistantFieldCatalog.getUserField(name);
-                if (field?.isAccessible() == true) {
-                    labels.add(field.getLabel());
-                }
-            }
-            // 項目を絞れない場合は操作全体への案内を使う
-            return labels.isEmpty() ? '' : '対象項目は「' + String.join(labels, '」「') + '」です。';
+        if (issues.hasMessages()) {
+            throw issues.toException();
         }
+    }
+
+    /**
+     * 非同期ジョブの処理名と Salesforce の DML 原文を標準ジョブに記録する例外
+     * @param operation 失敗した処理
+     * @param e Salesforce の DML 例外
+     * @return ロールバックと失敗件数の記録をプラットフォームへ委ねる例外
+     */
+    public static AsyncException jobFailure(String operation, DmlException e) {
+        String reasons = new RecordErrors(null, operation).describe(e);
+        return new AsyncException(operation + '：' + reasons, e);
     }
 
     /**
@@ -226,9 +174,6 @@ public with sharing class UserCreateAssistantSaveErrors {
     public class RecordErrors {
         private final Schema.SObjectType objectType;
         private final String fallback;
-        // その画面だけが判断できる理由は、呼び出し元が指定
-        public Map<StatusCode, String> guidance { get; private set; }
-
         /**
          * 操作名と参照可能な項目定義の設定
          * @param objectType 対象のオブジェクト。対象項目を表示しない操作では null
@@ -237,18 +182,6 @@ public with sharing class UserCreateAssistantSaveErrors {
         public RecordErrors(Schema.SObjectType objectType, String fallback) {
             this.objectType = objectType;
             this.fallback = fallback;
-            guidance = new Map<StatusCode, String>{
-                StatusCode.UNABLE_TO_LOCK_ROW => 'ほかの更新が完了してから、もう一度実行してください。',
-                StatusCode.INSUFFICIENT_ACCESS_OR_READONLY => 'レコードの操作権限を確認してください。',
-                StatusCode.INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY => '参照先レコードへのアクセス権を確認してください。',
-                StatusCode.REQUIRED_FIELD_MISSING => '必須項目を入力してください。',
-                StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION => '組織の入力規則を確認して、入力内容を修正してください。',
-                StatusCode.DUPLICATE_VALUE => '重複している値を変更してください。',
-                StatusCode.DELETE_FAILED => '関連レコードと削除条件を確認してください。',
-                StatusCode.INVALID_CROSS_REFERENCE_KEY => '参照先の値とアクセス権を確認してください。',
-                StatusCode.INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST => '有効な選択肢を選び直してください。',
-                StatusCode.STRING_TOO_LONG => '入力した文字数を減らしてください。'
-            };
         }
 
         /**
@@ -259,7 +192,10 @@ public with sharing class UserCreateAssistantSaveErrors {
         public String describe(List<Database.Error> errors) {
             List<String> messages = new List<String>();
             for (Database.Error error : errors ?? new List<Database.Error>()) {
-                addMessage(messages, error.getStatusCode(), error.getFields());
+                String reason = formatReason(error.getFields(), error.getMessage(), error.getStatusCode());
+                if (!messages.contains(reason)) {
+                    messages.add(reason);
+                }
             }
             return messages.isEmpty() ? fallback : String.join(messages, '\n');
         }
@@ -272,20 +208,22 @@ public with sharing class UserCreateAssistantSaveErrors {
         public String describe(DmlException e) {
             List<String> messages = new List<String>();
             for (Integer i = 0; i < e.getNumDml(); i++) {
-                addMessage(messages, e.getDmlType(i), e.getDmlFieldNames(i));
+                String reason = formatReason(e.getDmlFieldNames(i), e.getDmlMessage(i), e.getDmlType(i));
+                if (!messages.contains(reason)) {
+                    messages.add(reason);
+                }
             }
-            return messages.isEmpty() ? fallback : String.join(messages, '\n');
+            return messages.isEmpty() ? e.getMessage() : String.join(messages, '\n');
         }
 
         /**
-         * 重複を避けてエラーメッセージを追加
-         * @param messages 失敗理由の一覧
-         * @param code 失敗の種類を示すコード
-         * @param names エラーに関係する名前の一覧
+         * Salesforce の本文と参照可能な対象項目の表示
+         * @param names Salesforce が返した項目名
+         * @param message Salesforce のエラー本文
+         * @param code 保存拒否のステータスコード
+         * @return 本文、対象項目、ステータスコード
          */
-        private void addMessage(List<String> messages, StatusCode code, List<String> names) {
-            // Salesforce の例外本文に含まれるレコード値は画面へ持ち出さない
-            String reason = guidance.get(code) ?? fallback;
+        public String formatReason(List<String> names, String message, StatusCode code) {
             List<String> labels = new List<String>();
             if (objectType != null && names != null && !names.isEmpty()) {
                 Map<String, Schema.SObjectField> fields = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
@@ -296,11 +234,8 @@ public with sharing class UserCreateAssistantSaveErrors {
                     }
                 }
             }
-            String message = (labels.isEmpty() ? '' : '「' + String.join(labels, '」「') + '」：') + reason + '（' + String.valueOf(code) + '）';
-            // 同じ項目に対する同じ修正方法は一度だけ案内
-            if (!messages.contains(message)) {
-                messages.add(message);
-            }
+            String prefix = labels.isEmpty() ? '' : '「' + String.join(labels, '」「') + '」：';
+            return prefix + (String.isBlank(message) ? '' : message) + '（' + String.valueOf(code) + '）';
         }
     }
 }

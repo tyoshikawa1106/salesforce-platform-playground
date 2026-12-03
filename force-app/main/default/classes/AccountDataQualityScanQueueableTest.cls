@@ -174,6 +174,30 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
+     * 標準ジョブに残す例外と Finalizer が保存する DML 原文
+     */
+    @IsTest
+    static void recordsDmlFailureFromParentJob() {
+        System.runAs(testUser) {
+            AccountDataQualityScanService service = new AccountDataQualityScanService();
+            DataQualityScan__c scan = service.createPendingScan(0, testUser.Id);
+            insert scan;
+            try {
+                update as user new DataQualityScan__c();
+                Assert.fail('ID のない進捗更新は失敗する');
+            } catch (DmlException e) {
+                FailedFinalizerContext context = new FailedFinalizerContext();
+                context.failure = UserCreateAssistantSaveErrors.jobFailure('スキャン進捗の保存', e);
+                Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)), 'ジョブに DML 原文を残す');
+                new AccountDataQualityScanQueueable(null, 0, scan.Id).execute(context);
+                DataQualityScan__c failed = getScan(scan.Id);
+                Assert.isTrue(failed.Error_Message__c.contains(e.getDmlMessage(0)), '画面で参照する最終エラーにも原文を保存');
+                Assert.isNull(failed.Active_Key__c, 'DML 失敗でも再実行を可能にする');
+            }
+        }
+    }
+
+    /**
      * カーソル未指定時のジョブ登録拒否
      */
     @IsTest
@@ -219,6 +243,8 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * Queueable 未処理例外のテストコンテキスト
      */
     private class FailedFinalizerContext implements FinalizerContext {
+        public Exception failure = new AccountDataQualityScanService.ScanException('内部障害の詳細');
+
         /**
          * 永続化しないテストジョブのIDを返却
          * @return ジョブ未登録のためnull
@@ -248,7 +274,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
          * @return テスト用の内部例外
          */
         public Exception getException() {
-            return new AccountDataQualityScanService.ScanException('内部障害の詳細');
+            return failure;
         }
     }
 

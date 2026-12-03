@@ -56,7 +56,11 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         Map<String, String> rules = this.definition.rulesFor(info);
         List<SObject> updates = this.service.buildUpdates(scope, rules, info.getSObjectType());
-        this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
+        try {
+            this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
+        } catch (DmlException e) {
+            throw UserCreateAssistantSaveErrors.jobFailure('マスキング対象の更新', e);
+        }
     }
 
     /**

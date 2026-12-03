@@ -13,9 +13,15 @@ public with sharing class UserCreateAssistantController {
      */
     @AuraEnabled
     public static List<Id> getSourceProfileIds() {
-        checkCurrentUserAccess();
-        Set<Id> profileIds = selector.getSourceProfileIds();
-        return new List<Id>(profileIds);
+        try {
+            checkCurrentUserAccess();
+            Set<Id> profileIds = selector.getSourceProfileIds();
+            return new List<Id>(profileIds);
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AuraHandledException('コピー元ユーザーの検索条件を取得できませんでした。');
+        }
     }
 
     /**
@@ -33,9 +39,9 @@ public with sharing class UserCreateAssistantController {
      */
     @AuraEnabled
     public static UserCreateAssistantWrapper getForm(Id sourceId) {
-        checkCurrentUserAccess();
         // 選択元の情報を取得できない場合は画面向けの案内にする
         try {
+            checkCurrentUserAccess();
             // 利用者権限から表示項目を確定
             UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
             // 表示順と各項目の区分を同時に確定
@@ -64,21 +70,22 @@ public with sharing class UserCreateAssistantController {
      */
     @AuraEnabled
     public static Id saveUser(UserCreateAssistantWrapper request) {
-        checkCurrentUserAccess();
-        // 未指定の操作は保存開始前に拒否
-        if (request == null) {
-            throw new AuraHandledException('保存するユーザー情報を指定してください。');
-        }
         // コピー元の変更も含め全操作を一括で取り消せる境界を確保
-        Savepoint beforeSave = Database.setSavepoint();
+        Savepoint beforeSave;
         // 入力・作成・権限割り当てのどの段階で修正が必要かを識別
         String stage = 'input';
-        // 割り当てを選択した場合だけ設定オブジェクトを参照
-        Boolean assignAccess = request.copyPermissionSets == true || request.copyPermissionSetGroups == true;
         // 選択したどの種類の権限が失敗したかをエラー行で判定
         List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
         // 保存に失敗した場合は元ユーザーを含む全件を戻す
         try {
+            checkCurrentUserAccess();
+            // 未指定の操作は保存開始前に拒否
+            if (request == null) {
+                throw new AuraHandledException('保存するユーザー情報を指定してください。');
+            }
+            // 割り当てを選択した場合だけ設定オブジェクトを参照
+            Boolean assignAccess = request.copyPermissionSets == true || request.copyPermissionSetGroups == true;
+            beforeSave = Database.setSavepoint();
             // 元ユーザーの最新の固定項目を取得
             List<User> sources = selector.getSourceForSave(request.sourceId);
             // 固定値と入力された値を持つ新規ユーザーを生成
@@ -119,7 +126,7 @@ public with sharing class UserCreateAssistantController {
                 grants = service.createAssignments(request, assignments, existing);
                 // いずれかに失敗すると全処理を取り消す
                 List<Database.SaveResult> assigned = Database.insert(grants, false, AccessLevel.USER_MODE);
-                checkGrantResults(assigned, grants);
+                UserCreateAssistantSaveErrors.checkGrantResults(assigned, grants);
             }
             // 権限付与まで成功した新規ユーザーだけに標準のリセット通知を要求
             stage = 'email';
@@ -128,7 +135,9 @@ public with sharing class UserCreateAssistantController {
             return target.Id;
         } catch (Exception e) {
             // 設定ライセンス不足の場合も元ユーザーを確実に復元
-            Database.rollback(beforeSave);
+            if (beforeSave != null) {
+                Database.rollback(beforeSave);
+            }
             // エラー対象を特定できる範囲で利用者向けに変換
             throw getSaveError(e, stage, grants);
         }
@@ -173,13 +182,13 @@ public with sharing class UserCreateAssistantController {
         if (e instanceof AuraHandledException) {
             return (AuraHandledException)e;
         }
-        // 通知の失敗はユーザー本体の入力エラーと区別
-        if (stage == 'email') {
-            return new AuraHandledException('パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。');
-        }
         // 操作全体が拒否された場合も、例外に含まれる行情報をすべて確認
         if (e instanceof DmlException) {
             return new UserCreateAssistantSaveErrors(stage).fromException((DmlException)e, grants);
+        }
+        // 通知の失敗はユーザー本体の入力エラーと区別
+        if (stage == 'email') {
+            return new AuraHandledException('パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。');
         }
         // 割り当ての取得時など、個別結果がない場合は両方の種類を案内
         if (stage == 'grant') {
@@ -204,13 +213,13 @@ public with sharing class UserCreateAssistantController {
         // 同じユーザーの保存で返された全項目のエラーを取り出す
         UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors(stage);
         for (Database.Error failure : result.getErrors()) {
-            issues.addUserError(String.valueOf(failure.getStatusCode()), failure.getFields());
+            issues.addUserError(failure);
         }
         // ライセンス枠で検証が打ち切られた場合に限り、コピー元の更新後の名前を照合
         if (issues.needsUsernameCheck()) {
             try {
                 if (selector.isUsernameInUse(record.Username)) {
-                    issues.addUserError('DUPLICATE_USERNAME', null);
+                    issues.addConfirmedUsernameConflict();
                 }
             } catch (QueryException e) {
                 // 補足の照会が拒否されても、確定済みの保存理由を失わない
@@ -219,25 +228,6 @@ public with sharing class UserCreateAssistantController {
         }
         // 保存済みのコピー元変更も含めて呼び出し元で取り消す
         throw issues.toException();
-    }
-
-    /**
-     * 権限割り当て結果の確認
-     * @param results 処理結果の一覧
-     * @param grants 対象の権限割り当て一覧
-     */
-    private static void checkGrantResults(List<Database.SaveResult> results, List<PermissionSetAssignment> grants) {
-        // 部分成功した割り当ても含め、1件でも失敗したら全操作を取り消す
-        UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors('grant');
-        for (Integer i = 0; i < results.size(); i++) {
-            // 成功行のエラー一覧は空。失敗行は Salesforce が返した全理由を確認
-            for (Database.Error failure : results[i].getErrors()) {
-                issues.addGrantError(grants[i], String.valueOf(failure.getStatusCode()));
-            }
-        }
-        if (issues.hasMessages()) {
-            throw issues.toException();
-        }
     }
 
 }
