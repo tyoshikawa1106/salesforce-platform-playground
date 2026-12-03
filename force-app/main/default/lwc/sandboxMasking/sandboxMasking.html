@@ -74,7 +74,7 @@
                         <lightning-textarea
                             data-object={target.name}
                             label="項目のAPI名（カンマまたは改行区切り）"
-                            field-level-help="テキスト、テキストエリア、ロングテキストエリア型のみ指定できます。対象項目の値を ******** に置換します。その他の型は手動設定の処理から除外します。"
+                            field-level-help="テキスト、テキストエリア、ロングテキストエリア型のみ指定できます。対象項目の値を ******** に置換します。項目の上限が8文字未満の場合は、その文字数まで置換します。その他の型は手動設定の処理から除外します。"
                             value={target.manualInput}
                             onchange={handleFieldChange}
                             required={target.additional}

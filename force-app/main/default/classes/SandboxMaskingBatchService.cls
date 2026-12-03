@@ -3,7 +3,7 @@
  */
 public with sharing class SandboxMaskingBatchService {
     private static final Map<String, String> PREFIXES = new Map<String, String>{
-        '北海道' => '011', '青森県' => '017', '岩手県' => '019', '宮城県' => '022', '秋田県' => '018',
+        '' => '03', '北海道' => '011', '青森県' => '017', '岩手県' => '019', '宮城県' => '022', '秋田県' => '018',
         '山形県' => '023', '福島県' => '024', '茨城県' => '029', '栃木県' => '028', '群馬県' => '027',
         '埼玉県' => '048', '千葉県' => '043', '東京都' => '03', '神奈川県' => '045', '新潟県' => '025',
         '富山県' => '076', '石川県' => '076', '福井県' => '0776', '山梨県' => '055', '長野県' => '026',
@@ -14,8 +14,25 @@ public with sharing class SandboxMaskingBatchService {
         '佐賀県' => '0952', '長崎県' => '095', '熊本県' => '096', '大分県' => '097', '宮崎県' => '0985',
         '鹿児島県' => '099', '沖縄県' => '098'
     };
+    private static final String FIXED_MASK = '********';
+    private static final Set<String> FIXED_METHODS = new Set<String>{'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL'};
     private static final Set<String> AREA_CODES = new Set<String>(PREFIXES.values());
     @TestVisible private Map<String, Integer> lastSequence = new Map<String, Integer>();
+
+    /** 1スコープで共有する置換方法と、項目の文字数上限に合わせた固定値 */
+    private class FieldRule {
+        String name;
+        String method;
+        String fixedValue;
+
+        FieldRule(String name, String method, Schema.SObjectField token) {
+            this.name = name;
+            this.method = method;
+            if (FIXED_METHODS.contains(method)) {
+                this.fixedValue = FIXED_MASK.left(token.getDescribe().getLength());
+            }
+        }
+    }
 
     /**
      * 入力済み項目のマスキング更新レコード
@@ -26,13 +43,17 @@ public with sharing class SandboxMaskingBatchService {
      */
     public List<SObject> buildUpdates(List<SObject> scope, Map<String, String> rules, Schema.SObjectType objectType) {
         List<SObject> updates = new List<SObject>();
-        List<String> fields = new List<String>(rules.keySet());
+        Map<String, Schema.SObjectField> tokens = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        List<FieldRule> fields = new List<FieldRule>();
+        for (String name : rules.keySet()) {
+            fields.add(new FieldRule(name, rules.get(name), tokens.get(name)));
+        }
         for (SObject source : scope) {
             Id recordId = source.Id;
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
-            SObject target = maskedFields(source, rules, fields);
+            SObject target = maskedFields(source, fields);
             if (target != null) {
                 updates.add(target);
             }
@@ -43,28 +64,27 @@ public with sharing class SandboxMaskingBatchService {
     /**
      * マスキング対象の項目値の組み立て
      * @param source 置換元のレコード
-     * @param rules 項目ごとのマスキング規則
-     * @param fields スコープ内で共通の対象項目名
+     * @param fields スコープ内で共通の項目別の置換ルール
      * @return 変更がある場合は ID と置換後の項目値、変更がない場合は null
      */
-    private SObject maskedFields(SObject source, Map<String, String> rules, List<String> fields) {
+    private SObject maskedFields(SObject source, List<FieldRule> fields) {
         SObject target;
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
         String region = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(source.getSObjectType());
         String prefix = region == null ? null : resolvePrefix((String)populated.get(region));
-        for (String field : fields) {
-            String original = (String)populated.get(field);
-            if (String.isBlank(original) || (person && field == 'Name')) {
+        for (FieldRule field : fields) {
+            String original = (String)populated.get(field.name);
+            if (String.isBlank(original) || (person && field.name == 'Name')) {
                 continue;
             }
-            String masked = replacement(rules.get(field), source.Id, prefix);
+            String masked = field.fixedValue ?? replacement(field.method, source.Id, prefix);
             if (!masked.equals(original)) {
                 if (target == null) {
                     target = source.getSObjectType().newSObject();
                     target.put('Id', source.Id);
                 }
-                target.put(field, masked);
+                target.put(field.name, masked);
             }
         }
         return target;
@@ -76,11 +96,8 @@ public with sharing class SandboxMaskingBatchService {
      * @return 地域に対応する電話番号の市外局番
      */
     private String resolvePrefix(String state) {
-        if (String.isBlank(state)) {
-            return '03';
-        }
-        String prefix = PREFIXES.get(state.trim());
-        return prefix == null ? '0X' : prefix;
+        String region = (state ?? '').trim();
+        return PREFIXES.get(region) ?? '0X';
     }
 
     /**
@@ -95,12 +112,6 @@ public with sharing class SandboxMaskingBatchService {
             when 'RECORD_ID' {
                 return String.valueOf(recordId);
             }
-            when 'MANUAL' {
-                return '********';
-            }
-            when 'DESCRIPTION' {
-                return '********';
-            }
             when 'COMPANY' {
                 return '株式会社' + recordId;
             }
@@ -112,12 +123,6 @@ public with sharing class SandboxMaskingBatchService {
             }
             when 'PHONE' {
                 return nextPhone(prefix);
-            }
-            when 'FIRST_NAME' {
-                return '****';
-            }
-            when 'STREET' {
-                return '◯◯◯◯ ◯◯◯◯';
             }
             when else {
                 throw new SandboxMaskingService.MaskingException('使用できない置換方法です。');

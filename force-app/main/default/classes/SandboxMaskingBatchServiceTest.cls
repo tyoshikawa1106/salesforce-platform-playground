@@ -24,6 +24,35 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
+     * 4文字・8文字・長文の手動項目を上限内で保存し、再実行時は更新を省く
+     */
+    @IsTest
+    static void fitsManualMaskToFieldLength() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Account source = new Account(Name='文字数の検証', YearStarted='2000', NaicsCode='12345678', Description='検証');
+            insert as user source;
+            SandboxMaskingService definition = new SandboxMaskingService();
+            Map<String, List<String>> selection = definition.resolveManualFields(
+                new Map<String, String>{'Account' => 'YearStarted,NaicsCode,Description'}
+            );
+            Map<String, String> rules = definition.rulesFor(definition.getObject('Account'), selection.get('Account'));
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            List<SObject> updates = service.buildUpdates(new List<Account>{source}, rules, Account.SObjectType);
+            update as user updates;
+            Account saved = [
+                SELECT YearStarted, NaicsCode, Description
+                FROM Account
+                WHERE Id = :source.Id
+                WITH USER_MODE
+            ];
+            Assert.areEqual('****', saved.YearStarted);
+            Assert.areEqual('********', saved.NaicsCode);
+            Assert.areEqual('********', saved.Description);
+            Assert.isTrue(service.buildUpdates(new List<Account>{saved}, rules, Account.SObjectType).isEmpty());
+        }
+    }
+
+    /**
      * 活動の空欄・置換済みの説明は対象外とし、変更分だけ返す
      */
     @IsTest

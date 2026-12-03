@@ -255,12 +255,14 @@ describe('Sandboxマスキング', () => {
     it('空の型を除外し固定ルールを表示する', () => {
         const groups = createSectionGroups([
             { label: '取引先名', value: 'Name', dataType: 'STRING', methods: ['TEXT'] },
+            { label: '名', value: 'FirstName', dataType: 'STRING', methods: ['FIRST_NAME'] },
             { label: '郵送先の町名・番地', value: 'PersonMailingStreet', dataType: 'TEXTAREA', methods: ['STREET'] }
         ], '取引先');
         expect(groups).toHaveLength(1);
         const sections = groups[0].sections;
         expect(sections.map((section) => section.label)).toEqual(['取引先名', '住所']);
-        expect(sections[1].rows[0].method).toBe('◯◯◯◯ ◯◯◯◯');
+        expect(sections[0].rows.find((row) => row.value === 'FirstName').method).toBe('********');
+        expect(sections[1].rows[0].method).toBe('********');
     });
 
     it('一方の対象が取得できなければ実行しない', async () => {

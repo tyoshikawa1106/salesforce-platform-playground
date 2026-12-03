@@ -99,7 +99,7 @@ public with sharing class SandboxMaskingManualFieldService {
     }
 
     /**
-     * 固定の8文字を保存できる項目の判定
+     * 固定文字列を設定できる項目の権限と一意制約の確認
      * @param field 指定項目の定義
      * @return 使用できない理由、使用できる場合は null
      */
@@ -107,8 +107,8 @@ public with sharing class SandboxMaskingManualFieldService {
         if (!field.isAccessible() || !field.isUpdateable()) {
             return '参照・更新できる項目を指定してください。';
         }
-        if (field.isUnique() || field.getLength() < 8) {
-            return '8文字以上を保存でき、一意制約のない項目を指定してください。';
+        if (field.isUnique()) {
+            return '一意制約のない項目を指定してください。';
         }
         return null;
     }
