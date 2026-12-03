@@ -12,7 +12,6 @@ const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 const ACCESS_ERROR_PREFIX = '利用権限の確認：';
 const DEPENDENCY_ERROR = '連動選択リストの候補を取得できませんでした。';
 const UNKNOWN_SAVE_RESULT = '作成結果を確認できません。再実行する前に、設定の［ユーザー］で入力したユーザー名を確認してください。';
-const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピー元と同じです。右側の「ユーザー名」に、別の未使用のユーザー名を入力してください。';
 
 /**
  * ユーザー作成アシスタント
@@ -124,6 +123,8 @@ export default class UserCreateAssistant extends LightningElement {
     confirmationSections;
     // 入力に影響を与えずエラーを表示
     errorMessage;
+    // 編集を再開したら入力検証の通知を閉じる
+    inputError = false;
     // 作成後に参照可能な新規ユーザーへのリンク
     createdUrl;
 
@@ -256,10 +257,17 @@ export default class UserCreateAssistant extends LightningElement {
     rebuildPanels() {
         // コピー元や項目定義が変わったときに共通の行配置を確定
         this.fieldLines = buildFieldLines(this.fields);
-        this.panels = [
-            buildPanel(this.fieldLines, 'source', this.sourceDraft, this.deactivateSource),
-            buildPanel(this.fieldLines, 'target', this.targetDraft)
-        ];
+        this.panels = [this.buildFormPanel('source'), this.buildFormPanel('target')];
+    }
+
+    /**
+     * 相手側の最新値と照合した入力パネル
+     */
+    buildFormPanel(side) {
+        // 無効化を選択したコピー元も、新規側の入力値と比較する
+        return side === 'source'
+            ? buildPanel(this.fieldLines, side, this.sourceDraft, this.deactivateSource, this.targetDraft)
+            : buildPanel(this.fieldLines, side, this.targetDraft, false, this.sourceDraft);
     }
 
     /**
@@ -302,11 +310,13 @@ export default class UserCreateAssistant extends LightningElement {
                 return;
             // 元側の表示モードを切り替える
             this.deactivateSource = checked;
+            if (this.inputError)
+                this.errorMessage = undefined;
             // 編集を取り消して選択時の値へ戻す
             if (!checked)
                 this.sourceDraft = {};
-            // 元側だけを編集・参照表示に切り替え、新規側の入力部品を維持
-            this.panels = [buildPanel(this.fieldLines, 'source', this.sourceDraft, checked), this.panels[1]];
+            // コピー元の未保存変更を取り消した場合も、新規側の一致表示を再判定
+            this.panels = [this.buildFormPanel('source'), this.buildFormPanel('target')];
         } else if (name === 'copyPermissionSets') {
             // 個別に割り当てた権限セットの引き継ぎを選択
             this.copyPermissionSets = checked;
@@ -349,8 +359,9 @@ export default class UserCreateAssistant extends LightningElement {
         // 編集可否の切替後に届いた不要な入力を除外
         if (this.saving || (side === 'source' && !this.deactivateSource) || !field)
             return;
-        if (name === 'Username')
-            this.clearUsernameError();
+        // 編集を始めたら保存時の入力通知を閉じ、各欄に現在の理由を表示
+        if (this.inputError)
+            this.errorMessage = undefined;
         // 選択リストなどの表示形式をサーバー保存形式に変換
         const normalized = getDraftValue(value);
         // 最初の値と同じ元側項目の不要な更新を防ぐ
@@ -361,10 +372,14 @@ export default class UserCreateAssistant extends LightningElement {
             // 入力を失敗後の再試行にも使えるよう保持
             draft[name] = normalized;
         }
-        if (field.type === 'picklist' || field.type === 'multipicklist' || this.fields.some(item => item.controllerName === name)) {
-            const panel = buildPanel(this.fieldLines, side, draft, this.deactivateSource);
-            this.panels = this.panels.map(existing => (existing.side === side ? panel : existing));
-        }
+        // 選択候補は変更した側で、一意項目の一致は編集可能な両側で更新
+        const refreshChoices = field.type === 'picklist' || field.type === 'multipicklist' || this.fields.some(item => item.controllerName === name);
+        const refreshEdited = refreshChoices || field.required;
+        if (field.compareUnique || refreshEdited)
+            this.panels = [
+                (field.compareUnique && this.deactivateSource) || (side === 'source' && refreshEdited) ? this.buildFormPanel('source') : this.panels[0],
+                field.compareUnique || side === 'target' ? this.buildFormPanel('target') : this.panels[1]
+            ];
     }
 
     /**
@@ -418,30 +433,10 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     /**
-     * コピー元のユーザー名
-     */
-    get sourceUsername() {
-        return this.fields.find((field) => field.apiName === 'Username')?.value;
-    }
-
-    /**
-     * コピー元と同じユーザー名の判定
-     */
-    get hasMatchingUsernameError() {
-        return this.errorMessage === MATCHING_USERNAME;
-    }
-
-    /**
-     * 作成先ユーザー名の入力欄
-     */
-    get targetUsernameInput() {
-        return this.template.querySelector('[data-side="target"][data-name="Username"]');
-    }
-
-    /**
      * 入力エラーの表示
      */
-    async showError(message) {
+    async showError(message, inputError = false) {
+        this.inputError = inputError;
         // エラーを描画してから見出し直下の通知へ移動
         this.errorMessage = message;
         await Promise.resolve();
@@ -452,30 +447,13 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     /**
-     * ユーザー名のエラー解除
+     * 保存確定時の一意項目の照合
      */
-    clearUsernameError() {
-        if (!this.hasMatchingUsernameError)
-            return;
-        const input = this.targetUsernameInput;
-        input?.setCustomValidity('');
-        input?.reportValidity();
-        this.errorMessage = undefined;
-    }
-
-    /**
-     * コピー元と同じユーザー名のエラー表示
-     */
-    reportMatchingUsername() {
-        const source = this.deactivateSource ? this.sourceDraft.Username ?? this.sourceUsername : this.sourceUsername;
-        const target = this.targetDraft.Username;
-        if (!target || target.trim().toLowerCase() !== source?.trim().toLowerCase())
-            return false;
-        this.showError(MATCHING_USERNAME);
-        const input = this.targetUsernameInput;
-        input?.setCustomValidity(this.errorMessage);
-        input?.reportValidity();
-        return true;
+    get matchingFieldReasons() {
+        // 各項目の理由は新規側の行から一度ずつ通知する
+        return this.panels.find(panel => panel.side === 'target').rows.flatMap(line => line.cells
+            .filter(cell => cell.matchingUnique)
+            .map(cell => '新規ユーザーの「' + cell.label + '」がコピー元と同じです。別の値を入力してください。'));
     }
 
     /**
@@ -509,20 +487,22 @@ export default class UserCreateAssistant extends LightningElement {
         // 二重送信や未選択状態での作成を抑止
         if (this.saving || this.confirmationSections || !this.panels)
             return;
-        this.clearUsernameError();
+        // 入力モデルから未入力の必須欄を特定し、標準検証と同じ通知で案内
+        const missing = new Set(this.panels.flatMap(panel => panel.rows.flatMap(line => line.cells
+            .filter(cell => cell.missingRequired).map(cell => panel.side + '.' + cell.name))));
         // 必須・入力形式の問題をすべての編集欄に表示
         const invalid = Array.from(this.template.querySelectorAll('[data-side]')).filter(input => {
             // コピー元には変更項目だけを送る。既存の未変更値で更新全体を止めない。
-            if (input.dataset.side === 'source' && !Object.hasOwn(this.sourceDraft, input.dataset.name))
+            const blank = missing.has(input.dataset.side + '.' + input.dataset.name);
+            if (!blank && input.dataset.side === 'source' && !Object.hasOwn(this.sourceDraft, input.dataset.name))
                 return false;
             if (input.dataset.rich === undefined) {
                 const valid = input.checkValidity?.() ?? input.validity?.valid ?? input.reportValidity?.();
-                return valid !== true;
+                return blank || valid !== true;
             }
             // リッチテキストは標準の制約検証 API を持たない。画像だけの入力も有効。
             const html = input.value || '';
-            const content = html.replace(/<[^>]*>|&nbsp;/gi, '').trim() || /<img\b/i.test(html);
-            input.valid = (!input.required || Boolean(content)) && (!Number(input.dataset.limit) || html.length <= Number(input.dataset.limit));
+            input.valid = !blank && (!Number(input.dataset.limit) || html.length <= Number(input.dataset.limit));
             return !input.valid;
         });
         // 基本コンポーネントが返した個別の理由を表示
@@ -530,8 +510,11 @@ export default class UserCreateAssistant extends LightningElement {
         // 入力エラーを上部の通知にまとめる
         if (invalid.length) {
             // コピー元・新規のどちらにある項目かを示す
-            const labels = invalid.map(input => (input.dataset.side === 'source' ? 'コピー元' : '新規') + 'の「' + input.label + '」');
-            this.showError(labels.map(label => label + ' の入力内容を確認してください。').join('\n'));
+            const reasons = invalid.map(input => {
+                const label = (input.dataset.side === 'source' ? 'コピー元' : '新規') + 'の「' + input.label + '」';
+                return missing.has(input.dataset.side + '.' + input.dataset.name) ? label + ' は必須です。入力してください。' : label + ' の入力内容を確認してください。';
+            });
+            this.showError([...reasons, ...this.matchingFieldReasons].join('\n'), true);
             // サーバーへの作成要求を保留
             return;
         }
@@ -593,8 +576,11 @@ export default class UserCreateAssistant extends LightningElement {
         // 確定操作で確認画面を閉じ、検証結果または保存状態をフォームに表示
         this.returnToPageTop();
         try {
-            if (this.reportMatchingUsername())
+            const matching = this.matchingFieldReasons;
+            if (matching.length) {
+                this.showError(matching.join('\n'), true);
                 return;
+            }
             this.saving = true;
             // コピー元の変更と割り当ては同じ保存要求で実行
             const id = await saveUser({ request: {

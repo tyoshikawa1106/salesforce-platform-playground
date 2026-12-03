@@ -4,6 +4,36 @@ import { errorNoticePreview } from 'c/salesforceApiUtils';
 const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる
 const collator = new Intl.Collator('ja', { numeric: true });
+// 数値型は文字列のまま小数部の余分なゼロを除き、Salesforce の有効桁を保持
+const numericValue = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+
+/**
+ * 一意項目のコピー元と新規側の値の照合
+ */
+function valuesMatch(field, raw, otherValue) {
+    // 空欄と前後の空白を同じ基準で比較
+    const left = String(otherValue ?? '').trim();
+    const right = String(raw ?? '').trim();
+    // 未入力の項目には重複の案内を出さない
+    if (!left || !right)
+        return false;
+    // 数値の等価性は表示上の桁数に依存しない
+    if (field.type === 'number')
+        return numericValue.format(left) === numericValue.format(right);
+    // テキストは項目定義の大文字・小文字の区別に従う
+    return field.caseSensitive ? left === right : left.toLowerCase() === right.toLowerCase();
+}
+
+/**
+ * 必須項目の空欄判定
+ */
+function isBlankValue(value, richText) {
+    // タグと空白だけの編集内容は空欄、画像は入力済みとして扱う
+    const text = String(value ?? '');
+    if (richText)
+        return !/<img\b/i.test(text) && !text.replace(/<[^>]*>|&nbsp;/gi, '').trim();
+    return !text.trim();
+}
 
 /**
  * 保存エラー本文の改行表示
@@ -70,7 +100,7 @@ function getEntries(fields) {
 /**
  * フォームのセル作成
  */
-function makeCell(field, source, draft, deactivate, originalController) {
+function makeCell(field, source, draft, deactivate, originalController, otherDraft) {
     // ライセンス、プロファイル、ロールは保存時もサーバーがコピー元から決定
     const fixed = LOCKED.has(field.apiName);
     // コピー元の有効状態は無効化オプションによってのみ変更
@@ -80,6 +110,8 @@ function makeCell(field, source, draft, deactivate, originalController) {
     const editable = !fixed && !active && (source ? deactivate && field.canUpdate : field.canCreate) && field.type !== 'readonly';
     // 未入力と利用者が明示的に空にした値を区別
     const raw = Object.hasOwn(draft, field.apiName) ? draft[field.apiName] : source ? field.value : null;
+    // 相手側がコピー元の場合は未編集の元値を使用し、明示的な空欄は維持
+    const otherValue = Object.hasOwn(otherDraft, field.apiName) ? otherDraft[field.apiName] : source ? null : field.value;
     // 元の設定に影響する操作を読み取り欄に反映
     const display = field.displayValue ?? field.value;
     const type = field.type;
@@ -107,6 +139,8 @@ function makeCell(field, source, draft, deactivate, originalController) {
     // 列の入力可否、型と表示値をまとめて返す
     return {
         key: field.apiName, name: field.apiName, label: field.label, value, required,
+        missingRequired: required && isBlankValue(raw, field.richText),
+        matchingUnique: editable && field.compareUnique && valuesMatch(field, raw, otherValue),
         display: (source || fixed) && display != null && display !== '' ? String(display) : '—',
         readOnly: !editable, readOnlyCheckbox: !editable && type === 'checkbox' && raw != null, checkbox: type === 'checkbox',
         pendingDeactivation, checked: !pendingDeactivation && String(raw) === 'true',
@@ -159,16 +193,17 @@ export function buildFieldLines(fields) {
 /**
  * フォームパネルの作成
  */
-export function buildPanel(lines, side, draft, deactivate = false) {
+export function buildPanel(lines, side, draft, deactivate = false, otherDraft = {}) {
     // コピー元を編集できる条件は無効化の選択に従う
     const source = side === 'source';
     return {
+        matchHint: source ? '新規ユーザーと同じ値です' : 'コピー元と同じ値です',
         side, label: source ? 'コピー元ユーザー' : '新規ユーザー',
         panelClass: 'c-panel slds-no-space c-' + side + ' slds-box slds-theme_default',
         rows: lines.map((line) => ({
             key: line.key,
             className: line.paired ? 'c-field-pair' : undefined,
-            cells: line.entries.map((entry) => (entry.field ? makeCell(entry.field, source, draft, deactivate, entry.originalController) : entry))
+            cells: line.entries.map((entry) => (entry.field ? makeCell(entry.field, source, draft, deactivate, entry.originalController, otherDraft) : entry))
         }))
     };
 }

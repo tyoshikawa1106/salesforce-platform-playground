@@ -160,6 +160,9 @@ public with sharing class UserCreateAssistantService {
                 'type'=>field.getType() == Schema.DisplayType.Boolean ? 'checkbox' : inputType,
                 'value'=>raw,'displayValue'=>display,'required'=>UserCreateAssistantFieldCatalog.isRequired(field),
                 'nillable'=>field.isNillable(),
+                // ユーザー名とニックネームには項目定義の一意属性とは別に重複制約がある
+                'compareUnique'=>field.isUnique() || name == 'Username' || name == 'CommunityNickname',
+                'caseSensitive'=>field.isCaseSensitive(),
                 'canCreate'=>editable && field.isCreateable(),'canUpdate'=>editable && name != 'IsActive' && field.isUpdateable(),
                 'richText'=>field.getType() == Schema.DisplayType.TextArea && field.isHtmlFormatted(),
                 'controllerName'=>field.getController()?.getDescribe().getName(),

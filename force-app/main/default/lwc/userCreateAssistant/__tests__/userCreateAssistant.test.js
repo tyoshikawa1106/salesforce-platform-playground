@@ -75,6 +75,40 @@ function edit(el, value) {
  * 表示中のモーダルを取得する
  */
 const modal = root => root.querySelector('[role="dialog"]');
+it('一意項目の一致表示を左右の編集とコピー元編集の取り消しに追従させる', async () => {
+    getForm.mockResolvedValue({fields: [
+        {apiName:'Key__c', label:'識別子', type:'text', value:'Alpha', compareUnique:true, canUpdate:true, canCreate:true},
+        {apiName:'Exact__c', label:'識別コード', type:'text', value:'Alpha', compareUnique:true, caseSensitive:true, canCreate:true},
+        ...fields
+    ]});
+    const root = (await mount()).shadowRoot;
+    select(root, 'source');
+    await flush();
+    const box = (side, name) => root.querySelector(`[data-side="${side}"][data-name="${name}"]`);
+    const marked = () => [...root.querySelectorAll('[data-matching-unique="true"]')].map(cell => cell.querySelector('[data-name]').dataset.name);
+    expect(marked()).toEqual(['Key__c', 'Exact__c']);
+    edit(box('target','Exact__c'), 'alpha');
+    edit(box('target','Key__c'), 'ALPHA');
+    await flush();
+    expect(marked()).toEqual(['Key__c']);
+    await toggle(root,'deactivateSource',true);
+    expect(marked()).toEqual(['Key__c', 'Key__c']);
+    expect(box('source','Key__c').parentElement.textContent).toContain('新規ユーザーと同じ値です');
+    edit(box('target','Key__c'), 'Beta');
+    await flush();
+    expect(marked()).toEqual([]);
+    edit(box('target','Key__c'), 'Alpha');
+    await flush();
+    expect(marked()).toEqual(['Key__c', 'Key__c']);
+    edit(box('source','Key__c'), '');
+    await flush();
+    expect(marked()).toEqual([]);
+    await toggle(root,'deactivateSource',false);
+    expect(marked()).toEqual(['Key__c']);
+    edit(box('target','Key__c'), '');
+    await flush();
+    expect(marked()).toEqual([]);
+});
 /**
  * 確認画面を開く
  */
@@ -93,6 +127,40 @@ async function submit(root) {
     const dialog = await review(root);
     dialog?.querySelectorAll('lightning-button')[1].click();
 }
+it('必須の空欄と一意項目の一致を通知し、すべて直すまで保存しない', async () => {
+    getForm.mockResolvedValue({fields: [...fields,
+        {apiName:'Code__c', label:'識別コード', type:'text', compareUnique:true, canCreate:true, value:'A'},
+        {apiName:'CommunityNickname', label:'ニックネーム', type:'text', compareUnique:true, canCreate:true, value:'sample'}
+    ]});
+    const root = (await mount()).shadowRoot;
+    select(root, 'source');
+    await flush();
+    await toggle(root,'deactivateSource',true);
+    const source = input(root,'source'), target = input(root,'target');
+    edit(source, '   ');
+    edit(target, '');
+    await flush();
+    expect(root.querySelectorAll('[data-missing-required="true"]')).toHaveLength(2);
+    expect(await review(root)).toBeNull();
+    const alert = () => root.querySelector('[role="alert"]').textContent;
+    expect(alert()).toContain('コピー元の「姓」 は必須');
+    expect(alert()).toContain('新規の「姓」 は必須');
+    expect(alert()).toContain('識別コード');
+    edit(source, '元');
+    edit(target, '新規');
+    await flush();
+    expect(root.querySelectorAll('[data-missing-required="true"]')).toHaveLength(0);
+    await submit(root);
+    await flush();
+    expect(alert()).toContain('識別コード');
+    expect(alert()).toContain('ニックネーム');
+    expect(saveUser).not.toHaveBeenCalled();
+    edit(root.querySelector('[data-side="target"][data-name="Code__c"]'), 'B');
+    edit(root.querySelector('[data-side="target"][data-name="CommunityNickname"]'), 'sample2');
+    await submit(root);
+    await flush();
+    expect(saveUser).toHaveBeenCalledTimes(1);
+});
 it('背景要素で toggleAttribute を利用できてもできなくてもフォームを開ける', async () => {
     const original = Object.getOwnPropertyDescriptor(Element.prototype, 'toggleAttribute');
     try {
@@ -171,7 +239,7 @@ it.each([15, 18])('本人の %i 桁 ID を選ぶと無効化を解除し、コ�
 
 it('確認で対象と各設定を示し、キャンセルとユーザー名の重複では保存しない', async () => {
     getForm.mockResolvedValue({fields: [
-        {apiName:'Username', label:'ユーザー名', type:'email', value:'copy@example.com', canCreate:true, canUpdate:true},
+        {apiName:'Username', label:'ユーザー名', type:'email', value:'copy@example.com', compareUnique:true, canCreate:true, canUpdate:true},
         {apiName:'IsActive', type:'checkbox', value:'true', canCreate:true}
     ]});
     const root = (await mount()).shadowRoot;
