@@ -1,7 +1,32 @@
+import { errorNoticePreview } from 'c/salesforceApiUtils';
+
 // コピー元から新規側に固定で引き継ぐユーザー設定
 const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる
 const collator = new Intl.Collator('ja', { numeric: true });
+
+/**
+ * 保存エラー本文の改行表示
+ */
+function formatErrorText(message) {
+    return message.replace(/<br\s*\/?>/gi, '\n');
+}
+
+/**
+ * ユーザー作成エラー通知の組み立て
+ */
+export function buildErrorNotice(message) {
+    if (!message)
+        return undefined;
+    // 理由の件数と表示対象を原文で決めてから、各理由内の改行タグを変換
+    const preview = errorNoticePreview(message);
+    if (!preview)
+        return { text: formatErrorText(message) };
+    return {
+        summary: preview.summary,
+        reasons: preview.reasons.map(reason => ({ key: reason, text: formatErrorText(reason) }))
+    };
+}
 
 /**
  * 表示項目の抽出

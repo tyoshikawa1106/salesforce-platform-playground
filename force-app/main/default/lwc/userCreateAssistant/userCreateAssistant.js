@@ -1,4 +1,4 @@
-import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { getApexMessage, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement, wire } from 'lwc';
 import { getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import USER_OBJECT from '@salesforce/schema/User';
@@ -6,7 +6,7 @@ import CURRENT_USER_ID from '@salesforce/user/Id';
 import getSourceProfileIds from '@salesforce/apex/UserCreateAssistantController.getSourceProfileIds';
 import getForm from '@salesforce/apex/UserCreateAssistantController.getForm';
 import saveUser from '@salesforce/apex/UserCreateAssistantController.saveUser';
-import { buildConfirmationSections, buildFieldLines, buildPanel, getDraftValue, initialTargetValues } from './userCreateAssistantLogic';
+import { buildConfirmationSections, buildErrorNotice, buildFieldLines, buildPanel, getDraftValue, initialTargetValues } from './userCreateAssistantLogic';
 
 const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 const ACCESS_ERROR_PREFIX = '利用権限の確認：';
@@ -18,13 +18,6 @@ const MATCHING_USERNAME = '新規ユーザーの「ユーザー名」がコピ�
  * ユーザー作成アシスタント
  */
 export default class UserCreateAssistant extends LightningElement {
-    /**
-     * ユーザー作成エラーの要約
-     */
-    get displayedErrorPreview() {
-        return errorNoticePreview(this.displayedError);
-    }
-
     // 同姓同名の利用者をユーザー名でも検索
     matchingInfo = { primaryField: { fieldPath: 'Name' }, additionalFields: [{ fieldPath: 'Username' }] };
     // Apex の保存条件と同じ社内プロファイルで検索
@@ -378,7 +371,7 @@ export default class UserCreateAssistant extends LightningElement {
      * 画面に表示するエラー
      */
     get displayedError() {
-        return this.sourceProfileIds ? this.errorMessage : this.profileError;
+        return buildErrorNotice(this.sourceProfileIds ? this.errorMessage : this.profileError);
     }
 
     /**
