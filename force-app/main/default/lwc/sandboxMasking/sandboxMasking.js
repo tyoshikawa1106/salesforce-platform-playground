@@ -6,6 +6,14 @@ import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
 import { createSectionGroups } from './sandboxMaskingLogic';
 
+const targets = [
+    { name: 'Account', label: '取引先' },
+    { name: 'Contact', label: '取引先責任者' },
+    { name: 'Lead', label: 'リード' },
+    { name: 'Task', label: 'ToDo' },
+    { name: 'Event', label: '行動' }
+];
+
 /**
  * Sandbox マスキング
  */
@@ -46,14 +54,14 @@ export default class SandboxMasking extends LightningElement {
         this.targets = [];
         this.total = 0;
         await this.request(() => Promise.all([
-            getFields({ objectName: 'Account' }), getFields({ objectName: 'Contact' }), getFields({ objectName: 'Lead' }), preview()
-        ]), ([accounts, contacts, leads, counts]) => {
-            this.targets = [
-                { name: 'Account', label: '取引先', groups: createSectionGroups(accounts, '取引先'), count: counts.Account },
-                { name: 'Contact', label: '取引先責任者', groups: createSectionGroups(contacts, '取引先責任者'), count: counts.Contact },
-                { name: 'Lead', label: 'リード', groups: createSectionGroups(leads, 'リード'), count: counts.Lead }
-            ];
-            this.total = counts.Account + counts.Contact + counts.Lead;
+            Promise.all(targets.map(({ name }) => getFields({ objectName: name }))), preview()
+        ]), ([fields, counts]) => {
+            this.targets = targets.map(({ name, label }, index) => ({
+                name, label,
+                groups: createSectionGroups(fields[index], label),
+                count: counts[name]
+            }));
+            this.total = this.targets.reduce((sum, target) => sum + target.count, 0);
         });
     }
 

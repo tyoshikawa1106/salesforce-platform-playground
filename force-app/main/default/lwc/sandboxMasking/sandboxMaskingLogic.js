@@ -1,4 +1,5 @@
 const labels = {
+    DESCRIPTION: '********',
     RECORD_ID: 'レコードID',
     EMAIL: '架空メール（レコード ID@example.com）',
     PHONE: '都道府県別の局番＋連番（計10文字、都道府県が空欄なら03、未対応なら0X）',
@@ -16,7 +17,7 @@ const labels = {
  */
 export function createSectionGroups(fields, objectLabel) {
     const groups = [
-        { key: 'identity', labels: { STRING: objectLabel + '名', TEXTAREA: '住所', PICKLIST: '選択リスト型項目' } },
+        { key: 'identity', labels: { STRING: objectLabel + '名', TEXTAREA: '住所', DESCRIPTION: '説明', PICKLIST: '選択リスト型項目' } },
         { key: 'communication', labels: { EMAIL: 'メール型項目', PHONE: '電話型項目' } }
     ];
     const rows = [...fields].sort((first, second) => first.label.localeCompare(second.label, 'ja'));
@@ -24,7 +25,7 @@ export function createSectionGroups(fields, objectLabel) {
         key: group.key,
         sections: Object.entries(group.labels).map(([key, label]) => ({
             key, label,
-            rows: rows.filter((field) => field.dataType === key).map((field) => ({
+            rows: rows.filter((field) => (field.methods[0] === 'DESCRIPTION' ? 'DESCRIPTION' : field.dataType) === key).map((field) => ({
                 value: field.value,
                 label: field.label,
                 method: labels[field.methods[0]]

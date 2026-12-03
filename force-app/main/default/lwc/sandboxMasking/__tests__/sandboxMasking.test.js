@@ -30,8 +30,10 @@ async function mount() {
 
 describe('Sandboxマスキング', () => {
     beforeEach(() => {
-        getFields.mockResolvedValue([{label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL']}]);
-        preview.mockResolvedValue({Account: 4, Contact: 6, Lead: 1});
+        getFields.mockImplementation(async ({ objectName }) => (['Task', 'Event'].includes(objectName)
+            ? [{ label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }]
+            : [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }]));
+        preview.mockResolvedValue({Account: 4, Contact: 6, Lead: 1, Task: 2, Event: 3});
         startRun.mockResolvedValue('job');
     });
 
@@ -44,12 +46,18 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-            '取引先（4 件）', '取引先責任者（6 件）', 'リード（1 件）'
+            '取引先 - Account（4 件）', '取引先責任者 - Contact（6 件）', 'リード - Lead（1 件）', 'ToDo - Task（2 件）', '行動 - Event（3 件）'
         ]);
         const boxes = root.querySelectorAll('section.slds-box');
-        expect(boxes).toHaveLength(3);
+        expect(boxes).toHaveLength(5);
+        for (const box of [...boxes].slice(3)) {
+            expect(box.querySelector('h3').textContent).toBe('説明');
+            expect([...box.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
+                '説明', 'Description', '********'
+            ]);
+        }
         expect(root.querySelector('header + p').textContent).toContain('空欄はそのまま保持します');
-        for (const box of boxes) {
+        for (const box of [...boxes].slice(0, 3)) {
             const table = box.querySelector('table');
             expect(box.querySelector('h3').textContent).toBe('メール型項目');
             expect([...table.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['項目名', 'API参照名', '置換方法']);
