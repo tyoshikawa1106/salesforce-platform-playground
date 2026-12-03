@@ -129,6 +129,7 @@ public with sharing class SandboxMaskingService {
         } else {
             rules = CONTACT_RULES.clone();
             if (info.getSObjectType() == Lead.SObjectType) {
+                rules.put('Company', 'COMPANY');
                 rules.put('Street', 'STREET');
             } else {
                 rules.put('MailingStreet', 'STREET');

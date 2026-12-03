@@ -92,6 +92,9 @@ public with sharing class SandboxMaskingBatchService {
             when 'RECORD_ID' {
                 return String.valueOf(recordId);
             }
+            when 'COMPANY' {
+                return '株式会社' + recordId;
+            }
             when 'TEXT' {
                 return 'テスト' + String.valueOf(recordId);
             }

@@ -243,7 +243,7 @@ private class SandboxMaskingBatchTest {
     }
 
     /**
-     * リードの住所上位と会社名を保持して氏名・電話・メールを処理
+     * リードの会社名・氏名・番地・電話・メールの置換
      */
     @IsTest
     static void masksLeadInFinalStage() {
@@ -281,7 +281,7 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.Street);
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
-            Assert.areEqual(sample.Company, saved.Company);
+            Assert.areEqual('株式会社' + sample.Id, saved.Company);
         }
     }
 }
