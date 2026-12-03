@@ -448,6 +448,20 @@ it('画面イベントのJS例外は標準エラーページへ伝播させず�
     expect(element.shadowRoot.querySelector('h1').textContent).toBe('オブジェクトエクスプローラー');
     expect(searchObjects).not.toHaveBeenCalled();
 });
+it('オブジェクト構造で説明・ヘルプテキストを項目ごとに表示する', async () => {
+    const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
+    getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, flag] });
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const headers = [...element.shadowRoot.querySelectorAll('thead th')].map((cell) => cell.textContent);
+    expect(headers.slice(3, 7)).toEqual(['カスタム', '説明', 'ヘルプテキスト', '作成日']);
+    const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
+    const texts = (apiName) => [...rows.find((row) => row.cells[1].textContent === apiName).cells].slice(4, 6).map((cell) => cell.textContent);
+    expect(texts('Name')).toEqual(['—', '—']);
+    expect(texts('Flag__c')).toEqual([flag.description, flag.help]);
+});
+
 it.each(['reference', 'classify'])('カスタム列は枠なしのチェックを表示する（%s）', async (mode) => {
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true }] });
     getClassifyData.mockResolvedValue({ ...classify, rows: { ...classify.rows, Flag__c: { ...classify.rows.Name } } });
@@ -639,7 +653,7 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
     await flush();
     const headers = element.shadowRoot.querySelectorAll('thead th');
     const empty = element.shadowRoot.querySelector('tbody td[colspan]');
-    expect(headers).toHaveLength(mode === 'reference' ? 6 : 8);
+    expect(headers).toHaveLength(8);
     expect(empty.colSpan).toBe(headers.length);
     expect(empty.textContent).toContain('条件に一致する項目がありません');
     await expect(element).toBeAccessible();

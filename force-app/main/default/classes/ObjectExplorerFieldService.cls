@@ -183,18 +183,18 @@ public with sharing class ObjectExplorerFieldService {
         return new SalesforceApiProtocol.RecordReader().readAuditRecords(response);
     }
     /**
-     * 項目の型表記の反映
+     * 項目の型表記と説明の反映
      * @param data Describeで参照可否を確認した表示モデル
-     * @param particles 対象オブジェクトの構成項目と型表記
+     * @param particles 対象オブジェクトの構成項目と項目定義
      * @return 元のAPI型を維持した表示モデル
      */
     public Map<String, Object> createFieldTypeView(Map<String, Object> data, List<EntityParticle> particles) {
-        // 型ラベルはネイティブ項目API名へだけ対応付ける
-        Map<String, String> labels = new Map<String, String>();
+        // 項目定義を構成項目のAPI名で参照する
+        Map<String, FieldDefinition> definitions = new Map<String, FieldDefinition>();
         // 個人取引先・構成項目の表示名を同じ取得結果から合成
         for (EntityParticle particle : particles) {
-            // 同じ項目の型表記を登録
-            labels.put(particle.QualifiedApiName, particle.FieldDefinition.DataType);
+            // 構成項目と対応する定義を登録
+            definitions.put(particle.QualifiedApiName, particle.FieldDefinition);
         }
         // 呼出元の項目一覧は変更しない
         List<Map<String, Object>> fields = new List<Map<String, Object>>();
@@ -202,10 +202,14 @@ public with sharing class ObjectExplorerFieldService {
         for (Map<String, Object> field : (List<Map<String, Object>>)data.get('fields')) {
             // 同じAPI名の属性を複製
             Map<String, Object> row = new Map<String, Object>(field);
-            // 参照元と型ラベルのキーを一致させる
-            String label = labels.get((String)field.get('apiName'));
+            // 参照可能な項目に一致する定義を取得
+            FieldDefinition definition = definitions.get((String)field.get('apiName'));
+            // 表示言語の型表記を取得
+            String label = definition?.DataType;
             // 未取得の型を別の種類へ推測しない
             row.put('typeLabel', String.isBlank(label) ? '型情報を取得できません' : label);
+            // 同じ定義の説明を項目行へ反映
+            row.put('description', definition?.Description);
             // 表示用の行だけを返却対象へ追加
             fields.add(row);
         }

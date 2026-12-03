@@ -2465,12 +2465,6 @@ export default class ObjectExplorer extends LightningElement {
         return this.detail && this.saveErrors.length > 0;
     }
     /**
-     * 項目一覧の列数
-     */
-    get fieldColumnCount() {
-        return this.isReference ? 6 : 8;
-    }
-    /**
      * 分類設定の処理中表示
      */
     get showClassifySpinner() {

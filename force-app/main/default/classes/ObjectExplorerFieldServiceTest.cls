@@ -27,7 +27,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
         }
     }
     /**
-     * 型ラベルの対応と入力保持
+     * 型ラベル・説明の対応と入力保持
      */
     @IsTest
     static void mapsTypesWithoutChangingInput() {
@@ -41,12 +41,14 @@ private with sharing class ObjectExplorerFieldServiceTest {
                 'label' => '取引先'
             };
             List<EntityParticle> types = (List<EntityParticle>) JSON.deserialize(
-                '[{"QualifiedApiName":"Name","FieldDefinition":{"DataType":"テキスト(80)"}}]',
+                '[{"QualifiedApiName":"Name","FieldDefinition":{"DataType":"テキスト(80)","Description":"取引先の正式名称"}}]',
                 List<EntityParticle>.class
             );
             Map<String, Object> view = service.createFieldTypeView(data, types);
             List<Map<String, Object>> fields = (List<Map<String, Object>>) view.get('fields');
             Assert.areEqual('テキスト(80)', fields[0].get('typeLabel'), '同じ項目に型ラベルを対応');
+            Assert.areEqual('取引先の正式名称', fields[0].get('description'), '同じ項目の説明を返す');
+            Assert.isNull(fields[1].get('description'), '定義のない項目の説明は空');
             Assert.areEqual('型情報を取得できません', fields[1].get('typeLabel'), '未取得を推測しない');
             Assert.isFalse(
                 ((List<Map<String, Object>>) data.get('fields'))[0].containsKey('typeLabel'),
