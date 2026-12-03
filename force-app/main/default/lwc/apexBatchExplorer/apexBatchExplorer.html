@@ -1,0 +1,49 @@
+<template>
+    <main class="slds-p-around_medium">
+        <header class="slds-page-header slds-m-bottom_medium">
+            <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
+                <div class="slds-media slds-media_center slds-col">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
+                    </div>
+                    <div class="slds-media__body">
+                        <h1 class="slds-page-header__title">Apex バッチ エクスプローラー</h1>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+            <div class="slds-media__body slds-hyphenate">{error}</div>
+            <lightning-button label="再試行" onclick={refresh}></lightning-button>
+        </div>
+        <div class="slds-box slds-theme_default">
+            <lightning-tabset active-tab-value={tab}>
+                <template for:each={tabs} for:item="item">
+                    <lightning-tab key={item.value} label={item.label} value={item.value} onactive={handleTab}>
+                        <template lwc:if={item.selected}>
+                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
+                                <p lwc:if={hasRows} role="status" class="slds-text-body_small slds-text-color_weak">{records.length} 件</p>
+                                <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
+                            </div>
+                            <div lwc:if={loading} class="slds-is-relative slds-p-around_large">
+                                <lightning-spinner size="small" alternative-text="一覧を取得中です。"></lightning-spinner>
+                            </div>
+                            <div lwc:elseif={empty} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large">
+                                <p class="slds-text-heading_small slds-m-top_small">表示するデータはありません。</p>
+                            </div>
+                            <template lwc:elseif={hasRows}>
+                                <section class="c-table" aria-label={item.label}>
+                                    <lightning-datatable class="c-results-table" key-field="id" columns={columns} data={records}
+                                        show-row-number-column hide-checkbox-column></lightning-datatable>
+                                </section>
+                            </template>
+                        </template>
+                    </lightning-tab>
+                </template>
+            </lightning-tabset>
+            <p lwc:if={loadedAt} class="slds-text-body_small slds-text-color_weak slds-m-top_small">取得基準日時　{loadedAt}（{zone}）</p>
+            <a data-export hidden tabindex="-1"></a>
+        </div>
+    </main>
+</template>

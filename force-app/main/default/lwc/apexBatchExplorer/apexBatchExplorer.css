@@ -1,0 +1,12 @@
+:host {
+    --c-history-font-size: 0.6875rem;
+}
+
+.c-table {
+    max-height: 55vh;
+    overflow: auto;
+}
+
+.c-results-table {
+    font-size: var(--c-history-font-size);
+}

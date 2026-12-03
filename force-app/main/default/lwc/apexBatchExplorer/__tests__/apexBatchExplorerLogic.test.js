@@ -1,0 +1,45 @@
+import { scheduleTiming, buildCsv, displayRow, columnsFor } from '../apexBatchExplorerLogic';
+
+describe('監査に提出するスケジュールとCSV', () => {
+    it.each([
+        ['0 0 2 * * ?', '毎日 02:00'],
+        ['0 5 23 ? * MON-FRI *', '月〜金 23:05'],
+        ['0 0 3 1 * ?', '毎月1日 03:00'],
+        ['0 30 7 ? * SUN', '毎週日曜 07:30'],
+        ['0 0 2 * * ? 2027', '0 0 2 * * ? 2027'],
+        ['0 0/5 * * * ?', '0 0/5 * * * ?']
+    ])('%s の実行タイミングを保つ', (expression, expected) => {
+        expect(scheduleTiming(expression, '7')).toBe(expected);
+    });
+    it('単発の予約を定期実行と区別する', () => {
+        expect(scheduleTiming(null, '9')).toBe('単発');
+    });
+    it('複数行・数式・日本語をExcelのセルに保持する', () => {
+        const columns = [{label: 'クラス', fieldName: 'name'}];
+        const csv = buildCsv(columns, [{name:'山,"田"\n部'}, {name:' =1+1'}]);
+        expect(csv).toBe('\uFEFF"クラス"\r\n"山,""田""\n部"\r\n"\' =1+1"\r\n');
+    });
+});
+
+it('予約の次回予定は予約タイムゾーン、履歴の投入日時は利用者タイムゾーンで日付をまたぐ', () => {
+    const instant = '2026-12-03T16:30:00Z';
+    const slot = displayRow('schedule', { kind: '7', zone: 'Asia/Tokyo', nextFire: instant, state: 'PAUSED' }, 'UTC');
+    const job = displayRow('history', { submitted: instant, state: 'Processing' }, 'UTC');
+    expect(slot.nextFire).toBe('2026-12-04 01:30:00');
+    expect(slot.state).toBe('一時停止');
+    expect(job.submitted).toBe('2026-12-03 16:30:00');
+    expect(job.completed).toBe('');
+});
+
+it.each(['schedule','batch','scheduler','history'])('%s は表示と CSV で同じ監査日時を使う', tab => {
+    const created = '2026-01-01T19:00:00Z';
+    const modified = '2026-02-01T20:00:00Z';
+    const row = displayRow(tab, {created, submitted:created, modified}, 'Asia/Tokyo');
+    const fieldName = tab === 'history' ? 'submitted' : 'created';
+    const columns = columnsFor([{fieldName, label:'Created Date'}]);
+    expect(columns[0].label).toBe('Created Date');
+    expect(row[fieldName]).toBe('2026-01-02 04:00:00');
+    expect(buildCsv(columns,[row])).toContain('"Created Date"');
+    const expectedModified = ['batch','scheduler'].includes(tab) ? '2026-02-02 05:00:00' : modified;
+    expect(row.modified).toBe(expectedModified);
+});

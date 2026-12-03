@@ -224,13 +224,21 @@
         <members>UserLocaleSettingsServiceTest</members>
         <members>UserLocaleSettingsWrapper</members>
         <members>UserLocaleSettingsWrapperTest</members>
+        <members>ApexBatchExplorerController</members>
         <members>LoginHistoryExplorerController</members>
+        <members>ApexBatchExplorerControllerTest</members>
         <members>LoginHistoryExplorerControllerTest</members>
+        <members>ApexBatchExplorerSelector</members>
         <members>LoginHistoryExplorerSelector</members>
+        <members>ApexBatchExplorerSelectorTest</members>
         <members>LoginHistoryExplorerSelectorTest</members>
+        <members>ApexBatchExplorerService</members>
         <members>LoginHistoryExplorerService</members>
+        <members>ApexBatchExplorerServiceTest</members>
         <members>LoginHistoryExplorerServiceTest</members>
+        <members>ApexBatchExplorerWrapper</members>
         <members>LoginHistoryExplorerWrapper</members>
+        <members>ApexBatchExplorerWrapperTest</members>
         <members>LoginHistoryExplorerWrapperTest</members>
         <members>SetupAuditTrailExplorerController</members>
         <members>SetupAuditTrailExplorerControllerTest</members>
@@ -983,6 +991,7 @@
         <members>userLocaleSettings</members>
         <members>userCreateAssistant</members>
         <members>setupAuditTrailChart</members>
+        <members>apexBatchExplorer</members>
         <members>loginHistoryExplorer</members>
         <members>setupAuditTrailExplorer</members>
         <members>setupAuditTrailExportModal</members>
@@ -1059,6 +1068,7 @@
         <members>LwcAccountDelete</members>
         <members>LwcAccountMassUpdate</members>
         <members>LwcAccountPdfExport</members>
+        <members>LwcApexBatchExplorer</members>
         <members>LwcCaseEmailMessageList</members>
         <members>LwcOAuthTokenIssuance</members>
         <members>LwcObjectMetricsOverview</members>
@@ -1355,10 +1365,20 @@
         <members>TestDataDelete</members>
         <members>OrgExplorer</members>
         <members>ObjectExplorer</members>
+        <members>ApexBatchExplorer</members>
         <members>LoginHistoryExplorer</members>
         <members>SetupAuditTrailExplorer</members>
         <members>UserCreateAssistant</members>
         <name>CustomTab</name>
     </types>
     <version>68.0</version>
+    <types>
+        <members>ApexBatchExplorerAllowsCallouts</members>
+        <members>ApexBatchExplorerReservationCount</members>
+        <members>ApexBatchExplorerReservations</members>
+        <members>ApexBatchExplorerScheduler</members>
+        <members>ApexBatchExplorerStateful</members>
+        <members>ApexBatchExplorerTiming</members>
+        <name>CustomLabel</name>
+    </types>
 </Package>

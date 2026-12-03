@@ -1,6 +1,6 @@
 # Salesforce 組織運用ツール
 
-`org-toolkit.zip` に7機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
+`org-toolkit.zip` に8機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
 
 1. このリポジトリの `packages` フォルダを対象プロジェクトのルートにコピーします。Finderなどでコピーできます。
 2. 下記「デプロイ前の接続設定」に従い、導入先で外部クライアントアプリと外部認証 ID プロバイダーを準備します。
@@ -10,7 +10,7 @@
 unzip packages/org-toolkit.zip -d packages/org-toolkit
 ```
 
-4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドで7機能を一括デプロイします。
+4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドで8機能を一括デプロイします。
 
 ```sh
 sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias> --wait 60
@@ -117,3 +117,9 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 - 利用条件：実行者の「設定・定義を参照」「ユーザーの管理」、Userの参照・作成・編集権限を使用。割り当ての引き継ぎには対応する割り当て権限が必要。
 
 保存画面の選択に応じてコピー元ユーザーの無効化、作成先へのパスワードリセット通知も行います。確認画面で対象と選択内容を照合してください。
+
+## Apex バッチ エクスプローラー
+
+「ジョブ予定」「ジョブ履歴」「Batch」「Scheduler」の各タブで予約、実行履歴、クラス定義を確認できます。各タブの「CSV出力」から、表示中の列と同じ順序で全件を保存できます。
+
+「設定・定義を参照」権限を持つ利用者に、権限セット `LwcApexBatchExplorer` を割り当てます。アプリのナビゲーションから開く場合は、利用する Lightning アプリに「Apex バッチ エクスプローラー」タブを追加します。
