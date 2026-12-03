@@ -422,7 +422,7 @@ function managerLayout(keys, roots, children, cardWidth, cardHeight) {
 }
 
 /**
- * 最上位ロールごとの列と配下の縦並び
+ * 最上位ごとのロールツリーと右方向の親子配置
  */
 function roleLayout(keys, roots, children, cardWidth, cardHeight) {
     const positions = new Map();
@@ -433,18 +433,21 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight) {
         if (positions.has(root))
             continue;
         const stack = [{ key: root, depth: 0 }];
-        let nextY = 24;
+        let y = 24;
+        let previousDepth = -1;
         let right = columnX;
-        // 親の直後に配下を並べ、次の兄弟はその部分木の後ろへ置く。
+        // 深さ優先で最初の子を親と同じ行に置き、兄弟に戻ると次の行へ移る。
         while (stack.length) {
             const { key, depth } = stack.pop();
             if (positions.has(key))
                 continue;
-            const x = columnX + depth * 60;
-            positions.set(key, { x, y: nextY, depth });
+            if (depth <= previousDepth)
+                y += cardHeight + 16;
+            previousDepth = depth;
+            const x = columnX + depth * (cardWidth + 80);
+            positions.set(key, { x, y, depth });
             right = Math.max(right, x + cardWidth);
-            height = Math.max(height, nextY + cardHeight + 24);
-            nextY += cardHeight + 16;
+            height = Math.max(height, y + cardHeight + 24);
             const siblings = children.get(key);
             for (let index = siblings.length - 1; index >= 0; index -= 1)
                 stack.push({ key: siblings[index], depth: depth + 1 });
@@ -533,9 +536,12 @@ export function buildView(graph, mode, fieldLabels = {}) {
             const parent = positions.get(row.parentKey);
             // 子の座標を取得
             const child = positions.get(row.key);
-            // ロールは親の左寄りから子の左辺へ曲げ、兄弟のカードの外を通す。
-            if (mode === 'ROLE')
-                return { key: row.key, d: `M${parent.x + 20},${parent.y + cardHeight} V${child.y + cardHeight / 2} H${child.x}` };
+            // ロールは親の右辺から子の左辺へつなぎ、兄弟への分岐を列間の中央に置く。
+            if (mode === 'ROLE') {
+                const right = parent.x + cardWidth;
+                const branchX = (right + child.x) / 2;
+                return { key: row.key, d: `M${right},${parent.y + cardHeight / 2} H${branchX} V${child.y + cardHeight / 2} H${child.x}` };
+            }
             // 上下の中間で直交線を曲げる。
             const middle = (parent.y + cardHeight + child.y) / 2;
             // サーバー文字列をSVGへ挿入しない。

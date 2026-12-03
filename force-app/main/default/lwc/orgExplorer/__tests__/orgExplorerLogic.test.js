@@ -82,32 +82,34 @@ it('循環入力でも有限回で配置し、同じ深さのカードを重ね�
     expect(buildView(graphFor([node(1, 'USER:2'), node(2, 'USER:1')]), 'MANAGER').rows).toHaveLength(2);
 });
 
-it('最上位ロールを横に並べ、配下は深さ順に字下げして縦に配置する', () => {
+it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後に並べる', () => {
     const roles = [
-        ['sales'], ['admin'], ['east', 'sales'], ['west', 'sales'],
-        ['tokyo', 'east'], ['corporate', 'tokyo'], ['team', 'corporate'],
-        ['hr', 'admin'], ['finance', 'admin']
+        ['sales'], ['admin'], ['west', 'sales'], ['east', 'sales'],
+        ['osaka', 'west'], ['kyoto', 'west'], ['tokyo', 'east'], ['corporate', 'tokyo'],
+        ['team', 'corporate'], ['hr', 'admin'], ['finance', 'admin']
     ].map(([key, parentKey]) => ({ key, parentKey, label: key, kind: 'ROLE' }));
     const graph = createStructureGraph(Object.fromEntries(roles.map(role => [role.key, role])));
     const view = buildView(graph, 'ROLE');
     const cards = Object.fromEntries(view.rows.map(row => [row.key, row.layout]));
     expect(cards.sales.y).toBe(cards.admin.y);
-    expect(cards.east.x).toBe(cards.west.x);
-    expect(cards.east.x).toBeGreaterThan(cards.sales.x);
-    expect(cards.tokyo.x).toBeGreaterThan(cards.east.x);
-    expect(cards.admin.x).toBeGreaterThan(cards.team.x + cards.team.width);
-    expect(cards.hr.x).toBe(cards.finance.x);
-    for (const [above, below] of [['sales', 'east'], ['east', 'tokyo'], ['tokyo', 'corporate'], ['corporate', 'team'], ['team', 'west'], ['admin', 'hr'], ['hr', 'finance']])
-        expect(cards[below].y).toBeGreaterThan(cards[above].y + cards[above].height);
-    expect(view.height).toBeGreaterThan(cards.west.y + cards.west.height);
+    expect(cards.sales.y).toBe(cards.west.y);
+    expect(cards.west.y).toBe(cards.osaka.y);
+    expect(cards.kyoto.y).toBe(cards.osaka.y + cards.osaka.height + 16);
+    expect(cards.east.y).toBe(cards.kyoto.y + cards.kyoto.height + 16);
+    expect(cards.tokyo.y).toBe(cards.east.y);
+    expect(cards.team.y).toBe(cards.east.y);
+    expect(cards.hr.y).toBe(cards.admin.y);
+    expect(cards.finance.y).toBe(cards.hr.y + cards.hr.height + 16);
+    expect(cards.admin.x).toBe(cards.team.x + cards.team.width + 32);
+    expect(view.height).toBeGreaterThan(cards.team.y + cards.team.height);
     expect(view.width).toBeGreaterThan(cards.hr.x + cards.hr.width);
-    expect(view.edges).toHaveLength(7);
+    expect(view.edges).toHaveLength(roles.length - 2);
     for (const edge of view.edges) {
         const child = cards[edge.key];
         const parent = cards[graph.nodes[edge.key].parentKey];
-        expect(child.x - parent.x).toBe(60);
-        const trunkX = child.x - 40;
-        expect(edge.d).toBe(`M${trunkX},${parent.y + parent.height} V${child.y + child.height / 2} H${child.x}`);
+        const right = parent.x + parent.width;
+        expect(child.x - right).toBe(80);
+        expect(edge.d).toBe(`M${right},${parent.y + parent.height / 2} H${right + 40} V${child.y + child.height / 2} H${child.x}`);
     }
 });
 
