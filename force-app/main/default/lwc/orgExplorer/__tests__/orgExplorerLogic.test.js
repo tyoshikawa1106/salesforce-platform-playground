@@ -100,7 +100,7 @@ it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後�
     expect(cards.team.y).toBe(cards.east.y);
     expect(cards.hr.y).toBe(cards.admin.y);
     expect(cards.finance.y).toBe(cards.hr.y + cards.hr.height + 32);
-    expect(cards.admin.x).toBe(cards.team.x + cards.team.width + 32);
+    expect(cards.admin.x).toBe(cards.team.x + cards.team.width + 80);
     expect(view.height).toBeGreaterThan(cards.team.y + cards.team.height);
     expect(view.width).toBeGreaterThan(cards.hr.x + cards.hr.width);
     expect(view.edges).toHaveLength(roles.length - 2);
@@ -113,7 +113,7 @@ it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後�
     }
 });
 
-it('会社直下の本部ごとに配下全体を囲み、本部に絞るとその枠だけを表示する', () => {
+it('最上位ロールと全配下を一つの枠で囲み、単独の最上位にも枠を表示する', () => {
     const parents = { A: '', admin: 'A', sales: 'A', hr: 'admin', east: 'sales', tokyo: 'east', west: 'sales', B: '' };
     const nodes = Object.fromEntries(Object.entries(parents).map(([name, parent]) => {
         const key = `ROLE:${name}`;
@@ -121,21 +121,24 @@ it('会社直下の本部ごとに配下全体を囲み、本部に絞るとそ�
     }));
     const graph = createStructureGraph(nodes);
     const view = buildView(graph, 'ROLE');
-    const groups = { admin: ['admin', 'hr'], sales: ['sales', 'east', 'tokyo', 'west'] };
-    expect(view.frames.map(frame => frame.key)).toEqual(['ROLE:admin', 'ROLE:sales']);
+    const groups = { A: ['A', 'admin', 'hr', 'sales', 'east', 'tokyo', 'west'], B: ['B'] };
+    expect(view.frames.map(frame => frame.key)).toEqual(['ROLE:A', 'ROLE:B']);
     for (const frame of view.frames) {
         const names = groups[frame.key.slice('ROLE:'.length)];
         const cards = view.rows.filter(row => names.includes(row.label)).map(row => row.layout);
-        expect(frame.x).toBe(Math.min(...cards.map(card => card.x)) - 8);
-        expect(frame.y).toBe(Math.min(...cards.map(card => card.y)) - 8);
-        expect(frame.x + frame.width).toBe(Math.max(...cards.map(card => card.x + card.width)) + 8);
-        expect(frame.y + frame.height).toBe(Math.max(...cards.map(card => card.y + card.height)) + 8);
+        expect(frame.x).toBe(Math.min(...cards.map(card => card.x)) - 24);
+        expect(frame.y).toBe(Math.min(...cards.map(card => card.y)) - 24);
+        expect(frame.x + frame.width).toBe(Math.max(...cards.map(card => card.x + card.width)) + 24);
+        expect(frame.y + frame.height).toBe(Math.max(...cards.map(card => card.y + card.height)) + 24);
     }
-    expect(view.frames[0].y + view.frames[0].height).toBeLessThan(view.frames[1].y);
+    expect(view.frames[1].x - (view.frames[0].x + view.frames[0].width)).toBe(32);
+    expect(view.width).toBeGreaterThanOrEqual(view.frames[1].x + view.frames[1].width + 16);
     expect(selectView(view, 'ROLE:admin').frames).toBe(view.frames);
     expect(buildView(createStructureGraph(nodes, 'sales'), 'ROLE').frames.map(frame => frame.key)).toEqual(['ROLE:sales']);
-    expect(buildView(createStructureGraph(nodes, 'A'), 'ROLE').frames).toEqual(view.frames);
-    expect(buildView(createStructureGraph(nodes, 'B'), 'ROLE').frames).toEqual([]);
+    expect(buildView(createStructureGraph(nodes, 'A'), 'ROLE').frames).toEqual([view.frames[0]]);
+    expect(buildView(createStructureGraph(nodes, 'B'), 'ROLE').frames).toEqual([
+        expect.objectContaining({ key: 'ROLE:B', width: 268, height: 152 })
+    ]);
     expect(buildView(graph, 'MANAGER').frames).toEqual([]);
 });
 
