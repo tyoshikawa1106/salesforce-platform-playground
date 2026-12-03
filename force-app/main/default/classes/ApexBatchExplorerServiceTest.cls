@@ -1,0 +1,83 @@
+/** Apex バッチ エクスプローラーの抽出・ページ境界。 */
+@IsTest
+private class ApexBatchExplorerServiceTest {
+    private static User testUser = new User(Id = UserInfo.getUserId());
+
+    private static ApexBatchExplorerService service = new ApexBatchExplorerService();
+
+    @IsTest static void includesSupportedJobKinds() {
+
+        System.runAs(testUser) {
+            Test.startTest();
+            ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
+            filters.tab = 'history';
+            ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
+            Assert.areEqual(new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'},criteria.types);
+            Assert.isFalse(service.canView(new List<UserPermissionAccess>()));
+            Test.stopTest();
+        }
+
+    }
+
+    @IsTest static void returnsClassFieldsAndUsesStableCursor() {
+
+        System.runAs(testUser) {
+            Test.startTest();
+            ApexTypeImplementor first = (ApexTypeImplementor)JSON.deserialize('{"DurableId":"A","ClassName":"ExampleBatch","ApexClass":{"CreatedBy":{"Name":"登録者"},"LastModifiedBy":{"Name":"更新者"},"ApiVersion":63.0,"CreatedDate":"2025-01-01T01:00:00Z","LastModifiedDate":"2026-02-01T02:00:00Z"}}',ApexTypeImplementor.class);
+            ApexTypeImplementor second = (ApexTypeImplementor)JSON.deserialize('{"DurableId":"B","ClassName":"OtherBatch"}',ApexTypeImplementor.class);
+            ApexBatchExplorerWrapper page = service.buildClasses(new List<ApexTypeImplementor>{first,second},null,1);
+            Assert.areEqual(1,page.rows.size());
+            Assert.areEqual('A',page.rows[0].get('id'));
+            Assert.areEqual('ExampleBatch',page.rows[0].get('className'));
+            Assert.areEqual(new Set<String>{'id','className','namespace','apiVersion','created','modified','createdBy','modifiedBy','classStatus','codeLength'},page.rows[0].keySet());
+            Assert.areEqual(Datetime.newInstanceGmt(2025,1,1,1,0,0),page.rows[0].get('created'));
+            Assert.areEqual(Datetime.newInstanceGmt(2026,2,1,2,0,0),page.rows[0].get('modified'));
+            Assert.areEqual('登録者',page.rows[0].get('createdBy'));
+            Assert.areEqual('更新者',page.rows[0].get('modifiedBy'));
+            Assert.areEqual(63.0,page.rows[0].get('apiVersion'));
+            Assert.areEqual('A',page.nextCursor);
+            Test.stopTest();
+        }
+
+    }
+
+    @IsTest static void matchesBatchInterfacesByNamespaceAndClass() {
+        System.runAs(testUser) {
+            List<Map<String,Object>> rows = new List<Map<String,Object>>{
+                new Map<String,Object>{'className'=>'Outer.Work'},
+                new Map<String,Object>{'namespace'=>'pkg','className'=>'Outer.Work'}
+            };
+            List<ApexTypeImplementor> interfaces = (List<ApexTypeImplementor>)JSON.deserialize(
+                '[{"ClassName":"Outer.Work","InterfaceName":"AllowsCallouts"},{"ClassNamespacePrefix":"pkg","ClassName":"Outer.Work","InterfaceName":"Stateful"}]',
+                List<ApexTypeImplementor>.class);
+            service.addBatchInterfaces(rows,interfaces);
+            Assert.areEqual('あり',rows[0].get('allowsCallouts'));
+            Assert.areEqual('なし',rows[0].get('stateful'));
+            Assert.areEqual('なし',rows[1].get('allowsCallouts'));
+            Assert.areEqual('あり',rows[1].get('stateful'));
+        }
+    }
+
+    @IsTest static void keepsUnknownTargetAndDistinctJobIds() {
+
+        System.runAs(testUser) {
+            Test.startTest();
+            CronTrigger slot = (CronTrigger)JSON.deserialize('{"OwnerId":"005000000000001","State":"WAITING","CreatedDate":"2026-01-01T01:00:00Z","CronJobDetail":{"Name":"夜間","JobType":"7"}}',CronTrigger.class);
+            ApexBatchExplorerWrapper schedule = service.buildSchedules(new List<CronTrigger>{slot},new List<AggregateResult>(),new Map<Id,String>{slot.OwnerId=>'山田 太郎'});
+            Assert.areEqual('山田 太郎',schedule.rows[0].get('ownerName'));
+            Assert.isFalse(schedule.rows[0].containsKey('targetBatch'));
+            Assert.isNull(schedule.rows[0].get('scheduler'));
+            Assert.areEqual(Datetime.newInstanceGmt(2026,1,1,1,0,0),schedule.rows[0].get('created'));
+            AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A","NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
+            ApexBatchExplorerWrapper history = service.buildJobs(new List<AsyncApexJob>{job,job},1);
+            Assert.areEqual('pkg.A',history.rows[0].get('className'));
+            ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
+            filters.tab = 'history'; filters.cursor = history.nextCursor;
+            ApexBatchExplorerService.Criteria next = service.getCriteria(filters);
+            Assert.areEqual(job.Id,next.beforeId);
+            Assert.areEqual(job.CreatedDate,next.beforeTime);
+            Test.stopTest();
+        }
+
+    }
+}
