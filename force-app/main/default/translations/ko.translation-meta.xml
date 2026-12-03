@@ -4,6 +4,30 @@
         <label><!-- Salesforce --></label>
         <name>Salesforce</name>
     </customApplications>
+    <customLabels>
+        <label><!-- 外部コールアウト許可 --></label>
+        <name>ApexBatchExplorerAllowsCallouts</name>
+    </customLabels>
+    <customLabels>
+        <label><!-- 紐づけ済み予約数 --></label>
+        <name>ApexBatchExplorerReservationCount</name>
+    </customLabels>
+    <customLabels>
+        <label><!-- 予約明細 --></label>
+        <name>ApexBatchExplorerReservations</name>
+    </customLabels>
+    <customLabels>
+        <label><!-- スケジューラクラス --></label>
+        <name>ApexBatchExplorerScheduler</name>
+    </customLabels>
+    <customLabels>
+        <label><!-- 状態保持 --></label>
+        <name>ApexBatchExplorerStateful</name>
+    </customLabels>
+    <customLabels>
+        <label><!-- 実行タイミング --></label>
+        <name>ApexBatchExplorerTiming</name>
+    </customLabels>
     <customTabs>
         <label><!-- 取引先一括削除 --></label>
         <name>AccountDelete</name>
@@ -11,6 +35,10 @@
     <customTabs>
         <label><!-- 取引先一括更新 --></label>
         <name>AccountMassUpdate</name>
+    </customTabs>
+    <customTabs>
+        <label><!-- Apex バッチ エクスプローラー --></label>
+        <name>ApexBatchExplorer</name>
     </customTabs>
     <customTabs>
         <label><!-- 外部クライアントアプリ認証管理 --></label>
