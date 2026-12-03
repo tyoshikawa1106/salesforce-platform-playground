@@ -226,38 +226,12 @@ export function selectView(model, selectedKey) {
 }
 
 /**
- * 組織図の配置と表示データ
+ * 上司カードの部分木の配置
  */
-export function buildView(graph, mode, fieldLabels = {}) {
-    // 上司カードは所属情報を収め、ロールカードの寸法は維持
-    const cardHeight = mode === 'MANAGER' ? 144 : 104;
-    // 上司カードは部署・役職・ロール名を読みやすい横幅にする。
-    const cardWidth = mode === 'MANAGER' ? 300 : 220;
-    // 横幅を広げても隣接するカードとの余白を維持
+function managerLayout(keys, roots, children, cardWidth, cardHeight) {
+    // 上司カードの寸法と余白から同階層と親子の間隔を決める。
     const columnStep = cardWidth + 32;
-    // カードが高くなっても親子間の余白を維持
     const levelStep = cardHeight + 64;
-    // 部分木へ絞り込んだ索引を表示対象の唯一の情報源にする。
-    const keys = Object.keys(graph.nodes);
-    // 非表示の親への線は描かない。
-    const visible = new Set(keys);
-    // 子一覧を一度だけ組み立てる。
-    const children = new Map(keys.map((key) => [key, []]));
-    // 木の起点を保持
-    const roots = [];
-    // 可視集合内にある親子だけを接続する。
-    keys.forEach((key) => {
-        // サーバーで可視確認した親キーを使用
-        const parent = graph.nodes[key].parentKey;
-        // 自己参照を親子線として描かない。
-        if (parent !== key && visible.has(parent)) {
-            // 同じ親の子を取得順に追加
-            children.get(parent).push(key);
-        } else {
-            // 省略区間や不可視境界を越えて直結しない。
-            roots.push(key);
-        }
-    });
     // 各深さの左右端を使って、空いた列を別の枝で共有
     const layouts = new Map();
     // 循環した枝を再び展開しない。
@@ -392,31 +366,23 @@ export function buildView(graph, mode, fieldLabels = {}) {
         // 確定した幅と相対位置を返す。
         return layouts.get(key);
     }
-    // カードの順序と配置を同じ走査で生成
-    const rows = [];
     // 配置と同時に高さを確定し、全行の再走査と巨大な引数配列を避ける。
     let height = 420;
-    // 同じノードを重複描画しない。
-    const placed = new Set();
     // SVGの端点を計算する座標を保持
     const positions = new Map();
     /**
      * ノードの配置
      */
-    function place(rootKey, rootLeft, rootDepth) {
+    function place(rootKey, rootLeft) {
         // 親から子の表示順序を明示的なスタックへ保持
-        const stack = [{ key: rootKey, left: rootLeft, depth: rootDepth }];
+        const stack = [{ key: rootKey, left: rootLeft, depth: 0 }];
         // 深い上司階層でも関数呼び出しを積み重ねない。
         while (stack.length) {
             // 次のカードの絶対座標を取り出す。
             const { key, left, depth } = stack.pop();
             // 循環と重複を切り離す。
-            if (placed.has(key))
+            if (positions.has(key))
                 continue;
-            // 配置済みとして記録
-            placed.add(key);
-            // 元のDTOを変更しない。
-            const node = graph.nodes[key];
             // 固定寸法のカードを部分木の中央に配置する。
             const x = left + 16;
             // 階層間の間隔を固定
@@ -424,41 +390,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
             // 最下段のカードと下余白までを描画領域へ含める。
             height = Math.max(height, y + cardHeight + 24);
             // 線とカードで同じ座標を共有
-            positions.set(key, { x, y });
-            // 選択を色だけで表現しない。
-            const selected = graph.selectedKey === key;
-            // 有効状態は取得済みノードの値をそのまま読み上げる。
-            const status = node.kind === 'USER' ? (node.isActive ? '有効' : '無効') : 'ロール';
-            // 子部品が描画だけを担当できるモデルを作成する。
-            // 人数を読み上げにも含め、未集計とゼロ件を区別
-            const memberCountText = Number.isInteger(node.memberCount)
-                ? `メンバー ${node.memberCount}人`
-                : '';
-            // 配置計算と同じノードからカードの表示値を組み立てる。
-            rows.push({
-                ...node,
-                ...cardSelection({ label: node.label, status, memberCountText }, selected),
-                managerCard: mode === 'MANAGER' && node.kind === 'USER',
-                status,
-                memberCountText,
-                depth,
-                initials: node.label.slice(0, 1),
-                titleText: node.kind === 'USER' ? fieldText(node.title, node.titleState) : status,
-                showDepartment:
-                    mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.departmentState),
-                showTitle: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.titleState),
-                showRole: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.role?.state),
-                roleText:
-                    mode === 'MANAGER' && node.kind === 'USER' ? fieldText(node.role?.name, node.role?.state) : '',
-                // ラベルはサーバーで参照が許可された項目定義から受け取る。
-                departmentLabel: fieldLabels.department || '',
-                titleLabel: fieldLabels.title || '',
-                roleLabel: fieldLabels.role || '',
-                departmentText: node.kind === 'USER' ? fieldText(node.department, node.departmentState) : '',
-                // 等倍復帰ではCSS文字列を解析せず配置済みの数値を使う。
-                layout: { x, y, width: cardWidth, height: cardHeight },
-                style: `left:${x}px;top:${y}px;width:${cardWidth}px;height:${cardHeight}px;`
-            });
+            positions.set(key, { x, y, depth });
             // 親の測定済み相対位置を再利用
             const layout = measure(key);
             // 逆順に積み、元の取得順で親子を描画する。
@@ -475,25 +407,135 @@ export function buildView(graph, mode, fieldLabels = {}) {
     // 可視な起点から走査する。
     roots.forEach((key) => {
         // このルートの部分木を配置する。
-        place(key, left - (measure(key).min || 0), 0);
+        place(key, left - (measure(key).min || 0));
         // 隣のルートへ進める。
         left += measure(key).width;
     });
     // 純粋な循環だけの入力も有限の独立カードとして表示
-    keys.filter((key) => !placed.has(key)).forEach((key) => {
+    keys.filter((key) => !positions.has(key)).forEach((key) => {
         // 既訪問判定で循環を切る。
-        place(key, left - (measure(key).min || 0), 0);
+        place(key, left - (measure(key).min || 0));
         // 別ルートとの重なりを避ける。
         left += measure(key).width;
     });
+    return { positions, width: Math.max(600, left + 24), height };
+}
+
+/**
+ * 最上位ロールごとの列と配下の縦並び
+ */
+function roleLayout(keys, roots, children, cardWidth, cardHeight) {
+    const positions = new Map();
+    let columnX = 40;
+    let height = 420;
+    // 可視の最上位を先に置き、親子関係が循環した孤立ノードも一度だけ配置する。
+    for (const root of [...roots, ...keys]) {
+        if (positions.has(root))
+            continue;
+        const stack = [{ key: root, depth: 0 }];
+        let nextY = 24;
+        let right = columnX;
+        // 親の直後に配下を並べ、次の兄弟はその部分木の後ろへ置く。
+        while (stack.length) {
+            const { key, depth } = stack.pop();
+            if (positions.has(key))
+                continue;
+            const x = columnX + depth * 40;
+            positions.set(key, { x, y: nextY, depth });
+            right = Math.max(right, x + cardWidth);
+            height = Math.max(height, nextY + cardHeight + 24);
+            nextY += cardHeight + 16;
+            const siblings = children.get(key);
+            for (let index = siblings.length - 1; index >= 0; index -= 1)
+                stack.push({ key: siblings[index], depth: depth + 1 });
+        }
+        // 深い枝の右端から余白を取り、次の最上位を同じ高さに配置する。
+        columnX = right + 32;
+    }
+    return { positions, width: Math.max(600, columnX), height };
+}
+
+/**
+ * 組織図の配置と表示データ
+ */
+export function buildView(graph, mode, fieldLabels = {}) {
+    // 上司カードは所属情報を収め、ロールカードの寸法は維持
+    const cardHeight = mode === 'MANAGER' ? 144 : 104;
+    // 上司カードは部署・役職・ロール名を読みやすい横幅にする。
+    const cardWidth = mode === 'MANAGER' ? 300 : 220;
+    // 部分木へ絞り込んだ索引を表示対象の唯一の情報源にする。
+    const keys = Object.keys(graph.nodes);
+    // 非表示の親への線は描かない。
+    const visible = new Set(keys);
+    // 子一覧を一度だけ組み立てる。
+    const children = new Map(keys.map((key) => [key, []]));
+    // 木の起点を保持
+    const roots = [];
+    // 可視集合内にある親子だけを接続する。
+    keys.forEach((key) => {
+        // サーバーで可視確認した親キーを使用
+        const parent = graph.nodes[key].parentKey;
+        // 自己参照を親子線として描かない。
+        if (parent !== key && visible.has(parent)) {
+            // 同じ親の子を取得順に追加
+            children.get(parent).push(key);
+        } else {
+            // 省略区間や不可視境界を越えて直結しない。
+            roots.push(key);
+        }
+    });
+    // カードの情報と選択状態は二つの配置で共用する。
+    const { positions, width, height } = mode === 'ROLE'
+        ? roleLayout(keys, roots, children, cardWidth, cardHeight)
+        : managerLayout(keys, roots, children, cardWidth, cardHeight);
+    const rows = Array.from(positions, ([key, { x, y, depth }]) => {
+        const node = graph.nodes[key];
+        // 選択を色だけで表現しない。
+        const selected = graph.selectedKey === key;
+        // 有効状態は取得済みノードの値をそのまま読み上げる。
+        const status = node.kind === 'USER' ? (node.isActive ? '有効' : '無効') : 'ロール';
+        // 子部品が描画だけを担当できるモデルを作成する。
+        // 人数を読み上げにも含め、未集計とゼロ件を区別
+        const memberCountText = Number.isInteger(node.memberCount)
+            ? `メンバー ${node.memberCount}人`
+            : '';
+        // 配置計算と同じノードからカードの表示値を組み立てる。
+        return {
+            ...node,
+            ...cardSelection({ label: node.label, status, memberCountText }, selected),
+            managerCard: mode === 'MANAGER' && node.kind === 'USER',
+            status,
+            memberCountText,
+            depth,
+            initials: node.label.slice(0, 1),
+            titleText: node.kind === 'USER' ? fieldText(node.title, node.titleState) : status,
+            showDepartment:
+                mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.departmentState),
+            showTitle: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.titleState),
+            showRole: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.role?.state),
+            roleText:
+                mode === 'MANAGER' && node.kind === 'USER' ? fieldText(node.role?.name, node.role?.state) : '',
+            // ラベルはサーバーで参照が許可された項目定義から受け取る。
+            departmentLabel: fieldLabels.department || '',
+            titleLabel: fieldLabels.title || '',
+            roleLabel: fieldLabels.role || '',
+            departmentText: node.kind === 'USER' ? fieldText(node.department, node.departmentState) : '',
+            // 等倍復帰ではCSS文字列を解析せず配置済みの数値を使う。
+            layout: { x, y, width: cardWidth, height: cardHeight },
+            style: `left:${x}px;top:${y}px;width:${cardWidth}px;height:${cardHeight}px;`
+        };
+    });
     // SVGの接続線を数値座標だけから生成
     const edges = rows
-        .filter((row) => positions.has(row.parentKey) && row.key !== row.parentKey)
+        .filter((row) => positions.has(row.parentKey) && row.key !== row.parentKey && (mode !== 'ROLE' || row.depth > 0))
         .map((row) => {
             // 両端の配置済み座標を取得
             const parent = positions.get(row.parentKey);
             // 子の座標を取得
             const child = positions.get(row.key);
+            // ロールは親の左寄りから子の左辺へ曲げ、兄弟のカードの外を通す。
+            if (mode === 'ROLE')
+                return { key: row.key, d: `M${parent.x + 20},${parent.y + cardHeight} V${child.y + cardHeight / 2} H${child.x}` };
             // 上下の中間で直交線を曲げる。
             const middle = (parent.y + cardHeight + child.y) / 2;
             // サーバー文字列をSVGへ挿入しない。
@@ -506,7 +548,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
     return {
         rows,
         edges,
-        width: Math.max(600, left + 24),
+        width,
         height,
         countText: `${mode === 'ROLE' ? '表示ロール数' : '表示上司数'}：${rows.length}`
     };

@@ -82,6 +82,33 @@ it('循環入力でも有限回で配置し、同じ深さのカードを重ね�
     expect(buildView(graphFor([node(1, 'USER:2'), node(2, 'USER:1')]), 'MANAGER').rows).toHaveLength(2);
 });
 
+it('最上位ロールを横に並べ、配下は深さ順に字下げして縦に配置する', () => {
+    const roles = [
+        ['sales'], ['admin'], ['east', 'sales'], ['west', 'sales'],
+        ['tokyo', 'east'], ['hr', 'admin'], ['finance', 'admin']
+    ].map(([key, parentKey]) => ({ key, parentKey, label: key, kind: 'ROLE' }));
+    const graph = createStructureGraph(Object.fromEntries(roles.map(role => [role.key, role])));
+    const view = buildView(graph, 'ROLE');
+    const cards = Object.fromEntries(view.rows.map(row => [row.key, row.layout]));
+    expect(cards.sales.y).toBe(cards.admin.y);
+    expect(cards.east.x).toBe(cards.west.x);
+    expect(cards.east.x).toBeGreaterThan(cards.sales.x);
+    expect(cards.tokyo.x).toBeGreaterThan(cards.east.x);
+    expect(cards.admin.x).toBeGreaterThan(cards.tokyo.x + cards.tokyo.width);
+    expect(cards.hr.x).toBe(cards.finance.x);
+    for (const [above, below] of [['sales', 'east'], ['east', 'tokyo'], ['tokyo', 'west'], ['admin', 'hr'], ['hr', 'finance']])
+        expect(cards[below].y).toBeGreaterThan(cards[above].y + cards[above].height);
+    expect(view.height).toBeGreaterThan(cards.west.y + cards.west.height);
+    expect(view.width).toBeGreaterThan(cards.hr.x + cards.hr.width);
+    expect(view.edges).toHaveLength(5);
+    for (const edge of view.edges) {
+        const child = cards[edge.key];
+        const parent = cards[graph.nodes[edge.key].parentKey];
+        const trunkX = (parent.x + child.x) / 2;
+        expect(edge.d).toBe(`M${trunkX},${parent.y + parent.height} V${child.y + child.height / 2} H${child.x}`);
+    }
+});
+
 it('未登録と権限不足を区別する', () => {
     expect(fieldText('秘密', 'UNAVAILABLE')).toBe('参照権限なし');
     expect(fieldText('', 'EMPTY')).toBe('未登録');
