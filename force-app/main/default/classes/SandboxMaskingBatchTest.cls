@@ -68,7 +68,7 @@ private class SandboxMaskingBatchTest {
             ];
             Assert.areEqual(String.valueOf(person.Id), saved.LastName);
             Assert.areEqual(18, saved.LastName.length());
-            Assert.areEqual('****', saved.FirstName);
+            Assert.areEqual('********', saved.FirstName);
             Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Phone));
             Assert.areEqual(String.valueOf(person.Id).toLowerCase() + '@example.com', saved.Email);
         }
@@ -164,8 +164,8 @@ private class SandboxMaskingBatchTest {
             ];
             Assert.areEqual('テスト' + business.Id, saved.Name);
             assertBusinessPhones(saved);
-            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.BillingStreet);
-            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.ShippingStreet);
+            Assert.areEqual('********', saved.BillingStreet);
+            Assert.areEqual('********', saved.ShippingStreet);
             Assert.areEqual(business.BillingState, saved.BillingState);
             Assert.areEqual(business.BillingCity, saved.BillingCity);
             Assert.areEqual(business.BillingPostalCode, saved.BillingPostalCode);
@@ -233,17 +233,17 @@ private class SandboxMaskingBatchTest {
             ' Id=:personId',
             new Map<String,Object>{'personId'=>personId}, AccessLevel.USER_MODE)[0];
         Assert.areEqual(String.valueOf(personId), savedPerson.get('LastName'));
-        Assert.areEqual('****', savedPerson.get('FirstName'));
+        Assert.areEqual('********', savedPerson.get('FirstName'));
         Assert.isNull(savedPerson.get('PersonEmail'));
-        Assert.areEqual('◯◯◯◯ ◯◯◯◯', savedPerson.get('PersonMailingStreet'));
-        Assert.areEqual('◯◯◯◯ ◯◯◯◯', savedPerson.get('PersonOtherStreet'));
+        Assert.areEqual('********', savedPerson.get('PersonMailingStreet'));
+        Assert.areEqual('********', savedPerson.get('PersonOtherStreet'));
         Assert.areEqual('千代田区', savedPerson.get('PersonMailingCity'));
         Assert.areEqual('1000005', savedPerson.get('PersonOtherPostalCode'));
         Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
     }
 
     /**
-     * リードの住所上位と会社名を保持して氏名・電話・メールを処理
+     * リードの会社名・氏名・番地・電話・メールの置換
      */
     @IsTest
     static void masksLeadInFinalStage() {
@@ -275,13 +275,13 @@ private class SandboxMaskingBatchTest {
                 WITH USER_MODE
             ];
             Assert.areEqual(String.valueOf(sample.Id), saved.LastName);
-            Assert.areEqual('****', saved.FirstName);
+            Assert.areEqual('********', saved.FirstName);
             Assert.areEqual(String.valueOf(sample.Id).toLowerCase() + '@example.com', saved.Email);
             Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Phone));
-            Assert.areEqual('◯◯◯◯ ◯◯◯◯', saved.Street);
+            Assert.areEqual('********', saved.Street);
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
-            Assert.areEqual(sample.Company, saved.Company);
+            Assert.areEqual('株式会社' + sample.Id, saved.Company);
         }
     }
 }

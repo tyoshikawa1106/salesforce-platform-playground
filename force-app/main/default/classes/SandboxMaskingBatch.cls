@@ -7,6 +7,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
     private SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
     private String objectName;
+    private Map<String, List<String>> manualFields = new Map<String, List<String>>();
     private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
 
     /**
@@ -14,6 +15,15 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     public SandboxMaskingBatch() {
         this.objectName = 'Account';
+    }
+
+    /**
+     * 今回の手動設定を持つ取引先バッチの作成
+     * @param selection オブジェクト別の検証済み項目
+     */
+    public SandboxMaskingBatch(Map<String, List<String>> selection) {
+        this();
+        this.manualFields = selection.clone();
     }
 
     /**
@@ -35,15 +45,18 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     public Database.QueryLocator start(Database.BatchableContext context) {
         this.definition.requireAccess();
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
-        List<String> columns = new List<String>(this.definition.rulesFor(info).keySet());
+        Set<String> columns = this.definition.rulesFor(info, this.manualFields.get(this.objectName)).keySet().clone();
         columns.add('Id');
-        columns.add(SandboxMaskingService.phoneStateField(info.getSObjectType()));
+        String stateField = SandboxMaskingService.phoneStateField(info.getSObjectType());
+        if (stateField != null) {
+            columns.add(stateField);
+        }
         String filter = this.definition.recordFilter(this.objectName);
         if (this.objectName == 'Account' && this.definition.hasPersonAccounts()) {
             columns.add('IsPersonAccount');
             columns.add(SandboxMaskingService.PERSON_STATE_FIELD);
         }
-        return this.selector.records(this.objectName, filter, String.join(columns, ','));
+        return this.selector.records(this.objectName, filter, String.join(new List<String>(columns), ','));
     }
 
     /**
@@ -54,10 +67,14 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     public void execute(Database.BatchableContext context, List<SObject> scope) {
         this.definition.requireAccess();
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
-        Map<String, String> rules = this.definition.rulesFor(info);
+        Map<String, String> rules = this.definition.rulesFor(info, this.manualFields.get(this.objectName));
         List<SObject> updates = this.service.buildUpdates(scope, rules, info.getSObjectType());
+        if (updates.isEmpty()) {
+            return;
+        }
         try {
-            this.wrapper = this.service.summarize(this.wrapper, Database.update(updates, false, AccessLevel.USER_MODE));
+            List<Database.SaveResult> saved = Database.update(updates, false, AccessLevel.USER_MODE);
+            this.wrapper = this.service.summarize(this.wrapper, saved);
         } catch (DmlException e) {
             throw UserCreateAssistantSaveErrors.jobFailure('マスキング対象の更新', e);
         }
@@ -71,14 +88,16 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         AsyncApexJob job = this.selector.getJob(context.getJobId());
         this.wrapper.scopeErrors = job.NumberOfErrors;
         this.results.put(this.objectName, this.wrapper);
-        List<String> order = SandboxMaskingService.runOrder();
+        List<String> order = SandboxMaskingService.runOrder(this.manualFields.keySet());
         Integer next = order.indexOf(this.objectName) + 1;
         if (next < order.size()) {
             try {
                 SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results);
                 // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
                 nextBatch.service = this.service;
-                Database.executeBatch(nextBatch, 200);
+                nextBatch.manualFields = this.manualFields;
+                Integer scopeSize = this.definition.scopeSize(order[next], this.manualFields.get(order[next]));
+                Database.executeBatch(nextBatch, scopeSize);
                 return;
             } catch (Exception e) {
                 String partial = this.service.describeRun(this.results);

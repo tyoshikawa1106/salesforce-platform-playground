@@ -45,7 +45,7 @@ private class SandboxMaskingServiceTest {
             for (SandboxMaskingWrapper item : service.getObjects()) {
                 objects.add(item.value);
             }
-            Assert.areEqual(new Set<String>{'Account', 'Contact', 'Lead'}, objects);
+            Assert.areEqual(new Set<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'}, objects);
             Map<String, Schema.SObjectField> available = Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
             Set<String> contacts = new Set<String>();
             for (SandboxMaskingWrapper item : service.getFields(service.getObject('Contact'))) {

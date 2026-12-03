@@ -2,31 +2,36 @@
  * マスキングの実行条件と項目別ルール
  */
 public with sharing class SandboxMaskingService {
+    private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
     public static final String PERSON_STATE_FIELD = 'PersonMailingState';
     private static final Map<Schema.SObjectType, String> STATE_FIELDS = new Map<Schema.SObjectType, String>{
         Account.SObjectType => 'BillingState', Contact.SObjectType => 'MailingState', Lead.SObjectType => 'State'
     };
-    private static final Map<String, Schema.SObjectType> OBJECT_TYPES = new Map<String, Schema.SObjectType>{
-        'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType
-    };
-    private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
-        'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
-        'BillingStreet' => 'STREET', 'ShippingStreet' => 'STREET'
-    };
-    private static final Map<String, String> PERSON_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'PersonEmail' => 'EMAIL',
-        'PersonMailingStreet' => 'STREET', 'PersonOtherStreet' => 'STREET'
-    };
-    private static final Map<String, String> CONTACT_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
-    };
+    private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
+    private SandboxMaskingManualFieldService manual = new SandboxMaskingManualFieldService();
+    private SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules();
 
     /**
      * オブジェクトの処理順
      * @return 処理順のオブジェクト API 名
      */
     public static List<String> runOrder() {
-        return new List<String>{'Account', 'Contact', 'Lead'};
+        return STANDARD_ORDER.clone();
+    }
+
+    /**
+     * 既定対象に追加指定を API 名順で続ける共通の実行・通知順
+     * @param selected 検証済みの項目指定または集計があるオブジェクト名
+     * @return 重複のない実行順
+     */
+    public static List<String> runOrder(Set<String> selected) {
+        List<String> order = STANDARD_ORDER.clone();
+        Set<String> extra = selected.clone();
+        extra.removeAll(order);
+        List<String> sorted = new List<String>(extra);
+        sorted.sort();
+        order.addAll(sorted);
+        return order;
     }
 
     /**
@@ -66,43 +71,28 @@ public with sharing class SandboxMaskingService {
     }
 
     /**
-     * 更新可能なオブジェクト候補
-     * @return 更新可能なオブジェクト一覧
+     * 更新可能な既定オブジェクトの一覧
+     * @return 対象候補
      */
     public List<SandboxMaskingWrapper> getObjects() {
-        List<SandboxMaskingWrapper> objects = new List<SandboxMaskingWrapper>();
-        for (Schema.SObjectType objectType : OBJECT_TYPES.values()) {
-            Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-            if (isSupported(info)) {
-                objects.add(new SandboxMaskingWrapper(info.getLabel(), info.getName(), new List<String>()));
-            }
-        }
-        return objects;
+        return objects.listDefault();
     }
 
     /**
-     * マスキング対象オブジェクトの判定
-     * @param info オブジェクトのメタデータ
-     * @return マスキング対象オブジェクトの判定結果
+     * 手動で追加できるオブジェクトの一覧
+     * @return 追加候補
      */
-    private Boolean isSupported(Schema.DescribeSObjectResult info) {
-        return info.isQueryable() && info.isAccessible() && info.isUpdateable();
+    public List<SandboxMaskingWrapper> additionalObjects() {
+        return objects.listAdditional();
     }
 
     /**
-     * 選択オブジェクトの検証
-     * @param objectName 対象オブジェクト API 名
-     * @return 検証したオブジェクト定義
+     * 更新可能な対象オブジェクトの定義
+     * @param objectName 対象 API 名
+     * @return 検証済みの定義
      */
     public Schema.DescribeSObjectResult getObject(String objectName) {
-        Schema.SObjectType objectType = OBJECT_TYPES.get(objectName);
-        if (objectType != null) {
-            Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-            if (isSupported(info)) {
-                return info;
-            }
-        }
-        throw new MaskingException('選択したオブジェクトを更新できません。');
+        return objects.describeTarget(objectName);
     }
 
     /**
@@ -110,7 +100,7 @@ public with sharing class SandboxMaskingService {
      * @return 個人取引先の種別項目が存在する場合 true
      */
     public Boolean hasPersonAccounts() {
-        return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
+        return SandboxMaskingStandardRules.usesPersonAccounts();
     }
 
     /**
@@ -119,50 +109,53 @@ public with sharing class SandboxMaskingService {
      * @return 項目 API 名と固定の置換方法
      */
     public Map<String, String> rulesFor(Schema.DescribeSObjectResult info) {
-        Map<String, Schema.SObjectField> fields = info.fields.getMap();
-        Map<String, String> rules;
-        if (info.getSObjectType() == Account.SObjectType) {
-            rules = ACCOUNT_RULES.clone();
-            if (hasPersonAccounts()) {
-                rules.putAll(PERSON_RULES);
-            }
-        } else {
-            rules = CONTACT_RULES.clone();
-            if (info.getSObjectType() == Lead.SObjectType) {
-                rules.put('Street', 'STREET');
-            } else {
-                rules.put('MailingStreet', 'STREET');
-                rules.put('OtherStreet', 'STREET');
-            }
-        }
-        addCommunicationFields(rules, fields);
-        // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
-        for (String name : rules.keySet()) {
-            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
-            if (!field.isAccessible() || !field.isUpdateable()) {
-                throw new MaskingException('対象項目の参照・更新権限が必要です。');
+        return standard.fixedRules(info);
+    }
+
+    /**
+     * 一括実行の手動設定を正式な項目名へ変換
+     * @param inputs オブジェクト別の入力
+     * @return 対象別の検証済み項目名
+     */
+    public Map<String, List<String>> resolveManualFields(Map<String, String> inputs) {
+        return manual.parseSelection(inputs);
+    }
+
+    /**
+     * 実行時点の固定・手動マスキングルール
+     * @param info 対象オブジェクト
+     * @param manualNames この実行で指定した項目名、未指定は null
+     * @return 読み取り・更新可能な項目名と置換方法
+     */
+    public Map<String, String> rulesFor(Schema.DescribeSObjectResult info, List<String> manualNames) {
+        Map<String, String> rules = standard.fixedRules(info);
+        if (manualNames != null) {
+            List<String> names = manual.validatedNames(info, manualNames);
+            for (String name : names) {
+                rules.put(name, 'MANUAL');
             }
         }
         return rules;
     }
 
     /**
-     * マスキング対象の連絡先項目の追加
-     * @param rules 項目ごとのマスキング規則
-     * @param fields 処理対象の項目定義
+     * 手動設定による長文の読み込みを考慮したバッチサイズ
+     * @param objectName 処理するオブジェクト
+     * @param names 検証済みの手動項目、未指定は null
+     * @return 1スコープの最大レコード件数
      */
-    private void addCommunicationFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
-        for (Schema.SObjectField token : fields.values()) {
-            Schema.DescribeFieldResult field = token.getDescribe();
-            if (field.isCalculated() || !field.isUpdateable() || !field.isAccessible()) {
-                continue;
-            }
-            if (field.getType() == Schema.DisplayType.Phone) {
-                rules.put(field.getName(), 'PHONE');
-            } else if (field.getType() == Schema.DisplayType.Email) {
-                rules.put(field.getName(), 'EMAIL');
-            }
+    public Integer scopeSize(String objectName, List<String> names) {
+        Integer standardSize = objectName == 'Task' || objectName == 'Event' ? 50 : 200;
+        if (names == null || names.isEmpty()) {
+            return standardSize;
         }
+        Map<String, Schema.SObjectField> fields = getObject(objectName).fields.getMap();
+        Integer characters = 0;
+        for (String name : names) {
+            characters += fields.get(name).getDescribe().getLength();
+        }
+        // 追加項目の宣言長の合計を使い、1スコープで読む追加文字数を抑える
+        return Math.min(standardSize, Math.max(1, 500000 / characters));
     }
 
     /**
@@ -171,7 +164,7 @@ public with sharing class SandboxMaskingService {
      * @return 実際に適用する項目と方法
      */
     public List<SandboxMaskingWrapper> getFields(Schema.DescribeSObjectResult info) {
-        Map<String, String> rules = rulesFor(info);
+        Map<String, String> rules = standard.fixedRules(info);
         Map<String, Schema.SObjectField> available = info.fields.getMap();
         List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
         for (String name : rules.keySet()) {
