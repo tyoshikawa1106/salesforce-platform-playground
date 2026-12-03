@@ -1,32 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomLabels xmlns="http://soap.sforce.com/2006/04/metadata">
     <labels>
-        <fullName>ApexBatchExplorerTiming</fullName>
-        <language>ja</language>
-        <protected>false</protected>
-        <shortDescription>実行タイミング</shortDescription>
-        <value>実行タイミング</value>
-    </labels>
-    <labels>
-        <fullName>ApexBatchExplorerScheduler</fullName>
-        <language>ja</language>
-        <protected>false</protected>
-        <shortDescription>スケジューラクラス</shortDescription>
-        <value>スケジューラクラス</value>
-    </labels>
-    <labels>
         <fullName>ApexBatchExplorerAllowsCallouts</fullName>
         <language>ja</language>
         <protected>false</protected>
         <shortDescription>外部コールアウト許可</shortDescription>
         <value>外部コールアウト許可</value>
-    </labels>
-    <labels>
-        <fullName>ApexBatchExplorerStateful</fullName>
-        <language>ja</language>
-        <protected>false</protected>
-        <shortDescription>状態保持</shortDescription>
-        <value>状態保持</value>
     </labels>
     <labels>
         <fullName>ApexBatchExplorerReservationCount</fullName>
@@ -41,5 +20,26 @@
         <protected>false</protected>
         <shortDescription>予約明細</shortDescription>
         <value>予約明細</value>
+    </labels>
+    <labels>
+        <fullName>ApexBatchExplorerScheduler</fullName>
+        <language>ja</language>
+        <protected>false</protected>
+        <shortDescription>スケジューラクラス</shortDescription>
+        <value>スケジューラクラス</value>
+    </labels>
+    <labels>
+        <fullName>ApexBatchExplorerStateful</fullName>
+        <language>ja</language>
+        <protected>false</protected>
+        <shortDescription>状態保持</shortDescription>
+        <value>状態保持</value>
+    </labels>
+    <labels>
+        <fullName>ApexBatchExplorerTiming</fullName>
+        <language>ja</language>
+        <protected>false</protected>
+        <shortDescription>実行タイミング</shortDescription>
+        <value>実行タイミング</value>
     </labels>
 </CustomLabels>

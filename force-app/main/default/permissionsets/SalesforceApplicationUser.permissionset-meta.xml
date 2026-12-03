@@ -163,11 +163,11 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
-        <tab>ExternalClientAppManager</tab>
+        <tab>ApexBatchExplorer</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
-        <tab>ApexBatchExplorer</tab>
+        <tab>ExternalClientAppManager</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
