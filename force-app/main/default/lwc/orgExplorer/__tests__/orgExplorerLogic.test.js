@@ -85,7 +85,8 @@ it('循環入力でも有限回で配置し、同じ深さのカードを重ね�
 it('最上位ロールを横に並べ、配下は深さ順に字下げして縦に配置する', () => {
     const roles = [
         ['sales'], ['admin'], ['east', 'sales'], ['west', 'sales'],
-        ['tokyo', 'east'], ['hr', 'admin'], ['finance', 'admin']
+        ['tokyo', 'east'], ['corporate', 'tokyo'], ['team', 'corporate'],
+        ['hr', 'admin'], ['finance', 'admin']
     ].map(([key, parentKey]) => ({ key, parentKey, label: key, kind: 'ROLE' }));
     const graph = createStructureGraph(Object.fromEntries(roles.map(role => [role.key, role])));
     const view = buildView(graph, 'ROLE');
@@ -94,17 +95,18 @@ it('最上位ロールを横に並べ、配下は深さ順に字下げして縦�
     expect(cards.east.x).toBe(cards.west.x);
     expect(cards.east.x).toBeGreaterThan(cards.sales.x);
     expect(cards.tokyo.x).toBeGreaterThan(cards.east.x);
-    expect(cards.admin.x).toBeGreaterThan(cards.tokyo.x + cards.tokyo.width);
+    expect(cards.admin.x).toBeGreaterThan(cards.team.x + cards.team.width);
     expect(cards.hr.x).toBe(cards.finance.x);
-    for (const [above, below] of [['sales', 'east'], ['east', 'tokyo'], ['tokyo', 'west'], ['admin', 'hr'], ['hr', 'finance']])
+    for (const [above, below] of [['sales', 'east'], ['east', 'tokyo'], ['tokyo', 'corporate'], ['corporate', 'team'], ['team', 'west'], ['admin', 'hr'], ['hr', 'finance']])
         expect(cards[below].y).toBeGreaterThan(cards[above].y + cards[above].height);
     expect(view.height).toBeGreaterThan(cards.west.y + cards.west.height);
     expect(view.width).toBeGreaterThan(cards.hr.x + cards.hr.width);
-    expect(view.edges).toHaveLength(5);
+    expect(view.edges).toHaveLength(7);
     for (const edge of view.edges) {
         const child = cards[edge.key];
         const parent = cards[graph.nodes[edge.key].parentKey];
-        const trunkX = (parent.x + child.x) / 2;
+        expect(child.x - parent.x).toBe(60);
+        const trunkX = child.x - 40;
         expect(edge.d).toBe(`M${trunkX},${parent.y + parent.height} V${child.y + child.height / 2} H${child.x}`);
     }
 });

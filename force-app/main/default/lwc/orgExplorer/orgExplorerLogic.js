@@ -440,7 +440,7 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight) {
             const { key, depth } = stack.pop();
             if (positions.has(key))
                 continue;
-            const x = columnX + depth * 40;
+            const x = columnX + depth * 60;
             positions.set(key, { x, y: nextY, depth });
             right = Math.max(right, x + cardWidth);
             height = Math.max(height, nextY + cardHeight + 24);
