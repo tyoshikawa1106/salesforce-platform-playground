@@ -73,7 +73,7 @@ export function createStructureGraph(index, rootId, kind = 'ROLE') {
         });
     }
     // 組織図の表示対象を部分木へ限定する。
-    return { ...createGraph(), nodes };
+    return { ...createGraph(), nodes, frameSelectedBranch: kind === 'ROLE' && Boolean(index[root.parentKey]) };
 }
 
 /**
@@ -424,8 +424,9 @@ function managerLayout(keys, roots, children, cardWidth, cardHeight) {
 /**
  * 最上位ごとのロールツリーと右方向の親子配置
  */
-function roleLayout(keys, roots, children, cardWidth, cardHeight) {
+function roleLayout(keys, roots, children, cardWidth, cardHeight, frameSelectedBranch) {
     const positions = new Map();
+    const frames = [];
     let columnX = 40;
     let height = 420;
     // 可視の最上位を先に置き、親子関係が循環した孤立ノードも一度だけ配置する。
@@ -435,17 +436,29 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight) {
         const stack = [{ key: root, depth: 0 }];
         let y = 24;
         let previousDepth = -1;
+        let frame;
         let right = columnX;
         // 深さ優先で最初の子を親と同じ行に置き、兄弟に戻ると次の行へ移る。
         while (stack.length) {
             const { key, depth } = stack.pop();
             if (positions.has(key))
                 continue;
+            const startsFrame = depth === (frameSelectedBranch ? 0 : 1);
             if (depth <= previousDepth)
-                y += cardHeight + 16;
+                y += cardHeight + (startsFrame ? 32 : 16);
             previousDepth = depth;
             const x = columnX + depth * (cardWidth + 80);
             positions.set(key, { x, y, depth });
+            // 最上位の直下ごとに枠を作り、表示起点がその配下なら起点から一つの枠にまとめる。
+            if (startsFrame) {
+                frame = { key, x: x - 8, y: y - 8, width: 0, height: 0 };
+                frames.push(frame);
+            }
+            // 深さ優先の走査中は同じ枝が連続するので、その枝の外周だけを更新する。
+            if (frame) {
+                frame.width = Math.max(frame.width, x + cardWidth + 8 - frame.x);
+                frame.height = y + cardHeight + 8 - frame.y;
+            }
             right = Math.max(right, x + cardWidth);
             height = Math.max(height, y + cardHeight + 24);
             const siblings = children.get(key);
@@ -455,7 +468,7 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight) {
         // 深い枝の右端から余白を取り、次の最上位を同じ高さに配置する。
         columnX = right + 32;
     }
-    return { positions, width: Math.max(600, columnX), height };
+    return { positions, frames, width: Math.max(600, columnX), height };
 }
 
 /**
@@ -488,8 +501,8 @@ export function buildView(graph, mode, fieldLabels = {}) {
         }
     });
     // カードの情報と選択状態は二つの配置で共用する。
-    const { positions, width, height } = mode === 'ROLE'
-        ? roleLayout(keys, roots, children, cardWidth, cardHeight)
+    const { positions, frames = [], width, height } = mode === 'ROLE'
+        ? roleLayout(keys, roots, children, cardWidth, cardHeight, graph.frameSelectedBranch)
         : managerLayout(keys, roots, children, cardWidth, cardHeight);
     const rows = Array.from(positions, ([key, { x, y, depth }]) => {
         const node = graph.nodes[key];
@@ -554,6 +567,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
     return {
         rows,
         edges,
+        frames,
         width,
         height,
         countText: `${mode === 'ROLE' ? '表示ロール数' : '表示上司数'}：${rows.length}`

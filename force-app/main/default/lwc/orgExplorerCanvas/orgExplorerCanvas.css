@@ -20,3 +20,9 @@
     stroke: var(--slds-g-color-border-base-1, #c9c9c9);
     stroke-width: 1.5px;
 }
+.c-branch-frame {
+    fill: var(--slds-g-color-surface-1, #fff);
+    fill-opacity: 0.45;
+    stroke: var(--slds-g-color-border-base-1, #c9c9c9);
+    stroke-width: 1px;
+}

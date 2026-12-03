@@ -95,11 +95,11 @@ it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後�
     expect(cards.sales.y).toBe(cards.west.y);
     expect(cards.west.y).toBe(cards.osaka.y);
     expect(cards.kyoto.y).toBe(cards.osaka.y + cards.osaka.height + 16);
-    expect(cards.east.y).toBe(cards.kyoto.y + cards.kyoto.height + 16);
+    expect(cards.east.y).toBe(cards.kyoto.y + cards.kyoto.height + 32);
     expect(cards.tokyo.y).toBe(cards.east.y);
     expect(cards.team.y).toBe(cards.east.y);
     expect(cards.hr.y).toBe(cards.admin.y);
-    expect(cards.finance.y).toBe(cards.hr.y + cards.hr.height + 16);
+    expect(cards.finance.y).toBe(cards.hr.y + cards.hr.height + 32);
     expect(cards.admin.x).toBe(cards.team.x + cards.team.width + 32);
     expect(view.height).toBeGreaterThan(cards.team.y + cards.team.height);
     expect(view.width).toBeGreaterThan(cards.hr.x + cards.hr.width);
@@ -111,6 +111,32 @@ it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後�
         expect(child.x - right).toBe(80);
         expect(edge.d).toBe(`M${right},${parent.y + parent.height / 2} H${right + 40} V${child.y + child.height / 2} H${child.x}`);
     }
+});
+
+it('会社直下の本部ごとに配下全体を囲み、本部に絞るとその枠だけを表示する', () => {
+    const parents = { A: '', admin: 'A', sales: 'A', hr: 'admin', east: 'sales', tokyo: 'east', west: 'sales', B: '' };
+    const nodes = Object.fromEntries(Object.entries(parents).map(([name, parent]) => {
+        const key = `ROLE:${name}`;
+        return [key, { key, label: name, kind: 'ROLE', parentKey: parent && `ROLE:${parent}` }];
+    }));
+    const graph = createStructureGraph(nodes);
+    const view = buildView(graph, 'ROLE');
+    const groups = { admin: ['admin', 'hr'], sales: ['sales', 'east', 'tokyo', 'west'] };
+    expect(view.frames.map(frame => frame.key)).toEqual(['ROLE:admin', 'ROLE:sales']);
+    for (const frame of view.frames) {
+        const names = groups[frame.key.slice('ROLE:'.length)];
+        const cards = view.rows.filter(row => names.includes(row.label)).map(row => row.layout);
+        expect(frame.x).toBe(Math.min(...cards.map(card => card.x)) - 8);
+        expect(frame.y).toBe(Math.min(...cards.map(card => card.y)) - 8);
+        expect(frame.x + frame.width).toBe(Math.max(...cards.map(card => card.x + card.width)) + 8);
+        expect(frame.y + frame.height).toBe(Math.max(...cards.map(card => card.y + card.height)) + 8);
+    }
+    expect(view.frames[0].y + view.frames[0].height).toBeLessThan(view.frames[1].y);
+    expect(selectView(view, 'ROLE:admin').frames).toBe(view.frames);
+    expect(buildView(createStructureGraph(nodes, 'sales'), 'ROLE').frames.map(frame => frame.key)).toEqual(['ROLE:sales']);
+    expect(buildView(createStructureGraph(nodes, 'A'), 'ROLE').frames).toEqual(view.frames);
+    expect(buildView(createStructureGraph(nodes, 'B'), 'ROLE').frames).toEqual([]);
+    expect(buildView(graph, 'MANAGER').frames).toEqual([]);
 });
 
 it('未登録と権限不足を区別する', () => {
