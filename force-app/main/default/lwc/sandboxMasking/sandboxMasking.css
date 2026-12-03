@@ -1,0 +1,38 @@
+.c-targets {
+    min-height: var(--slds-g-sizing-10, 3rem);
+}
+
+.c-section-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+.c-table-scroll {
+    max-height: var(--slds-g-sizing-13, 10rem);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, .25rem);
+}
+
+.c-table-scroll:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9);
+}
+
+.c-table-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--slds-g-color-surface-2, #f3f3f3);
+}
+
+.c-table-scroll th,
+.c-table-scroll td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+    .c-section-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

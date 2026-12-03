@@ -46,7 +46,19 @@ describe('Sandboxマスキング', () => {
         expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
             '取引先（4 件）', '取引先責任者（6 件）', 'リード（1 件）'
         ]);
-        const run = root.querySelector('lightning-button');
+        const boxes = root.querySelectorAll('section.slds-box');
+        expect(boxes).toHaveLength(3);
+        expect(root.querySelector('header + p').textContent).toContain('空欄はそのまま保持します');
+        for (const box of boxes) {
+            const table = box.querySelector('table');
+            expect(box.querySelector('h3').textContent).toBe('メール型項目');
+            expect([...table.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['項目名', 'API参照名', '置換方法']);
+            expect([...table.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
+                'メール', 'Email', '架空メール（レコード ID@example.com）'
+            ]);
+        }
+        expect(root.querySelectorAll('lightning-button')).toHaveLength(1);
+        const run = root.querySelector('header lightning-button');
         run.click();
         run.click();
         await flush();

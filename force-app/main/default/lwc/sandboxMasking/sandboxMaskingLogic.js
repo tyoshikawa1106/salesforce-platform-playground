@@ -9,11 +9,11 @@ const labels = {
 
 // Describe が返す型の順序と日本語の見出しを固定
 const sectionLabels = {
-    STRING: 'テキスト',
-    TEXTAREA: 'テキストエリア',
-    EMAIL: 'メール',
-    PHONE: '電話',
-    PICKLIST: '選択リスト'
+    STRING: 'テキスト型項目',
+    TEXTAREA: 'テキストエリア型項目',
+    EMAIL: 'メール型項目',
+    PHONE: '電話型項目',
+    PICKLIST: '選択リスト型項目'
 };
 
 /**
@@ -25,7 +25,7 @@ export function createSections(fields) {
         key, label,
         rows: rows.filter((field) => field.dataType === key).map((field) => ({
             value: field.value,
-            label: field.label + ' (' + field.value + ')',
+            label: field.label,
             method: labels[field.methods[0]]
         }))
     })).filter((section) => section.rows.length);
