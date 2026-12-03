@@ -83,7 +83,7 @@
                             <template for:each={panel.rows} for:item="line">
                                 <div key={line.key} class={line.className}>
                                     <template for:each={line.cells} for:item="row">
-                                        <div key={row.key} class="slds-has-flexi-truncate" data-matching-unique={row.matchingUnique}>
+                                        <div key={row.key} class="slds-has-flexi-truncate" data-matching-unique={row.matchingUnique} data-missing-required={row.missingRequired}>
                                             <h3 lwc:if={row.section} class="slds-section__title slds-theme_shade slds-m-top_x-small slds-p-horizontal_small slds-p-vertical_x-small">{row.title}</h3>
                                             <h4 lwc:elseif={row.group} class="slds-text-heading_small slds-m-top_x-small slds-p-bottom_xx-small slds-border_bottom">{row.title}</h4>
                                             <hr lwc:elseif={row.divider} class="slds-m-vertical_x-small" />
@@ -116,7 +116,8 @@
                                                 data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-input>
                                             <lightning-input lwc:else type={row.inputType} label={row.label} value={row.value} max-length={row.maxLength} step={row.step}
                                                 required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-input>
-                                            <p lwc:if={row.matchingUnique} class="slds-text-body_small slds-m-top_xx-small">コピー元と同じ値です</p>
+                                            <p lwc:if={row.missingRequired} class="slds-text-body_small slds-m-top_xx-small">必須項目です。入力してください。</p>
+                                            <p lwc:elseif={row.matchingUnique} class="slds-text-body_small slds-m-top_xx-small">{panel.matchHint}</p>
                                         </div>
                                     </template>
                                 </div>

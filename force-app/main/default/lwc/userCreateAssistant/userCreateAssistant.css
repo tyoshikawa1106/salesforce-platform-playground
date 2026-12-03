@@ -1,4 +1,10 @@
-[data-matching-unique="true"] > lightning-input {
+[data-missing-required="true"] > [data-side] {
+    --slds-g-color-surface-container-1: var(--slds-g-color-warning-container-1, #fff7d6);
+    --slds-c-textarea-color-background: var(--slds-g-color-warning-container-1, #fff7d6);
+}
+
+[data-matching-unique="true"] > lightning-input,
+[data-missing-required="true"] > [data-side] {
     --slds-c-input-color-background: var(--slds-g-color-warning-container-1, #fff7d6);
 }
 
