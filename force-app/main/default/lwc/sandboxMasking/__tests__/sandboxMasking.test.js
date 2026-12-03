@@ -1,12 +1,12 @@
 import { createSectionGroups } from '../sandboxMaskingLogic';
 import { createElement } from 'lwc';
 import SandboxMasking from 'c/sandboxMasking';
-import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
-import preview from '@salesforce/apex/SandboxMaskingController.preview';
+import LightningConfirm from 'lightning/confirm';
+import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
-jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/SandboxMaskingController.preview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.getPreview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.startRun', () => ({ default: jest.fn() }), { virtual: true });
 
 /**
@@ -30,10 +30,16 @@ async function mount() {
 
 describe('Sandboxマスキング', () => {
     beforeEach(() => {
-        getFields.mockImplementation(async ({ objectName }) => (['Task', 'Event'].includes(objectName)
-            ? [{ label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }]
-            : [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }]));
-        preview.mockResolvedValue({Account: 4, Contact: 6, Lead: 1, Task: 2, Event: 3});
+        const customerFields = [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }];
+        const activityFields = [{ label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }];
+        getPreview.mockResolvedValue({
+            Account: { recordCount: 4, fields: customerFields },
+            Contact: { recordCount: 6, fields: customerFields },
+            Lead: { recordCount: 1, fields: customerFields },
+            Task: { recordCount: 2, fields: activityFields },
+            Event: { recordCount: 3, fields: activityFields }
+        });
+        LightningConfirm.open.mockResolvedValue(true);
         startRun.mockResolvedValue('job');
     });
 
@@ -67,13 +73,55 @@ describe('Sandboxマスキング', () => {
         }
         expect(root.querySelectorAll('lightning-button')).toHaveLength(1);
         const run = root.querySelector('header lightning-button');
+        expect(getPreview).toHaveBeenCalledTimes(1);
         run.click();
         run.click();
+        expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
+        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('16 件') }));
+        expect(startRun).not.toHaveBeenCalled();
         await flush();
         expect(startRun).toHaveBeenCalledTimes(1);
         expect(startRun).toHaveBeenCalledWith();
         expect(run.disabled).toBe(true);
         await expect(element).toBeAccessible();
+    });
+
+    it('キャンセルすると送信せず、再確認してOKを押した場合だけ開始する', async () => {
+        LightningConfirm.open.mockResolvedValueOnce(false);
+        const element = await mount();
+        const button = element.shadowRoot.querySelector('header lightning-button');
+        button.click();
+        await flush();
+        expect(startRun).not.toHaveBeenCalled();
+        expect(button.disabled).toBe(false);
+        button.click();
+        await flush();
+        expect(startRun).toHaveBeenCalledTimes(1);
+    });
+
+    it('離脱前のOK応答は再接続後の受付を開始しない', async () => {
+        let resolveOld;
+        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));
+        const element = await mount();
+        element.shadowRoot.querySelector('header lightning-button').click();
+        element.remove();
+        document.body.appendChild(element);
+        await flush();
+        resolveOld(true);
+        await flush();
+        expect(startRun).not.toHaveBeenCalled();
+        expect(element.shadowRoot.querySelector('header lightning-button').disabled).toBe(false);
+    });
+
+    it('確認画面を開けない場合は処理を開始せず再試行できる', async () => {
+        LightningConfirm.open.mockRejectedValueOnce(new Error());
+        const element = await mount();
+        const button = element.shadowRoot.querySelector('header lightning-button');
+        button.click();
+        await flush();
+        expect(startRun).not.toHaveBeenCalled();
+        expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('確認画面');
+        expect(button.disabled).toBe(false);
     });
 
     it('空の型を除外し固定ルールを表示する', () => {
@@ -88,7 +136,7 @@ describe('Sandboxマスキング', () => {
     });
 
     it('一方の対象が取得できなければ実行しない', async () => {
-        preview.mockRejectedValue({body:{message:'参照・更新権限が必要です。'}});
+        getPreview.mockRejectedValue({body:{message:'参照・更新権限が必要です。'}});
         const element = await mount();
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('権限');
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
@@ -96,7 +144,7 @@ describe('Sandboxマスキング', () => {
 
     it('再接続前の件数照会の応答を破棄する', async () => {
         let resolveOld;
-        preview.mockImplementationOnce(() => new Promise((resolve) => {
+        getPreview.mockImplementationOnce(() => new Promise((resolve) => {
             resolveOld = resolve;
         }));
         const element = await mount();

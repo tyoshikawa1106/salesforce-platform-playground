@@ -1,7 +1,7 @@
 import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
-import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
-import preview from '@salesforce/apex/SandboxMaskingController.preview';
+import LightningConfirm from 'lightning/confirm';
+import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
 import { createSectionGroups } from './sandboxMaskingLogic';
@@ -31,6 +31,7 @@ export default class SandboxMasking extends LightningElement {
     error = '';
     message = '';
     version = 0;
+    confirming = false;
     submitting = false;
 
     /**
@@ -45,6 +46,7 @@ export default class SandboxMasking extends LightningElement {
      */
     disconnectedCallback() {
         this.version++;
+        this.confirming = false;
     }
 
     /**
@@ -53,13 +55,11 @@ export default class SandboxMasking extends LightningElement {
     async initialize() {
         this.targets = [];
         this.total = 0;
-        await this.request(() => Promise.all([
-            Promise.all(targets.map(({ name }) => getFields({ objectName: name }))), preview()
-        ]), ([fields, counts]) => {
-            this.targets = targets.map(({ name, label }, index) => ({
+        await this.request(getPreview, (result) => {
+            this.targets = targets.map(({ name, label }) => ({
                 name, label,
-                groups: createSectionGroups(fields[index], label),
-                count: counts[name]
+                groups: createSectionGroups(result[name].fields, label),
+                count: result[name].recordCount
             }));
             this.total = this.targets.reduce((sum, target) => sum + target.count, 0);
         });
@@ -91,15 +91,33 @@ export default class SandboxMasking extends LightningElement {
      * マスキング実行を無効にする条件
      */
     get runDisabled() {
-        return this.busy || this.submitting || !this.total || Boolean(this.message);
+        return this.busy || this.confirming || this.submitting || !this.total || Boolean(this.message);
     }
 
     /**
-     * マスキングの実行
+     * 確認ダイアログで承認されたマスキングの実行
      */
     async handleRun() {
         if (this.runDisabled)
             return;
+        const version = this.version;
+        this.confirming = true;
+        try {
+            const confirmed = await LightningConfirm.open({
+                label: 'マスキングの実行確認',
+                message: `一覧の5オブジェクトの対象項目を置き換えます（現在 ${this.total} 件）。元の値には戻せません。マスキングを実行しますか？`,
+                theme: 'warning'
+            });
+            if (confirmed !== true || version !== this.version)
+                return;
+        } catch {
+            if (version === this.version)
+                this.error = '確認画面を開けませんでした。もう一度お試しください。';
+            return;
+        } finally {
+            if (version === this.version)
+                this.confirming = false;
+        }
         scrollToScreenStart(this.template.querySelector('main'));
         this.submitting = true;
         try {

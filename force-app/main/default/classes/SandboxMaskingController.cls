@@ -35,6 +35,28 @@ public with sharing class SandboxMaskingController {
     }
 
     /**
+     * マスキング確認画面の一括取得
+     * @return 対象オブジェクト API 名別の件数と適用項目
+     */
+    @AuraEnabled
+    public static Map<String, SandboxMaskingPreviewWrapper> getPreview() {
+        try {
+            service.requireAccess();
+            Map<String, SandboxMaskingPreviewWrapper> targets = new Map<String, SandboxMaskingPreviewWrapper>();
+            for (String name : SandboxMaskingService.runOrder()) {
+                Schema.DescribeSObjectResult info = service.getObject(name);
+                List<SandboxMaskingWrapper> fields = service.getFields(info);
+                String filter = service.recordFilter(name);
+                Integer recordCount = selector.countRecords(name, filter);
+                targets.put(name, new SandboxMaskingPreviewWrapper(recordCount, fields));
+            }
+            return targets;
+        } catch (SandboxMaskingService.MaskingException e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /**
      * 実行対象のレコード件数
      * @return オブジェクト別の対象件数
      */

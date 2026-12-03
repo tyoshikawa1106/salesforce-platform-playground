@@ -24,18 +24,42 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * マスキング画面からの実行可否
+     * 対象外環境での画面表示・受付の拒否
      */
     @IsTest
-    static void verifiesControllerBehavior() {
+    static void rejectsUnsupportedEnvironment() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox() || !FeatureManagement.checkPermission('RunSandboxMasking')) {
-                try {
-                    SandboxMaskingController.getObjects();
-                    Assert.fail('受付を拒否');
-                } catch (AuraHandledException e) {
-                    Assert.isNotNull(e);
-                }
+            if (OrgEnvironment.isSandbox() && FeatureManagement.checkPermission('RunSandboxMasking')) {
+                return;
+            }
+            try {
+                SandboxMaskingController.getObjects();
+                Assert.fail('対象外組織では一覧取得を拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+            try {
+                SandboxMaskingController.getPreview();
+                Assert.fail('対象外組織ではプレビューを拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+            try {
+                SandboxMaskingController.startRun();
+                Assert.fail('対象外組織では受付を拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+        }
+    }
+
+    /**
+     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     */
+    @IsTest
+    static void previewsTargets() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            if (!OrgEnvironment.isSandbox()) {
                 return;
             }
             try {
@@ -47,6 +71,27 @@ private class SandboxMaskingControllerTest {
             Assert.isFalse(SandboxMaskingController.getObjects().isEmpty());
             Assert.isFalse(SandboxMaskingController.getFields('Contact').isEmpty());
             Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
+            insert as user new Contact(LastName='確認対象');
+            insert as user new Event(Subject='確認対象', StartDateTime=System.now(), EndDateTime=System.now().addHours(1));
+            Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
+            Assert.areEqual(new Set<String>{'Account','Contact','Lead','Task','Event'}, initial.keySet());
+            Assert.areEqual(1, initial.get('Contact').recordCount);
+            Assert.areEqual(1, initial.get('Event').recordCount);
+            Assert.areEqual(1, initial.get('Task').fields.size());
+            Assert.areEqual('Description', initial.get('Task').fields[0].value);
+            Assert.areEqual(new List<String>{'DESCRIPTION'}, initial.get('Event').fields[0].methods);
+        }
+    }
+
+    /**
+     * 受付から全5対象の更新と後続ジョブ登録
+     */
+    @IsTest
+    static void runsAllTargets() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            if (!OrgEnvironment.isSandbox()) {
+                return;
+            }
             Account company = new Account(Name='一括実行テスト');
             insert as user company;
             Contact contact = new Contact(LastName='担当者', AccountId=company.Id);
