@@ -75,6 +75,32 @@ function edit(el, value) {
  * 表示中のモーダルを取得する
  */
 const modal = root => root.querySelector('[role="dialog"]');
+it('一意項目の一致表示を左右の編集とコピー元編集の取り消しに追従させる', async () => {
+    getForm.mockResolvedValue({fields: [
+        {apiName:'Key__c', label:'識別子', type:'text', value:'Alpha', compareUnique:true, canUpdate:true, canCreate:true},
+        {apiName:'Exact__c', label:'識別コード', type:'text', value:'Alpha', compareUnique:true, caseSensitive:true, canCreate:true},
+        ...fields
+    ]});
+    const root = (await mount()).shadowRoot;
+    select(root, 'source');
+    await flush();
+    const box = (side, name) => root.querySelector(`[data-side="${side}"][data-name="${name}"]`);
+    const marked = () => [...root.querySelectorAll('[data-matching-unique="true"]')].map(cell => cell.querySelector('[data-name]').dataset.name);
+    expect(marked()).toEqual(['Key__c', 'Exact__c']);
+    edit(box('target','Exact__c'), 'alpha');
+    edit(box('target','Key__c'), 'ALPHA');
+    await flush();
+    expect(marked()).toEqual(['Key__c']);
+    await toggle(root,'deactivateSource',true);
+    edit(box('source','Key__c'), '');
+    await flush();
+    expect(marked()).toEqual([]);
+    await toggle(root,'deactivateSource',false);
+    expect(marked()).toEqual(['Key__c']);
+    edit(box('target','Key__c'), '');
+    await flush();
+    expect(marked()).toEqual([]);
+});
 /**
  * 確認画面を開く
  */

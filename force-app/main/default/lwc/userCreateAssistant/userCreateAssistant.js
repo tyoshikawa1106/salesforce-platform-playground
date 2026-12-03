@@ -258,8 +258,15 @@ export default class UserCreateAssistant extends LightningElement {
         this.fieldLines = buildFieldLines(this.fields);
         this.panels = [
             buildPanel(this.fieldLines, 'source', this.sourceDraft, this.deactivateSource),
-            buildPanel(this.fieldLines, 'target', this.targetDraft)
+            this.buildTargetPanel()
         ];
+    }
+
+    /**
+     * 編集中のコピー元と照合した新規ユーザー欄
+     */
+    buildTargetPanel() {
+        return buildPanel(this.fieldLines, 'target', this.targetDraft, false, this.sourceDraft);
     }
 
     /**
@@ -305,8 +312,8 @@ export default class UserCreateAssistant extends LightningElement {
             // 編集を取り消して選択時の値へ戻す
             if (!checked)
                 this.sourceDraft = {};
-            // 元側だけを編集・参照表示に切り替え、新規側の入力部品を維持
-            this.panels = [buildPanel(this.fieldLines, 'source', this.sourceDraft, checked), this.panels[1]];
+            // コピー元の未保存変更を取り消した場合も、新規側の一致表示を再判定
+            this.panels = [buildPanel(this.fieldLines, 'source', this.sourceDraft, checked), this.buildTargetPanel()];
         } else if (name === 'copyPermissionSets') {
             // 個別に割り当てた権限セットの引き継ぎを選択
             this.copyPermissionSets = checked;
@@ -361,10 +368,13 @@ export default class UserCreateAssistant extends LightningElement {
             // 入力を失敗後の再試行にも使えるよう保持
             draft[name] = normalized;
         }
-        if (field.type === 'picklist' || field.type === 'multipicklist' || this.fields.some(item => item.controllerName === name)) {
-            const panel = buildPanel(this.fieldLines, side, draft, this.deactivateSource);
-            this.panels = this.panels.map(existing => (existing.side === side ? panel : existing));
-        }
+        // 選択候補は変更した側で、一意項目の一致はどちらの編集でも新規側で更新
+        const refreshChoices = field.type === 'picklist' || field.type === 'multipicklist' || this.fields.some(item => item.controllerName === name);
+        if (field.compareUnique || refreshChoices)
+            this.panels = [
+                side === 'source' && refreshChoices ? buildPanel(this.fieldLines, side, draft, this.deactivateSource) : this.panels[0],
+                field.compareUnique || side === 'target' ? this.buildTargetPanel() : this.panels[1]
+            ];
     }
 
     /**

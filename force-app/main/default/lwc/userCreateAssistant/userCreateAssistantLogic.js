@@ -4,6 +4,26 @@ import { errorNoticePreview } from 'c/salesforceApiUtils';
 const LOCKED = new Set(['ProfileId', 'UserRoleId', 'UserLicenseId']);
 // 日本語表示ラベルを基準にし、同一ラベルの場合も順序を安定させる
 const collator = new Intl.Collator('ja', { numeric: true });
+// 数値型は文字列のまま小数部の余分なゼロを除き、Salesforce の有効桁を保持
+const numericValue = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+
+/**
+ * 一意項目のコピー元と新規側の値の照合
+ */
+function matchesSource(field, raw, sourceDraft) {
+    // コピー元を明示的に空にした場合も編集後の値を優先
+    const source = Object.hasOwn(sourceDraft, field.apiName) ? sourceDraft[field.apiName] : field.value;
+    const left = String(source ?? '').trim();
+    const right = String(raw ?? '').trim();
+    // 未入力の項目には重複の案内を出さない
+    if (!left || !right)
+        return false;
+    // 数値の等価性は表示上の桁数に依存しない
+    if (field.type === 'number')
+        return numericValue.format(left) === numericValue.format(right);
+    // テキストは項目定義の大文字・小文字の区別に従う
+    return field.caseSensitive ? left === right : left.toLowerCase() === right.toLowerCase();
+}
 
 /**
  * 保存エラー本文の改行表示
@@ -70,7 +90,7 @@ function getEntries(fields) {
 /**
  * フォームのセル作成
  */
-function makeCell(field, source, draft, deactivate, originalController) {
+function makeCell(field, source, draft, deactivate, originalController, sourceDraft) {
     // ライセンス、プロファイル、ロールは保存時もサーバーがコピー元から決定
     const fixed = LOCKED.has(field.apiName);
     // コピー元の有効状態は無効化オプションによってのみ変更
@@ -107,6 +127,7 @@ function makeCell(field, source, draft, deactivate, originalController) {
     // 列の入力可否、型と表示値をまとめて返す
     return {
         key: field.apiName, name: field.apiName, label: field.label, value, required,
+        matchingUnique: !source && editable && field.compareUnique && matchesSource(field, raw, sourceDraft),
         display: (source || fixed) && display != null && display !== '' ? String(display) : '—',
         readOnly: !editable, readOnlyCheckbox: !editable && type === 'checkbox' && raw != null, checkbox: type === 'checkbox',
         pendingDeactivation, checked: !pendingDeactivation && String(raw) === 'true',
@@ -159,7 +180,7 @@ export function buildFieldLines(fields) {
 /**
  * フォームパネルの作成
  */
-export function buildPanel(lines, side, draft, deactivate = false) {
+export function buildPanel(lines, side, draft, deactivate = false, sourceDraft = {}) {
     // コピー元を編集できる条件は無効化の選択に従う
     const source = side === 'source';
     return {
@@ -168,7 +189,7 @@ export function buildPanel(lines, side, draft, deactivate = false) {
         rows: lines.map((line) => ({
             key: line.key,
             className: line.paired ? 'c-field-pair' : undefined,
-            cells: line.entries.map((entry) => (entry.field ? makeCell(entry.field, source, draft, deactivate, entry.originalController) : entry))
+            cells: line.entries.map((entry) => (entry.field ? makeCell(entry.field, source, draft, deactivate, entry.originalController, sourceDraft) : entry))
         }))
     };
 }

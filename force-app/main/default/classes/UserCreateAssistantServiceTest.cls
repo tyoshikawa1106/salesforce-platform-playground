@@ -71,6 +71,9 @@ private with sharing class UserCreateAssistantServiceTest {
             }
             Assert.areEqual(new List<String>{ 'LastName', 'FirstName', 'Alias', 'Email', 'Username' }, leadingNames, '基本情報を標準画面の順序で表示');
             Assert.isTrue(queryFields.contains('LastName'), 'コピー元の姓を取得対象に含める');
+            Assert.areEqual(true, byName.get('Username').get('compareUnique'), 'ユーザー名の一致を通知する');
+            Assert.areEqual(true, byName.get('CommunityNickname').get('compareUnique'), 'ニックネームの一致を通知する');
+            Assert.areEqual(false, byName.get('Email').get('compareUnique'), 'メールの一致は許容する');
             Assert.areEqual(source.LastName, byName.get('LastName').get('value'), 'コピー元の値を参照欄に渡す');
             Assert.areEqual('試験ライセンス', byName.get('UserLicenseId').get('displayValue'), '参照先のライセンス名を表示');
             Assert.areEqual('試験プロファイル', byName.get('ProfileId').get('displayValue'), '参照先のプロファイル名を表示');
