@@ -29,9 +29,9 @@ public inherited sharing class ObjectExplorerSelector {
     }
 
     /**
-     * 構成項目・個人取引先項目を含む型表記
+     * 構成項目・個人取引先項目を含む型表記と説明
      * @param objectName Describeで検証済みのオブジェクトAPI名
-     * @return 言語設定に応じた項目定義の型表記
+     * @return 言語設定に応じた型表記と項目定義の説明
      */
     public List<EntityParticle> selectFieldTypes(String objectName) {
         if (String.isBlank(objectName)) {
@@ -41,6 +41,7 @@ public inherited sharing class ObjectExplorerSelector {
             SELECT
                  QualifiedApiName
                 ,FieldDefinition.DataType
+                ,FieldDefinition.Description
             FROM
                 EntityParticle
             WHERE

@@ -333,6 +333,8 @@
                                 <th scope="col">データ型</th>
                                 <th scope="col">カスタム</th>
                                 <template lwc:if={isReference}>
+                                    <th scope="col">説明</th>
+                                    <th scope="col">ヘルプテキスト</th>
                                     <th scope="col">作成日</th>
                                     <th scope="col">最終更新日</th>
                                 </template>
@@ -366,6 +368,8 @@
                                         <template lwc:else><span class="slds-assistive-text">標準項目</span></template>
                                     </td>
                                     <template lwc:if={isReference}>
+                                        <td><div class="c-field-text">{field.description}</div></td>
+                                        <td><div class="c-field-text">{field.helpDisplay}</div></td>
                                         <td class="c-audit-value">
                                             <span>{field.createdAudit.prefix}</span><template lwc:if={field.createdAudit.userName}><template lwc:if={field.createdAudit.url}><a href={field.createdAudit.url}>{field.createdAudit.userName}</a></template><template lwc:else><span>{field.createdAudit.userName}</span></template></template>
                                         </td>
@@ -625,7 +629,7 @@
                             </template>
                             <template lwc:if={noFields}>
                                 <tr>
-                                    <td colspan={fieldColumnCount}>
+                                    <td colspan="8">
                                         条件に一致する項目がありません。検索条件を変更してください。
                                     </td>
                                 </tr>

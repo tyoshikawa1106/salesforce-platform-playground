@@ -53,8 +53,15 @@ export function formatStructureRows(fields, locale, timeZone) {
     }
     // Salesforceの言語とタイムゾーンに合わせ、分単位まで表示
     const formatter = new Intl.DateTimeFormat(locale?.replace('_', '-'), { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-    // 同じ行順を維持して日時・ユーザー名だけを合成
-    return fields.map((field) => ({ ...field, typeLabel: fieldTypeLabel(field), createdAudit: auditDisplay(field.createdDate, field.createdByName, field.createdById, formatter), modifiedAudit: auditDisplay(field.lastModifiedDate, field.lastModifiedByName, field.lastModifiedById, formatter) }));
+    // 同じ行順で説明・ヘルプテキストの空欄と監査情報を表示用に整形
+    return fields.map((field) => ({
+        ...field,
+        typeLabel: fieldTypeLabel(field),
+        description: field.description || '—',
+        helpDisplay: field.help || '—',
+        createdAudit: auditDisplay(field.createdDate, field.createdByName, field.createdById, formatter),
+        modifiedAudit: auditDisplay(field.lastModifiedDate, field.lastModifiedByName, field.lastModifiedById, formatter)
+    }));
 }
 
 /**

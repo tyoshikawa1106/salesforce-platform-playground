@@ -9,6 +9,8 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-node:focus-visible { outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); outline-offset: -2px; }
 .c-filters > :not(.c-field-search), .c-classify-cell, .c-owner-lookup { min-width: var(--slds-g-sizing-14, 15rem); }
 .c-table-scroll { max-height: 60vh; }
+/* 説明とヘルプテキストは改行・折り返しを含めて3行まで表示 */
+.c-field-text { max-inline-size: var(--slds-g-sizing-15, 20rem); max-block-size: 3lh; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* 縦横スクロール中も列見出しを一覧の上端へ固定 */
 .c-table-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--slds-g-color-surface-2, #f3f3f3); color: var(--slds-g-color-on-surface-2, #444); }
 .c-selected-relation { overflow-wrap: anywhere; }
