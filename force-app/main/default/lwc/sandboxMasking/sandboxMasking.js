@@ -4,7 +4,7 @@ import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import preview from '@salesforce/apex/SandboxMaskingController.preview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRun';
 
-import { createSections } from './sandboxMaskingLogic';
+import { createSectionGroups } from './sandboxMaskingLogic';
 
 /**
  * Sandbox マスキング
@@ -49,9 +49,9 @@ export default class SandboxMasking extends LightningElement {
             getFields({ objectName: 'Account' }), getFields({ objectName: 'Contact' }), getFields({ objectName: 'Lead' }), preview()
         ]), ([accounts, contacts, leads, counts]) => {
             this.targets = [
-                { name: 'Account', label: '取引先', sections: createSections(accounts), count: counts.Account },
-                { name: 'Contact', label: '取引先責任者', sections: createSections(contacts), count: counts.Contact },
-                { name: 'Lead', label: 'リード', sections: createSections(leads), count: counts.Lead }
+                { name: 'Account', label: '取引先', groups: createSectionGroups(accounts, '取引先'), count: counts.Account },
+                { name: 'Contact', label: '取引先責任者', groups: createSectionGroups(contacts, '取引先責任者'), count: counts.Contact },
+                { name: 'Lead', label: 'リード', groups: createSectionGroups(leads, 'リード'), count: counts.Lead }
             ];
             this.total = counts.Account + counts.Contact + counts.Lead;
         });

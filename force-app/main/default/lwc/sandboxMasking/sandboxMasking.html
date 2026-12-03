@@ -38,33 +38,35 @@
             <template for:each={targets} for:item="target">
                 <section key={target.name} class="slds-box slds-theme_default slds-var-m-top_medium" aria-label={target.label}>
                     <h2 class="slds-text-heading_medium slds-var-m-bottom_medium">{target.label}（{target.count} 件）</h2>
-                    <div class="c-section-grid">
-                        <template for:each={target.sections} for:item="section">
-                            <div key={section.key}>
-                                <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">{section.label}</h3>
-                                <div class="c-table-scroll slds-scrollable" role="region" aria-label={section.label} tabindex="0">
-                                    <table class="slds-table slds-table_bordered slds-table_fixed-layout" aria-label={section.label}>
-                                        <thead>
-                                            <tr>
-                                                <th class="slds-size_1-of-4" scope="col">項目名</th>
-                                                <th class="slds-size_1-of-4" scope="col">API参照名</th>
-                                                <th scope="col">置換方法</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <template for:each={section.rows} for:item="row">
-                                                <tr key={row.value}>
-                                                    <th scope="row">{row.label}</th>
-                                                    <td>{row.value}</td>
-                                                    <td>{row.method}</td>
+                    <template for:each={target.groups} for:item="group">
+                        <div key={group.key} class="c-section-grid" data-group={group.key}>
+                            <template for:each={group.sections} for:item="section">
+                                <div key={section.key}>
+                                    <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">{section.label}</h3>
+                                    <div class="c-table-scroll slds-scrollable" role="region" aria-label={section.label} tabindex="0">
+                                        <table class="slds-table slds-table_bordered slds-table_fixed-layout" aria-label={section.label}>
+                                            <thead>
+                                                <tr>
+                                                    <th class="slds-size_1-of-4" scope="col">項目名</th>
+                                                    <th class="slds-size_1-of-4" scope="col">API参照名</th>
+                                                    <th scope="col">置換方法</th>
                                                 </tr>
-                                            </template>
-                                        </tbody>
-                                    </table>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={section.rows} for:item="row">
+                                                    <tr key={row.value}>
+                                                        <th scope="row">{row.label}</th>
+                                                        <td>{row.value}</td>
+                                                        <td>{row.method}</td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
-                            </div>
-                        </template>
-                    </div>
+                            </template>
+                        </div>
+                    </template>
                 </section>
             </template>
         </div>

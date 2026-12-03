@@ -14,6 +14,17 @@
     border-radius: var(--slds-g-radius-border-2, .25rem);
 }
 
+.c-section-grid + .c-section-grid {
+    margin-top: var(--slds-g-spacing-4, 1rem);
+    border-top: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
+    padding-top: var(--slds-g-spacing-4, 1rem);
+}
+
+[data-group="communication"] .c-table-scroll {
+    height: var(--slds-g-sizing-14, 15rem);
+    max-height: none;
+}
+
 .c-table-scroll:focus-visible {
     outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9);
 }

@@ -1,4 +1,4 @@
-import { createSections } from '../sandboxMaskingLogic';
+import { createSectionGroups } from '../sandboxMaskingLogic';
 import { createElement } from 'lwc';
 import SandboxMasking from 'c/sandboxMasking';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
@@ -69,11 +69,13 @@ describe('Sandboxマスキング', () => {
     });
 
     it('空の型を除外し固定ルールを表示する', () => {
-        const sections = createSections([
+        const groups = createSectionGroups([
             { label: '取引先名', value: 'Name', dataType: 'STRING', methods: ['TEXT'] },
             { label: '郵送先の町名・番地', value: 'PersonMailingStreet', dataType: 'TEXTAREA', methods: ['STREET'] }
-        ]);
-        expect(sections.map((section) => section.label)).toEqual(['氏名', '住所']);
+        ], '取引先');
+        expect(groups).toHaveLength(1);
+        const sections = groups[0].sections;
+        expect(sections.map((section) => section.label)).toEqual(['取引先名', '住所']);
         expect(sections[1].rows[0].method).toBe('◯◯◯◯ ◯◯◯◯');
     });
 
