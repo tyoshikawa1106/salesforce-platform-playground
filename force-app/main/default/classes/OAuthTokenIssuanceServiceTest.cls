@@ -11,7 +11,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * PKCEによる交換とIDトークンの返却
      */
     @IsTest
-    static void exchangesCodeWithPkceAndReturnsOptionalIdToken() {
+    static void testExchangeCode1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(200,
                 '{"access_token":"access","refresh_token":"refresh","id_token":"id.jwt","scope":"api","token_type":"Bearer"}',
@@ -34,7 +34,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * シークレットと任意トークンがない場合の交換
      */
     @IsTest
-    static void allowsExchangeWithoutSecretOrOptionalTokens() {
+    static void testExchangeCode2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(200, '{"access_token":"access"}', null));
 
@@ -53,7 +53,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * 不正な検証値を送信前に拒否
      */
     @IsTest
-    static void rejectsInvalidVerifierWithoutCallout() {
+    static void testExchangeCode3() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization(null, 'invalid'));
@@ -69,7 +69,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * OAuth失敗時の機密情報の除外
      */
     @IsTest
-    static void omitsSensitiveDetailsFromOAuthFailures() {
+    static void testExchangeCode4() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(
                 400, '{"error":"invalid_grant","error_description":"private-response","access_token":"private-token"}', null
@@ -89,7 +89,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * JSON オブジェクト以外の応答のエラー表示
      */
     @IsTest
-    static void rejectsNonObjectTokenResponse() {
+    static void testExchangeCode5() {
 
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(200, '["private-response"]', null));
