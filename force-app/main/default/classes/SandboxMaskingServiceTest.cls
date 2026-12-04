@@ -67,6 +67,9 @@ private class SandboxMaskingServiceTest {
 
     /**
      * 組織にある固定項目と権限不足時の拒否を照合する
+     * @param service マスキング対象を取得するサービス
+     * @param name 対象オブジェクトのAPI名
+     * @param fixed 固定項目ごとの置換方法
      */
     private static void verifyFields(SandboxMaskingService service, String name, Map<String, String> fixed) {
         Schema.DescribeSObjectResult info = service.getObject(name);

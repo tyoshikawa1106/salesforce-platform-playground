@@ -187,13 +187,8 @@ private class SandboxMaskingControllerTest {
             if (!info.isCreateable() || !info.isUpdateable() || !info.isAccessible() || !info.isQueryable()) {
                 return;
             }
-            Map<String, Schema.SObjectField> fields = info.fields.getMap();
-            for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
-                Schema.SObjectField token = fields.get(name);
-                if (token == null || !token.getDescribe().isAccessible() || !token.getDescribe().isCreateable()
-                    || !token.getDescribe().isUpdateable()) {
-                    return;
-                }
+            if (!canUseProductFields(info)) {
+                return;
             }
             SObject product = productType.newSObject();
             product.put('Name', 'マスキング検証');
@@ -211,6 +206,26 @@ private class SandboxMaskingControllerTest {
             Assert.areEqual('********', saved.get('Description'));
             Assert.areEqual(true, saved.get('IsActive'));
         }
+    }
+
+    /**
+     * 商品の検証データに使う項目の有無と権限を照合する
+     * @param info 導入先の商品オブジェクト定義
+     * @return 検証対象の項目を使用できる場合は true
+     */
+    private static Boolean canUseProductFields(Schema.DescribeSObjectResult info) {
+        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
+            Schema.SObjectField token = fields.get(name);
+            if (token == null) {
+                return false;
+            }
+            Schema.DescribeFieldResult field = token.getDescribe();
+            if (!field.isAccessible() || !field.isCreateable() || !field.isUpdateable()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
