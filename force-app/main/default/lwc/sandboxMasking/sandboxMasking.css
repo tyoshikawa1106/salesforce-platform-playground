@@ -55,3 +55,14 @@
     max-height: var(--slds-g-sizing-14, 15rem);
     overflow-y: auto;
 }
+
+/* 非活性欄へのクリックによる文字選択を抑え、隣接するヘルプは操作可能にする。 */
+.c-locked-control {
+    cursor: not-allowed;
+    user-select: none;
+}
+
+.c-locked-control textarea {
+    pointer-events: none;
+    caret-color: transparent;
+}
