@@ -23,17 +23,13 @@ private with sharing class TestDataDeleteControllerTest {
      * 確認済み要求だけを受け付け同じジョブを追跡
      */
     @IsTest
-    static void acceptsOnlyConfirmedRequestAndTracksSameJob() {
-
+    static void testStartRun1() {
         System.runAs(testUser) {
             Test.startTest();
             TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
             Assert.areEqual(environmentError, accepted.errorMessage, '実環境の受付条件を適用');
             if (String.isEmpty(environmentError)) {
                 Assert.isTrue(String.isNotBlank(accepted.jobId), '受付したジョブIDを返す');
-                TestDataDeleteWrapper view = TestDataDeleteController.getView(accepted.jobId);
-                Assert.areEqual('RUNNING', view.executionState, '実行中を検知');
-                Assert.areEqual(accepted.jobId, String.valueOf(view.jobs[0].Id), '同じジョブを追跡');
                 TestDataDeleteWrapper duplicate = TestDataDeleteController.startRun('DELETE_ALL');
                 Assert.areEqual('', duplicate.jobId, '実行中の再受付を拒否');
                 System.abortJob(accepted.jobId);
@@ -54,10 +50,30 @@ private with sharing class TestDataDeleteControllerTest {
     }
 
     /**
+     * 確認済み要求だけを受け付け同じジョブを追跡
+     */
+    @IsTest
+    static void testGetView1() {
+        System.runAs(testUser) {
+            if (String.isNotEmpty(environmentError)) {
+                Assert.areEqual(environmentError, TestDataDeleteController.getView(null).errorMessage, '許可外の環境で開始不可');
+                return;
+            }
+            TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
+            Test.startTest();
+            TestDataDeleteWrapper view = TestDataDeleteController.getView(accepted.jobId);
+            Assert.areEqual('RUNNING', view.executionState, '実行中を検知');
+            Assert.areEqual(accepted.jobId, String.valueOf(view.jobs[0].Id), '同じジョブを追跡');
+            System.abortJob(accepted.jobId);
+            Test.stopTest();
+        }
+    }
+
+    /**
      * 実効権限を適用して残件数を取得
      */
     @IsTest
-    static void readsRemainingWithEffectivePermission() {
+    static void testGetRemaining1() {
 
         System.runAs(testUser) {
             insert new Account(Name = '任意の名称');
@@ -73,7 +89,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 未確認の削除開始を拒否
      */
     @IsTest
-    static void rejectsUnconfirmedStart() {
+    static void testStartRun2() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -88,7 +104,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 対象外オブジェクトを拒否
      */
     @IsTest
-    static void rejectsNonTargetObject() {
+    static void testGetRemaining2() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -102,7 +118,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 現在の実行条件を取得
      */
     @IsTest
-    static void loadsCurrentConditions() {
+    static void testGetView2() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -117,7 +133,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 有効な価格表エントリを除外せず集計
      */
     @IsTest
-    static void countsValidPricebookEntriesWithoutExclusion() {
+    static void testGetRemaining3() {
 
         System.runAs(testUser) {
             Product2 product = new Product2(Name = '通常の価格', IsActive = true);
@@ -137,7 +153,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 権限不足時の実行状況取得の拒否
      */
     @IsTest
-    static void rejectsGetViewWithoutPermission() {
+    static void testGetViewForConditions() {
         System.runAs(testUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
@@ -154,7 +170,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 権限不足時の残件数取得の拒否
      */
     @IsTest
-    static void rejectsGetRemainingWithoutPermission() {
+    static void testGetRemainingForConditions() {
         System.runAs(testUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
@@ -171,7 +187,7 @@ private with sharing class TestDataDeleteControllerTest {
      * 権限不足時の削除開始の拒否
      */
     @IsTest
-    static void rejectsStartRunWithoutPermission() {
+    static void testStartRunForConditions() {
         System.runAs(testUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();

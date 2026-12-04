@@ -10,7 +10,7 @@ private with sharing class TestDataDeleteWrapperTest {
      * 未受付の画面応答を初期化
      */
     @IsTest
-    static void initializesUnacceptedView() {
+    static void testTestDataDeleteWrapper() {
 
         System.runAs(testUser) {
             Test.startTest();

@@ -7,14 +7,11 @@ private with sharing class TestDataDeleteServiceTest {
     private static TestDataDeleteService service = new TestDataDeleteService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /**
-     * すべてのデータの編集権限がなければ拒否
-     */
     @IsTest
-    static void rejectsWithoutModifyAllData() {
-
+    static void testCreateView1() {
         System.runAs(testUser) {
             Test.startTest();
+            // すべてのデータの編集権限がなければ拒否
             UserPermissionAccess permission = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsModifyAllData":false}',
                 UserPermissionAccess.class
@@ -25,46 +22,28 @@ private with sharing class TestDataDeleteServiceTest {
             );
             Assert.isTrue(result.errorMessage.contains('すべてのデータの編集'), '権限名を案内');
             Assert.isTrue(result.objectNames.isEmpty(), '未許可なら対象を取得しない');
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 本番環境を拒否
-     */
-    @IsTest
-    static void rejectsProduction() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteWrapper result = service.createView(
+            // 本番環境を拒否
+            result = service.createView(
                 new List<UserPermissionAccess>(),
                 TestDataDeleteService.Environment.DISALLOWED
             );
             Assert.isTrue(result.errorMessage.contains('開発組織'), '本番を拒否');
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 全ファイル照会権限がない場合の削除条件
-     */
-    @IsTest
-    static void allowsWithoutQueryAllFiles() {
-
-        System.runAs(testUser) {
-            UserPermissionAccess permission = (UserPermissionAccess) JSON.deserialize(
+            // 全ファイル照会権限がない場合の削除条件
+            permission = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsModifyAllData":true,"PermissionsQueryAllFiles":false}',
                 UserPermissionAccess.class
             );
-            Test.startTest();
-            TestDataDeleteWrapper result = service.createView(
+
+            result = service.createView(
                 new List<UserPermissionAccess>{ permission },
                 TestDataDeleteService.Environment.DEVELOPMENT
             );
-            Test.stopTest();
+
             Assert.isTrue(result.objectNames.contains('ContentDocument'), '全ファイル照会権限なしでも削除計画を生成');
             Assert.isFalse(result.errorMessage.contains('すべてのファイルを照会'), '全ファイル照会権限を必須にしない');
+            Test.stopTest();
         }
     }
 
@@ -72,7 +51,7 @@ private with sharing class TestDataDeleteServiceTest {
      * 固定計画外のオブジェクトを拒否
      */
     @IsTest
-    static void rejectsObjectOutsidePlan() {
+    static void testCheckObject() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -85,33 +64,20 @@ private with sharing class TestDataDeleteServiceTest {
         }
     }
 
-    /**
-     * 未確認の削除要求を拒否
-     */
     @IsTest
-    static void rejectsUnconfirmedRequest() {
-
+    static void testCheckStart() {
         System.runAs(testUser) {
             Test.startTest();
+            // 未確認の削除要求を拒否
             TestDataDeleteWrapper result = service.checkStart(
                 new TestDataDeleteWrapper(),
                 new List<AsyncApexJob>(),
                 ''
             );
             Assert.isTrue(result.errorMessage.contains('確認'), '画面での確認が必須');
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 実行中ジョブがあれば拒否
-     */
-    @IsTest
-    static void rejectsActiveJob() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteWrapper result = service.checkStart(
+            // 実行中ジョブがあれば拒否
+            result = service.checkStart(
                 new TestDataDeleteWrapper(),
                 new List<AsyncApexJob>{ new AsyncApexJob() },
                 'DELETE_ALL'
@@ -126,7 +92,7 @@ private with sharing class TestDataDeleteServiceTest {
      * 実効権限から削除計画と表示名を生成
      */
     @IsTest
-    static void buildsPlanFromEffectivePermission() {
+    static void testCreateView2() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -148,7 +114,7 @@ private with sharing class TestDataDeleteServiceTest {
      * 削除計画の要求間の独立性
      */
     @IsTest
-    static void preservesIndependentDependencyOrder() {
+    static void testGetObjectNames() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -185,137 +151,40 @@ private with sharing class TestDataDeleteServiceTest {
     }
 
     /**
-     * Developer Editionを許可
+     * 組織種別・有効期限と組織情報の有無による実行環境の判定
      */
     @IsTest
-    static void permitsDeveloperEdition() {
-
+    static void testGetEnvironment() {
         System.runAs(testUser) {
             Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(false, 'Developer Edition', null) }
-            );
+            Datetime now = System.now();
+            List<Organization> allowed = new List<Organization>{
+                organization(false, 'Developer Edition', null),
+                organization(true, 'Enterprise Edition', now.addDays(1))
+            };
+            List<Organization> denied = new List<Organization>{
+                organization(true, 'Developer Edition', null),
+                organization(false, 'Enterprise Edition', null),
+                organization(false, 'Enterprise Edition', now.addDays(1)),
+                organization(true, 'Developer Edition', now.addDays(-1))
+            };
+            for (Organization org : allowed) {
+                Assert.areEqual(TestDataDeleteService.Environment.DEVELOPMENT, service.getEnvironment(new List<Organization>{org}), 'Developer Edition と有効期限内の Scratch Org を許可 ' + org);
+            }
+            for (Organization org : denied) {
+                Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(new List<Organization>{org}), 'Sandbox・本番・Trial・期限切れ Scratch Org を拒否 ' + org);
+            }
+            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(new List<Organization>()), '組織が空の場合は拒否');
+            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(null), '未取得時は拒否');
             Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DEVELOPMENT, actual, 'devを許可');
         }
     }
 
-    /**
-     * 有効期限内のScratch Orgを許可
-     */
-    @IsTest
-    static void permitsUnexpiredScratch() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(true, 'Enterprise Edition', System.now().addDays(1)) }
-            );
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DEVELOPMENT, actual, 'EditionによらずScratchを許可');
-        }
-    }
-
-    /**
-     * Developer Editionでも一般Sandboxを拒否
-     */
-    @IsTest
-    static void deniesSandboxEvenWithDeveloperEdition() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(true, 'Developer Edition', null) }
-            );
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '一般Sandboxを拒否');
-        }
-    }
-
-    /**
-     * 本番組織を拒否
-     */
-    @IsTest
-    static void deniesProductionOrganization() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(false, 'Enterprise Edition', null) }
-            );
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '本番を拒否');
-        }
-    }
-
-    /**
-     * 有効期限を持つ Trial 組織の実行拒否
-     */
-    @IsTest
-    static void deniesTrialOrganization() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(false, 'Enterprise Edition', System.now().addDays(1)) }
-            );
-            Test.stopTest();
-            Assert.areEqual(
-                TestDataDeleteService.Environment.DISALLOWED,
-                actual,
-                '有効期限だけでTrialをScratchと誤認しない'
-            );
-        }
-    }
-
-    /**
-     * 期限切れScratch Orgを拒否
-     */
-    @IsTest
-    static void deniesExpiredScratch() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(
-                new List<Organization>{ organization(true, 'Developer Edition', System.now().addDays(-1)) }
-            );
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '期限切れScratchを拒否');
-        }
-    }
-
-    /**
-     * 組織情報の欠落を拒否
-     */
-    @IsTest
-    static void deniesMissingOrganization() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(new List<Organization>());
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '取得失敗時は拒否');
-        }
-    }
-
-    /**
-     * nullの組織情報を拒否
-     */
-    @IsTest
-    static void deniesNullOrganizationResult() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            TestDataDeleteService.Environment actual = service.getEnvironment(null);
-            Test.stopTest();
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, actual, '未取得時は拒否');
-        }
-    }
     /**
      * 未有効の機能と権限不足を取得済み情報から区別
      */
     @IsTest
-    static void buildsTargetsFromAvailableMetadataAndAccess() {
+    static void testCreateTargets() {
 
         System.runAs(testUser) {
             Map<String, Schema.DescribeSObjectResult> descriptions = new Map<String, Schema.DescribeSObjectResult>{ 'Account' => Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED) };
