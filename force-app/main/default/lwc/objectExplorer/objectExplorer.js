@@ -56,6 +56,18 @@ function buildCsvBlob(groups, current, progress) {
  * オブジェクトエクスプローラー
  */
 export default class ObjectExplorer extends LightningElement {
+    /** 選択済みルックアップの表示 */
+    get selectedLookupClass() {
+        // 操作できない間はSLDSの非活性表示を適用する。
+        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.busy ? ' slds-is-disabled' : '');
+    }
+
+    /** 選択済みルックアップのフォーカス可否 */
+    get selectedLookupTabIndex() {
+        // 非活性時はクリックとTabのどちらでもフォーカスを受け取らない。
+        return this.busy ? null : 0;
+    }
+
     /**
      * 画面エラーの一覧
      */
@@ -1926,7 +1938,7 @@ export default class ObjectExplorer extends LightningElement {
             this.refreshClassifySummary();
             // 読み取り専用欄が空の検索欄に切り替わった後、次の入力を受け付ける。
             await Promise.resolve();
-            lookup.querySelector('input:not([readonly])')?.focus();
+            lookup.querySelector('input')?.focus();
 
         } catch (error) {
             // データ所有者の解除で発生したエラーを記録

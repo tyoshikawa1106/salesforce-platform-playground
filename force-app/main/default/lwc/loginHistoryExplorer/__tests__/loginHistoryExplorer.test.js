@@ -104,7 +104,7 @@ it.each([
     chart.shadowRoot.querySelector(`button[data-id="${field}-0"]`).click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, historyFilter: { [field]: 'example' } });
-    expect(root.querySelector(`input[data-field="${field}"]`).value).toBe('example');
+    expect(root.querySelector(`[aria-readonly="true"][data-field="${field}"]`).textContent.trim()).toBe('example');
 });
 
 it('日付・国・履歴ID・falseを含む全項目を初期検索と分析に表示する', async () => {
@@ -140,12 +140,13 @@ it('selects a user by login name and shows the name with the User icon', async (
     expect(option.textContent).toContain('sample');
     option.click();
     await flush();
-    expect(input.value).toBe('山田 太郎');
-    expect(input.parentElement.querySelector('c-lookup-object-icon').objectApiName).toBe('User');
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    const selected = root.querySelector('[aria-readonly="true"][data-field="userId"]');
+    expect(selected.textContent.trim()).toBe('山田 太郎');
+    expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('User');
+    expect(selected.parentElement.querySelector('c-lookup-object-icon').objectApiName).toBe('User');
+    selected.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
     await flush();
-    expect(input.readOnly).toBe(false);
-    expect(input.parentElement.querySelector('c-lookup-object-icon')).toBeNull();
+    expect(root.activeElement).toBe(root.querySelector('input[data-field="userId"]'));
 });
 
 it('uses applied filters and checks the confirmed count before saving a results export', async () => {
@@ -381,7 +382,7 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     status.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     status.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await flush();
-    expect(status.readOnly).toBe(true);
+    expect(root.querySelector('[aria-readonly="true"][data-field="status"]').textContent.trim()).toBe('Later');
     button(root, '検索').click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request).status).toBe('Later');
@@ -455,15 +456,15 @@ it('長い月別候補は末尾までキーボードで選択でき、個別に�
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await flush();
-    expect(input.value).toBe('192.0.2.9');
-    expect(input.closest('.slds-combobox_container').classList.contains('slds-has-selection')).toBe(true);
-    expect(input.classList.contains('slds-combobox__input-value')).toBe(true);
-    expect(input.parentElement.querySelector('c-lookup-object-icon')).not.toBeNull();
+    const selected = root.querySelector('[aria-readonly="true"][data-field="sourceIp"]');
+    expect(selected.textContent.trim()).toBe('192.0.2.9');
+    expect(selected.closest('.slds-combobox_container').classList.contains('slds-has-selection')).toBe(true);
+    expect(selected.classList.contains('slds-combobox__input-value')).toBe(true);
+    expect(selected.parentElement.querySelector('c-lookup-object-icon')).not.toBeNull();
     const clear = root.querySelector('button[data-field="sourceIp"]');
     clear.click();
     await flush();
-    expect(input.readOnly).toBe(false);
-    expect(input.value).toBe('');
+    expect(root.querySelector('input[data-field="sourceIp"]').value).toBe('');
 });
 
 it('履歴の追加表示列と日付を組み合わせ、空の照合ページを越えて一覧とCSVに同じ条件を渡す', async () => {

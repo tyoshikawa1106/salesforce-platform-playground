@@ -98,20 +98,20 @@
                                                 alternative-text="外部クライアントアプリケーション"
                                             ></c-lookup-object-icon>
                                         </span>
-                                        <input
-                                            class="slds-input slds-combobox__input slds-combobox__input-value"
-                                            type="text"
-                                            readonly
+                                        <div
+                                            class={selectedLookupClass}
+                                            tabindex={selectedLookupTabIndex}
+                                            aria-disabled={busy}
                                             role="combobox"
-                                            value={selectedAppLabel}
                                             aria-labelledby="app-label"
                                             aria-haspopup="listbox"
                                             aria-expanded="false"
                                             aria-readonly="true"
                                             onkeydown={handleSearchKey}
                                             aria-required="true"
-                                            disabled={busy}
-                                        />
+                                        >
+                                            <span class="slds-truncate">{selectedAppLabel}</span>
+                                        </div>
                                         <button
                                             class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                             type="button"
@@ -176,6 +176,9 @@
                                                         onclick={handleAppChange}
                                                         onmousedown={handleOptionMouseDown}
                                                     >
+                                                        <span class="slds-media__figure">
+                                                            <c-lookup-object-icon object-api-name="ExternalClientApplication" size="small" alternative-text=""></c-lookup-object-icon>
+                                                        </span>
                                                         <span class="slds-media__body slds-grid slds-grid_vertical">
                                                             <span
                                                                 class="slds-listbox__option-text slds-listbox__option-text_entity slds-truncate"

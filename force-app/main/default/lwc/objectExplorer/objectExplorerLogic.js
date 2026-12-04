@@ -188,7 +188,10 @@ function ownerLookupView(apiName, edit, info) {
     const open = Boolean(edit?.ownerOpen) && !owner.value;
     // 閉じたルックアップでは候補ごとの変換を省く
     const candidates = open ? (edit.ownerOptions || []).filter((option) => option.value).map((option, index) => ({
-        ...option, id: `owner-${apiName}-${index}`, selected: index === edit.ownerActive,
+        ...option,
+        // 候補のIDからユーザーまたは公開グループのアイコンを選ぶ。
+        objectApiName: option.value.startsWith('00G') ? 'Group' : 'User',
+        id: `owner-${apiName}-${index}`, selected: index === edit.ownerActive,
         optionClass: `slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta${index === edit.ownerActive ? ' slds-has-focus' : ''}`
     })) : [];
     // キーボード選択が候補内にある場合だけ読み上げ対象を指定

@@ -16,6 +16,18 @@ export default class ObjectExplorerLookup extends LightningElement {
     @api candidateRowHeight = 0;
     appliedScrollTop;
 
+    /** 選択済みルックアップの表示 */
+    get selectedLookupClass() {
+        // 操作できない間はSLDSの非活性表示を適用する。
+        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.disabled ? ' slds-is-disabled' : '');
+    }
+
+    /** 選択済みルックアップのフォーカス可否 */
+    get selectedLookupTabIndex() {
+        // 非活性時はクリックとTabのどちらでもフォーカスを受け取らない。
+        return this.disabled ? null : 0;
+    }
+
     /**
      * 選択候補へのスクロール
      */
@@ -49,7 +61,8 @@ export default class ObjectExplorerLookup extends LightningElement {
      * 検索欄へのフォーカス
      */
     @api focusSearchInput() {
-        this.template.querySelector('input:not([readonly])')?.focus();
+        // 選択解除後に表示された検索欄へ入力位置を戻す。
+        this.template.querySelector('input')?.focus();
     }
 
     /**

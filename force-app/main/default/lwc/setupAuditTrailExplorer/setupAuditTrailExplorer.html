@@ -112,8 +112,13 @@
                                                             <span lwc:if={field.selected} class="slds-icon_container slds-combobox__input-entity-icon">
                                                                 <c-lookup-object-icon object-api-name={field.objectApiName} size="x-small" alternative-text=""></c-lookup-object-icon>
                                                             </span>
-                                                            <input id={field.key} class={field.inputClass} type="text" role="combobox"
-                                                                readonly={field.selected} aria-readonly={field.selected} aria-autocomplete="list"
+                                                            <div lwc:if={field.selected} class="slds-input_faux slds-combobox__input slds-combobox__input-value" tabindex="0"
+                                                                id={field.key} role="combobox" aria-label={field.label} aria-readonly="true" aria-expanded="false" aria-haspopup="listbox"
+                                                                data-field={field.key} onkeydown={handleLookupKey} title={field.inputValue}>
+                                                                <span class="slds-truncate">{field.inputValue}</span>
+                                                            </div>
+                                                            <input lwc:else id={field.key} class="slds-input slds-combobox__input" type="text" role="combobox"
+                                                                aria-autocomplete="list"
                                                                 aria-haspopup="listbox" aria-expanded={field.open} aria-controls={field.listId}
                                                                 aria-activedescendant={field.activeId} autocomplete="off" data-field={field.key}
                                                                 value={field.inputValue} title={field.inputValue} onfocus={openLookup} onclick={openLookup}
@@ -136,6 +141,9 @@
                                                                         <li key={option.value} role="presentation">
                                                                             <div id={option.id} class={option.className} role="option"
                                                                                 aria-setsize={field.total} aria-posinset={option.position} aria-selected={option.active} data-value={option.value} onclick={selectLookupOption}>
+                                                                                <span class="slds-media__figure">
+                                                                                    <c-lookup-object-icon object-api-name={field.objectApiName} size="small" alternative-text=""></c-lookup-object-icon>
+                                                                                </span>
                                                                                 <span class="slds-media__body slds-grid slds-grid_vertical">
                                                                                     <span class="slds-listbox__option-text slds-listbox__option-text_entity slds-truncate slds-show">{option.label}</span>
                                                                                     <span lwc:if={field.isUserLookup} class="c-option-meta slds-listbox__option-meta slds-listbox__option-meta_entity slds-truncate slds-show">{option.code}</span>

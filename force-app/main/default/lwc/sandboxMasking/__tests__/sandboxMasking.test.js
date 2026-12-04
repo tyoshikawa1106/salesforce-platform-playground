@@ -149,12 +149,16 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Account:'Memo__c,Code__c', Event:'MissingField__c'}});
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('Event.MissingField__c');
-        expect(inputs[0].value).toBe('Memo__c,Code__c');
-        edit(inputs[4], 'Note__c\nMemo__c');
+        const restored = element.shadowRoot.querySelectorAll('lightning-textarea');
+        expect(restored[0].value).toBe('Memo__c,Code__c');
+        edit(restored[4], 'Note__c\nMemo__c');
         run.click();
         await flush();
         expect(startRun).toHaveBeenLastCalledWith({fieldsByObject:{Account:'Memo__c,Code__c', Event:'Note__c\nMemo__c'}});
-        expect(inputs[0].value).toBe('');
+        expect(element.shadowRoot.querySelector('lightning-textarea')).toBeNull();
+        const locked = element.shadowRoot.querySelectorAll('.c-locked-control textarea');
+        expect(locked).toHaveLength(5);
+        expect([...locked].every(field => field.disabled && field.value === '')).toBe(true);
     });
 
     it('商談とカスタムオブジェクトを追加し、空欄・重複を防いで削除後の対象だけを送る', async () => {
@@ -171,7 +175,9 @@ describe('Sandboxマスキング', () => {
         search.dispatchEvent(new CustomEvent('input'));
         await flush();
         expect(root.querySelectorAll('[role="option"][data-name]')).toHaveLength(1);
-        root.querySelector('[role="option"][data-name="Opportunity"]').click();
+        const option = root.querySelector('[role="option"][data-name="Opportunity"]');
+        expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('Opportunity');
+        option.click();
         await flush();
         const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
@@ -248,7 +254,7 @@ describe('Sandboxマスキング', () => {
         root.querySelector('header lightning-button').click();
         await flush();
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Survey__c:'Notes__c'}});
-        expect(input('Survey__c').value).toBe('');
+        expect(root.querySelector('textarea[data-object="Survey__c"]').value).toBe('');
         expect(preview.Account.initialFieldNames).toEqual(['Description','Site']);
     });
 

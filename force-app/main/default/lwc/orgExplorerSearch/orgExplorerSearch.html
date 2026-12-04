@@ -17,13 +17,11 @@
                                         alternative-text={entityLabel}
                                     ></c-lookup-object-icon>
                                 </span>
-                                <input
+                                <div
+                                    class="slds-input_faux slds-combobox__input slds-combobox__input-value"
+                                    tabindex="0"
                                     id="selected-role"
-                                    class="slds-input slds-combobox__input slds-combobox__input-value"
-                                    type="text"
-                                    readonly
                                     role="combobox"
-                                    value={selectedTarget.label}
                                     aria-labelledby="role-label"
                                     aria-haspopup="listbox"
                                     aria-expanded={showDropdown}
@@ -33,7 +31,9 @@
                                     onfocus={handleSelectedOpen}
                                     onclick={handleSelectedOpen}
                                     onkeydown={handleKeyDown}
-                                />
+                                >
+                                    <span class="slds-truncate">{selectedTarget.label}</span>
+                                </div>
                                 <button
                                     class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                     type="button"

@@ -196,7 +196,7 @@ it.each(['Delete', '解除ボタン'])('%sで対象を解除すると新しい�
     await flush();
     await pickAccount(element);
     const lookup = element.shadowRoot.querySelector('c-object-explorer-lookup');
-    const input = lookup.shadowRoot.querySelector('input');
+    const input = lookup.shadowRoot.querySelector('[role="combobox"]');
     input.focus();
     if (operation === 'Delete') {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
@@ -1359,14 +1359,16 @@ it.each([['005000000000001', 'User'], ['00G000000000001', 'Group']])('所有者�
     search.value = '所有者';
     search.dispatchEvent(new CustomEvent('input'));
     await flush();
-    element.shadowRoot.querySelector('.c-owner-options [role="option"]').click();
+    const option = element.shadowRoot.querySelector('.c-owner-options [role="option"]');
+    expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe(objectName);
+    option.click();
     await flush();
-    const selected = element.shadowRoot.querySelector('input[data-field="Name"][readonly]');
-    expect(selected.value).toBe('所有者候補');
+    const selected = element.shadowRoot.querySelector('[data-field="Name"][aria-readonly="true"]');
+    expect(selected.textContent.trim()).toBe('所有者候補');
     expect(selected.parentElement.querySelector('c-lookup-object-icon').objectApiName).toBe(objectName);
     selected.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', isComposing: true }));
     await flush();
-    expect(element.shadowRoot.querySelector('input[data-field="Name"][readonly]')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('[data-field="Name"][aria-readonly="true"]')).not.toBeNull();
     selected.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
     await flush();
     expect(element.shadowRoot.querySelector('input[data-field="Name"]').value).toBe('');
@@ -1390,7 +1392,7 @@ it.each(['Delete', '解除ボタン'])('%sで所有者を解除すると同じ�
     expect(lookups).toHaveLength(2);
     const row = lookups[1];
     expect(row.dataset.field).toBe('Phone');
-    const selected = row.querySelector('input[readonly]');
+    const selected = row.querySelector('[role="combobox"][aria-readonly="true"]');
     if (operation === 'Delete') {
         selected.focus();
         selected.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));

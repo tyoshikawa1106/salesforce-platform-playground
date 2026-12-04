@@ -224,7 +224,7 @@ it('merges chart buckets across pages and reuses them as filter options', async 
     ]);
     await chooseLookup(component, 'namespacePrefix', 'sample');
     await chooseLookup(component, 'delegateUser', delegatedBucket.delegateUser);
-    expect(component.shadowRoot.querySelector('input[data-field="delegateUser"]').value).toBe('代理 担当');
+    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
     expect(loadFilterOptions).not.toHaveBeenCalled();
 });
 
@@ -279,14 +279,14 @@ it('loads candidates on demand and applies selected filters only on search', asy
     await chooseLookup(component, 'namespacePrefix', '');
     await search(component);
     expect(component.shadowRoot.querySelector('input[data-field="namespacePrefix"]').value).toBe('');
-    expect(component.shadowRoot.querySelector('input[data-field="delegateUser"]').value).toBe('代理 担当');
+    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
     component.shadowRoot.querySelector('input[data-field="namespacePrefix"]').click();
     await flush();
     expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map(option => option.dataset.value))
         .toEqual(['first', 'second']);
     expect(load.request.mock.lastCall[0].input).not.toHaveProperty('namespacePrefix');
     await chooseLookup(component, 'delegateUser', 'former@example.com');
-    expect(component.shadowRoot.querySelector('input[data-field="delegateUser"]').value).toBe('former@example.com');
+    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('former@example.com');
 });
 
 it('finds a delegate by name or login and selects the login shown on the second line', async () => {
@@ -305,7 +305,7 @@ it('finds a delegate by name or login and selects the login shown on the second 
     input.dispatchEvent(new CustomEvent('input'));
     await flush();
     expect([...root.querySelectorAll('[role="option"]')].map(option =>
-        [...option.firstElementChild.children].map(line => line.textContent))).toEqual([
+        [...option.querySelector('.slds-media__body').children].map(line => line.textContent))).toEqual([
         ['代理 担当', login], ['代理 担当', other]
     ]);
     input.value = 'OTHER@';
@@ -315,7 +315,7 @@ it('finds a delegate by name or login and selects the login shown on the second 
     expect(options).toHaveLength(1);
     options[0].click();
     await flush();
-    expect(input.value).toBe('代理 担当');
+    expect(root.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
     await search(component);
     expect(load.request.mock.lastCall[0].input.delegateUser).toBe(other);
 });
@@ -334,11 +334,12 @@ it('shows raw action codes and month users', async () => {
     userInput.click();
     await flush();
     const userOption = component.shadowRoot.querySelector(`[role="option"][data-value="${userId}"]`);
-    expect(userOption.firstElementChild.children[0].textContent).toBe('山田 太郎');
-    expect(userOption.firstElementChild.children[1].textContent).toBe('audit@example.com');
+    expect(userOption.querySelector('c-lookup-object-icon').objectApiName).toBe('User');
+    expect(userOption.querySelector('.slds-media__body').children[0].textContent).toBe('山田 太郎');
+    expect(userOption.querySelector('.slds-media__body').children[1].textContent).toBe('audit@example.com');
     userOption.click();
     await flush();
-    expect(component.shadowRoot.querySelector('input[data-field="userId"]').value).toBe('山田 太郎');
+    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe('山田 太郎');
     expect(component.shadowRoot.textContent).not.toContain(userId);
     const action = component.shadowRoot.querySelector('input[data-field="action"]');
     action.click();
@@ -350,10 +351,10 @@ it('shows raw action codes and month users', async () => {
     expect(option.textContent).toContain('filteredLookupActivate');
     option.click();
     await flush();
-    const selectedAction = component.shadowRoot.querySelector('input[data-field="action"]');
-    expect(selectedAction.value).toBe('filteredLookupActivate');
+    const selectedAction = component.shadowRoot.querySelector('[aria-readonly="true"][data-field="action"]');
+    expect(selectedAction.textContent.trim()).toBe('filteredLookupActivate');
     const box = selectedAction.closest('section.slds-box');
-    expect(box.querySelectorAll('.slds-combobox_container.slds-has-selection input[readonly]')).toHaveLength(2);
+    expect(box.querySelectorAll('.slds-combobox_container.slds-has-selection [role="combobox"][aria-readonly="true"]')).toHaveLength(2);
     expect(box.querySelector('button[data-field="action"]').getAttribute('aria-label')).toBe('アクションの選択を解除');
     expect([...box.querySelectorAll('lightning-button')].some(button => button.label === '検索')).toBe(true);
     await search(component);
@@ -785,7 +786,7 @@ it('keeps a pending filtered count independent of the monthly analysis', async (
     history.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(history.textContent).toContain('1 / 2ページ');
-    expect(history.querySelector('input[data-field="action"]').value).toBe('createdApexClass');
+    expect(history.querySelector('[aria-readonly="true"][data-field="action"]').textContent.trim()).toBe('createdApexClass');
     expect(countMatches.request).toHaveBeenCalledTimes(1);
 });
 
@@ -982,7 +983,7 @@ it('preserves the lookup through keyboard selection, IME composition and clearin
     load.request.mockResolvedValue({ records: [] });
     const root = mount().shadowRoot;
     await flush();
-    const input = root.querySelector('input[data-field="action"]');
+    let input = root.querySelector('input[data-field="action"]');
     /**
      * キー入力を通知する
      */
@@ -997,11 +998,13 @@ it('preserves the lookup through keyboard selection, IME composition and clearin
     expect(input.readOnly).toBe(false);
     key('Enter');
     await flush();
-    expect(input.readOnly).toBe(true);
-    expect(input.value).toBe('createdApexClass');
+    input = root.querySelector('[aria-readonly="true"][data-field="action"]');
+    expect(root.activeElement).toBe(input);
+    expect(input.textContent.trim()).toBe('createdApexClass');
     expect(input.closest('.slds-has-selection')).not.toBeNull();
     key('Delete');
     await flush();
+    input = root.querySelector('input[data-field="action"]');
     expect(input.readOnly).toBe(false);
     expect(input.value).toBe('');
     key('ArrowDown');
@@ -1097,7 +1100,7 @@ it.each([
     const chart = root.querySelector('c-setup-audit-trail-chart');
     chart.shadowRoot.querySelector('section[aria-label="ユーザー"] button').click();
     await flush();
-    expect(root.querySelector('input[data-field="userId"]').value).toBe(label);
+    expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe(label);
     expect(load.request.mock.lastCall[0].input).toMatchObject({ day: null, userId, pageSize: 1000 });
     expect(loadFilterOptions).not.toHaveBeenCalled();
 });
@@ -1398,7 +1401,7 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     load.request.mockResolvedValue({ records: [] });
     const root = mount().shadowRoot;
     await flush();
-    const input = root.querySelector('input[data-field="action"]');
+    let input = root.querySelector('input[data-field="action"]');
     /**
      * キー入力を通知する
      */
@@ -1424,16 +1427,19 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     expect(input.getAttribute('aria-activedescendant')).toBe(options().at(-1).id);
     key('Enter');
     await flush();
-    expect(input.value).toBe(actions.at(-1));
+    input = root.querySelector('[aria-readonly="true"][data-field="action"]');
+    expect(input.textContent.trim()).toBe(actions.at(-1));
     key('Delete');
     await flush();
+    input = root.querySelector('input[data-field="action"]');
     input.value = '19';
     input.dispatchEvent(new CustomEvent('input'));
     await flush();
     expect(options().map(option => option.dataset.value)).toEqual([actions.at(-1)]);
     options()[0].click();
     await flush();
-    expect(input.value).toBe(actions.at(-1));
+    input = root.querySelector('[aria-readonly="true"][data-field="action"]');
+    expect(input.textContent.trim()).toBe(actions.at(-1));
     expect(loadFilterOptions).toHaveBeenCalledTimes(1);
 });
 
@@ -1599,7 +1605,7 @@ it.each(['lookup', 'chart'])('offers name-only users by ID from %s data, includi
     input.click();
     await flush();
     expect([...root.querySelectorAll('[role="option"]')].map(option =>
-        [option.dataset.value, ...[...option.firstElementChild.children].map(line => line.textContent)]
+        [option.dataset.value, ...[...option.querySelector('.slds-media__body').children].map(line => line.textContent)]
     ).sort()).toEqual([['first', '同じ氏名', 'first'], ['other', '同じ氏名', 'other']]);
     input.value = 'other';
     input.dispatchEvent(new CustomEvent('input'));
@@ -1607,7 +1613,7 @@ it.each(['lookup', 'chart'])('offers name-only users by ID from %s data, includi
     root.querySelector('[role="option"]').click();
     await search(component);
     expect(load.request.mock.lastCall[0].input.userId).toBe('other');
-    expect(input.value).toBe('同じ氏名');
+    expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe('同じ氏名');
 });
 
 it.each([false, true])('shares the pending list count with CSV confirmation (filtered: %s)', async filtered => {
