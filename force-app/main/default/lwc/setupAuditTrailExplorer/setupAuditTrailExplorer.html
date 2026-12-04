@@ -118,10 +118,12 @@
                                                                 aria-activedescendant={field.activeId} autocomplete="off" data-field={field.key}
                                                                 value={field.inputValue} title={field.inputValue} onfocus={openLookup} onclick={openLookup}
                                                                 oninput={searchFilterOptions} onkeydown={handleLookupKey} />
-                                                            <lightning-button-icon lwc:if={field.selected} type="button" variant="bare"
-                                                                class="slds-input__icon slds-input__icon_right" icon-name="utility:close"
-                                                                alternative-text={field.clearLabel} title={field.clearLabel}
-                                                                data-field={field.key} onclick={clearLookupSelection}></lightning-button-icon>
+                                                            <button lwc:if={field.selected} type="button"
+                                                                class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
+                                                                aria-label={field.clearLabel} title={field.clearLabel}
+                                                                data-field={field.key} onclick={clearLookupSelection}>
+                                                                <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                                            </button>
                                                             <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right"
                                                                 icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
                                                         </div>
