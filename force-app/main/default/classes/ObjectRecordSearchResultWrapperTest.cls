@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
      * 検索結果と次ページ有無を公開
      */
     @IsTest
-    static void shouldExposeResultValuesAndNextPageState() {
+    static void testWithPageState1() {
         ObjectRecordSearchConfigWrapper config = createConfigWrapper();
         ObjectRecordSearchResultWrapper wrapper;
 
@@ -61,7 +61,7 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
      * null のレコード一覧と取得位置を既定値へ変換
      */
     @IsTest
-    static void shouldNormalizeNullResultValues() {
+    static void testWithPageState2() {
         ObjectRecordSearchResultWrapper wrapper;
 
         System.runAs(testUser) {

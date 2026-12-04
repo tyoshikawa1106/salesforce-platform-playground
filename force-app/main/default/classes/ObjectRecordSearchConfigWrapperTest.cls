@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
      * 検索設定のメトリクス定義と操作可否を公開
      */
     @IsTest
-    static void shouldExposeMetricAndAccessValues() {
+    static void testWithDisplayFields() {
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );

@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
      * レコード行の表示値を公開
      */
     @IsTest
-    static void shouldExposeRecordValues() {
+    static void testObjectRecordSearchRowWrapper1() {
         Account accountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = 'Wrapper Row Account');
         accountRecord.Industry = 'Technology';
         ObjectRecordSearchRowWrapper wrapper;
@@ -58,7 +58,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
      * null の表示項目一覧を空の表示値 Map へ変換
      */
     @IsTest
-    static void shouldNormalizeNullDisplayFields() {
+    static void testObjectRecordSearchRowWrapper2() {
         Account accountRecord = new Account(Name = 'Wrapper Empty Field Account');
         ObjectRecordSearchRowWrapper wrapper;
 

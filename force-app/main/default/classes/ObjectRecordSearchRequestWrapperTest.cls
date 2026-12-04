@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchRequestWrapperTest {
      * 検索リクエストの未指定項目を既定値で初期化
      */
     @IsTest
-    static void shouldInitializeDefaultValues() {
+    static void testObjectRecordSearchRequestWrapper() {
         ObjectRecordSearchRequestWrapper wrapper;
 
         System.runAs(testUser) {

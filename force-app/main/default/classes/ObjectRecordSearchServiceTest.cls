@@ -13,7 +13,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 取得レコードから検索結果を作成
      */
     @IsTest
-    static void shouldCreateSearchResultFromQueriedRecords() {
+    static void testCreateSearchResult1() {
         insert new List<Account>{
             new Account(Name = 'Service Alpha', Industry = 'Technology'),
             new Account(Name = 'Service Beta', Industry = 'Finance')
@@ -56,7 +56,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 検索語を問い合わせ条件へ設定する前に正規化
      */
     @IsTest
-    static void shouldNormalizeSearchTermWhenCreatingSearchQueryRequest() {
+    static void testCreateSearchQueryRequest1() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'accounts',
             '  Service Alpha  '
@@ -100,7 +100,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 不正なページ取得位置は原因コードで通知
      */
     @IsTest
-    static void shouldReturnFailureWhenPageTokenIsInvalid() {
+    static void testCreateSearchQueryRequest2() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'accounts',
             null
@@ -141,7 +141,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * カーソルに残件がある場合の次ページ情報を作成
      */
     @IsTest
-    static void shouldCreateNextPageFromCursorResult() {
+    static void testCreateSearchResult2() {
         List<Account> accounts = new List<Account>{
             new Account(Name = 'Paged A'), new Account(Name = 'Paged B')
         };
@@ -189,7 +189,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * DML 結果から削除結果を作成
      */
     @IsTest
-    static void shouldCreateDeleteResultFromDmlResults() {
+    static void testCreateDeleteResult1() {
         Account target = new Account(Name = 'Service Beta');
         insert target;
         List<Id> recordIds = new List<Id>{ target.Id };
@@ -229,7 +229,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * DMLへ到達しなかった削除要求を失敗結果へ変換
      */
     @IsTest
-    static void shouldCreateDeleteErrorWhenRequestedRecordWasNotProcessed() {
+    static void testCreateDeleteResult2() {
         Account target = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
         ObjectRecordSearchDeleteWrapper result;
 
@@ -265,7 +265,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 未対応メトリクスキーは判定結果で通知
      */
     @IsTest
-    static void shouldReturnFailureWhenMetricKeyIsUnsupported() {
+    static void testResolveSearchContext1() {
         ObjectRecordSearchService.SearchContextResult result;
 
         System.runAs(testUser) {
@@ -291,7 +291,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 削除リクエストが空の場合は削除不可を返却
      */
     @IsTest
-    static void shouldReturnFalseWhenDeleteRequestIsEmpty() {
+    static void testCanDeleteRecords1() {
         ObjectRecordSearchConfigWrapper config = createAccountContext(
                 service
             )
@@ -316,7 +316,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 削除設定がない場合は削除不可を返却
      */
     @IsTest
-    static void shouldReturnFalseWhenDeleteConfigIsMissing() {
+    static void testCanDeleteRecords2() {
         Boolean canDelete;
 
         System.runAs(testUser) {
@@ -340,7 +340,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 参照可能なオブジェクトと Name 項目から検索状態を返却
      */
     @IsTest
-    static void shouldReturnSearchContextWhenObjectAndNameFieldAreAccessible() {
+    static void testResolveSearchContext2() {
         ObjectRecordSearchService.SearchContextResult result;
 
         System.runAs(testUser) {
@@ -368,7 +368,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * DML 失敗結果を利用者向けエラーへ変換
      */
     @IsTest
-    static void shouldCreateDeleteErrorFromFailedDmlResult() {
+    static void testCreateDeleteResult3() {
         Account target = new Account(Name = 'Service 削除失敗テスト');
         insert target;
         delete target;
@@ -450,7 +450,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      * 取得済みメタデータの欠落と権限不足を区別
      */
     @IsTest
-    static void rejectsUnavailableSearchMetadata() {
+    static void testResolveContextFromMetadata() {
 
         System.runAs(testUser) {
             ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
