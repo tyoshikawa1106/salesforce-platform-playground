@@ -10,7 +10,7 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
      * 定義と件数から表示用メトリクス行を作成
      */
     @IsTest
-    static void shouldCreateItemFromDefinitionAndMetricCount() {
+    static void testObjectMetricsOverviewItemWrapper1() {
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
@@ -62,7 +62,7 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
      * 件数が未取得のメトリクスは 0 件として表示
      */
     @IsTest
-    static void shouldDefaultMissingMetricCountToZero() {
+    static void testObjectMetricsOverviewItemWrapper2() {
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'contacts'
         );
