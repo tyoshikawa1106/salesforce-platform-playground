@@ -116,9 +116,9 @@ it('選択済みロールを幅いっぱいのSLDS入力とアイコンで表示
     element.addEventListener('searchchange', changed);
     document.body.appendChild(element);
     await flush();
-    const selected = element.shadowRoot.querySelector('input[readonly]');
-    expect(selected.value).toBe('経理部');
-    expect(selected.classList.contains('slds-input')).toBe(true);
+    const selected = element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]');
+    expect(selected.textContent.trim()).toBe('経理部');
+    expect(selected.classList.contains('slds-input_faux')).toBe(true);
     expect(element.shadowRoot.querySelector('.slds-combobox__input-entity-icon c-lookup-object-icon').objectApiName).toBe(
         'UserRole'
     );
@@ -154,12 +154,12 @@ it('選択済みの欄をクリックしても解除せず、上位候補を要�
     const opened = jest.fn();
     element.addEventListener('lookupopen', opened);
     document.body.appendChild(element);
-    const input = element.shadowRoot.querySelector('input[readonly]');
+    const input = element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]');
     input.click();
     await flush();
     expect(opened.mock.calls[0][0].detail).toEqual({ browse: true });
     expect(element.shadowRoot.querySelectorAll('[role="option"]')).toHaveLength(2);
-    expect(input.value).toBe('経理部');
+    expect(input.textContent.trim()).toBe('経理部');
 });
 it.each(['ROLE', 'MANAGER'])('検索中の文言と空の候補枠を表示せず、取得後の空結果は案内する: %s', async (mode) => {
     const element = lookup();
@@ -208,11 +208,11 @@ it.each(['ROLE', 'MANAGER'])('選択前後とも見えるラベルを設けず�
         mode === 'MANAGER' ? '上司検索' : 'ロール検索'
     );
     expect(element.shadowRoot.querySelector('.slds-form-element__label')).toBeNull();
-    expect(element.shadowRoot.querySelector('input').getAttribute('aria-labelledby')).toBe(label.id);
+    expect(element.shadowRoot.querySelector('[role="combobox"]').getAttribute('aria-labelledby')).toBe(label.id);
     await expect(element).toBeAccessible();
     element.selectedTarget = roles[0];
     await flush();
-    expect(element.shadowRoot.querySelector('input').getAttribute('aria-labelledby')).toBe(label.id);
+    expect(element.shadowRoot.querySelector('[role="combobox"]').getAttribute('aria-labelledby')).toBe(label.id);
     await expect(element).toBeAccessible();
 });
 
@@ -238,7 +238,7 @@ it('選択済みのDeleteは解除通知を送り、IME変換中は維持する'
     const changed = jest.fn();
     element.addEventListener('searchchange', changed);
     document.body.appendChild(element);
-    const input = element.shadowRoot.querySelector('input[readonly]');
+    const input = element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]');
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', isComposing: true }));
     expect(changed).not.toHaveBeenCalled();
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
