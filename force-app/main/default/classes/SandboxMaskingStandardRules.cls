@@ -34,8 +34,21 @@ public with sharing class SandboxMaskingStandardRules {
         if (activity) {
             rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
         } else if (SandboxMaskingService.runOrder().contains(info.getName())) {
-            rules = customerRules(info);
+            rules = customerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
         }
+        validateFixedFields(rules, fields);
+        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
+        addCommunicationFields(rules, fields);
+        return rules;
+    }
+
+    /**
+     * 固定項目の存在と更新権限を照合する。テストでは利用可能な項目の組み合わせを指定する。
+     * @param rules スキーマに合わせて絞り込む置換ルール
+     * @param fields 実行者から見た項目定義
+     */
+    @TestVisible
+    private void validateFixedFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
         // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
         for (String name : rules.keySet().clone()) {
             Schema.SObjectField token = fields.get(name);
@@ -48,26 +61,26 @@ public with sharing class SandboxMaskingStandardRules {
                 throw new SandboxMaskingService.MaskingException('対象項目の参照・更新権限が必要です。');
             }
         }
-        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
-        addCommunicationFields(rules, fields);
-        return rules;
     }
 
     /**
      * 顧客オブジェクトの固定項目と置換方法
-     * @param info 取引先・取引先責任者・リードの定義
+     * テストでは個人取引先の有効・無効を指定する。
+     * @param objectType 取引先・取引先責任者・リードの型
+     * @param personAccounts 個人取引先の項目を含めるか
      * @return 固定対象の項目 API 名と置換方法
      */
-    private Map<String, String> customerRules(Schema.DescribeSObjectResult info) {
+    @TestVisible
+    private Map<String, String> customerRules(Schema.SObjectType objectType, Boolean personAccounts) {
         Map<String, String> rules;
-        if (info.getSObjectType() == Account.SObjectType) {
+        if (objectType == Account.SObjectType) {
             rules = ACCOUNT_RULES.clone();
-            if (usesPersonAccounts()) {
+            if (personAccounts) {
                 rules.putAll(PERSON_RULES);
             }
         } else {
             rules = CONTACT_RULES.clone();
-            if (info.getSObjectType() == Lead.SObjectType) {
+            if (objectType == Lead.SObjectType) {
                 rules.put('Company', 'COMPANY');
                 rules.put('Street', 'STREET');
             } else {

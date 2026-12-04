@@ -2,7 +2,7 @@
  * Sandbox・スクラッチ組織のマスキングバッチ
  */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
-    private SandboxMaskingService definition = new SandboxMaskingService();
+    private SandboxMaskingService definition;
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
     private SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
@@ -14,7 +14,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * 取引先からのマスキング開始
      */
     public SandboxMaskingBatch() {
-        this.objectName = 'Account';
+        this('Account', new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService());
     }
 
     /**
@@ -28,11 +28,14 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
 
     /**
      * 次のオブジェクトへの結果引き継ぎ
+     * テストでは組織区分を指定し、通常の権限確認と更新を検証する。
      * @param objectName 次の対象
      * @param results 既に終了した対象別集計
+     * @param definition 各段階で実行条件と対象項目を判定するサービス
      */
     @TestVisible
-    private SandboxMaskingBatch(String objectName, Map<String, SandboxMaskingBatchWrapper> results) {
+    private SandboxMaskingBatch(String objectName, Map<String, SandboxMaskingBatchWrapper> results, SandboxMaskingService definition) {
+        this.definition = definition;
         this.objectName = objectName;
         this.results = results.clone();
     }
@@ -46,20 +49,31 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.definition.requireAccess();
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         Set<String> columns = this.definition.rulesFor(info, this.manualFields.get(this.objectName)).keySet().clone();
-        columns.add('Id');
-        String stateField = SandboxMaskingService.phoneStateField(info.getSObjectType());
-        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        columns.addAll(contextColumns(info.getSObjectType(), info.fields.getMap()));
+        String filter = this.definition.recordFilter(this.objectName);
+        return this.selector.records(this.objectName, filter, String.join(new List<String>(columns), ','));
+    }
+
+    /**
+     * マスキング対象に加えて照会する識別項目と地域項目。テストでは個人取引先の項目構成を指定する。
+     * @param objectType 対象の型
+     * @param fields 対象の項目定義
+     * @return 更新ルールの判定に必要な項目名
+     */
+    @TestVisible
+    private static Set<String> contextColumns(Schema.SObjectType objectType, Map<String, Schema.SObjectField> fields) {
+        Set<String> columns = new Set<String>{'Id'};
+        String stateField = SandboxMaskingService.phoneStateField(objectType);
         if (stateField != null && fields.containsKey(stateField)) {
             columns.add(stateField);
         }
-        String filter = this.definition.recordFilter(this.objectName);
-        if (this.objectName == 'Account' && this.definition.hasPersonAccounts()) {
+        if (objectType == Account.SObjectType && fields.containsKey('IsPersonAccount')) {
             columns.add('IsPersonAccount');
             if (fields.containsKey(SandboxMaskingService.PERSON_STATE_FIELD)) {
                 columns.add(SandboxMaskingService.PERSON_STATE_FIELD);
             }
         }
-        return this.selector.records(this.objectName, filter, String.join(new List<String>(columns), ','));
+        return columns;
     }
 
     /**
@@ -95,7 +109,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Integer next = order.indexOf(this.objectName) + 1;
         if (next < order.size()) {
             try {
-                SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results);
+                SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results, this.definition);
                 // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
                 nextBatch.service = this.service;
                 nextBatch.manualFields = this.manualFields;

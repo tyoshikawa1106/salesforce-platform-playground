@@ -7,7 +7,7 @@ private class SandboxMaskingBatchServiceTest {
      * 手動ルールの置換値と空欄・置換済みの保持
      */
     @IsTest
-    static void masksPopulatedManualValues() {
+    static void testBuildUpdates1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Account> scope = new List<Account>{
@@ -27,10 +27,21 @@ private class SandboxMaskingBatchServiceTest {
      * 置換値の文字数境界と手動項目の保存・再実行
      */
     @IsTest
-    static void fitsManualMaskToFieldLength() {
+    static void testMaskForLength() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
             Assert.areEqual('****', SandboxMaskingBatchService.maskForLength(4));
             Assert.areEqual('********', SandboxMaskingBatchService.maskForLength(8));
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 置換値の文字数境界と手動項目の保存・再実行
+     */
+    @IsTest
+    static void testBuildUpdates2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
             Account source = new Account(Name='文字数の検証', Description='検証');
             insert as user source;
             SandboxMaskingService definition = new SandboxMaskingService();
@@ -56,7 +67,7 @@ private class SandboxMaskingBatchServiceTest {
      * 活動の空欄・置換済みの説明は対象外とし、変更分だけ返す
      */
     @IsTest
-    static void selectsOnlyChangedActivities() {
+    static void testBuildUpdates3() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Task sample = new Task(Subject='確認対象');
             insert as user sample;
@@ -84,7 +95,7 @@ private class SandboxMaskingBatchServiceTest {
      * 市外局番の上限値と番号の使い切り
      */
     @IsTest
-    static void rejectsExhaustedPhoneSequence() {
+    static void testBuildUpdates4() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Contact sample = new Contact(LastName='確認対象', Phone='元の番号');
             insert as user sample;
@@ -107,7 +118,7 @@ private class SandboxMaskingBatchServiceTest {
      * 主住所別の採番と空欄・未知の都道府県の扱い
      */
     @IsTest
-    static void assignsRegionalPhoneNumbers() {
+    static void testBuildUpdates5() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Map<String, String> rules = new Map<String, String>{'Phone' => 'PHONE'};
@@ -135,8 +146,9 @@ private class SandboxMaskingBatchServiceTest {
      * 項目の置換値とバッチ結果の集計
      */
     @IsTest
-    static void verifiesBatchServiceBehavior() {
+    static void testBuildUpdates6() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
             Contact source = new Contact(LastName = 'テスト', Title='元の役職', Email='sample@example.com', Phone='1234567');
             insert as user source;
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
@@ -165,11 +177,42 @@ private class SandboxMaskingBatchServiceTest {
             ];
             Assert.areEqual(masked.Phone, queriedContact.Phone);
             Assert.isNull(masked.Description);
+            try {
+                service.buildUpdates(new List<SObject>{source}, new Map<String, String>{'Email' => 'UNKNOWN'}, Contact.SObjectType);
+                Assert.fail('未対応の置換方法は更新データに変換しない');
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isTrue(expected.getMessage().contains('置換方法'));
+            }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 項目の置換値とバッチ結果の集計
+     */
+    @IsTest
+    static void testSummarize() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
             SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);
             Assert.areEqual(1, wrapper.succeeded);
             Assert.areEqual(1, wrapper.failed);
             Assert.areEqual(1, wrapper.errorCounts.get('REQUIRED_FIELD_MISSING'));
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 項目の置換値とバッチ結果の集計
+     */
+    @IsTest
+    static void testDescribeRun1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
+            SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);
             Test.startTest();
             SandboxMaskingBatchWrapper lead = new SandboxMaskingBatchWrapper();
             lead.failed = 2;
@@ -178,8 +221,33 @@ private class SandboxMaskingBatchServiceTest {
             Assert.isTrue(summary.contains('エラー件数（レコード）: 3 件'));
             Assert.isTrue(summary.contains('REQUIRED_FIELD_MISSING: 1 件'));
             Assert.isTrue(summary.contains('未集計のバッチ処理エラー: 1 ブロック'));
-            service.notifyUser(summary);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 項目の置換値とバッチ結果の集計
+     */
+    @IsTest
+    static void testNotifyUser() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            new SandboxMaskingBatchService().notifyUser('テスト実行結果');
             Assert.areEqual(1, Limits.getEmailInvocations());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 追加対象オブジェクトの実行概要
+     */
+    @IsTest
+    static void testDescribeRun2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            String summary = new SandboxMaskingBatchService().describeRun(
+                new Map<String,SandboxMaskingBatchWrapper>{'Opportunity' => new SandboxMaskingBatchWrapper()});
+            Assert.isTrue(summary.contains('Opportunity'));
             Test.stopTest();
         }
     }

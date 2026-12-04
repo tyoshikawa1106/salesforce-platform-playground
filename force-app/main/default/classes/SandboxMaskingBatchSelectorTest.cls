@@ -7,7 +7,7 @@ private class SandboxMaskingBatchSelectorTest {
      * バッチ対象レコードの取得条件
      */
     @IsTest
-    static void verifiesBatchSelectorBehavior() {
+    static void testRecords() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Account account = new Account(Name = 'テスト');
             insert as user account;

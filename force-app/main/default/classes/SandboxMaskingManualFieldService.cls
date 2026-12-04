@@ -81,7 +81,7 @@ public with sharing class SandboxMaskingManualFieldService {
             if (!isManualText(field)) {
                 continue;
             }
-            String reason = manualFieldError(field);
+            String reason = manualFieldError(field.isAccessible() && field.isUpdateable(), field.isUnique());
             if (reason == null) {
                 selected.add(field.getName());
             } else {
@@ -107,14 +107,17 @@ public with sharing class SandboxMaskingManualFieldService {
 
     /**
      * 固定文字列を設定できる項目の権限と一意制約の確認
-     * @param field 指定項目の定義
+     * テストでは項目権限と一意制約を個別に指定する。
+     * @param writable 参照・更新が許可されているか
+     * @param uniqueField 一意制約があるか
      * @return 使用できない理由、使用できる場合は null
      */
-    private String manualFieldError(Schema.DescribeFieldResult field) {
-        if (!field.isAccessible() || !field.isUpdateable()) {
+    @TestVisible
+    private String manualFieldError(Boolean writable, Boolean uniqueField) {
+        if (!writable) {
             return '参照・更新できる項目を指定してください。';
         }
-        if (field.isUnique()) {
+        if (uniqueField) {
             return '一意制約のない項目を指定してください。';
         }
         return null;
