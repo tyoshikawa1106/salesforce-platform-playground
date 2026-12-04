@@ -12,7 +12,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * メトリクス定義順でサマリーを作成
      */
     @IsTest
-    static void shouldBuildOrderedSummaryFromMetricValues() {
+    static void testCreateObjectMetrics1() {
         // 準備
         Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues = createMetricValues();
 
@@ -83,7 +83,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * メトリクス件数が null の場合は 0 件サマリーを作成
      */
     @IsTest
-    static void shouldReturnZeroValuesWhenMetricValuesAreNull() {
+    static void testCreateObjectMetrics2() {
         // 実行
         ObjectMetricsOverviewSummaryWrapper summary;
 
@@ -117,7 +117,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * カタログ定義と参照権限から件数 SOQL を作成
      */
     @IsTest
-    static void shouldCreateCountQueryForConfiguredObject() {
+    static void testCreateCountQueries1() {
         ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
@@ -150,7 +150,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * null の定義を空の件数取得計画へ変換
      */
     @IsTest
-    static void shouldCreateEmptyCountQueryForNullDefinition() {
+    static void testCreateCountQueries2() {
         List<ObjectMetricsOverviewService.CountQuery> countQueries;
 
         System.runAs(testUser) {
@@ -171,7 +171,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * null の定義一覧を空の件数取得計画へ変換
      */
     @IsTest
-    static void shouldCreateEmptyCountQueriesWhenDefinitionsAreNull() {
+    static void testCreateCountQueries3() {
         List<ObjectMetricsOverviewService.CountQuery> countQueries;
 
         System.runAs(testUser) {
@@ -189,7 +189,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * null と不足した件数結果を安全なゼロ件へ変換
      */
     @IsTest
-    static void shouldNormalizeMissingMetricInputs() {
+    static void testCreateMetricValues1() {
         ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
@@ -219,7 +219,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * 表示上限以上の件数を capped 状態へ変換
      */
     @IsTest
-    static void shouldCapMetricValueAtDisplayLimit() {
+    static void testCreateMetricValues2() {
         ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
@@ -246,7 +246,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * 件数取得計画が明示上限を超える場合は拒否
      */
     @IsTest
-    static void shouldRejectCountQueriesOverExplicitLimit() {
+    static void testCreateCountQueries4() {
         ObjectMetricsOverviewService service = new ObjectMetricsOverviewService(2);
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>();
         ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
@@ -292,11 +292,12 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         );
         return metricValues;
     }
+
     /**
      * メタデータの存在と権限を別々に検証
      */
     @IsTest
-    static void skipsUnavailableOrUnreadableObjects() {
+    static void testCreateCountQuery() {
         System.runAs(testUser) {
             ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
             Test.startTest();

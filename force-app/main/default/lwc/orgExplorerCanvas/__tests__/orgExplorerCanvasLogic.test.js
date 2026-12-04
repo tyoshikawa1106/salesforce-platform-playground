@@ -1,4 +1,34 @@
-import { zoomAt, alignRoot, clamp } from '../orgExplorerCanvasLogic';
+import { zoomAt, alignRoot, clamp, scrollViewport } from '../orgExplorerCanvasLogic';
+
+describe('スクロール位置', () => {
+    const model = { width: 1000, height: 800 };
+    const bounds = { width: 320, height: 240 };
+    const start = { x: 0, y: 0, scale: 1.7 };
+    const wheel = { deltaMode: 0, deltaX: 0, deltaY: 0 };
+
+    it('小さい枠・拡大表示でも右下端と左上端に到達し、同じ方向へは進まない', () => {
+        const forward = { ...wheel, deltaX: 5000, deltaY: 5000 };
+        const end = scrollViewport(start, model, bounds, forward);
+        expect(end.x + model.width * end.scale).toBe(bounds.width);
+        expect(end.y + model.height * end.scale).toBe(bounds.height);
+        expect(scrollViewport(end, model, bounds, forward)).toEqual(end);
+        expect(scrollViewport(end, model, bounds, { ...wheel, deltaX: -5000, deltaY: -5000 })).toEqual(start);
+    });
+
+    it('図が収まる軸は動かさず、ドラッグで枠外にある部分へは入力した距離ずつ戻れる', () => {
+        const small = { x: 10, y: -20, scale: 0.25 };
+        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: 80, deltaY: -8 })).toEqual({ ...small, y: -12 });
+        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: -80, deltaY: -100 })).toEqual({ ...small, y: 0 });
+    });
+
+    it('行・ページ単位とShiftの横ホイール入力を移動距離に換算する', () => {
+        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 1, deltaY: 3 })).toEqual({ ...start, y: -48 });
+        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 2, deltaX: 1, deltaY: 1 })).toEqual({ ...start, x: -320, y: -240 });
+        for (const delta of [{ deltaX: 0, deltaY: 10 }, { deltaX: 10, deltaY: 0 }]) {
+            expect(scrollViewport(start, model, bounds, { ...wheel, ...delta, shiftKey: true })).toEqual({ ...start, x: -10 });
+        }
+    });
+});
 describe('表示座標', () => {
     it('大きな図でも拡大縮小の注目点が移動制限でずれない', () => {
         const before = { x: -534820.4, y: -250000, scale: 0.85 };

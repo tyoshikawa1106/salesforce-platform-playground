@@ -17,7 +17,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 不足項目を累積して最終区間で完了へ遷移
      */
     @IsTest
-    static void shouldCountMissingValuesAndCompleteWhenLastChunkProcessed() {
+    static void testApplyChunk1() {
         DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
         scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
         scanRecord.Total_Count__c = 2;
@@ -53,7 +53,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 請求先住所の5項目のいずれかが空なら住所不足として集計
      */
     @IsTest
-    static void shouldCountAddressMissingWhenAnyRequiredPartIsBlank() {
+    static void testApplyChunk2() {
         DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
         scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
         scanRecord.Total_Count__c = 1;
@@ -80,7 +80,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 途中区間では累積値を保持して処理中を継続
      */
     @IsTest
-    static void shouldRemainRunningWhenCursorHasRemainingPositions() {
+    static void testApplyChunk3() {
         DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
         scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
         scanRecord.Total_Count__c = 5;
@@ -106,7 +106,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 失敗時は再実行できる状態へ変更
      */
     @IsTest
-    static void shouldMarkFailedAndReleaseActiveKey() {
+    static void testMarkFailed1() {
         DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
         scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
         scanRecord.Total_Count__c = 1;
@@ -133,7 +133,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 終了済みスキャンの再集計を拒否
      */
     @IsTest
-    static void shouldRejectChunkWhenScanAlreadyCompleted() {
+    static void testApplyChunk4() {
         DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
         scanRecord.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
         scanRecord.Total_Count__c = 1;
@@ -157,7 +157,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 空の検索結果を非 null のスキャン管理レコードへ変換
      */
     @IsTest
-    static void shouldReturnEmptyScanWhenQueryResultIsEmpty() {
+    static void testGetFirstScan1() {
         DataQualityScan__c result;
 
         System.runAs(testUser) {
@@ -176,7 +176,7 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 保存済みの実行中スキャンがない場合だけ開始を許可
      */
     @IsTest
-    static void shouldAllowStartOnlyWithoutActiveScan() {
+    static void testCanStartScan() {
         Id savedScanId = Id.valueOf(
             DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
             '000000000000'
@@ -222,28 +222,46 @@ private with sharing class AccountDataQualityScanServiceTest {
      * 初期化・表示変換・完了判定を保存せず確認
      */
     @IsTest
-    static void createsAndPresentsScanState() {
-
+    static void testCanReadScan() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.areEqual(
                 Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() && DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible(),
                 service.canReadScan(), '参照権限の判定を返す'
             );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 初期化・表示変換・完了判定を保存せず確認
+     */
+    @IsTest
+    static void testCreatePendingScan() {
+        System.runAs(testUser) {
+            Test.startTest();
             DataQualityScan__c scan = service.createPendingScan(2, testUser.Id);
             Assert.areEqual(0, service.createPendingScan(null, testUser.Id).Total_Count__c, '未指定総件数はゼロ');
             Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, scan.Status__c, '開始前の状態を設定');
             Assert.areEqual(testUser.Id, scan.Requested_By__c, '依頼者を保持');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 初期化・表示変換・完了判定を保存せず確認
+     */
+    @IsTest
+    static void testCreateViewModel() {
+        System.runAs(testUser) {
+            Test.startTest();
+            DataQualityScan__c scan = service.createPendingScan(2, testUser.Id);
             Assert.isNull(service.createViewModel(scan), '未保存のスキャンは表示しない');
-            Assert.isFalse(service.isCompleted(null), 'スキャンなしは未完了');
-            Assert.isFalse(service.isCompleted(scan), '待機中は未完了');
             scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
             scan.Processed_Count__c = 1;
             AccountDataQualityScanWrapper halfway = service.createViewModel(scan);
             Assert.areEqual(50, halfway.progressPercent, '処理済み位置から進捗率を計算');
-            Assert.areEqual(scan, service.getFirstScan(new List<DataQualityScan__c>{ scan }), '先頭スキャンを返す');
             scan.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
-            Assert.isTrue(service.isCompleted(scan), '完了状態を判定');
             scan.Total_Count__c = 0;
             Assert.areEqual(100, service.createViewModel(scan).progressPercent, 'ゼロ件完了は100%');
             scan.Status__c = AccountDataQualityScanService.STATUS_PENDING;
@@ -253,14 +271,57 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
+     * 初期化・表示変換・完了判定を保存せず確認
+     */
+    @IsTest
+    static void testIsCompleted() {
+        System.runAs(testUser) {
+            Test.startTest();
+            DataQualityScan__c scan = service.createPendingScan(2, testUser.Id);
+            Assert.isFalse(service.isCompleted(null), 'スキャンなしは未完了');
+            Assert.isFalse(service.isCompleted(scan), '待機中は未完了');
+            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.Processed_Count__c = 1;
+            scan.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
+            Assert.isTrue(service.isCompleted(scan), '完了状態を判定');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 初期化・表示変換・完了判定を保存せず確認
+     */
+    @IsTest
+    static void testGetFirstScan2() {
+        System.runAs(testUser) {
+            Test.startTest();
+            DataQualityScan__c scan = service.createPendingScan(2, testUser.Id);
+            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.Processed_Count__c = 1;
+            Assert.areEqual(scan, service.getFirstScan(new List<DataQualityScan__c>{ scan }), '先頭スキャンを返す');
+            Test.stopTest();
+        }
+    }
+
+    /**
      * 管理レコード未取得時の更新拒否と失敗記録の戻り値
      */
     @IsTest
-    static void handlesMissingScanWithoutDml() {
-
+    static void testMarkFailed2() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.isNull(service.markFailed(null, '処理失敗').Id, '対象なしでは更新対象を作らない');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 管理レコード未取得時の更新拒否と失敗記録の戻り値
+     */
+    @IsTest
+    static void testApplyChunk5() {
+        System.runAs(testUser) {
+            Test.startTest();
             try {
                 service.applyChunk(null, new List<Account>(), 0);
                 Assert.fail('対象なしの集計は拒否');

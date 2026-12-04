@@ -129,7 +129,7 @@ it('選択済みロールを幅いっぱいのSLDS入力とアイコンで表示
     expect(element.shadowRoot.querySelector('[role="listbox"]')).not.toBeNull();
     const opened = jest.fn();
     element.addEventListener('lookupopen', opened);
-    const clear = element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]');
+    const clear = element.shadowRoot.querySelector('button[title="選択を解除"]');
     clear.focus();
     clear.click();
     await flush();

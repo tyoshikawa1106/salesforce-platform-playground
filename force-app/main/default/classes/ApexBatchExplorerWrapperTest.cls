@@ -3,7 +3,7 @@
 private class ApexBatchExplorerWrapperTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    @IsTest static void initializesEmptyPage() {
+    @IsTest static void testApexBatchExplorerWrapper() {
 
         System.runAs(testUser) {
             Test.startTest();

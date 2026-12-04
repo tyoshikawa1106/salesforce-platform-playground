@@ -34,16 +34,15 @@
                                     onclick={handleSelectedOpen}
                                     onkeydown={handleKeyDown}
                                 />
-                                <lightning-button-icon
-                                    class="slds-input__icon slds-input__icon_right"
+                                <button
+                                    class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                     type="button"
                                     title="選択を解除"
                                     onclick={handleClear}
-                                    icon-name="utility:close"
-                                    variant="bare"
-                                    size="medium"
-                                    alternative-text={clearLabel}
-                                ></lightning-button-icon>
+                                    aria-label={clearLabel}
+                                >
+                                    <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                </button>
                             </div>
                         </template>
                         <template lwc:else>

@@ -117,17 +117,16 @@
                                             aria-required="true"
                                             disabled={busy}
                                         />
-                                        <lightning-button-icon
-                                            class="slds-input__icon slds-input__icon_right"
+                                        <button
+                                            class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                             type="button"
                                             title="選択を解除"
                                             onclick={handleAppClear}
                                             disabled={busy}
-                                            icon-name="utility:close"
-                                            variant="bare"
-                                            size="medium"
-                                            alternative-text="外部クライアントアプリケーションの選択を解除"
-                                        ></lightning-button-icon>
+                                            aria-label="外部クライアントアプリケーションの選択を解除"
+                                        >
+                                            <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                        </button>
                                     </div>
                                 </template>
                                 <template lwc:else>

@@ -11,7 +11,7 @@ private with sharing class OrgExplorerServiceTest {
      * 関連項目・ロールの権限不足時のカード表示制限
      */
     @IsTest
-    static void hidesInaccessibleCardFields() {
+    static void testCreateManagerStructure1() {
         System.runAs(testUser) {
             Id targetId = Id.valueOf(
                 UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
@@ -84,19 +84,18 @@ private with sharing class OrgExplorerServiceTest {
         return request;
     }
 
-    /**
-     * 先読みがある場合は最後に公開した可視上司から継続
-     */
     @IsTest
-    static void continuesManagerStructureAbovePageSize() {
+    static void testCreateManagerStructure2() {
         System.runAs(testUser) {
+            Test.startTest();
+            // 先読みがある場合は最後に公開した可視上司から継続
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(1);
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
-            Test.startTest();
+
             OrgExplorerPageResponse response = new OrgExplorerService(1, 50)
                 .createManagerStructure(wrapper, request, new OrgExplorerAccessPolicy());
             OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec().decode(response.nextCursor);
-            Test.stopTest();
+
             Assert.isTrue(response.hasMore, '境界を超えた集計の続きを通知');
             Assert.areEqual(1, response.nodes.size(), '可視確認済みの上司だけを公開');
             Assert.areEqual(1, response.memberCounts.size(), '非可視上司の人数を公開しない');
@@ -104,27 +103,21 @@ private with sharing class OrgExplorerServiceTest {
             Assert.areEqual(wrapper.records[0].Id, cursor.lastId, '先読みでなく公開した上司を継続境界にする');
             Assert.areEqual(testUser.Id, cursor.viewerId, '現在の閲覧者へ継続値を固定');
             Assert.areEqual(request.scope, cursor.scope, '同じ構造用途の継続値を発行');
-        }
-    }
 
-    /**
-     * 取得上限ちょうどのページでの継続値の省略
-     */
-    @IsTest
-    static void finishesManagerStructureAtPageSize() {
-        System.runAs(testUser) {
-            OrgExplorerService.ManagerPageData wrapper = createManagerPage(2);
-            Test.startTest();
-            OrgExplorerPageResponse response = new OrgExplorerService(2, 50)
+            // 取得上限ちょうどのページでの継続値の省略
+            wrapper = createManagerPage(2);
+
+            response = new OrgExplorerService(2, 50)
                 .createManagerStructure(
                     wrapper,
                     managerRequest('MANAGER_STRUCTURE', null),
                     new OrgExplorerAccessPolicy()
                 );
-            Test.stopTest();
+
             Assert.areEqual(2, response.nodes.size(), '確認済みの上司をすべて公開');
             Assert.isFalse(response.hasMore, '上限ちょうどでは次ページを要求しない');
             Assert.isTrue(String.isBlank(response.nextCursor), '最終ページに継続値を発行しない');
+            Test.stopTest();
         }
     }
 
@@ -132,7 +125,7 @@ private with sharing class OrgExplorerServiceTest {
      * 参照可能な境界がない未完了集計の ID 非公開
      */
     @IsTest
-    static void rejectsInvisibleManagerStructureAbovePageSize() {
+    static void testCreateManagerStructure3() {
         System.runAs(testUser) {
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(0);
             Test.startTest();
@@ -201,7 +194,7 @@ private with sharing class OrgExplorerServiceTest {
      * 未保存のロールを直接変換
      */
     @IsTest
-    static void createsRoleNode() {
+    static void testCreateRoleNode() {
         System.runAs(testUser) {
             UserRole role = new UserRole(Id = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = '試験部門');
             Test.startTest();
@@ -216,7 +209,7 @@ private with sharing class OrgExplorerServiceTest {
      * 未保存の一件から上司候補を変換
      */
     @IsTest
-    static void createsManagerCandidateWithoutDml() {
+    static void testCreateManagerSearchResults() {
         System.runAs(testUser) {
             Test.startTest();
             OrgExplorerPageResponse result = service.createManagerSearchResults(
@@ -233,7 +226,25 @@ private with sharing class OrgExplorerServiceTest {
      * 少量データによる先読みの除外と未確認親・継続境界の検証
      */
     @IsTest
-    static void boundsStructurePageAndVerifiesParents() {
+    static void testGetUnloadedRoleParentIds() {
+        System.runAs(testUser) {
+            List<UserRole> records = syntheticRoles(4);
+            Id outsideId = targetId(9);
+            records[0].ParentRoleId = outsideId;
+            records[1].ParentRoleId = records[0].Id;
+            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
+            Test.startTest();
+            Set<Id> parentIds = limitedService.getUnloadedRoleParentIds(records);
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{ outsideId }, parentIds, 'ページ内の親は再照会しない');
+        }
+    }
+
+    /**
+     * 少量データによる先読みの除外と未確認親・継続境界の検証
+     */
+    @IsTest
+    static void testCreateRolePage1() {
         System.runAs(testUser) {
             List<UserRole> records = syntheticRoles(4);
             Id outsideId = targetId(9);
@@ -242,26 +253,54 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerPageRequest request = structureRequest(outsideId);
             OrgExplorerService limitedService = new OrgExplorerService(3, 50);
             Test.startTest();
-            Set<Id> parentIds = limitedService.getUnloadedRoleParentIds(records);
             OrgExplorerPageResponse response = limitedService.createRolePage(records, new List<UserRole>(), request);
             OrgExplorerPageResponse visible = limitedService.createRolePage(
                 records,
                 new List<UserRole>{ new UserRole(Id = outsideId) },
                 request
             );
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec().decode(response.nextCursor);
-            Set<Id> countIds = limitedService.getMemberCountRoleIds(response, new OrgExplorerAccessPolicy());
             Test.stopTest();
-            Assert.areEqual(new Set<Id>{ outsideId }, parentIds, 'ページ内の親は再照会しない');
             Assert.areEqual(3, response.nodes.size(), '先読み一件を含めない');
             Assert.isTrue(response.hasMore, '指定上限を超えた構造の続きを通知');
             Assert.areEqual('', response.nodes[0].parentKey, '非可視の親を公開しない');
             Assert.areEqual('ROLE:' + outsideId, visible.nodes[0].parentKey, '確認済みの親だけ接続');
             Assert.areEqual('ROLE:' + records[0].Id, response.nodes[1].parentKey, 'ページ内の親は接続');
+        }
+    }
+
+    @IsTest
+    static void testGetMemberCountRoleIds() {
+        System.runAs(testUser) {
+            Test.startTest();
+            // 少量データによる先読みの除外と未確認親・継続境界の検証
+            List<UserRole> records = syntheticRoles(4);
+            Id outsideId = targetId(9);
+            records[0].ParentRoleId = outsideId;
+            records[1].ParentRoleId = records[0].Id;
+            OrgExplorerPageRequest request = structureRequest(outsideId);
+            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
+
+            OrgExplorerPageResponse response = limitedService.createRolePage(records, new List<UserRole>(), request);
+            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec().decode(response.nextCursor);
+            Set<Id> countIds = limitedService.getMemberCountRoleIds(response, new OrgExplorerAccessPolicy());
+
             Assert.areEqual(records[2].Id, cursor.lastId, '先読み前の最後を次の境界にする');
             Assert.areEqual(3, countIds.size(), '表示ページのロールだけを集計対象にする');
             Assert.isFalse(countIds.contains(records[3].Id), '先読み行を人数集計へ含めない');
             Assert.isFalse(countIds.contains(outsideId), '別ページの起点はその取得時に集計');
+
+            // 所属参照権限がない場合の人数照会の拒否
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            access.membershipEnabled = false;
+            response = new OrgExplorerPageResponse();
+            OrgExplorerPageResponse.Node node = new OrgExplorerPageResponse.Node();
+            node.recordId = targetId(1);
+            response.nodes.add(node);
+
+            Set<Id> ids = service.getMemberCountRoleIds(response, access);
+
+            Assert.isTrue(ids.isEmpty(), '所属権限なしでは人数を集計しない');
+            Test.stopTest();
         }
     }
 
@@ -303,29 +342,10 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 所属参照権限がない場合の人数照会の拒否
-     */
-    @IsTest
-    static void excludesMemberCountTargetsWithoutMembershipAccess() {
-        System.runAs(testUser) {
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            access.membershipEnabled = false;
-            OrgExplorerPageResponse response = new OrgExplorerPageResponse();
-            OrgExplorerPageResponse.Node node = new OrgExplorerPageResponse.Node();
-            node.recordId = targetId(1);
-            response.nodes.add(node);
-            Test.startTest();
-            Set<Id> ids = service.getMemberCountRoleIds(response, access);
-            Test.stopTest();
-            Assert.isTrue(ids.isEmpty(), '所属権限なしでは人数を集計しない');
-        }
-    }
-
-    /**
      * 参照可能な集計対象だけのゼロ件補完
      */
     @IsTest
-    static void initializesCountsOnlyForVisibleRoles() {
+    static void testCreateRoleMemberCounts1() {
         System.runAs(testUser) {
             Id visibleId = targetId(1);
             Id hiddenId = targetId(2);
@@ -344,7 +364,7 @@ private with sharing class OrgExplorerServiceTest {
      * 取得上限ちょうどの構造の最終ページ判定
      */
     @IsTest
-    static void finishesStructureAtConfiguredLimit() {
+    static void testCreateRolePage2() {
         System.runAs(testUser) {
             OrgExplorerService limitedService = new OrgExplorerService(3, 50);
             List<UserRole> records = syntheticRoles(3);
@@ -365,7 +385,7 @@ private with sharing class OrgExplorerServiceTest {
      * 一件の集計結果を対象ロールへ対応
      */
     @IsTest
-    static void mapsSingleMemberCount() {
+    static void testCreateRoleMemberCounts2() {
         System.runAs(testUser) {
             UserRole role = new UserRole(Name = '集計対象');
             insert role;
@@ -388,39 +408,32 @@ private with sharing class OrgExplorerServiceTest {
         }
     }
 
-    /**
-     * 上限超過時の候補の絞り込み案内
-     */
     @IsTest
-    static void limitsRoleLookupCandidates() {
+    static void testCreateRoleSearchResults() {
         System.runAs(testUser) {
+            Test.startTest();
+            // 上限超過時の候補の絞り込み案内
             OrgExplorerService limitedService = new OrgExplorerService(1000, 1);
             List<UserRole> roles = new List<UserRole>{
                 new UserRole(Name = '先頭候補'),
                 new UserRole(Name = '先読み候補')
             };
-            Test.startTest();
+
             OrgExplorerPageResponse response = limitedService.createRoleSearchResults(roles);
-            Test.stopTest();
+
             Assert.areEqual(1, response.nodes.size(), '指定した候補上限まで返す');
             Assert.areEqual(roles[0].Name, response.nodes[0].label, '先読み候補を表示へ混ぜない');
             Assert.isTrue(response.hasMore, 'さらに名前を絞る必要があると通知');
-        }
-    }
 
-    /**
-     * 上限ちょうどの候補の表示
-     */
-    @IsTest
-    static void finishesRoleLookupAtConfiguredLimit() {
-        System.runAs(testUser) {
-            OrgExplorerService limitedService = new OrgExplorerService(1000, 1);
-            List<UserRole> roles = new List<UserRole>{ new UserRole(Name = '候補') };
-            Test.startTest();
-            OrgExplorerPageResponse response = limitedService.createRoleSearchResults(roles);
-            Test.stopTest();
+            // 上限ちょうどの候補の表示
+            limitedService = new OrgExplorerService(1000, 1);
+            roles = new List<UserRole>{ new UserRole(Name = '候補') };
+
+            response = limitedService.createRoleSearchResults(roles);
+
             Assert.areEqual(1, response.nodes.size(), 'すべての候補を返す');
             Assert.isFalse(response.hasMore, '先読みがなければ追加の絞り込みを要求しない');
+            Test.stopTest();
         }
     }
 

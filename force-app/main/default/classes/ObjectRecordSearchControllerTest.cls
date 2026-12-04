@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * メトリクスキーに対応する検索設定を返却
      */
     @IsTest
-    static void shouldReturnObjectConfigForMetricKey() {
+    static void testGetObjectConfig1() {
         ObjectRecordSearchConfigWrapper config;
 
         System.runAs(testUser) {
@@ -103,7 +103,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * Name 項目の検索語でレコード一覧を返却
      */
     @IsTest
-    static void shouldSearchRecordsByNameField() {
+    static void testSearchRecords1() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'accounts',
             'Alpha'
@@ -163,7 +163,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 検索語なしでも初期表示用レコード一覧を返却
      */
     @IsTest
-    static void shouldReturnRowsWhenSearchTermIsBlank() {
+    static void testSearchRecords2() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'accounts',
             ' '
@@ -203,7 +203,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 削除 ID が null の場合は空の削除結果を返却
      */
     @IsTest
-    static void shouldReturnEmptyDeleteResultWhenRecordIdsAreNull() {
+    static void testDeleteRecords1() {
         ObjectRecordSearchDeleteWrapper result;
 
         System.runAs(testUser) {
@@ -238,7 +238,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 未対応メトリクスキーは画面向けエラーへ変換
      */
     @IsTest
-    static void shouldThrowUserFacingErrorWhenMetricKeyIsUnsupported() {
+    static void testSearchRecords3() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'unknown',
             null
@@ -267,7 +267,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 不正なページ取得位置は画面向けエラーへ変換
      */
     @IsTest
-    static void shouldThrowUserFacingErrorWhenPageTokenIsInvalid() {
+    static void testSearchRecords4() {
         ObjectRecordSearchRequestWrapper request = createSearchRequest(
             'accounts',
             null
@@ -296,7 +296,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 指定されたレコードを削除して結果を返却
      */
     @IsTest
-    static void shouldDeleteSelectedRecords() {
+    static void testDeleteRecords2() {
         Account target = new Account(Name = '削除対象 Gamma');
         ObjectRecordSearchDeleteWrapper result;
 
@@ -358,7 +358,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 重複した削除IDを未処理エラーとして返却
      */
     @IsTest
-    static void shouldReturnDeleteErrorWhenRecordIdIsDuplicated() {
+    static void testDeleteRecords3() {
         Account target = new Account(Name = '削除対象 Gamma');
         ObjectRecordSearchDeleteWrapper result;
 
@@ -408,7 +408,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 設定取得の未対応メトリクスはカード選択用メッセージへ変換
      */
     @IsTest
-    static void shouldReturnUnsupportedMetricMessageForConfig() {
+    static void testGetObjectConfig2() {
         String errorMessage;
 
         System.runAs(testUser) {
@@ -430,7 +430,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 削除の未対応メトリクスはカード選択用メッセージへ変換
      */
     @IsTest
-    static void shouldReturnUnsupportedMetricMessageForDelete() {
+    static void testDeleteRecords4() {
         String errorMessage;
 
         System.runAs(testUser) {
@@ -483,7 +483,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 検索フローのページ継続と同じカーソルでの前ページ復帰
      */
     @IsTest
-    static void shouldReturnToFirstPageUsingSameCursor() {
+    static void testSearchRecordsForRequest() {
 
         ObjectRecordSearchController controller = new ObjectRecordSearchController();
 

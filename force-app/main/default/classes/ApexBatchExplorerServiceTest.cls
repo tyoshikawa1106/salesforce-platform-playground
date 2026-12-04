@@ -5,21 +5,35 @@ private class ApexBatchExplorerServiceTest {
 
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
 
-    @IsTest static void includesSupportedJobKinds() {
-
+    @IsTest
+    static void testGetCriteria() {
         System.runAs(testUser) {
             Test.startTest();
             ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
             filters.tab = 'history';
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
             Assert.areEqual(new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'},criteria.types);
+
+            AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A","NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
+            ApexBatchExplorerWrapper history = service.buildJobs(new List<AsyncApexJob>{job,job},1);
+            filters = new ApexBatchExplorerService.Filters();
+            filters.tab = 'history'; filters.cursor = history.nextCursor;
+            ApexBatchExplorerService.Criteria next = service.getCriteria(filters);
+            Assert.areEqual(job.Id,next.beforeId);
+            Assert.areEqual(job.CreatedDate,next.beforeTime);
+            Test.stopTest();
+        }
+    }
+
+    @IsTest static void testCanView() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isFalse(service.canView(new List<UserPermissionAccess>()));
             Test.stopTest();
         }
-
     }
 
-    @IsTest static void returnsClassFieldsAndUsesStableCursor() {
+    @IsTest static void testBuildClasses() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -41,7 +55,7 @@ private class ApexBatchExplorerServiceTest {
 
     }
 
-    @IsTest static void matchesBatchInterfacesByNamespaceAndClass() {
+    @IsTest static void testAddBatchInterfaces() {
         System.runAs(testUser) {
             List<Map<String,Object>> rows = new List<Map<String,Object>>{
                 new Map<String,Object>{'className'=>'Outer.Work'},
@@ -58,8 +72,7 @@ private class ApexBatchExplorerServiceTest {
         }
     }
 
-    @IsTest static void keepsUnknownTargetAndDistinctJobIds() {
-
+    @IsTest static void testBuildSchedules() {
         System.runAs(testUser) {
             Test.startTest();
             CronTrigger slot = (CronTrigger)JSON.deserialize('{"OwnerId":"005000000000001","State":"WAITING","CreatedDate":"2026-01-01T01:00:00Z","CronJobDetail":{"Name":"夜間","JobType":"7"}}',CronTrigger.class);
@@ -68,16 +81,18 @@ private class ApexBatchExplorerServiceTest {
             Assert.isFalse(schedule.rows[0].containsKey('targetBatch'));
             Assert.isNull(schedule.rows[0].get('scheduler'));
             Assert.areEqual(Datetime.newInstanceGmt(2026,1,1,1,0,0),schedule.rows[0].get('created'));
+             Test.stopTest();
+        }
+    }
+
+    @IsTest static void testBuildJobs() {
+        System.runAs(testUser) {
+            Test.startTest();
             AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A","NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
             ApexBatchExplorerWrapper history = service.buildJobs(new List<AsyncApexJob>{job,job},1);
             Assert.areEqual('pkg.A',history.rows[0].get('className'));
-            ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
-            filters.tab = 'history'; filters.cursor = history.nextCursor;
-            ApexBatchExplorerService.Criteria next = service.getCriteria(filters);
-            Assert.areEqual(job.Id,next.beforeId);
-            Assert.areEqual(job.CreatedDate,next.beforeTime);
-            Test.stopTest();
+             Test.stopTest();
         }
-
     }
+
 }

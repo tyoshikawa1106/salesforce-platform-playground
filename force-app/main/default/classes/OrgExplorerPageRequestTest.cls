@@ -10,7 +10,7 @@ private with sharing class OrgExplorerPageRequestTest {
      * 未設定のページ要求を初期化
      */
     @IsTest
-    static void initializesUnassignedState() {
+    static void testOrgExplorerPageRequest() {
 
         System.runAs(testUser) {
             Test.startTest();

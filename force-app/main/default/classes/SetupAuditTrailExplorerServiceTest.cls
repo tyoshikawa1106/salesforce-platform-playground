@@ -9,7 +9,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 専用権限の不足・取得失敗時の参照拒否
      */
     @IsTest
-    static void requiresAuditTrailPermission() {
+    static void testRequireAccess() {
         System.runAs(testUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsViewSetup":true,"PermissionsViewSetupAuditTrail":false}', UserPermissionAccess.class);
@@ -39,38 +39,31 @@ private class SetupAuditTrailExplorerServiceTest {
         }
     }
 
-    /**
-     * 重複を除いたセクション候補の生成
-     */
     @IsTest
-    static void includesDistinctSectionOptions() {
+    static void testSummarizeOptions() {
         System.runAs(testUser) {
-            SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize('{"Section":"Apex クラス"}', SetupAuditTrail.class);
             Test.startTest();
+            // 重複を除いたセクション候補の生成
+            SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize('{"Section":"Apex クラス"}', SetupAuditTrail.class);
+
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeOptions(
                 new List<SetupAuditTrail>{row, row, new SetupAuditTrail()}, 3
             );
-            Test.stopTest();
-            Assert.areEqual(new List<String>{'Apex クラス'}, result.options.get('section'), '空欄と重複を候補から除きます。');
-        }
-    }
 
-    /**
-     * ログイン名がない作成者の氏名・ID による候補表示
-     */
-    @IsTest
-    static void keepsNamedCreatorWithoutUsername() {
-        System.runAs(testUser) {
+            Assert.areEqual(new List<String>{'Apex クラス'}, result.options.get('section'), '空欄と重複を候補から除きます。');
+
+            // ログイン名がない作成者の氏名・ID による候補表示
             String userId = String.valueOf(UserInfo.getUserId());
-            SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize(
+            row = (SetupAuditTrail) JSON.deserialize(
                 '{"Action":"suOrgAdminLogin","CreatedById":"' + userId + '","CreatedBy":{"attributes":{"type":"User"},"Name":"監査担当"}}',
                 SetupAuditTrail.class
             );
-            Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeOptions(new List<SetupAuditTrail>{ row }, 1);
-            Test.stopTest();
+
+            result = SetupAuditTrailExplorerService.summarizeOptions(new List<SetupAuditTrail>{ row }, 1);
+
             Assert.areEqual('監査担当', result.userNames.get(userId), 'ログイン名が空でも氏名を返します。');
             Assert.isFalse(result.userOptions.containsKey(userId), '取得できないログイン名は返しません。');
+            Test.stopTest();
         }
     }
 
@@ -78,7 +71,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 不正な検索日の拒否
      */
     @IsTest
-    static void rejectsInvalidDay() {
+    static void testCheckPeriod() {
         System.runAs(testUser) {
             try {
                 SetupAuditTrailExplorerService.checkPeriod(Date.newInstance(2026, 11, 1), Date.newInstance(2026, 12, 1));
@@ -93,7 +86,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 不完全なページカーソルの拒否
      */
     @IsTest
-    static void rejectsIncompleteCursor() {
+    static void testCheckCursor() {
         System.runAs(testUser) {
             try {
                 SetupAuditTrailExplorerService.checkCursor(null, System.now());
@@ -108,7 +101,21 @@ private class SetupAuditTrailExplorerServiceTest {
      * 監査履歴ページの集計と次カーソル
      */
     @IsTest
-    static void summarizesPageAndReturnsCursor() {
+    static void testMidnight() {
+        System.runAs(testUser) {
+            SetupAuditTrailExplorerService.checkCursor(null, null);
+            Test.startTest();
+            Datetime midnight = SetupAuditTrailExplorerService.midnight(Date.newInstance(2026, 11, 1));
+            Test.stopTest();
+            Assert.isNotNull(midnight, '日付を検索境界に変換します。');
+        }
+    }
+
+    /**
+     * 監査履歴ページの集計と次カーソル
+     */
+    @IsTest
+    static void testSummarizeChart() {
         System.runAs(testUser) {
             SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize(
                 '{"CreatedDate":"2026-11-01T00:00:00.000Z","Action":"suOrgAdminLogin","CreatedById":"005000000000001"}', SetupAuditTrail.class
@@ -116,14 +123,27 @@ private class SetupAuditTrailExplorerServiceTest {
             List<SetupAuditTrail> rows = new List<SetupAuditTrail>{row, row, row};
             SetupAuditTrailExplorerService.checkCursor(null, null);
             Test.startTest();
-            Datetime midnight = SetupAuditTrailExplorerService.midnight(Date.newInstance(2026, 11, 1));
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeChart(rows, 2);
-            SetupAuditTrailExplorerWrapper detail = SetupAuditTrailExplorerService.summarizeDetails(rows, 3);
             Test.stopTest();
-            Assert.isNotNull(midnight, '日付を検索境界に変換します。');
             Assert.areEqual(row.CreatedDate, result.nextTime, '次のページの境界を返します。');
             Assert.areEqual(1, result.buckets.size(), '同じ操作を一つに集計します。');
             Assert.areEqual(2, result.buckets[0].count, '次ページの行を集計から除きます。');
+        }
+    }
+
+    /**
+     * 監査履歴ページの集計と次カーソル
+     */
+    @IsTest
+    static void testSummarizeDetails() {
+        System.runAs(testUser) {
+            SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize(
+                '{"CreatedDate":"2026-11-01T00:00:00.000Z","Action":"suOrgAdminLogin","CreatedById":"005000000000001"}', SetupAuditTrail.class
+            );
+            List<SetupAuditTrail> rows = new List<SetupAuditTrail>{row, row};
+            Test.startTest();
+            SetupAuditTrailExplorerWrapper detail = SetupAuditTrailExplorerService.summarizeDetails(rows, 3);
+            Test.stopTest();
             Assert.areEqual(2, detail.records.size(), '一覧用の明細を返します。');
         }
     }
@@ -132,7 +152,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 一致するセクションのないページでのカーソル維持
      */
     @IsTest
-    static void keepsSourceCursorAcrossEmptySectionPage() {
+    static void testSummarizeMatches() {
         System.runAs(testUser) {
             SetupAuditTrail other = (SetupAuditTrail) JSON.deserialize(
                 '{"Id":"0Ym000000000001","CreatedDate":"2026-11-01T00:00:00.000Z","Section":"Apps"}', SetupAuditTrail.class
@@ -154,7 +174,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 文字数上限に達した行の日時・ID の引き継ぎ
      */
     @IsTest
-    static void capsCsvPagesWithoutDroppingTheNextCursor() {
+    static void testAppend1() {
         System.runAs(testUser) {
             List<SetupAuditTrail> rows = (List<SetupAuditTrail>) JSON.deserialize(
                 '[{"Id":"0Ym000000000003","CreatedDate":"2026-11-01T00:02:00.000Z","Action":"A","Display":"更"},' +
@@ -193,7 +213,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * 上限内のCSVページの取得
      */
     @IsTest
-    static void permitsFullCsvPageWhenBelowBudget() {
+    static void testAppend2() {
         System.runAs(testUser) {
             List<SetupAuditTrail> rows = new List<SetupAuditTrail>{new SetupAuditTrail(), new SetupAuditTrail()};
             SetupAuditTrailExplorerService.CsvPage complete = new SetupAuditTrailExplorerService.CsvPage(2);

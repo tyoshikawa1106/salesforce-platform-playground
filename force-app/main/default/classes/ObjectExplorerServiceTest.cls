@@ -11,7 +11,7 @@ private with sharing class ObjectExplorerServiceTest {
      * 取得範囲ごとの項目定義と関連有無
      */
     @IsTest
-    static void fieldsAndClassifyKeepDefinitions() {
+    static void testGetObjectInfo1() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> full = service.getObjectInfo('Account', 'reference');
@@ -31,11 +31,12 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 所有者参照の保持と監査参照の除外
      */
     @IsTest
-    static void keepsOwnerAndOmitsAuditRelations() {
+    static void testGetObjectInfo2() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> data = service.getObjectInfo('User', null);
@@ -69,11 +70,12 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 参照可能な候補と検索条件
      */
     @IsTest
-    static void searchesAccessibleNames() {
+    static void testSearchObjects() {
         System.runAs(testUser) {
             Test.startTest();
             List<Map<String, Object>> found = service.searchObjects('Account');
@@ -103,11 +105,12 @@ private with sharing class ObjectExplorerServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 不明な表示モードを拒否
      */
     @IsTest
-    static void rejectsUnknownMode() {
+    static void testGetObjectInfo3() {
         System.runAs(testUser) {
             Test.startTest();
             try {

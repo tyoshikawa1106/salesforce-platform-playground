@@ -33,17 +33,16 @@
                                 aria-required="true"
                                 disabled={disabled}
                             />
-                            <lightning-button-icon
-                                class="slds-input__icon slds-input__icon_right"
+                            <button
+                                class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                 type="button"
                                 title="選択を解除"
                                 onclick={handleClearObject}
                                 disabled={disabled}
-                                icon-name="utility:close"
-                                variant="bare"
-                                size="medium"
-                                alternative-text="対象オブジェクトの選択を解除"
-                            ></lightning-button-icon>
+                                aria-label="対象オブジェクトの選択を解除"
+                            >
+                                <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                            </button>
                         </div>
                     </template>
                     <template lwc:else>

@@ -31,7 +31,30 @@ private with sharing class AccountDeleteControllerTest {
      * 実行状態の取得と削除受付
      */
     @IsTest
-    static void readsAndStarts() {
+    static void testStartRun1() {
+        setupDeleteAccess();
+
+        System.runAs(testUser) {
+            Test.startTest();
+            if (!OrgEnvironment.isDevelopmentEnvironment()) {
+                AccountDeleteWrapper blocked = AccountDeleteController.startRun();
+                Assert.areEqual(AccountDeleteController.getView(null).blockMessage, blocked.blockMessage, '本番では登録も同じ理由で拒否');
+                Assert.areEqual('', blocked.jobId, '拒否時に受付IDを返さない');
+                Test.stopTest();
+                return;
+            }
+            AccountDeleteWrapper response = AccountDeleteController.startRun();
+            Assert.isNotNull(response.jobId, '受付ID');
+            System.abortJob(response.jobId);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 実行状態の取得と削除受付
+     */
+    @IsTest
+    static void testGetView() {
         setupDeleteAccess();
 
         System.runAs(testUser) {
@@ -39,15 +62,11 @@ private with sharing class AccountDeleteControllerTest {
             AccountDeleteWrapper initial = AccountDeleteController.getView(null);
             if (!OrgEnvironment.isDevelopmentEnvironment()) {
                 Assert.isTrue(initial.blockMessage.contains('でのみ実行'), '本番では状態の参照を拒否');
-                AccountDeleteWrapper blocked = AccountDeleteController.startRun();
-                Assert.areEqual(initial.blockMessage, blocked.blockMessage, '本番では登録も同じ理由で拒否');
-                Assert.areEqual('', blocked.jobId, '拒否時に受付IDを返さない');
                 Test.stopTest();
                 return;
             }
             Assert.areEqual('', initial.blockMessage, '許可環境では実行を受付');
             AccountDeleteWrapper response = AccountDeleteController.startRun();
-            Assert.isNotNull(response.jobId, '受付ID');
             Assert.areEqual(
                 response.jobId,
                 String.valueOf(AccountDeleteController.getView(Id.valueOf(response.jobId)).latestJob.Id),
@@ -62,7 +81,7 @@ private with sharing class AccountDeleteControllerTest {
      * 実行中ジョブとの重複を拒否
      */
     @IsTest
-    static void rejectsDuplicateJob() {
+    static void testStartRun2() {
         setupDeleteAccess();
 
         System.runAs(testUser) {

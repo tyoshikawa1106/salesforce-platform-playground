@@ -7,7 +7,7 @@ private class SandboxMaskingBatchWrapperTest {
      * マスキング結果の初期状態
      */
     @IsTest
-    static void verifiesBatchWrapperBehavior() {
+    static void testCountError() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
             wrapper.countError('REQUIRED_FIELD_MISSING');

@@ -31,14 +31,25 @@ private with sharing class AccountDeleteBatchTest {
      * 実際の環境に応じて削除または開始拒否を適用
      */
     @IsTest
-    static void appliesEnvironmentConditionThroughBatchExecution() {
+    static void testExecute1() {
         setupDeleteAccess();
 
         System.runAs(testUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-            insert new Account(Name = '削除対象');
+            Account account = new Account(Name = '削除対象');
+            insert account;
+            AccountDeleteBatch batch = new AccountDeleteBatch();
             Test.startTest();
-            Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
+            Database.QueryLocator blocked = batch.createStartQuery('実行条件を満たしていません。');
+            Database.QueryLocator allowed = batch.createStartQuery('');
+            Database.QueryLocatorIterator blockedRecords = blocked.iterator();
+            Database.QueryLocatorIterator allowedRecords = allowed.iterator();
+            Assert.isFalse(blockedRecords.hasNext(), '拒否時は取引先が存在しても対象なし');
+            Assert.isTrue(allowedRecords.hasNext(), '許可時は取引先を対象に含める');
+            Assert.areEqual(account.Id, allowedRecords.next().Id, '許可時の対象を確認');
+            Assert.isFalse(allowedRecords.hasNext(), '準備した一件だけを取得');
+            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :account.Id], '対象取得では削除を実行しない');
+            Id jobId = Database.executeBatch(batch, 2000);
             Test.stopTest();
             Integer accountCount = [
                 SELECT
@@ -62,40 +73,10 @@ private with sharing class AccountDeleteBatchTest {
     }
 
     /**
-     * 開始拒否時の空カーソル
-     */
-    @IsTest
-    static void selectsScopeFromBlockMessage() {
-
-        System.runAs(testUser) {
-            Account account = new Account(Name = '開始判定の確認');
-            insert account;
-            AccountDeleteBatch batch = new AccountDeleteBatch();
-            Test.startTest();
-            Database.QueryLocator blocked = batch.createStartQuery('実行条件を満たしていません。');
-            Database.QueryLocator allowed = batch.createStartQuery('');
-            Database.QueryLocatorIterator blockedRecords = blocked.iterator();
-            Database.QueryLocatorIterator allowedRecords = allowed.iterator();
-            Assert.isFalse(blockedRecords.hasNext(), '拒否時は取引先が存在しても対象なし');
-            Assert.isTrue(allowedRecords.hasNext(), '許可時は取引先を対象に含める');
-            Assert.areEqual(account.Id, allowedRecords.next().Id, '許可時の対象を確認');
-            Assert.isFalse(allowedRecords.hasNext(), '準備した一件だけを取得');
-            Test.stopTest();
-            Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
-            ];
-            Assert.areEqual(1, accountCount, '対象取得では削除を実行しない');
-        }
-    }
-
-    /**
      * 直列化したスコープ間で件数を保持
      */
     @IsTest
-    static void preservesCountsAcrossSerializedScopes() {
+    static void testExecute2() {
         setupDeleteAccess();
 
         System.runAs(testUser) {

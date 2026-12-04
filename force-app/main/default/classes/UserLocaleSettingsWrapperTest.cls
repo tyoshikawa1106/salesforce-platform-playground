@@ -10,7 +10,7 @@ private class UserLocaleSettingsWrapperTest {
      * 初期状態の編集可否と更新対象
      */
     @IsTest
-    static void initializesEmptySettings() {
+    static void testUserLocaleSettingsWrapper() {
 
         System.runAs(testUser) {
             Test.startTest();

@@ -7,7 +7,7 @@ private class SandboxMaskingSelectorTest {
      * マスキング設定の取得結果
      */
     @IsTest
-    static void verifiesSelectorBehavior() {
+    static void testCountRecords() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Account account = new Account(Name = 'テスト');
             insert as user account;

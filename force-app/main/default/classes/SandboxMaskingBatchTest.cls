@@ -4,6 +4,21 @@
 @IsTest
 private class SandboxMaskingBatchTest {
     /**
+     * 指定した組織区分で実行するバッチ
+     * @param objectName 処理を開始する対象
+     * @param sandbox 実行を検証する組織区分
+     * @return 権限確認とマスキングを行うバッチ
+     */
+    private static SandboxMaskingBatch createBatch(String objectName, Boolean sandbox) {
+        if (sandbox) {
+            SandboxMaskingServiceTest.useSandbox();
+        } else {
+            SandboxMaskingServiceTest.useNonSandbox();
+        }
+        return new SandboxMaskingBatch(objectName, new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService());
+    }
+
+    /**
      * 機能に同梱する権限セットをテスト内でのみ割り当て
      */
     private static void grantFeatureAccess() {
@@ -23,33 +38,15 @@ private class SandboxMaskingBatchTest {
     }
 
     /**
-     * 組織と権限に応じたマスキング実行結果
+     * 取引先責任者の電話・メール・氏名の更新と正常終了
      */
     @IsTest
-    static void verifiesBatchBehavior() {
+    static void testExecute1() {
         grantFeatureAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            SandboxMaskingBatch batch = new SandboxMaskingBatch('Contact', new Map<String,SandboxMaskingBatchWrapper>());
+            SandboxMaskingBatch batch = createBatch('Contact', true);
             Contact person = new Contact(LastName='テスト', FirstName='名前', Phone='03-5555-0001', Email='original@example.com');
             insert as user person;
-            if (!OrgEnvironment.isSandbox() || !FeatureManagement.checkPermission('RunSandboxMasking')) {
-                try {
-                    batch.execute(null, new List<SObject>{person});
-                    Assert.fail('直接実行でも環境と権限が必要');
-                } catch (SandboxMaskingService.MaskingException e) {
-                    Contact queriedContact = [
-                        SELECT
-                             Email
-                        FROM
-                            Contact
-                        WHERE
-                            Id=: person.Id
-                        WITH USER_MODE
-                    ];
-                    Assert.areEqual('original@example.com', queriedContact.Email);
-                }
-                return;
-            }
             Test.startTest();
             Id jobId = Database.executeBatch(batch, 200);
             Test.stopTest();
@@ -75,17 +72,21 @@ private class SandboxMaskingBatchTest {
     }
 
     /**
-     * 直接実行時の権限不足による更新拒否
+     * 権限がある場合も Sandbox 以外では開始と直接更新を拒否
      */
     @IsTest
-    static void rejectsDirectUpdateWithoutAccess() {
+    static void testExecute2() {
+        grantFeatureAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (FeatureManagement.checkPermission('RunSandboxMasking') && OrgEnvironment.isSandbox()) {
-                return;
-            }
             Contact person = new Contact(LastName = 'テスト', Email = 'original@example.com');
             insert as user person;
-            SandboxMaskingBatch batch = new SandboxMaskingBatch('Contact', new Map<String,SandboxMaskingBatchWrapper>());
+            SandboxMaskingBatch batch = createBatch('Contact', false);
+            try {
+                batch.start(null);
+                Assert.fail('対象外組織からの開始を拒否');
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isTrue(expected.getMessage().contains('Sandbox'), '対象外組織を案内');
+            }
             try {
                 batch.execute(null, new List<SObject>{person});
                 Assert.fail('更新直前に拒否');
@@ -108,12 +109,10 @@ private class SandboxMaskingBatchTest {
      * 法人・個人の住所マスキングと地域情報の保持
      */
     @IsTest
-    static void preservesRegionalAddress() {
+    static void testExecute3() {
         grantFeatureAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox()) {
-                return;
-            }
+            assertPersonAccountColumns();
             Account business = new Account(Name='テスト商事', Phone='03-5555-0002', Fax='03-5555-0003', BillingStreet='丸の内1丁目1番地 テストビル',
                 BillingCity='千代田区', BillingPostalCode='1000005', ShippingStreet='建物A',
                 ShippingCity='中央区', ShippingPostalCode='1030001');
@@ -123,10 +122,10 @@ private class SandboxMaskingBatchTest {
                 business.BillingState = '大阪府';
             }
             insert as user business;
-            List<Id> ids = new List<Id>{business.Id};
+            Account person;
             Id personTypeId = findPersonRecordType();
             if (personTypeId != null) {
-                Account person = new Account();
+                person = new Account();
                 person.put('RecordTypeId', personTypeId);
                 person.put('LastName', 'テスト');
                 person.put('FirstName', '名前');
@@ -135,15 +134,17 @@ private class SandboxMaskingBatchTest {
                 person.put('PersonOtherStreet', '建物B');
                 person.put('PersonOtherPostalCode', '1000005');
                 insert as user person;
-                ids.add(person.Id);
             }
-            SandboxMaskingBatch batch = new SandboxMaskingBatch();
+            SandboxMaskingBatch batch = createBatch('Account', true);
             List<SObject> scope = new List<SObject>();
             Database.QueryLocatorIterator records = batch.start(null).iterator();
             while (records.hasNext()) {
                 scope.add(records.next());
             }
             batch.execute(null, scope);
+            Integer statements = Limits.getDmlStatements();
+            batch.execute(null, new List<SObject>());
+            Assert.areEqual(statements, Limits.getDmlStatements(), '更新対象が空ならDMLを実行しない');
             Account saved = [
                 SELECT
                      Name
@@ -171,11 +172,21 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(business.BillingPostalCode, saved.BillingPostalCode);
             Assert.areEqual(business.ShippingCity, saved.ShippingCity);
             Assert.areEqual(business.ShippingPostalCode, saved.ShippingPostalCode);
-            if (ids.size() > 1) {
-                assertPersonResult(ids[1]);
+            if (person != null) {
+                assertPersonResult(person.Id);
             }
         }
     }
+
+    /** 個人取引先の判定・地域情報に必要な照会項目 */
+    private static void assertPersonAccountColumns() {
+        Map<String, Schema.SObjectField> personFields = new Map<String, Schema.SObjectField>{
+            'IsPersonAccount' => null, 'PersonMailingState' => null, 'BillingState' => Account.BillingState
+        };
+        Assert.areEqual(new Set<String>{'Id','BillingState','IsPersonAccount','PersonMailingState'},
+            SandboxMaskingBatch.contextColumns(Account.SObjectType, personFields), '個人取引先の識別と局番決定に必要な項目');
+    }
+
     /**
      * 法人取引先の電話番号の置換結果
      * @param saved 保存後の取引先
@@ -239,24 +250,26 @@ private class SandboxMaskingBatchTest {
         Assert.areEqual('********', savedPerson.get('PersonOtherStreet'));
         Assert.areEqual('千代田区', savedPerson.get('PersonMailingCity'));
         Assert.areEqual('1000005', savedPerson.get('PersonOtherPostalCode'));
-        Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
+        Assert.isFalse(createBatch('Contact', true).start(null).iterator().hasNext(), '個人取引先に対応する取引先責任者を再処理しない');
     }
 
     /**
-     * リードの会社名・氏名・番地・電話・メールの置換
+     * リードの置換と後続の ToDo・行動の更新
      */
     @IsTest
-    static void masksLeadInFinalStage() {
+    static void testExecute4() {
         grantFeatureAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox()) {
-                return;
-            }
             Lead sample = new Lead(LastName='元の姓', FirstName='元の名', Company='テスト会社',
                 Street='丸の内1丁目', City='千代田区', PostalCode='1000005', Phone='03-5555-0001', Email='before@example.com');
             insert as user sample;
+            Task todo = new Task(Subject = '確認する', Description = '連絡内容');
+            Event meeting = new Event(Subject = '打ち合わせ', Description = '会議内容',
+                StartDateTime = System.now(), EndDateTime = System.now().addHours(1));
+            insert as user todo;
+            insert as user meeting;
             Test.startTest();
-            Database.executeBatch(new SandboxMaskingBatch('Lead', new Map<String,SandboxMaskingBatchWrapper>()), 200);
+            Database.executeBatch(createBatch('Lead', true), 200);
             Test.stopTest();
             Lead saved = [
                 SELECT
@@ -282,6 +295,58 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
             Assert.areEqual('株式会社' + sample.Id, saved.Company);
+            Assert.areEqual('********', [SELECT Description FROM Task WHERE Id = :todo.Id WITH USER_MODE].Description, '後続のToDoを更新');
+            Assert.areEqual('********', [SELECT Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE].Description, '最終段階の行動を更新');
         }
     }
+
+    /**
+     * 通常の受付で使うバッチは実際の組織区分を適用する
+     */
+    @IsTest
+    static void testExecute5() {
+        grantFeatureAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Account company = new Account(Name = '確認用取引先', Description = '確認用の説明');
+            insert as user company;
+            SandboxMaskingBatch batch = new SandboxMaskingBatch(new Map<String, List<String>>{'Account' => new List<String>{'Description'}});
+            try {
+                Database.QueryLocatorIterator records = batch.start(null).iterator();
+                Assert.isTrue(OrgEnvironment.isSandbox(), '実際の Sandbox でのみ開始できる');
+                batch.execute(null, new List<SObject>{records.next()});
+                Assert.areEqual('********', [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isFalse(OrgEnvironment.isSandbox(), 'Sandbox では通常の受付から更新できる');
+                Assert.isTrue(expected.getMessage().contains('Sandbox'), '対象外組織を案内');
+                Assert.areEqual(company.Description, [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
+            }
+        }
+    }
+
+    /**
+     * 受付後に後続の対象項目が利用できなくなった場合、完了した段階だけを反映
+     */
+    @IsTest
+    static void testExecute6() {
+        grantFeatureAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            Account company = new Account(Name = '最初の段階');
+            Contact contact = new Contact(LastName = '次の段階');
+            insert as user company;
+            insert as user contact;
+            SandboxMaskingBatch batch = new SandboxMaskingBatch(new Map<String, List<String>>{
+                'Contact' => new List<String>{'RemovedAfterAcceptance__c'}
+            });
+            Test.startTest();
+            Id jobId = Database.executeBatch(batch, 200);
+            Test.stopTest();
+            Assert.areEqual(0, new SandboxMaskingBatchSelector().getJob(jobId).NumberOfErrors);
+            Assert.areEqual('テスト' + company.Id, [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE].Name);
+            Assert.areEqual(contact.LastName, [SELECT LastName FROM Contact WHERE Id = :contact.Id WITH USER_MODE].LastName);
+            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch'
+                AND JobType = 'BatchApex' AND Id != :jobId WITH USER_MODE], '実行できない後続ジョブを登録しない');
+        }
+    }
+
 }

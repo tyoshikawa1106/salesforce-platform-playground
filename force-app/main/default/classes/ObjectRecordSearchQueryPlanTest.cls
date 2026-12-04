@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
      * 必須値と許可済み識別子を持つ問い合わせ条件を返却
      */
     @IsTest
-    static void shouldReturnValidSearchQueryRequest() {
+    static void testRequireValidSearchQueryRequest1() {
         ObjectRecordSearchContext context = createAccountContext();
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(
             context
@@ -42,7 +42,7 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
      * 小さい取得件数を受け入れ、ゼロ以下と未指定を拒否
      */
     @IsTest
-    static void validatesSmallFetchSizes() {
+    static void testRequireValidSearchQueryRequest2() {
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(createAccountContext());
 
         System.runAs(testUser) {
@@ -63,114 +63,29 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
     }
 
     /**
-     * 検索条件未指定時は例外を送出
+     * 未指定の検索条件、不正なソート指定、取得上限の超過を拒否
      */
     @IsTest
-    static void shouldThrowWhenRequestIsMissing() {
-
+    static void testRequireValidSearchQueryRequest3() {
         System.runAs(testUser) {
             Test.startTest();
-
-            try {
-                ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(null);
-                Assert.fail('問い合わせ条件未指定は例外にする必要あり');
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('検索条件'),
-                    '問い合わせ条件未指定は検索条件の不正を説明する必要あり'
-                );
+            ObjectRecordSearchContext context = createAccountContext();
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidField = createSearchQueryRequest(context);
+            invalidField.sortSpec.fieldApiName = 'Description';
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidDirection = createSearchQueryRequest(context);
+            invalidDirection.sortSpec.direction = 'invalid';
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidSize = createSearchQueryRequest(context);
+            invalidSize.fetchSize = 51;
+            for (ObjectRecordSearchQueryPlan.SearchQueryRequest invalid : new List<ObjectRecordSearchQueryPlan.SearchQueryRequest>{
+                null, invalidField, invalidDirection, invalidSize
+            }) {
+                try {
+                    ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(invalid);
+                    Assert.fail('不正な検索条件を拒否する');
+                } catch (IllegalArgumentException error) {
+                    Assert.isTrue(error.getMessage().contains('検索条件'), '検索条件の不正を案内する');
+                }
             }
-
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 許可されていないソート項目は例外を送出
-     */
-    @IsTest
-    static void shouldThrowWhenSortFieldIsNotAllowed() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(
-            context
-        );
-        request.sortSpec.fieldApiName = 'Description';
-
-        System.runAs(testUser) {
-            Test.startTest();
-
-            try {
-                ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(
-                    request
-                );
-                Assert.fail('許可されていないソート項目は例外にする必要あり');
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('検索条件'),
-                    '許可されていないソート項目は検索条件の不正を説明する必要あり'
-                );
-            }
-
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 許可されていないソート方向は例外を送出
-     */
-    @IsTest
-    static void shouldThrowWhenSortDirectionIsNotAllowed() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(
-            context
-        );
-        request.sortSpec.direction = 'invalid';
-
-        System.runAs(testUser) {
-            Test.startTest();
-
-            try {
-                ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(
-                    request
-                );
-                Assert.fail('許可されていないソート方向は例外にする必要あり');
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('検索条件'),
-                    '許可されていないソート方向は検索条件の不正を説明する必要あり'
-                );
-            }
-
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 取得上限を超える問い合わせ条件は例外を送出
-     */
-    @IsTest
-    static void shouldThrowWhenFetchSizeIsUnexpected() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(
-            context
-        );
-        request.fetchSize = 51;
-
-        System.runAs(testUser) {
-            Test.startTest();
-
-            try {
-                ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(
-                    request
-                );
-                Assert.fail('取得上限を超える問い合わせ条件は拒否する必要あり');
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('検索条件'),
-                    '不正な取得件数は検索条件の不正を説明する必要あり'
-                );
-            }
-
             Test.stopTest();
         }
     }

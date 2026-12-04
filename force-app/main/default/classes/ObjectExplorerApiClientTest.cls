@@ -10,7 +10,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 項目監査の固定クエリと入力境界
      */
     @IsTest
-    static void readsFieldAudit() {
+    static void testReadFieldAudit() {
         System.runAs(testUser) {
             Test.startTest();
             for (Set<Id> ids : new List<Set<Id>>{new Set<Id>(), new Set<Id>{UserInfo.getOrganizationId()}}) {
@@ -22,6 +22,18 @@ private with sharing class ObjectExplorerApiClientTest {
                 }
             }
             Assert.areEqual(0, Limits.getCallouts(), '不正な対象は送信しない');
+            Test.setMock(HttpCalloutMock.class, new AuditMock());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 項目監査の固定クエリと入力境界
+     */
+    @IsTest
+    static void testReadFieldAuditBatches() {
+        System.runAs(testUser) {
+            Test.startTest();
             Test.setMock(HttpCalloutMock.class, new AuditMock());
             List<Set<Id>> batches = new List<Set<Id>>{
                 new Set<Id>{(Id)('00N' + '000000000001')}, new Set<Id>{(Id)('00N' + '000000000002')}
@@ -62,7 +74,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * SOAP 認証拒否と XML エラーの区別
      */
     @IsTest
-    static void distinguishesSoapAuthenticationRejection() {
+    static void testUpdateFields1() {
         System.runAs(testUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new AuthenticationMock());
@@ -81,7 +93,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 組織照合と分類クエリの接続
      */
     @IsTest
-    static void readsClassifyData() {
+    static void testReadClassifyData1() {
         System.runAs(testUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock('classify'));
@@ -95,7 +107,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 分類解除と分類以外の定義の保持
      */
     @IsTest
-    static void readsAndUpdatesCustomMetadata() {
+    static void testReadCustomFields1() {
         System.runAs(testUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock('customRead'));
@@ -104,6 +116,20 @@ private with sharing class ObjectExplorerApiClientTest {
                 fields.readCustomFields(new Set<String>{'Account.Example__c'}).get('Account.Example__c').get('FullName'),
                 '完全名付き定義を取得'
             );
+            Test.setMock(HttpCalloutMock.class, new ResponseMock('customWrite'));
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 分類解除と分類以外の定義の保持
+     */
+    @IsTest
+    static void testUpdateFields2() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Test.setMock(HttpCalloutMock.class, new ResponseMock('customRead'));
+            fields.readCustomFields(new Set<String>{'Account.Example__c'});
             Map<String, Object> metadata = new Map<String, Object>{
                 'label' => '維持',
                 'unused' => null,
@@ -130,7 +156,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * カスタム10項目の取得・更新は各1回で個別拒否を保持
      */
     @IsTest
-    static void batchesTenCustomFieldsWithPartialFailure() {
+    static void testUpdateFields3() {
         System.runAs(testUser) {
             Set<String> names = new Set<String>();
             for (Integer i = 0; i < 10; i++) {
@@ -208,7 +234,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * SOAP生成・HTTP・結果検証の接続
      */
     @IsTest
-    static void updatesStandardMetadata() {
+    static void testUpdateFields4() {
         System.runAs(testUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock('soap'));
@@ -229,7 +255,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 不正対象を通信前に拒否
      */
     @IsTest
-    static void rejectsUnsafeTargetsBeforeCallout() {
+    static void testReadCustomFields2() {
         System.runAs(testUser) {
             Test.startTest();
             for (String target : new List<String>{ 'Account/Name', 'Account.Name/invalid', 'Account.Name/' }) {
@@ -240,6 +266,17 @@ private with sharing class ObjectExplorerApiClientTest {
                     Assert.isTrue(error.getMessage().contains('不正'), '識別子不正を通知');
                 }
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 不正対象を通信前に拒否
+     */
+    @IsTest
+    static void testReadClassifyData2() {
+        System.runAs(testUser) {
+            Test.startTest();
             try {
                 fields.readClassifyData('Account', new Set<String>());
                 Assert.fail('空件数を拒否');
@@ -385,7 +422,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 対象名・項目の欠落時の送信抑止
      */
     @IsTest
-    static void rejectsMissingClassificationRequest() {
+    static void testReadClassifyData3() {
         System.runAs(testUser) {
             Test.startTest();
             for (String objectName : new List<String>{ null, '', '   ' }) {
@@ -419,7 +456,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * 更新Mapやカスタム項目集合が欠落した場合に拒否
      */
     @IsTest
-    static void rejectsMissingUpdateRequest() {
+    static void testUpdateFields5() {
         System.runAs(testUser) {
             Test.startTest();
                 try {

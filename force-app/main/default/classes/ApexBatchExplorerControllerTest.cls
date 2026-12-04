@@ -2,7 +2,7 @@
 @IsTest
 private class ApexBatchExplorerControllerTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
-    @IsTest static void loadsFourTabs() {
+    @IsTest static void testLoadPage1() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -24,7 +24,7 @@ private class ApexBatchExplorerControllerTest {
         }
 
     }
-    @IsTest static void rejectsAnUnknownTab() {
+    @IsTest static void testLoadPage2() {
 
         System.runAs(testUser) {
             Test.startTest();

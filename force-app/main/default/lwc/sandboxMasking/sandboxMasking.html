@@ -77,28 +77,41 @@
                             field-level-help="テキスト、テキストエリア、ロングテキストエリア型のみ指定できます。対象項目の値を ******** に置換します。項目の上限が8文字未満の場合は、その文字数まで置換します。その他の型は手動設定の処理から除外します。"
                             value={target.manualInput}
                             onchange={handleFieldChange}
-                            required={target.additional}
+                            required={target.manualRequired}
                             disabled={editingDisabled}
                         ></lightning-textarea>
                     </div>
                 </section>
             </template>
             <div class="slds-var-m-top_medium">
-                <template lwc:if={pickerOpen}>
-                    <div class="slds-box slds-theme_default">
-                        <lightning-input type="search" label="オブジェクトを検索" placeholder="ラベルまたはAPI名" value={search} onchange={searchObjects}></lightning-input>
-                        <ul lwc:if={options.length} class="c-object-options slds-var-m-vertical_small" aria-label="追加できるオブジェクト">
-                            <template for:each={options} for:item="option">
-                                <li key={option.value}>
-                                    <button type="button" class="slds-button" data-name={option.value} onclick={addObject} disabled={editingDisabled}>{option.label} - {option.value}</button>
-                                </li>
-                            </template>
-                        </ul>
-                        <p lwc:else class="slds-var-m-bottom_small">該当するオブジェクトがありません。</p>
-                        <lightning-button label="閉じる" onclick={closePicker} disabled={editingDisabled}></lightning-button>
+                <div class="slds-form-element" onfocusout={leavePicker}>
+                    <label class="slds-form-element__label" for="object-search">オブジェクトを追加</label>
+                    <div class="slds-combobox_container">
+                        <div class={pickerClass}>
+                            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+                                <input id="object-search" type="text" class="slds-input slds-combobox__input" role="combobox"
+                                    placeholder="API名またはラベルで検索" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
+                                    aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
+                                    value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
+                                    onkeydown={handlePickerKey} disabled={editingDisabled} />
+                                <lightning-icon class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                            </div>
+                            <div lwc:if={pickerOpen} class="slds-dropdown slds-dropdown_fluid">
+                                <ul class="c-object-options slds-listbox slds-listbox_vertical" role="listbox" id="object-options" aria-label="追加できるオブジェクト">
+                                    <template for:each={options} for:item="option">
+                                        <li key={option.value} role="presentation">
+                                            <div id={option.id} class={option.className} role="option" aria-selected={option.active}
+                                                data-name={option.value} onmousedown={keepPickerFocus} onclick={pickOption}>
+                                                <span class="slds-media__body">{option.value} — {option.label}</span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                                <p lwc:if={pickerNotice} class="slds-p-around_x-small" role="status">{pickerNotice}</p>
+                            </div>
+                        </div>
                     </div>
-                </template>
-                <lightning-button lwc:else label="オブジェクトを追加" icon-name="utility:add" onclick={openPicker} disabled={editingDisabled}></lightning-button>
+                </div>
             </div>
         </div>
     </main>

@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchDeleteWrapperTest {
      * コンストラクタで受け取った値を公開
      */
     @IsTest
-    static void shouldExposeConstructorValues() {
+    static void testObjectRecordSearchDeleteWrapper1() {
         ObjectRecordSearchDeleteWrapper wrapper;
 
         System.runAs(testUser) {
@@ -48,7 +48,7 @@ private with sharing class ObjectRecordSearchDeleteWrapperTest {
      * null の件数とエラー一覧を空値へ変換
      */
     @IsTest
-    static void shouldNormalizeNullConstructorValues() {
+    static void testObjectRecordSearchDeleteWrapper2() {
         ObjectRecordSearchDeleteWrapper wrapper;
 
         System.runAs(testUser) {

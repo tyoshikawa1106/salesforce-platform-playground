@@ -459,7 +459,7 @@ it('長い月別候補は末尾までキーボードで選択でき、個別に�
     expect(input.closest('.slds-combobox_container').classList.contains('slds-has-selection')).toBe(true);
     expect(input.classList.contains('slds-combobox__input-value')).toBe(true);
     expect(input.parentElement.querySelector('c-lookup-object-icon')).not.toBeNull();
-    const clear = root.querySelector('lightning-button-icon[data-field="sourceIp"]');
+    const clear = root.querySelector('button[data-field="sourceIp"]');
     clear.click();
     await flush();
     expect(input.readOnly).toBe(false);

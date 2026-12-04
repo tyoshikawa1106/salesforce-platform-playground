@@ -7,7 +7,7 @@ private with sharing class OAuthTokenIssuanceControllerTest {
      * 現在の組織の接続元を返却
      */
     @IsTest
-    static void returnsCurrentOrganizationOrigin() {
+    static void testGetAuthorizationOrigin() {
         User currentUser = new User(Id = UserInfo.getUserId());
 
         System.runAs(currentUser) {
@@ -22,7 +22,7 @@ private with sharing class OAuthTokenIssuanceControllerTest {
      * 認可情報の不足を送信前に検知
      */
     @IsTest
-    static void reportsMissingAuthorizationBeforeCallout() {
+    static void testExchangeCode() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             OAuthTokenIssuanceResult result = OAuthTokenIssuanceController.exchangeCode(null);

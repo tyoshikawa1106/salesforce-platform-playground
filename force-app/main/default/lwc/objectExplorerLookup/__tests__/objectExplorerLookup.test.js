@@ -54,7 +54,7 @@ it('選択済みでは検索せず、解除要求だけを親へ通知する', a
     element.addEventListener('clear', clear);
     await flush();
     expect(element.shadowRoot.querySelector('input').readOnly).toBe(true);
-    element.shadowRoot.querySelector('lightning-button-icon').click();
+    element.shadowRoot.querySelector('button[aria-label="対象オブジェクトの選択を解除"]').click();
     expect(clear).toHaveBeenCalledTimes(1);
     await expect(element).toBeAccessible();
 });

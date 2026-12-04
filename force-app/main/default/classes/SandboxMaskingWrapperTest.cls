@@ -7,7 +7,7 @@ private class SandboxMaskingWrapperTest {
      * 置換方法と対象項目の初期値
      */
     @IsTest
-    static void verifiesWrapperBehavior() {
+    static void testSandboxMaskingWrapper() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingWrapper wrapper = new SandboxMaskingWrapper('メール', 'Email', new List<String>{'EMAIL'});
             Assert.areEqual('EMAIL', wrapper.methods[0]);

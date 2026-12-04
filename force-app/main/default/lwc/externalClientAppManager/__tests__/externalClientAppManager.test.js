@@ -128,7 +128,7 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(execute).toHaveBeenLastCalledWith({ input: expect.objectContaining({ action: 'stages', appId: 'outside', confirmation: 'Outside' }) });
         expect(element.shadowRoot.querySelector('input[role="combobox"]').readOnly).toBe(true);
         expect(element.shadowRoot.querySelector('input[readonly]').value).toBe('別の対象');
-        expect(focus.mock.contexts).toContain(element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]'));
+        expect(focus.mock.contexts).toContain(element.shadowRoot.querySelector('button[title="選択を解除"]'));
         focus.mockRestore();
         await expect(element).toBeAccessible();
         execute.mockResolvedValueOnce({ applications: [outside] }).mockResolvedValueOnce({ stages: [] });
@@ -221,7 +221,7 @@ describe('外部クライアントアプリ認証管理', () => {
         execute.mockResolvedValueOnce({ stages: [{ id: 'old', state: 'rotated' }] });
         await select(element);
         execute.mockResolvedValueOnce({ applications: apps });
-        const clearButton = element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]');
+        const clearButton = element.shadowRoot.querySelector('button[title="選択を解除"]');
         if (method === 'click') {
             clearButton.click();
         }
@@ -615,7 +615,7 @@ describe('外部クライアントアプリ認証管理', () => {
         await select(element);
         expect(element.shadowRoot.querySelector('section[aria-label="ステージ資格情報"]')).toBeNull();
         expect(button(element, '再取得')).toBeUndefined();
-        expect(element.shadowRoot.querySelector('lightning-button-icon[title="選択を解除"]')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('button[title="選択を解除"]')).not.toBeNull();
     });
     it('未認証では標準認証リンクだけを表示する', async () => {
         const element = await createComponent({ status: 'REQUIRED', url: '/auth' });

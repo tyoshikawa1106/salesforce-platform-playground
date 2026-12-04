@@ -8,29 +8,20 @@ private with sharing class ObjectExplorerAccessPolicyTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /**
-     * 想定外の例外本文の非公開
-     */
     @IsTest
-    static void classifiesInternalFailure() {
+    static void testErrorPublication() {
         System.runAs(testUser) {
             Test.startTest();
+            // 想定外の例外本文の非公開
             SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.errorPublication(new QueryException('PRIVATE_VALUE'));
-            Test.stopTest();
-            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result, '内部のSQL等を公開しない');
-        }
-    }
 
-    /**
-     * 許可した API 診断のみの公開
-     */
-    @IsTest
-    static void classifiesControlledFailure() {
-        System.runAs(testUser) {
-            Test.startTest();
-            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.errorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
-            Test.stopTest();
+            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result, '内部のSQL等を公開しない');
+
+            // 許可した API 診断のみの公開
+            result = ObjectExplorerAccessPolicy.errorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
+
             Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result, '固定診断の公開可否を区別');
+            Test.stopTest();
         }
     }
 
@@ -38,7 +29,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * JSON構文・型・長さの不正を拒否
      */
     @IsTest
-    static void rejectsMalformedJson() {
+    static void testReadJsonArray1() {
         System.runAs(testUser) {
             Test.startTest();
             for (String value : new List<String>{ '{', 'null', '{}', '[1,2,3]' }) {
@@ -52,11 +43,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 無効になった既存分類を維持する候補
      */
     @IsTest
-    static void preservesExistingComplianceOptions() {
+    static void testCreateValidationOptions() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> options = access.createValidationOptions(
@@ -67,28 +59,66 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 values.add(choice.get('value'));
             }
             Assert.isTrue(values.containsAll(new Set<String>{ 'LegacyA', 'LegacyB' }), '既存の分類値を保持可能にする');
+            Test.stopTest();
+        }
+    }
+
+    @IsTest
+    static void testGetOptions() {
+        System.runAs(testUser) {
+            Test.startTest();
+            // 無効になった既存分類を維持する候補
             Assert.areEqual(
                 access.getOptions(),
                 access.createValidationOptions(new Map<String, Object>()),
                 '既存値なしなら通常の候補を保持'
             );
+
+            Assert.areEqual(
+                new Set<String>{ 'ComplianceGroup', 'SecurityClassification', 'BusinessStatus' },
+                access.getOptions().keySet(),
+                '分類の候補を取得'
+            );
             Test.stopTest();
         }
     }
+
     /**
      * 対象と標準権限を確認
      */
     @IsTest
-    static void allowsKnownObjectsAndLocalFields() {
+    static void testRequireObject1() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.areEqual(Account.SObjectType, access.requireObject('Account'), '実在する対象を返す');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 対象と標準権限を確認
+     */
+    @IsTest
+    static void testValidateField1() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.areEqual(
                 'Name',
                 access.validateField(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name)
                     .getName(),
                 '同じ項目を検証'
             );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 対象と標準権限を確認
+     */
+    @IsTest
+    static void testIsEditable1() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isTrue(
                 ObjectExplorerAccessPolicy.isEditable(
                     Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
@@ -96,11 +126,17 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 ),
                 '標準項目も分類の編集対象'
             );
-            Assert.areEqual(
-                new Set<String>{ 'ComplianceGroup', 'SecurityClassification', 'BusinessStatus' },
-                access.getOptions().keySet(),
-                '分類の候補を取得'
-            );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 対象と標準権限を確認
+     */
+    @IsTest
+    static void testReadJsonArray2() {
+        System.runAs(testUser) {
+            Test.startTest();
             access.requireClassificationEditAccess(
                 (List<UserPermissionAccess>) JSON.deserialize(
                     '[{"PermissionsCustomizeApplication":true}]',
@@ -111,11 +147,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 標準システム項目の分類非対応を表示と保存入口で共通判定
      */
     @IsTest
-    static void rejectsUnsupportedStandardFields() {
+    static void testIsEditable2() {
         System.runAs(testUser) {
             Test.startTest();
             for (Schema.SObjectType objectType : new List<Schema.SObjectType>{Account.SObjectType, Contact.SObjectType, Lead.SObjectType}) {
@@ -142,7 +179,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * 標準のデータ分類変更権限だけでも編集を許可
      */
     @IsTest
-    static void acceptsModifyDataClassification() {
+    static void testRequireClassificationEditAccess1() {
         System.runAs(testUser) {
             Test.startTest();
             List<UserPermissionAccess> permissions = (List<UserPermissionAccess>) JSON.deserialize(
@@ -159,7 +196,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * 標準権限がどちらも無効なら編集を拒否
      */
     @IsTest
-    static void rejectsMissingClassificationPermissions() {
+    static void testRequireClassificationEditAccess2() {
         System.runAs(testUser) {
             Test.startTest();
             List<UserPermissionAccess> permissions = (List<UserPermissionAccess>) JSON.deserialize(
@@ -180,7 +217,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * 存在しない対象を拒否
      */
     @IsTest
-    static void rejectsUnknownObject() {
+    static void testRequireObject2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -192,11 +229,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 未取得の項目を拒否
      */
     @IsTest
-    static void rejectsMissingField() {
+    static void testValidateField2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -208,11 +246,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 編集権限の不足を拒否
      */
     @IsTest
-    static void rejectsMissingCustomization() {
+    static void testRequireClassificationEditAccess3() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -224,11 +263,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 要求の形と項目の正式名を照合
      */
     @IsTest
-    static void validatesChangesAndCanonicalNames() {
+    static void testCreateFieldContexts1() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> values = draft();
@@ -244,6 +284,30 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 changes
             );
             Assert.areEqual('Name', contexts[0].fieldName, '正式API名へ統一');
+            Assert.isNull(contexts[0].definition, '入力を変更しない');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 要求の形と項目の正式名を照合
+     */
+    @IsTest
+    static void testBindDefinitions() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Map<String, Object> values = draft();
+            List<Object> changes = validator.parseChanges(
+                JSON.serialize(
+                    new List<Object>{
+                        new Map<String, Object>{ 'apiName' => 'name', 'original' => values, 'draft' => values }
+                    }
+                )
+            );
+            List<ObjectExplorerClassifyService.FieldContext> contexts = validator.createFieldContexts(
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                changes
+            );
             FieldDefinition definition = (FieldDefinition) JSON.deserialize(
                 '{"QualifiedApiName":"Name","DurableId":"Account.Name"}',
                 FieldDefinition.class
@@ -253,7 +317,17 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 new List<FieldDefinition>{ definition }
             );
             Assert.areEqual('Account.Name', bound[0].definition.DurableId, '完全IDを対応付け');
-            Assert.isNull(contexts[0].definition, '入力を変更しない');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 要求の形と項目の正式名を照合
+     */
+    @IsTest
+    static void testNormalizeOwnerId() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.areEqual('', validator.normalizeOwnerId(''), '明示解除を保持');
             Assert.areEqual(
                 String.valueOf(testUser.Id),
@@ -263,11 +337,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 項目の重複を拒否
      */
     @IsTest
-    static void rejectsDuplicateFields() {
+    static void testCreateFieldContexts2() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> item = new Map<String, Object>{
@@ -287,11 +362,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 選択肢外の値を拒否
      */
     @IsTest
-    static void rejectsInvalidOptions() {
+    static void testValidateOption() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -303,11 +379,12 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 名前による所有者指定の拒否
      */
     @IsTest
-    static void rejectsOwnerNamesInDraft() {
+    static void testValidateOwnerDraft() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> values = draft();
@@ -321,6 +398,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.stopTest();
         }
     }
+
     /**
      * 入力中の分類設定の準備
      * @return 入力中の分類設定
@@ -338,7 +416,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * null・空・空白入力をJSON解析前に拒否
      */
     @IsTest
-    static void rejectsBlankJsonBeforeParsing() {
+    static void testReadJsonArray3() {
         System.runAs(testUser) {
             Test.startTest();
             for (String value : new List<String>{ null, '', '   ' }) {

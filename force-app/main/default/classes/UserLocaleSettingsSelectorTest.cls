@@ -11,7 +11,7 @@ private class UserLocaleSettingsSelectorTest {
      * ログインユーザーに限定した検索
      */
     @IsTest
-    static void selectsOnlyCurrentUser() {
+    static void testGetCurrentUser() {
 
         System.runAs(testUser) {
             Test.startTest();

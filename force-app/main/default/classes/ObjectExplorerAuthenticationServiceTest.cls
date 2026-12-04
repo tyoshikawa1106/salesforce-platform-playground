@@ -11,7 +11,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
      * 認証状態ごとの画面表示
      */
     @IsTest
-    static void mapsAuthenticationStatesToPublicResponses() {
+    static void testCreateAuthenticationState() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -35,7 +35,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
      * 接続時の 401 による再認証判定
      */
     @IsTest
-    static void separatesAuthenticationRejectionFromOtherFailures() {
+    static void testCreateAuthenticationFailure() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -58,7 +58,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
      * 現在の組織の標準認証 URL の許可
      */
     @IsTest
-    static void preservesCurrentOrganizationAuthenticationUrl() {
+    static void testRequireAuthenticationUrl1() {
         String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
 
         System.runAs(testUser) {
@@ -74,7 +74,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
      * 未指定・別ホスト・類似ホストの認証 URL の拒否
      */
     @IsTest
-    static void rejectsMissingAndForeignAuthenticationUrls() {
+    static void testRequireAuthenticationUrl2() {
         String origin = Url.getOrgDomainUrl().toExternalForm();
 
         System.runAs(testUser) {

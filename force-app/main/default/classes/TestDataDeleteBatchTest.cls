@@ -59,18 +59,41 @@ private with sharing class TestDataDeleteBatchTest {
     }
 
     /**
+     * 開始時に選ばれたレコードを同じバッチのスコープとして処理
+     * @param batch 終了処理まで状態を引き継ぐバッチ
+     * @param context 実行中の標準ジョブ
+     * @param expectedId 許可環境で処理するレコード
+     */
+    private static void executeSelectedRecord(TestDataDeleteBatch batch, Context context, Id expectedId) {
+        if (!deletionAllowed) {
+            return;
+        }
+        Database.QueryLocatorIterator records = batch.start(context).iterator();
+        Assert.isTrue(records.hasNext(), '開始時に削除対象を取得');
+        SObject record = records.next();
+        Assert.areEqual(expectedId, record.Id, '現在の段階で作成したレコードを選択');
+        Assert.isFalse(records.hasNext(), '現在の段階の一件だけを選択');
+        batch.execute(context, new List<SObject>{ record });
+        Assert.areEqual(1, readState(batch).successCount, '完了判定の前に一件を削除');
+    }
+
+    /**
      * 最後の段階は後続を作らずメールを一度だけ送る
      */
     @IsTest
-    static void finalStageSendsOneMailWithoutNextJob() {
+    static void testExecute1() {
 
         System.runAs(testUser) {
+            Account target = new Account(Name = '最後の取引先');
+            insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
             last.position = last.objectNames.indexOf('Account');
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(last);
-            batch.finish(new Context(jobId));
+            Context context = new Context(jobId);
+            executeSelectedRecord(batch, context, target.Id);
+            batch.finish(context);
             TestDataDeleteBatchWrapper state = readState(batch);
             Assert.areEqual(environmentError, state.errorMessage, '正常終了と環境による途中停止を区別');
             Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position, '許可時だけ最終段階を完了');
@@ -99,9 +122,10 @@ private with sharing class TestDataDeleteBatchTest {
      * 完了後に次の段階を一つだけ登録
      */
     @IsTest
-    static void finishEnqueuesExactlyOneNextStage() {
-
+    static void testExecute2() {
         System.runAs(testUser) {
+            Product2 target = new Product2(Name = '最後の商品');
+            insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
             last.position = last.objectNames.indexOf('Account');
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
@@ -109,7 +133,9 @@ private with sharing class TestDataDeleteBatchTest {
             Test.startTest();
             Id currentJob = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(current);
-            batch.finish(new Context(currentJob));
+            Context context = new Context(currentJob);
+            executeSelectedRecord(batch, context, target.Id);
+            batch.finish(context);
             Assert.areEqual(environmentError, readState(batch).errorMessage, '次段階の受付前に環境判定を適用');
             List<AsyncApexJob> next = [
                 SELECT
@@ -143,10 +169,11 @@ private with sharing class TestDataDeleteBatchTest {
      * 子レコードが残っている場合の親削除の抑止
      */
     @IsTest
-    static void remainingChildPreventsParentLaunch() {
+    static void testExecute3() {
 
         System.runAs(testUser) {
-            insert new Product2(Name = '残存商品');
+            Product2 target = new Product2(Name = '処理対象の商品');
+            insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
             last.position = last.objectNames.indexOf('Account');
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
@@ -154,7 +181,10 @@ private with sharing class TestDataDeleteBatchTest {
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(current);
-            batch.finish(new Context(jobId));
+            Context context = new Context(jobId);
+            executeSelectedRecord(batch, context, target.Id);
+            insert new Product2(Name = '残存商品');
+            batch.finish(context);
             Assert.areEqual(environmentError, readState(batch).errorMessage, '残件数確認と環境拒否を区別');
             Assert.areEqual(current.position, readState(batch).position, '途中停止では親へ進めない');
             Assert.areEqual(1, Limits.getEmailInvocations(), '残件がある場合も一通だけ通知');
@@ -182,7 +212,7 @@ private with sharing class TestDataDeleteBatchTest {
      * 一スコープで全取引先を削除
      */
     @IsTest
-    static void deletesAllAccountsInSingleScope() {
+    static void testExecute4() {
 
         System.runAs(testUser) {
             List<Account> accounts = new List<Account>{
@@ -239,7 +269,7 @@ private with sharing class TestDataDeleteBatchTest {
      * 子を分割削除しても親を保持
      */
     @IsTest
-    static void deletesTwoScopesAndPreservesParentUntilChildrenAreGone() {
+    static void testExecute5() {
 
         System.runAs(testUser) {
             Account parent = new Account(Name = '親の保持確認');
@@ -303,7 +333,7 @@ private with sharing class TestDataDeleteBatchTest {
      * 部分失敗をスコープ間で保持
      */
     @IsTest
-    static void preservesPartialFailureAcrossScopes() {
+    static void testExecute6() {
 
         System.runAs(testUser) {
             Account first = new Account(Name = '前半');
@@ -343,8 +373,7 @@ private with sharing class TestDataDeleteBatchTest {
      * 無効な削除計画の DML 抑止
      */
     @IsTest
-    static void rejectsInvalidPlanBeforeDml() {
-
+    static void testExecute7() {
         System.runAs(testUser) {
             Account account = new Account(Name = '保持');
             insert account;

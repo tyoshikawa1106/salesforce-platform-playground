@@ -10,7 +10,7 @@ private with sharing class PrepareMySandboxTest {
      * コピー完了時の入口を自動プロセスユーザーとして実行
      */
     @IsTest
-    static void registersSchedulesAfterCopy() {
+    static void testRunApexClass() {
         System.runAs(testUser) {
             Boolean sandbox = OrgEnvironment.isSandbox();
             Integer beforeCopy = countCleanupSchedules();

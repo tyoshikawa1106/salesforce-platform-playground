@@ -101,7 +101,7 @@ function mount() {
  */
 async function chooseLookup(component, field, value) {
     const root = component.shadowRoot;
-    const clear = root.querySelector(`lightning-button-icon[data-field="${field}"]`);
+    const clear = root.querySelector(`button[data-field="${field}"]`);
     if (clear) {
         clear.click();
         await flush();
@@ -354,7 +354,7 @@ it('shows raw action codes and month users', async () => {
     expect(selectedAction.value).toBe('filteredLookupActivate');
     const box = selectedAction.closest('section.slds-box');
     expect(box.querySelectorAll('.slds-combobox_container.slds-has-selection input[readonly]')).toHaveLength(2);
-    expect(box.querySelector('lightning-button-icon[data-field="action"]').alternativeText).toBe('アクションの選択を解除');
+    expect(box.querySelector('button[data-field="action"]').getAttribute('aria-label')).toBe('アクションの選択を解除');
     expect([...box.querySelectorAll('lightning-button')].some(button => button.label === '検索')).toBe(true);
     await search(component);
     expect(load.request).toHaveBeenLastCalledWith({ input: expect.objectContaining({ userId, action: 'filteredLookupActivate' }) });

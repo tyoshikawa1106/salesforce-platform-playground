@@ -10,7 +10,7 @@ private with sharing class SandboxApexSchedulerTest {
      * Sandboxで繰り返し実行しても未完了ToDo削除を一件だけ登録
      */
     @IsTest
-    static void registersOneDailyTaskCleanup() {
+    static void testScheduleForSandbox1() {
         System.runAs(testUser) {
             Test.startTest();
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
@@ -48,7 +48,7 @@ private with sharing class SandboxApexSchedulerTest {
      * 日本時間の既存ジョブを同じIDで維持
      */
     @IsTest
-    static void preservesExistingTaskCleanup() {
+    static void testScheduleForSandbox2() {
         System.runAs(testUser) {
             Id existingId = System.schedule('Sandbox existing cleanup test JST', '0 0 3 * * ?', new TaskCleanupBatchScheduler());
             Test.startTest();
@@ -74,7 +74,7 @@ private with sharing class SandboxApexSchedulerTest {
      * 公開入口では実行組織のSandbox区分を使用
      */
     @IsTest
-    static void appliesSandboxCondition() {
+    static void testScheduleAll() {
         System.runAs(testUser) {
             Boolean sandbox = OrgEnvironment.isSandbox();
             Set<String> jobNames = new Set<String>{ 'TaskCleanupBatch - Daily 03', 'TaskCleanupBatch - Daily 03 JST' };

@@ -7,6 +7,10 @@ public with sharing class SandboxMaskingService {
     private static final Map<Schema.SObjectType, String> STATE_FIELDS = new Map<Schema.SObjectType, String>{
         Account.SObjectType => 'BillingState', Contact.SObjectType => 'MailingState', Lead.SObjectType => 'State'
     };
+    // テストでは取得元を指定し、画面受付と後続バッチに同じ組織条件を適用する。
+    @TestVisible
+    private static OrganizationContext currentOrganization = new OrganizationContext();
+    private OrganizationContext organization = currentOrganization;
     private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
     private SandboxMaskingManualFieldService manual = new SandboxMaskingManualFieldService();
     private SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules();
@@ -52,7 +56,21 @@ public with sharing class SandboxMaskingService {
      * 組織種別と実行権限の確認
      */
     public void requireAccess() {
-        checkAccess(OrgEnvironment.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
+        // 変更前に受付済みのジョブには現在の組織判定を適用する。
+        OrganizationContext context = this.organization ?? currentOrganization;
+        checkAccess(context.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
+    }
+
+    /** 非同期ジョブにも引き継ぐ組織区分の取得元。 */
+    @TestVisible
+    private virtual class OrganizationContext {
+        /**
+         * 実行時点の組織区分の取得
+         * @return 実行トランザクションの組織が Sandbox の場合 true
+         */
+        public virtual Boolean isSandbox() {
+            return OrgEnvironment.isSandbox();
+        }
     }
 
     /**

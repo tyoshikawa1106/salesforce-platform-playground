@@ -10,7 +10,7 @@ private with sharing class AccountTriggerHandlerTest {
      * 新規取引先の法人格略称を正式名称へ補正
      */
     @IsTest
-    static void shouldNormalizeCompanyAbbreviationsWhenAccountsInserted() {
+    static void testNormalizeAccountNamesForInsert() {
         // 準備
         List<Account> accounts = new List<Account>{
             new Account(Name = '㈱テスト'),
@@ -38,7 +38,7 @@ private with sharing class AccountTriggerHandlerTest {
      * 名称変更時の法人格略称を正式名称へ補正
      */
     @IsTest
-    static void shouldNormalizeCompanyAbbreviationsWhenNameUpdated() {
+    static void testNormalizeChangedAccountNamesForUpdate() {
         // 準備
         Account accountRecord = new Account(Name = 'テスト取引先');
         insert accountRecord;

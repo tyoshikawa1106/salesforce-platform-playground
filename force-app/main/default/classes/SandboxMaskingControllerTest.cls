@@ -3,6 +3,8 @@
  */
 @IsTest
 private class SandboxMaskingControllerTest {
+
+    private static ProductData products = new ProductData();
     /**
      * 機能に同梱する権限セットをテスト内でのみ割り当て
      */
@@ -27,23 +29,41 @@ private class SandboxMaskingControllerTest {
      * 対象外環境での画面表示・受付の拒否
      */
     @IsTest
-    static void rejectsUnsupportedEnvironment() {
+    static void testGetObjects1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (OrgEnvironment.isSandbox() && FeatureManagement.checkPermission('RunSandboxMasking')) {
-                return;
-            }
+            SandboxMaskingServiceTest.useNonSandbox();
             try {
                 SandboxMaskingController.getObjects();
                 Assert.fail('対象外組織では一覧取得を拒否');
             } catch (AuraHandledException expected) {
                 Assert.isNotNull(expected);
             }
+        }
+    }
+
+    /**
+     * 対象外環境での画面表示・受付の拒否
+     */
+    @IsTest
+    static void testGetPreview1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useNonSandbox();
             try {
                 SandboxMaskingController.getPreview();
                 Assert.fail('対象外組織ではプレビューを拒否');
             } catch (AuraHandledException expected) {
                 Assert.isNotNull(expected);
             }
+        }
+    }
+
+    /**
+     * 対象外環境での画面表示・受付の拒否
+     */
+    @IsTest
+    static void testStartRun1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useNonSandbox();
             try {
                 SandboxMaskingController.startRun();
                 Assert.fail('対象外組織では受付を拒否');
@@ -57,20 +77,48 @@ private class SandboxMaskingControllerTest {
      * 確認用の件数・置換ルールと対象オブジェクトの制限
      */
     @IsTest
-    static void previewsTargets() {
+    static void testGetFields() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox()) {
-                return;
-            }
+            SandboxMaskingServiceTest.useSandbox();
             try {
                 SandboxMaskingController.getFields('User');
                 Assert.fail('対象外オブジェクトを拒否');
             } catch (AuraHandledException expected) {
                 Assert.isNotNull(expected);
             }
-            Assert.isFalse(SandboxMaskingController.getObjects().isEmpty());
             Assert.isFalse(SandboxMaskingController.getFields('Contact').isEmpty());
+        }
+    }
+
+    /**
+     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     */
+    @IsTest
+    static void testGetObjects2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            Assert.isFalse(SandboxMaskingController.getObjects().isEmpty());
+        }
+    }
+
+    /**
+     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     */
+    @IsTest
+    static void testPreview1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
             Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
+        }
+    }
+
+    /**
+     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     */
+    @IsTest
+    static void testGetPreview2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
             insert as user new Contact(LastName='確認対象');
             insert as user new Event(Subject='確認対象', StartDateTime=System.now(), EndDateTime=System.now().addHours(1));
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
@@ -78,9 +126,13 @@ private class SandboxMaskingControllerTest {
             Assert.areEqual(new Set<String>{'Account','Contact','Lead','Task','Event'}, initial.keySet());
             Assert.areEqual(1, initial.get('Contact').recordCount);
             Assert.areEqual(1, initial.get('Event').recordCount);
-            Assert.areEqual(1, initial.get('Task').fields.size());
-            Assert.areEqual('Description', initial.get('Task').fields[0].value);
-            Assert.areEqual(new List<String>{'DESCRIPTION'}, initial.get('Event').fields[0].methods);
+            for (String activity : new List<String>{'Task', 'Event'}) {
+                Map<String, List<String>> methodsByField = new Map<String, List<String>>();
+                for (SandboxMaskingWrapper field : initial.get(activity).fields) {
+                    methodsByField.put(field.value, field.methods);
+                }
+                Assert.areEqual(new List<String>{'DESCRIPTION'}, methodsByField.get('Description'));
+            }
         }
     }
 
@@ -88,14 +140,12 @@ private class SandboxMaskingControllerTest {
      * 画面用の初期値が既定対象と追加対象に反映されることを確認
      */
     @IsTest
-    static void previewsConfiguredManualFields() {
+    static void testGetPreview3() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox()) {
-                return;
-            }
+            SandboxMaskingServiceTest.useSandbox();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
-            String extra;
+            String extra = 'Account';
             for (SandboxMaskingWrapper option : new SandboxMaskingService().additionalObjects()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
@@ -104,14 +154,16 @@ private class SandboxMaskingControllerTest {
                 }
             }
             Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
-            Assert.areEqual(SandboxMaskingService.runOrder().size() + (extra == null ? 0 : 1), initial.size());
+            Set<String> expectedTargets = new Set<String>(SandboxMaskingService.runOrder());
+            expectedTargets.add(extra);
+            Assert.areEqual(expectedTargets, initial.keySet());
             Assert.areEqual(new List<String>{'Description'}, initial.get('Account').initialFieldNames);
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
-            if (extra != null) {
-                Assert.areEqual(new List<String>{'Name','Description'}, initial.get(extra).initialFieldNames);
-                Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-                Assert.isTrue(initial.get(extra).fields.isEmpty());
-            }
+            Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
+            Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
+            SandboxMaskingService service = new SandboxMaskingService();
+            Assert.areEqual(service.rulesFor(service.getObject(extra)).size(),
+                initial.get(extra).fields.size());
         }
     }
 
@@ -119,14 +171,10 @@ private class SandboxMaskingControllerTest {
      * 手動設定に誤りがあればどのオブジェクトも開始しない
      */
     @IsTest
-    static void rejectsManualFieldsBeforeEnqueue() {
+    static void testStartRunWithFields1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            SandboxMaskingService service = new SandboxMaskingService();
-            Assert.isTrue(service.resolveManualFields(new Map<String, String>{'Event' => ' , \n '}).isEmpty());
-            Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, \r\nPhone', 'Task' => 'Description'};
-            Map<String, List<String>> selected = service.resolveManualFields(inputs);
-            Assert.isFalse(selected.containsKey('Contact'), 'メール・電話は手動指定から除外');
-            Assert.areEqual(new List<String>{'Description'}, selected.get('Task'));
+            SandboxMaskingServiceTest.useSandbox();
+            Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, Phone'};
             inputs.put('Task', 'MissingFieldForMasking__c');
             try {
                 SandboxMaskingController.startRunWithFields(inputs);
@@ -140,57 +188,16 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 追加対象だけに手動項目を必須とし、追加対象を結果の通知順に含める
-     */
-    @IsTest
-    static void checksAdditionalTargets() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            SandboxMaskingService service = new SandboxMaskingService();
-            Set<String> choices = new Set<String>();
-            for (SandboxMaskingWrapper option : service.additionalObjects()) {
-                choices.add(option.value);
-            }
-            Assert.isFalse(choices.contains('User'));
-            Assert.isFalse(choices.contains('Account'));
-            if (!choices.isEmpty()) {
-                String extra = new List<String>(choices)[0];
-                Assert.isTrue(service.rulesFor(service.getObject(extra)).isEmpty());
-                try {
-                    service.resolveManualFields(new Map<String, String>{extra => ', '});
-                    Assert.fail('追加対象の空指定を拒否');
-                } catch (SandboxMaskingService.MaskingException e) {
-                    Assert.isTrue(e.getMessage().contains(extra));
-                }
-            }
-            Assert.areEqual(new List<String>{'Account','Contact','Lead','Task','Event','Case','Opportunity'},
-                SandboxMaskingService.runOrder(new Set<String>{'Account','Opportunity','Case'}));
-            String summary = new SandboxMaskingBatchService().describeRun(
-                new Map<String,SandboxMaskingBatchWrapper>{'Opportunity' => new SandboxMaskingBatchWrapper()});
-            Assert.isTrue(summary.contains('Opportunity'));
-        }
-    }
-
-    /**
      * 標準オブジェクトの標準テキスト系項目を置換し、混在する他の型を保持する
      */
     @IsTest
-    static void masksProductTextFieldsOnly() {
-        if (!OrgEnvironment.isSandbox()) {
-            return;
-        }
+    static void testStartRunWithFields2() {
+        SandboxMaskingServiceTest.useSandbox();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            Schema.SObjectType productType = Schema.getGlobalDescribe().get('Product2');
-            if (productType == null) {
+            SObject product = products.newEditableProduct();
+            if (product == null) {
                 return;
             }
-            Schema.DescribeSObjectResult info = productType.getDescribe(SObjectDescribeOptions.DEFERRED);
-            if (!info.isCreateable() || !info.isUpdateable() || !info.isAccessible() || !info.isQueryable()) {
-                return;
-            }
-            if (!canUseProductFields(info)) {
-                return;
-            }
-            SObject product = productType.newSObject();
             product.put('Name', 'マスキング検証');
             product.put('Description', '商品説明');
             product.put('IsActive', true);
@@ -209,34 +216,12 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 商品の検証データに使う項目の有無と権限を照合する
-     * @param info 導入先の商品オブジェクト定義
-     * @return 検証対象の項目を使用できる場合は true
-     */
-    private static Boolean canUseProductFields(Schema.DescribeSObjectResult info) {
-        Map<String, Schema.SObjectField> fields = info.fields.getMap();
-        for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
-            Schema.SObjectField token = fields.get(name);
-            if (token == null) {
-                return false;
-            }
-            Schema.DescribeFieldResult field = token.getDescribe();
-            if (!field.isAccessible() || !field.isCreateable() || !field.isUpdateable()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
      * 受付から全5対象の更新と後続ジョブ登録
      */
     @IsTest
-    static void runsAllTargets() {
+    static void testStartRun2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            if (!OrgEnvironment.isSandbox()) {
-                return;
-            }
+            SandboxMaskingServiceTest.useSandbox();
             Account company = new Account(Name='一括実行テスト');
             insert as user company;
             Contact contact = new Contact(LastName='担当者', AccountId=company.Id);
@@ -301,6 +286,124 @@ private class SandboxMaskingControllerTest {
                 WITH USER_MODE
             ];
             Assert.areEqual(String.valueOf(lead.Id), queriedLead.LastName);
+        }
+    }
+
+    /**
+     * 追加候補からユーザーと既定対象を除く
+     */
+    @IsTest
+    static void testGetAdditionalObjects1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            Set<String> names = new Set<String>();
+            for (SandboxMaskingWrapper option : SandboxMaskingController.getAdditionalObjects()) {
+                names.add(option.value);
+            }
+            Assert.isFalse(names.contains('User'));
+            Assert.isFalse(names.contains('Account'));
+            if (products.newEditableProduct() != null) {
+                Assert.isTrue(names.contains('Product2'));
+            }
+        }
+    }
+
+    /**
+     * 対象外組織からの追加候補照会を拒否
+     */
+    @IsTest
+    static void testGetAdditionalObjects2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useNonSandbox();
+            try {
+                SandboxMaskingController.getAdditionalObjects();
+                Assert.fail('対象外組織の追加候補を返さない');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+        }
+    }
+
+    /**
+     * 追加対象の件数を返し、既定対象の二重指定を拒否
+     */
+    @IsTest
+    static void testGetAdditionalCount() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            try {
+                SandboxMaskingController.getAdditionalCount('Account');
+                Assert.fail('既定対象の二重指定を拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+            SObject product = products.newEditableProduct();
+            if (product != null) {
+                product.put('Name', '追加対象');
+                insert as user product;
+                Assert.areEqual(1, SandboxMaskingController.getAdditionalCount('Product2'));
+            }
+        }
+    }
+
+    /**
+     * 対象外組織には対象件数を公開しない
+     */
+    @IsTest
+    static void testPreview2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useNonSandbox();
+            try {
+                SandboxMaskingController.preview();
+                Assert.fail('対象外組織の件数は返さない');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+        }
+    }
+
+    /**
+     * 商品データの準備とオブジェクト・項目権限の確認
+     */
+    private class ProductData {
+
+        /**
+         * 商品の検証データに使う項目の有無と権限を照合する
+         * @param info 導入先の商品オブジェクト定義
+         * @return 検証対象の項目を使用できる場合は true
+         */
+        private Boolean canUseProductFields(Schema.DescribeSObjectResult info) {
+            Map<String, Schema.SObjectField> fields = info.fields.getMap();
+            for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
+                Schema.SObjectField token = fields.get(name);
+                if (token == null) {
+                    return false;
+                }
+                Schema.DescribeFieldResult field = token.getDescribe();
+                if (!field.isAccessible() || !field.isCreateable() || !field.isUpdateable()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /**
+         * マスキングの検証に使える商品の準備
+         * @return テストに必要な権限を持つ未保存の商品。対象外の場合は null
+         */
+        private SObject newEditableProduct() {
+            Schema.SObjectType productType = Schema.getGlobalDescribe().get('Product2');
+            if (productType == null) {
+                return null;
+            }
+            Schema.DescribeSObjectResult info = productType.getDescribe(SObjectDescribeOptions.DEFERRED);
+            if (!info.isCreateable() || !info.isUpdateable() || !info.isAccessible() || !info.isQueryable()) {
+                return null;
+            }
+            if (!canUseProductFields(info)) {
+                return null;
+            }
+            return productType.newSObject();
         }
     }
 }

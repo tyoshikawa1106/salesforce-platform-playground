@@ -10,7 +10,7 @@ private with sharing class OrgExplorerSearchRequestTest {
      * 未設定の検索要求を初期化
      */
     @IsTest
-    static void initializesUnassignedState() {
+    static void testOrgExplorerSearchRequest() {
 
         System.runAs(testUser) {
             Test.startTest();

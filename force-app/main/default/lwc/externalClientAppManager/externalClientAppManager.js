@@ -388,7 +388,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // フォーカスイベントによる再描画では繰り返さない
             this.focusLookupAfterRender = false;
             // 選択後は解除ボタン、解除後は検索入力を操作対象にする
-            this.template.querySelector(this.appId ? 'lightning-button-icon[title="選択を解除"]' : 'input[role="combobox"]')?.focus();
+            this.template.querySelector(this.appId ? 'button[title="選択を解除"]' : 'input[role="combobox"]')?.focus();
         }
         // キーボードで移動した候補をスクロール領域内に表示
         if (this.candidatesOpen && this.activeCandidateIndex >= 0) {

@@ -3,6 +3,8 @@
  */
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
+
+    private static FieldDefinitions fieldDefinitions = new FieldDefinitions();
     /**
      * 分類要求の変更状態
      */
@@ -17,7 +19,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 不正JSONを更新前に拒否し公開エラーへ変換
      */
     @IsTest
-    static void rejectsMalformedSaveRequestBeforeCallout() {
+    static void testSaveClassifyData1() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -40,7 +42,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 保存後のHTTP失敗でも確定済みの項目別拒否を維持
      */
     @IsTest
-    static void preservesRejectedFieldWhenVerificationRequestFails() {
+    static void testSaveClassifyData2() {
         System.runAs(testUser) {
             Test.startTest();
             String message = assertVerificationFailure(503, 'PRIVATE_RESPONSE');
@@ -54,7 +56,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 保存後の不正な応答型を安全な確認不能として通知
      */
     @IsTest
-    static void hidesMalformedVerificationResponse() {
+    static void testSaveClassifyData3() {
         System.runAs(testUser) {
             Test.startTest();
             String message = assertVerificationFailure(200, '{"done":true,"records":"PRIVATE_RESPONSE"}');
@@ -108,7 +110,7 @@ private with sharing class ObjectExplorerControllerTest {
      * カスタム項目日時取得と不要な通信の省略
      */
     @IsTest
-    static void returnsCustomFieldAudit() {
+    static void testReadFieldAudit1() {
         System.runAs(testUser) {
             Test.startTest();
             Id fieldId = new List<Id>(auditTargets().keySet())[0];
@@ -128,6 +130,17 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual(String.valueOf(testUser.Id), field.get('createdById'), '可視な人物を同じIDで対応');
             Assert.areEqual(2, mock.requests.size(), '接続先確認と日時の一括取得');
             Assert.isTrue(EncodingUtil.urlDecode(mock.requests[1].getEndpoint(), 'UTF-8').contains(String.valueOf(fieldId)), '可視な項目のIDで日時を照会');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * カスタム項目日時取得と不要な通信の省略
+     */
+    @IsTest
+    static void testGetFieldAudit() {
+        System.runAs(testUser) {
+            Test.startTest();
             Integer beforeCalls = Limits.getCallouts();
             Assert.isTrue(
                 ((Map<String, Object>) JSON.deserializeUntyped(
@@ -145,7 +158,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 監査 API の失敗箇所の通知と応答本文の非公開
      */
     @IsTest
-    static void reportsAuditFailuresByStage() {
+    static void testReadFieldAudit2() {
         System.runAs(testUser) {
             Test.startTest();
             // 接続先組織の確認とTooling照会のどちらで失敗したかを公開メッセージで区別する
@@ -182,7 +195,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 構造・項目・分類一覧の公開契約
      */
     @IsTest
-    static void readsStructureAndClassify() {
+    static void testGetObjectInfo() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> structure = (Map<String, Object>) JSON.deserializeUntyped(
@@ -191,6 +204,17 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual('Account', structure.get('apiName'), '指定対象を返す');
             Assert.isTrue(((List<Object>) structure.get('relations')).isEmpty(), '分類画面で関連を探索しない');
             Assert.isFalse(((List<Object>) structure.get('fields')).isEmpty(), '項目定義を返す');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 構造・項目・分類一覧の公開契約
+     */
+    @IsTest
+    static void testSearchObjects() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isFalse(
                 ((List<Object>) JSON.deserializeUntyped(
                         JSON.serialize(ObjectExplorerController.searchObjects('Account'))
@@ -198,6 +222,17 @@ private with sharing class ObjectExplorerControllerTest {
                     .isEmpty(),
                 '検索を公開'
             );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 構造・項目・分類一覧の公開契約
+     */
+    @IsTest
+    static void testGetClassifyData() {
+        System.runAs(testUser) {
+            Test.startTest();
             Map<String, Object> classified = (Map<String, Object>) JSON.deserializeUntyped(
                 JSON.serialize(ObjectExplorerController.getClassifyData('Account'))
             );
@@ -210,11 +245,12 @@ private with sharing class ObjectExplorerControllerTest {
             Test.stopTest();
         }
     }
+
     /**
      * 検索とCSV所有者照合の接続
      */
     @IsTest
-    static void resolvesOwnersById() {
+    static void testResolveClassifyOwners1() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> owners = (Map<String, Object>) JSON.deserializeUntyped(
@@ -223,6 +259,17 @@ private with sharing class ObjectExplorerControllerTest {
                 )
             );
             Assert.isTrue(owners.containsKey(String.valueOf(testUser.Id)), '要求したIDの所有者を返す');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 検索とCSV所有者照合の接続
+     */
+    @IsTest
+    static void testSearchClassifyOwners() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isTrue(
                 ((List<Object>) JSON.deserializeUntyped(
                         JSON.serialize(ObjectExplorerController.searchClassifyOwners(null))
@@ -239,7 +286,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 入力構文エラーの解析詳細の非公開
      */
     @IsTest
-    static void hidesMalformedOwnerJsonDetails() {
+    static void testResolveClassifyOwners2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -260,7 +307,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 標準項目の保存と再取得の接続
      */
     @IsTest
-    static void savesStandardFieldAndVerifies() {
+    static void testSaveClassifyData4() {
         System.runAs(testUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -287,7 +334,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 標準・カスタム混在でカスタム項目の拒否だけを失敗として保持
      */
     @IsTest
-    static void preservesMixedPartialSuccess() {
+    static void testSaveDefinedFields1() {
         System.runAs(testUser) {
             List<String> names = new List<String>{'Name', 'Example1__c', 'Example2__c'};
             SaveMock mock = new SaveMock('Account', new Set<String>(names), 'rejectCustom');
@@ -312,7 +359,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 変更のないカスタム項目の取得・更新省略
      */
     @IsTest
-    static void skipsUnchangedCustomDefinitions() {
+    static void testSaveDefinedFields2() {
         System.runAs(testUser) {
             List<String> names = new List<String>{'Example1__c'};
             SaveMock mock = new SaveMock('Account', new Set<String>(names), 'success');
@@ -330,7 +377,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 変更なしで更新要求を省略
      */
     @IsTest
-    static void skipsUnchangedWrites() {
+    static void testSaveClassifyData5() {
         System.runAs(testUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -353,7 +400,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 応答順に依存せず個別拒否を維持
      */
     @IsTest
-    static void preservesPerFieldRejection() {
+    static void testSaveClassifyData6() {
         System.runAs(testUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name', 'Phone' }, 'rejectPhone');
@@ -374,7 +421,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 保存後の値の不一致
      */
     @IsTest
-    static void doesNotConfirmUnverifiedSave() {
+    static void testSaveClassifyData7() {
         System.runAs(testUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'stale');
@@ -397,7 +444,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 更新前の競合と通信失敗の接続
      */
     @IsTest
-    static void isolatesPreparationAndTransportFailures() {
+    static void testSaveClassifyData8() {
         System.runAs(testUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -426,7 +473,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 接続・定義取得・事前照合失敗時の更新抑止
      */
     @IsTest
-    static void rejectsFailuresBeforeMetadataUpdate() {
+    static void testSaveDefinedFields3() {
         System.runAs(testUser) {
             String request = changes(new List<String>{ 'Example1__c' }, ChangeMode.CHANGE_STATUS);
             Test.startTest();
@@ -462,7 +509,7 @@ private with sharing class ObjectExplorerControllerTest {
     public static String changes(List<String> names, ChangeMode requestedMode) {
         List<Object> result = new List<Object>();
         Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(
-            testDefinitions('Account', new Set<String>(names)));
+            fieldDefinitions.testDefinitions('Account', new Set<String>(names)));
         for (String name : names) {
             Map<String, Object> row = rows.get(name);
             List<String> compliance = new List<String>(new Set<String>(((String)row.get('ComplianceGroup') ?? '').split(';')));
@@ -475,42 +522,11 @@ private with sharing class ObjectExplorerControllerTest {
             };
             Map<String, Object> draft = original.clone();
             if (requestedMode == ChangeMode.CHANGE_STATUS) {
-                draft.put('businessStatus', alternateStatus((String) original.get('businessStatus')));
+                draft.put('businessStatus', fieldDefinitions.alternateStatus((String) original.get('businessStatus')));
             }
             result.add(new Map<String, Object>{ 'apiName' => name, 'original' => original, 'draft' => draft });
         }
         return JSON.serialize(result);
-    }
-
-    /**
-     * 現在値と異なる利用状況を要求と模擬応答で共用
-     * @param currentStatus 元の利用状況
-     * @return 変更後の利用状況
-     */
-    private static String alternateStatus(String currentStatus) {
-        return currentStatus == 'Active' ? 'Hidden' : 'Active';
-    }
-
-    /**
-     * 標準項目とテスト用カスタム項目の定義
-     * @param objectName 対象オブジェクト
-     * @param names テストで使用する項目名
-     * @return 模擬要求と応答に共通の項目定義
-     */
-    private static List<FieldDefinition> testDefinitions(String objectName, Set<String> names) {
-        Set<String> standardNames = new Set<String>{'Name', 'Phone'};
-        standardNames.retainAll(names);
-        Set<String> simulatedNames = new Set<String>(names);
-        simulatedNames.removeAll(standardNames);
-        List<Object> custom = new List<Object>();
-        for (String name : simulatedNames) {
-            String suffix = name.substringBetween('Example', '__c');
-            custom.add(new Map<String, Object>{'QualifiedApiName' => name,
-                'DurableId' => objectName + '.00N' + suffix.leftPad(12, '0')});
-        }
-        List<FieldDefinition> definitions = new ObjectExplorerSelector().selectFieldsByNames(objectName, standardNames);
-        definitions.addAll((List<FieldDefinition>)JSON.deserialize(JSON.serialize(custom), List<FieldDefinition>.class));
-        return definitions;
     }
 
     /**
@@ -536,7 +552,7 @@ private with sharing class ObjectExplorerControllerTest {
         public SaveMock(String objectName, Set<String> names, String scenario) {
             this.objectName = objectName;
             this.scenario = scenario;
-            definitions = testDefinitions(objectName, names);
+            definitions = fieldDefinitions.testDefinitions(objectName, names);
             originalRows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(definitions);
             Assert.areEqual(names, originalRows.keySet(), '全項目の定義を用意');
         }
@@ -667,7 +683,7 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 変更後の利用状況
          */
         private String changedStatus(String name) {
-            return alternateStatus((String) originalRows.get(name).get('BusinessStatus'));
+            return fieldDefinitions.alternateStatus((String) originalRows.get(name).get('BusinessStatus'));
         }
 
         /**
@@ -748,7 +764,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 保存済み状態と実接続の結果から公開認証状態を決定
      */
     @IsTest
-    static void verifiesAuthenticationStates() {
+    static void testGetApiAuthentication() {
         System.runAs(testUser) {
             CredentialMock mock = new CredentialMock();
             SalesforceApiClient.credentialAccess = mock;
@@ -776,7 +792,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 認証URLを検証して本人用資格情報の解除を委譲
      */
     @IsTest
-    static void validatesUrlAndRevokesCredential() {
+    static void testGetApiAuthenticationUrl() {
         System.runAs(testUser) {
             CredentialMock mock = new CredentialMock();
             SalesforceApiClient.credentialAccess = mock;
@@ -791,9 +807,22 @@ private with sharing class ObjectExplorerControllerTest {
                 Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。', e.getMessage(), 'URLの値を公開しない');
             }
             Assert.areEqual(2, mock.urlRequests, '拒否したURLも標準APIから取得');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 認証URLを検証して本人用資格情報の解除を委譲
+     */
+    @IsTest
+    static void testRevokeApiAuthentication() {
+        System.runAs(testUser) {
+            CredentialMock mock = new CredentialMock();
+            SalesforceApiClient.credentialAccess = mock;
+            Test.startTest();
             ObjectExplorerController.revokeApiAuthentication();
             Assert.areEqual(1, mock.revocations, '解除を一度だけ委譲');
-            Assert.areEqual(2, mock.urlRequests, '解除時に新しい認証を開始しない');
+            Assert.areEqual(0, mock.urlRequests, '解除時に新しい認証を開始しない');
             Test.stopTest();
         }
     }
@@ -832,4 +861,40 @@ private with sharing class ObjectExplorerControllerTest {
         }
     }
 
+    /**
+     * 分類要求と模擬応答で共有する項目定義
+     */
+    private class FieldDefinitions {
+
+        /**
+         * 標準項目とテスト用カスタム項目の定義
+         * @param objectName 対象オブジェクト
+         * @param names テストで使用する項目名
+         * @return 模擬要求と応答に共通の項目定義
+         */
+        private List<FieldDefinition> testDefinitions(String objectName, Set<String> names) {
+            Set<String> standardNames = new Set<String>{'Name', 'Phone'};
+            standardNames.retainAll(names);
+            Set<String> simulatedNames = new Set<String>(names);
+            simulatedNames.removeAll(standardNames);
+            List<Object> custom = new List<Object>();
+            for (String name : simulatedNames) {
+                String suffix = name.substringBetween('Example', '__c');
+                custom.add(new Map<String, Object>{'QualifiedApiName' => name,
+                    'DurableId' => objectName + '.00N' + suffix.leftPad(12, '0')});
+            }
+            List<FieldDefinition> definitions = new ObjectExplorerSelector().selectFieldsByNames(objectName, standardNames);
+            definitions.addAll((List<FieldDefinition>)JSON.deserialize(JSON.serialize(custom), List<FieldDefinition>.class));
+            return definitions;
+        }
+
+        /**
+         * 現在値と異なる利用状況を要求と模擬応答で共用
+         * @param currentStatus 元の利用状況
+         * @return 変更後の利用状況
+         */
+        private String alternateStatus(String currentStatus) {
+            return currentStatus == 'Active' ? 'Hidden' : 'Active';
+        }
+    }
 }

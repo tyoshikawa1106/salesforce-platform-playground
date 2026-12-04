@@ -12,7 +12,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
      * 作成済みの件数 SOQL を利用者権限で実行
      */
     @IsTest
-    static void shouldReturnVisibleRecordCount() {
+    static void testCountVisibleRecords1() {
         insert new Account(Name = '件数 Selector テスト');
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
         ObjectMetricsOverviewService service = new ObjectMetricsOverviewService();
@@ -40,7 +40,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
      * クエリ未指定時は SOQL を実行せず 0 件を返却
      */
     @IsTest
-    static void shouldReturnZeroWhenQueryIsBlank() {
+    static void testCountVisibleRecords2() {
         Integer result;
 
         System.runAs(testUser) {
@@ -58,7 +58,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
      * 組織で実行できない件数 SOQL は画面を止めず 0 件へ変換
      */
     @IsTest
-    static void propagatesFailedCountQuery() {
+    static void testCountVisibleRecords3() {
 
         System.runAs(testUser) {
             Test.startTest();

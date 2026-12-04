@@ -10,7 +10,7 @@ private with sharing class TaskCleanupBatchSchedulerTest {
      * 日次スケジュールの発火で削除バッチを一件登録
      */
     @IsTest
-    static void enqueuesOneBatchOnDailySchedule() {
+    static void testExecute() {
         System.runAs(testUser) {
             Test.startTest();
             TaskCleanupBatchScheduler scheduler = new TaskCleanupBatchScheduler();

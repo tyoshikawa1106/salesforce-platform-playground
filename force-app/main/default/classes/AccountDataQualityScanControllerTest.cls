@@ -10,7 +10,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * スキャン履歴がない場合の応答
      */
     @IsTest
-    static void shouldReturnNullWhenNoScanExists() {
+    static void testGetLatestScan1() {
         AccountDataQualityScanWrapper result;
 
         System.runAs(testUser) {
@@ -28,7 +28,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 取引先Cursorと管理レコードを作成してスキャンを開始
      */
     @IsTest
-    static void shouldStartAndCompleteScan() {
+    static void testStartScan1() {
         insert new Account(Name = 'Controllerスキャン取引先');
         AccountDataQualityScanWrapper startResult;
         DataQualityScan__c savedScan;
@@ -62,7 +62,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 実行中スキャンがある場合は新しい開始を拒否
      */
     @IsTest
-    static void shouldRejectStartWhenActiveScanExists() {
+    static void testStartScan2() {
 
         System.runAs(testUser) {
             insert new DataQualityScan__c(
@@ -94,7 +94,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 同時開始要求の一意キー競合
      */
     @IsTest
-    static void explainsDuplicateActiveKeyDuringInsert() {
+    static void testInsertScanRecord() {
         System.runAs(testUser) {
             AccountDataQualityScanService service = new AccountDataQualityScanService();
             DataQualityScan__c first = service.createPendingScan(0, testUser.Id);
@@ -117,7 +117,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 保存済みの直近スキャンを表示値へ変換
      */
     @IsTest
-    static void shouldReturnLatestScanViewModel() {
+    static void testGetLatestScan2() {
         DataQualityScan__c scanRecord;
         AccountDataQualityScanWrapper result;
 
@@ -151,7 +151,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 参照権限不足なら履歴取得前に終了
      */
     @IsTest
-    static void rejectsGetLatestScanWithoutReadAccess() {
+    static void testGetLatestScanForAccess() {
         System.runAs(testUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.getLatestScanForAccess(false);
@@ -167,7 +167,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 参照権限不足なら開始前に終了
      */
     @IsTest
-    static void rejectsStartScanWithoutReadAccess() {
+    static void testStartScanForAccess() {
         System.runAs(testUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false);

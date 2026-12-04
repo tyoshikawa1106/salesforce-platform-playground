@@ -11,7 +11,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 未登録項目と参照権限不足の表示の区別
      */
     @IsTest
-    static void distinguishesEmptyAndUnavailableFields() {
+    static void testCreateUserNode() {
 
         System.runAs(testUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -37,7 +37,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 所属一覧の項目権限を列と返却値の両方へ適用
      */
     @IsTest
-    static void omitsUnreadableMemberFields() {
+    static void testCreateMemberPage1() {
 
         System.runAs(testUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -98,7 +98,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * ゼロ件でも項目定義のラベルを追加照会なしで提供
      */
     @IsTest
-    static void returnsMemberFieldLabelsWithoutQueries() {
+    static void testCreateMemberPage2() {
 
         System.runAs(testUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -141,7 +141,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * マネージャーのリンクにも関連先の可視性を適用
      */
     @IsTest
-    static void exposesOnlyVisibleMemberManager() {
+    static void testCreateMemberPage3() {
 
         System.runAs(testUser) {
             List<User> managers = [
@@ -200,7 +200,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 一覧変換の上限を少量の未保存レコードで検証
      */
     @IsTest
-    static void limitsMemberNodesToRequestedPageSize() {
+    static void testCreateMemberPage4() {
 
         System.runAs(testUser) {
             OrgExplorerMemberService.MemberPageData wrapper = new OrgExplorerMemberService.MemberPageData(
@@ -225,8 +225,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 参照できない関連先と空カーソルを除外
      */
     @IsTest
-    static void skipsUnreadableRelationsAndEmptyCursor() {
-
+    static void testGetManagerIds1() {
         System.runAs(testUser) {
             List<User> records = [
                 SELECT
@@ -242,15 +241,91 @@ private with sharing class OrgExplorerMemberServiceTest {
             access.profileEnabled = false;
             Test.startTest();
             Set<Id> managers = service.getManagerIds(records, access);
-            Set<Id> roles = service.getRoleIds(records, access, 'MANAGER_MEMBERS');
-            Set<Id> profiles = service.getProfileIds(records, access);
-            Set<Id> members = service.getMemberIds(null);
-            List<User> ordered = service.orderMemberRecords(null, records);
             Test.stopTest();
             Assert.isTrue(managers.isEmpty(), '非参照の上司項目へアクセスしない');
+        }
+    }
+
+    /**
+     * 参照できない関連先と空カーソルを除外
+     */
+    @IsTest
+    static void testGetRoleIds1() {
+        System.runAs(testUser) {
+            List<User> records = [
+                SELECT
+                     Id
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            access.managerEnabled = false;
+            access.membershipEnabled = false;
+            access.profileEnabled = false;
+            Test.startTest();
+            Set<Id> roles = service.getRoleIds(records, access, 'MANAGER_MEMBERS');
+            Test.stopTest();
             Assert.isTrue(roles.isEmpty(), '非参照のロール項目へアクセスしない');
+        }
+    }
+
+    /**
+     * 参照できない関連先と空カーソルを除外
+     */
+    @IsTest
+    static void testGetProfileIds1() {
+        System.runAs(testUser) {
+            List<User> records = [
+                SELECT
+                     Id
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            access.managerEnabled = false;
+            access.membershipEnabled = false;
+            access.profileEnabled = false;
+            Test.startTest();
+            Set<Id> profiles = service.getProfileIds(records, access);
+            Test.stopTest();
             Assert.isTrue(profiles.isEmpty(), '非参照のプロファイル項目へアクセスしない');
+        }
+    }
+
+    /**
+     * 参照できない関連先と空カーソルを除外
+     */
+    @IsTest
+    static void testGetMemberIds1() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Set<Id> members = service.getMemberIds(null);
+            Test.stopTest();
             Assert.isTrue(members.isEmpty(), '空カーソルを全件取得へ変換しない');
+        }
+    }
+
+    /**
+     * 参照できない関連先と空カーソルを除外
+     */
+    @IsTest
+    static void testOrderMemberRecords1() {
+        System.runAs(testUser) {
+            List<User> records = [
+                SELECT
+                     Id
+                FROM
+                    User
+                WHERE
+                    Id =: testUser.Id
+            ];
+            Test.startTest();
+            List<User> ordered = service.orderMemberRecords(null, records);
+            Test.stopTest();
             Assert.isTrue(ordered.isEmpty(), '空カーソルへ取得済みユーザーを補完しない');
         }
     }
@@ -259,7 +334,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 可視な上司メンバーのロール名だけを公開
      */
     @IsTest
-    static void exposesRoleNamesOnlyForVisibleManagerMembers() {
+    static void testCreateMemberPage5() {
 
         System.runAs(testUser) {
             Id targetId = Id.valueOf(UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
@@ -301,7 +376,7 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 両モードの従業員番号の文字列表示と未登録時の空欄
      */
     @IsTest
-    static void exposesEmployeeNumbersForBothMemberLists() {
+    static void testCreateMemberPage6() {
 
         System.runAs(testUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -342,24 +417,42 @@ private with sharing class OrgExplorerMemberServiceTest {
      * 標準カーソルの一件から関連ID・順序・一覧を直接確認
      */
     @IsTest
-    static void buildsMemberPageFromSingleCursorRecord() {
-
+    static void testGetMemberIds2() {
         System.runAs(testUser) {
-            List<User> records = [
-                SELECT
-                     Id
-                    ,Name
-                    ,IsActive
-                    ,Email
-                    ,Title
-                    ,Department
-                    ,EmployeeNumber
-                    ,ProfileId
-                FROM
-                    User
-                WHERE
-                    Id =: testUser.Id
-            ];
+            Database.PaginationCursor cursor = createMemberCursor();
+            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
+            Test.startTest();
+            Set<Id> ids = service.getMemberIds(fetched);
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{ testUser.Id }, ids, 'カーソルのIDを抽出');
+        }
+    }
+
+    /**
+     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     */
+    @IsTest
+    static void testOrderMemberRecords2() {
+        System.runAs(testUser) {
+            List<User> records = getCurrentMemberRecords();
+            Database.PaginationCursor cursor = createMemberCursor();
+            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
+            Test.startTest();
+            List<User> ordered = service.orderMemberRecords(fetched, records);
+            List<User> missing = service.orderMemberRecords(fetched, new List<User>());
+            Test.stopTest();
+            Assert.areEqual(testUser.Id, ordered[0].Id, '標準の順序を保持');
+            Assert.isTrue(missing.isEmpty(), '再取得できないユーザーは公開しない');
+        }
+    }
+
+    /**
+     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     */
+    @IsTest
+    static void testCreateMemberPage7() {
+        System.runAs(testUser) {
+            List<User> records = getCurrentMemberRecords();
             User member = records[0];
             member.ManagerId = testUser.Id;
             member.UserRoleId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
@@ -373,35 +466,104 @@ private with sharing class OrgExplorerMemberServiceTest {
                     Id =: member.ProfileId
             ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            Database.PaginationCursor cursor = Database.getPaginationCursorWithBinds(
-                'SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' User ' +
-                'WHERE' +
-                ' Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
-            );
+            Database.PaginationCursor cursor = createMemberCursor();
             Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
             OrgExplorerMemberService.MemberPageData data = new OrgExplorerMemberService.MemberPageData(records, records, profiles);
             data.paginationCursor = cursor;
             data.fetched = fetched;
             Test.startTest();
-            Set<Id> ids = service.getMemberIds(fetched);
-            List<User> ordered = service.orderMemberRecords(fetched, records);
             OrgExplorerPageResponse page = service.createMemberPage(data, memberRequest(), access);
-            Set<Id> managers = service.getManagerIds(records, access);
-            Set<Id> roles = service.getRoleIds(records, access, 'MANAGER_MEMBERS');
-            Set<Id> profileIds = service.getProfileIds(records, access);
-            List<User> missing = service.orderMemberRecords(fetched, new List<User>());
             Test.stopTest();
-            Assert.areEqual(new Set<Id>{ testUser.Id }, ids, 'カーソルのIDを抽出');
-            Assert.areEqual(testUser.Id, ordered[0].Id, '標準の順序を保持');
             Assert.areEqual(1, page.memberTotalCount, '標準カーソルの件数を返す');
             Assert.areEqual(profiles[0].Name, page.nodes[0].profileName, '可視プロファイルを返す');
-            Assert.areEqual(new Set<Id>{ testUser.Id }, managers, '関連上司を抽出');
-            Assert.areEqual(new Set<Id>{ member.UserRoleId }, roles, '関連ロールを抽出');
-            Assert.areEqual(new Set<Id>{ member.ProfileId }, profileIds, '関連プロファイルを抽出');
-            Assert.isTrue(missing.isEmpty(), '再取得できないユーザーは公開しない');
         }
+    }
+
+    /**
+     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     */
+    @IsTest
+    static void testGetManagerIds2() {
+        System.runAs(testUser) {
+            List<User> records = getCurrentMemberRecords();
+            records[0].ManagerId = testUser.Id;
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            Test.startTest();
+            Set<Id> managers = service.getManagerIds(records, access);
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{ testUser.Id }, managers, '関連上司を抽出');
+        }
+    }
+
+    /**
+     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     */
+    @IsTest
+    static void testGetRoleIds2() {
+        System.runAs(testUser) {
+            List<User> records = getCurrentMemberRecords();
+            User member = records[0];
+            member.UserRoleId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            Test.startTest();
+            Set<Id> roles = service.getRoleIds(records, access, 'MANAGER_MEMBERS');
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{ member.UserRoleId }, roles, '関連ロールを抽出');
+        }
+    }
+
+    /**
+     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     */
+    @IsTest
+    static void testGetProfileIds2() {
+        System.runAs(testUser) {
+            List<User> records = getCurrentMemberRecords();
+            User member = records[0];
+            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+            Test.startTest();
+            Set<Id> profileIds = service.getProfileIds(records, access);
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{ member.ProfileId }, profileIds, '関連プロファイルを抽出');
+        }
+    }
+
+    /**
+     * 一覧に表示する実行ユーザーの取得
+     * @return 一覧に表示する実行ユーザーの取得
+     */
+    private static List<User> getCurrentMemberRecords() {
+        List<User> records = [
+            SELECT
+                 Id
+                ,Name
+                ,IsActive
+                ,Email
+                ,Title
+                ,Department
+                ,EmployeeNumber
+                ,ProfileId
+            FROM
+                User
+            WHERE
+                Id =: testUser.Id
+        ];
+        return records;
+    }
+
+    /**
+     * 実行ユーザーを1件含むページカーソル
+     * @return 実行ユーザーを1件含むページカーソル
+     */
+    private static Database.PaginationCursor createMemberCursor() {
+        Database.PaginationCursor cursor = Database.getPaginationCursorWithBinds(
+            'SELECT' +
+            ' Id ' +
+            'FROM' +
+            ' User ' +
+            'WHERE' +
+            ' Id = :id', new Map<String, Object>{ 'id' => testUser.Id }, AccessLevel.USER_MODE
+        );
+        return cursor;
     }
 }

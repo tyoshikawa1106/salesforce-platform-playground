@@ -7,7 +7,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 出力項目の表示ラベルの取得
      */
     @IsTest
-    static void returnsLabelsForTheExportedFields() {
+    static void testGetColumnLabels() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Map<String, String> labels = SetupAuditTrailExplorerController.getColumnLabels();
             Assert.areEqual(new Set<String>{
@@ -24,7 +24,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 基準日時と期間末の早い方を検索上限に使用
      */
     @IsTest
-    static void limitsSearchToEarlierOfCutoffAndPeriodEnd() {
+    static void testReadCriteria() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             Date month = Date.today().toStartOfMonth();
@@ -42,7 +42,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 履歴のない月のCSV出力
      */
     @IsTest
-    static void exportsEmptyMonthAsCsv() {
+    static void testLoad1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             Datetime beforeRequest = System.now();
@@ -60,7 +60,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 月単位のエクスポート基準日時の維持
      */
     @IsTest
-    static void preservesMonthlyExportCutoff() {
+    static void testLoad2() {
         Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 12, 0, 0, 0);
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
@@ -77,7 +77,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 不正な検索条件の拒否
      */
     @IsTest
-    static void rejectsMalformedSearch() {
+    static void testLoad3() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             try {
@@ -94,7 +94,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 初回照会時の取得上限
      */
     @IsTest
-    static void startsExportAtServerTime() {
+    static void testExportAllHistory1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             Datetime beforeRequest = System.now();
@@ -109,7 +109,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 継続ページへの取得上限の引き継ぎ
      */
     @IsTest
-    static void preservesExportCutoffOnLaterPages() {
+    static void testExportAllHistory2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
             Test.startTest();
@@ -127,7 +127,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 対象月に含まれる重複のない検索候補
      */
     @IsTest
-    static void loadsDistinctFilterOptionsForTheRequestedMonth() {
+    static void testLoadDistinctFilterOptions() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.loadDistinctFilterOptions(
@@ -144,7 +144,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 不完全な候補カーソルの拒否
      */
     @IsTest
-    static void rejectsIncompleteLookupCursor() {
+    static void testLoadOptionsAt1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             try {
@@ -161,7 +161,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 続きの取得位置がない要求の拒否
      */
     @IsTest
-    static void rejectsMissingSourceContinuation() {
+    static void testLoadOptionsAt2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             Assert.isTrue(rejectsAfterSourceQuery('chart'), 'chart の元ページが0件なら取得を中止します。');
@@ -199,7 +199,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 一致する履歴がない検索索引
      */
     @IsTest
-    static void readsEmptyMatchIndex() {
+    static void testLoad4() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
@@ -215,7 +215,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 履歴のない月の件数
      */
     @IsTest
-    static void countsEmptyMonth() {
+    static void testCountMonth() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             Integer total = SetupAuditTrailExplorerController.countMonth(Date.newInstance(2000, 1, 1));
@@ -228,7 +228,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 対象月に履歴がない場合の一覧取得
      */
     @IsTest
-    static void loadsEmptyMonth() {
+    static void testLoad5() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
@@ -243,7 +243,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 対象日に履歴がない場合のグラフ取得
      */
     @IsTest
-    static void loadsEmptyChartDay() {
+    static void testLoad6() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
@@ -255,11 +255,12 @@ private class SetupAuditTrailExplorerControllerTest {
             Assert.areEqual(0, result.buckets.size(), '保持期間外の集計は空です。');
         }
     }
+
     /**
      * 一致する履歴がない検索の件数
      */
     @IsTest
-    static void countsEmptySearch() {
+    static void testCountMatches() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Date month = Date.newInstance(2000, 1, 1);
             Id userId = UserInfo.getUserId();

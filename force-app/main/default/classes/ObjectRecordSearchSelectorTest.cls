@@ -28,17 +28,14 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 名称条件をbindして標準カーソルから取得
      */
     @IsTest
-    static void shouldUseBoundSearchWithStandardCursor() {
+    static void testSearchRecords1() {
 
         System.runAs(testUser) {
             insert new List<Account>{new Account(Name = 'Selector Alpha'), new Account(Name = 'Selector Beta')};
             Test.startTest();
             ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest(' Selector Alpha ');
             Database.PaginationCursor cursor = selector.createPaginationCursor(request);
-            Assert.isNull(request.paginationCursor, 'カーソル作成は入力を書き換えない必要あり');
             request.paginationCursor = cursor;
-            Database.PaginationCursor reused = selector.createPaginationCursor(request);
-            Assert.areEqual(cursor, reused, '継続取得では同じ結果集合を再利用する必要あり');
             Database.CursorFetchResult fetched = selector.searchRecords(request);
             ObjectRecordSearchResultWrapper page = service.createSearchResult(request, fetched);
             Assert.areEqual(cursor, request.paginationCursor, 'ページ取得は入力のカーソルを置換しない必要あり');
@@ -53,7 +50,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 対象なしの検索結果を空ページとして返却
      */
     @IsTest
-    static void shouldReturnEmptyPage() {
+    static void testSearchRecords2() {
 
         System.runAs(testUser) {
             insert new Account(Name = '検索に一致しない取引先');
@@ -72,7 +69,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 指定 ID を bind 値にして一致レコードを取得
      */
     @IsTest
-    static void getRecordsByIdShouldReturnMatchingRows() {
+    static void testGetRecordsById1() {
         Account target = new Account(Name = '取得対象');
         List<SObject> records;
 
@@ -104,7 +101,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * ID が null の場合は空リストを返却
      */
     @IsTest
-    static void getRecordsByIdShouldReturnEmptyListWhenIdsAreNull() {
+    static void testGetRecordsById2() {
         List<SObject> records;
 
         System.runAs(testUser) {
@@ -126,7 +123,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * ID が空の場合は空リストを返却
      */
     @IsTest
-    static void getRecordsByIdShouldReturnEmptyListWhenIdsAreEmpty() {
+    static void testGetRecordsById3() {
         List<SObject> records;
 
         System.runAs(testUser) {
@@ -148,7 +145,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 対象外オブジェクトの ID の除外
      */
     @IsTest
-    static void getRecordsByIdShouldExcludeIdsFromAnotherObject() {
+    static void testGetRecordsById4() {
         Id nonAccountId = UserInfo.getUserId();
         List<SObject> records;
 
@@ -175,7 +172,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 未対応オブジェクトは ID 未指定でも拒否
      */
     @IsTest
-    static void getRecordsByIdShouldRejectUnsupportedObjectWithEmptyIds() {
+    static void testGetRecordsById5() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -201,7 +198,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 継続ページでのカーソル欠落の拒否
      */
     @IsTest
-    static void rejectsMissingFetchCursor() {
+    static void testSearchRecords3() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -224,7 +221,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * 選択リストの設定順と同値内のID順を取得
      */
     @IsTest
-    static void sortsPicklistValuesInBothDirections() {
+    static void testSearchRecords4() {
 
         System.runAs(testUser) {
             insert new List<Opportunity>{
@@ -257,7 +254,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * Booleanの両値を指定方向で取得
      */
     @IsTest
-    static void sortsBooleanValuesInBothDirections() {
+    static void testSearchRecords5() {
 
         System.runAs(testUser) {
             insert new List<Product2>{
@@ -290,7 +287,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      * nullの選択値を末尾に置き同値内のID順を維持
      */
     @IsTest
-    static void sortsNullablePicklists() {
+    static void testSearchRecords6() {
 
         System.runAs(testUser) {
             insert new List<Account>{
@@ -344,5 +341,22 @@ private with sharing class ObjectRecordSearchSelectorTest {
             ids.add(record.Id);
         }
         return ids;
+    }
+
+    /**
+     * 標準カーソルの新規作成と継続取得
+     */
+    @IsTest
+    static void testCreatePaginationCursor() {
+        System.runAs(testUser) {
+            ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest('Selector Alpha');
+            Test.startTest();
+            Database.PaginationCursor cursor = selector.createPaginationCursor(request);
+            Assert.isNull(request.paginationCursor, 'カーソル作成は入力を書き換えない必要あり');
+            request.paginationCursor = cursor;
+            Database.PaginationCursor reused = selector.createPaginationCursor(request);
+            Assert.areEqual(cursor, reused, '継続取得では同じ結果集合を再利用する必要あり');
+            Test.stopTest();
+        }
     }
 }

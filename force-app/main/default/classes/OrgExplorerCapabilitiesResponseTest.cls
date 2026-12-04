@@ -10,7 +10,7 @@ private with sharing class OrgExplorerCapabilitiesResponseTest {
      * 未設定の機能応答を初期化
      */
     @IsTest
-    static void initializesUnassignedState() {
+    static void testOrgExplorerCapabilitiesResponse() {
 
         System.runAs(testUser) {
             Test.startTest();

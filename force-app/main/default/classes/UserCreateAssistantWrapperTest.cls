@@ -10,7 +10,7 @@ private with sharing class UserCreateAssistantWrapperTest {
      * ユーザー未取得の表示項目は空で初期化
      */
     @IsTest
-    static void initializesEmptyFields() {
+    static void testUserCreateAssistantWrapper() {
 
         System.runAs(testUser) {
             Test.startTest();

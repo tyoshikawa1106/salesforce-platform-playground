@@ -20,10 +20,7 @@ public with sharing class SandboxMaskingManualFieldService {
             String input = inputs.get(objectName);
             try {
                 List<String> names = validatedNames(info, (input ?? '').split('[,\\r\\n]+'));
-                if (names.isEmpty()) {
-                    if (requiresInput(info.getName(), input)) {
-                        errors.add(info.getName() + '：項目を指定するか、オブジェクトを取り除いてください。');
-                    }
+                if (names.isEmpty() && !includeAutomaticTarget(info, input, errors)) {
                     continue;
                 }
                 if (selection.containsKey(info.getName())) {
@@ -41,13 +38,23 @@ public with sharing class SandboxMaskingManualFieldService {
     }
 
     /**
-     * 追加ボックスの空欄判定
-     * @param name 対象オブジェクト
-     * @param input 入力欄の値
-     * @return 項目名の指定が必要な場合は true
+     * 手動入力を省略しても処理する追加オブジェクトの判定
+     * @param info 対象オブジェクト定義
+     * @param input 手動欄の入力
+     * @param errors 自動対象も手動入力もない追加ボックスのエラー
+     * @return 自動マスキング項目を持つ追加対象の場合は true
      */
-    private Boolean requiresInput(String name, String input) {
-        return !SandboxMaskingService.runOrder().contains(name) && String.isBlank((input ?? '').replace(',', ''));
+    private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, String input, List<String> errors) {
+        if (SandboxMaskingService.runOrder().contains(info.getName())) {
+            return false;
+        }
+        if (!new SandboxMaskingStandardRules().fixedRules(info).isEmpty()) {
+            return true;
+        }
+        if (String.isBlank((input ?? '').replace(',', ''))) {
+            errors.add(info.getName() + '：項目を指定するか、オブジェクトを取り除いてください。');
+        }
+        return false;
     }
 
     /**
@@ -74,7 +81,7 @@ public with sharing class SandboxMaskingManualFieldService {
             if (!isManualText(field)) {
                 continue;
             }
-            String reason = manualFieldError(field);
+            String reason = manualFieldError(field.isAccessible() && field.isUpdateable(), field.isUnique());
             if (reason == null) {
                 selected.add(field.getName());
             } else {
@@ -100,14 +107,17 @@ public with sharing class SandboxMaskingManualFieldService {
 
     /**
      * 固定文字列を設定できる項目の権限と一意制約の確認
-     * @param field 指定項目の定義
+     * テストでは項目権限と一意制約を個別に指定する。
+     * @param writable 参照・更新が許可されているか
+     * @param uniqueField 一意制約があるか
      * @return 使用できない理由、使用できる場合は null
      */
-    private String manualFieldError(Schema.DescribeFieldResult field) {
-        if (!field.isAccessible() || !field.isUpdateable()) {
+    @TestVisible
+    private String manualFieldError(Boolean writable, Boolean uniqueField) {
+        if (!writable) {
             return '参照・更新できる項目を指定してください。';
         }
-        if (field.isUnique()) {
+        if (uniqueField) {
             return '一意制約のない項目を指定してください。';
         }
         return null;

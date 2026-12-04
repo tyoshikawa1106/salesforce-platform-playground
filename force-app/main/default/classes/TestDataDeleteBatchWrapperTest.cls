@@ -6,14 +6,11 @@ private with sharing class TestDataDeleteBatchWrapperTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /**
-     * 子から親の削除順序を維持
-     */
     @IsTest
-    static void ordersChildrenBeforeParents() {
-
+    static void testTestDataDeleteBatchWrapper() {
         System.runAs(testUser) {
             Test.startTest();
+            // 子から親の削除順序を維持
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             List<String> names = plan.objectNames;
             Assert.isTrue(names.indexOf('WorkOrderLineItem') < names.indexOf('WorkOrder'), '作業指示明細を先に削除');
@@ -33,18 +30,8 @@ private with sharing class TestDataDeleteBatchWrapperTest {
             Assert.isFalse(names.contains('User'), 'ユーザーを削除しない');
             Assert.isFalse(names.contains('PermissionSet'), '権限セットを削除しない');
             Assert.isFalse(names.contains('Pricebook2'), '標準価格表を削除しない');
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * コピー元と複製後の集計状態の独立性
-     */
-    @IsTest
-    static void copiesStateWithoutAliasing() {
-
-        System.runAs(testUser) {
-            Test.startTest();
+            // コピー元と複製後の集計状態の独立性
             TestDataDeleteBatchWrapper first = new TestDataDeleteBatchWrapper();
             first.errorCodes.add('ERROR');
             TestDataDeleteBatchWrapper second = new TestDataDeleteBatchWrapper(first);
@@ -55,4 +42,5 @@ private with sharing class TestDataDeleteBatchWrapperTest {
             Test.stopTest();
         }
     }
+
 }

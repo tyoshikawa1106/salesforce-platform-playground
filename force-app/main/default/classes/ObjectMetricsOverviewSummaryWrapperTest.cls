@@ -10,7 +10,7 @@ private with sharing class ObjectMetricsOverviewSummaryWrapperTest {
      * 指定されたメトリクス行をサマリーに保持
      */
     @IsTest
-    static void shouldKeepSuppliedMetricItems() {
+    static void testObjectMetricsOverviewSummaryWrapper1() {
         List<ObjectMetricsOverviewItemWrapper> items = new List<ObjectMetricsOverviewItemWrapper>{
             new ObjectMetricsOverviewItemWrapper(
                 ObjectMetricCatalog.getDefinition('accounts'),
@@ -35,7 +35,7 @@ private with sharing class ObjectMetricsOverviewSummaryWrapperTest {
      * null のメトリクス行は空リストに初期化
      */
     @IsTest
-    static void shouldDefaultNullItemsToEmptyList() {
+    static void testObjectMetricsOverviewSummaryWrapper2() {
         ObjectMetricsOverviewSummaryWrapper wrapper;
 
         System.runAs(testUser) {

@@ -10,7 +10,7 @@ private with sharing class AccountPdfSelectorTest {
      * PDF 出力対象項目を利用者権限で取得
      */
     @IsTest
-    static void shouldReturnAccountWithPdfFields() {
+    static void testGetById1() {
         Account accountRecord = new Account(Name = 'PDF Selector テスト');
         accountRecord.AccountNumber = 'SELECTOR-001';
         accountRecord.Phone = '03-0000-0000';
@@ -43,7 +43,7 @@ private with sharing class AccountPdfSelectorTest {
      * 取引先 ID 未指定時の照会省略
      */
     @IsTest
-    static void shouldReturnEmptyListWhenAccountIdIsNull() {
+    static void testGetById2() {
         List<Account> results;
 
         System.runAs(testUser) {
@@ -61,7 +61,7 @@ private with sharing class AccountPdfSelectorTest {
      * 存在しない取引先は空の一覧を返却
      */
     @IsTest
-    static void shouldReturnEmptyListWhenAccountDoesNotExist() {
+    static void testGetById3() {
         Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
         List<Account> results;
 

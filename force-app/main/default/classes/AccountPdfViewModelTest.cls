@@ -9,7 +9,7 @@ private with sharing class AccountPdfViewModelTest {
      * 全項目を共通の空値表示で初期化
      */
     @IsTest
-    static void shouldInitializeAllFieldsWithPlaceholder() {
+    static void testAccountPdfViewModel() {
         AccountPdfViewModel result;
 
         System.runAs(testUser) {

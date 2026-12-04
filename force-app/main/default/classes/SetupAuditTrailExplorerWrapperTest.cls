@@ -7,7 +7,7 @@ private class SetupAuditTrailExplorerWrapperTest {
      * 初期状態の空コレクション
      */
     @IsTest
-    static void initializesEmptyCollections() {
+    static void testSetupAuditTrailExplorerWrapper() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SetupAuditTrailExplorerWrapper result = new SetupAuditTrailExplorerWrapper();
             Assert.areEqual(0, result.records.size(), '一覧を空で初期化します。');

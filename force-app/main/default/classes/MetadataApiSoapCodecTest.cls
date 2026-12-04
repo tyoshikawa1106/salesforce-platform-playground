@@ -11,7 +11,7 @@ private with sharing class MetadataApiSoapCodecTest {
      * 分類属性と認証欄のXMLを生成
      */
     @IsTest
-    static void encodesOnlyAllowedMetadata() {
+    static void testSerializeRequest() {
         System.runAs(testUser) {
             Test.startTest();
             String xml = createStandardRequest(
@@ -33,13 +33,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
-    /**
-     * 応答順ではなく完全名で照合
-     */
+
     @IsTest
-    static void matchesResultsByFullName() {
+    static void testReadUpdateResults1() {
         System.runAs(testUser) {
             Test.startTest();
+            // 応答順ではなく完全名で照合
             Map<String, String> results = codec.readUpdateResults(
                 response(
                     '<result><fullName>Account.Name</fullName><success>false</success><errors><statusCode>INVALID_FIELD</statusCode></errors></result><result><fullName>Account.Phone</fullName><success>true</success></result>'
@@ -48,41 +47,25 @@ private with sharing class MetadataApiSoapCodecTest {
             );
             Assert.areEqual('', results.get('Account.Phone'), '成功を同じ完全名へ照合');
             Assert.isTrue(results.get('Account.Name').contains('INVALID_FIELD'), '拒否は同じ項目だけ');
-            Test.stopTest();
-        }
-    }
-    /**
-     * 項目の非対応と分類値エラーの区別
-     */
-    @IsTest
-    static void distinguishesRejectedTargetField() {
-        System.runAs(testUser) {
-            Test.startTest();
-            Map<String, String> results = codec.readUpdateResults(
+
+            // 項目の非対応と分類値エラーの区別
+            results = codec.readUpdateResults(
                 response('<result><fullName>Account.Id</fullName><success>false</success><errors><fields>FieldOrColumn</fields><message>PRIVATE_VALUE</message><statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'),
                 new Set<String>{'Account.Id'}
             );
-            Test.stopTest();
+
             Assert.isTrue(results.get('Account.Id').contains('分類更新対象として拒否'), '構造化属性で対象項目の拒否を識別');
             Assert.isTrue(results.get('Account.Id').contains('FieldOrColumn'), '拒否された属性を固定名で案内');
             Assert.isFalse(results.get('Account.Id').contains('PRIVATE_VALUE'), '応答の自由文は公開しない');
-        }
-    }
 
-    /**
-     * 分類値拒否時のエラー案内
-     */
-    @IsTest
-    static void keepsClassificationValueRejectionDistinct() {
-        System.runAs(testUser) {
-            Test.startTest();
-            Map<String, String> results = codec.readUpdateResults(
+            results = codec.readUpdateResults(
                 response('<result><fullName>Account.Name</fullName><success>false</success><errors><fields>SecurityClassification</fields><statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'),
                 new Set<String>{'Account.Name'}
             );
-            Test.stopTest();
+
             Assert.isFalse(results.get('Account.Name').contains('分類更新対象として拒否'), '分類値の拒否を対象項目の拒否と混同しない');
             Assert.isTrue(results.get('Account.Name').contains('INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST'), '公式コードを保持');
+            Test.stopTest();
         }
     }
 
@@ -90,7 +73,7 @@ private with sharing class MetadataApiSoapCodecTest {
      * 対象と異なる項目定義の拒否
      */
     @IsTest
-    static void rejectsMismatchedMetadata() {
+    static void testAppendMetadataField1() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -106,11 +89,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 不正な項目完全名の拒否
      */
     @IsTest
-    static void rejectsUnsafeFullName() {
+    static void testAppendMetadataField2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -124,11 +108,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 更新結果の欠落
      */
     @IsTest
-    static void rejectsMissingResult() {
+    static void testReadUpdateResults2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -140,11 +125,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 対象外の更新結果の拒否
      */
     @IsTest
-    static void rejectsUnexpectedResult() {
+    static void testReadUpdateResults3() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -159,11 +145,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 未知の更新ステータスの拒否
      */
     @IsTest
-    static void rejectsUnknownStatus() {
+    static void testReadUpdateResults4() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -178,11 +165,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 壊れた XML 応答の拒否
      */
     @IsTest
-    static void rejectsMalformedXml() {
+    static void testReadUpdateResults5() {
         System.runAs(testUser) {
             Test.startTest();
             HttpResponse raw = new HttpResponse();
@@ -197,11 +185,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * 未知の SOAP Fault の保存結果判定
      */
     @IsTest
-    static void rejectsSoapFault() {
+    static void testReadUpdateResults6() {
         System.runAs(testUser) {
             Test.startTest();
             HttpResponse raw = new HttpResponse();
@@ -218,6 +207,7 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.stopTest();
         }
     }
+
     /**
      * APIモック応答の生成
      * @param results 処理結果の一覧
@@ -252,7 +242,7 @@ private with sharing class MetadataApiSoapCodecTest {
      * null応答や空白本文をXML解析前に拒否
      */
     @IsTest
-    static void rejectsMissingSoapResponse() {
+    static void testReadOperation() {
         System.runAs(testUser) {
             Test.startTest();
             HttpResponse response = new HttpResponse();
@@ -280,7 +270,7 @@ private with sharing class MetadataApiSoapCodecTest {
      * 空白の完全名と必須定義のnullをXML生成前に拒否
      */
     @IsTest
-    static void rejectsMissingFieldMetadata() {
+    static void testRequireFullName() {
         System.runAs(testUser) {
             Test.startTest();
             for (String name : new List<String>{ null, '', '   ' }) {
@@ -291,6 +281,17 @@ private with sharing class MetadataApiSoapCodecTest {
                     Assert.isTrue(e.getMessage().contains('識別子'), '欠落を明示したエラーで拒否');
                 }
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 空白の完全名と必須定義のnullをXML生成前に拒否
+     */
+    @IsTest
+    static void testAppendMetadataField3() {
+        System.runAs(testUser) {
+            Test.startTest();
                 try {
                     codec.appendMetadataField(null, 'Account.Name', null);
                     Assert.fail('必須値の欠落を拒否');
@@ -305,7 +306,7 @@ private with sharing class MetadataApiSoapCodecTest {
      * 分類以外のXML定義を属性・ネスト・空要素ごと保持
      */
     @IsTest
-    static void copiesCompleteDefinitionElement() {
+    static void testCopyDefinitionElement() {
         System.runAs(testUser) {
             Dom.Document source = new Dom.Document();
             source.load('<root xmlns:x="urn:test" plain="value" x:kind="Text"><child>text</child><empty/></root>');

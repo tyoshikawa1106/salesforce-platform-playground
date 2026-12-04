@@ -10,7 +10,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
      * 明示されたソート可否を公開
      */
     @IsTest
-    static void shouldExposeSortability() {
+    static void testObjectRecordSearchFieldWrapper1() {
         ObjectRecordSearchFieldWrapper wrapper;
         System.runAs(testUser) {
             Test.startTest();
@@ -24,7 +24,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
      * nullのソート可否は操作不可として公開
      */
     @IsTest
-    static void shouldNormalizeNullSortability() {
+    static void testObjectRecordSearchFieldWrapper2() {
         ObjectRecordSearchFieldWrapper wrapper;
         System.runAs(testUser) {
             Test.startTest();
@@ -38,7 +38,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
      * コンストラクタで受け取った値を公開
      */
     @IsTest
-    static void shouldExposeConstructorValues() {
+    static void testObjectRecordSearchFieldWrapper3() {
         ObjectRecordSearchFieldWrapper wrapper;
 
         System.runAs(testUser) {
@@ -74,7 +74,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
      * null の表示項目値を空文字列へ変換
      */
     @IsTest
-    static void shouldNormalizeNullConstructorValues() {
+    static void testObjectRecordSearchFieldWrapper4() {
         ObjectRecordSearchFieldWrapper wrapper;
 
         System.runAs(testUser) {

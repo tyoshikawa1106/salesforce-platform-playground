@@ -10,7 +10,7 @@ private with sharing class OrgEnvironmentTest {
      * トランザクション内の Sandbox 判定の再利用
      */
     @IsTest
-    static void returnsAndCachesOrganizationSandboxStatus() {
+    static void testIsSandbox() {
         System.runAs(testUser) {
             Organization org = [
                 SELECT
@@ -39,7 +39,7 @@ private with sharing class OrgEnvironmentTest {
      * Sandbox区分とDeveloper Editionだけを許可
      */
     @IsTest
-    static void allowsDevelopmentTypes() {
+    static void testIsAllowedDevelopmentType() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.isTrue(OrgEnvironment.isAllowedDevelopmentType(true, 'Enterprise Edition'), 'Sandboxを許可');
@@ -56,7 +56,7 @@ private with sharing class OrgEnvironmentTest {
      * 現在の組織種別と開発環境判定の一致
      */
     @IsTest
-    static void matchesDevelopmentEnvironment() {
+    static void testIsDevelopmentEnvironment() {
         System.runAs(testUser) {
             List<Organization> orgs = [
                 SELECT

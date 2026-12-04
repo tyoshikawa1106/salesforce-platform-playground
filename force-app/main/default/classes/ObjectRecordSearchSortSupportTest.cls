@@ -9,7 +9,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * ソート指定なしの場合は既定ソート条件を作成
      */
     @IsTest
-    static void shouldCreateDefaultSortSpecWhenSortRequestIsMissing() {
+    static void testCreateSortSpec1() {
         ObjectRecordSearchContext context = createAccountContext();
         ObjectRecordSearchSortSupport.SortSpec sortSpec;
 
@@ -40,7 +40,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * 許可項目のソート指定からソート条件を作成
      */
     @IsTest
-    static void shouldCreateRequestedSortSpecWhenFieldIsAllowed() {
+    static void testCreateSortSpec2() {
         ObjectRecordSearchContext context = createAccountContext();
         ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
         request.sortBy = 'Industry';
@@ -74,7 +74,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * ソート不可項目は Name ソートへ切り替え
      */
     @IsTest
-    static void shouldFallbackToNameWhenSortFieldIsNotSortable() {
+    static void testCreateSortSpec3() {
         ObjectRecordSearchContext context = createAccountContextWithDescription();
         ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
         request.sortBy = 'Description';
@@ -168,7 +168,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * 内部状態のないソート要求は検索前に拒否
      */
     @IsTest
-    static void rejectsMissingSearchContext() {
+    static void testCreateSortSpec4() {
 
         System.runAs(testUser) {
             Test.startTest();

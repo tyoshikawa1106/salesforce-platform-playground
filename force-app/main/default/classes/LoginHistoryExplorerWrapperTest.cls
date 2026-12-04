@@ -9,7 +9,7 @@ private class LoginHistoryExplorerWrapperTest {
      * 履歴がない月の空ページ
      */
     @IsTest
-    static void startsWithEmptyPage() {
+    static void testLoginHistoryExplorerWrapper() {
         System.runAs(testUser) {
             Test.startTest();
             LoginHistoryExplorerWrapper page = new LoginHistoryExplorerWrapper();

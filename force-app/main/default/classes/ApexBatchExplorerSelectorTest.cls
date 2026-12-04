@@ -6,7 +6,7 @@ private class ApexBatchExplorerSelectorTest {
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
 
-    @IsTest static void skipsQueriesForEmptyKeys() {
+    @IsTest static void testGetLinks() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -17,7 +17,7 @@ private class ApexBatchExplorerSelectorTest {
         }
 
     }
-    @IsTest static void findsOnlyExpectedInterface() {
+    @IsTest static void testGetDefinitions() {
 
         System.runAs(testUser) {
             Test.startTest();

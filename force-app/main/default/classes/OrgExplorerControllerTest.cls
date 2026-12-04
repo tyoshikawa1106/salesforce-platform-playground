@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class OrgExplorerControllerTest {
 
+    private static TeamData teamData = new TeamData();
+
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
@@ -11,7 +13,7 @@ private with sharing class OrgExplorerControllerTest {
      * ロール名の制御文字と初期API名を区別して照合
      */
     @IsTest
-    static void searchesLiteralRolesAndDefaultApiName() {
+    static void testSearchRoles1() {
         System.runAs(testUser) {
             List<UserRole> roles = new List<UserRole>{
                 new UserRole(Name = '探索%文字', DeveloperName = 'LiteralRole'),
@@ -39,7 +41,7 @@ private with sharing class OrgExplorerControllerTest {
      * 未入力候補と一文字前方一致を区別し、不正API名を拒否
      */
     @IsTest
-    static void rejectsInvalidRoleLookupConditions() {
+    static void testSearchRoles2() {
         System.runAs(testUser) {
             OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
             request.requestId = 'role-invalid';
@@ -63,7 +65,7 @@ private with sharing class OrgExplorerControllerTest {
      * 空入力と名称検索でのロール候補の範囲
      */
     @IsTest
-    static void searchesRootsOrMatchingDescendants() {
+    static void testSearchRoles3() {
         System.runAs(testUser) {
             UserRole parent = new UserRole(Name = '候補親');
             insert parent;
@@ -98,16 +100,27 @@ private with sharing class OrgExplorerControllerTest {
      * null・異種ID・壊れた継続値を照会前に拒否
      */
     @IsTest
-    static void rejectsMalformedRequestsBeforeQuerying() {
+    static void testGetCapabilities1() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', null), '固定の公開例外で要求を拒否');
+            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', ''), '固定の公開例外で要求を拒否');
+            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', 'invalid*key'), '固定の公開例外で要求を拒否');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * null・異種ID・壊れた継続値を照会前に拒否
+     */
+    @IsTest
+    static void testGetPage1() {
         System.runAs(testUser) {
             OrgExplorerPageRequest page = new OrgExplorerPageRequest();
             page.requestId = 'bad-page';
             page.mode = 'MANAGER';
             page.scope = 'ROLE_STRUCTURE';
             Test.startTest();
-            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', null), '固定の公開例外で要求を拒否');
-            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', ''), '固定の公開例外で要求を拒否');
-            Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', 'invalid*key'), '固定の公開例外で要求を拒否');
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', page), '固定の公開例外で要求を拒否');
             page.mode = 'ROLE';
             page.parentId = testUser.Id;
@@ -115,7 +128,6 @@ private with sharing class OrgExplorerControllerTest {
             page.parentId = null;
             page.cursor = 'invalid-base64';
             Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', page), '固定の公開例外で要求を拒否');
-            Assert.areEqual('入力内容を確認してください。', getFailureMessage('ROLES', null), '固定の公開例外で要求を拒否');
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', null), '固定の公開例外で要求を拒否');
             Integer queries = Limits.getQueries();
             Test.stopTest();
@@ -124,14 +136,26 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
+     * null・異種ID・壊れた継続値を照会前に拒否
+     */
+    @IsTest
+    static void testSearchRoles4() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Assert.areEqual('入力内容を確認してください。', getFailureMessage('ROLES', null), '固定の公開例外で要求を拒否');
+            Test.stopTest();
+        }
+    }
+
+    /**
      * 多数所属ユーザーを欠落・重複なくロール単位にページ取得
      */
     @IsTest
-    static void paginatesAllDirectRoleMembers() {
+    static void testGetPage2() {
         System.runAs(testUser) {
             UserRole role = new UserRole(Name = '所属一覧試験');
             insert role;
-            List<User> members = createInactiveUsers(3, testUser.Id);
+            List<User> members = teamData.createInactiveUsers(3, testUser.Id);
             for (Integer index = 0; index < members.size(); index++) {
                 members[index].UserRoleId = role.Id;
                 members[index].FirstName = '';
@@ -174,14 +198,13 @@ private with sharing class OrgExplorerControllerTest {
             Test.stopTest();
             assertMemberPages(new List<OrgExplorerPageResponse>{ first, second }, expected);
         }
-
     }
 
     /**
      * 機能情報取得時のユーザー照会の省略
      */
     @IsTest
-    static void readsCapabilitiesWithoutCurrentUserQuery() {
+    static void testGetCapabilities2() {
         System.runAs(testUser) {
             String request = 'caps-no-user';
             Test.startTest();
@@ -198,7 +221,7 @@ private with sharing class OrgExplorerControllerTest {
      * 上司が参照不能・未登録の場合の応答
      */
     @IsTest
-    static void rejectsUnavailableManagerParent() {
+    static void testGetPage3() {
         System.runAs(testUser) {
             OrgExplorerPageRequest request = managerRequest('MANAGER_MEMBERS', fakeId(User.SObjectType));
             Test.startTest();
@@ -211,11 +234,11 @@ private with sharing class OrgExplorerControllerTest {
      * 一般メンバーを構造へ含めず直属人数を対応
      */
     @IsTest
-    static void returnsManagersAndDirectCounts() {
+    static void testGetPage4() {
         System.runAs(testUser) {
             UserRole role = new UserRole(Name = '試験営業ロール');
             insert role;
-            List<User> team = createTeam(2, role);
+            List<User> team = teamData.createTeam(2, role);
             OrgExplorerPageRequest rootPage = structureFrom(previousManager(team[0].Id), 'ALL');
             OrgExplorerPageRequest managerPage = structureFrom(previousManager(team[1].Id), 'ALL');
             Test.startTest();
@@ -247,9 +270,9 @@ private with sharing class OrgExplorerControllerTest {
      * 未入力を拒否し、氏名前方一致で下位の上司も取得
      */
     @IsTest
-    static void searchesManagerNamesAndRejectsEmptyTerms() {
+    static void testSearchManagers1() {
         System.runAs(testUser) {
-            List<User> team = createTeam(1, null);
+            List<User> team = teamData.createTeam(1, null);
             OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
             request.requestId = 'manager-search';
             List<User> targets = [
@@ -275,12 +298,12 @@ private with sharing class OrgExplorerControllerTest {
      * 氏名順ページを上司と表示条件へ固定して継続
      */
     @IsTest
-    static void paginatesDirectMembersWithoutDuplicates() {
+    static void testGetPage5() {
         System.runAs(testUser) {
-            User manager = createUser('ページ上司');
+            User manager = teamData.createUser('ページ上司');
             manager.IsActive = false;
             insert manager;
-            List<User> members = createInactiveUsers(2, manager.Id);
+            List<User> members = teamData.createInactiveUsers(2, manager.Id);
             insert members;
             OrgExplorerPageRequest request = managerRequest('MANAGER_MEMBERS', manager.Id);
             request.pageSize = 1;
@@ -314,9 +337,9 @@ private with sharing class OrgExplorerControllerTest {
      * 構造の境界から続きだけを取得し、前ページの親へ接続
      */
     @IsTest
-    static void continuesStructureFromVisibleBoundary() {
+    static void testGetPage6() {
         System.runAs(testUser) {
-            List<User> team = createTeam(1, null);
+            List<User> team = teamData.createTeam(1, null);
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
             OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
             cursor.lastId = team[0].Id;
@@ -335,12 +358,36 @@ private with sharing class OrgExplorerControllerTest {
      * 有効ユーザーだけの人数・候補と無効な親の接続境界を確認
      */
     @IsTest
-    static void filtersInactiveReportsAndManagerParents() {
+    static void testGetPage7() {
         System.runAs(testUser) {
-            List<User> team = createTeam(2, null);
-            team[1].IsActive = true;
-            team[2].IsActive = true;
-            update new List<User>{ team[1], team[2] };
+            List<User> team = teamData.createActiveReports();
+            Id beforeManager = previousManager(team[1].Id);
+            Id beforeRoot = previousManager(team[0].Id);
+            OrgExplorerPageRequest allRequest = structureFrom(beforeManager, 'ALL');
+            OrgExplorerPageRequest activeRequest = structureFrom(beforeManager, 'ACTIVE');
+            Test.startTest();
+            OrgExplorerPageResponse allUsers = OrgExplorerController.getPage(allRequest);
+            List<AggregateResult> activeGroups = selector.selectManagerGroups(activeRequest, beforeRoot);
+            OrgExplorerPageResponse activeUsers = OrgExplorerController.getPage(activeRequest);
+            Test.stopTest();
+            Map<Id, OrgExplorerPageResponse.Node> nodes = indexNodes(activeUsers.nodes);
+            Assert.areEqual(2, allUsers.memberCounts.get(team[1].Id), '全ユーザーでは無効の部下も集計');
+            Assert.areEqual(1, activeUsers.memberCounts.get(team[1].Id), '有効な直属部下だけを集計');
+            Assert.isFalse(nodes.containsKey(team[0].Id), '無効な上司を構造へ表示しない');
+            Set<Id> groupedManagerIds = new OrgExplorerService().getManagerGroupIds(activeGroups, 1000);
+            Assert.isFalse(groupedManagerIds.contains(team[0].Id), '有効な部下がいても無効な上司で集計枠を消費しない');
+            Assert.isTrue(nodes.containsKey(team[1].Id), '有効な上司の集計は維持する');
+            Assert.areEqual('', nodes.get(team[1].Id).parentKey, '無効な親を飛び越えて接続しない');
+        }
+    }
+
+    /**
+     * 有効ユーザーだけの人数・候補と無効な親の接続境界を確認
+     */
+    @IsTest
+    static void testSearchManagers2() {
+        System.runAs(testUser) {
+            List<User> team = teamData.createActiveReports();
             List<User> records = [
                 SELECT
                      Name
@@ -353,24 +400,9 @@ private with sharing class OrgExplorerControllerTest {
             search.requestId = 'active-search';
             search.term = '  ' + records[0].Name + '  ';
             search.activityFilter = 'ACTIVE';
-            Id beforeManager = previousManager(team[1].Id);
-            Id beforeRoot = previousManager(team[0].Id);
-            OrgExplorerPageRequest allRequest = structureFrom(beforeManager, 'ALL');
-            OrgExplorerPageRequest activeRequest = structureFrom(beforeManager, 'ACTIVE');
             Test.startTest();
-            OrgExplorerPageResponse allUsers = OrgExplorerController.getPage(allRequest);
-            List<AggregateResult> activeGroups = selector.selectManagerGroups(activeRequest, beforeRoot);
-            OrgExplorerPageResponse activeUsers = OrgExplorerController.getPage(activeRequest);
             OrgExplorerPageResponse candidates = OrgExplorerController.searchManagers(search);
             Test.stopTest();
-            Map<Id, OrgExplorerPageResponse.Node> nodes = indexNodes(activeUsers.nodes);
-            Assert.areEqual(2, allUsers.memberCounts.get(team[1].Id), '全ユーザーでは無効の部下も集計');
-            Assert.areEqual(1, activeUsers.memberCounts.get(team[1].Id), '有効な直属部下だけを集計');
-            Assert.isFalse(nodes.containsKey(team[0].Id), '無効な上司を構造へ表示しない');
-            Set<Id> groupedManagerIds = new OrgExplorerService().getManagerGroupIds(activeGroups, 1000);
-            Assert.isFalse(groupedManagerIds.contains(team[0].Id), '有効な部下がいても無効な上司で集計枠を消費しない');
-            Assert.isTrue(nodes.containsKey(team[1].Id), '有効な上司の集計は維持する');
-            Assert.areEqual('', nodes.get(team[1].Id).parentKey, '無効な親を飛び越えて接続しない');
             Assert.areEqual(team[1].Id, candidates.nodes[0].recordId, '空白を除いた名前で有効な上司を検索');
         }
     }
@@ -379,7 +411,7 @@ private with sharing class OrgExplorerControllerTest {
      * 構造取得と直接所属一覧を独立して提供
      */
     @IsTest
-    static void readsRoleStructureAndMembers() {
+    static void testGetPage8() {
         System.runAs(testUser) {
             UserRole root = new UserRole(Name = '探索試験ルート');
             insert root;
@@ -404,7 +436,7 @@ private with sharing class OrgExplorerControllerTest {
      * 起点なしで独立したルートと子ロールをまとめて取得
      */
     @IsTest
-    static void loadsAllRoleTreesWithoutRoot() {
+    static void testGetPage9() {
         System.runAs(testUser) {
             UserRole first = new UserRole(Name = '全体試験会社');
             UserRole second = new UserRole(Name = '全体試験別会社');
@@ -501,23 +533,6 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 無効なユーザーのテストデータ
-     * @param count 準備するレコードの件数
-     * @param managerId 上司ユーザーのID
-     * @return 無効なユーザーのテストデータ
-     */
-    private static List<User> createInactiveUsers(Integer count, Id managerId) {
-        List<User> users = new List<User>();
-        for (Integer index = 0; index < count; index++) {
-            User record = createUser('探索試験' + index);
-            record.IsActive = false;
-            record.ManagerId = managerId;
-            users.add(record);
-        }
-        return users;
-    }
-
-    /**
      * テスト用レコードIDの生成
      * @param objectType 対象のオブジェクト型
      * @return テスト用レコードID
@@ -579,38 +594,6 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 指定ロールのテスト用チームの作成
-     * @param memberCount 準備するメンバー数
-     * @param role 対象のロール
-     * @return 指定ロールのテスト用チーム
-     */
-    private static List<User> createTeam(Integer memberCount, UserRole role) {
-        User root = createUser('上司検証A');
-        root.IsActive = false;
-        root.ManagerId = null;
-        root.UserRoleId = null;
-        insert root;
-        User manager = createUser('上司検証B');
-        manager.IsActive = false;
-        manager.ManagerId = root.Id;
-        manager.Title = '試験課長';
-        manager.Department = '試験営業部';
-        manager.UserRoleId = role?.Id;
-        insert manager;
-        List<User> members = new List<User>();
-        for (Integer index = 0; index < memberCount; index++) {
-            User member = createUser('直属検証' + index);
-            member.IsActive = false;
-            member.ManagerId = manager.Id;
-            members.add(member);
-        }
-        insert members;
-        List<User> team = new List<User>{ root, manager };
-        team.addAll(members);
-        return team;
-    }
-
-    /**
      * 組織構造の取得要求
      * @param rootId 組織図の起点ID
      * @param firstRoleId 起点となるロールID
@@ -645,7 +628,7 @@ private with sharing class OrgExplorerControllerTest {
      * 構造取得へのメンバーカーソル転用の拒否
      */
     @IsTest
-    static void rejectsMemberPositionOnStructureRequest() {
+    static void testGetPage10() {
         System.runAs(testUser) {
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
             request.startIndex = 5;
@@ -661,7 +644,7 @@ private with sharing class OrgExplorerControllerTest {
      * 負の取得位置での部下の照会拒否
      */
     @IsTest
-    static void rejectsNegativePositionForVisibleManager() {
+    static void testGetPage11() {
         System.runAs(testUser) {
             OrgExplorerPageRequest request = managerRequest('MANAGER_MEMBERS', testUser.Id);
             request.startIndex = -1;
@@ -669,25 +652,6 @@ private with sharing class OrgExplorerControllerTest {
             Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', request), '固定の公開例外で要求を拒否');
             Test.stopTest();
         }
-    }
-
-    /**
-     * 階層テスト用の未保存ユーザー
-     * @param lastName テストユーザーの姓
-     * @return 階層テスト用の未保存ユーザー
-     */
-    private static User createUser(String lastName) {
-        return new User(
-            ProfileId = UserInfo.getProfileId(),
-            Alias = 'testuser',
-            LastName = lastName,
-            Email = 'test-user@example.com',
-            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-            TimeZoneSidKey = 'Asia/Tokyo',
-            LocaleSidKey = 'ja_JP',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'ja'
-        );
     }
 
     /**
@@ -717,5 +681,91 @@ private with sharing class OrgExplorerControllerTest {
             return error.getMessage();
         }
         return null;
+    }
+
+    /**
+     * 組織図で使用する上司と配下ユーザーのテストデータ
+     */
+    private class TeamData {
+
+        /**
+         * 階層テスト用の未保存ユーザー
+         * @param lastName テストユーザーの姓
+         * @return 階層テスト用の未保存ユーザー
+         */
+        private User createUser(String lastName) {
+            return new User(
+                ProfileId = UserInfo.getProfileId(),
+                Alias = 'testuser',
+                LastName = lastName,
+                Email = 'test-user@example.com',
+                Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
+                TimeZoneSidKey = 'Asia/Tokyo',
+                LocaleSidKey = 'ja_JP',
+                EmailEncodingKey = 'UTF-8',
+                LanguageLocaleKey = 'ja'
+            );
+        }
+
+        /**
+         * 指定ロールのテスト用チームの作成
+         * @param memberCount 準備するメンバー数
+         * @param role 対象のロール
+         * @return 指定ロールのテスト用チーム
+         */
+        private List<User> createTeam(Integer memberCount, UserRole role) {
+            User root = createUser('上司検証A');
+            root.IsActive = false;
+            root.ManagerId = null;
+            root.UserRoleId = null;
+            insert root;
+            User manager = createUser('上司検証B');
+            manager.IsActive = false;
+            manager.ManagerId = root.Id;
+            manager.Title = '試験課長';
+            manager.Department = '試験営業部';
+            manager.UserRoleId = role?.Id;
+            insert manager;
+            List<User> members = new List<User>();
+            for (Integer index = 0; index < memberCount; index++) {
+                User member = createUser('直属検証' + index);
+                member.IsActive = false;
+                member.ManagerId = manager.Id;
+                members.add(member);
+            }
+            insert members;
+            List<User> team = new List<User>{ root, manager };
+            team.addAll(members);
+            return team;
+        }
+
+        /**
+         * 無効なユーザーのテストデータ
+         * @param count 準備するレコードの件数
+         * @param managerId 上司ユーザーのID
+         * @return 無効なユーザーのテストデータ
+         */
+        private List<User> createInactiveUsers(Integer count, Id managerId) {
+            List<User> users = new List<User>();
+            for (Integer index = 0; index < count; index++) {
+                User record = createUser('探索試験' + index);
+                record.IsActive = false;
+                record.ManagerId = managerId;
+                users.add(record);
+            }
+            return users;
+        }
+
+        /**
+         * 無効な上司の配下のユーザーを有効化
+         * @return 無効な上司の配下のユーザーを有効化
+         */
+        private List<User> createActiveReports() {
+            List<User> team = createTeam(2, null);
+            team[1].IsActive = true;
+            team[2].IsActive = true;
+            update new List<User>{ team[1], team[2] };
+            return team;
+        }
     }
 }

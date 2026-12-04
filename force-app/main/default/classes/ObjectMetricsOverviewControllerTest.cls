@@ -10,7 +10,7 @@ private with sharing class ObjectMetricsOverviewControllerTest {
      * オブジェクト件数サマリーを画面用に返却
      */
     @IsTest
-    static void shouldReturnObjectMetricSummary() {
+    static void testGetObjectMetrics() {
         insert new Account(Name = 'Controller 件数取引先');
 
         // 実行

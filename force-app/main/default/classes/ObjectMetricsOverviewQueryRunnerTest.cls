@@ -10,7 +10,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
      * 異なる SObject の件数取得計画を順番に実行
      */
     @IsTest
-    static void shouldExecuteConfiguredCrossObjectCountQueries() {
+    static void testExecute1() {
         Account accountRecord = new Account(Name = 'Coordinator 件数取引先');
         insert accountRecord;
         insert new Contact(AccountId = accountRecord.Id, LastName = 'Coordinator 件数責任者');
@@ -54,7 +54,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
      * null の取得計画は SOQL を実行せず空結果を返却
      */
     @IsTest
-    static void shouldReturnEmptyResultsWhenCountQueriesAreNull() {
+    static void testExecute2() {
         List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
         ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
 
@@ -75,7 +75,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
      * null の取得計画要素は SOQL を実行せず未取得を返却
      */
     @IsTest
-    static void shouldMarkNullCountQueryUnavailable() {
+    static void testExecute3() {
         List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
         Integer executedQueryCount;
         ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
@@ -100,7 +100,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
      * 一つの取得失敗を正常なゼロ件と区別して他のカードを継続
      */
     @IsTest
-    static void preservesAvailabilityWhenOneQueryFails() {
+    static void testExecute4() {
         ObjectMetricsOverviewQueryRunner coordinator = new ObjectMetricsOverviewQueryRunner();
         // 本体の非公開コンストラクタを広げず取得失敗の入力だけを再現
         List<ObjectMetricsOverviewService.CountQuery> plans = (List<ObjectMetricsOverviewService.CountQuery>) JSON.deserialize(
@@ -118,11 +118,12 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
             Assert.areEqual(0, counts[1].value, '正常なゼロ件を取得済みとして保持');
         }
     }
+
     /**
      * SOQL枠の不足を実際に制限まで消費せず検証
      */
     @IsTest
-    static void rejectsPlanAboveRemainingBudget() {
+    static void testExecuteWithBudget() {
 
         System.runAs(testUser) {
             List<ObjectMetricsOverviewService.CountQuery> plans = new List<ObjectMetricsOverviewService.CountQuery>{ null, null };

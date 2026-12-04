@@ -10,7 +10,7 @@ private with sharing class AccountMassUpdateWrapperTest {
      * 空の応答を初期化
      */
     @IsTest
-    static void initializesEmptyResponse() {
+    static void testAccountMassUpdateWrapper() {
 
         System.runAs(testUser) {
             Test.startTest();

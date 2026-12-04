@@ -11,7 +11,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
      * 可視なカスタム項目と正しい識別子を照合
      */
     @IsTest
-    static void selectsCustomAuditIds() {
+    static void testAddAuditTarget() {
         System.runAs(testUser) {
             Test.startTest();
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
@@ -26,11 +26,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 型ラベル・説明の対応と入力保持
      */
     @IsTest
-    static void mapsTypesWithoutChangingInput() {
+    static void testCreateFieldTypeView() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> data = new Map<String, Object>{
@@ -57,11 +58,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 分類と所有者を項目名で対応
      */
     @IsTest
-    static void mapsClassifyOwnersById() {
+    static void testCreateRows() {
         System.runAs(testUser) {
             Test.startTest();
             List<FieldDefinition> records = (List<FieldDefinition>) JSON.deserialize(
@@ -78,25 +80,37 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Assert.areEqual(2, view.size(), '実在する可視項目だけを表示');
             Assert.areEqual('所有者', ((Map<String, Object>) view.get('Name')).get('ownerLabel'), '同じIDの名前を表示');
             Assert.areEqual(true, ((Map<String, Object>) view.get('Name')).get('editable'), '標準項目も編集可能');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 分類と所有者を項目名で対応
+     */
+    @IsTest
+    static void testCollectOwnerIds() {
+        System.runAs(testUser) {
+            Test.startTest();
+            List<FieldDefinition> records = (List<FieldDefinition>) JSON.deserialize(
+                '[{"QualifiedApiName":"Name","ComplianceGroup":"PII","BusinessOwnerId":"' +
+                    String.valueOf(testUser.Id) +
+                    '"},{"QualifiedApiName":"AccountNumber"},{"QualifiedApiName":"NoSuchField"}]',
+                List<FieldDefinition>.class
+            );
             Assert.areEqual(new Set<Id>{ testUser.Id }, service.collectOwnerIds(records), '未設定を除きIDを集約');
             Test.stopTest();
         }
     }
+
     /**
      * 日時と人物を同じ項目IDで照合
      */
     @IsTest
-    static void mapsAuditOnlyToRequestedField() {
+    static void testCreateAuditView1() {
         System.runAs(testUser) {
             Test.startTest();
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
-            Map<String, Object> record = new Map<String, Object>{
-                'Id' => String.valueOf(fieldId),
-                'CreatedDate' => '2026-01-01T00:00:00.000Z',
-                'LastModifiedDate' => '2026-01-02T00:00:00.000Z',
-                'CreatedById' => String.valueOf(testUser.Id),
-                'LastModifiedById' => String.valueOf(testUser.Id)
-            };
+            Map<String, Object> record = createAuditRecord(fieldId);
             List<Map<String, Object>> records = service.readAuditRecords(
                 new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ record } }
             );
@@ -114,20 +128,61 @@ private with sharing class ObjectExplorerFieldServiceTest {
                 ((Map<String, Object>) view.get('Sample__c')).get('createdByName'),
                 '同じユーザーIDの表示名を使用'
             );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 日時と人物を同じ項目IDで照合
+     */
+    @IsTest
+    static void testCollectAuditUserIds() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
+            Map<String, Object> record = createAuditRecord(fieldId);
+            List<Map<String, Object>> records = service.readAuditRecords(
+                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ record } }
+            );
             Assert.areEqual(new Set<Id>{ testUser.Id }, service.collectAuditUserIds(records), '作成・更新者を重複排除');
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 日時と人物を同じ項目IDで照合
+     */
+    @IsTest
+    static void testCreateAuditQuery() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
             Assert.isTrue(
                 service.createAuditQuery(new Set<Id>{ fieldId }).contains(String.valueOf(fieldId)),
                 '要求IDだけを照会'
             );
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 日時と人物を同じ項目IDで照合
+     */
+    @IsTest
+    static void testCreateAuditBatches() {
+        System.runAs(testUser) {
+            Test.startTest();
+            Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
             Assert.areEqual(1, service.createAuditBatches(new Set<Id>{ fieldId }).size(), '小さい対象は一括');
             Test.stopTest();
         }
     }
+
     /**
      * 日時照会の分割境界
      */
     @IsTest
-    static void splitsAuditAtBoundary() {
+    static void testCreateAuditBatchesWithSize() {
         System.runAs(testUser) {
             Test.startTest();
             String prefix = '00N';
@@ -139,11 +194,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 未完了の日時応答を拒否
      */
     @IsTest
-    static void rejectsIncompleteAudit() {
+    static void testReadAuditRecords1() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -155,11 +211,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 要求した日時の欠落を拒否
      */
     @IsTest
-    static void rejectsMissingAuditField() {
+    static void testCreateAuditView2() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -175,11 +232,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.stopTest();
         }
     }
+
     /**
      * 標準項目の日時取得を除外
      */
     @IsTest
-    static void excludesStandardAuditTargets() {
+    static void testCreateAuditTargets() {
         System.runAs(testUser) {
             Test.startTest();
             List<FieldDefinition> definitions = (List<FieldDefinition>) JSON.deserialize(
@@ -210,7 +268,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
      * 日時応答のnull・null要素・必須ID欠落を拒否
      */
     @IsTest
-    static void rejectsMissingAuditResponseValues() {
+    static void testReadAuditRecords2() {
         System.runAs(testUser) {
             Test.startTest();
             for (Map<String, Object> response : new List<Map<String, Object>>{
@@ -229,4 +287,19 @@ private with sharing class ObjectExplorerFieldServiceTest {
         }
     }
 
+    /**
+     * 作成者と更新者が同じ項目の監査レコード
+     * @param fieldId 監査対象の項目ID
+     * @return 作成者と更新者が同じ項目の監査レコード
+     */
+    private static Map<String, Object> createAuditRecord(Id fieldId) {
+        Map<String, Object> record = new Map<String, Object>{
+            'Id' => String.valueOf(fieldId),
+            'CreatedDate' => '2026-01-01T00:00:00.000Z',
+            'LastModifiedDate' => '2026-01-02T00:00:00.000Z',
+            'CreatedById' => String.valueOf(testUser.Id),
+            'LastModifiedById' => String.valueOf(testUser.Id)
+        };
+        return record;
+    }
 }

@@ -10,7 +10,7 @@ private class UserLocaleSettingsControllerTest {
      * 本人の設定と選択肢を取得
      */
     @IsTest
-    static void loadsCurrentSettings() {
+    static void testGetSettings() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -28,7 +28,7 @@ private class UserLocaleSettingsControllerTest {
      * 本人の言語と地域だけを保存
      */
     @IsTest
-    static void savesCurrentUser() {
+    static void testSaveSettings1() {
 
         System.runAs(testUser) {
             List<User> beforeRecords = [
@@ -67,7 +67,7 @@ private class UserLocaleSettingsControllerTest {
      * 更新対象を保存できなかった場合は、成功扱いにせず入力値を保持
      */
     @IsTest
-    static void returnsRejectedUpdate() {
+    static void testUpdateSettings() {
         System.runAs(testUser) {
             UserLocaleSettingsWrapper prepared = new UserLocaleSettingsWrapper();
             prepared.language = 'ja';
@@ -85,7 +85,7 @@ private class UserLocaleSettingsControllerTest {
      * 無効な入力の DML 抑止
      */
     @IsTest
-    static void rejectsInvalidInput() {
+    static void testSaveSettings2() {
 
         System.runAs(testUser) {
             Test.startTest();
