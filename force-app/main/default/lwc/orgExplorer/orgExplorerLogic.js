@@ -73,7 +73,7 @@ export function createStructureGraph(index, rootId, kind = 'ROLE') {
         });
     }
     // 組織図の表示対象を部分木へ限定する。
-    return { ...createGraph(), nodes, isRoleSubtree: kind === 'ROLE' && Boolean(index[root.parentKey]) };
+    return { ...createGraph(), nodes, isSubtree: Boolean(index[root.parentKey]) };
 }
 
 /**
@@ -226,205 +226,9 @@ export function selectView(model, selectedKey) {
 }
 
 /**
- * 上司カードの部分木の配置
+ * ロール・上司階層の右方向の親子配置
  */
-function managerLayout(keys, roots, children, cardWidth, cardHeight) {
-    // 上司カードの寸法と余白から同階層と親子の間隔を決める。
-    const columnStep = cardWidth + 32;
-    const levelStep = cardHeight + 64;
-    // 各深さの左右端を使って、空いた列を別の枝で共有
-    const layouts = new Map();
-    // 循環した枝を再び展開しない。
-    const measuring = new Set();
-    /**
-     * 同じ階層のカード間隔の計算
-     */
-    function measureReady(key) {
-        // 計算済みの部分木を再利用
-        if (layouts.has(key))
-            return layouts.get(key);
-        // 子が一つなら親子は同じ横座標になる。深い段を先頭に置いた輪郭に親を足す。
-        const childKeys = children.get(key);
-        const onlyChild = childKeys.length === 1 ? layouts.get(childKeys[0]) : null;
-        if (onlyChild) {
-            const { left, right, min, width } = onlyChild;
-            left.push(0);
-            right.push(0);
-            // 相対位置は既定の0。子には配置に使う値だけを残す。
-            onlyChild.left = [];
-            onlyChild.right = [];
-            const layout = { left, right, min, width, shifts: new Map() };
-            layouts.set(key, layout);
-            return layout;
-        }
-        // 子部分木を並べた輪郭を保持
-        const leftContour = [];
-        // 深さごとの右端を保持
-        const rightContour = [];
-        // 各子の親からの横位置を保持
-        const shifts = new Map();
-        // 子部分木を取得順で配置する。
-        childKeys.forEach((child) => {
-            // 子の各深さの範囲を取得
-            const layout = layouts.get(child) || { left: [0], right: [0] };
-            // 最初の子は原点から配置する。
-            let shift = 0;
-            // 存在する深さ同士の重なりだけを避ける。
-            layout.left.forEach((edge, index) => {
-                const depth = layout.left.length - 1 - index;
-                // 同じ深さに既存のカードがある場合だけ間隔を取る。
-                if (rightContour[depth] !== undefined)
-                    shift = Math.max(shift, rightContour[depth] + columnStep - edge);
-            });
-            // 子の位置を保存
-            shifts.set(child, shift);
-            // 輪郭を今回の部分木へ更新
-            layout.left.forEach((edge, index) => {
-                const depth = layout.left.length - 1 - index;
-                // 既存の左端と新しい左端を統合する。
-                leftContour[depth] = Math.min(leftContour[depth] ?? Infinity, edge + shift);
-                // 右端も同じ位置補正で統合する。
-                rightContour[depth] = Math.max(rightContour[depth] ?? -Infinity, layout.right[index] + shift);
-            });
-        });
-        // 親を最初と最後の子の中央へ置く。
-        const offsets = [...shifts.values()];
-        // 葉では自分自身を原点にする。
-        const center = offsets.length ? (offsets[0] + offsets[offsets.length - 1]) / 2 : 0;
-        // 子の位置を親の原点からの相対座標へ揃える。
-        for (const [child, shift] of shifts) shifts.set(child, shift - center);
-        // 根を深さゼロに加えた左輪郭を作る。
-        const leftEdges = leftContour.reverse().map((edge) => edge - center);
-        leftEdges.push(0);
-        // 同じ原点から右輪郭を作る。
-        const rightEdges = rightContour.reverse().map((edge) => edge - center);
-        rightEdges.push(0);
-        // 外側の範囲は複数ルートの間隔に使う。
-        const min = leftEdges.reduce((edge, value) => Math.min(edge, value), 0);
-        // 部分木の必要な幅を確定
-        const layout = {
-            left: leftEdges,
-            right: rightEdges,
-            min,
-            width: rightEdges.reduce((edge, value) => Math.max(edge, value), 0) - min + columnStep,
-            shifts
-        };
-        // 計算結果を保存
-        layouts.set(key, layout);
-        // 輪郭は親への統合後に不要となるため、深い階層で保持し続けない。
-        for (const child of children.get(key)) {
-            // 循環中の未確定ノードには触れない。
-            const childLayout = layouts.get(child);
-            // 配置に必要な幅と相対位置だけを残す。
-            if (childLayout) {
-                // 各深さの輪郭は親側へ統合済み。
-                childLayout.left = [];
-                // 右輪郭も同時に解放
-                childLayout.right = [];
-            }
-        }
-        // 相対位置と輪郭を返す。
-        return layout;
-    }
-    /**
-     * 部分木の輪郭の計算
-     */
-    function measure(key) {
-        // 配置時は確定済みの相対位置を再利用
-        if (layouts.has(key))
-            return layouts.get(key);
-        // 次の子を示す走査位置を明示的なスタックで保持
-        const stack = [{ key, index: 0 }];
-        // 最初のノードを現在の測定経路に加える。
-        measuring.add(key);
-        // 階層の深さに比例した関数呼び出しを発生させない。
-        while (stack.length) {
-            // 子の測定が終わるまで親のフレームを保持
-            const frame = stack[stack.length - 1];
-            // 次に測定する子を取得
-            const child = children.get(frame.key)[frame.index];
-            // 子が残っていれば先に測定する。
-            if (child !== undefined) {
-                // 同じ子を繰り返し訪問しない。
-                frame.index += 1;
-                // 循環する辺では子を葉として扱い、再訪問しない。
-                if (!layouts.has(child) && !measuring.has(child)) {
-                    // 子の測定位置を保持
-                    stack.push({ key: child, index: 0 });
-                    // 現在の経路へ追加して循環を検知する。
-                    measuring.add(child);
-                }
-            } else {
-                // すべての子の測定後に従来と同じ配置計算を行う。
-                measureReady(frame.key);
-                // 親へ制御を戻す。
-                stack.pop();
-                // 確定したノードを測定中の経路から除く。
-                measuring.delete(frame.key);
-            }
-        }
-        // 確定した幅と相対位置を返す。
-        return layouts.get(key);
-    }
-    // 配置と同時に高さを確定し、全行の再走査と巨大な引数配列を避ける。
-    let height = 420;
-    // SVGの端点を計算する座標を保持
-    const positions = new Map();
-    /**
-     * ノードの配置
-     */
-    function place(rootKey, rootLeft) {
-        // 親から子の表示順序を明示的なスタックへ保持
-        const stack = [{ key: rootKey, left: rootLeft, depth: 0 }];
-        // 深い上司階層でも関数呼び出しを積み重ねない。
-        while (stack.length) {
-            // 次のカードの絶対座標を取り出す。
-            const { key, left, depth } = stack.pop();
-            // 循環と重複を切り離す。
-            if (positions.has(key))
-                continue;
-            // 固定寸法のカードを部分木の中央に配置する。
-            const x = left + 16;
-            // 階層間の間隔を固定
-            const y = 24 + depth * levelStep;
-            // 最下段のカードと下余白までを描画領域へ含める。
-            height = Math.max(height, y + cardHeight + 24);
-            // 線とカードで同じ座標を共有
-            positions.set(key, { x, y, depth });
-            // 親の測定済み相対位置を再利用
-            const layout = measure(key);
-            // 逆順に積み、元の取得順で親子を描画する。
-            for (let index = children.get(key).length - 1; index >= 0; index -= 1) {
-                // 同じ深さのカードが重ならない相対座標を適用
-                const child = children.get(key)[index];
-                // 子を次の深さへ配置する。
-                stack.push({ key: child, left: left + (layout.shifts.get(child) || 0), depth: depth + 1 });
-            }
-        }
-    }
-    // 複数ルートも一つの森として配置する。
-    let left = 24;
-    // 可視な起点から走査する。
-    roots.forEach((key) => {
-        // このルートの部分木を配置する。
-        place(key, left - (measure(key).min || 0));
-        // 隣のルートへ進める。
-        left += measure(key).width;
-    });
-    // 純粋な循環だけの入力も有限の独立カードとして表示
-    keys.filter((key) => !positions.has(key)).forEach((key) => {
-        // 既訪問判定で循環を切る。
-        place(key, left - (measure(key).min || 0));
-        // 別ルートとの重なりを避ける。
-        left += measure(key).width;
-    });
-    return { positions, width: Math.max(600, left + 24), height };
-}
-
-/**
- * 最上位ごとのロールツリーと右方向の親子配置
- */
-function roleLayout(keys, roots, children, cardWidth, cardHeight, isRoleSubtree) {
+function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree) {
     const positions = new Map();
     const frames = [];
     const padding = 24;
@@ -449,7 +253,7 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight, isRoleSubtree)
                 continue;
             // 全体表示では最上位直下の枝同士に広い間隔を取る。
             if (depth <= previousDepth)
-                y += cardHeight + (depth === 1 && !isRoleSubtree ? 32 : 16);
+                y += cardHeight + (depth === 1 && !isSubtree ? 32 : 16);
             previousDepth = depth;
             const x = columnX + depth * (cardWidth + 80);
             positions.set(key, { x, y, depth });
@@ -477,10 +281,10 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight, isRoleSubtree)
  * 組織図の配置と表示データ
  */
 export function buildView(graph, mode, fieldLabels = {}) {
-    // 上司カードは所属情報を収め、ロールカードの寸法は維持
+    // 表示する情報量に合わせてカードの高さを決める。
     const cardHeight = mode === 'MANAGER' ? 144 : 104;
-    // 上司カードは部署・役職・ロール名を読みやすい横幅にする。
-    const cardWidth = mode === 'MANAGER' ? 300 : 220;
+    // 長いロール名や上司の所属情報が収まる幅を配置と描画で共用する。
+    const cardWidth = 300;
     // 部分木へ絞り込んだ索引を表示対象の唯一の情報源にする。
     const keys = Object.keys(graph.nodes);
     // 非表示の親への線は描かない。
@@ -503,9 +307,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
         }
     });
     // カードの情報と選択状態は二つの配置で共用する。
-    const { positions, frames = [], width, height } = mode === 'ROLE'
-        ? roleLayout(keys, roots, children, cardWidth, cardHeight, graph.isRoleSubtree)
-        : managerLayout(keys, roots, children, cardWidth, cardHeight);
+    const { positions, frames, width, height } = hierarchyLayout(keys, roots, children, cardWidth, cardHeight, graph.isSubtree);
     const rows = Array.from(positions, ([key, { x, y, depth }]) => {
         const node = graph.nodes[key];
         // 選択を色だけで表現しない。
@@ -545,31 +347,24 @@ export function buildView(graph, mode, fieldLabels = {}) {
     });
     // SVGの接続線を数値座標だけから生成
     const edges = rows
-        .filter((row) => positions.has(row.parentKey) && row.key !== row.parentKey && (mode !== 'ROLE' || row.depth > 0))
+        .filter((row) => positions.has(row.parentKey) && row.key !== row.parentKey && row.depth > 0)
         .map((row) => {
             // 両端の配置済み座標を取得
             const parent = positions.get(row.parentKey);
             // 子の座標を取得
             const child = positions.get(row.key);
-            // ロールは親の右辺から子の左辺へつなぎ、兄弟への分岐を列間の中央に置く。
-            if (mode === 'ROLE') {
-                const right = parent.x + cardWidth;
-                const branchX = (right + child.x) / 2;
-                return { key: row.key, d: `M${right},${parent.y + cardHeight / 2} H${branchX} V${child.y + cardHeight / 2} H${child.x}` };
-            }
-            // 上下の中間で直交線を曲げる。
-            const middle = (parent.y + cardHeight + child.y) / 2;
-            // サーバー文字列をSVGへ挿入しない。
-            return {
-                key: row.key,
-                d: `M${parent.x + cardWidth / 2},${parent.y + cardHeight} V${middle} H${child.x + cardWidth / 2} V${child.y}`
-            };
+            // 親の右辺中央を線の始点にする。
+            const right = parent.x + cardWidth;
+            // 列の中間で同じ親の子へ分岐する。
+            const branchX = (right + child.x) / 2;
+            // 子の左辺中央まで直交線を描く。
+            return { key: row.key, d: `M${right},${parent.y + cardHeight / 2} H${branchX} V${child.y + cardHeight / 2} H${child.x}` };
         });
     // 可視な範囲だけの大きさを返す。
     return {
         rows,
         edges,
-        frames,
+        frames: mode === 'ROLE' ? frames : [],
         width,
         height,
         countText: `${mode === 'ROLE' ? '表示ロール数' : '表示上司数'}：${rows.length}`
