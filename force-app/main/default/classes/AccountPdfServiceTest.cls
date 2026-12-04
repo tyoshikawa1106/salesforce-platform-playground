@@ -12,7 +12,7 @@ private with sharing class AccountPdfServiceTest {
      * 取引先 ID を検証して返却
      */
     @IsTest
-    static void shouldReturnAccountIdWhenParameterIsValid() {
+    static void testValidateAccountId1() {
         Account accountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
         AccountPdfService.AccountIdValidationResult result;
 
@@ -33,7 +33,7 @@ private with sharing class AccountPdfServiceTest {
      * 未指定の取引先 ID を拒否
      */
     @IsTest
-    static void shouldRejectBlankAccountId() {
+    static void testValidateAccountId2() {
         AccountPdfService.AccountIdValidationResult result;
 
         System.runAs(testUser) {
@@ -53,7 +53,7 @@ private with sharing class AccountPdfServiceTest {
      * ID 形式ではないパラメーターを拒否
      */
     @IsTest
-    static void shouldRejectMalformedAccountId() {
+    static void testValidateAccountId3() {
         AccountPdfService.AccountIdValidationResult result;
 
         System.runAs(testUser) {
@@ -73,7 +73,7 @@ private with sharing class AccountPdfServiceTest {
      * 取引先以外の ID を拒否
      */
     @IsTest
-    static void shouldRejectNonAccountId() {
+    static void testValidateAccountId4() {
         Contact contactRecord = new Contact(Id = Id.valueOf(Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
 
         AccountPdfService.AccountIdValidationResult result;
@@ -95,7 +95,7 @@ private with sharing class AccountPdfServiceTest {
      * 取引先項目を PDF 表示値へ変換
      */
     @IsTest
-    static void shouldCreateViewModelWithAccountValues() {
+    static void testCreateViewModel1() {
         Account accountRecord = new Account(
             Name = '株式会社サンプル',
             AccountNumber = 'A-001',
@@ -150,7 +150,7 @@ private with sharing class AccountPdfServiceTest {
      * 空項目を共通の代替表示へ変換
      */
     @IsTest
-    static void shouldUsePlaceholderWhenAccountFieldsAreBlank() {
+    static void testCreateViewModel2() {
         Account accountRecord = new Account(Name = '空項目テスト');
         AccountPdfViewModel result;
 
@@ -172,7 +172,7 @@ private with sharing class AccountPdfServiceTest {
      * 取得できない取引先を安全なエラーへ変換
      */
     @IsTest
-    static void shouldRejectEmptyAccountList() {
+    static void testCreateViewModel3() {
         AccountPdfService.ViewModelResult result;
 
         System.runAs(testUser) {
@@ -190,7 +190,7 @@ private with sharing class AccountPdfServiceTest {
      * null の取得結果を安全なエラーへ変換
      */
     @IsTest
-    static void shouldRejectNullAccountList() {
+    static void testCreateViewModel4() {
         AccountPdfService.ViewModelResult result;
 
         System.runAs(testUser) {

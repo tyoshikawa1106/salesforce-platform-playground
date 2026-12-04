@@ -9,7 +9,7 @@ private with sharing class AccountPdfControllerTest {
      * URL の取引先情報を PDF 表示モデルへ変換
      */
     @IsTest
-    static void shouldLoadAccountDataWhenAccountIdIsValid() {
+    static void testAccountPdfController1() {
         Account accountRecord = new Account(Name = '株式会社 PDF Controller テスト');
         accountRecord.BillingPostalCode = '100-0001';
         accountRecord.BillingState = '東京都';
@@ -44,7 +44,7 @@ private with sharing class AccountPdfControllerTest {
      * 取引先 ID 未指定を安全なエラー表示へ変換
      */
     @IsTest
-    static void shouldShowSafeErrorWhenAccountIdIsMissing() {
+    static void testAccountPdfController2() {
         setCurrentPage(null);
         AccountPdfController result;
 
@@ -64,7 +64,7 @@ private with sharing class AccountPdfControllerTest {
      * 存在しない取引先を権限外と区別せず案内
      */
     @IsTest
-    static void shouldShowSafeErrorWhenAccountDoesNotExist() {
+    static void testAccountPdfController3() {
         Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
         setCurrentPage(String.valueOf(missingAccountId));
         AccountPdfController result;
