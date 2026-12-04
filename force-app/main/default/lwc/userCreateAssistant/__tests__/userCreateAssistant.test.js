@@ -816,12 +816,14 @@ it.each([
 
 it.each([true, false])('応答が遅れたときは再送を防ぎ、後から確定した成功=%sを表示する', async success => {
     jest.useFakeTimers();
-    getForm.mockResolvedValue({fields});
+    getForm.mockResolvedValue({fields:[...fields, {apiName:'Note__c', label:'備考', type:'textarea', value:'入力内容', canCreate:true}]});
     const pending = deferred();
     saveUser.mockReturnValueOnce(pending.promise);
     const el = await mount(), root = el.shadowRoot;
     select(root, 'source');
     await flush();
+    const note = root.querySelector('.c-target lightning-textarea');
+    expect(note.parentElement.dataset.locked).toBe('false');
     await submit(root);
     await flush();
     el.remove();
@@ -830,6 +832,9 @@ it.each([true, false])('応答が遅れたときは再送を防ぎ、後から�
     await flush();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.textContent).toContain('保存中です');
+    const lockedNote = root.querySelector('.c-target lightning-textarea');
+    expect(lockedNote.disabled).toBe(true);
+    expect(lockedNote.parentElement.dataset.locked).toBe('true');
     const button = root.querySelector('main .slds-text-align_right lightning-button');
     expect(button.disabled).toBe(true);
     button.click();
@@ -841,6 +846,9 @@ it.each([true, false])('応答が遅れたときは再送を防ぎ、後から�
     expect(root.textContent).not.toContain('30秒');
     expect(Boolean(root.querySelector('a[href="/lightning/r/User/new/view"]'))).toBe(success);
     expect((root.querySelector('[role="alert"]')?.textContent ?? '').includes('権限セットの引き継ぎに失敗')).toBe(!success);
+    const remainingNotes = [...root.querySelectorAll('.c-target lightning-textarea')];
+    expect(remainingNotes.map(field => [field.disabled, field.parentElement.dataset.locked, field.value]))
+        .toEqual(success ? [] : [[false, 'false', '入力内容']]);
     expect(jest.getTimerCount()).toBe(0);
 });
 

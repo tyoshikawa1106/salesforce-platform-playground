@@ -99,3 +99,14 @@
         gap: var(--slds-g-spacing-1, 0.25rem);
     }
 }
+
+/* 非活性時は外側でクリックを受け、入力欄に文字選択位置を作らない。 */
+.c-textarea-control[data-locked="true"] {
+    cursor: not-allowed;
+    user-select: none;
+}
+
+.c-textarea-control[data-locked="true"] > lightning-textarea {
+    pointer-events: none;
+    caret-color: transparent;
+}

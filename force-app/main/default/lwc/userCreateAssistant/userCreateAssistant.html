@@ -99,8 +99,10 @@
                                             <lightning-input-rich-text lwc:elseif={row.richText} label={row.label} label-visible value={row.value} disabled-categories="INSERT_CONTENT"
                                                 required={row.required} data-rich="true" data-limit={row.maxLength} data-side={panel.side} data-name={row.name}
                                                 disabled={saving} onchange={handleFieldChange}></lightning-input-rich-text>
-                                            <lightning-textarea lwc:elseif={row.textarea} label={row.label} value={row.value} max-length={row.maxLength}
-                                                required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-textarea>
+                                            <div lwc:elseif={row.textarea} class="c-textarea-control" data-locked={saving}>
+                                                <lightning-textarea label={row.label} value={row.value} max-length={row.maxLength}
+                                                    required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-textarea>
+                                            </div>
                                             <lightning-dual-listbox lwc:elseif={row.multi} label={row.label} source-label="選択可能" selected-label="選択済み" size="4" disable-reordering value={row.value} options={row.options}
                                                 required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-dual-listbox>
                                             <lightning-record-picker lwc:elseif={row.reference} label={row.label} value={row.value} object-api-name={row.referenceTo}
