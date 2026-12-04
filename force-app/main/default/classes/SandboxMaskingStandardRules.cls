@@ -41,8 +41,13 @@ public with sharing class SandboxMaskingStandardRules {
             addCommunicationFields(rules, fields);
         }
         // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
-        for (String name : rules.keySet()) {
-            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
+        for (String name : rules.keySet().clone()) {
+            Schema.SObjectField token = fields.get(name);
+            if (token == null) {
+                rules.remove(name);
+                continue;
+            }
+            Schema.DescribeFieldResult field = token.getDescribe();
             if (!field.isAccessible() || !field.isUpdateable()) {
                 throw new SandboxMaskingService.MaskingException('対象項目の参照・更新権限が必要です。');
             }

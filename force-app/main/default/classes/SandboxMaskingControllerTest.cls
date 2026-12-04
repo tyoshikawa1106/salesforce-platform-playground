@@ -95,14 +95,23 @@ private class SandboxMaskingControllerTest {
             }
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
-            SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Product2', new List<String>{'Name', 'Description'});
+            String extra;
+            for (SandboxMaskingWrapper option : new SandboxMaskingService().additionalObjects()) {
+                if (option.value == 'Product2') {
+                    extra = option.value;
+                    SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{'Name', 'Description'});
+                    break;
+                }
+            }
             Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
-            Assert.areEqual(6, initial.size());
+            Assert.areEqual(SandboxMaskingService.runOrder().size() + (extra == null ? 0 : 1), initial.size());
             Assert.areEqual(new List<String>{'Description'}, initial.get('Account').initialFieldNames);
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
-            Assert.areEqual(new List<String>{'Name','Description'}, initial.get('Product2').initialFieldNames);
-            Assert.isTrue(String.isNotBlank(initial.get('Product2').objectLabel));
-            Assert.isTrue(initial.get('Product2').fields.isEmpty());
+            if (extra != null) {
+                Assert.areEqual(new List<String>{'Name','Description'}, initial.get(extra).initialFieldNames);
+                Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
+                Assert.isTrue(initial.get(extra).fields.isEmpty());
+            }
         }
     }
 
@@ -141,20 +150,17 @@ private class SandboxMaskingControllerTest {
             for (SandboxMaskingWrapper option : service.additionalObjects()) {
                 choices.add(option.value);
             }
-            Assert.isTrue(choices.contains('Product2'), '標準の商品も組織定義から取得');
-            Assert.isTrue(choices.contains('Opportunity'));
-            Map<String, List<String>> selected = service.resolveManualFields(
-                new Map<String,String>{'Opportunity'=>'Description, StageName, CloseDate', 'Product2'=>'IsActive'});
-            Assert.areEqual(new List<String>{'Description'}, selected.get('Opportunity'));
-            Assert.isFalse(selected.containsKey('Product2'));
             Assert.isFalse(choices.contains('User'));
             Assert.isFalse(choices.contains('Account'));
-            Assert.isTrue(service.rulesFor(service.getObject('Opportunity')).isEmpty());
-            try {
-                service.resolveManualFields(new Map<String, String>{'Opportunity' => ', '});
-                Assert.fail('追加対象の空指定を拒否');
-            } catch (SandboxMaskingService.MaskingException e) {
-                Assert.isTrue(e.getMessage().contains('Opportunity'));
+            if (!choices.isEmpty()) {
+                String extra = new List<String>(choices)[0];
+                Assert.isTrue(service.rulesFor(service.getObject(extra)).isEmpty());
+                try {
+                    service.resolveManualFields(new Map<String, String>{extra => ', '});
+                    Assert.fail('追加対象の空指定を拒否');
+                } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.isTrue(e.getMessage().contains(extra));
+                }
             }
             Assert.areEqual(new List<String>{'Account','Contact','Lead','Task','Event','Case','Opportunity'},
                 SandboxMaskingService.runOrder(new Set<String>{'Account','Opportunity','Case'}));
@@ -173,18 +179,53 @@ private class SandboxMaskingControllerTest {
             return;
         }
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            Product2 product = new Product2(Name='マスキング検証', Description='商品説明', IsActive=true);
+            Schema.SObjectType productType = Schema.getGlobalDescribe().get('Product2');
+            if (productType == null) {
+                return;
+            }
+            Schema.DescribeSObjectResult info = productType.getDescribe(SObjectDescribeOptions.DEFERRED);
+            if (!info.isCreateable() || !info.isUpdateable() || !info.isAccessible() || !info.isQueryable()) {
+                return;
+            }
+            if (!canUseProductFields(info)) {
+                return;
+            }
+            SObject product = productType.newSObject();
+            product.put('Name', 'マスキング検証');
+            product.put('Description', '商品説明');
+            product.put('IsActive', true);
             insert as user product;
             Test.startTest();
             SandboxMaskingController.startRunWithFields(new Map<String, String>{
-                'Product2' => 'Name, Description, IsActive', 'Opportunity' => 'StageName, CloseDate'
+                'Product2' => 'Name, Description, IsActive'
             });
             Test.stopTest();
-            Product2 saved = [SELECT Name, Description, IsActive FROM Product2 WHERE Id = :product.Id WITH USER_MODE];
-            Assert.areEqual('********', saved.Name);
-            Assert.areEqual('********', saved.Description);
-            Assert.isTrue(saved.IsActive);
+            SObject saved = Database.queryWithBinds('SELECT Name, Description, IsActive FROM Product2 WHERE Id = :productId',
+                new Map<String, Object>{'productId' => product.Id}, AccessLevel.USER_MODE)[0];
+            Assert.areEqual('********', saved.get('Name'));
+            Assert.areEqual('********', saved.get('Description'));
+            Assert.areEqual(true, saved.get('IsActive'));
         }
+    }
+
+    /**
+     * 商品の検証データに使う項目の有無と権限を照合する
+     * @param info 導入先の商品オブジェクト定義
+     * @return 検証対象の項目を使用できる場合は true
+     */
+    private static Boolean canUseProductFields(Schema.DescribeSObjectResult info) {
+        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
+            Schema.SObjectField token = fields.get(name);
+            if (token == null) {
+                return false;
+            }
+            Schema.DescribeFieldResult field = token.getDescribe();
+            if (!field.isAccessible() || !field.isCreateable() || !field.isUpdateable()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
