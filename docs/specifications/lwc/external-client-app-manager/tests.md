@@ -19,7 +19,7 @@ Apexテストは、入力の検証と、Salesforce APIに送る要求や応答�
 
 確認ダイアログのJestテストでは、異なるIDを入力して［適用］を押します。入力欄にエラーが表示され、ダイアログを閉じる処理が呼ばれないことを確認します。続けて正しいIDを入力すると、ダイアログはそのIDを呼び出し元に返します。
 
-Apex側では、`ExternalClientAppManagerServiceTest` のテストメソッド `validatesConfirmationId` が同じアプリの15桁と18桁のIDをそれぞれ渡し、どちらでも対象を特定できることを確認します。別のアプリのIDや空文字を渡した場合は、検証エラーになることを確認します。
+Apex側では、`ExternalClientAppManagerServiceTest` のテストメソッド `testRequireApplication2` が同じアプリの15桁と18桁のIDをそれぞれ渡し、どちらでも対象を特定できることを確認します。別のアプリのIDや空文字を渡した場合は、検証エラーになることを確認します。
 
 ## ［適用］を続けて押しても更新は一度だけ実行する
 
@@ -29,7 +29,7 @@ Apex側では、`ExternalClientAppManagerServiceTest` のテストメソッド `
 
 ## 削除後も資格情報が残っている場合
 
-`ExternalClientAppManagerControllerTest` のテストメソッド `rejectsUnconfirmedDeletion` はHTTP通信をモックに置き換え、DELETEには成功応答を返し、直後のGETには削除対象が残った一覧を返します。この条件で処理結果が `unconfirmed`（完了を確認できない）になることを確認します。これにより、削除の成否を最新の一覧で判断する仕様を検証します。
+`ExternalClientAppManagerControllerTest` のテストメソッド `testExecute5` はHTTP通信をモックに置き換え、DELETEには成功応答を返し、直後のGETには削除対象が残った一覧を返します。この条件で処理結果が `unconfirmed`（完了を確認できない）になることを確認します。これにより、削除の成否を最新の一覧で判断する仕様を検証します。
 
 ## 生成結果が画面を離れた後に届く場合
 

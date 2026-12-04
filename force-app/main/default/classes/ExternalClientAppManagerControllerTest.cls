@@ -50,7 +50,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 読み取り時の応答項目
      */
     @IsTest
-    static void readsStagesWithoutMutation() {
+    static void testExecute1() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -72,7 +72,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 対象・確認 ID が無効な変更要求の拒否
      */
     @IsTest
-    static void rejectsUnconfirmedApplicationTargets() {
+    static void testExecute2() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -115,7 +115,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 生成後の一覧未取得時の結果判定
      */
     @IsTest
-    static void rejectsInconsistentGenerationResults() {
+    static void testExecute3() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -159,7 +159,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 適用後の ID・状態の不一致
      */
     @IsTest
-    static void rejectsInconsistentApplicationResults() {
+    static void testExecute4() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -213,7 +213,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 削除後の対象ステージの残存
      */
     @IsTest
-    static void rejectsUnconfirmedDeletion() {
+    static void testExecute5() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -239,7 +239,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 変更後の一覧取得に失敗したら結果不明として停止
      */
     @IsTest
-    static void stopsAfterVerificationReadFailures() {
+    static void testExecute6() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -290,7 +290,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 更新要求失敗時の再送・後続操作の抑止
      */
     @IsTest
-    static void stopsAfterMutationFailures() {
+    static void testExecute7() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -338,7 +338,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 残存ステージの検証結果を公開し、生成APIを呼ばずに停止
      */
     @IsTest
-    static void rejectsGenerationWithRemainingStage() {
+    static void testExecute8() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -359,7 +359,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 生成・適用・削除は各一回の変更と事後確認で完了
      */
     @IsTest
-    static void executesOneMutationPerOperation() {
+    static void testExecute9() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -410,7 +410,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * アプリ検索結果での鍵・秘密の非公開
      */
     @IsTest
-    static void listsWithoutCredentials() {
+    static void testExecute10() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -431,7 +431,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 検索語を候補取得のラベル・API名条件へ渡す
      */
     @IsTest
-    static void searchesApplicationLabelsAndNames() {
+    static void testExecute11() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -456,7 +456,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 適用済みステージへの再適用を変更前に拒否
      */
     @IsTest
-    static void rejectsRotatedApply() {
+    static void testExecute12() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -475,7 +475,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 確認後に状態が変わったステージの削除拒否
      */
     @IsTest
-    static void rejectsStaleStage() {
+    static void testExecute13() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -494,7 +494,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 参照APIの権限拒否を設定案内へ変換して停止
      */
     @IsTest
-    static void rejectsForbiddenBeforeMutation() {
+    static void testExecute14() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -515,7 +515,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 接続先の本人性を確認できなければ変更を拒否
      */
     @IsTest
-    static void rejectsWrongIdentity() {
+    static void testExecute15() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -540,7 +540,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 一覧取得失敗時の内部情報の非公開
      */
     @IsTest
-    static void rejectsReadFailureSafely() {
+    static void testExecute16() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -563,7 +563,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 廃止した一括操作を公開入口で拒否
      */
     @IsTest
-    static void rejectsLegacyCombinedAction() {
+    static void testExecute17() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -585,20 +585,33 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 接続状態と独立して標準認証URLを取得
      */
     @IsTest
-    static void providesStandardAuthenticationUrl() {
+    static void testGetAuthentication1() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
-            ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(false);
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(401, 'PRIVATE'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Map<String, Object> result = ExternalClientAppManagerController.getAuthentication();
-            String authenticationUrl = ExternalClientAppManagerController.getAuthenticationUrl();
             Test.stopTest();
             Assert.areEqual('REQUIRED', result.get('status'), '未認証の接続状態を返す');
             Assert.isFalse(result.containsKey('url'), '接続状態とURL取得を分離');
+        }
+    }
+
+    /**
+     * 接続状態と独立して標準認証URLを取得
+     */
+    @IsTest
+    static void testGetAuthenticationUrl1() {
+        grantFeatureAccess();
+
+        System.runAs(testUser) {
+            ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(false);
+            Test.startTest();
+            String authenticationUrl = ExternalClientAppManagerController.getAuthenticationUrl();
+            Test.stopTest();
             Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', authenticationUrl, '接続確認と独立して標準URLを使用');
         }
     }
@@ -607,7 +620,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 接続状態の確認失敗を公開用の案内へ変換
      */
     @IsTest
-    static void hidesAuthenticationApiFailure() {
+    static void testGetAuthentication2() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -630,7 +643,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 本人の管理用資格情報の解除を標準APIへ委譲
      */
     @IsTest
-    static void revokesOwnManagementAuthentication() {
+    static void testRevokeAuthentication1() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -647,7 +660,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 認証解除失敗時の内部例外の非公開
      */
     @IsTest
-    static void hidesRevokeFailure() {
+    static void testRevokeAuthentication2() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
@@ -667,7 +680,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 認証URLの取得失敗を固定の案内へ変換
      */
     @IsTest
-    static void hidesAuthenticationUrlFailure() {
+    static void testGetAuthenticationUrl2() {
         grantFeatureAccess();
 
         System.runAs(testUser) {
