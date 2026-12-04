@@ -19,7 +19,7 @@
 
 ## アクセスするデータ・項目
 
-取引先・取引先責任者・リード・ToDo・行動の適用項目・置換方法を読み取り専用で表示します。名称と住所は、オブジェクトごとに API 参照名で指定した標準項目が対象です。「取引先名」には法人取引先名と個人取引先の姓・名、「リード名」には姓・名と会社名を表示します。名（FirstName）と住所の町名・番地・建物名は `********` に置換します。取引先には個人取引先を含みます。件数はユーザーモードの `SELECT COUNT() FROM Account`、`SELECT COUNT() FROM Contact`、`SELECT COUNT() FROM Lead`、`SELECT COUNT() FROM Task`、`SELECT COUNT() FROM Event` で集計します。個人取引先有効組織では Contact に `WHERE IsPersonAccount = false` を付けます。
+取引先・取引先責任者・リード・ToDo・行動の適用項目・置換方法を読み取り専用で表示します。名称と住所は、オブジェクトごとに指定した標準項目のうち、導入先に存在するものが対象です。存在する固定項目の参照・更新権限が不足すると、処理の開始を拒否します。「取引先名」には法人取引先名と個人取引先の姓・名、「リード名」には姓・名と会社名を表示します。名（FirstName）と住所の町名・番地・建物名は `********` に置換します。取引先には個人取引先を含みます。件数はユーザーモードの `SELECT COUNT() FROM Account`、`SELECT COUNT() FROM Contact`、`SELECT COUNT() FROM Lead`、`SELECT COUNT() FROM Task`、`SELECT COUNT() FROM Event` で集計します。個人取引先有効組織では Contact に `WHERE IsPersonAccount = false` を付けます。
 
 ToDo と行動の各ボックスには「活動情報」の表を1列で表示し、既定でそれぞれ `Task.Description` と `Event.Description` を対象にします。入力済みの説明は半角アスタリスク8個（`********`）に置換します。空欄と置換済みの説明は更新しません。件数と処理対象は通常の SOQL で参照できる活動で、アーカイブ済み・削除済みの活動は含みません。
 

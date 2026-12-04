@@ -29,9 +29,19 @@ public with sharing class SandboxMaskingBatchService {
             this.name = name;
             this.method = method;
             if (FIXED_METHODS.contains(method)) {
-                this.fixedValue = FIXED_MASK.left(token.getDescribe().getLength());
+                this.fixedValue = maskForLength(token.getDescribe().getLength());
             }
         }
+    }
+
+    /**
+     * 項目の最大文字数に収まる固定の置換値
+     * @param length 項目の最大文字数
+     * @return 項目に格納するアスタリスク列
+     */
+    @TestVisible
+    private static String maskForLength(Integer length) {
+        return FIXED_MASK.left(length);
     }
 
     /**

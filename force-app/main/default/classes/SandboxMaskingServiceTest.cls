@@ -45,30 +45,61 @@ private class SandboxMaskingServiceTest {
             for (SandboxMaskingWrapper item : service.getObjects()) {
                 objects.add(item.value);
             }
-            Assert.areEqual(new Set<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'}, objects);
-            Map<String, Schema.SObjectField> available = Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
-            Set<String> contacts = new Set<String>();
-            for (SandboxMaskingWrapper item : service.getFields(service.getObject('Contact'))) {
-                contacts.add(item.value);
-                if (item.value == 'LastName') {
-                    Assert.areEqual(new List<String>{'RECORD_ID'}, item.methods);
-                }
-                if (item.value == 'FirstName') {
-                    Assert.areEqual(new List<String>{'FIRST_NAME'}, item.methods);
-                }
-                if (!new Set<String>{'FirstName', 'LastName', 'MailingStreet', 'OtherStreet'}.contains(item.value)) {
-                    Assert.isTrue(new Set<Schema.DisplayType>{Schema.DisplayType.Email, Schema.DisplayType.Phone}.contains(available.get(item.value).getDescribe().getType()));
+            for (Schema.SObjectType token : new List<Schema.SObjectType>{
+                Account.SObjectType, Contact.SObjectType, Lead.SObjectType, Task.SObjectType, Event.SObjectType
+            }) {
+                Schema.DescribeSObjectResult info = token.getDescribe(SObjectDescribeOptions.DEFERRED);
+                Assert.areEqual(info.isQueryable() && info.isAccessible() && info.isUpdateable(), objects.contains(info.getName()));
+            }
+            if (objects.contains('Contact')) {
+                verifyFields(service, 'Contact', new Map<String, String>{
+                    'FirstName'=>'FIRST_NAME', 'LastName'=>'RECORD_ID', 'MailingStreet'=>'STREET', 'OtherStreet'=>'STREET',
+                    'Phone'=>'PHONE', 'Email'=>'EMAIL'
+                });
+            }
+            if (objects.contains('Account')) {
+                verifyFields(service, 'Account', new Map<String, String>{
+                    'Name'=>'TEXT', 'Phone'=>'PHONE', 'Fax'=>'PHONE', 'BillingStreet'=>'STREET', 'ShippingStreet'=>'STREET'
+                });
+            }
+        }
+    }
+
+    /**
+     * 組織にある固定項目と権限不足時の拒否を照合する
+     */
+    private static void verifyFields(SandboxMaskingService service, String name, Map<String, String> fixed) {
+        Schema.DescribeSObjectResult info = service.getObject(name);
+        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        if (name == 'Account' && service.hasPersonAccounts()) {
+            fixed.putAll(new Map<String, String>{'LastName'=>'RECORD_ID', 'FirstName'=>'FIRST_NAME',
+                'PersonEmail'=>'EMAIL', 'PersonMailingStreet'=>'STREET', 'PersonOtherStreet'=>'STREET'});
+        }
+        Set<String> expected = new Set<String>();
+        Boolean permitted = true;
+        for (String field : fixed.keySet()) {
+            if (fields.containsKey(field)) {
+                expected.add(field);
+                Schema.DescribeFieldResult detail = fields.get(field).getDescribe();
+                permitted = permitted && detail.isAccessible() && detail.isUpdateable();
+            }
+        }
+        try {
+            Set<String> actual = new Set<String>();
+            for (SandboxMaskingWrapper item : service.getFields(info)) {
+                actual.add(item.value);
+                if (expected.contains(item.value)) {
+                    Assert.areEqual(new List<String>{fixed.get(item.value)}, item.methods);
+                } else {
+                    Schema.DisplayType kind = fields.get(item.value).getDescribe().getType();
+                    Assert.isTrue(kind == Schema.DisplayType.Email || kind == Schema.DisplayType.Phone);
                 }
             }
-            Assert.isTrue(contacts.containsAll(new Set<String>{'FirstName','LastName','Phone','Email'}));
-            Set<String> accounts = new Set<String>();
-            for (SandboxMaskingWrapper item : service.getFields(service.getObject('Account'))) {
-                accounts.add(item.value);
-            }
-            Assert.isTrue(accounts.containsAll(new Set<String>{'Name','Phone','Fax','BillingStreet','ShippingStreet'}));
-            Assert.isFalse(accounts.contains('Description'));
-            Assert.isFalse(accounts.contains('BillingCity'));
-            Assert.isFalse(accounts.contains('ShippingPostalCode'));
+            Assert.isTrue(permitted);
+            Assert.isTrue(actual.containsAll(expected));
+        } catch (SandboxMaskingService.MaskingException e) {
+            Assert.isFalse(permitted);
+            Assert.isTrue(e.getMessage().contains('権限'));
         }
     }
 }
