@@ -94,13 +94,15 @@
                 ></lightning-button>
             </div>
 
-            <lightning-textarea
-                label="認可後に表示された URL"
-                aria-describedby="authorization-url-help"
-                value={callbackUrl}
-                disabled={callbackDisabled}
-                onchange={handleCallbackChange}
-            ></lightning-textarea>
+            <div class="c-textarea-control" data-locked={callbackDisabled}>
+                <lightning-textarea
+                    label="認可後に表示された URL"
+                    aria-describedby="authorization-url-help"
+                    value={callbackUrl}
+                    disabled={callbackDisabled}
+                    onchange={handleCallbackChange}
+                ></lightning-textarea>
+            </div>
             <p id="authorization-url-help" class="slds-text-body_small slds-m-top_x-small">
                 別タブのアドレスバーから URL 全体をコピーして貼り付けてください。エラー画面が表示されても、URL に認可コードが残っていれば使えます。
                 別タブが開かない場合は、「別タブで認可する」をもう一度押してください。

@@ -102,6 +102,9 @@ test('認可を始める前に API 接続先と現在のログインユーザー
         ORIGIN,
         `Sample API User (${USERNAME})`
     ]);
+    const callback = element.shadowRoot.querySelector('lightning-textarea');
+    expect(callback.disabled).toBe(true);
+    expect(callback.parentElement.dataset.locked).toBe('true');
     expect(apiDetails.previousElementSibling.querySelector('h1').textContent).toBe('OAuth トークン発行');
     expect(apiDetails.nextElementSibling.querySelector('h2').textContent).toBe('アプリケーション情報');
     expect(element.shadowRoot.querySelector('a[target="_blank"]')).toBeNull();
@@ -145,6 +148,7 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(configFields[2].fieldLevelHelp).toContain('アプリケーションに登録したコールバック URL');
 
     const input = element.shadowRoot.querySelector('lightning-textarea');
+    expect(input.parentElement.dataset.locked).toBe('false');
     setInput(input, CALLBACK + '?code=issued');
     await tick();
     expect(element.shadowRoot.textContent).toContain('認可コードを受け取りました。');
@@ -177,6 +181,8 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(element.shadowRoot.textContent).not.toContain('認可コードを受け取りました。');
     expect(configFields[1].value).toBe('');
     expect(input.value).toBe('');
+    expect(input.parentElement.dataset.locked).toBe('true');
+    expect(resultFields.filter(field => field.readOnly).every(field => !field.closest('[data-locked]'))).toBe(true);
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     try {
