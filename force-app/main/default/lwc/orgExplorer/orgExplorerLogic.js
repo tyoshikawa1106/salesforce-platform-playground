@@ -477,10 +477,10 @@ function roleLayout(keys, roots, children, cardWidth, cardHeight, isRoleSubtree)
  * 組織図の配置と表示データ
  */
 export function buildView(graph, mode, fieldLabels = {}) {
-    // 上司カードは所属情報を収め、ロールカードの寸法は維持
+    // 表示する情報量に合わせてカードの高さを決める。
     const cardHeight = mode === 'MANAGER' ? 144 : 104;
-    // 上司カードは部署・役職・ロール名を読みやすい横幅にする。
-    const cardWidth = mode === 'MANAGER' ? 300 : 220;
+    // 長いロール名や上司の所属情報が収まる幅を配置と描画で共用する。
+    const cardWidth = 300;
     // 部分木へ絞り込んだ索引を表示対象の唯一の情報源にする。
     const keys = Object.keys(graph.nodes);
     // 非表示の親への線は描かない。

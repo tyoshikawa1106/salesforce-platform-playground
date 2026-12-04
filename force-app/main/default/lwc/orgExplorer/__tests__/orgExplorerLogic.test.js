@@ -137,7 +137,7 @@ it('最上位ロールと全配下を一つの枠で囲み、単独の最上位�
     expect(buildView(createStructureGraph(nodes, 'sales'), 'ROLE').frames.map(frame => frame.key)).toEqual(['ROLE:sales']);
     expect(buildView(createStructureGraph(nodes, 'A'), 'ROLE').frames).toEqual([view.frames[0]]);
     expect(buildView(createStructureGraph(nodes, 'B'), 'ROLE').frames).toEqual([
-        expect.objectContaining({ key: 'ROLE:B', width: 268, height: 152 })
+        expect.objectContaining({ key: 'ROLE:B', width: 348, height: 152 })
     ]);
     expect(buildView(graph, 'MANAGER').frames).toEqual([]);
 });
@@ -532,12 +532,12 @@ it('3000段の階層でも再帰上限に達せず親子の座標を確定する
     expect(view.rows.every((row) => !/NaN|Infinity/.test(row.style))).toBe(true);
 });
 
-it('上司カードだけ幅を広げ、接続線をカード中央へ合わせる', () => {
+it('両階層のカード幅は300pxで、上司の接続線はカードの中央を通る', () => {
     const graph = graphFor([node(0), node(1, 'USER:0'), node(2, 'USER:0')]);
     const managers = buildView(graph, 'MANAGER');
     const roles = buildView(graph, 'ROLE');
     expect(managers.rows.every((row) => row.style.includes('width:300px;'))).toBe(true);
-    expect(roles.rows.every((row) => row.style.includes('width:220px;'))).toBe(true);
+    expect(roles.rows.every((row) => row.style.includes('width:300px;'))).toBe(true);
     const parentX = managers.rows[0].layout.x;
     const childX = managers.rows[1].layout.x;
     expect(managers.edges[0].d).toContain(`M${parentX + 150},`);
