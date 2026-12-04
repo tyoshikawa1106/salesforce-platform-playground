@@ -201,7 +201,7 @@ it.each(['Delete', '解除ボタン'])('%sで対象を解除すると新しい�
     if (operation === 'Delete') {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
     } else {
-        lookup.shadowRoot.querySelector('lightning-button-icon').click();
+        lookup.shadowRoot.querySelector('button[aria-label="対象オブジェクトの選択を解除"]').click();
     }
     await flush();
     const search = lookup.shadowRoot.querySelector('input:not([readonly])');
@@ -1395,7 +1395,7 @@ it.each(['Delete', '解除ボタン'])('%sで所有者を解除すると同じ�
         selected.focus();
         selected.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
     } else {
-        row.querySelector('lightning-button-icon').click();
+        row.querySelector('button[aria-label="データ所有者の選択を解除"]').click();
     }
     await flush();
     const input = row.querySelector('input:not([readonly])');
