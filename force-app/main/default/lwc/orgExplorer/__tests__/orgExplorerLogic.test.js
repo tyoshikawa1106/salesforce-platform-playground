@@ -170,7 +170,7 @@ it('構造ページの可視ロールだけに人数を対応し、未集計と�
     expect(buildView(createStructureGraph({ [root.key]: root }), 'ROLE').rows[0].memberCountText).toBe('');
 });
 
-it('別の深さの空き列を共有し、三段の七人を三列で配置する', () => {
+it('上司を階層ごとの列にそろえ、次の兄弟は先の枝の配下より下に置く', () => {
     const nodes = [
         node(0),
         node(1, 'USER:0'),
@@ -182,14 +182,12 @@ it('別の深さの空き列を共有し、三段の七人を三列で配置す�
     ];
     const graph = graphFor(nodes);
     const view = buildView(graph, 'MANAGER');
-    expect(view.width).toBeLessThan(1100);
-    for (const level of [1, 2]) {
-        const positions = view.rows
-            .filter((row) => row.depth === level)
-            .map((row) => row.layout.x)
-            .sort((a, b) => a - b);
-        expect(positions[1] - positions[0]).toBeGreaterThanOrEqual(332);
-        expect(positions[2] - positions[1]).toBeGreaterThanOrEqual(332);
+    const cards = Object.fromEntries(view.rows.map(row => [row.key, row.layout]));
+    expect(cards['USER:1'].y).toBe(cards['USER:0'].y);
+    expect(cards['USER:4'].y).toBe(cards['USER:2'].y);
+    expect(cards['USER:3'].y).toBe(cards['USER:6'].y + 144 + 32);
+    for (const row of view.rows) {
+        expect(row.layout.x).toBe(cards['USER:0'].x + row.depth * 380);
     }
 });
 
@@ -422,8 +420,8 @@ it('上司カードの情報行を収める高さと接続線を同じ寸法で�
     };
     const view = buildView(graph, 'MANAGER');
     expect(view.rows[0].style).toContain('height:144px');
-    expect(view.rows[1].style).toContain('top:232px');
-    expect(view.edges[0].d).toMatch(/^M[\d.]+,168 V200 H[\d.]+ V232$/);
+    expect(view.rows[1].layout.y).toBe(view.rows[0].layout.y);
+    expect(view.edges[0].d).toBe('M340,112 H380 V112 H420');
 });
 
 it('上司カードの所属ロールを同じ応答の可視ノードへ対応させる', () => {
@@ -528,20 +526,23 @@ it('3000段の階層でも再帰上限に達せず親子の座標を確定する
     expect(view.rows).toHaveLength(3000);
     expect(view.edges).toHaveLength(2999);
     expect(view.rows[2999].depth).toBe(2999);
-    expect(view.rows[2999].style).toBe(`left:40px;top:${24 + 2999 * 208}px;width:300px;height:144px;`);
+    expect(view.rows[2999].style).toBe(`left:${40 + 2999 * 380}px;top:40px;width:300px;height:144px;`);
     expect(view.rows.every((row) => !/NaN|Infinity/.test(row.style))).toBe(true);
 });
 
-it('両階層のカード幅は300pxで、上司の接続線はカードの中央を通る', () => {
+it('両階層のカード幅は300pxで、接続線は各カードの左右の辺を結ぶ', () => {
     const graph = graphFor([node(0), node(1, 'USER:0'), node(2, 'USER:0')]);
     const managers = buildView(graph, 'MANAGER');
     const roles = buildView(graph, 'ROLE');
     expect(managers.rows.every((row) => row.style.includes('width:300px;'))).toBe(true);
     expect(roles.rows.every((row) => row.style.includes('width:300px;'))).toBe(true);
-    const parentX = managers.rows[0].layout.x;
-    const childX = managers.rows[1].layout.x;
-    expect(managers.edges[0].d).toContain(`M${parentX + 150},`);
-    expect(managers.edges[0].d).toContain(`H${childX + 150} `);
+    for (const view of [managers, roles]) {
+        const parent = view.rows[0].layout;
+        const child = view.rows[2].layout;
+        expect(view.edges[1].d).toBe(
+            `M${parent.x + 300},${parent.y + parent.height / 2} H${parent.x + 340} V${child.y + child.height / 2} H${child.x}`
+        );
+    }
 });
 
 it.each([
