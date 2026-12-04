@@ -199,7 +199,7 @@ export default class SandboxMasking extends LightningElement {
         // 追加済みの対象を候補から外し、API名順に表示する。
         return this.matches.map((item, index) => ({
             ...item, id: 'mask-option-' + item.value, active: index === this.activeIndex,
-            className: 'slds-media slds-listbox__option slds-listbox__option_plain' + (index === this.activeIndex ? ' slds-has-focus' : '')
+            className: 'slds-media slds-listbox__option slds-listbox__option_entity' + (index === this.activeIndex ? ' slds-has-focus' : '')
         }));
     }
 

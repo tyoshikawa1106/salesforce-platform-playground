@@ -107,6 +107,9 @@
                                         <li key={option.value} role="presentation">
                                             <div id={option.id} class={option.className} role="option" aria-selected={option.active}
                                                 data-name={option.value} onmousedown={keepPickerFocus} onclick={pickOption}>
+                                                <span class="slds-media__figure">
+                                                    <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
+                                                </span>
                                                 <span class="slds-media__body">{option.value} — {option.label}</span>
                                             </div>
                                         </li>

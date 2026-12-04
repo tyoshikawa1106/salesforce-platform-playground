@@ -171,7 +171,9 @@ describe('Sandboxマスキング', () => {
         search.dispatchEvent(new CustomEvent('input'));
         await flush();
         expect(root.querySelectorAll('[role="option"][data-name]')).toHaveLength(1);
-        root.querySelector('[role="option"][data-name="Opportunity"]').click();
+        const option = root.querySelector('[role="option"][data-name="Opportunity"]');
+        expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('Opportunity');
+        option.click();
         await flush();
         const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
