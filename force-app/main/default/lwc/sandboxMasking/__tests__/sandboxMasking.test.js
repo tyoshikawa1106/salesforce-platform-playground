@@ -164,7 +164,7 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         const clickLabel = (label) => [...root.querySelectorAll('lightning-button')].find((button) => button.label === label).click();
-        root.querySelector('[role="combobox"]').click();
+        clickLabel('オブジェクトを追加');
         await flush();
         const search = root.querySelector('[role="combobox"]');
         search.value = 'oppor';
@@ -178,7 +178,7 @@ describe('Sandboxマスキング', () => {
         clickLabel('マスキングを実行');
         expect(LightningConfirm.open).not.toHaveBeenCalled();
         edit(opportunity, 'Memo__c');
-        root.querySelector('[role="combobox"]').click();
+        clickLabel('オブジェクトを追加');
         await flush();
         expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
         root.querySelector('[role="option"][data-name="Survey__c"]').click();
@@ -205,10 +205,14 @@ describe('Sandboxマスキング', () => {
         getFields.mockResolvedValue(contacts);
         const element = await mount();
         const root = element.shadowRoot;
-        const input = root.querySelector('[role="combobox"]');
-        expect(root.querySelector('[role="listbox"]')).toBeNull();
-        input.focus();
+        const button = [...root.querySelectorAll('lightning-button')].find(item => item.label === 'オブジェクトを追加');
+        const card = button.closest('.slds-box');
+        expect(card.querySelector('[role="combobox"]')).toBeNull();
+        expect(getAdditionalObjects).not.toHaveBeenCalled();
+        button.click();
         await flush();
+        const input = card.querySelector('[role="combobox"]');
+        expect(root.activeElement).toBe(input);
         expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
