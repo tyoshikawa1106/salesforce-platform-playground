@@ -62,8 +62,9 @@
                                                         aria-autocomplete="list" aria-expanded={field.open} aria-controls={field.controlledList} aria-activedescendant={field.activeId}
                                                         autocomplete="off" data-field={field.key} value={field.text} title={field.text} readonly={field.selected} disabled={optionsUnavailable}
                                                         onfocus={openLookup} onclick={openLookup} oninput={narrowOptions} onkeydown={keyLookup} />
-                                                    <lightning-button-icon lwc:if={field.selected} class="slds-input__icon slds-input__icon_right" variant="bare" type="button" title={field.clearLabel}
-                                                        icon-name="utility:close" alternative-text={field.clearLabel} data-field={field.key} onclick={clearChoice}></lightning-button-icon>
+                                                    <button lwc:if={field.selected} class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" type="button" title={field.clearLabel} aria-label={field.clearLabel} data-field={field.key} onclick={clearChoice}>
+                                                        <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                                    </button>
                                                     <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
                                                 </div>
                                                 <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
