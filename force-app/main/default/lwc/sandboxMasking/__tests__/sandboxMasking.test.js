@@ -4,11 +4,13 @@ import SandboxMasking from 'c/sandboxMasking';
 import LightningConfirm from 'lightning/confirm';
 import getAdditionalObjects from '@salesforce/apex/SandboxMaskingController.getAdditionalObjects';
 import getAdditionalCount from '@salesforce/apex/SandboxMaskingController.getAdditionalCount';
+import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
 jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalObjects', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalCount', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.getPreview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.startRunWithFields', () => ({ default: jest.fn() }), { virtual: true });
@@ -158,27 +160,28 @@ describe('Sandboxマスキング', () => {
     it('商談とカスタムオブジェクトを追加し、空欄・重複を防いで削除後の対象だけを送る', async () => {
         getAdditionalObjects.mockResolvedValue([{value:'Opportunity', label:'商談'}, {value:'Survey__c', label:'調査'}]);
         getAdditionalCount.mockResolvedValue(3);
+        getFields.mockResolvedValue([]);
         const element = await mount();
         const root = element.shadowRoot;
         const clickLabel = (label) => [...root.querySelectorAll('lightning-button')].find((button) => button.label === label).click();
-        clickLabel('オブジェクトを追加');
+        root.querySelector('[role="combobox"]').click();
         await flush();
-        const search = root.querySelector('lightning-input');
+        const search = root.querySelector('[role="combobox"]');
         search.value = 'oppor';
-        search.dispatchEvent(new CustomEvent('change'));
+        search.dispatchEvent(new CustomEvent('input'));
         await flush();
-        expect(root.querySelectorAll('button[data-name]')).toHaveLength(1);
-        root.querySelector('button[data-name="Opportunity"]').click();
+        expect(root.querySelectorAll('[role="option"][data-name]')).toHaveLength(1);
+        root.querySelector('[role="option"][data-name="Opportunity"]').click();
         await flush();
         const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
         clickLabel('マスキングを実行');
         expect(LightningConfirm.open).not.toHaveBeenCalled();
         edit(opportunity, 'Memo__c');
-        clickLabel('オブジェクトを追加');
+        root.querySelector('[role="combobox"]').click();
         await flush();
-        expect(root.querySelector('button[data-name="Opportunity"]')).toBeNull();
-        root.querySelector('button[data-name="Survey__c"]').click();
+        expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
+        root.querySelector('[role="option"][data-name="Survey__c"]').click();
         await flush();
         expect(root.querySelectorAll('h2')).toHaveLength(7);
         root.querySelector('lightning-button[data-name="Survey__c"]').click();
@@ -187,6 +190,37 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({message:expect.stringContaining('6オブジェクト')}));
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Opportunity:'Memo__c'}});
+    });
+
+    it('活動と追加対象の電話・メールを表示し、Userを除いた候補から手動指定なしで受付する', async () => {
+        const contacts = [
+            { label: '連絡電話', value: 'Callback__c', dataType: 'PHONE', methods: ['PHONE'] },
+            { label: '返信先', value: 'ReplyTo__c', dataType: 'EMAIL', methods: ['EMAIL'] }
+        ];
+        const preview = await getPreview();
+        for (const name of ['Task', 'Event']) preview[name].fields = [...preview[name].fields, ...contacts];
+        getPreview.mockResolvedValue(preview);
+        getAdditionalObjects.mockResolvedValue([{ value: 'User', label: 'ユーザー' }, { value: 'Inquiry__c', label: '問合せ' }]);
+        getAdditionalCount.mockResolvedValue(1);
+        getFields.mockResolvedValue(contacts);
+        const element = await mount();
+        const root = element.shadowRoot;
+        const input = root.querySelector('[role="combobox"]');
+        expect(root.querySelector('[role="listbox"]')).toBeNull();
+        input.focus();
+        await flush();
+        expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await flush();
+        for (const name of ['Task', 'Event', 'Inquiry__c']) {
+            const manual = root.querySelector(`lightning-textarea[data-object="${name}"]`);
+            const group = manual.closest('section').querySelector('[data-group="communication"]');
+            expect([...group.querySelectorAll('td:first-of-type')].map(cell => cell.textContent)).toEqual(['ReplyTo__c', 'Callback__c']);
+            expect(manual.required).toBe(false);
+        }
+        root.querySelector('header lightning-button').click();
+        await flush();
+        expect(startRun).toHaveBeenCalledWith({ fieldsByObject: { Inquiry__c: '' } });
     });
 
     it('初期値から編集・削除した今回の画面内容を送信する', async () => {

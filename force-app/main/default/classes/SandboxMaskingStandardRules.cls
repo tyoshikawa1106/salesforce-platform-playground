@@ -1,5 +1,5 @@
 /**
- * 標準5オブジェクトの固定対象・連絡先項目と置換方法
+ * 対象オブジェクトの固定項目・連絡先項目と置換方法
  */
 public with sharing class SandboxMaskingStandardRules {
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
@@ -28,17 +28,13 @@ public with sharing class SandboxMaskingStandardRules {
      * @return 項目 API 名と固定の置換方法
      */
     public Map<String, String> fixedRules(Schema.DescribeSObjectResult info) {
-        if (!SandboxMaskingService.runOrder().contains(info.getName())) {
-            return new Map<String, String>();
-        }
         Map<String, Schema.SObjectField> fields = info.fields.getMap();
         Boolean activity = info.getSObjectType() == Task.SObjectType || info.getSObjectType() == Event.SObjectType;
-        Map<String, String> rules;
+        Map<String, String> rules = new Map<String, String>();
         if (activity) {
             rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
-        } else {
+        } else if (SandboxMaskingService.runOrder().contains(info.getName())) {
             rules = customerRules(info);
-            addCommunicationFields(rules, fields);
         }
         // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
         for (String name : rules.keySet().clone()) {
@@ -52,6 +48,8 @@ public with sharing class SandboxMaskingStandardRules {
                 throw new SandboxMaskingService.MaskingException('対象項目の参照・更新権限が必要です。');
             }
         }
+        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
+        addCommunicationFields(rules, fields);
         return rules;
     }
 

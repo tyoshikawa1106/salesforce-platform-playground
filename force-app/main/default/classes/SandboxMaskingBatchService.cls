@@ -82,7 +82,7 @@ public with sharing class SandboxMaskingBatchService {
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
         String region = person ? SandboxMaskingService.PERSON_STATE_FIELD : SandboxMaskingService.phoneStateField(source.getSObjectType());
-        String prefix = region == null ? null : resolvePrefix((String)populated.get(region));
+        String prefix = resolvePrefix(region == null ? null : (String)populated.get(region));
         for (FieldRule field : fields) {
             String original = (String)populated.get(field.name);
             if (String.isBlank(original) || (person && field.name == 'Name')) {

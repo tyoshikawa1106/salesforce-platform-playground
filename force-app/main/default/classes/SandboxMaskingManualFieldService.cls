@@ -20,10 +20,7 @@ public with sharing class SandboxMaskingManualFieldService {
             String input = inputs.get(objectName);
             try {
                 List<String> names = validatedNames(info, (input ?? '').split('[,\\r\\n]+'));
-                if (names.isEmpty()) {
-                    if (requiresInput(info.getName(), input)) {
-                        errors.add(info.getName() + '：項目を指定するか、オブジェクトを取り除いてください。');
-                    }
+                if (names.isEmpty() && !includeAutomaticTarget(info, input, errors)) {
                     continue;
                 }
                 if (selection.containsKey(info.getName())) {
@@ -41,13 +38,23 @@ public with sharing class SandboxMaskingManualFieldService {
     }
 
     /**
-     * 追加ボックスの空欄判定
-     * @param name 対象オブジェクト
-     * @param input 入力欄の値
-     * @return 項目名の指定が必要な場合は true
+     * 手動入力を省略しても処理する追加オブジェクトの判定
+     * @param info 対象オブジェクト定義
+     * @param input 手動欄の入力
+     * @param errors 自動対象も手動入力もない追加ボックスのエラー
+     * @return 自動マスキング項目を持つ追加対象の場合は true
      */
-    private Boolean requiresInput(String name, String input) {
-        return !SandboxMaskingService.runOrder().contains(name) && String.isBlank((input ?? '').replace(',', ''));
+    private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, String input, List<String> errors) {
+        if (SandboxMaskingService.runOrder().contains(info.getName())) {
+            return false;
+        }
+        if (!new SandboxMaskingStandardRules().fixedRules(info).isEmpty()) {
+            return true;
+        }
+        if (String.isBlank((input ?? '').replace(',', ''))) {
+            errors.add(info.getName() + '：項目を指定するか、オブジェクトを取り除いてください。');
+        }
+        return false;
     }
 
     /**

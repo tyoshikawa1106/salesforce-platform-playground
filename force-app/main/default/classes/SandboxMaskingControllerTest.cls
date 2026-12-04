@@ -78,9 +78,13 @@ private class SandboxMaskingControllerTest {
             Assert.areEqual(new Set<String>{'Account','Contact','Lead','Task','Event'}, initial.keySet());
             Assert.areEqual(1, initial.get('Contact').recordCount);
             Assert.areEqual(1, initial.get('Event').recordCount);
-            Assert.areEqual(1, initial.get('Task').fields.size());
-            Assert.areEqual('Description', initial.get('Task').fields[0].value);
-            Assert.areEqual(new List<String>{'DESCRIPTION'}, initial.get('Event').fields[0].methods);
+            for (String activity : new List<String>{'Task', 'Event'}) {
+                Map<String, List<String>> methodsByField = new Map<String, List<String>>();
+                for (SandboxMaskingWrapper field : initial.get(activity).fields) {
+                    methodsByField.put(field.value, field.methods);
+                }
+                Assert.areEqual(new List<String>{'DESCRIPTION'}, methodsByField.get('Description'));
+            }
         }
     }
 
@@ -95,7 +99,7 @@ private class SandboxMaskingControllerTest {
             }
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
-            String extra;
+            String extra = 'Account';
             for (SandboxMaskingWrapper option : new SandboxMaskingService().additionalObjects()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
@@ -104,14 +108,16 @@ private class SandboxMaskingControllerTest {
                 }
             }
             Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
-            Assert.areEqual(SandboxMaskingService.runOrder().size() + (extra == null ? 0 : 1), initial.size());
+            Set<String> expectedTargets = new Set<String>(SandboxMaskingService.runOrder());
+            expectedTargets.add(extra);
+            Assert.areEqual(expectedTargets, initial.keySet());
             Assert.areEqual(new List<String>{'Description'}, initial.get('Account').initialFieldNames);
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
-            if (extra != null) {
-                Assert.areEqual(new List<String>{'Name','Description'}, initial.get(extra).initialFieldNames);
-                Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-                Assert.isTrue(initial.get(extra).fields.isEmpty());
-            }
+            Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
+            Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
+            SandboxMaskingService service = new SandboxMaskingService();
+            Assert.areEqual(service.rulesFor(service.getObject(extra)).size(),
+                initial.get(extra).fields.size());
         }
     }
 
@@ -140,7 +146,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 追加対象だけに手動項目を必須とし、追加対象を結果の通知順に含める
+     * 追加対象の自動項目に応じて手動入力を検証し、結果の通知順に含める
      */
     @IsTest
     static void checksAdditionalTargets() {
@@ -154,11 +160,12 @@ private class SandboxMaskingControllerTest {
             Assert.isFalse(choices.contains('Account'));
             if (!choices.isEmpty()) {
                 String extra = new List<String>(choices)[0];
-                Assert.isTrue(service.rulesFor(service.getObject(extra)).isEmpty());
                 try {
-                    service.resolveManualFields(new Map<String, String>{extra => ', '});
-                    Assert.fail('追加対象の空指定を拒否');
+                    Map<String, List<String>> selected = service.resolveManualFields(new Map<String, String>{extra => ', '});
+                    Assert.isFalse(service.rulesFor(service.getObject(extra)).isEmpty());
+                    Assert.isTrue(selected.containsKey(extra));
                 } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.isTrue(service.rulesFor(service.getObject(extra)).isEmpty());
                     Assert.isTrue(e.getMessage().contains(extra));
                 }
             }

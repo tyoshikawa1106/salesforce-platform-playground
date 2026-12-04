@@ -12,4 +12,6 @@
 | [SandboxMaskingSelectorTest](../../../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)          | 取引先を1件作成し、ユーザー権限で集計した件数が1であることを確認する。                                                                                                                                                   |
 | [SandboxMaskingWrapperTest](../../../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)            | 入力した項目API名と置換方法が画面用のデータに保持される。                                                                                                                                                                |
 
+ルックアップを開いて初めて候補が表示され、ユーザーが含まれないことを確認します。活動と追加オブジェクトの電話型・メール型を表示し、追加オブジェクトの手動欄が空でも実行要求にそのAPI名が残ることを検証します。
+
 マスキングの実行を許可するケースはスクラッチ組織またはSandboxで確認します。Dev環境では環境判定による拒否を確認します。画面の実際の行高と列幅はChromeで、6項目以上ある連絡先項目の表を開いて確認します。
