@@ -11,7 +11,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * 権限未取得・システム権限不足時の利用拒否
      */
     @IsTest
-    static void requiresBothSystemPermissions() {
+    static void testRequireAccess() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -47,7 +47,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * ライセンス・ロール・プロファイルとコピー元の表示値を保持
      */
     @IsTest
-    static void buildsReadOnlyAssignmentFields() {
+    static void testCreateForm1() {
         User source = new User(Id = testUser.Id, ProfileId = UserInfo.getProfileId(), LastName = '表示テスト', LocaleSidKey = 'ja_JP');
         Profile profile = (Profile)JSON.deserialize('{"Name":"試験プロファイル","UserLicense":{"Name":"試験ライセンス"}}', Profile.class);
         source.putSObject('Profile', profile);
@@ -56,7 +56,6 @@ private with sharing class UserCreateAssistantServiceTest {
             Test.startTest();
             UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
             Map<String, String> groups = catalog.getFieldGroups();
-            List<String> queryFields = service.getQueryFields(catalog.orderedNames);
             UserCreateAssistantWrapper form = service.createForm(groups, catalog.orderedNames, new List<User>{ source });
             Test.stopTest();
             Map<String, Map<String, Object>> byName = new Map<String, Map<String, Object>>();
@@ -70,7 +69,6 @@ private with sharing class UserCreateAssistantServiceTest {
                 }
             }
             Assert.areEqual(new List<String>{ 'LastName', 'FirstName', 'Alias', 'Email', 'Username' }, leadingNames, '基本情報を標準画面の順序で表示');
-            Assert.isTrue(queryFields.contains('LastName'), 'コピー元の姓を取得対象に含める');
             Assert.areEqual(true, byName.get('Username').get('compareUnique'), 'ユーザー名の一致を通知する');
             Assert.areEqual(true, byName.get('CommunityNickname').get('compareUnique'), 'ニックネームの一致を通知する');
             Assert.areEqual(false, byName.get('Email').get('compareUnique'), 'メールの一致は許容する');
@@ -83,14 +81,28 @@ private with sharing class UserCreateAssistantServiceTest {
                 Assert.areEqual(false, byName.get(locked).get('canUpdate'), '固定項目を元の利用者についても編集できない: ' + locked);
             }
         }
+    }
 
+    /**
+     * ライセンス・ロール・プロファイルとコピー元の表示値を保持
+     */
+    @IsTest
+    static void testGetQueryFields() {
+        System.runAs(testUser) {
+            UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
+            catalog.getFieldGroups();
+            Test.startTest();
+            List<String> queryFields = service.getQueryFields(catalog.orderedNames);
+            Test.stopTest();
+            Assert.isTrue(queryFields.contains('LastName'), 'コピー元の姓を取得対象に含める');
+        }
     }
 
     /**
      * 取引先責任者に紐づくユーザーのコピー元指定の拒否
      */
     @IsTest
-    static void rejectsContactLinkedSource() {
+    static void testCreateForm2() {
         List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
         System.runAs(testUser) {
             Test.startTest();
@@ -100,6 +112,18 @@ private with sharing class UserCreateAssistantServiceTest {
             } catch (AuraHandledException expected) {
                 Assert.isNotNull(expected.getMessage(), 'コピー元の再選択を案内');
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 取引先責任者に紐づくユーザーのコピー元指定の拒否
+     */
+    @IsTest
+    static void testPrepareUser1() {
+        List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
+        System.runAs(testUser) {
+            Test.startTest();
             for (UserCreateAssistantFieldInput.Side side : UserCreateAssistantFieldInput.Side.values()) {
                 try {
                     service.prepareUser(sources, '{"LastName":"検証"}', side);
@@ -116,7 +140,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * コピー元の変更項目だけの更新
      */
     @IsTest
-    static void preparesSparseSourceUpdate() {
+    static void testPrepareUser2() {
         User source = new User(Id = sampleId(User.SObjectType), LastName = '変更前', ProfileId = UserInfo.getProfileId());
 
         System.runAs(testUser) {
@@ -135,7 +159,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * 利用者自身の無効化を拒否
      */
     @IsTest
-    static void rejectsSelfDeactivation() {
+    static void testPrepareUser3() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -154,7 +178,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * 直接割り当てを選んだ場合のグループの除外
      */
     @IsTest
-    static void copiesOnlyDirectPermissionSet() {
+    static void testCreateAssignments1() {
         Id setId = sampleId(PermissionSet.SObjectType);
         List<PermissionSetAssignment> source = new List<PermissionSetAssignment>{
             new PermissionSetAssignment(PermissionSetId = setId),
@@ -180,7 +204,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * グループの割り当てだけを期限付きで作成
      */
     @IsTest
-    static void copiesOnlyGroupAndPreservesExpiration() {
+    static void testCreateAssignments2() {
         Id groupId = sampleId(PermissionSetGroup.SObjectType);
         Id setId = sampleId(PermissionSet.SObjectType);
         Datetime expiration = System.now().addDays(7);
@@ -210,7 +234,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * 新規作成時に付与済みの割り当ての重複防止
      */
     @IsTest
-    static void skipsAlreadyAssignedPermissions() {
+    static void testCreateAssignments3() {
         Id setId = sampleId(PermissionSet.SObjectType);
         Id groupId = sampleId(PermissionSetGroup.SObjectType);
         List<PermissionSetAssignment> existing = new List<PermissionSetAssignment>{
@@ -235,7 +259,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * 期限切れ割り当ての引き継ぎ対象からの除外
      */
     @IsTest
-    static void skipsExpiredAssignment() {
+    static void testCreateAssignments4() {
         PermissionSetAssignment expired = new PermissionSetAssignment(
             PermissionSetId = sampleId(PermissionSet.SObjectType), ExpirationDate = System.now().addDays(-1)
         );

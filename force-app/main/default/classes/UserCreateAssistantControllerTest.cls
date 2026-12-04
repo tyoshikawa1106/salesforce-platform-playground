@@ -10,7 +10,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * コピー元の選択から参照項目を取得
      */
     @IsTest
-    static void loadsSelectedSource() {
+    static void testGetSourceProfileIds() {
         User source = buildUser('参照元');
 
         System.runAs(testUser) {
@@ -36,7 +36,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 取得対象未指定時のフォーム要求の拒否
      */
     @IsTest
-    static void rejectsMissingSourceForDisplay() {
+    static void testGetForm() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -55,7 +55,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 元の利用者を維持しながら同じロールとプロファイルで作成
      */
     @IsTest
-    static void createsUserWithoutModifyingSource() {
+    static void testSaveUser1() {
         User source = buildUser('変更しない元');
         Map<String, Object> target = buildTarget('別の新規');
 
@@ -119,7 +119,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 無効を指定した旧クライアントからの作成要求を拒否
      */
     @IsTest
-    static void rejectsInactiveTarget() {
+    static void testSaveUser2() {
         System.runAs(testUser) {
             User source = buildUser('無効な元');
             source.IsActive = false;
@@ -163,7 +163,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 元の利用者を編集・無効化して有効な割り当てを引き継ぐ
      */
     @IsTest
-    static void deactivatesSourceAndCopiesSelectedAssignments() {
+    static void testSaveUser3() {
         User source = buildUser('引継元');
         Map<String, Object> target = buildTarget('引継先');
 
@@ -239,7 +239,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 新規ユーザーの保存失敗時は元の編集と無効化を取り消す
      */
     @IsTest
-    static void rollsBackSourceWhenNewUsernameIsAlreadyUsed() {
+    static void testSaveUser4() {
         User source = buildUser('元の氏名');
         Map<String, Object> target = buildTarget('失敗する新規');
         target.put('Username', source.Username);
@@ -276,7 +276,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 桁数超過時の保存拒否と Salesforce の原文
      */
     @IsTest
-    static void explainsOversizedInput() {
+    static void testSaveUser5() {
         User source = buildUser('コピー元');
         Map<String, Object> target = buildTarget('入力確認');
         target.put('Alias', 'overlong-alias');
@@ -298,7 +298,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 複数エラーとユーザー名重複の修正案内
      */
     @IsTest
-    static void listsSaveErrorsAndConfirmedUsernameConflict() {
+    static void testCheckUserResult() {
         User source = buildUser('使用中');
         System.runAs(testUser) {
             insert source;
@@ -326,7 +326,7 @@ private with sharing class UserCreateAssistantControllerTest {
      * 割り当て失敗時のロールバックと引き継ぎなしの再試行
      */
     @IsTest
-    static void retriesWithoutGroupAfterAssignmentFailure() {
+    static void testSaveUser6() {
         User source = buildUser('再試行元');
         Map<String, Object> target = buildTarget('再試行先');
         String targetUsername = (String)target.get('Username');

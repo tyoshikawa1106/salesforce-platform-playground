@@ -7,7 +7,7 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
      * 検出済みの重複に対する再照合・重複表示の抑止
      */
     @IsTest
-    static void keepsDistinctGuidanceInReportedOrder() {
+    static void testNeedsUsernameCheck1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             UserCreateAssistantSaveErrors errors = new UserCreateAssistantSaveErrors('target');
             Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
@@ -20,6 +20,24 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
             errors.addUserError(result.getErrors()[1]);
             errors.addUserError(result.getErrors()[0]);
             Assert.isFalse(errors.needsUsernameCheck(), '重複の報告済みなら追加照会は不要');
+        }
+    }
+
+    /**
+     * 検出済みの重複に対する再照合・重複表示の抑止
+     */
+    @IsTest
+    static void testToException1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            UserCreateAssistantSaveErrors errors = new UserCreateAssistantSaveErrors('target');
+            Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
+                '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}', Database.SaveResult.class
+            );
+            errors.addUserError(result.getErrors()[0]);
+            errors.addUserError(result.getErrors()[1]);
+            errors.addUserError(result.getErrors()[0]);
             List<String> lines = errors.toException().getMessage().split('\n');
             Assert.areEqual(2, lines.size(), '同じ修正方法を重複させない');
             Assert.isTrue(lines[0].contains('license limit reached'), '最初の理由を保持');
@@ -31,7 +49,7 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
      * 個別の保存結果が取得できない DML 例外も案内へ変換
      */
     @IsTest
-    static void explainsStatementFailure() {
+    static void testFromException() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             User missingId = new User(LastName = '試験');
             try {
@@ -42,7 +60,6 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
                 AuraHandledException guidance = errors.fromException(e, new List<PermissionSetAssignment>());
                 Assert.isTrue(guidance.getMessage().contains('コピー元を更新できません'), 'コピー元の失敗を特定');
                 Assert.isTrue(guidance.getMessage().contains(e.getDmlMessage(0)), 'Salesforce が返した行別の原文を表示');
-                Assert.isFalse(errors.needsUsernameCheck(), 'コピー元更新で新規側の名前を照合しない');
             }
         }
     }
@@ -51,7 +68,7 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
      * 1 行に複数の理由がある部分成功形式を確認
      */
     @IsTest
-    static void displaysDistinctReasonsInOrder() {
+    static void testDescribe1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
@@ -74,7 +91,7 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
      * Salesforce が項目一覧を返さず本文だけで重複項目を示した場合
      */
     @IsTest
-    static void preservesDuplicateDetailsWithoutFieldNames() {
+    static void testToException2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
                 '{"success":false,"errors":[' +
@@ -104,7 +121,7 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
      * 全件を拒否した DML 例外も同じ案内に変換
      */
     @IsTest
-    static void describesDmlException() {
+    static void testDescribe2() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(Account.SObjectType, '保存条件を確認してください。');
             Test.startTest();
@@ -115,6 +132,23 @@ private with sharing class UserCreateAssistantSaveErrorsTest {
                 Assert.isTrue(issues.describe(e).contains(e.getDmlMessage(0)), 'DML 例外の修正方法を返す');
             }
             Test.stopTest();
+        }
+    }
+
+    /**
+     * コピー元ユーザーの更新失敗時は新規ユーザー名の照合を省略
+     */
+    @IsTest
+    static void testNeedsUsernameCheck2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            UserCreateAssistantSaveErrors errors = new UserCreateAssistantSaveErrors('source');
+            try {
+                update as user new User(LastName = '試験');
+                Assert.fail('ID のない更新は拒否する');
+            } catch (DmlException e) {
+                errors.fromException(e, new List<PermissionSetAssignment>());
+                Assert.isFalse(errors.needsUsernameCheck(), 'コピー元更新で新規側の名前を照合しない');
+            }
         }
     }
 }

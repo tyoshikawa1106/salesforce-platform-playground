@@ -11,7 +11,7 @@ private with sharing class UserCreateAssistantSelectorTest {
      * 実行中の管理者に適用される設定参照・ユーザー管理権限を照会
      */
     @IsTest
-    static void readsCurrentUserPermissions() {
+    static void testGetPermissions() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -28,7 +28,7 @@ private with sharing class UserCreateAssistantSelectorTest {
      * 取引先責任者の有無にかかわらず社外ライセンスを候補から除く
      */
     @IsTest
-    static void excludesExternalProfiles() {
+    static void testGetSourceProfileIds() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -51,49 +51,58 @@ private with sharing class UserCreateAssistantSelectorTest {
 
     }
 
-    /**
-     * 表示項目と保存に必要な固定項目を同じユーザーから取得
-     */
     @IsTest
-    static void loadsSelectedUserForDisplayAndSave() {
-
+    static void testGetUsers() {
         System.runAs(testUser) {
             Test.startTest();
+            // 表示項目と保存に必要な固定項目を同じユーザーから取得
             List<User> display = selector.getUsers(testUser.Id, new List<String>{ 'Id', 'Username' });
-            List<User> saveSource = selector.getSourceForSave(testUser.Id);
-            Test.stopTest();
+
             Assert.areEqual(1, display.size(), '選択したユーザーだけを表示');
             Assert.areEqual(UserInfo.getUserName(), display[0].Username, '表示に必要な項目を取得');
+
+            // ユーザー・参照項目未指定時の照会省略
+            Assert.isTrue(selector.getUsers(null, new List<String>{ 'Id' }).isEmpty(), '未選択は表示対象なし');
+            Assert.isTrue(selector.getUsers(testUser.Id, new List<String>()).isEmpty(), '表示項目なしで照会しない');
+            Test.stopTest();
+        }
+    }
+
+    @IsTest
+    static void testGetSourceForSave() {
+        System.runAs(testUser) {
+            Test.startTest();
+            // 表示項目と保存に必要な固定項目を同じユーザーから取得
+            List<User> saveSource = selector.getSourceForSave(testUser.Id);
+
             Assert.areEqual(1, saveSource.size(), '固定項目を読み込むユーザーは1人');
             Assert.areEqual(testUser.Id, saveSource[0].Id, '保存要求と同じユーザーを取得');
             Assert.areEqual(UserInfo.getProfileId(), saveSource[0].ProfileId, '保存に必要なプロファイルを取得');
-        }
 
+            // ユーザー・参照項目未指定時の照会省略
+            Assert.isTrue(selector.getSourceForSave(null).isEmpty(), 'コピー元未指定は保存対象なし');
+            Test.stopTest();
+        }
     }
 
     /**
      * ユーザー・参照項目未指定時の照会省略
      */
     @IsTest
-    static void skipsQueriesForMissingConditions() {
-
+    static void testGetAssignments1() {
         System.runAs(testUser) {
             Test.startTest();
-            Assert.isTrue(selector.getUsers(null, new List<String>{ 'Id' }).isEmpty(), '未選択は表示対象なし');
-            Assert.isTrue(selector.getUsers(testUser.Id, new List<String>()).isEmpty(), '表示項目なしで照会しない');
-            Assert.isTrue(selector.getSourceForSave(null).isEmpty(), 'コピー元未指定は保存対象なし');
             Assert.isTrue(selector.getAssignments(null).isEmpty(), 'ユーザー未指定は引継対象なし');
             Assert.areEqual(0, Limits.getQueries(), '対象条件が欠けた場合は全件照会しない');
             Test.stopTest();
         }
-
     }
 
     /**
      * 元ユーザーの直接割り当てだけを取得
      */
     @IsTest
-    static void selectsOnlyAssignmentsOfSourceUser() {
+    static void testGetAssignments2() {
 
         System.runAs(testUser) {
             User source = new User(
