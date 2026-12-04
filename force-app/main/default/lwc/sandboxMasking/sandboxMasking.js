@@ -438,7 +438,7 @@ export default class SandboxMasking extends LightningElement {
             // 自動対象がない追加ボックスの空指定を検出
             if (target.manualRequired && !value.split(/[,\r\n]/).some((name) => name.trim())) {
                 // エラーを表示する対象の入力欄を取得
-                const input = this.template.querySelector(`textarea[data-object="${target.name}"]`);
+                const input = this.template.querySelector(`lightning-textarea[data-object="${target.name}"]`);
                 // 対象を空のまま送信できない理由を設定
                 input.setCustomValidity('項目を指定するか、オブジェクトを取り除いてください。');
                 // 項目名入力欄にエラーを表示
@@ -504,11 +504,6 @@ export default class SandboxMasking extends LightningElement {
             await this.request(() => startRunWithFields({ fieldsByObject }), () => {
                 // 今回の操作を対象別の入力状態へ反映
                 this.targets = this.targets.map((target) => ({ ...target, manualInput: '' }));
-                // 編集済みのテキストエリアは初期値の変更だけでは消去されない。
-                for (const input of this.template.querySelectorAll('textarea[data-object]')) {
-                    // 受付済みの入力を表示からも消去する。
-                    input.value = '';
-                }
                 // 受付完了と結果通知の方法を表示
                 this.message = '実行を受け付けました。全対象の処理後に結果をメールでお知らせします。';
             });

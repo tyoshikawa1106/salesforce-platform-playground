@@ -74,17 +74,15 @@
                     </template>
                     <div class="slds-border_top slds-var-m-top_medium slds-var-p-top_medium">
                         <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">手動設定</h3>
-                        <div class="slds-form-element">
-                            <label class="slds-form-element__label" for={target.name}>
-                                <abbr lwc:if={target.manualRequired} class="slds-required" title="必須">*</abbr>
-                                項目のAPI名（カンマまたは改行区切り）
-                            </label>
-                            <lightning-helptext content="テキスト、テキストエリア、ロングテキストエリア" alternative-text="指定できるデータ型"></lightning-helptext>
-                            <div class="slds-form-element__control">
-                                <textarea id={target.name} data-object={target.name} class="c-manual-input slds-textarea"
-                                    oninput={handleFieldChange} required={target.manualRequired} disabled={editingDisabled}>{target.manualInput}</textarea>
-                            </div>
-                        </div>
+                        <lightning-textarea
+                            data-object={target.name}
+                            label="項目のAPI名（カンマまたは改行区切り）"
+                            field-level-help="テキスト、テキストエリア、ロングテキストエリア"
+                            value={target.manualInput}
+                            onchange={handleFieldChange}
+                            required={target.manualRequired}
+                            disabled={editingDisabled}
+                        ></lightning-textarea>
                     </div>
                 </section>
             </template>

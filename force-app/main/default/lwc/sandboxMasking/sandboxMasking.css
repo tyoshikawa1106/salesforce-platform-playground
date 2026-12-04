@@ -2,11 +2,6 @@
     min-height: var(--slds-g-sizing-10, 3rem);
 }
 
-.c-manual-input,
-.c-manual-input:disabled {
-    background-color: var(--slds-g-color-neutral-base-100, #fff);
-}
-
 .c-section-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
