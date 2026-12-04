@@ -14,7 +14,7 @@ private with sharing class AccountTriggerServiceTest {
      * 新規取引先の法人格略称を正式名称へ補正
      */
     @IsTest
-    static void shouldNormalizeAccountNamesWhenInserted() {
+    static void testNormalizeAccountNamesForInsert1() {
         // 準備
         List<Account> accounts = new List<Account>{
             new Account(Name = '㈱テスト'),
@@ -73,7 +73,7 @@ private with sharing class AccountTriggerServiceTest {
      * 変更された取引先名の法人格略称だけを補正
      */
     @IsTest
-    static void shouldNormalizeChangedAccountNamesWhenUpdated() {
+    static void testNormalizeChangedAccountNamesForUpdate1() {
         // 準備
         Account accountRecord = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
         // 更新前後の名称差分を発生させる入力値
@@ -109,7 +109,7 @@ private with sharing class AccountTriggerServiceTest {
      * 未変更の取引先名は補正処理を行わず保持
      */
     @IsTest
-    static void shouldSkipUnchangedAccountNamesWhenUpdated() {
+    static void testNormalizeChangedAccountNamesForUpdate2() {
         // 準備
         Account savedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
         Account accountRecord = new Account(
@@ -146,7 +146,7 @@ private with sharing class AccountTriggerServiceTest {
      * 空の新規取引先一覧は処理せず完了
      */
     @IsTest
-    static void shouldDoNothingWhenInsertedAccountsEmpty() {
+    static void testNormalizeAccountNamesForInsert2() {
         // 準備
         List<Account> accounts = new List<Account>();
 
@@ -167,7 +167,7 @@ private with sharing class AccountTriggerServiceTest {
      * null と空白の取引先名は補正対象外として保持
      */
     @IsTest
-    static void shouldSkipNullAndBlankNamesWhenInserted() {
+    static void testNormalizeAccountNamesForInsert3() {
         // 準備
         List<Account> accounts = new List<Account>{
             null,
@@ -202,7 +202,7 @@ private with sharing class AccountTriggerServiceTest {
      * 更新前レコードが見つからない場合も新名称を補正
      */
     @IsTest
-    static void shouldNormalizeWhenUpdatedOldAccountIsMissing() {
+    static void testNormalizeChangedAccountNamesForUpdate3() {
         // 準備
         Account savedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
         Account updatedAccount = new Account(
@@ -232,7 +232,7 @@ private with sharing class AccountTriggerServiceTest {
      * 更新前レコードが null の場合も新名称を補正
      */
     @IsTest
-    static void shouldNormalizeWhenUpdatedOldAccountIsNull() {
+    static void testNormalizeChangedAccountNamesForUpdate4() {
         // 準備
         Account savedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
         Account updatedAccount = new Account(
@@ -257,11 +257,12 @@ private with sharing class AccountTriggerServiceTest {
             '変更前レコードが null の取引先は変更ありとして扱う必要あり'
         );
     }
+
     /**
      * 法人格略称の前後位置を保って正式名称へ補正
      */
     @IsTest
-    static void shouldKeepCompanyTypePositionWhenAccountsInserted() {
+    static void testNormalizeAccountNamesForInsert4() {
         // 準備
         List<Account> accounts = new List<Account>{
             new Account(Name = 'テスト（株）'),
@@ -291,11 +292,12 @@ private with sharing class AccountTriggerServiceTest {
             '有限会社の法人格位置は維持する必要あり'
         );
     }
+
     /**
      * 複数の法人格略称を含む取引先名を正式名称へ補正
      */
     @IsTest
-    static void shouldNormalizeMultipleCompanyAbbreviationsInAccountName() {
+    static void testNormalizeAccountNamesForInsert5() {
         // 準備
         Account accountRecord = new Account(Name = '㈱テスト(有)支店');
 
@@ -317,11 +319,12 @@ private with sharing class AccountTriggerServiceTest {
             '取引先名に含まれる法人格略称はすべて補正する必要あり'
         );
     }
+
     /**
      * 正式名称の法人格表記は変更せず保持
      */
     @IsTest
-    static void shouldKeepFormalCompanyNamesWhenAlreadyNormalized() {
+    static void testNormalizeAccountNamesForInsert6() {
         // 準備
         Account accountRecord = new Account(Name = '株式会社テスト');
 
@@ -343,11 +346,12 @@ private with sharing class AccountTriggerServiceTest {
             '正式名称の取引先名は変更しない必要あり'
         );
     }
+
     /**
      * 不完全な法人格略称は補正対象外として保持
      */
     @IsTest
-    static void shouldKeepIncompleteAbbreviationsWhenAccountsInserted() {
+    static void testNormalizeAccountNamesForInsert7() {
         // 準備
         List<Account> accounts = new List<Account>{
             new Account(Name = '株）テスト'),
