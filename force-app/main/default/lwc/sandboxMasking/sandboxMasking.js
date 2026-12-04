@@ -37,6 +37,8 @@ export default class SandboxMasking extends LightningElement {
     choiceError = '';
     // ルックアップに入力したAPI名またはラベル
     search = '';
+    // 追加ボタンで展開する検索欄
+    showObjectSearch = false;
     // 候補リストの展開状態
     pickerOpen = false;
     // 件数・項目取得中の操作ロック
@@ -126,7 +128,9 @@ export default class SandboxMasking extends LightningElement {
         this.activeIndex = -1;
         // 次の対象を入力できるよう検索欄を空にする
         this.search = '';
-        // 入力欄だけを表示
+        // 最初は追加ボタンだけを表示
+        this.showObjectSearch = false;
+        // 候補リストを閉じる
         this.pickerOpen = false;
         // 対象件数・適用項目と手動欄の初期値を取得
         await this.request(getPreview, (result) => {
@@ -168,6 +172,12 @@ export default class SandboxMasking extends LightningElement {
                 // 最新操作の完了後に再編集を許可
                 this.busy = false;
         }
+    }
+
+    /** 初期プレビューの取得中はスピナーだけを表示する */
+    get initialLoading() {
+        // 対象一覧のある画面では、操作中も入力内容を表示する。
+        return this.busy && this.targets.length === 0;
     }
 
     /** 表示中の全オブジェクトの件数 */
@@ -235,6 +245,21 @@ export default class SandboxMasking extends LightningElement {
             // 他の対象の入力と表示を保持
             return target;
         });
+    }
+
+    /** 追加ボタンで同じカード内の検索欄を開閉する */
+    async toggleObjectSearch() {
+        // 初期化や追加処理の間は検索欄を切り替えない。
+        if (this.editingDisabled) return;
+        // 追加ボタンをもう一度押すと検索を閉じる。
+        this.showObjectSearch = !this.showObjectSearch;
+        // 再度開いたときは全候補から選べるようにする。
+        this.search = '';
+        // 前回の選択位置と候補リストを閉じる。
+        this.closePicker();
+        // 検索欄の描画後にフォーカスし、候補を開く。
+        await Promise.resolve();
+        this.refs.objectSearch?.focus();
     }
 
     /** ルックアップを開き、組織の候補を初回だけ取得する */
@@ -374,7 +399,11 @@ export default class SandboxMasking extends LightningElement {
             }];
             // 次の対象を入力できるよう検索欄を空にする
             this.search = '';
+            // 追加を終えたカードには次の追加ボタンを表示する。
+            this.showObjectSearch = false;
         });
+        // 検索欄からの連続追加をキーボードで続けられるようにする。
+        if (this.isConnected && !this.showObjectSearch && !this.editingDisabled) this.refs.addButton?.focus();
     }
 
     /** 今回の実行から追加対象と入力値を取り除く */

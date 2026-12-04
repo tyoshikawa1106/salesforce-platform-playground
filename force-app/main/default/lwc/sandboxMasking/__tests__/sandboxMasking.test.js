@@ -139,7 +139,7 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const inputs = element.shadowRoot.querySelectorAll('lightning-textarea');
         expect(inputs[0].label).toBe('項目のAPI名（カンマまたは改行区切り）');
-        expect(inputs[0].fieldLevelHelp).toContain('テキスト、テキストエリア、ロングテキストエリア型のみ');
+        expect(inputs[0].fieldLevelHelp).toBe('テキスト、テキストエリア、ロングテキストエリア');
         expect([...inputs].map((input) => input.dataset.object)).toEqual(['Account', 'Contact', 'Lead', 'Task', 'Event']);
         edit(inputs[0], 'Memo__c,Code__c');
         edit(inputs[4], 'MissingField__c');
@@ -164,7 +164,7 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         const clickLabel = (label) => [...root.querySelectorAll('lightning-button')].find((button) => button.label === label).click();
-        root.querySelector('[role="combobox"]').click();
+        clickLabel('オブジェクトを追加');
         await flush();
         const search = root.querySelector('[role="combobox"]');
         search.value = 'oppor';
@@ -178,7 +178,7 @@ describe('Sandboxマスキング', () => {
         clickLabel('マスキングを実行');
         expect(LightningConfirm.open).not.toHaveBeenCalled();
         edit(opportunity, 'Memo__c');
-        root.querySelector('[role="combobox"]').click();
+        clickLabel('オブジェクトを追加');
         await flush();
         expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
         root.querySelector('[role="option"][data-name="Survey__c"]').click();
@@ -205,10 +205,14 @@ describe('Sandboxマスキング', () => {
         getFields.mockResolvedValue(contacts);
         const element = await mount();
         const root = element.shadowRoot;
-        const input = root.querySelector('[role="combobox"]');
-        expect(root.querySelector('[role="listbox"]')).toBeNull();
-        input.focus();
+        const button = [...root.querySelectorAll('lightning-button')].find(item => item.label === 'オブジェクトを追加');
+        const card = button.closest('.slds-box');
+        expect(card.querySelector('[role="combobox"]')).toBeNull();
+        expect(getAdditionalObjects).not.toHaveBeenCalled();
+        button.click();
         await flush();
+        const input = card.querySelector('[role="combobox"]');
+        expect(root.activeElement).toBe(input);
         expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
@@ -312,6 +316,8 @@ describe('Sandboxマスキング', () => {
             resolveOld = resolve;
         }));
         const element = await mount();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('main')).toBeNull();
         element.remove();
         document.body.appendChild(element);
         resolveOld({Account:99, Contact:99});

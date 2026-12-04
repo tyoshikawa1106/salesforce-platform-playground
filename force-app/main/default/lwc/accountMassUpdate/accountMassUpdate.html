@@ -46,7 +46,7 @@
             </div>
         </template>
         <template lwc:if={message}>
-            <p role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">{message}</p>
+            <c-status-notice role="status"><p>{message}</p></c-status-notice>
         </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
