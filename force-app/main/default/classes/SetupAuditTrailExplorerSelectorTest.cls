@@ -7,7 +7,7 @@ private class SetupAuditTrailExplorerSelectorTest {
      * ユーザーモードでの管理者の専用権限取得
      */
     @IsTest
-    static void readsCurrentUserPermission() {
+    static void testGetPermissions() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Test.startTest();
             List<UserPermissionAccess> permissions = SetupAuditTrailExplorerSelector.getPermissions();
@@ -21,7 +21,7 @@ private class SetupAuditTrailExplorerSelectorTest {
      * ユーザー名に対応する代理実行者名
      */
     @IsTest
-    static void resolvesDelegateNamesByUsername() {
+    static void testSelectDelegateNames() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             User viewer = [
                 SELECT
@@ -46,21 +46,37 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
-    /**
-     * 選択条件が空の場合の取得件数
-     */
     @IsTest
-    static void returnsNoRecordsForEmptySelection() {
+    static void testSelectPage() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            // 選択条件が空の場合の取得件数
             SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
             criteria.endAt = System.now();
             criteria.recordIds = new List<Id>();
-            Test.startTest();
+
             List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, 200
             );
-            Test.stopTest();
+
             Assert.isTrue(rows.isEmpty(), '空の選択を未指定として扱いません。');
+
+            // 絞り込み条件を適用したページ取得
+            Datetime startAt = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
+            criteria = new SetupAuditTrailExplorerSelector.Criteria();
+            criteria.startAt = startAt;
+            criteria.endAt = startAt.addDays(1);
+            criteria.userId = UserInfo.getUserId();
+            criteria.action = 'PermSetCreate';
+            criteria.nextId = UserInfo.getUserId();
+            criteria.nextTime = startAt;
+
+            rows = SetupAuditTrailExplorerSelector.selectPage(
+                criteria, SetupAuditTrailExplorerSelector.Projection.CHART, 51
+            );
+
+            Assert.areEqual(0, rows.size(), '保持期間外の検索結果は空です。');
+            Test.stopTest();
         }
     }
 
@@ -68,7 +84,7 @@ private class SetupAuditTrailExplorerSelectorTest {
      * 対象月に含まれる履歴の件数
      */
     @IsTest
-    static void countsHistoryInMonth() {
+    static void testCountMatches() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             Datetime startAt = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
             SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
@@ -81,26 +97,4 @@ private class SetupAuditTrailExplorerSelectorTest {
         }
     }
 
-    /**
-     * 絞り込み条件を適用したページ取得
-     */
-    @IsTest
-    static void queriesPageWithFilters() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            Datetime startAt = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
-            SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
-            criteria.startAt = startAt;
-            criteria.endAt = startAt.addDays(1);
-            criteria.userId = UserInfo.getUserId();
-            criteria.action = 'PermSetCreate';
-            criteria.nextId = UserInfo.getUserId();
-            criteria.nextTime = startAt;
-            Test.startTest();
-            List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.CHART, 51
-            );
-            Test.stopTest();
-            Assert.areEqual(0, rows.size(), '保持期間外の検索結果は空です。');
-        }
-    }
 }
