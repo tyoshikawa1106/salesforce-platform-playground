@@ -9,7 +9,7 @@ private with sharing class CaseEmailMessagePageWrapperTest {
      * 引数なしで空ページを初期化
      */
     @IsTest
-    static void shouldInitializeEmptyPage() {
+    static void testCaseEmailMessagePageWrapper1() {
         CaseEmailMessagePageWrapper result;
 
         System.runAs(testUser) {
@@ -30,7 +30,7 @@ private with sharing class CaseEmailMessagePageWrapperTest {
      * メールメッセージと次ページ情報を保持
      */
     @IsTest
-    static void shouldExposePageState() {
+    static void testCaseEmailMessagePageWrapper2() {
         List<Case> caseRecords = new List<Case>{
             new Case(Subject = 'ページ Wrapper テスト 1'),
             new Case(Subject = 'ページ Wrapper テスト 2')

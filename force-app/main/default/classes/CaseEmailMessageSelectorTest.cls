@@ -13,7 +13,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * ケースに紐づくメールメッセージ件数を返却
      */
     @IsTest
-    static void shouldReturnEmailMessageCount() {
+    static void testGetCountByCaseId1() {
         Case caseRecord = new Case(Subject = 'メール件数 Selector テスト');
         insert caseRecord;
         insert createEmailMessages(caseRecord.Id, 2, System.now());
@@ -34,7 +34,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * nullのケースIDは0件として返却
      */
     @IsTest
-    static void shouldReturnZeroCountWhenCaseIdIsNull() {
+    static void testGetCountByCaseId2() {
         Integer result;
 
         System.runAs(testUser) {
@@ -52,7 +52,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * 1件では次ページなしとして返却
      */
     @IsTest
-    static void shouldReturnNoNextPageWhenOneRecordExists() {
+    static void testGetByCaseId1() {
         Case caseRecord = createCaseWithEmailMessages(1);
         CaseEmailMessagePageWrapper result;
 
@@ -72,7 +72,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * 2件ちょうどでは次ページなしとして返却
      */
     @IsTest
-    static void shouldReturnNoNextPageWhenTwoRecordsExist() {
+    static void testGetByCaseId2() {
         Case caseRecord = createCaseWithEmailMessages(2);
         CaseEmailMessagePageWrapper result;
 
@@ -93,7 +93,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * 3件を重複なく2ページへ分割
      */
     @IsTest
-    static void shouldReturnTwoPagesWithoutDuplicatesWhenThreeRecordsExist() {
+    static void testGetByCaseId3() {
         Case caseRecord = createCaseWithEmailMessages(3);
         CaseEmailMessagePageWrapper firstPage;
         CaseEmailMessagePageWrapper nextPage;
@@ -128,7 +128,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * 送信日時のないメールを作成日時の順にページ取得
      */
     @IsTest
-    static void shouldPageUndatedEmailMessagesByCreatedDate() {
+    static void testGetByCaseId4() {
         Case caseRecord = new Case(Subject = '送信日時なし Selector テスト');
         insert caseRecord;
         List<EmailMessage> emailMessages = new List<EmailMessage>{
@@ -166,7 +166,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * Cursor作成後の削除行を飛ばして次ページを取得
      */
     @IsTest
-    static void shouldSkipDeletedRecordsWhenFetchingNextPage() {
+    static void testGetByCaseId5() {
         Case caseRecord = new Case(Subject = '削除行 Selector テスト');
         insert caseRecord;
         List<EmailMessage> emailMessages = createEmailMessages(
@@ -201,7 +201,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * ケースIDがない場合は空ページを返却
      */
     @IsTest
-    static void shouldReturnEmptyPageWhenCaseIdIsNull() {
+    static void testGetByCaseId6() {
         CaseEmailMessagePageWrapper result;
 
         System.runAs(testUser) {

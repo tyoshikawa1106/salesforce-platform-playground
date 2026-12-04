@@ -10,7 +10,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * ケースに紐づくメールメッセージ件数を返却
      */
     @IsTest
-    static void shouldReturnEmailMessageCountForCase() {
+    static void testGetEmailMessageCount1() {
         Case caseRecord = new Case(Subject = 'メール件数 Controller テスト');
         insert caseRecord;
         insert new List<EmailMessage>{
@@ -34,7 +34,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * null のケース ID は 0 件として返却
      */
     @IsTest
-    static void shouldReturnZeroCountWhenCaseIdIsNull() {
+    static void testGetEmailMessageCount2() {
         Integer result;
 
         System.runAs(testUser) {
@@ -52,7 +52,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * Case 以外の ID による件数取得を拒否
      */
     @IsTest
-    static void shouldRejectNonCaseIdForCount() {
+    static void testGetEmailMessageCount3() {
         Id nonCaseId = UserInfo.getUserId();
 
         System.runAs(testUser) {
@@ -71,7 +71,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * ケースに紐づくメールメッセージを返却
      */
     @IsTest
-    static void shouldReturnEmailMessagesForCase() {
+    static void testGetEmailMessages1() {
         Case caseRecord = new Case(Subject = 'メール一覧 Controller テスト');
         insert caseRecord;
         Datetime earlierMessageDate = Datetime.newInstance(2026, 7, 16, 9, 0, 0);
@@ -113,7 +113,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * ケース ID が null の場合は空結果を返却
      */
     @IsTest
-    static void shouldReturnEmptyListWhenCaseIdIsNull() {
+    static void testGetEmailMessages2() {
         CaseEmailMessagePageWrapper result;
 
         System.runAs(testUser) {
@@ -131,7 +131,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * ケース ID 未指定時の空ページ
      */
     @IsTest
-    static void shouldReturnEmptyListWhenCaseIdIsNullAndCursorExists() {
+    static void testGetEmailMessages3() {
         Case caseRecord = new Case(Subject = 'null ケース ID と既存 Cursor テスト');
         insert caseRecord;
         insert createEmailMessage(caseRecord.Id, '取得してはいけないメール', System.now());
@@ -166,7 +166,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * ケース以外の ID を拒否
      */
     @IsTest
-    static void shouldRejectNonCaseId() {
+    static void testGetEmailMessages4() {
         Id nonCaseId = UserInfo.getUserId();
 
         System.runAs(testUser) {
@@ -206,7 +206,7 @@ private with sharing class CaseEmailMessageControllerTest {
      * 不正な継続位置を問い合わせ前に拒否
      */
     @IsTest
-    static void rejectsNegativePagePosition() {
+    static void testGetEmailMessages5() {
         System.runAs(testUser) {
             Test.startTest();
             Integer queries = Limits.getQueries();
