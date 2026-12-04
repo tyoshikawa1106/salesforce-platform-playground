@@ -6,45 +6,35 @@ private with sharing class OrgExplorerPageResponseTest {
 
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /**
-     * 未設定のページ応答を初期化
-     */
     @IsTest
-    static void initializesUnassignedState() {
-
+    static void testOrgExplorerPageResponse() {
         System.runAs(testUser) {
             Test.startTest();
+            // 未設定のページ応答を初期化
             OrgExplorerPageResponse value = new OrgExplorerPageResponse();
-            Test.stopTest();
+
             Assert.areEqual(false, value.hasMore, 'hasMoreの初期契約を維持');
             Assert.isNull(value.paginationCursor, 'paginationCursorを未設定として扱う');
             Assert.isNull(value.memberTotalCount, 'memberTotalCountを未設定として扱う');
             Assert.areEqual(0, value.nextIndex, 'nextIndexの初期契約を維持');
             Assert.areEqual('', value.memberNotice, 'memberNoticeの初期契約を維持');
-        }
-    }
 
-    /**
-     * 応答ごとのコレクションの独立性
-     */
-    @IsTest
-    static void keepsCollectionsIndependentBetweenResponses() {
-
-        System.runAs(testUser) {
+            // 応答ごとのコレクションの独立性
             OrgExplorerPageResponse first = new OrgExplorerPageResponse();
-            Test.startTest();
+
             first.nodes.add(new OrgExplorerPageResponse.Node());
             first.memberColumns.add('label');
             first.memberColumnLabels.put('label', '氏名');
             first.memberCounts.put(UserInfo.getUserId(), 1);
             first.cardRoles.put(UserInfo.getUserId(), new Map<String, String>{ 'name' => '試験ロール' });
             OrgExplorerPageResponse second = new OrgExplorerPageResponse();
-            Test.stopTest();
+
             Assert.isTrue(second.nodes.isEmpty(), '前の応答のユーザーを引き継がない');
             Assert.isTrue(second.memberColumns.isEmpty(), '前の応答の列権限を引き継がない');
             Assert.isTrue(second.memberColumnLabels.isEmpty(), '前の応答の列ラベルを引き継がない');
             Assert.isTrue(second.memberCounts.isEmpty(), '前の応答の人数を引き継がない');
             Assert.isTrue(second.cardRoles.isEmpty(), '前の応答の所属情報を引き継がない');
+            Test.stopTest();
         }
     }
 
@@ -52,7 +42,7 @@ private with sharing class OrgExplorerPageResponseTest {
      * ノードの未設定状態を初期化
      */
     @IsTest
-    static void initializesNodeState() {
+    static void testNode() {
 
         System.runAs(testUser) {
             Test.startTest();
