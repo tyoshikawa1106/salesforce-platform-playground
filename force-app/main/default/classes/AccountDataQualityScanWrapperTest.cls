@@ -9,7 +9,7 @@ private with sharing class AccountDataQualityScanWrapperTest {
      * nullの集計値をゼロとして画面表示値へ変換
      */
     @IsTest
-    static void shouldNormalizeNullCountsWhenCreatingWrapper() {
+    static void testAccountDataQualityScanWrapper1() {
         DataQualityScan__c scanRecord = new DataQualityScan__c();
         AccountDataQualityScanWrapper result;
 
@@ -28,11 +28,12 @@ private with sharing class AccountDataQualityScanWrapperTest {
         Assert.areEqual(0, result.progressPercent, 'nullの進捗率はゼロへ変換する必要あり');
         Assert.areEqual('', result.errorMessage, 'nullのエラー文言は空文字列へ変換する必要あり');
     }
+
     /**
      * 権限不足の案内を空の集計結果に付加
      */
     @IsTest
-    static void initializesAccessErrorWithoutScanData() {
+    static void testAccountDataQualityScanWrapper2() {
 
         System.runAs(testUser) {
             Test.startTest();

@@ -15,7 +15,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 1区間で全取引先を集計して完了
      */
     @IsTest
-    static void shouldCompleteScanWhenAllAccountsFitInChunk() {
+    static void testEnqueueInitialJob1() {
         insert new Account(Name = '不足項目のある取引先');
         DataQualityScan__c scanRecord;
         Database.Cursor accountCursor;
@@ -48,7 +48,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 対象0件でも完了状態を記録
      */
     @IsTest
-    static void shouldCompleteScanWhenCursorIsEmpty() {
+    static void testEnqueueInitialJob2() {
         DataQualityScan__c scanRecord;
         Database.Cursor accountCursor;
         DataQualityScan__c result;
@@ -78,7 +78,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 端数を含む複数区間を実際に連鎖して全件を重複なく集計
      */
     @IsTest
-    static void shouldCompleteScanAcrossPartialFinalChunk() {
+    static void testEnqueueInitialJob3() {
         List<Account> accounts = new List<Account>();
         for (Integer index = 0; index < 5; index++) {
             Account accountRecord = new Account(Name = '連鎖取引先' + index);
@@ -115,7 +115,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 既定の連鎖数を超えるスキャンの完了
      */
     @IsTest
-    static void shouldCompleteScanBeyondFiveChainedJobs() {
+    static void testEnqueueInitialJob4() {
         List<Account> accounts = new List<Account>();
         for (Integer index = 0; index < 6; index++) {
             accounts.add(new Account(Name = '6段連鎖取引先' + index));
@@ -147,7 +147,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 非同期失敗を安全な文言で記録し再実行を許可
      */
     @IsTest
-    static void shouldRecordFailureAndReleaseActiveKey() {
+    static void testExecute1() {
         DataQualityScan__c result;
 
         System.runAs(testUser) {
@@ -177,7 +177,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 標準ジョブに残す例外と Finalizer が保存する DML 原文
      */
     @IsTest
-    static void recordsDmlFailureFromParentJob() {
+    static void testExecute2() {
         System.runAs(testUser) {
             AccountDataQualityScanService service = new AccountDataQualityScanService();
             DataQualityScan__c scan = service.createPendingScan(0, testUser.Id);
@@ -201,7 +201,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * カーソル未指定時のジョブ登録拒否
      */
     @IsTest
-    static void shouldRejectInitialJobWithoutCursor() {
+    static void testEnqueueInitialJob5() {
 
         System.runAs(testUser) {
             Id scanId = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
@@ -222,7 +222,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * スキャン ID 未指定時のジョブ登録拒否
      */
     @IsTest
-    static void shouldRejectInitialJobWithoutScanId() {
+    static void testEnqueueInitialJob6() {
 
         System.runAs(testUser) {
             Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
@@ -319,7 +319,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
      * 継続カーソル消失時の集計停止
      */
     @IsTest
-    static void rejectsMissingCursorDuringExecution() {
+    static void testExecute3() {
 
         System.runAs(testUser) {
             DataQualityScan__c scan = createPendingScan(0);
