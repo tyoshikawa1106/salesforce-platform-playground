@@ -23,6 +23,18 @@ const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認
  * 外部クライアントアプリ管理
  */
 export default class ExternalClientAppManager extends LightningElement {
+    /** 選択済みルックアップの表示 */
+    get selectedLookupClass() {
+        // 操作できない間はSLDSの非活性表示を適用する。
+        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.busy ? ' slds-is-disabled' : '');
+    }
+
+    /** 選択済みルックアップのフォーカス可否 */
+    get selectedLookupTabIndex() {
+        // 非活性時はクリックとTabのどちらでもフォーカスを受け取らない。
+        return this.busy ? null : 0;
+    }
+
     /**
      * エラーの要約
      */

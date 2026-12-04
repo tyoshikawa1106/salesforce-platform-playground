@@ -126,8 +126,8 @@ describe('外部クライアントアプリ認証管理', () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
         expect(execute).toHaveBeenLastCalledWith({ input: expect.objectContaining({ action: 'stages', appId: 'outside', confirmation: 'Outside' }) });
-        expect(element.shadowRoot.querySelector('input[role="combobox"]').readOnly).toBe(true);
-        expect(element.shadowRoot.querySelector('input[readonly]').value).toBe('別の対象');
+        expect(element.shadowRoot.querySelector('input[role="combobox"]')).toBeNull();
+        expect(element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]').textContent.trim()).toBe('別の対象');
         expect(focus.mock.contexts).toContain(element.shadowRoot.querySelector('button[title="選択を解除"]'));
         focus.mockRestore();
         await expect(element).toBeAccessible();
@@ -136,7 +136,7 @@ describe('外部クライアントアプリ認証管理', () => {
         document.body.appendChild(element);
         await flush();
         expect(execute.mock.calls.at(-2)[0]).toEqual({ input: { action: 'list', appId: 'outside' } });
-        expect(element.shadowRoot.querySelector('input[readonly]').value).toBe('別の対象');
+        expect(element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]').textContent.trim()).toBe('別の対象');
     });
     it.each([['検索完了後', false], ['検索中', true]])('%sに再接続しても入力語に一致する候補を再取得する', async (_, pending) => {
         const element = await createComponent();
@@ -168,6 +168,7 @@ describe('外部クライアントアプリ認証管理', () => {
         }
         const options = element.shadowRoot.querySelectorAll('[role="option"]');
         expect(options).toHaveLength(1);
+        expect(options[0].querySelector('c-lookup-object-icon').objectApiName).toBe('ExternalClientApplication');
         expect(options[0].textContent).toContain('Outside');
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
         await expect(element).toBeAccessible();
@@ -226,7 +227,7 @@ describe('外部クライアントアプリ認証管理', () => {
             clearButton.click();
         }
         else {
-            element.shadowRoot.querySelector('input[readonly]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
+            element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
         }
         // 入力要素の差し替えで blur が発生しても再検索は継続
         clearButton.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
@@ -234,7 +235,7 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(execute).toHaveBeenLastCalledWith({ input: { action: 'list', term: '' } });
         expect(button(element)).toBeUndefined();
         expect(button(element, '削除')).toBeUndefined();
-        expect(element.shadowRoot.querySelector('input[readonly]')).toBeNull();
+        expect(element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]')).toBeNull();
         expect(element.shadowRoot.querySelector('input[role="combobox"]').getAttribute('aria-expanded')).toBe('true');
         expect(element.shadowRoot.activeElement).toBe(element.shadowRoot.querySelector('input[role="combobox"]'));
         await expect(element).toBeAccessible();
