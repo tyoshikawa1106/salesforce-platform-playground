@@ -7,79 +7,60 @@ private class UserLocaleSettingsServiceTest {
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
     private static User testUser = new User(Id = UserInfo.getUserId());
 
-    /**
-     * 候補外の現在値の保持
-     */
     @IsTest
-    static void preservesCurrentSettings() {
-
+    static void testCreateSettings() {
         System.runAs(testUser) {
             Test.startTest();
+            // 候補外の現在値の保持
             UserLocaleSettingsWrapper result = service.createSettings(new List<User>{ new User(LanguageLocaleKey = 'ja', LocaleSidKey = 'en_GB') });
-            Test.stopTest();
+
             Assert.areEqual('ja', result.language, '言語を保持する');
             Assert.areEqual('en_GB', result.locale, '現在の組み合わせを保持する');
             Assert.isTrue(result.languages.containsKey('en_US'), '英語を選べる');
             Assert.isTrue(result.locales.containsKey('ja_JP'), '日本を選べる');
             Assert.isTrue(result.canEdit, '管理者の更新権限を評価する');
-        }
 
-    }
+            // null の取得結果の失敗判定
+            result = service.createSettings(null);
 
-    /**
-     * null の取得結果の失敗判定
-     */
-    @IsTest
-    static void rejectsNullRecords() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.createSettings(null);
-            Test.stopTest();
             Assert.isFalse(result.canEdit, '未取得のまま編集できない');
             Assert.areEqual('言語・地域の設定を取得できませんでした。', result.errorMessage, '取得失敗を伝える');
-        }
 
-    }
+            // 空の取得結果の失敗判定
+            result = service.createSettings(new List<User>());
 
-    /**
-     * 空の取得結果の失敗判定
-     */
-    @IsTest
-    static void rejectsEmptyRecords() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.createSettings(new List<User>());
-            Test.stopTest();
             Assert.isFalse(result.canEdit, '対象なしでは編集できない');
             Assert.areEqual('言語・地域の設定を取得できませんでした。', result.errorMessage, '対象なしを通知する');
+            Test.stopTest();
         }
-
     }
 
     /**
-     * 更新対象と項目を本人の設定に限定
+     * 有効な入力の更新対象と、言語・地域の未入力および候補外の値を確認
      */
     @IsTest
-    static void buildsOnlyAllowedFields() {
-
+    static void testPrepareSave() {
         System.runAs(testUser) {
             Test.startTest();
-            UserLocaleSettingsWrapper result = service.prepareSave('ja', 'ja_JP');
+            UserLocaleSettingsWrapper valid = service.prepareSave('ja', 'ja_JP');
+            Assert.areEqual('', valid.errorMessage, '有効な入力を受理する');
+            Assert.areEqual(testUser.Id, valid.record.Id, '本人に固定する');
+            Assert.areEqual(new Set<String>{ 'Id', 'LanguageLocaleKey', 'LocaleSidKey' }, valid.record.getPopulatedFieldsAsMap().keySet(), '許可した項目だけを更新する');
+            for (String language : new List<String>{null, 'invalid'}) {
+                Assert.areEqual('利用可能な言語を選択してください。', service.prepareSave(language, 'ja_JP').errorMessage, '未入力・候補外の言語を拒否する');
+            }
+            for (String locale : new List<String>{'', 'invalid'}) {
+                Assert.areEqual('利用可能な地域を選択してください。', service.prepareSave('ja', locale).errorMessage, '未入力・候補外の地域を拒否する');
+            }
             Test.stopTest();
-            Assert.areEqual('', result.errorMessage, '有効な入力を受理する');
-            Assert.areEqual(testUser.Id, result.record.Id, '本人に固定する');
-            Assert.areEqual(new Set<String>{ 'Id', 'LanguageLocaleKey', 'LocaleSidKey' }, result.record.getPopulatedFieldsAsMap().keySet(), '許可した項目だけを更新する');
         }
-
     }
 
     /**
      * 更新権限不足時のレコード生成の抑止
      */
     @IsTest
-    static void rejectsMissingPermission() {
+    static void testBuildUpdate() {
         UserLocaleSettingsWrapper options = new UserLocaleSettingsWrapper();
 
         System.runAs(testUser) {
@@ -92,63 +73,4 @@ private class UserLocaleSettingsServiceTest {
 
     }
 
-    /**
-     * 未入力の言語を拒否
-     */
-    @IsTest
-    static void rejectsNullLanguage() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.prepareSave(null, 'ja_JP');
-            Test.stopTest();
-            Assert.areEqual('利用可能な言語を選択してください。', result.errorMessage, '言語を必須にする');
-        }
-
-    }
-
-    /**
-     * 候補外の言語を拒否
-     */
-    @IsTest
-    static void rejectsUnknownLanguage() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.prepareSave('invalid', 'ja_JP');
-            Test.stopTest();
-            Assert.areEqual('利用可能な言語を選択してください。', result.errorMessage, '候補外の言語を拒否する');
-        }
-
-    }
-
-    /**
-     * 未入力の地域を拒否
-     */
-    @IsTest
-    static void rejectsEmptyLocale() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.prepareSave('ja', '');
-            Test.stopTest();
-            Assert.areEqual('利用可能な地域を選択してください。', result.errorMessage, '地域を必須にする');
-        }
-
-    }
-
-    /**
-     * 候補外の地域を拒否
-     */
-    @IsTest
-    static void rejectsUnknownLocale() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = service.prepareSave('ja', 'invalid');
-            Test.stopTest();
-            Assert.areEqual('利用可能な地域を選択してください。', result.errorMessage, '候補外の地域を拒否する');
-        }
-
-    }
 }
