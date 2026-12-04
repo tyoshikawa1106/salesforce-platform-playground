@@ -12,7 +12,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 日付境界を正規化し不完全なページ境界を拒否
      */
     @IsTest
-    static void normalizesInclusiveDatesAndRejectsInvalidAnchors() {
+    static void testPrepareSearch() {
 
         System.runAs(testUser) {
             Date day = Date.newInstance(2026, 9, 24);
@@ -55,7 +55,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 欠落・重複・上限超過の保存要求を拒否
      */
     @IsTest
-    static void rejectsMissingDuplicateAndOversizedRequests() {
+    static void testPrepareSave1() {
         AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
 
         System.runAs(testUser) {
@@ -95,7 +95,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 入力を変更せず変更なし・取得不可・変更行を判定
      */
     @IsTest
-    static void handlesUnchangedMissingAndChangedRowsWithoutMutatingInput() {
+    static void testBuildUpdates() {
 
         System.runAs(testUser) {
             Account record = (Account) JSON.deserialize(
@@ -131,7 +131,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 入力を変更せず表示件数を制限
      */
     @IsTest
-    static void boundsPageWithoutChangingInput() {
+    static void testCreatePage() {
         AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
 
         System.runAs(testUser) {
@@ -158,7 +158,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 保存結果を成功・失敗へ分け、事前の判定結果を引き継ぐ
      */
     @IsTest
-    static void aggregatesSaveResultsWithoutChangingInput() {
+    static void testCreateSaveResult() {
 
         System.runAs(testUser) {
             List<Account> records = new List<Account>{
@@ -189,14 +189,25 @@ private with sharing class AccountMassUpdateServiceTest {
      * 参照不可の判定値では検索と更新の両方を拒否
      */
     @IsTest
-    static void rejectsRequestsWithoutReadAccess() {
+    static void testPrepareSearchWithAccess() {
+        System.runAs(testUser) {
+            Test.startTest();
+            AccountMassUpdateWrapper search = service.prepareSearchWithAccess(null, false);
+            Test.stopTest();
+            Assert.areEqual('取引先の参照権限がありません。', search.errorMessage, '検索前に拒否');
+        }
+    }
 
+    /**
+     * 参照不可の判定値では検索と更新の両方を拒否
+     */
+    @IsTest
+    static void testPrepareSaveWithAccess() {
         System.runAs(testUser) {
             Test.startTest();
             AccountMassUpdateWrapper search = service.prepareSearchWithAccess(null, false);
             AccountMassUpdateWrapper save = service.prepareSaveWithAccess(new List<Account>(), new Map<Id, Datetime>(), false);
             Test.stopTest();
-            Assert.areEqual('取引先の参照権限がありません。', search.errorMessage, '検索前に拒否');
             Assert.areEqual(search.errorMessage, save.errorMessage, '更新前にも拒否');
             Assert.isTrue(save.recordIds.isEmpty(), '検索するIDを生成しない');
         }
@@ -206,7 +217,7 @@ private with sharing class AccountMassUpdateServiceTest {
      * 更新対象からの null 行の除外
      */
     @IsTest
-    static void rejectsNullChangeWithNullVersionKey() {
+    static void testPrepareSave2() {
         System.runAs(testUser) {
             Test.startTest();
             Map<Id, Datetime> versions = new Map<Id, Datetime>{ null => System.now() };

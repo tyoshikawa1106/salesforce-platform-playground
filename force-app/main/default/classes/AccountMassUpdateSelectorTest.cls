@@ -13,7 +13,7 @@ private with sharing class AccountMassUpdateSelectorTest {
      * 作成日時が同じ行を重複せずページ取得
      */
     @IsTest
-    static void pagesEqualCreatedDatesWithoutDuplicates() {
+    static void testSearchAccounts1() {
 
         System.runAs(testUser) {
             List<Account> records = new List<Account>{
@@ -60,8 +60,7 @@ private with sharing class AccountMassUpdateSelectorTest {
      * 検索の制御文字をエスケープし空IDを短絡
      */
     @IsTest
-    static void escapesWildcardsAndShortCircuitsEmptyIds() {
-
+    static void testLockAccounts1() {
         System.runAs(testUser) {
             insert new Account(Name = '法人_100%');
             insert new Account(Name = '法人A100X');
@@ -83,6 +82,28 @@ private with sharing class AccountMassUpdateSelectorTest {
             Assert.areEqual(result[0].Id, locked[0].Id, 'ロックした対象IDを維持');
             Test.stopTest();
             Assert.isTrue(empty.isEmpty(), '空IDは空結果');
+        }
+    }
+
+    /**
+     * 検索の制御文字をエスケープし空IDを短絡
+     */
+    @IsTest
+    static void testSearchAccounts2() {
+        System.runAs(testUser) {
+            insert new Account(Name = '法人_100%');
+            insert new Account(Name = '法人A100X');
+            AccountMassUpdateWrapper searchRequest3 = new AccountMassUpdateWrapper();
+            searchRequest3.searchTerm = '_100%';
+            searchRequest3.startDate = null;
+            searchRequest3.endDate = null;
+            searchRequest3.afterCreated = null;
+            searchRequest3.afterId = null;
+            AccountMassUpdateWrapper query = service.prepareSearch(searchRequest3);
+
+            Test.startTest();
+            List<Account> result = selector.searchAccounts(query);
+            Test.stopTest();
             Assert.areEqual(1, result.size(), 'ワイルドカードを通常文字として扱う');
         }
     }
@@ -91,21 +112,10 @@ private with sharing class AccountMassUpdateSelectorTest {
      * 個人取引先を検索とロックから除外
      */
     @IsTest
-    static void excludesPersonAccountsFromSearchAndLock() {
+    static void testSearchAccounts3() {
 
         System.runAs(testUser) {
-            List<RecordType> personTypes = new List<RecordType>();
-            if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
-                personTypes = Database.query('SELECT' +
-                    ' Id ' +
-                    'FROM' +
-                    ' RecordType ' +
-                    'WHERE' +
-                    ' SObjectType = \'Account\' ' +
-                    'AND' +
-                    ' IsPersonType = true ' +
-                    'LIMIT 1');
-            }
+            List<RecordType> personTypes = personAccountTypes();
             // 個人取引先未有効の組織では法人検索の分岐を確認
             if (personTypes.isEmpty()) {
                 Test.startTest();
@@ -121,12 +131,7 @@ private with sharing class AccountMassUpdateSelectorTest {
                 Assert.isTrue(result.isEmpty(), '未有効組織でも検索可能');
                 return;
             }
-            Account person = new Account();
-            person.put('RecordTypeId', personTypes[0].Id);
-            person.put('LastName', '個人除外テスト');
-            insert person;
-            Account business = new Account(Name = '法人対象');
-            insert business;
+            createPersonAndBusiness(personTypes[0].Id);
             AccountMassUpdateWrapper searchRequest5 = new AccountMassUpdateWrapper();
             searchRequest5.searchTerm = '';
             searchRequest5.startDate = null;
@@ -136,35 +141,99 @@ private with sharing class AccountMassUpdateSelectorTest {
             AccountMassUpdateWrapper query = service.prepareSearch(searchRequest5);
             Test.startTest();
             List<Account> result = selector.searchAccounts(query);
-            List<Account> locked = selector
-                .lockAccounts(new Set<Id>{ person.Id, business.Id }, query);
             Test.stopTest();
             Assert.areEqual(1, result.size(), '個人を検索対象から除外');
-            Assert.areEqual(business.Id, locked[0].Id, '更新時にも法人だけを取得');
-            Assert.areEqual(1, locked.size(), '個人IDの改ざんを拒否');
         }
     }
+
     /**
      * 機能判定値に応じてレコードタイプと個人取引先の条件を生成
      */
     @IsTest
-    static void buildsQueriesForEnabledAccountFeatures() {
-
+    static void testCreateSearchQuery() {
         System.runAs(testUser) {
             AccountMassUpdateWrapper request = new AccountMassUpdateWrapper();
             request.recordTypesEnabled = true;
             request.personAccountsEnabled = true;
             Test.startTest();
             String search = selector.createSearchQuery(request).query;
-            String locking = selector.createLockQuery(request);
             Test.stopTest();
             Assert.isTrue(search.contains(', RecordTypeId'), '有効時だけレコードタイプを取得');
             Assert.isTrue(search.contains('AND' +
                 ' IsPersonAccount = false'), '検索から個人取引先を除外');
+        }
+    }
+
+    /**
+     * 機能判定値に応じてレコードタイプと個人取引先の条件を生成
+     */
+    @IsTest
+    static void testCreateLockQuery() {
+        System.runAs(testUser) {
+            AccountMassUpdateWrapper request = new AccountMassUpdateWrapper();
+            request.recordTypesEnabled = true;
+            request.personAccountsEnabled = true;
+            Test.startTest();
+            String locking = selector.createLockQuery(request);
+            Test.stopTest();
             Assert.isTrue(locking.contains('AND' +
                 ' IsPersonAccount = false ' +
                 'FOR UPDATE'), 'ロック時も法人だけを対象にする');
         }
     }
 
+    /**
+     * 個人取引先の利用可否を確認
+     * @return 個人取引先の登録に使用できるレコードタイプ
+     */
+    private static List<RecordType> personAccountTypes() {
+        List<RecordType> personTypes = new List<RecordType>();
+        if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
+            personTypes = Database.query('SELECT' +
+                ' Id ' +
+                'FROM' +
+                ' RecordType ' +
+                'WHERE' +
+                ' SObjectType = \'Account\' ' +
+                'AND' +
+                ' IsPersonType = true ' +
+                'LIMIT 1');
+        }
+        return personTypes;
+    }
+
+    /**
+     * 個人・法人を一件ずつ登録
+     * @param recordTypeId 個人取引先のレコードタイプID
+     * @return 個人・法人の順に並べた登録済み取引先
+     */
+    private static List<Account> createPersonAndBusiness(Id recordTypeId) {
+        Account person = new Account();
+        person.put('RecordTypeId', recordTypeId);
+        person.put('LastName', '個人除外テスト');
+        insert person;
+        Account business = new Account(Name = '法人対象');
+        insert business;
+        return new List<Account>{person, business};
+    }
+
+    /**
+     * 個人取引先を混在させた ID 指定でも法人だけをロック
+     */
+    @IsTest
+    static void testLockAccounts2() {
+        System.runAs(testUser) {
+            List<RecordType> types = personAccountTypes();
+            if (types.isEmpty()) {
+                return;
+            }
+            List<Account> records = createPersonAndBusiness(types[0].Id);
+            AccountMassUpdateWrapper query = service.prepareSearch(new AccountMassUpdateWrapper());
+            Test.startTest();
+            List<Account> locked = selector.lockAccounts(new Map<Id, Account>(records).keySet(), query);
+            Test.stopTest();
+            Assert.areEqual(1, locked.size(), '個人IDの改ざんを拒否');
+            Assert.areEqual(records[1].Id, locked[0].Id, '更新時にも法人だけを取得');
+        }
+    }
 }

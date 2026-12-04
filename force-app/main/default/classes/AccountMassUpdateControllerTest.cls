@@ -10,7 +10,7 @@ private with sharing class AccountMassUpdateControllerTest {
      * 異なる変更値を一括保存
      */
     @IsTest
-    static void savesDifferentChanges() {
+    static void testSaveAccounts1() {
 
         System.runAs(testUser) {
             List<Account> records = new List<Account>{
@@ -56,7 +56,7 @@ private with sharing class AccountMassUpdateControllerTest {
      * 部分成功と項目の空欄解除を反映
      */
     @IsTest
-    static void preservesPartialSuccessAndClearsValue() {
+    static void testSaveAccounts2() {
 
         System.runAs(testUser) {
             Account first = new Account(Name = '成功対象');
@@ -101,7 +101,7 @@ private with sharing class AccountMassUpdateControllerTest {
      * 競合と許可外項目の更新を拒否
      */
     @IsTest
-    static void rejectsStaleAndForbiddenUpdates() {
+    static void testSaveAccounts3() {
 
         System.runAs(testUser) {
             Account record = new Account(Name = '変更禁止');
@@ -137,7 +137,7 @@ private with sharing class AccountMassUpdateControllerTest {
      * 法人取引先を検索し日付逆転を拒否
      */
     @IsTest
-    static void searchesBusinessAccountsAndRejectsReverseDates() {
+    static void testSearchAccounts() {
 
         System.runAs(testUser) {
             insert new Account(Name = '検索テスト');
@@ -167,7 +167,7 @@ private with sharing class AccountMassUpdateControllerTest {
      * 保存結果未確定時のロールバックと例外別の案内
      */
     @IsTest
-    static void rollsBackIncompleteSaveAndReportsCause() {
+    static void testRollbackSave() {
         System.runAs(testUser) {
             Account record = new Account(Name = '更新前');
             insert record;
