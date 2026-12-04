@@ -10,7 +10,7 @@ private with sharing class AccountDeleteWrapperTest {
      * 未受付時の応答
      */
     @IsTest
-    static void initializesWithoutJob() {
+    static void testAccountDeleteWrapper() {
         System.runAs(testUser) {
             Test.startTest();
             AccountDeleteWrapper result = new AccountDeleteWrapper();

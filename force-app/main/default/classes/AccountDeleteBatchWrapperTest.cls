@@ -10,7 +10,7 @@ private with sharing class AccountDeleteBatchWrapperTest {
      * 空の結果を初期化
      */
     @IsTest
-    static void initializesEmptyResult() {
+    static void testAccountDeleteBatchWrapper1() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -27,7 +27,7 @@ private with sharing class AccountDeleteBatchWrapperTest {
      * 可変状態を共有せず複製
      */
     @IsTest
-    static void copiesWithoutSharingMutableState() {
+    static void testAccountDeleteBatchWrapper2() {
 
         System.runAs(testUser) {
             AccountDeleteBatchWrapper source = new AccountDeleteBatchWrapper();

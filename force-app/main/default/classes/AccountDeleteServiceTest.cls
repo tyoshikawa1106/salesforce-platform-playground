@@ -33,7 +33,7 @@ private with sharing class AccountDeleteServiceTest {
      * 標準ジョブを画面応答へ反映
      */
     @IsTest
-    static void displaysStandardJob() {
+    static void testCreateView() {
         setupDeleteAccess();
 
         System.runAs(testUser) {
@@ -53,7 +53,7 @@ private with sharing class AccountDeleteServiceTest {
      * 登録済みジョブがあれば開始を拒否
      */
     @IsTest
-    static void rejectsRegisteredJob() {
+    static void testCreateStartView() {
         setupDeleteAccess();
 
         System.runAs(testUser) {
@@ -70,7 +70,7 @@ private with sharing class AccountDeleteServiceTest {
      * 実際の権限差異を作らず許可・環境拒否・権限拒否を検証
      */
     @IsTest
-    static void evaluatesEnvironmentAndPermissionArguments() {
+    static void testGetBlockMessageForConditions() {
 
         System.runAs(testUser) {
             Test.startTest();
@@ -86,7 +86,7 @@ private with sharing class AccountDeleteServiceTest {
      * 削除受付時のジョブ ID
      */
     @IsTest
-    static void buildsAcceptedJobResponse() {
+    static void testCreateAcceptedView() {
 
         System.runAs(testUser) {
             Id jobId = Id.valueOf(AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');

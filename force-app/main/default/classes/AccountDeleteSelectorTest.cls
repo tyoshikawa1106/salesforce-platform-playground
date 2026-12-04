@@ -12,7 +12,7 @@ private with sharing class AccountDeleteSelectorTest {
      * 実行者自身の最新ジョブだけを取得
      */
     @IsTest
-    static void selectsOnlyOwnLatestJob() {
+    static void testGetJobs1() {
         User otherUser = new User(
             ProfileId = UserInfo.getProfileId(),
             Alias = 'testuser',
@@ -43,7 +43,7 @@ private with sharing class AccountDeleteSelectorTest {
      * 別ジョブが存在しても指定したジョブを追跡
      */
     @IsTest
-    static void keepsRequestedJobWhenAnotherJobExists() {
+    static void testGetJobs2() {
         User otherUser = new User(
             ProfileId = UserInfo.getProfileId(),
             Alias = 'testuser',
@@ -77,7 +77,7 @@ private with sharing class AccountDeleteSelectorTest {
      * 登録済み削除ジョブの重複判定
      */
     @IsTest
-    static void findsActiveDeleteJob() {
+    static void testGetActiveJobs() {
 
         System.runAs(testUser) {
             Test.startTest();
