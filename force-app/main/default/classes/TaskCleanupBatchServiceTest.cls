@@ -10,7 +10,7 @@ private with sharing class TaskCleanupBatchServiceTest {
      * うるう日の3暦年前は2月末日まで対象
      */
     @IsTest
-    static void includesLastDayOfFebruaryForLeapDayStart() {
+    static void testGetCutoffExclusive() {
         Date startDate = Date.newInstance(2024, 2, 29);
 
         System.runAs(testUser) {

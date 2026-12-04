@@ -10,7 +10,7 @@ private with sharing class TaskCleanupBatchTest {
      * 実行者が所有するToDoを削除し、別の所有者の非共有ToDoを候補抽出時と削除直前に保護
      */
     @IsTest
-    static void keepsTasksOutsideRunningUsersAccess() {
+    static void testExecute1() {
         Profile limitedProfile = [
             SELECT
                  Id
@@ -74,7 +74,7 @@ private with sharing class TaskCleanupBatchTest {
      * 非同期バッチを通した通常削除と対象外の保持
      */
     @IsTest
-    static void softDeletesOnlyExpiredOpenTasks() {
+    static void testExecute2() {
         Task expired = new Task(Subject = '削除対象');
         Task recent = new Task(Subject = '対象最終日の翌日');
         insert new List<Task>{expired, recent};
@@ -121,7 +121,7 @@ private with sharing class TaskCleanupBatchTest {
      * シリーズ内の未完了の回だけをごみ箱へ移動
      */
     @IsTest
-    static void preservesSeriesAndClosedSibling() {
+    static void testExecute3() {
         Date firstDay = Date.today();
         Task series = new Task(
             Subject = 'シリーズ内の削除', IsRecurrence = true, RecurrenceType = 'RecursDaily',
@@ -182,7 +182,7 @@ private with sharing class TaskCleanupBatchTest {
      * 開始時に未完了でも削除直前に完了していれば保持
      */
     @IsTest
-    static void keepsTaskClosedAfterStart() {
+    static void testExecute4() {
         Task candidate = new Task(Subject = '開始後に完了');
         insert candidate;
         Datetime now = System.now();

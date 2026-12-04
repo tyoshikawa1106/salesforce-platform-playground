@@ -11,7 +11,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
      * 対象最終日と翌日・完了状態・処理単位の識別
      */
     @IsTest
-    static void selectsOnlyEligibleTasksWithinScope() {
+    static void testGetDeletableTasks1() {
         Date lastEligibleDate = Date.today().addYears(-3);
         Datetime cutoff = Datetime.newInstance(lastEligibleDate.addDays(1), Time.newInstance(0, 0, 0, 0));
         List<Task> tasks = new List<Task>{
@@ -57,7 +57,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
      * 完了済みの回まで連動削除するシリーズ親を保護
      */
     @IsTest
-    static void excludesRecurringSeriesParent() {
+    static void testGetDeletableTasks2() {
         Date firstDay = Date.today();
         Task series = new Task(
             Subject = '繰り返し', IsRecurrence = true, RecurrenceType = 'RecursDaily',
