@@ -22,6 +22,35 @@ export function panTo(viewport, point) {
 }
 
 /**
+ * 軸方向に枠からはみ出した分だけスクロールする
+ */
+function scrollAxis(offset, delta, size, visibleSize) {
+    // 奥へ進むときは、図の末端が枠内に収まる位置で止める。
+    if (delta > 0)
+        return offset - Math.min(delta, Math.max(0, offset + size - visibleSize));
+    // 手前へ戻るときは、図の先頭が見えた位置で止める。
+    return offset + Math.min(-delta, Math.max(0, -offset));
+}
+
+/**
+ * ホイールの入力単位と現在の倍率から表示位置を決める
+ */
+export function scrollViewport(viewport, model, bounds, { deltaMode, deltaX, deltaY, shiftKey }) {
+    // Shift付きの縦ホイールを横移動に使い、端末が横入力へ変換済みならその値を使う。
+    const horizontal = shiftKey && !deltaX ? deltaY : deltaX;
+    // Shiftを押している間は縦位置を保つ。
+    const vertical = shiftKey ? 0 : deltaY;
+    // 行単位の入力は1行16px、ページ単位の入力は軸ごとの表示枠1つ分に換算する。
+    const unit = deltaMode === 1 ? 16 : 1;
+    // 図の寸法にはレイアウトで確保した末端の余白を含む。
+    return {
+        x: scrollAxis(viewport.x, horizontal * (deltaMode === 2 ? bounds.width : unit), model.width * viewport.scale, bounds.width),
+        y: scrollAxis(viewport.y, vertical * (deltaMode === 2 ? bounds.height : unit), model.height * viewport.scale, bounds.height),
+        scale: viewport.scale
+    };
+}
+
+/**
  * 指定位置を中心とする拡大・縮小
  */
 export function zoomAt(viewport, scale, point) {

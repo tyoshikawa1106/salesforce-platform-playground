@@ -56,6 +56,30 @@ function readPosition(element) {
 afterEach(() => {
     while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
 });
+
+it('カード上のスクロールで図を動かし、リサイズ後の端でもページには渡さない', async () => {
+    const { element, viewport } = await createDraggableCanvas();
+    element.model = {
+        rows: [{ key: 'root', kind: 'ROLE', depth: 0, layout: { x: 24, y: 24, width: 220 } }],
+        edges: [], width: 1600, height: 1800
+    };
+    await Promise.resolve();
+    await Promise.resolve();
+    const card = element.shadowRoot.querySelector('c-org-explorer-card');
+    const input = (deltaY) => card.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, composed: true, cancelable: true }));
+    const before = readPosition(element);
+    expect(input(80)).toBe(false);
+    await Promise.resolve();
+    expect(readPosition(element)).toEqual({ ...before, y: before.y - 80 });
+    Object.defineProperty(viewport, 'clientHeight', { value: 200 });
+    expect(input(10000)).toBe(false);
+    await Promise.resolve();
+    const end = readPosition(element);
+    expect(end.y + element.model.height * end.scale).toBe(200);
+    expect(input(80)).toBe(false);
+    await Promise.resolve();
+    expect(readPosition(element)).toEqual(end);
+});
 it('枠を接続線の背面に表示し、対象を解除すると枠も消える', async () => {
     const { element } = await createDraggableCanvas();
     const model = { rows: [], edges: [{ key: 'edge', d: 'M0,0 H10' }], width: 600, height: 420 };

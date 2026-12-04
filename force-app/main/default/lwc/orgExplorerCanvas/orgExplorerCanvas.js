@@ -1,6 +1,6 @@
 import { clientErrorDetails } from './orgExplorerCanvasLogic';
 import { LightningElement, api } from 'lwc';
-import { BASE_SCALE, isCanvasModel, alignRoot, zoomAt, panTo, clamp } from './orgExplorerCanvasLogic';
+import { BASE_SCALE, isCanvasModel, alignRoot, zoomAt, panTo, clamp, scrollViewport } from './orgExplorerCanvasLogic';
 
 /**
  * 組織図キャンバス
@@ -296,17 +296,24 @@ export default class OrgExplorerCanvas extends LightningElement {
     }
 
     /**
-     * ホイールによる拡大・縮小
+     * 組織図内のスクロールと拡大・縮小
      */
     handleWheel(event) {
         try {
-            // 通常のページスクロールを妨げない。
-            if (!event.ctrlKey)
-                return;
-            // ホイール操作もドラッグ終了後の位置から拡大する。
-            this.handlePointerUp();
-            // ブラウザのページ全体の拡大と重複しない。
+            // 図の端でもホイール操作は枠内で完結させる。
             event.preventDefault();
+            // 最後のドラッグ位置から移動やズームを開始する。
+            if (this.pointer)
+                this.handlePointerUp();
+            // 通常のホイールとタッチパッドでは表示位置だけを変える。
+            if (!event.ctrlKey) {
+                // リサイズ後も現在の枠に合わせて移動可能な距離を決める。
+                const next = scrollViewport(this.viewport, this.model, this.getBounds(), event);
+                // 端に到達しているときは同じ位置で再描画しない。
+                if (next.x !== this.viewport.x || next.y !== this.viewport.y)
+                    this.viewport = next;
+                return;
+            }
             // 領域内のポインタ位置を使用
             const rect = event.currentTarget.getBoundingClientRect();
             // 同じ位置を中心に倍率を変更する。
