@@ -37,7 +37,7 @@ async function mount() {
 /** 入力欄の編集をコンポーネントに通知する */
 function edit(input, value) {
     input.value = value;
-    input.dispatchEvent(new CustomEvent('change'));
+    input.dispatchEvent(new CustomEvent('input'));
 }
 
 describe('Sandboxマスキング', () => {
@@ -124,7 +124,7 @@ describe('Sandboxマスキング', () => {
         try {
             const element = await mount();
             expect(observer.observe).toHaveBeenCalledTimes(1);
-            edit(element.shadowRoot.querySelector('lightning-textarea'), 'Description');
+            edit(element.shadowRoot.querySelector('textarea'), 'Description');
             await flush();
             expect(observer.observe).toHaveBeenCalledTimes(1);
             expect(observer.disconnect).not.toHaveBeenCalled();
@@ -137,9 +137,9 @@ describe('Sandboxマスキング', () => {
 
     it('オブジェクト別の入力を送り、拒否時は修正でき、受付後に入力を消去する', async () => {
         const element = await mount();
-        const inputs = element.shadowRoot.querySelectorAll('lightning-textarea');
-        expect(inputs[0].label).toBe('項目のAPI名（カンマまたは改行区切り）');
-        expect(inputs[0].fieldLevelHelp).toContain('テキスト、テキストエリア、ロングテキストエリア型のみ');
+        const inputs = element.shadowRoot.querySelectorAll('textarea');
+        expect(inputs[0].labels[0].textContent.trim()).toBe('項目のAPI名（カンマまたは改行区切り）');
+        expect(element.shadowRoot.querySelector('lightning-helptext').content).toBe('テキスト、テキストエリア、ロングテキストエリア');
         expect([...inputs].map((input) => input.dataset.object)).toEqual(['Account', 'Contact', 'Lead', 'Task', 'Event']);
         edit(inputs[0], 'Memo__c,Code__c');
         edit(inputs[4], 'MissingField__c');
@@ -173,7 +173,7 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelectorAll('[role="option"][data-name]')).toHaveLength(1);
         root.querySelector('[role="option"][data-name="Opportunity"]').click();
         await flush();
-        const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
+        const opportunity = root.querySelector('textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
         clickLabel('マスキングを実行');
         expect(LightningConfirm.open).not.toHaveBeenCalled();
@@ -217,7 +217,7 @@ describe('Sandboxマスキング', () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
         for (const name of ['Task', 'Event', 'Inquiry__c']) {
-            const manual = root.querySelector(`lightning-textarea[data-object="${name}"]`);
+            const manual = root.querySelector(`textarea[data-object="${name}"]`);
             const group = manual.closest('section').querySelector('[data-group="communication"]');
             expect([...group.querySelectorAll('td:first-of-type')].map(cell => cell.textContent)).toEqual(['ReplyTo__c', 'Callback__c']);
             expect(manual.required).toBe(false);
@@ -235,7 +235,7 @@ describe('Sandboxマスキング', () => {
         getPreview.mockResolvedValue(preview);
         const element = await mount();
         const root = element.shadowRoot;
-        const input = (name) => root.querySelector(`lightning-textarea[data-object="${name}"]`);
+        const input = (name) => root.querySelector(`textarea[data-object="${name}"]`);
         expect(input('Account').value).toBe('Description\nSite');
         expect(input('Product2').value).toBe('Name');
         expect(input('Survey__c').required).toBe(true);
@@ -316,6 +316,8 @@ describe('Sandboxマスキング', () => {
             resolveOld = resolve;
         }));
         const element = await mount();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('main')).toBeNull();
         element.remove();
         document.body.appendChild(element);
         resolveOld({Account:99, Contact:99});

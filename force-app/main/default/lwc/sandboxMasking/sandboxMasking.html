@@ -1,5 +1,8 @@
 <template>
-    <main class="slds-p-around_medium">
+    <div lwc:if={initialLoading} class="c-targets slds-is-relative">
+        <lightning-spinner alternative-text="対象を読み込み中" size="small"></lightning-spinner>
+    </div>
+    <main lwc:else class="slds-p-around_medium">
         <header class="slds-page-header slds-m-bottom_medium">
             <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col">
@@ -71,15 +74,17 @@
                     </template>
                     <div class="slds-border_top slds-var-m-top_medium slds-var-p-top_medium">
                         <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">手動設定</h3>
-                        <lightning-textarea
-                            data-object={target.name}
-                            label="項目のAPI名（カンマまたは改行区切り）"
-                            field-level-help="テキスト、テキストエリア、ロングテキストエリア型のみ指定できます。対象項目の値を ******** に置換します。項目の上限が8文字未満の場合は、その文字数まで置換します。その他の型は手動設定の処理から除外します。"
-                            value={target.manualInput}
-                            onchange={handleFieldChange}
-                            required={target.manualRequired}
-                            disabled={editingDisabled}
-                        ></lightning-textarea>
+                        <div class="slds-form-element">
+                            <label class="slds-form-element__label" for={target.name}>
+                                <abbr lwc:if={target.manualRequired} class="slds-required" title="必須">*</abbr>
+                                項目のAPI名（カンマまたは改行区切り）
+                            </label>
+                            <lightning-helptext content="テキスト、テキストエリア、ロングテキストエリア" alternative-text="指定できるデータ型"></lightning-helptext>
+                            <div class="slds-form-element__control">
+                                <textarea id={target.name} data-object={target.name} class="c-manual-input slds-textarea"
+                                    oninput={handleFieldChange} required={target.manualRequired} disabled={editingDisabled}>{target.manualInput}</textarea>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </template>

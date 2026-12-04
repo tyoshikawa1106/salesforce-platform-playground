@@ -174,6 +174,12 @@ export default class SandboxMasking extends LightningElement {
         }
     }
 
+    /** 初期プレビューの取得中はスピナーだけを表示する */
+    get initialLoading() {
+        // 対象一覧のある画面では、操作中も入力内容を表示する。
+        return this.busy && this.targets.length === 0;
+    }
+
     /** 表示中の全オブジェクトの件数 */
     get total() {
         // 現在表示している対象のレコード数を合計
@@ -432,7 +438,7 @@ export default class SandboxMasking extends LightningElement {
             // 自動対象がない追加ボックスの空指定を検出
             if (target.manualRequired && !value.split(/[,\r\n]/).some((name) => name.trim())) {
                 // エラーを表示する対象の入力欄を取得
-                const input = this.template.querySelector(`lightning-textarea[data-object="${target.name}"]`);
+                const input = this.template.querySelector(`textarea[data-object="${target.name}"]`);
                 // 対象を空のまま送信できない理由を設定
                 input.setCustomValidity('項目を指定するか、オブジェクトを取り除いてください。');
                 // 項目名入力欄にエラーを表示
@@ -498,6 +504,11 @@ export default class SandboxMasking extends LightningElement {
             await this.request(() => startRunWithFields({ fieldsByObject }), () => {
                 // 今回の操作を対象別の入力状態へ反映
                 this.targets = this.targets.map((target) => ({ ...target, manualInput: '' }));
+                // 編集済みのテキストエリアは初期値の変更だけでは消去されない。
+                for (const input of this.template.querySelectorAll('textarea[data-object]')) {
+                    // 受付済みの入力を表示からも消去する。
+                    input.value = '';
+                }
                 // 受付完了と結果通知の方法を表示
                 this.message = '実行を受け付けました。全対象の処理後に結果をメールでお知らせします。';
             });
