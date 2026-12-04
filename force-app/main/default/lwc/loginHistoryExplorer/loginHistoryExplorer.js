@@ -57,6 +57,18 @@ export default class LoginHistoryExplorer extends LightningElement {
     // 生成済み URL を次回保存時または離脱時に解放
     downloadUrl;
 
+    /** 選択済みルックアップの表示 */
+    get selectedLookupClass() {
+        // 操作できない間はSLDSの非活性表示を適用する。
+        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.optionsUnavailable ? ' slds-is-disabled' : '');
+    }
+
+    /** 選択済みルックアップのフォーカス可否 */
+    get selectedLookupTabIndex() {
+        // 非活性時はクリックとTabのどちらでもフォーカスを受け取らない。
+        return this.optionsUnavailable ? null : 0;
+    }
+
     /**
      * 表示中のタブのエラー
      */
@@ -88,7 +100,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         if (this.focusFilter) {
             const key = this.focusFilter;
             this.focusFilter = undefined;
-            this.template.querySelector('input[data-field="' + key + '"]')?.focus();
+            this.template.querySelector('[role="combobox"][data-field="' + key + '"]')?.focus();
         }
         const start = this.refs?.start;
         if (start)
@@ -490,6 +502,8 @@ export default class LoginHistoryExplorer extends LightningElement {
             return;
         if (this.lookupField === 'userId')
             this.selectedUsername = selected.label;
+        // 入力欄から確定値に切り替わった後もキーボード操作を続ける。
+        this.focusFilter = this.lookupField;
         this.draft = { ...this.draft, [this.lookupField]: value };
         this.closeLookup();
     }
@@ -510,7 +524,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     keyLookup(event) {
         if (event.isComposing)
             return;
-        if (event.currentTarget.readOnly) {
+        if (this.draft[event.currentTarget.dataset.field]) {
             if (['Backspace', 'Delete'].includes(event.key))
                 this.clearChoice(event);
             return;

@@ -274,7 +274,6 @@ export function filterControls(labels, values, choices, active, term, matches, i
             containerClass: 'slds-combobox_container' + (selected ? ' slds-has-selection' : ''),
             controlClass: 'slds-combobox__form-element slds-input-has-icon ' +
                 (selected ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right'),
-            inputClass: 'slds-input slds-combobox__input' + (selected ? ' slds-combobox__input-value' : ''),
             comboClass: 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
             options: open ? matches.slice(start, start + 30).map((item, offset) => ({
                 ...item, id: listId + '-' + (start + offset), active: index === start + offset,
