@@ -19,7 +19,7 @@ Lightning Web Componentsで実装した機能の仕様書一覧です。Apex本�
 | 組織エクスプローラー           | `orgExplorer`              | [組織エクスプローラー](org-explorer/index.md)                          |
 | オブジェクトエクスプローラー   | `objectExplorer`           | [オブジェクトエクスプローラー](object-explorer/index.md)               |
 | 設定変更履歴エクスプローラー   | `setupAuditTrailExplorer`  | [設定変更履歴エクスプローラー](setup-audit-trail-explorer/index.md)    |
-| Apex バッチ エクスプローラー    | `apexBatchExplorer`        | [Apex バッチ エクスプローラー](apex-batch-explorer/index.md)            |
+| Apex バッチ エクスプローラー   | `apexBatchExplorer`        | [Apex バッチ エクスプローラー](apex-batch-explorer/index.md)           |
 | ログイン履歴エクスプローラー   | `loginHistoryExplorer`     | [ログイン履歴エクスプローラー](login-history-explorer/index.md)        |
 | 外部クライアントアプリ認証管理 | `externalClientAppManager` | [外部クライアントアプリ認証管理](external-client-app-manager/index.md) |
 | OAuth トークン発行             | `oauthTokenIssuance`       | [OAuth トークン発行](oauth-token-issuance/index.md)                    |
@@ -27,6 +27,8 @@ Lightning Web Componentsで実装した機能の仕様書一覧です。Apex本�
 設定変更履歴エクスプローラーを除き、複数の修正理由を一覧にする通知は、重複を除いた先頭5件まで表示します。6件以上の場合は同じ通知に総件数を表示します。取引先一括更新の行別エラーは各行単位でこの上限を適用します。
 
 画面・モーダル・検索候補に表示するエラーは、SLDS標準のScoped Notification（`slds-scoped-notification` と `slds-theme_error`）と `role="alert"` を使用します。診断情報を閉じるボタンは設けません。例外の処理、診断情報、フォーカス、回復操作は各LWCで管理します。複数の公開可能な理由は初出順に箇条書きで表示し、同じ案内は一度だけ表示します。画面全体のエラー・操作結果は、その画面・カード・モーダルのヘッダー直下、入力や一覧の前に表示します。通知には上下それぞれ SLDS の medium（1rem）のマージンを設けます。タブ固有の処理結果は選択中のタブに合わせて表示し、検索候補の取得エラーは候補欄で案内します。通信障害や未処理例外には、操作結果の確認方法や再取得の手順を表示します。項目・行のエラーは該当箇所のヘルプテキスト、標準トーストと標準入力コンポーネントの検証メッセージはSalesforceの標準表示を使用します。
+
+受付結果・案内・処理中の通知は共通表示部品 [statusNotice](../../../force-app/main/default/lwc/statusNotice/statusNotice.js) で SLDS の Scoped Notification に統一します。受付成功にはチェックアイコンと成功テーマ、一般の案内には情報アイコンと情報テーマ、処理中には情報テーマとスピナーを表示します。読み上げには `role="status"` を使用します。
 
 取引先データ品質スキャン、取引先一括削除、テストデータ一括削除では、最後に取得した処理状態を SLDS バッジで表示します。
 

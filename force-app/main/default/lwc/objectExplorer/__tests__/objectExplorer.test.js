@@ -1015,7 +1015,7 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     expect(start.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(progress.textContent).toContain('保存しています…');
     expect(progress.previousElementSibling.tagName).toBe('HEADER');
-    expect(progress.querySelector('lightning-spinner').size).toBe('x-small');
+    expect(progress.loading).toBe(true);
     expect(progress.textContent).toContain('0 / 1項目');
     expect(element.shadowRoot.textContent).not.toContain('分類を変更すると行がハイライト');
     await expect(element).toBeAccessible();

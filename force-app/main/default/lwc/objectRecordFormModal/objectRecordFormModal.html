@@ -2,15 +2,10 @@
     <lightning-modal-header label={label}></lightning-modal-header>
     <lightning-modal-body>
         <div lwc:ref="bodyStart" aria-hidden="true"></div>
-        <div lwc:if={isSaving} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
-            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
-                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
-            </span>
-            <div class="slds-media__body slds-hyphenate">
-                <strong>レコードを保存中です。</strong>
-                <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
-            </div>
-        </div>
+        <c-status-notice lwc:if={isSaving} role="status" loading>
+            <strong>レコードを保存中です。</strong>
+            <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
+        </c-status-notice>
         <template lwc:if={clientError}>
             <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

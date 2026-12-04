@@ -33,7 +33,7 @@
             </div></div>
         </template>
         <template lwc:if={message}>
-            <p role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">{message}</p>
+            <c-status-notice role="status" success><p>{message}</p></c-status-notice>
         </template>
         <div class="c-targets slds-is-relative">
             <template lwc:if={busy}><lightning-spinner alternative-text="処理中" size="small"></lightning-spinner></template>

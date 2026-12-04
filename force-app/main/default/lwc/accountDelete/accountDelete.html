@@ -62,7 +62,7 @@
             </div>
         </template>
         <template lwc:if={view.message}>
-            <p role="status" class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium">{view.message}</p>
+            <c-status-notice role="status" success><p>{view.message}</p></c-status-notice>
         </template>
         <div class="slds-box slds-theme_default slds-is-relative">
             <p>実行ユーザーが参照できる取引先を、削除権限に従ってすべて削除します。個人取引先も対象です。</p>

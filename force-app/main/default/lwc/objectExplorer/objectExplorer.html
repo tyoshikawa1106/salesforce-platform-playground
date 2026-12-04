@@ -18,29 +18,19 @@
                 </div>
             </div>
         </header>
-        <div lwc:if={saveInProgress} role="status" data-save-progress class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
-            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
-                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
-            </span>
-            <div class="slds-media__body slds-hyphenate">
-                <strong>データ分類を保存しています…</strong>
-                <p>{classifyNotice}</p>
-            </div>
-        </div>
+        <c-status-notice lwc:if={saveInProgress} role="status" data-save-progress loading>
+            <strong>データ分類を保存しています…</strong>
+            <p>{classifyNotice}</p>
+        </c-status-notice>
         <template lwc:elseif={apiAuthenticationRequired}>
             <div class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap" role="status">
                 <span>{apiAuthenticationMessage}</span>
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <div lwc:elseif={apiAuthenticationPending} role="status" class="slds-scoped-notification slds-scoped-notification_light slds-media slds-media_center slds-m-vertical_medium">
-            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
-                <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
-            </span>
-            <div class="slds-media__body slds-hyphenate">
-                <strong>{apiAuthenticationProgress}</strong>
-            </div>
-        </div>
+        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading>
+            <strong>{apiAuthenticationProgress}</strong>
+        </c-status-notice>
         <template lwc:if={apiAuthenticationReady}>
         <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-theme_error slds-m-vertical_medium" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -75,7 +65,7 @@
                 </div>
             </div>
         </div>
-        <p lwc:if={showClassifyNotice} class="slds-scoped-notification slds-scoped-notification_light slds-m-vertical_medium" role="status">{classifyNotice}</p>
+        <c-status-notice lwc:if={showClassifyNotice} role="status"><p>{classifyNotice}</p></c-status-notice>
         <div class="slds-box slds-theme_default slds-m-bottom_medium">
             <lightning-radio-group
                 class="c-mode slds-show"
