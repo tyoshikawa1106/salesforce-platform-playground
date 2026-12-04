@@ -10,7 +10,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 標準認証URLの復元と接続先の制限を確認
      */
     @IsTest
-    static void normalizesOnlyCurrentOrganizationAuthenticationUrls() {
+    static void testOrganizationAuthenticationUrl() {
         System.runAs(testUser) {
             Test.startTest();
             String origin = Url.getOrgDomainUrl().toExternalForm();
@@ -28,7 +28,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 業務エラーの公開メッセージ
      */
     @IsTest
-    static void preservesPublicBusinessFailure() {
+    static void testPublicException1() {
         System.runAs(testUser) {
             Test.startTest();
             AuraHandledException original = new AuraHandledException('入力が不正です。');
@@ -39,68 +39,60 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /**
-     * 連携エラーの公開メッセージ
-     */
     @IsTest
-    static void preservesPublicIntegrationFailure() {
+    static void testPublicException2() {
         System.runAs(testUser) {
             Test.startTest();
+            // 連携エラーの公開メッセージ
             Exception original = new SalesforceApiClient.IntegrationException('HTTP 401');
             AuraHandledException result = SalesforceApiProtocol.publicException(original, '接続確認', SalesforceApiProtocol.Publication.CONTROLLED);
-            Test.stopTest();
+
             Assert.areEqual('接続確認：HTTP 401', result.getMessage(), '処理段階と公開可能な理由だけを返す');
+
+            // 想定外の例外メッセージの非公開
+            original = new QueryException('PRIVATE_QUERY');
+            result = SalesforceApiProtocol.publicException(original, '接続確認', SalesforceApiProtocol.Publication.INTERNAL);
+
+            Assert.areEqual('接続確認：処理に失敗しました。参照権限とAPI連携設定を確認してください。', result.getMessage(), '処理段階と公開可能な理由だけを返す');
+            Test.stopTest();
         }
     }
 
-    /**
-     * 想定外の例外メッセージの非公開
-     */
     @IsTest
-    static void hidesUnexpectedFailure() {
+    static void testHttpMessage1() {
         System.runAs(testUser) {
             Test.startTest();
-            Exception original = new QueryException('PRIVATE_QUERY');
-            AuraHandledException result = SalesforceApiProtocol.publicException(original, '接続確認', SalesforceApiProtocol.Publication.INTERNAL);
-            Test.stopTest();
-            Assert.areEqual('接続確認：処理に失敗しました。参照権限とAPI連携設定を確認してください。', result.getMessage(), '処理段階と公開可能な理由だけを返す');
-        }
-    }
-
-    /**
-     * サーバーエラーと認証・権限エラーの区別
-     */
-    @IsTest
-    static void distinguishesServerFailure() {
-        System.runAs(testUser) {
+            // サーバーエラーと認証・権限エラーの区別
             HttpResponse response = new HttpResponse();
             response.setStatusCode(503);
             response.setBody('PRIVATE_VALUE');
-            Test.startTest();
+
             String result = SalesforceApiProtocol.httpMessage(response);
-            Test.stopTest();
+
             Assert.isTrue(result.contains('[OE-API-HTTP-503]'), 'HTTP番号を維持');
             Assert.isTrue(result.contains('APIサーバー'), '接続や認証の拒否と区別');
             Assert.isFalse(result.contains('権限'), 'サーバーの失敗を権限不足と断定しない');
             Assert.isFalse(result.contains('PRIVATE'), '応答本文を公開しない');
-        }
-    }
 
-    /**
-     * API応答の許可済みコードだけを公開
-     */
-    @IsTest
-    static void exposesKnownCodeOnly() {
-        System.runAs(testUser) {
-            Test.startTest();
-            HttpResponse response = new HttpResponse();
+            // API応答の許可済みコードだけを公開
+            response = new HttpResponse();
             response.setStatusCode(401);
             response.setBody('[{"errorCode":"INVALID_SESSION_ID","message":"PRIVATE_VALUE"}]');
-            String result = SalesforceApiProtocol.httpMessage(response);
-            Test.stopTest();
+            result = SalesforceApiProtocol.httpMessage(response);
+
             Assert.isTrue(result.contains('[OE-AUTH-401]'), '認証拒否を区別');
             Assert.isTrue(result.contains('INVALID_SESSION_ID'), '許可されたコードだけを公開');
             Assert.isFalse(result.contains('PRIVATE_VALUE'), '本文を公開しない');
+
+            response = new HttpResponse();
+            response.setStatusCode(400);
+            response.setBody('[{"errorCode":"REQUIRED_FIELD_MISSING","message":"PRIVATE_VALUE"}]');
+
+            result = SalesforceApiProtocol.httpMessage(response);
+
+            Assert.isTrue(result.contains('REQUIRED_FIELD_MISSING'), '公式の定義検証コードを維持');
+            Assert.isFalse(result.contains('PRIVATE_VALUE'), '応答の自由文は公開しない');
+            Test.stopTest();
         }
     }
 
@@ -108,13 +100,9 @@ private with sharing class SalesforceApiProtocolTest {
      * 定義更新の公式エラーコードを未知扱いせず本文は秘匿
      */
     @IsTest
-    static void exposesDefinitionValidationCode() {
+    static void testMetadataUpdateError() {
         System.runAs(testUser) {
-            HttpResponse response = new HttpResponse();
-            response.setStatusCode(400);
-            response.setBody('[{"errorCode":"REQUIRED_FIELD_MISSING","message":"PRIVATE_VALUE"}]');
             Test.startTest();
-            String result = SalesforceApiProtocol.httpMessage(response);
             Dom.Document soap = new Dom.Document();
             soap.load('<result xmlns="http://soap.sforce.com/2006/04/metadata"><errors><statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode><fields>FieldOrColumn</fields></errors></result>');
             Assert.isTrue(SalesforceApiProtocol.metadataUpdateError(soap.getRootElement()).contains('FieldOrColumn'), '項目自体の拒否を区別');
@@ -122,8 +110,6 @@ private with sharing class SalesforceApiProtocolTest {
             soap.load('<result xmlns="http://soap.sforce.com/2006/04/metadata"/>');
             Assert.isTrue(SalesforceApiProtocol.metadataUpdateError(soap.getRootElement()).contains('UNRECOGNIZED_API_ERROR_CODE'), 'コード欠落は原因未確定として保持');
             Test.stopTest();
-            Assert.isTrue(result.contains('REQUIRED_FIELD_MISSING'), '公式の定義検証コードを維持');
-            Assert.isFalse(result.contains('PRIVATE_VALUE'), '応答の自由文は公開しない');
         }
     }
 
@@ -131,7 +117,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 未知のコードを固定表記に置換
      */
     @IsTest
-    static void hidesUnknownCode() {
+    static void testSafeCode() {
         System.runAs(testUser) {
             Test.startTest();
             String code = SalesforceApiProtocol.safeCode('PRIVATE_VALUE');
@@ -140,17 +126,22 @@ private with sharing class SalesforceApiProtocolTest {
         }
     }
 
-    /**
-     * 接続エラーと認証失敗の区別
-     */
     @IsTest
-    static void keepsConnectionFailureUnclassified() {
+    static void testConnectionMessage() {
         System.runAs(testUser) {
             Test.startTest();
+            // 接続エラーと認証失敗の区別
             String result = SalesforceApiProtocol.connectionMessage('PRIVATE_VALUE');
-            Test.stopTest();
+
             Assert.isTrue(result.startsWith('[OE-API-CONNECTION]'), '原因未確定の接続失敗');
             Assert.isFalse(result.contains('PRIVATE_VALUE'), '例外本文を公開しない');
+
+            // 既知のタイムアウトの分類と API 本文の非公開
+            String timeout = SalesforceApiProtocol.connectionMessage('Read timed out: PRIVATE');
+
+            Assert.isTrue(timeout.startsWith('[OE-API-TIMEOUT]'), 'タイムアウトを固定コードへ分類');
+            Assert.isFalse(timeout.contains('PRIVATE'), '内部情報を非公開');
+            Test.stopTest();
         }
     }
 
@@ -158,7 +149,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 接続先の件数と識別子を検証
      */
     @IsTest
-    static void rejectsWrongOrganization() {
+    static void testRequireQueryRecord1() {
         System.runAs(testUser) {
             Test.startTest();
             try {
@@ -182,22 +173,19 @@ private with sharing class SalesforceApiProtocolTest {
             Test.stopTest();
         }
     }
+
     /**
      * 既知のタイムアウトの分類と API 本文の非公開
      */
     @IsTest
-    static void handlesTimeoutAndMissingErrorCode() {
-
+    static void testHttpMessage2() {
         System.runAs(testUser) {
             Test.startTest();
-            String timeout = SalesforceApiProtocol.connectionMessage('Read timed out: PRIVATE');
             HttpResponse response = new HttpResponse();
             response.setStatusCode(400);
             response.setBody('[{"message":"PRIVATE"}]');
             String code = SalesforceApiProtocol.httpMessage(response);
             Test.stopTest();
-            Assert.isTrue(timeout.startsWith('[OE-API-TIMEOUT]'), 'タイムアウトを固定コードへ分類');
-            Assert.isFalse(timeout.contains('PRIVATE'), '内部情報を非公開');
             Assert.isTrue(code.contains('HTTP 400'), 'HTTP状態を保持');
             Assert.isFalse(code.contains('PRIVATE'), 'コードのない自由文を公開しない');
         }
@@ -207,7 +195,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 対象が一致する単一レコードの取得
      */
     @IsTest
-    static void returnsConfirmedRecord() {
+    static void testRequireQueryRecord2() {
 
         System.runAs(testUser) {
             Map<String, Object> record = new Map<String, Object>{ 'Id' => 'confirmed', 'Name' => '対象' };
@@ -222,7 +210,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 応答・配列・行の欠落を照合前に拒否
      */
     @IsTest
-    static void rejectsNullQueryResponseAndRows() {
+    static void testRequireQueryRecord3() {
         System.runAs(testUser) {
             Test.startTest();
             for (Map<String, Object> response : new List<Map<String, Object>>{
@@ -244,7 +232,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 空白の照合属性・期待値・応答 ID の拒否
      */
     @IsTest
-    static void rejectsBlankQueryIdentifiers() {
+    static void testRequireQueryRecord4() {
         System.runAs(testUser) {
             Test.startTest();
             Map<String, Object> row = new Map<String, Object>{ 'Id' => 'expected' };
@@ -278,7 +266,7 @@ private with sharing class SalesforceApiProtocolTest {
      * REST応答を非nullのMapへ制限し、空本文の成功を維持
      */
     @IsTest
-    static void validatesResponseObjectShape() {
+    static void testReadResponse() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.isTrue(reader.readResponse(null).isEmpty(), '本文なしの成功を維持');
@@ -300,7 +288,7 @@ private with sharing class SalesforceApiProtocolTest {
      * 配列の入力形式と行の必須属性を独立して確認
      */
     @IsTest
-    static void validatesArrayAndRequiredText() {
+    static void testReadAuditRecords() {
         System.runAs(testUser) {
             Test.startTest();
             Assert.isTrue(reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty(), '正常な0件を維持');
@@ -314,6 +302,17 @@ private with sharing class SalesforceApiProtocolTest {
                     Assert.isTrue(e.getMessage().contains('情報'), '日時応答の欠落を通知');
                 }
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 配列の入力形式と行の必須属性を独立して確認
+     */
+    @IsTest
+    static void testParseArray() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isTrue(reader.parseArray('[]', 20, '入力不正').isEmpty(), '正常な空配列を維持');
             for (String value : new List<String>{ null, '', '  ', 'null', '{' }) {
                 try {
@@ -324,6 +323,17 @@ private with sharing class SalesforceApiProtocolTest {
                     Assert.areEqual('入力不正', e.getMessage(), '固定案内を保持');
                 }
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 配列の入力形式と行の必須属性を独立して確認
+     */
+    @IsTest
+    static void testHasRequiredText() {
+        System.runAs(testUser) {
+            Test.startTest();
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(null, new Set<String>{ 'id' }), 'null行を拒否');
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>(), null), '検証条件なしを拒否');
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>{ 'id' => '  ' }, new Set<String>{ 'id' }), '空白の必須値を拒否');
