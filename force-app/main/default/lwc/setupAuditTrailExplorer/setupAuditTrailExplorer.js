@@ -815,7 +815,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             // 文字入力が完了するまで操作を保留する。
             return;
         }
-        if (event.currentTarget.readOnly) {
+        if (this[event.currentTarget.dataset.field]) {
             if (event.key === 'Delete' || event.key === 'Backspace') {
                 event.preventDefault();
                 this.clearLookupSelection(event);
@@ -887,7 +887,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.fitHistoryViewport();
         // 選択の解除後は同じ入力欄で続けて候補を選べるようにする。
         if (this.lookupToFocus) {
-            const input = this.template.querySelector(`input[data-field="${this.lookupToFocus}"]`);
+            const input = this.template.querySelector(`[role="combobox"][data-field="${this.lookupToFocus}"]`);
             this.lookupToFocus = null;
             input?.focus();
         }
@@ -947,6 +947,8 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 検索条件の反映
      */
     applyFilter(field, selected) {
+        // 候補一覧からの選択時は、再描画後の確定値にフォーカスを移す。
+        if (this.lookupField === field) this.lookupToFocus = field;
         // 候補選択後に一覧を閉じる。
         this.closeLookup();
         // 選択解除を未指定値に揃える。
