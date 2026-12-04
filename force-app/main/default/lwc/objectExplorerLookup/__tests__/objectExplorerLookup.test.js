@@ -31,7 +31,9 @@ it('検索と候補選択を値だけのイベントで親へ通知する', asyn
     element.candidateView = { items: [{ value: 'Account', label: '取引先', domId: 'account-option', position: 1, total: 1, selected: true }], topStyle: '', bottomStyle: '' };
     element.activeObjectOptionId = 'account-option';
     await flush();
-    element.shadowRoot.querySelector('[role="option"]').click();
+    const option = element.shadowRoot.querySelector('[role="option"]');
+    expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('Account');
+    option.click();
     expect(pick.mock.calls[0][0].detail).toEqual({ apiName: 'Account' });
     await expect(element).toBeAccessible();
 });
@@ -53,7 +55,8 @@ it('選択済みでは検索せず、解除要求だけを親へ通知する', a
     const clear = jest.fn();
     element.addEventListener('clear', clear);
     await flush();
-    expect(element.shadowRoot.querySelector('input').readOnly).toBe(true);
+    expect(element.shadowRoot.querySelector('input')).toBeNull();
+    expect(element.shadowRoot.querySelector('[role="combobox"]').textContent.trim()).toBe('取引先');
     element.shadowRoot.querySelector('button[aria-label="対象オブジェクトの選択を解除"]').click();
     expect(clear).toHaveBeenCalledTimes(1);
     await expect(element).toBeAccessible();
@@ -84,7 +87,7 @@ it('選択済みのDeleteだけが解除を要求し、IME変換中と無効時�
     element.addEventListener('clear', clear);
     element.addEventListener('searchkey', search);
     await flush();
-    const input = element.shadowRoot.querySelector('input');
+    const input = element.shadowRoot.querySelector('[role="combobox"]');
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', isComposing: true }));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
     expect(clear).not.toHaveBeenCalled();

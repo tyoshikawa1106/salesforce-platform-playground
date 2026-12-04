@@ -19,20 +19,20 @@
                                     alternative-text="オブジェクト"
                                 ></c-lookup-object-icon
                             ></span>
-                            <input
-                                class="slds-input slds-combobox__input slds-combobox__input-value"
-                                type="text"
-                                readonly
+                            <div
+                                class={selectedLookupClass}
+                                tabindex={selectedLookupTabIndex}
+                                aria-disabled={disabled}
                                 role="combobox"
-                                value={selectedLabel}
                                 aria-labelledby="object-label"
                                 aria-haspopup="listbox"
                                 aria-expanded="false"
                                 aria-readonly="true"
                                 onkeydown={handleSearchKey}
                                 aria-required="true"
-                                disabled={disabled}
-                            />
+                            >
+                                <span class="slds-truncate">{selectedLabel}</span>
+                            </div>
                             <button
                                 class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                 type="button"
@@ -101,6 +101,9 @@
                                             data-name={option.value}
                                             onclick={handleCandidate}
                                         >
+                                            <span class="slds-media__figure">
+                                                <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
+                                            </span>
                                             <span class="slds-media__body slds-grid slds-grid_vertical">
                                                 <span
                                                     class="slds-listbox__option-text slds-listbox__option-text_entity slds-truncate slds-show"

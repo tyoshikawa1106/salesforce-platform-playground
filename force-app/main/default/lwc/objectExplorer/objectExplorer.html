@@ -485,10 +485,10 @@
                                                                                 alternative-text={field.ownerTypeLabel}
                                                                             ></c-lookup-object-icon>
                                                                         </span>
-                                                                        <input
-                                                                            class="slds-input slds-combobox__input slds-combobox__input-value"
-                                                                            type="text"
-                                                                            readonly
+                                                                        <div
+                                                                            class={selectedLookupClass}
+                                                                            tabindex={selectedLookupTabIndex}
+                                                                            aria-disabled={busy}
                                                                             role="combobox"
                                                                             aria-readonly="true"
                                                                             data-field={field.apiName}
@@ -496,9 +496,9 @@
                                                                             aria-label="データ所有者"
                                                                             aria-expanded="false"
                                                                             aria-haspopup="listbox"
-                                                                            value={field.ownerLabel}
-                                                                            disabled={busy}
-                                                                        />
+                                                                        >
+                                                                            <span class="slds-truncate">{field.ownerLabel}</span>
+                                                                        </div>
                                                                         <button
                                                                             class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
                                                                             type="button"
@@ -568,6 +568,9 @@
                                                                                         onmousedown={handleOwnerPointerDown}
                                                                                         onclick={handleOwnerSelect}
                                                                                     >
+                                                                                        <span class="slds-media__figure">
+                                                                                            <c-lookup-object-icon object-api-name={owner.objectApiName} size="small" alternative-text=""></c-lookup-object-icon>
+                                                                                        </span>
                                                                                         <span
                                                                                             class="slds-media__body slds-grid slds-grid_vertical"
                                                                                         >
