@@ -36,7 +36,7 @@
                         <div class={pickerClass}>
                             <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
                                 <input lwc:ref="objectSearch" id="object-search" type="text" class="slds-input slds-combobox__input" role="combobox"
-                                    placeholder="ラベルまたは API 名で検索（複数はカンマ区切り）" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
+                                    placeholder="ラベルまたは API 名で検索" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
                                     aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
                                     value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
                                     onkeydown={handlePickerKey} disabled={editingDisabled} />
