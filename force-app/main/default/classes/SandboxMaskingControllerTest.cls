@@ -181,7 +181,22 @@ private class SandboxMaskingControllerTest {
             Assert.areEqual(new Set<String>{'Case'}, result.keySet(), '空の候補と重複を除く');
             Assert.areEqual(1, result.get('Case').recordCount, '参照可能なケースの件数');
             Assert.isTrue(String.isNotBlank(result.get('Case').objectLabel), 'ピルとフォームのラベル');
-            Assert.isNotNull(result.get('Case').fields, '自動対象項目を初期表示');
+            Assert.isFalse(result.get('Case').fields.isEmpty(), '自動対象項目を初期表示');
+        }
+    }
+
+    /** データのある価格表は、自動対象項目のある組織でだけ初期選択する */
+    @IsTest
+    static void testGetPopulatedPreview3() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            insert as user new Pricebook2(Name = '初期選択の検証');
+            Boolean hasAutomaticFields = !SandboxMaskingController.getFields('Pricebook2').isEmpty();
+            Test.startTest();
+            Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(new List<String>{'Pricebook2'});
+            Test.stopTest();
+            Assert.areEqual(hasAutomaticFields, result.containsKey('Pricebook2'), 'レコードが存在しても自動対象項目が必要');
+            Assert.isTrue(SandboxMaskingController.getAdditionalCount('Pricebook2') > 0, '手動追加の対象として照会できる');
         }
     }
 
