@@ -251,11 +251,27 @@ export default class SandboxMasking extends LightningElement {
         });
     }
 
-    /** 追加ボタンで同じカード内の検索欄を開閉する */
+    /** 選択中の読み込みエラーはモーダル内に表示 */
+    get pageError() {
+        // 閉じたページでのみ全体エラーを表示
+        return !this.showObjectSearch && this.error;
+    }
+
+    /** Escape で未確定の選択を破棄 */
+    cancelDialog(event) {
+        // 閉じる処理をキャンセルボタンと共有し、確定処理中の終了を防ぐ
+        event.preventDefault();
+        // 入力中の選択を破棄してヘッダーに戻る
+        this.toggleObjectSearch();
+    }
+
+    /** オブジェクト選択モーダルの開閉 */
     async toggleObjectSearch() {
         // 初期化や追加処理の間は検索欄を切り替えない。
         if (this.editingDisabled) return;
-        // 追加ボタンをもう一度押すと検索を閉じる。
+        // 追加ボタンで開き、キャンセルで選択を破棄する
+        this.error = '';
+        // モーダルの表示状態を切り替える
         this.showObjectSearch = !this.showObjectSearch;
         // 閉じた検索の選択を次回へ持ち越さない
         this.pending = [];
@@ -265,6 +281,8 @@ export default class SandboxMasking extends LightningElement {
         this.closePicker();
         // 検索欄の描画後にフォーカスし、候補を開く。
         await Promise.resolve();
+        // ブラウザーのモーダル制御で背後の操作とフォーカス移動を制限
+        this.refs.objectDialog?.showModal();
         // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
         (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
@@ -349,7 +367,9 @@ export default class SandboxMasking extends LightningElement {
         // IME変換中・編集ロック中の確定を防ぐ
         if (event.isComposing || this.editingDisabled) return;
         // Escは候補を閉じて入力内容を保持
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && this.pickerOpen) {
+            // 候補を閉じる最初の Esc ではダイアログを維持
+            event.preventDefault();
             // 選択途中の強調と候補表示を解除
             this.closePicker();
             return;

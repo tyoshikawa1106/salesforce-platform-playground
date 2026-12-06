@@ -66,3 +66,31 @@
     pointer-events: none;
     caret-color: transparent;
 }
+/* ネイティブダイアログの横幅を画面に収め、本文のスクロールを独立させる。 */
+.c-object-dialog {
+    width: min(40rem, 92vw);
+    max-height: 90vh;
+    padding: 0;
+    margin: auto;
+    border: 0;
+    border-radius: var(--slds-g-radius-border-3, .5rem);
+    box-shadow: var(--slds-g-shadow-3, 0 4px 8px #0003);
+}
+
+.c-object-dialog::backdrop {
+    background: var(--slds-g-color-surface-inverse-1, #181818);
+    opacity: .5;
+}
+
+.c-picker-body {
+    position: relative;
+    min-height: min(22rem, 45vh);
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* 候補が開いてもフッターの確定操作に重ならないよう、本文内に一覧を配置。 */
+.c-picker-results {
+    position: static;
+    transform: none;
+}
