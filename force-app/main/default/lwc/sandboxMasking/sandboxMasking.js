@@ -281,8 +281,9 @@ export default class SandboxMasking extends LightningElement {
         this.bulkSelection = null;
         // モーダルの表示状態を切り替える
         this.showObjectSearch = !this.showObjectSearch;
-        // 閉じた検索の選択を次回へ持ち越さない
-        this.pending = [];
+        // 画面にある追加対象をフォームの表示順に編集する
+        this.pending = this.showObjectSearch ? this.targets.filter(target => target.additional)
+            .map(({ name, label }) => ({ name, label, displayLabel: `${label}（${name}）` })) : [];
         // 再度開いたときは全候補から選べるようにする。
         this.search = '';
         // 前回の選択位置と候補リストを閉じる。
@@ -293,6 +294,8 @@ export default class SandboxMasking extends LightningElement {
         this.refs.objectDialog?.showModal();
         // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
         (this.refs.objectSearch ?? this.refs.addButton)?.focus();
+        // 編集を再開したときは選択済みピルを見せる
+        if (this.pending.length) this.closePicker();
     }
 
     /** ルックアップを開き、組織の候補を初回だけ取得する */
@@ -459,39 +462,42 @@ export default class SandboxMasking extends LightningElement {
         if (this.editingDisabled) return;
         // 解除した API 名を再び選択可能にする
         this.pending = this.pending.filter((item) => item.name !== event.currentTarget.name);
-        // 解除後は検索欄から選択を続ける
+        // 残りのピルを表示したままキーボードで検索を再開できるようにする
         this.refs.objectSearch.focus();
-        // 検索欄にフォーカス済みの場合も候補を更新
-        this.openPicker();
+        this.closePicker();
     }
 
-    /** 未選択時と読込中の追加を抑止 */
+    /** 選択または並び順に変更があるときに確定できる */
     get addDisabled() {
-        // 確定できる選択がある場合だけ追加を許可
+        const current = this.targets.filter(target => target.additional);
         return this.editingDisabled || Boolean(this.bulkSelection?.notice) ||
-            !(this.pending.length || this.bulkSelection?.options.length);
+            (!this.bulkSelection?.options.length && current.length === this.pending.length &&
+                current.every((target, index) => target.name === this.pending[index].name));
     }
 
-    /** 選んだ全対象の件数・自動項目を取得してフォームへ一括追加 */
-    async addObjects() {
+    /** 新規対象の件数・自動項目を取得し、追加対象をピル順に反映 */
+    async applyObjectSelection() {
         // 確定の連打と空の追加を防ぐ
         if (this.addDisabled) return;
         // Enter を押さずに OK を選んだ場合も入力済みの全件を確定
         if (this.bulkSelection) this.selectOptions(this.bulkSelection.options);
         // フォームの読込中は候補一覧を閉じる
         this.closePicker();
+        const existing = new Map(this.targets.map(target => [target.name, target]));
         // 全対象の読込に成功したときだけフォームを更新
         await this.request(() => Promise.all(this.pending.map(async ({ name, label }) => {
+            // 選択を維持した対象は編集済みの手動入力も引き継ぐ
+            if (existing.has(name)) return existing.get(name);
             // 既存のプレビューと同じ権限・条件で対象ごとの情報を取得
             const [count, fields] = await Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]);
             // 自動項目がない場合だけ手動設定を必須にする
             return { name, label, count, groups: createSectionGroups(fields, label),
-                additional: true, manualRequired: !fields.length, manualInput: '' };
+                additional: true, removeLabel: `${label}を取り除く`, manualRequired: !fields.length, manualInput: '' };
         })), (targets) => {
             // 更新後の項目表の高さを再計測
             this.observeTablesAfterPreview = true;
-            // 選択順にフォームを追加して既存の手動入力を維持
-            this.targets = [...this.targets, ...targets];
+            // 既定対象の後ろに確定したピルと同じ順番で並べる
+            this.targets = [...this.targets.filter(target => !target.additional), ...targets];
             // 反映済みの選択を消去
             this.pending = [];
             // 確定した検索欄を閉じる
