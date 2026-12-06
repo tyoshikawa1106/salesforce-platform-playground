@@ -445,10 +445,10 @@ export default class SandboxMasking extends LightningElement {
         }))];
         // 次の検索は入力のない状態から開始
         this.search = '';
-        // 選んだ候補の強調を解除
-        this.activeIndex = -1;
-        // 選択済みの候補を除いて次の一覧を表示
-        this.openPicker();
+        // 確定済みのカンマ区切り入力を破棄
+        this.bulkSelection = null;
+        // 候補を閉じて入力欄の下にあるピルを表示
+        this.closePicker();
     }
 
     /** ピルから選択を取り消す */

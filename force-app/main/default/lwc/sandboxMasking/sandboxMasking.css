@@ -88,9 +88,3 @@
     max-height: 60vh;
     overflow-y: auto;
 }
-
-/* 候補が開いてもフッターの確定操作に重ならないよう、本文内に一覧を配置。 */
-.c-picker-results {
-    position: static;
-    transform: none;
-}

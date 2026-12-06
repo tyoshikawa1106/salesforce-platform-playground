@@ -196,7 +196,7 @@ describe('Sandboxマスキング', () => {
         const pill = root.querySelector('lightning-pill');
         expect(pill.label).toContain('商談');
         expect(search.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(pill.compareDocumentPosition(root.querySelector('[role="listbox"]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(root.querySelector('[role="listbox"]')).toBeNull();
         search.value = '調査';
         search.dispatchEvent(new CustomEvent('input'));
         await flush();
@@ -252,6 +252,8 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(root.querySelector('lightning-pill')).toBeNull();
         root.querySelector('[role="option"][data-name="Case"]').click();
+        await flush();
+        root.querySelector('[role="combobox"]').click();
         await flush();
         root.querySelector('[role="option"][data-name="Asset"]').click();
         await flush();
