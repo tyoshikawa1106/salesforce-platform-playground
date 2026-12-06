@@ -40,6 +40,14 @@ function edit(input, value) {
     input.dispatchEvent(new CustomEvent('change'));
 }
 
+/** モーダルの検索語を変更して候補の描画を待つ */
+async function searchFor(root, term) {
+    const input = root.querySelector('[role="combobox"]');
+    input.value = term;
+    input.dispatchEvent(new CustomEvent('input'));
+    await flush();
+}
+
 function buttonByLabel(root, label) {
     return [...root.querySelectorAll('lightning-button')].find(button => button.label === label);
 }
@@ -219,8 +227,7 @@ describe('Sandboxマスキング', () => {
         clickLabel('オブジェクトを追加');
         await flush();
         expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(['Opportunity', 'Survey__c']);
-        root.querySelector('[role="combobox"]').click();
-        await flush();
+        await searchFor(root, '商談');
         expect(root.querySelectorAll('[role="option"]')).toHaveLength(0);
         expect(root.querySelector('dialog [role="status"]').textContent).toContain('該当するオブジェクトがありません');
         clickLabel('キャンセル');
@@ -242,13 +249,13 @@ describe('Sandboxマスキング', () => {
         click('オブジェクトを追加');
         await flush();
         expect(buttonByLabel(root, 'OK').disabled).toBe(true);
+        await searchFor(root, 'Case');
         root.querySelector('[data-name="Case"]').click();
         await flush();
         root.querySelector('lightning-pill').dispatchEvent(new CustomEvent('remove'));
         await flush();
         expect(buttonByLabel(root, 'OK').disabled).toBe(true);
-        root.querySelector('[role="combobox"]').click();
-        await flush();
+        await searchFor(root, 'Case');
         root.querySelector('[data-name="Case"]').click();
         await flush();
         root.querySelector('dialog[open]').dispatchEvent(new CustomEvent('cancel', {cancelable:true}));
@@ -258,10 +265,10 @@ describe('Sandboxマスキング', () => {
         click('オブジェクトを追加');
         await flush();
         expect(root.querySelector('lightning-pill')).toBeNull();
+        await searchFor(root, 'Case');
         root.querySelector('[role="option"][data-name="Case"]').click();
         await flush();
-        root.querySelector('[role="combobox"]').click();
-        await flush();
+        await searchFor(root, 'Asset');
         root.querySelector('[role="option"][data-name="Asset"]').click();
         await flush();
         getFields.mockRejectedValueOnce({body: {message: '項目取得失敗'}});
@@ -338,7 +345,23 @@ describe('Sandboxマスキング', () => {
         expect(button.iconName).toBeFalsy();
         expect(input).not.toBeNull();
         expect(root.activeElement).toBe(input);
+        input.click();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+        await searchFor(root, '　 ');
+        expect(root.querySelector('[role="listbox"]')).toBeNull();
+        expect(getAdditionalObjects).not.toHaveBeenCalled();
+        await searchFor(root, 'User');
+        expect(root.querySelector('[role="option"]')).toBeNull();
+        await searchFor(root, '問合');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await flush();
+        expect(root.querySelector('[role="listbox"]')).toBeNull();
+        input.click();
+        await flush();
         expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
+        await searchFor(root, '');
+        expect(root.querySelector('[role="listbox"]')).toBeNull();
+        await searchFor(root, 'inQui');
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
         buttonByLabel(root, 'OK').click();
@@ -379,8 +402,7 @@ describe('Sandboxマスキング', () => {
         expect(pills().map(p => p.name)).toEqual(['Case', 'Product2']);
         pills()[0].dispatchEvent(new CustomEvent('remove'));
         await flush();
-        root.querySelector('[role="combobox"]').click();
-        await flush();
+        await searchFor(root, 'Case');
         root.querySelector('[role="option"][data-name="Case"]').click();
         await flush();
         expect(pills().map(p => p.name)).toEqual(['Product2', 'Case']);

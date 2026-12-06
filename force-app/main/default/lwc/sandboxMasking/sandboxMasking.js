@@ -284,24 +284,29 @@ export default class SandboxMasking extends LightningElement {
         // 画面にある追加対象をフォームの表示順に編集する
         this.pending = this.showObjectSearch ? this.targets.filter(target => target.additional)
             .map(({ name, label }) => ({ name, label, displayLabel: `${label}（${name}）` })) : [];
-        // 再度開いたときは全候補から選べるようにする。
+        // 再度開いたときは検索語を空にする。
         this.search = '';
         // 前回の選択位置と候補リストを閉じる。
         this.closePicker();
-        // 検索欄の描画後にフォーカスし、候補を開く。
+        // 検索欄の描画を待ってフォーカスする。
         await Promise.resolve();
         // ブラウザーのモーダル制御で背後の操作とフォーカス移動を制限
         this.refs.objectDialog?.showModal();
         // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
         (this.refs.objectSearch ?? this.refs.addButton)?.focus();
-        // 編集を再開したときは選択済みピルを見せる
-        if (this.pending.length) this.closePicker();
     }
 
     /** ルックアップを開き、組織の候補を初回だけ取得する */
     async openPicker() {
         // 対象の追加・変更を許可する状態か確認
         if (this.editingDisabled) return;
+        // 空欄や空白だけのときは、候補の取得・表示を行わない
+        if (!this.search.trim()) {
+            this.bulkSelection = null;
+            this.matches = [];
+            this.closePicker();
+            return;
+        }
         // 入力欄直下に候補リストを表示
         this.pickerOpen = true;
         // 取得済みの組織定義を次の検索にも使用
@@ -328,7 +333,7 @@ export default class SandboxMasking extends LightningElement {
                     label, value, displayLabel: `${label}（${value}）`
                 }));
                 // 選択済みの対象を除いて現在の入力に合う候補を表示
-                this.updateMatches();
+                if (this.search.trim()) this.updateMatches();
             }
         } catch (error) {
             // 現在の候補欄に取得失敗を通知
