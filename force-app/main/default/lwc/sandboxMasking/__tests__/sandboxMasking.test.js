@@ -189,12 +189,14 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelectorAll('[role="option"][data-name]')).toHaveLength(1);
         const option = root.querySelector('[role="option"][data-name="Opportunity"]');
         expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('Opportunity');
+        const optionLabel = option.textContent.trim();
+        expect(optionLabel).toBe('商談（Opportunity）');
         option.click();
         await flush();
         expect(root.querySelectorAll('section h2')).toHaveLength(5);
         expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
         const pill = root.querySelector('lightning-pill');
-        expect(pill.label).toContain('商談');
+        expect(pill.label).toBe(optionLabel);
         expect(search.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(root.querySelector('[role="listbox"]')).toBeNull();
         search.value = '調査';

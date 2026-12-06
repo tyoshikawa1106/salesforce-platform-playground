@@ -320,8 +320,10 @@ export default class SandboxMasking extends LightningElement {
             const choices = await getAdditionalObjects();
             // 同じ画面に対する取得結果だけを反映
             if (version === this.choiceVersion) {
-                // 検索を繰り返す際に候補を再利用
-                this.choices = choices;
+                // 候補と選択済みピルで共通の表示名を使用
+                this.choices = choices.map(({ label, value }) => ({
+                    label, value, displayLabel: `${label}（${value}）`
+                }));
                 // 選択済みの対象を除いて現在の入力に合う候補を表示
                 this.updateMatches();
             }
@@ -440,8 +442,8 @@ export default class SandboxMasking extends LightningElement {
     /** 解決済みの候補を選択順にピルに反映 */
     selectOptions(options) {
         // ラベルと API 名を併記して同名オブジェクトを区別
-        this.pending = [...this.pending, ...options.map(({value, label}) => ({
-            name: value, label, pillLabel: `${label}（${value}）`
+        this.pending = [...this.pending, ...options.map(({ value, label, displayLabel }) => ({
+            name: value, label, displayLabel
         }))];
         // 次の検索は入力のない状態から開始
         this.search = '';

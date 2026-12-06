@@ -51,7 +51,7 @@
                                                 <span class="slds-media__figure">
                                                     <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
                                                 </span>
-                                                <span class="slds-media__body">{option.value} — {option.label}</span>
+                                                <span class="slds-media__body">{option.displayLabel}</span>
                                             </div>
                                         </li>
                                     </template>
@@ -61,9 +61,9 @@
                         </div>
                     </div>
                 </div>
-                <div lwc:if={pending.length} class="slds-m-vertical_x-small" role="group" aria-label="選択中のオブジェクト">
+                <div lwc:if={pending.length} class="slds-m-top_medium slds-m-bottom_x-small" role="group" aria-label="選択中のオブジェクト">
                     <template for:each={pending} for:item="item">
-                        <lightning-pill key={item.name} name={item.name} label={item.pillLabel}
+                        <lightning-pill key={item.name} name={item.name} label={item.displayLabel}
                             class="slds-m-right_x-small" onremove={removePending}></lightning-pill>
                     </template>
                 </div>
