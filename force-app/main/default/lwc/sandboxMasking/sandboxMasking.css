@@ -51,6 +51,10 @@
     }
 }
 
+.c-selected-objects {
+    gap: var(--slds-g-spacing-3, .75rem) var(--slds-g-spacing-2, .5rem);
+}
+
 .c-object-options {
     max-height: var(--slds-g-sizing-14, 15rem);
     overflow-y: auto;
