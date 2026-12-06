@@ -167,6 +167,38 @@ private class SandboxMaskingControllerTest {
         }
     }
 
+    /** データのある追加対象だけを、実際の件数・項目とともに初期選択する */
+    @IsTest
+    static void testGetPopulatedPreview1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            insert as user new Case(Subject = '初期表示の検証', Status = 'New', Origin = 'Phone');
+            Test.startTest();
+            Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(
+                new List<String>{'Case', 'Opportunity', 'Case'}
+            );
+            Test.stopTest();
+            Assert.areEqual(new Set<String>{'Case'}, result.keySet(), '空の候補と重複を除く');
+            Assert.areEqual(1, result.get('Case').recordCount, '参照可能なケースの件数');
+            Assert.isTrue(String.isNotBlank(result.get('Case').objectLabel), 'ピルとフォームのラベル');
+            Assert.isNotNull(result.get('Case').fields, '自動対象項目を初期表示');
+        }
+    }
+
+    /** 初期選択でも手動追加と同じ対象制限を適用する */
+    @IsTest
+    static void testGetPopulatedPreview2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            try {
+                SandboxMaskingController.getPopulatedPreview(new List<String>{'User'});
+                Assert.fail('対象外オブジェクトを拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+        }
+    }
+
     /**
      * 手動設定に誤りがあればどのオブジェクトも開始しない
      */

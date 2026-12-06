@@ -5,6 +5,7 @@ import LightningConfirm from 'lightning/confirm';
 import getAdditionalObjects from '@salesforce/apex/SandboxMaskingController.getAdditionalObjects';
 import getAdditionalCount from '@salesforce/apex/SandboxMaskingController.getAdditionalCount';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
+import getPopulatedPreview from '@salesforce/apex/SandboxMaskingController.getPopulatedPreview';
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
@@ -12,6 +13,7 @@ jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalObjects', () =
 jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalCount', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.getPopulatedPreview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.getPreview', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/SandboxMaskingController.startRunWithFields', () => ({ default: jest.fn() }), { virtual: true });
 
@@ -30,7 +32,7 @@ async function flush() {
 async function mount() {
     const element = createElement('c-sandbox-masking', { is: SandboxMasking });
     document.body.appendChild(element);
-    await flush();
+    await new Promise(resolve => require('timers').setImmediate(resolve));
     return element;
 }
 
@@ -62,6 +64,8 @@ describe('Sandboxマスキング', () => {
         else delete HTMLDialogElement.prototype.showModal;
     });
     beforeEach(() => {
+        getAdditionalObjects.mockResolvedValue([]);
+        getPopulatedPreview.mockResolvedValue({});
         const customerFields = [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }];
         const activityFields = [{ label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }];
         getPreview.mockResolvedValue({
@@ -323,7 +327,7 @@ describe('Sandboxマスキング', () => {
         const button = [...root.querySelectorAll('lightning-button')].find(item => item.label === 'オブジェクトを追加');
         const card = button.closest('header');
         expect(card.querySelector('[role="combobox"]')).toBeNull();
-        expect(getAdditionalObjects).not.toHaveBeenCalled();
+        expect(getAdditionalObjects).toHaveBeenCalledTimes(1);
         button.click();
         await flush();
         const input = root.querySelector('dialog[open] [role="combobox"]');
@@ -334,7 +338,7 @@ describe('Sandboxマスキング', () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
         await searchFor(root, '　 ');
         expect(root.querySelector('[role="listbox"]')).toBeNull();
-        expect(getAdditionalObjects).not.toHaveBeenCalled();
+        expect(getAdditionalObjects).toHaveBeenCalledTimes(1);
         await searchFor(root, 'User');
         expect(root.querySelector('[role="option"]')).toBeNull();
         await searchFor(root, '問合');
@@ -361,6 +365,29 @@ describe('Sandboxマスキング', () => {
         buttonByLabel(root, 'マスキングを実行').click();
         await flush();
         expect(startRun).toHaveBeenCalledWith({ fieldsByObject: { Inquiry__c: '' } });
+    });
+
+    it('データのある追加対象を全ページから初期選択し、解除しても再追加しない', async () => {
+        const options = Array.from({length:21}, (_, i) => ({value:'Form' + i + '__c', label:'対象' + i}));
+        getAdditionalObjects.mockResolvedValue(options);
+        getPopulatedPreview.mockResolvedValueOnce({Form0__c:{objectLabel:'対象0',recordCount:3,fields:[]}})
+            .mockResolvedValueOnce({Form20__c:{objectLabel:'対象20',recordCount:1,fields:[]}});
+        const root = (await mount()).shadowRoot;
+        expect(getPopulatedPreview.mock.calls.map(([page]) => page.objectNames)).toEqual([
+            options.slice(0, 20).map(item => item.value), ['Form20__c']
+        ]);
+        expect(root.querySelectorAll('section h2')).toHaveLength(7);
+        buttonByLabel(root, 'オブジェクトを追加').click();
+        await flush();
+        const pills = [...root.querySelectorAll('lightning-pill')];
+        expect(pills.map(p => p.name)).toEqual(['Form0__c', 'Form20__c']);
+        pills[0].dispatchEvent(new CustomEvent('remove'));
+        await flush();
+        buttonByLabel(root, 'OK').click();
+        await flush();
+        await flush();
+        expect([...root.querySelectorAll('lightning-button-icon[data-name]')].map(b => b.dataset.name)).toEqual(['Form20__c']);
+        expect(getPopulatedPreview).toHaveBeenCalledTimes(2);
     });
 
     it('初期表示の追加対象とピルを同期し、順番の変更・全解除・フォームの×を反映する', async () => {
