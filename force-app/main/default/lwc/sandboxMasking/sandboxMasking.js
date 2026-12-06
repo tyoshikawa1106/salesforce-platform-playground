@@ -4,6 +4,7 @@ import LightningConfirm from 'lightning/confirm';
 import getAdditionalObjects from '@salesforce/apex/SandboxMaskingController.getAdditionalObjects';
 import getAdditionalCount from '@salesforce/apex/SandboxMaskingController.getAdditionalCount';
 import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
+import getPopulatedPreview from '@salesforce/apex/SandboxMaskingController.getPopulatedPreview';
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRunWithFields from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
@@ -23,18 +24,14 @@ export default class SandboxMasking extends LightningElement {
 
     // 今回の実行対象を画面順に保持
     targets = [];
-    // 初回のルックアップ操作で取得する候補
-    choices;
+    // 初期件数と検索で共有する追加候補
+    choices = [];
     // 入力と選択済みの対象で絞り込んだ候補
     matches = [];
+    // まとめて追加するまで保持するオブジェクト
+    pending = [];
     // 現在のキーボード選択位置
     activeIndex = -1;
-    // 入力中も操作できるよう、候補の読み込みを画面全体のロックと分ける。
-    loadingChoices = false;
-    // 再接続前の候補取得結果を破棄するための世代
-    choiceVersion = 0;
-    // 候補欄で取得失敗と該当なしを区別する。
-    choiceError = '';
     // ルックアップに入力したAPI名またはラベル
     search = '';
     // 追加ボタンで展開する検索欄
@@ -104,8 +101,6 @@ export default class SandboxMasking extends LightningElement {
         this.tableObserver?.disconnect();
         // 切断前に送った操作の結果を無効化
         this.version++;
-        // 切断前の候補取得を無効化
-        this.choiceVersion++;
         // 確認ダイアログによる操作ロックを解除
         this.confirming = false;
     }
@@ -117,13 +112,11 @@ export default class SandboxMasking extends LightningElement {
         // 以前の接続で表示した対象を破棄
         this.targets = [];
         // 再接続した組織の候補を改めて取得する
-        this.choices = undefined;
+        this.choices = [];
+        // 以前の接続の未確定選択を消去
+        this.pending = [];
         // 前の入力に対する絞り込み結果を消去
         this.matches = [];
-        // 候補取得中の状態を解除
-        this.loadingChoices = false;
-        // 以前の候補取得エラーを消去
-        this.choiceError = '';
         // 以前の候補の強調を解除
         this.activeIndex = -1;
         // 次の対象を入力できるよう検索欄を空にする
@@ -133,12 +126,36 @@ export default class SandboxMasking extends LightningElement {
         // 候補リストを閉じる
         this.pickerOpen = false;
         // 対象件数・適用項目と手動欄の初期値を取得
-        await this.request(getPreview, (result) => {
+        await this.request(() => this.loadInitialPreview(), ({ preview, choices }) => {
             // 更新後の項目表の高さを再計測
             this.observeTablesAfterPreview = true;
             // 組織定義を表示用のボックスに変換
-            this.targets = createInitialTargets(result);
+            this.targets = createInitialTargets(preview);
+            this.choices = choices;
         });
+    }
+
+    /** 既定・明示設定のフォームとデータがある追加対象をまとめて初期表示する */
+    async loadInitialPreview() {
+        // 再接続前の処理は次のページを要求しない
+        const version = this.version;
+        const [configured, options] = await Promise.all([getPreview(), getAdditionalObjects()]);
+        const preview = { ...configured };
+        // 既に取得した明示設定の対象は再照会しない
+        const names = options.map(option => option.value).filter(name => !Object.hasOwn(preview, name));
+        await this.loadPopulatedPages(names, 0, preview, version);
+        // 同じ候補を以降のラベル・API名検索にも使用
+        const choices = options.map(({ label, value }) => ({ label, value, displayLabel: `${label}（${value}）` }));
+        return { preview, choices };
+    }
+
+    /** 同期SOQL枠に収まる20候補ずつ順番に照会する */
+    async loadPopulatedPages(names, offset, preview, version) {
+        if (offset >= names.length || version !== this.version) return;
+        const objectNames = names.slice(offset, offset + 20);
+        const page = await getPopulatedPreview({ objectNames });
+        Object.assign(preview, page);
+        await this.loadPopulatedPages(names, offset + objectNames.length, preview, version);
     }
 
     /**
@@ -223,10 +240,7 @@ export default class SandboxMasking extends LightningElement {
 
     /** 候補欄の読み込み・失敗・空状態 */
     get pickerNotice() {
-        // 初回の読取り中に空結果と表示しない
-        if (this.loadingChoices) return '候補を検索中…';
-        // エラーがあれば空結果より優先して表示
-        return this.choiceError || (this.matches.length ? '' : '該当するオブジェクトがありません。');
+        return this.matches.length ? '' : '該当するオブジェクトがありません。';
     }
 
     /** 手動設定欄の編集を今回の実行内容に反映する */
@@ -247,58 +261,56 @@ export default class SandboxMasking extends LightningElement {
         });
     }
 
-    /** 追加ボタンで同じカード内の検索欄を開閉する */
+    /** 選択中の読み込みエラーはモーダル内に表示 */
+    get pageError() {
+        // 閉じたページでのみ全体エラーを表示
+        return !this.showObjectSearch && this.error;
+    }
+
+    /** Escape で未確定の選択を破棄 */
+    cancelDialog(event) {
+        // 閉じる処理をキャンセルボタンと共有し、確定処理中の終了を防ぐ
+        event.preventDefault();
+        // 入力中の選択を破棄してヘッダーに戻る
+        this.toggleObjectSearch();
+    }
+
+    /** オブジェクト選択モーダルの開閉 */
     async toggleObjectSearch() {
         // 初期化や追加処理の間は検索欄を切り替えない。
         if (this.editingDisabled) return;
-        // 追加ボタンをもう一度押すと検索を閉じる。
+        // 追加ボタンで開き、キャンセルで選択を破棄する
+        this.error = '';
+        // モーダルの表示状態を切り替える
         this.showObjectSearch = !this.showObjectSearch;
-        // 再度開いたときは全候補から選べるようにする。
+        // 画面にある追加対象をフォームの表示順に編集する
+        this.pending = this.showObjectSearch ? this.targets.filter(target => target.additional)
+            .map(({ name, label }) => ({ name, label, displayLabel: `${label}（${name}）` })) : [];
+        // 再度開いたときは検索語を空にする。
         this.search = '';
         // 前回の選択位置と候補リストを閉じる。
         this.closePicker();
-        // 検索欄の描画後にフォーカスし、候補を開く。
+        // 検索欄の描画を待ってフォーカスする。
         await Promise.resolve();
-        this.refs.objectSearch?.focus();
+        // ブラウザーのモーダル制御で背後の操作とフォーカス移動を制限
+        this.refs.objectDialog?.showModal();
+        // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
+        (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
 
-    /** ルックアップを開き、組織の候補を初回だけ取得する */
-    async openPicker() {
+    /** 入力に一致する候補を開く */
+    openPicker() {
         // 対象の追加・変更を許可する状態か確認
         if (this.editingDisabled) return;
-        // 入力欄直下に候補リストを表示
-        this.pickerOpen = true;
-        // 取得済みの組織定義を次の検索にも使用
-        if (this.choices) {
-            // 選択済みの対象を除いて現在の入力に合う候補を表示
-            this.matches = additionalOptions(this.choices, this.targets, this.search);
+        // 空欄や空白だけのときは、候補の取得・表示を行わない
+        if (!this.search.trim()) {
+            this.matches = [];
+            this.closePicker();
             return;
         }
-        // 入力中の重複問い合わせを抑止
-        if (this.loadingChoices) return;
-        // 再接続後に古い候補を適用しないため世代を記録
-        const version = this.choiceVersion;
-        // 候補取得中の表示へ切替
-        this.loadingChoices = true;
-        // 以前の候補取得エラーを消去
-        this.choiceError = '';
-        try {
-            // 現在のユーザーが追加できる組織定義を取得
-            const choices = await getAdditionalObjects();
-            // 同じ画面に対する取得結果だけを反映
-            if (version === this.choiceVersion) {
-                // 検索を繰り返す際に候補を再利用
-                this.choices = choices;
-                // 選択済みの対象を除いて現在の入力に合う候補を表示
-                this.matches = additionalOptions(choices, this.targets, this.search);
-            }
-        } catch (error) {
-            // 現在の候補欄に取得失敗を通知
-            if (version === this.choiceVersion) this.choiceError = getApexMessage(error, '候補を取得できませんでした。');
-        } finally {
-            // 現在の候補取得だけ待機表示を解除
-            if (version === this.choiceVersion) this.loadingChoices = false;
-        }
+        // 入力欄直下に候補リストを表示
+        this.pickerOpen = true;
+        this.matches = additionalOptions(this.choices, this.targets, this.search, this.pending);
     }
 
     /** API名・ラベルで追加候補を絞り込む */
@@ -334,7 +346,7 @@ export default class SandboxMasking extends LightningElement {
     /** クリックした候補を確定する */
     pickOption(event) {
         // クリックした候補のAPI名を受付
-        this.addObject(event.currentTarget.dataset.name);
+        this.selectObject(event.currentTarget.dataset.name);
     }
 
     /** 上下キーで移動し、Enterで追加、Escで閉じる */
@@ -342,7 +354,9 @@ export default class SandboxMasking extends LightningElement {
         // IME変換中・編集ロック中の確定を防ぐ
         if (event.isComposing || this.editingDisabled) return;
         // Escは候補を閉じて入力内容を保持
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && this.pickerOpen) {
+            // 候補を閉じる最初の Esc ではダイアログを維持
+            event.preventDefault();
             // 選択途中の強調と候補表示を解除
             this.closePicker();
             return;
@@ -366,7 +380,7 @@ export default class SandboxMasking extends LightningElement {
             // 強調した候補か単独候補を取得
             const choice = options[this.activeIndex] ?? (options.length === 1 ? options[0] : null);
             // 候補が一意に決まった場合だけ追加
-            if (choice) this.addObject(choice.value);
+            if (choice) this.selectObject(choice.value);
             return;
         }
         // 表示候補の末尾を取得
@@ -378,32 +392,66 @@ export default class SandboxMasking extends LightningElement {
         this.template.querySelector(`[data-name="${options[this.activeIndex].value}"][role="option"]`)?.scrollIntoView?.({ block: 'nearest' });
     }
 
-    /** 選択した対象の件数と自動項目を表示する */
-    async addObject(name) {
-        // 対象の追加・変更を許可する状態か確認
-        if (this.editingDisabled) return;
-        // 最新の候補と選択されたAPI名を照合
+    /** 候補を選択し、次の検索に進む */
+    selectObject(name) {
+        // 操作中の候補だけを選択に加える
         const option = this.matches.find((item) => item.value === name);
-        // 候補に存在する対象だけを追加
-        if (!option) return;
-        // 選択途中の強調と候補表示を解除
+        // 処理中の操作と表示外の候補を除外
+        if (this.editingDisabled || !option) return;
+        // 選んだ候補を選択順の末尾に追加する
+        this.pending = [...this.pending, { name, label: option.label, displayLabel: option.displayLabel }];
+        // 次の検索は入力のない状態から開始
+        this.search = '';
+        // 候補を閉じて入力欄の下にあるピルを表示
         this.closePicker();
-        // 対象件数と実際に適用する項目を両方取得
-        await this.request(() => Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]), ([count, fields]) => {
+    }
+
+    /** ピルから選択を取り消す */
+    removePending(event) {
+        // 確定処理中は選択内容を維持
+        if (this.editingDisabled) return;
+        // 解除した API 名を再び選択可能にする
+        this.pending = this.pending.filter((item) => item.name !== event.currentTarget.name);
+        // 残りのピルを表示したままキーボードで検索を再開できるようにする
+        this.refs.objectSearch.focus();
+        this.closePicker();
+    }
+
+    /** 選択または並び順に変更があるときに確定できる */
+    get addDisabled() {
+        const current = this.targets.filter(target => target.additional);
+        return this.editingDisabled || (current.length === this.pending.length &&
+                current.every((target, index) => target.name === this.pending[index].name));
+    }
+
+    /** 新規対象の件数・自動項目を取得し、追加対象をピル順に反映 */
+    async applyObjectSelection() {
+        // 確定の連打と空の追加を防ぐ
+        if (this.addDisabled) return;
+        // フォームの読込中は候補一覧を閉じる
+        this.closePicker();
+        const existing = new Map(this.targets.map(target => [target.name, target]));
+        // 全対象の読込に成功したときだけフォームを更新
+        await this.request(() => Promise.all(this.pending.map(async ({ name, label }) => {
+            // 選択を維持した対象は編集済みの手動入力も引き継ぐ
+            if (existing.has(name)) return existing.get(name);
+            // 既存のプレビューと同じ権限・条件で対象ごとの情報を取得
+            const [count, fields] = await Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]);
+            // 自動項目がない場合だけ手動設定を必須にする
+            return { name, label, count, groups: createSectionGroups(fields, label),
+                additional: true, removeLabel: `${label}を取り除く`, manualRequired: !fields.length, manualInput: '' };
+        })), (targets) => {
             // 更新後の項目表の高さを再計測
             this.observeTablesAfterPreview = true;
-            // 自動項目と手動入力欄を同じボックスに追加
-            this.targets = [...this.targets, {
-                name, label: option.label, count, groups: createSectionGroups(fields, option.label),
-                additional: true, manualRequired: !fields.length, manualInput: ''
-            }];
-            // 次の対象を入力できるよう検索欄を空にする
-            this.search = '';
-            // 追加を終えたカードには次の追加ボタンを表示する。
+            // 既定対象の後ろに確定したピルと同じ順番で並べる
+            this.targets = [...this.targets.filter(target => !target.additional), ...targets];
+            // 反映済みの選択を消去
+            this.pending = [];
+            // 確定した検索欄を閉じる
             this.showObjectSearch = false;
         });
-        // 検索欄からの連続追加をキーボードで続けられるようにする。
-        if (this.isConnected && !this.showObjectSearch && !this.editingDisabled) this.refs.addButton?.focus();
+        // 再試行時は選択を維持し、成功時はヘッダーボタンへ戻る
+        if (this.isConnected && !this.editingDisabled) (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
 
     /** 今回の実行から追加対象と入力値を取り除く */
@@ -421,7 +469,7 @@ export default class SandboxMasking extends LightningElement {
      */
     get runDisabled() {
         // 対象レコードがある場合に実行を許可
-        return this.editingDisabled || !this.total;
+        return this.editingDisabled || this.showObjectSearch || !this.total;
     }
 
     /**

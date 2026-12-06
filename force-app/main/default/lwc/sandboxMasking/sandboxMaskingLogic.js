@@ -20,7 +20,7 @@ export function createInitialTargets(preview) {
     const fixedNames = new Set(standardTargets.map((target) => target.name));
     // 追加対象をAPI名順で既定対象の後ろへ配置
     const additions = Object.keys(preview).filter((name) => !fixedNames.has(name)).sort()
-        .map((name) => ({ name, label: preview[name].objectLabel, additional: true }));
+        .map((name) => ({ name, label: preview[name].objectLabel, additional: true, removeLabel: `${preview[name].objectLabel}を取り除く` }));
     // 初期応答を編集可能な表示モデルへ変換
     return [...standardTargets, ...additions].map((target) => {
         // 対象に対応するサーバーの件数・項目を取得
@@ -93,11 +93,12 @@ export function createSectionGroups(fields, objectLabel) {
  * @param {Array} choices 組織の候補
  * @param {Array} targets 現在の対象
  * @param {string} search 検索文字列
+ * @param {Array} pending 確定待ちのオブジェクト
  * @returns {Array} API名順の選択肢
  */
-export function additionalOptions(choices, targets, search) {
-    // 追加済みのオブジェクトを再選択させない
-    const selected = new Set(targets.map((target) => target.name));
+export function additionalOptions(choices, targets, search, pending) {
+    // 既定対象と選択中のピルを除き、ピルを外した対象は再選択できる
+    const selected = new Set([...targets.filter(target => !target.additional), ...pending].map(target => target.name));
     // 入力の大文字・小文字と前後の余白を正規化
     const term = search.trim().toLowerCase();
     // Userと選択済みを除き、API名とラベルで候補を絞り込む

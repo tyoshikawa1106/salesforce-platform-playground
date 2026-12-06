@@ -167,6 +167,38 @@ private class SandboxMaskingControllerTest {
         }
     }
 
+    /** データのある追加対象だけを、実際の件数・項目とともに初期選択する */
+    @IsTest
+    static void testGetPopulatedPreview1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            insert as user new Case(Subject = '初期表示の検証', Status = 'New', Origin = 'Phone');
+            Test.startTest();
+            Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(
+                new List<String>{'Case', 'Opportunity', 'Case'}
+            );
+            Test.stopTest();
+            Assert.areEqual(new Set<String>{'Case'}, result.keySet(), '空の候補と重複を除く');
+            Assert.areEqual(1, result.get('Case').recordCount, '参照可能なケースの件数');
+            Assert.isTrue(String.isNotBlank(result.get('Case').objectLabel), 'ピルとフォームのラベル');
+            Assert.isNotNull(result.get('Case').fields, '自動対象項目を初期表示');
+        }
+    }
+
+    /** 初期選択でも手動追加と同じ対象制限を適用する */
+    @IsTest
+    static void testGetPopulatedPreview2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            SandboxMaskingServiceTest.useSandbox();
+            try {
+                SandboxMaskingController.getPopulatedPreview(new List<String>{'User'});
+                Assert.fail('対象外オブジェクトを拒否');
+            } catch (AuraHandledException expected) {
+                Assert.isNotNull(expected);
+            }
+        }
+    }
+
     /**
      * 手動設定に誤りがあればどのオブジェクトも開始しない
      */
@@ -290,20 +322,25 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 追加候補からユーザーと既定対象を除く
+     * 検索用の API 名と組織の表示ラベルを返し、既定対象とユーザーを除外
      */
     @IsTest
     static void testGetAdditionalObjects1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingServiceTest.useSandbox();
-            Set<String> names = new Set<String>();
+            Map<String, String> labelsByName = new Map<String, String>();
             for (SandboxMaskingWrapper option : SandboxMaskingController.getAdditionalObjects()) {
-                names.add(option.value);
+                Assert.isTrue(String.isNotBlank(option.label), 'ラベル検索に使う表示名');
+                Assert.isFalse(labelsByName.containsKey(option.value), 'API 名ごとに候補を一意に返す');
+                labelsByName.put(option.value, option.label);
             }
-            Assert.isFalse(names.contains('User'));
-            Assert.isFalse(names.contains('Account'));
-            if (products.newEditableProduct() != null) {
-                Assert.isTrue(names.contains('Product2'));
+            for (String excluded : new List<String>{'User', 'Account', 'Contact', 'Lead', 'Task', 'Event'}) {
+                Assert.isFalse(labelsByName.containsKey(excluded), '追加対象外の API 名: ' + excluded);
+            }
+            SObject product = products.newEditableProduct();
+            if (product != null) {
+                String productLabel = product.getSObjectType().getDescribe(SObjectDescribeOptions.DEFERRED).getLabel();
+                Assert.areEqual(productLabel, labelsByName.get('Product2'));
             }
         }
     }

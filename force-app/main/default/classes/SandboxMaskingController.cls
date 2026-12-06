@@ -47,12 +47,7 @@ public with sharing class SandboxMaskingController {
     public static Integer getAdditionalCount(String objectName) {
         try {
             service.requireAccess();
-            Schema.DescribeSObjectResult info = service.getObject(objectName);
-            String name = info.getName();
-            if (SandboxMaskingService.runOrder().contains(name)) {
-                throw new SandboxMaskingService.MaskingException('既定の対象です。');
-            }
-            return selector.countRecords(name, '');
+            return selector.countRecords(getAdditionalObject(objectName).getName(), '');
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -85,18 +80,71 @@ public with sharing class SandboxMaskingController {
             List<String> displayOrder = SandboxMaskingService.runOrder(INITIAL_MANUAL_FIELDS.keySet());
             for (String name : displayOrder) {
                 Schema.DescribeSObjectResult info = service.getObject(name);
-                List<SandboxMaskingWrapper> fields = service.getFields(info);
-                String filter = service.recordFilter(name);
-                Integer recordCount = selector.countRecords(name, filter);
-                SandboxMaskingPreviewWrapper target = new SandboxMaskingPreviewWrapper(recordCount, fields);
-                target.objectLabel = info.getLabel();
-                target.initialFieldNames = INITIAL_MANUAL_FIELDS.get(name) ?? new List<String>();
+                Integer recordCount = selector.countRecords(info.getName(), service.recordFilter(name));
+                SandboxMaskingPreviewWrapper target = buildPreview(info, recordCount);
                 targets.put(info.getName(), target);
             }
             return targets;
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
+    }
+
+    /**
+     * 追加候補のうち参照できるレコードがあるオブジェクトの初期表示
+     * @param objectNames 初期件数を照会する追加候補（1要求20件まで）
+     * @return データのある候補の正規API名別プレビュー
+     */
+    @AuraEnabled
+    public static Map<String, SandboxMaskingPreviewWrapper> getPopulatedPreview(List<String> objectNames) {
+        try {
+            // 初期プレビューと同じ組織・権限を要求
+            service.requireAccess();
+            // 異なるオブジェクトへの件数照会を同期SOQL枠内に制限
+            if (objectNames == null || objectNames.size() > 20) {
+                throw new SandboxMaskingService.MaskingException('初期表示の追加候補は1回につき20件まで指定してください。');
+            }
+            Map<String, SandboxMaskingPreviewWrapper> populated = new Map<String, SandboxMaskingPreviewWrapper>();
+            for (String requested : new Set<String>(objectNames)) {
+                // クライアントからの名前を既存の候補制限と実行者の権限で検証
+                Schema.DescribeSObjectResult info = getAdditionalObject(requested);
+                String name = info.getName();
+                // 利用者が参照できるレコードがある場合だけ項目定義を組み立てる
+                Integer count = selector.countRecords(name, '');
+                if (count > 0) {
+                    populated.put(name, buildPreview(info, count));
+                }
+            }
+            return populated;
+        } catch (SandboxMaskingService.MaskingException e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /**
+     * 既定対象を除く追加対象の検証
+     * @param name 選択したAPI名
+     * @return 現在の実行者が参照・更新できる追加対象
+     */
+    private static Schema.DescribeSObjectResult getAdditionalObject(String name) {
+        Schema.DescribeSObjectResult info = service.getObject(name);
+        if (SandboxMaskingService.runOrder().contains(info.getName())) {
+            throw new SandboxMaskingService.MaskingException('既定の対象です。');
+        }
+        return info;
+    }
+
+    /**
+     * 件数と項目から初期フォームを構成
+     * @param info 検証済みの対象定義
+     * @param count 実行者が参照できる対象件数
+     * @return 自動項目と手動入力の初期値を含むプレビュー
+     */
+    private static SandboxMaskingPreviewWrapper buildPreview(Schema.DescribeSObjectResult info, Integer count) {
+        SandboxMaskingPreviewWrapper target = new SandboxMaskingPreviewWrapper(count, service.getFields(info));
+        target.objectLabel = info.getLabel();
+        target.initialFieldNames = INITIAL_MANUAL_FIELDS.get(info.getName()) ?? new List<String>();
+        return target;
     }
 
     /**
