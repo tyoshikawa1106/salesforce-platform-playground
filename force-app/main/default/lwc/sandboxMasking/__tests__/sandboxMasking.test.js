@@ -193,7 +193,10 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(root.querySelectorAll('section h2')).toHaveLength(5);
         expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
-        expect(root.querySelector('lightning-pill').label).toContain('商談');
+        const pill = root.querySelector('lightning-pill');
+        expect(pill.label).toContain('商談');
+        expect(search.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(pill.compareDocumentPosition(root.querySelector('[role="listbox"]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         search.value = '調査';
         search.dispatchEvent(new CustomEvent('input'));
         await flush();
@@ -263,6 +266,44 @@ describe('Sandboxマスキング', () => {
         await flush();
         await flush();
         expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map(field => field.dataset.object)).toEqual(['Case', 'Asset']);
+    });
+
+    it.each(['Enter', 'OK'])('カンマ区切りのラベル・API 名を %s でまとめて選択する', async mode => {
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'Case', label: 'ケース' }, { value: 'Pricebook2', label: '価格表' },
+            { value: 'First__c', label: '同名' }, { value: 'Second__c', label: '同名' }
+        ]);
+        getAdditionalCount.mockResolvedValue(1);
+        getFields.mockResolvedValue([]);
+        const root = (await mount()).shadowRoot;
+        buttonByLabel(root, 'オブジェクトを追加').click();
+        await flush();
+        const search = root.querySelector('[role="combobox"]');
+        const enter = () => search.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'}));
+        const input = async value => {
+            search.value = value;
+            search.dispatchEvent(new CustomEvent('input'));
+            await flush();
+        };
+        await input('Case,同名,未登録');
+        enter();
+        await flush();
+        expect(root.querySelector('dialog [role="status"]').textContent).toMatch(/同名.*API 名.*未登録/u);
+        expect(search.value).toBe('Case,同名,未登録');
+        expect(root.querySelector('lightning-pill')).toBeNull();
+        expect(buttonByLabel(root, 'OK').disabled).toBe(true);
+        await input(' 価格表, CASE、ケース，Pricebook2, ');
+        if (mode === 'Enter') {
+            enter();
+            await flush();
+        }
+        expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(mode === 'Enter' ? ['Pricebook2', 'Case'] : []);
+        expect(getAdditionalCount).not.toHaveBeenCalled();
+        buttonByLabel(root, 'OK').click();
+        await flush();
+        await flush();
+        expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map(field => field.dataset.object)).toEqual(['Pricebook2', 'Case']);
+        expect(getAdditionalCount).toHaveBeenCalledTimes(2);
     });
 
     it('活動と追加対象の電話・メールを表示し、Userを除いた候補から手動指定なしで受付する', async () => {

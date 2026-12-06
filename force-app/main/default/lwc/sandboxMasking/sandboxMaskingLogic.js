@@ -106,3 +106,38 @@ export function additionalOptions(choices, targets, search, pending) {
         value.toLowerCase() !== 'user' && !selected.has(value) && (label.toLowerCase().includes(term) || value.toLowerCase().includes(term))
     ).sort((a, b) => a.value.localeCompare(b.value));
 }
+
+/** カンマ区切りの入力を追加可能なオブジェクトの完全一致で照合 */
+export function resolveObjectList(choices, targets, search, pending) {
+    // 区切りがない場合は通常の部分一致検索を使う
+    if (!/[,、，]/u.test(search)) return null;
+    // 入力順を保ち、貼り付け時の余白や末尾の区切りを除く
+    const names = search.split(/[,、，]/u).map(name => name.trim()).filter(Boolean);
+    // 通常の候補と同じ対象制限で一括指定を照合
+    const available = additionalOptions(choices, targets, '', []);
+    // 既に選択した API 名と同じ入力内の重複をまとめる
+    const selected = new Set(pending.map(item => item.name));
+    // 入力途中の選択とエラーを画面へまとめて返す
+    const options = [], errors = [];
+    // 各入力を API 名または一意な表示ラベルに照合
+    for (const name of names) {
+        // 大文字・小文字を区別せず正式名を照合
+        const term = name.toLowerCase();
+        // ラベルと API 名が競合する場合は正式な API 名を優先
+        const apiMatch = available.find(item => item.value.toLowerCase() === term);
+        // API 名が一致しなければ同名ラベルをすべて取得
+        const matches = apiMatch ? [apiMatch] : available.filter(item => item.label.toLowerCase() === term);
+        // 不明または曖昧な入力を名前付きで案内
+        if (matches.length !== 1) {
+            // 同じ表示名を持つ候補には API 名での再入力を案内
+            errors.push(matches.length ? `「${name}」は API 名で指定してください。` : `「${name}」は追加候補にありません。`);
+        } else if (!selected.has(matches[0].value)) {
+            // 入力順に新しい候補だけを選択へ追加
+            options.push(matches[0]);
+            // 別の表記で同じ対象を指定した場合も一度に限る
+            selected.add(matches[0].value);
+        }
+    }
+    // 空の区切りだけでは追加を確定しない
+    return { options, notice: names.length ? errors.join(' ') : 'ラベルまたは API 名を入力してください。' };
+}

@@ -7,7 +7,7 @@ import getFields from '@salesforce/apex/SandboxMaskingController.getFields';
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRunWithFields from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
-import { createInitialTargets, createSectionGroups, additionalOptions, VISIBLE_FIELD_ROWS } from './sandboxMaskingLogic';
+import { createInitialTargets, createSectionGroups, additionalOptions, resolveObjectList, VISIBLE_FIELD_ROWS } from './sandboxMaskingLogic';
 
 /**
  * Sandbox マスキング
@@ -27,6 +27,8 @@ export default class SandboxMasking extends LightningElement {
     choices;
     // 入力と選択済みの対象で絞り込んだ候補
     matches = [];
+    // カンマ区切りで指定された候補と照合結果
+    bulkSelection = null;
     // まとめて追加するまで保持するオブジェクト
     pending = [];
     // 現在のキーボード選択位置
@@ -124,6 +126,8 @@ export default class SandboxMasking extends LightningElement {
         this.pending = [];
         // 前の入力に対する絞り込み結果を消去
         this.matches = [];
+        // 前回の一括入力の結果を消去
+        this.bulkSelection = null;
         // 候補取得中の状態を解除
         this.loadingChoices = false;
         // 以前の候補取得エラーを消去
@@ -229,6 +233,8 @@ export default class SandboxMasking extends LightningElement {
     get pickerNotice() {
         // 初回の読取り中に空結果と表示しない
         if (this.loadingChoices) return '候補を検索中…';
+        // 一括入力は照合結果と選択方法を案内
+        if (this.bulkSelection) return this.bulkSelection.notice || 'Enter で選択、OK でフォームに追加します。';
         // エラーがあれば空結果より優先して表示
         return this.choiceError || (this.matches.length ? '' : '該当するオブジェクトがありません。');
     }
@@ -271,6 +277,8 @@ export default class SandboxMasking extends LightningElement {
         if (this.editingDisabled) return;
         // 追加ボタンで開き、キャンセルで選択を破棄する
         this.error = '';
+        // 前回の一括入力を破棄
+        this.bulkSelection = null;
         // モーダルの表示状態を切り替える
         this.showObjectSearch = !this.showObjectSearch;
         // 閉じた検索の選択を次回へ持ち越さない
@@ -296,7 +304,7 @@ export default class SandboxMasking extends LightningElement {
         // 取得済みの組織定義を次の検索にも使用
         if (this.choices) {
             // 選択済みの対象を除いて現在の入力に合う候補を表示
-            this.matches = additionalOptions(this.choices, this.targets, this.search, this.pending);
+            this.updateMatches();
             return;
         }
         // 入力中の重複問い合わせを抑止
@@ -315,7 +323,7 @@ export default class SandboxMasking extends LightningElement {
                 // 検索を繰り返す際に候補を再利用
                 this.choices = choices;
                 // 選択済みの対象を除いて現在の入力に合う候補を表示
-                this.matches = additionalOptions(choices, this.targets, this.search, this.pending);
+                this.updateMatches();
             }
         } catch (error) {
             // 現在の候補欄に取得失敗を通知
@@ -324,6 +332,14 @@ export default class SandboxMasking extends LightningElement {
             // 現在の候補取得だけ待機表示を解除
             if (version === this.choiceVersion) this.loadingChoices = false;
         }
+    }
+
+    /** 入力形式に応じて候補または一括指定の照合結果を更新 */
+    updateMatches() {
+        // カンマ区切りの場合は全件を組織の候補と照合
+        this.bulkSelection = resolveObjectList(this.choices, this.targets, this.search, this.pending);
+        // 通常の文字入力は従来どおり部分一致で検索
+        this.matches = this.bulkSelection ? [] : additionalOptions(this.choices, this.targets, this.search, this.pending);
     }
 
     /** API名・ラベルで追加候補を絞り込む */
@@ -378,6 +394,12 @@ export default class SandboxMasking extends LightningElement {
         if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return;
         // 入力欄のフォーカスとキーボード操作を維持
         event.preventDefault();
+        // 一括入力は全件が解決できた場合だけピルに反映
+        if (event.key === 'Enter' && this.bulkSelection) {
+            // 修正が必要な入力は残して案内を表示
+            if (!this.bulkSelection.notice) this.selectOptions(this.bulkSelection.options);
+            return;
+        }
         // 入力欄からキーボードで候補を展開
         if (!this.pickerOpen) {
             // 現在の検索語で候補を開く
@@ -411,8 +433,16 @@ export default class SandboxMasking extends LightningElement {
         const option = this.matches.find((item) => item.value === name);
         // 処理中の操作と表示外の候補を除外
         if (this.editingDisabled || !option) return;
-        // 同じラベルのオブジェクトを API 名でも識別できるようにする
-        this.pending = [...this.pending, { name, label: option.label, pillLabel: `${option.label}（${name}）` }];
+        // 選んだ候補をピルに追加する
+        this.selectOptions([option]);
+    }
+
+    /** 解決済みの候補を選択順にピルに反映 */
+    selectOptions(options) {
+        // ラベルと API 名を併記して同名オブジェクトを区別
+        this.pending = [...this.pending, ...options.map(({value, label}) => ({
+            name: value, label, pillLabel: `${label}（${value}）`
+        }))];
         // 次の検索は入力のない状態から開始
         this.search = '';
         // 選んだ候補の強調を解除
@@ -436,13 +466,16 @@ export default class SandboxMasking extends LightningElement {
     /** 未選択時と読込中の追加を抑止 */
     get addDisabled() {
         // 確定できる選択がある場合だけ追加を許可
-        return this.editingDisabled || !this.pending.length;
+        return this.editingDisabled || Boolean(this.bulkSelection?.notice) ||
+            !(this.pending.length || this.bulkSelection?.options.length);
     }
 
     /** 選んだ全対象の件数・自動項目を取得してフォームへ一括追加 */
     async addObjects() {
         // 確定の連打と空の追加を防ぐ
         if (this.addDisabled) return;
+        // Enter を押さずに OK を選んだ場合も入力済みの全件を確定
+        if (this.bulkSelection) this.selectOptions(this.bulkSelection.options);
         // フォームの読込中は候補一覧を閉じる
         this.closePicker();
         // 全対象の読込に成功したときだけフォームを更新
