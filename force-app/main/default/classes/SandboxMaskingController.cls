@@ -91,7 +91,7 @@ public with sharing class SandboxMaskingController {
     }
 
     /**
-     * 追加候補のうち参照できるレコードがあるオブジェクトの初期表示
+     * 参照できるレコードと自動マスキング項目がある追加候補の初期表示
      * @param objectNames 初期件数を照会する追加候補（1要求20件まで）
      * @return データのある候補の正規API名別プレビュー
      */
@@ -108,16 +108,30 @@ public with sharing class SandboxMaskingController {
             for (String requested : new Set<String>(objectNames)) {
                 // クライアントからの名前を既存の候補制限と実行者の権限で検証
                 Schema.DescribeSObjectResult info = getAdditionalObject(requested);
-                String name = info.getName();
-                // 利用者が参照できるレコードがある場合だけ項目定義を組み立てる
-                Integer count = selector.countRecords(name, '');
-                if (count > 0) {
-                    populated.put(name, buildPreview(info, count));
-                }
+                addAutomaticPreview(populated, info);
             }
             return populated;
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /**
+     * データと自動マスキング対象項目がそろった追加候補を初期表示に含める
+     * @param populated 初期表示する追加対象
+     * @param info 検証済みの追加対象定義
+     */
+    private static void addAutomaticPreview(Map<String, SandboxMaskingPreviewWrapper> populated, Schema.DescribeSObjectResult info) {
+        String name = info.getName();
+        // データがない対象は項目定義の走査を省く
+        Integer count = selector.countRecords(name, '');
+        if (count == 0) {
+            return;
+        }
+        // 追加対象のプレビューには参照・更新可能なメール型と電話型だけが入る
+        SandboxMaskingPreviewWrapper target = buildPreview(info, count);
+        if (!target.fields.isEmpty()) {
+            populated.put(name, target);
         }
     }
 

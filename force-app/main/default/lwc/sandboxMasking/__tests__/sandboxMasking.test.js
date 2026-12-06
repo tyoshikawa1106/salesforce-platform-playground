@@ -370,8 +370,10 @@ describe('Sandboxマスキング', () => {
     it('データのある追加対象を全ページから初期選択し、解除しても再追加しない', async () => {
         const options = Array.from({length:21}, (_, i) => ({value:'Form' + i + '__c', label:'対象' + i}));
         getAdditionalObjects.mockResolvedValue(options);
-        getPopulatedPreview.mockResolvedValueOnce({Form0__c:{objectLabel:'対象0',recordCount:3,fields:[]}})
-            .mockResolvedValueOnce({Form20__c:{objectLabel:'対象20',recordCount:1,fields:[]}});
+        const email = { label:'メール', value:'Email__c', dataType:'EMAIL', methods:['EMAIL'] };
+        const phone = { label:'電話', value:'Phone__c', dataType:'PHONE', methods:['PHONE'] };
+        getPopulatedPreview.mockResolvedValueOnce({Form0__c:{objectLabel:'対象0',recordCount:3,fields:[email]}})
+            .mockResolvedValueOnce({Form20__c:{objectLabel:'対象20',recordCount:1,fields:[phone]}});
         const root = (await mount()).shadowRoot;
         expect(getPopulatedPreview.mock.calls.map(([page]) => page.objectNames)).toEqual([
             options.slice(0, 20).map(item => item.value), ['Form20__c']
