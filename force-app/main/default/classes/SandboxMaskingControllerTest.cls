@@ -290,20 +290,25 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 追加候補からユーザーと既定対象を除く
+     * 検索用の API 名と組織の表示ラベルを返し、既定対象とユーザーを除外
      */
     @IsTest
     static void testGetAdditionalObjects1() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             SandboxMaskingServiceTest.useSandbox();
-            Set<String> names = new Set<String>();
+            Map<String, String> labelsByName = new Map<String, String>();
             for (SandboxMaskingWrapper option : SandboxMaskingController.getAdditionalObjects()) {
-                names.add(option.value);
+                Assert.isTrue(String.isNotBlank(option.label), 'ラベル検索に使う表示名');
+                Assert.isFalse(labelsByName.containsKey(option.value), 'API 名ごとに候補を一意に返す');
+                labelsByName.put(option.value, option.label);
             }
-            Assert.isFalse(names.contains('User'));
-            Assert.isFalse(names.contains('Account'));
-            if (products.newEditableProduct() != null) {
-                Assert.isTrue(names.contains('Product2'));
+            for (String excluded : new List<String>{'User', 'Account', 'Contact', 'Lead', 'Task', 'Event'}) {
+                Assert.isFalse(labelsByName.containsKey(excluded), '追加対象外の API 名: ' + excluded);
+            }
+            SObject product = products.newEditableProduct();
+            if (product != null) {
+                String productLabel = product.getSObjectType().getDescribe(SObjectDescribeOptions.DEFERRED).getLabel();
+                Assert.areEqual(productLabel, labelsByName.get('Product2'));
             }
         }
     }

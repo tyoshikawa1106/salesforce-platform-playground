@@ -40,6 +40,10 @@ function edit(input, value) {
     input.dispatchEvent(new CustomEvent('change'));
 }
 
+function buttonByLabel(root, label) {
+    return [...root.querySelectorAll('lightning-button')].find(button => button.label === label);
+}
+
 describe('Sandboxマスキング', () => {
     beforeEach(() => {
         const customerFields = [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }];
@@ -86,8 +90,8 @@ describe('Sandboxマスキング', () => {
                 'メール', 'Email', '架空メール（レコード ID@example.com）'
             ]);
         }
-        expect(root.querySelectorAll('header lightning-button')).toHaveLength(1);
-        const run = root.querySelector('header lightning-button');
+        expect([...root.querySelectorAll('header lightning-button')].map(button => button.label)).toEqual(['オブジェクトを追加', 'マスキングを実行']);
+        const run = buttonByLabel(root, 'マスキングを実行');
         expect(getPreview).toHaveBeenCalledTimes(1);
         run.click();
         run.click();
@@ -144,7 +148,7 @@ describe('Sandboxマスキング', () => {
         edit(inputs[0], 'Memo__c,Code__c');
         edit(inputs[4], 'MissingField__c');
         startRun.mockRejectedValueOnce({body:{message:'Event.MissingField__c：項目が存在しません。'}});
-        const run = element.shadowRoot.querySelector('header lightning-button');
+        const run = buttonByLabel(element.shadowRoot, 'マスキングを実行');
         run.click();
         await flush();
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Account:'Memo__c,Code__c', Event:'MissingField__c'}});
@@ -167,7 +171,7 @@ describe('Sandboxマスキング', () => {
         getFields.mockResolvedValue([]);
         const element = await mount();
         const root = element.shadowRoot;
-        const clickLabel = (label) => [...root.querySelectorAll('lightning-button')].find((button) => button.label === label).click();
+        const clickLabel = (label) => buttonByLabel(root, label).click();
         clickLabel('オブジェクトを追加');
         await flush();
         const search = root.querySelector('[role="combobox"]');
@@ -179,6 +183,21 @@ describe('Sandboxマスキング', () => {
         expect(option.querySelector('c-lookup-object-icon').objectApiName).toBe('Opportunity');
         option.click();
         await flush();
+        expect(root.querySelectorAll('h2')).toHaveLength(5);
+        expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
+        expect(root.querySelector('lightning-pill').label).toContain('商談');
+        search.value = '調査';
+        search.dispatchEvent(new CustomEvent('input'));
+        await flush();
+        search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await flush();
+        expect(getAdditionalCount).not.toHaveBeenCalled();
+        expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(['Opportunity', 'Survey__c']);
+        clickLabel('追加');
+        await flush();
+        await flush();
+        expect(root.querySelectorAll('h2')).toHaveLength(7);
+        expect(root.querySelector('[role="combobox"]')).toBeNull();
         const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
         clickLabel('マスキングを実行');
@@ -186,16 +205,54 @@ describe('Sandboxマスキング', () => {
         edit(opportunity, 'Memo__c');
         clickLabel('オブジェクトを追加');
         await flush();
-        expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
-        root.querySelector('[role="option"][data-name="Survey__c"]').click();
+        expect(root.querySelectorAll('[role="option"]')).toHaveLength(0);
+        expect(root.querySelector('header [role="status"]').textContent).toContain('該当するオブジェクトがありません');
+        clickLabel('キャンセル');
         await flush();
-        expect(root.querySelectorAll('h2')).toHaveLength(7);
         root.querySelector('lightning-button[data-name="Survey__c"]').click();
         await flush();
         clickLabel('マスキングを実行');
         await flush();
         expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({message:expect.stringContaining('6オブジェクト')}));
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Opportunity:'Memo__c'}});
+    });
+
+    it('選択解除・キャンセルはフォームに反映せず、読込失敗後は同じ選択を再試行できる', async () => {
+        getAdditionalObjects.mockResolvedValue([{ value: 'Case', label: 'ケース' }, { value: 'Asset', label: '納入商品' }]);
+        getAdditionalCount.mockResolvedValue(0);
+        getFields.mockResolvedValue([]);
+        const root = (await mount()).shadowRoot;
+        const click = label => buttonByLabel(root, label).click();
+        click('オブジェクトを追加');
+        await flush();
+        expect(buttonByLabel(root, '追加').disabled).toBe(true);
+        root.querySelector('[data-name="Case"]').click();
+        await flush();
+        root.querySelector('lightning-pill').dispatchEvent(new CustomEvent('remove'));
+        await flush();
+        expect(buttonByLabel(root, '追加').disabled).toBe(true);
+        root.querySelector('[data-name="Case"]').click();
+        await flush();
+        click('キャンセル');
+        await flush();
+        click('オブジェクトを追加');
+        await flush();
+        expect(root.querySelector('lightning-pill')).toBeNull();
+        root.querySelector('[role="option"][data-name="Case"]').click();
+        await flush();
+        root.querySelector('[role="option"][data-name="Asset"]').click();
+        await flush();
+        getFields.mockRejectedValueOnce({body: {message: '項目取得失敗'}});
+        click('追加');
+        await flush();
+        await flush();
+        expect(root.querySelector('[role="alert"]').textContent).toContain('項目取得失敗');
+        expect(root.querySelectorAll('h2')).toHaveLength(5);
+        expect(root.querySelectorAll('lightning-pill')).toHaveLength(2);
+        click('追加');
+        await flush();
+        await flush();
+        expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map(field => field.dataset.object)).toEqual(['Case', 'Asset']);
     });
 
     it('活動と追加対象の電話・メールを表示し、Userを除いた候補から手動指定なしで受付する', async () => {
@@ -212,7 +269,7 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         const button = [...root.querySelectorAll('lightning-button')].find(item => item.label === 'オブジェクトを追加');
-        const card = button.closest('.slds-box');
+        const card = button.closest('header');
         expect(card.querySelector('[role="combobox"]')).toBeNull();
         expect(getAdditionalObjects).not.toHaveBeenCalled();
         button.click();
@@ -222,13 +279,16 @@ describe('Sandboxマスキング', () => {
         expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
+        buttonByLabel(root, '追加').click();
+        await flush();
+        await flush();
         for (const name of ['Task', 'Event', 'Inquiry__c']) {
             const manual = root.querySelector(`lightning-textarea[data-object="${name}"]`);
             const group = manual.closest('section').querySelector('[data-group="communication"]');
             expect([...group.querySelectorAll('td:first-of-type')].map(cell => cell.textContent)).toEqual(['ReplyTo__c', 'Callback__c']);
             expect(manual.required).toBe(false);
         }
-        root.querySelector('header lightning-button').click();
+        buttonByLabel(root, 'マスキングを実行').click();
         await flush();
         expect(startRun).toHaveBeenCalledWith({ fieldsByObject: { Inquiry__c: '' } });
     });
@@ -251,7 +311,7 @@ describe('Sandboxマスキング', () => {
         edit(input('Survey__c'), 'Notes__c');
         root.querySelector('lightning-button[data-name="Product2"]').click();
         await flush();
-        root.querySelector('header lightning-button').click();
+        buttonByLabel(root, 'マスキングを実行').click();
         await flush();
         expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Survey__c:'Notes__c'}});
         expect(root.querySelector('textarea[data-object="Survey__c"]').value).toBe('');
@@ -261,7 +321,7 @@ describe('Sandboxマスキング', () => {
     it('キャンセルすると送信せず、再確認してOKを押した場合だけ開始する', async () => {
         LightningConfirm.open.mockResolvedValueOnce(false);
         const element = await mount();
-        const button = element.shadowRoot.querySelector('header lightning-button');
+        const button = buttonByLabel(element.shadowRoot, 'マスキングを実行');
         button.click();
         await flush();
         expect(startRun).not.toHaveBeenCalled();
@@ -275,20 +335,20 @@ describe('Sandboxマスキング', () => {
         let resolveOld;
         LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));
         const element = await mount();
-        element.shadowRoot.querySelector('header lightning-button').click();
+        buttonByLabel(element.shadowRoot, 'マスキングを実行').click();
         element.remove();
         document.body.appendChild(element);
         await flush();
         resolveOld(true);
         await flush();
         expect(startRun).not.toHaveBeenCalled();
-        expect(element.shadowRoot.querySelector('header lightning-button').disabled).toBe(false);
+        expect(buttonByLabel(element.shadowRoot, 'マスキングを実行').disabled).toBe(false);
     });
 
     it('確認画面を開けない場合は処理を開始せず再試行できる', async () => {
         LightningConfirm.open.mockRejectedValueOnce(new Error());
         const element = await mount();
-        const button = element.shadowRoot.querySelector('header lightning-button');
+        const button = buttonByLabel(element.shadowRoot, 'マスキングを実行');
         button.click();
         await flush();
         expect(startRun).not.toHaveBeenCalled();

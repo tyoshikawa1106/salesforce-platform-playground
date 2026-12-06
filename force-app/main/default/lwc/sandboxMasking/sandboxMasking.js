@@ -27,6 +27,8 @@ export default class SandboxMasking extends LightningElement {
     choices;
     // 入力と選択済みの対象で絞り込んだ候補
     matches = [];
+    // まとめて追加するまで保持するオブジェクト
+    pending = [];
     // 現在のキーボード選択位置
     activeIndex = -1;
     // 入力中も操作できるよう、候補の読み込みを画面全体のロックと分ける。
@@ -118,6 +120,8 @@ export default class SandboxMasking extends LightningElement {
         this.targets = [];
         // 再接続した組織の候補を改めて取得する
         this.choices = undefined;
+        // 以前の接続の未確定選択を消去
+        this.pending = [];
         // 前の入力に対する絞り込み結果を消去
         this.matches = [];
         // 候補取得中の状態を解除
@@ -253,13 +257,16 @@ export default class SandboxMasking extends LightningElement {
         if (this.editingDisabled) return;
         // 追加ボタンをもう一度押すと検索を閉じる。
         this.showObjectSearch = !this.showObjectSearch;
+        // 閉じた検索の選択を次回へ持ち越さない
+        this.pending = [];
         // 再度開いたときは全候補から選べるようにする。
         this.search = '';
         // 前回の選択位置と候補リストを閉じる。
         this.closePicker();
         // 検索欄の描画後にフォーカスし、候補を開く。
         await Promise.resolve();
-        this.refs.objectSearch?.focus();
+        // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
+        (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
 
     /** ルックアップを開き、組織の候補を初回だけ取得する */
@@ -271,7 +278,7 @@ export default class SandboxMasking extends LightningElement {
         // 取得済みの組織定義を次の検索にも使用
         if (this.choices) {
             // 選択済みの対象を除いて現在の入力に合う候補を表示
-            this.matches = additionalOptions(this.choices, this.targets, this.search);
+            this.matches = additionalOptions(this.choices, this.targets, this.search, this.pending);
             return;
         }
         // 入力中の重複問い合わせを抑止
@@ -290,7 +297,7 @@ export default class SandboxMasking extends LightningElement {
                 // 検索を繰り返す際に候補を再利用
                 this.choices = choices;
                 // 選択済みの対象を除いて現在の入力に合う候補を表示
-                this.matches = additionalOptions(choices, this.targets, this.search);
+                this.matches = additionalOptions(choices, this.targets, this.search, this.pending);
             }
         } catch (error) {
             // 現在の候補欄に取得失敗を通知
@@ -334,7 +341,7 @@ export default class SandboxMasking extends LightningElement {
     /** クリックした候補を確定する */
     pickOption(event) {
         // クリックした候補のAPI名を受付
-        this.addObject(event.currentTarget.dataset.name);
+        this.selectObject(event.currentTarget.dataset.name);
     }
 
     /** 上下キーで移動し、Enterで追加、Escで閉じる */
@@ -366,7 +373,7 @@ export default class SandboxMasking extends LightningElement {
             // 強調した候補か単独候補を取得
             const choice = options[this.activeIndex] ?? (options.length === 1 ? options[0] : null);
             // 候補が一意に決まった場合だけ追加
-            if (choice) this.addObject(choice.value);
+            if (choice) this.selectObject(choice.value);
             return;
         }
         // 表示候補の末尾を取得
@@ -378,32 +385,65 @@ export default class SandboxMasking extends LightningElement {
         this.template.querySelector(`[data-name="${options[this.activeIndex].value}"][role="option"]`)?.scrollIntoView?.({ block: 'nearest' });
     }
 
-    /** 選択した対象の件数と自動項目を表示する */
-    async addObject(name) {
-        // 対象の追加・変更を許可する状態か確認
-        if (this.editingDisabled) return;
-        // 最新の候補と選択されたAPI名を照合
+    /** 候補を選択し、次の検索に進む */
+    selectObject(name) {
+        // 操作中の候補だけを選択に加える
         const option = this.matches.find((item) => item.value === name);
-        // 候補に存在する対象だけを追加
-        if (!option) return;
-        // 選択途中の強調と候補表示を解除
+        // 処理中の操作と表示外の候補を除外
+        if (this.editingDisabled || !option) return;
+        // 同じラベルのオブジェクトを API 名でも識別できるようにする
+        this.pending = [...this.pending, { name, label: option.label, pillLabel: `${option.label}（${name}）` }];
+        // 次の検索は入力のない状態から開始
+        this.search = '';
+        // 選んだ候補の強調を解除
+        this.activeIndex = -1;
+        // 選択済みの候補を除いて次の一覧を表示
+        this.openPicker();
+    }
+
+    /** ピルから選択を取り消す */
+    removePending(event) {
+        // 確定処理中は選択内容を維持
+        if (this.editingDisabled) return;
+        // 解除した API 名を再び選択可能にする
+        this.pending = this.pending.filter((item) => item.name !== event.currentTarget.name);
+        // 解除後は検索欄から選択を続ける
+        this.refs.objectSearch.focus();
+        // 検索欄にフォーカス済みの場合も候補を更新
+        this.openPicker();
+    }
+
+    /** 未選択時と読込中の追加を抑止 */
+    get addDisabled() {
+        // 確定できる選択がある場合だけ追加を許可
+        return this.editingDisabled || !this.pending.length;
+    }
+
+    /** 選んだ全対象の件数・自動項目を取得してフォームへ一括追加 */
+    async addObjects() {
+        // 確定の連打と空の追加を防ぐ
+        if (this.addDisabled) return;
+        // フォームの読込中は候補一覧を閉じる
         this.closePicker();
-        // 対象件数と実際に適用する項目を両方取得
-        await this.request(() => Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]), ([count, fields]) => {
+        // 全対象の読込に成功したときだけフォームを更新
+        await this.request(() => Promise.all(this.pending.map(async ({ name, label }) => {
+            // 既存のプレビューと同じ権限・条件で対象ごとの情報を取得
+            const [count, fields] = await Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]);
+            // 自動項目がない場合だけ手動設定を必須にする
+            return { name, label, count, groups: createSectionGroups(fields, label),
+                additional: true, manualRequired: !fields.length, manualInput: '' };
+        })), (targets) => {
             // 更新後の項目表の高さを再計測
             this.observeTablesAfterPreview = true;
-            // 自動項目と手動入力欄を同じボックスに追加
-            this.targets = [...this.targets, {
-                name, label: option.label, count, groups: createSectionGroups(fields, option.label),
-                additional: true, manualRequired: !fields.length, manualInput: ''
-            }];
-            // 次の対象を入力できるよう検索欄を空にする
-            this.search = '';
-            // 追加を終えたカードには次の追加ボタンを表示する。
+            // 選択順にフォームを追加して既存の手動入力を維持
+            this.targets = [...this.targets, ...targets];
+            // 反映済みの選択を消去
+            this.pending = [];
+            // 確定した検索欄を閉じる
             this.showObjectSearch = false;
         });
-        // 検索欄からの連続追加をキーボードで続けられるようにする。
-        if (this.isConnected && !this.showObjectSearch && !this.editingDisabled) this.refs.addButton?.focus();
+        // 再試行時は選択を維持し、成功時はヘッダーボタンへ戻る
+        if (this.isConnected && !this.editingDisabled) (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
 
     /** 今回の実行から追加対象と入力値を取り除く */
@@ -421,7 +461,7 @@ export default class SandboxMasking extends LightningElement {
      */
     get runDisabled() {
         // 対象レコードがある場合に実行を許可
-        return this.editingDisabled || !this.total;
+        return this.editingDisabled || this.showObjectSearch || !this.total;
     }
 
     /**

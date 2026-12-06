@@ -93,11 +93,12 @@ export function createSectionGroups(fields, objectLabel) {
  * @param {Array} choices 組織の候補
  * @param {Array} targets 現在の対象
  * @param {string} search 検索文字列
+ * @param {Array} pending 確定待ちのオブジェクト
  * @returns {Array} API名順の選択肢
  */
-export function additionalOptions(choices, targets, search) {
+export function additionalOptions(choices, targets, search, pending) {
     // 追加済みのオブジェクトを再選択させない
-    const selected = new Set(targets.map((target) => target.name));
+    const selected = new Set([...targets, ...pending].map((target) => target.name));
     // 入力の大文字・小文字と前後の余白を正規化
     const term = search.trim().toLowerCase();
     // Userと選択済みを除き、API名とラベルで候補を絞り込む

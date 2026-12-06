@@ -14,8 +14,61 @@
                     </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
-                    <lightning-button label="マスキングを実行" onclick={handleRun} disabled={runDisabled}></lightning-button>
+                    <lightning-button-group>
+                        <lightning-button lwc:ref="addButton" label="オブジェクトを追加" icon-name="utility:add"
+                            aria-expanded={showObjectSearch} onclick={toggleObjectSearch} disabled={editingDisabled}></lightning-button>
+                        <lightning-button label="マスキングを実行" onclick={handleRun} disabled={runDisabled}></lightning-button>
+                    </lightning-button-group>
                 </div>
+            </div>
+            <div lwc:if={showObjectSearch} class="slds-m-top_small">
+                <div lwc:if={pending.length} class="slds-m-bottom_x-small" role="group" aria-label="選択中のオブジェクト">
+                    <template for:each={pending} for:item="item">
+                        <lightning-pill key={item.name} name={item.name} label={item.pillLabel}
+                            class="slds-m-right_x-small" onremove={removePending}></lightning-pill>
+                    </template>
+                </div>
+                <lightning-layout vertical-align="end" multiple-rows>
+                    <lightning-layout-item flexibility="auto" class="slds-m-right_x-small">
+                        <div class="slds-form-element" onfocusout={leavePicker}>
+                            <label class="slds-form-element__label" for="object-search">オブジェクトを検索</label>
+                            <div class="slds-combobox_container">
+                                <div class={pickerClass}>
+                                    <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+                                        <input lwc:ref="objectSearch" id="object-search" type="text" class="slds-input slds-combobox__input" role="combobox"
+                                            placeholder="API名またはラベルで検索" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
+                                            aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
+                                            value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
+                                            onkeydown={handlePickerKey} disabled={editingDisabled} />
+                                        <lightning-icon class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                    </div>
+                                    <div lwc:if={pickerOpen} class="slds-dropdown slds-dropdown_fluid">
+                                        <ul class="c-object-options slds-listbox slds-listbox_vertical" role="listbox" id="object-options" aria-label="追加できるオブジェクト">
+                                            <template for:each={options} for:item="option">
+                                                <li key={option.value} role="presentation">
+                                                    <div id={option.id} class={option.className} role="option" aria-selected={option.active}
+                                                        data-name={option.value} onmousedown={keepPickerFocus} onclick={pickOption}>
+                                                        <span class="slds-media__figure">
+                                                            <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
+                                                        </span>
+                                                        <span class="slds-media__body">{option.value} — {option.label}</span>
+                                                    </div>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <p lwc:if={pickerNotice} class="slds-p-around_x-small" role="status">{pickerNotice}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </lightning-layout-item>
+                    <lightning-layout-item>
+                        <lightning-button-group>
+                            <lightning-button label="キャンセル" onclick={toggleObjectSearch} disabled={editingDisabled}></lightning-button>
+                            <lightning-button label="追加" variant="brand" onclick={addObjects} disabled={addDisabled}></lightning-button>
+                        </lightning-button-group>
+                    </lightning-layout-item>
+                </lightning-layout>
             </div>
         </header>
 
@@ -95,41 +148,6 @@
                     </div>
                 </section>
             </template>
-            <div class="slds-box slds-theme_default slds-var-m-top_medium">
-                <lightning-button lwc:ref="addButton" label="オブジェクトを追加" icon-name="utility:add"
-                    aria-expanded={showObjectSearch} onclick={toggleObjectSearch} disabled={editingDisabled}></lightning-button>
-                <div lwc:if={showObjectSearch} class="slds-form-element slds-var-m-top_small" onfocusout={leavePicker}>
-                    <label class="slds-form-element__label" for="object-search">オブジェクトを検索</label>
-                    <div class="slds-combobox_container">
-                        <div class={pickerClass}>
-                            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-                                <input lwc:ref="objectSearch" id="object-search" type="text" class="slds-input slds-combobox__input" role="combobox"
-                                    placeholder="API名またはラベルで検索" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
-                                    aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
-                                    value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
-                                    onkeydown={handlePickerKey} disabled={editingDisabled} />
-                                <lightning-icon class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
-                            </div>
-                            <div lwc:if={pickerOpen} class="slds-dropdown slds-dropdown_fluid">
-                                <ul class="c-object-options slds-listbox slds-listbox_vertical" role="listbox" id="object-options" aria-label="追加できるオブジェクト">
-                                    <template for:each={options} for:item="option">
-                                        <li key={option.value} role="presentation">
-                                            <div id={option.id} class={option.className} role="option" aria-selected={option.active}
-                                                data-name={option.value} onmousedown={keepPickerFocus} onclick={pickOption}>
-                                                <span class="slds-media__figure">
-                                                    <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
-                                                </span>
-                                                <span class="slds-media__body">{option.value} — {option.label}</span>
-                                            </div>
-                                        </li>
-                                    </template>
-                                </ul>
-                                <p lwc:if={pickerNotice} class="slds-p-around_x-small" role="status">{pickerNotice}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </main>
 </template>
