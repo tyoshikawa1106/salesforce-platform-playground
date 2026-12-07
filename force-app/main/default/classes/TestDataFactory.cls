@@ -1,5 +1,5 @@
 /**
- * Apex テストデータの作成
+ * 共通クラス: Apex テストデータ作成
  */
 @IsTest
 public with sharing class TestDataFactory {
