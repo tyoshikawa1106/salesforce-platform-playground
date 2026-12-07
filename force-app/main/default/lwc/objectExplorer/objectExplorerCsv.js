@@ -1,5 +1,5 @@
 import { classifyInput, normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
-import { compareFieldLabels, formatStructureRows } from './objectExplorerFieldLogic';
+import { formatStructureRows } from './objectExplorerFieldLogic';
 
 // 出力と読取で同じ列名・順序を使用し、表示ラベルで項目を推測しない
 const CLASSIFY_CSV_COLUMNS = ['ObjectLabel', 'ObjectApiName', 'FieldLabel', 'FieldApiName', 'ComplianceGroup', 'SecurityClassification', 'BusinessStatus', 'BusinessOwnerId'];
@@ -59,14 +59,6 @@ function classifyCells(objectName, fields, classifyData, edits, objectLabel) {
         // 項目一覧にある全対象をAPI名のまま保持
         return [objectLabel, objectName, field.label || field.apiName, field.apiName, values.complianceGroup, values.securityClassification, values.businessStatus, ownerId];
     });
-}
-
-/**
- * CSV 出力対象の項目
- */
-export function csvFields(fields, reference, classification) {
-    // 構造は全項目、分類は編集可能な項目をラベル順に出力する。
-    return fields.filter(field => reference || classification[field.apiName]?.editable).sort(compareFieldLabels);
 }
 
 /**

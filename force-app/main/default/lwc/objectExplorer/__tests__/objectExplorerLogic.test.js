@@ -1,6 +1,6 @@
 import {
     applyClassifyBatch, applyClassifyCsv, buildRelationBoard, clientErrorDetails,
-    classifyBatches, classifyChanges, csvFileName, csvFields, csvParts, classifyFieldView,
+    classifyBatches, classifyChanges, csvFileName, csvParts, classifyFieldView,
     classifyInput, classifySummary, createClassifyEdits,
     fieldListView, objectOptionScrollTop, objectOptionWindow, readClassifyCsv, visibleRelations
 } from '../objectExplorerLogic';
@@ -15,13 +15,13 @@ it('構造と分類のCSV名に利用者のタイムゾーンで出力日時を�
  * 分類テスト用の CSV を組み立てる
  */
 function classifyCsv(objectName, fields, classification, edits, objectLabel) {
-    return [...csvParts({ fields: csvFields(fields, false, classification), classification, edits, objectName, objectLabel })].map(part => part.text).join('');
+    return [...csvParts({ fields: fieldListView(fields, '', '', undefined, classification).rows, classification, edits, objectName, objectLabel })].map(part => part.text).join('');
 }
 /**
  * 構造テスト用の CSV を組み立てる
  */
 function structureCsv(fields, locale, timeZone, classification) {
-    return [...csvParts({ fields: csvFields(fields, true), reference: true, locale, timeZone, classification })].map(part => part.text).join('');
+    return [...csvParts({ fields: fieldListView(fields, '', '').rows, reference: true, locale, timeZone, classification })].map(part => part.text).join('');
 }
 
 it.each([true, false])('出力対象が0件なら見出しだけのCSVを生成する（構造=%s）', reference => {
