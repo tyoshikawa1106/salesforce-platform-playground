@@ -17,5 +17,6 @@
     <tabs>LoginHistoryExplorer</tabs>
     <tabs>ExternalClientAppManager</tabs>
     <tabs>OAuthTokenIssuance</tabs>
+    <tabs>SandboxMasking</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

@@ -6,7 +6,7 @@
 
 ## 対象メタデータ
 
-`Salesforce` アプリの `SandboxMasking` タブが `sandboxMasking` LWC を表示します。`RunSandboxMasking` は実行用カスタム権限です。`OrgEnvironment.isSandbox()` は実行先組織を判定します。
+`Salesforce` と `Admin Toolkit` の `SandboxMasking` タブが `sandboxMasking` LWC を表示します。`RunSandboxMasking` は実行用カスタム権限です。`OrgEnvironment.isSandbox()` は実行先組織を判定します。
 
 | Apex                       | テスト                         |
 | -------------------------- | ------------------------------ |
