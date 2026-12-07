@@ -1,5 +1,5 @@
 /**
- * OAuth トークン交換結果
+ * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceResult {
     // API 呼び出しに使用するアクセストークン

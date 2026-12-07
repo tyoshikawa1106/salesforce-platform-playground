@@ -1,5 +1,5 @@
 /**
- * 認可先の取得とコード交換のテスト
+ * OAuth トークン発行画面
  */
 @IsTest
 private with sharing class OAuthTokenIssuanceControllerTest {
