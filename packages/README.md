@@ -1,6 +1,6 @@
 # Salesforce 組織運用ツール
 
-`org-toolkit.zip` に8機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
+`org-toolkit.zip` に Lightning アプリ「Admin Toolkit」と9機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
 
 1. このリポジトリの `packages` フォルダを対象プロジェクトのルートにコピーします。Finderなどでコピーできます。
 2. 下記「デプロイ前の接続設定」に従い、導入先で外部クライアントアプリと外部認証 ID プロバイダーを準備します。
@@ -10,13 +10,24 @@
 unzip packages/org-toolkit.zip -d packages/org-toolkit
 ```
 
-4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドで8機能を一括デプロイします。
+4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドでアプリと9機能を一括デプロイします。最終導入時は、先に下記「システム管理者プロファイルで運用する場合」の除外手順を実施します。
 
 ```sh
 sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias> --wait 60
 ```
 
-以下は各機能の接続設定と利用権限です。
+## 導入時のアクセス付与
+
+デプロイ後、導入確認を行う管理者に権限セット「Admin Toolkit アクセス」(`AdminToolkitAccess`) を割り当てると、アプリケーションランチャーに Admin Toolkit が表示されます。設定の［権限セット］から対象を開き、［割り当ての管理］で利用者を指定します。この権限セットには、配布する全9機能のタブと Apex クラス、カスタム権限、外部ログイン情報のプリンシパルアクセスなどが含まれます。外部接続の準備と利用者本人の OAuth 認証は下記の機能別手順に従います。
+
+Admin Toolkit のナビゲーションは、ホーム、組織、オブジェクト、設定変更履歴、Apex バッチ、ログイン履歴の各エクスプローラー、外部クライアントアプリ認証管理、OAuth トークン発行の順です。Sandbox マスキングとユーザー作成アシスタントは別の Lightning アプリにタブを追加して利用できます。
+
+## システム管理者プロファイルで運用する場合
+
+1. 最終導入用に ZIP を新しいフォルダへ展開します。権限の設定内容を参照できるよう、元の ZIP を手元に残します。
+2. 展開先から `permissionsets/AdminToolkitAccess.permissionset` を取り除き、同じ展開先の `package.xml` から `<name>PermissionSet</name>` を持つ `<types>` ブロックを削除します。`CustomPermission` は各機能が使用するため残します。
+3. その展開先を指定してデプロイします。導入先のシステム管理者プロファイルで Admin Toolkit を表示可能にし、同梱の権限セット定義を参照して、タブ、Apex クラス、カスタム権限、外部ログイン情報のプリンシパルなどの不足分を付与します。除外だけでプロファイルに権限が移ることはありません。
+4. 導入確認と最終運用が同じ組織の場合は、プロファイル設定後に確認用ユーザーの権限セット割り当てを解除し、アプリの表示と必要な機能を確認します。デプロイ対象からの除外では、導入済みの権限セットや割り当ては削除されません。
 
 ## 外部クライアントアプリ認証管理
 
@@ -30,16 +41,13 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ### タブと利用権限
 
-アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「外部クライアントアプリ認証管理」を追加します。
-
-- 利用者への設定：`LwcExternalClientAppManager`。
 - 利用条件：カスタム権限 `ManageExternalClientAppCredentials`、プリンシパル利用とクライアントの秘密を扱う管理権限を付与。
 
 ### 本人認証
 
 1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `ExternalClientAppManager` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token openid`、プリンシパルの ID 種別はユーザーごと、パラメーター名は `ExternalClientAppManagerUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
 2. ［指定ログイン情報］で名前が `ExternalClientAppManager` の指定ログイン情報を作成または編集し、URL に導入先の My Domain URL、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオフにします。
-3. 権限セット `LwcExternalClientAppManager` の［外部ログイン情報プリンシパルアクセス］で `ExternalClientAppManager-ExternalClientAppManagerUserPrincipal` が有効なことを確認し、利用者に権限セットを割り当てます。
+3. 導入確認時は権限セット `AdminToolkitAccess`、最終運用時はシステム管理者プロファイルの［外部ログイン情報プリンシパルアクセス］で `ExternalClientAppManager-ExternalClientAppManagerUserPrincipal` が有効なことを確認します。
 4. 利用者本人で［外部クライアントアプリ認証管理］を開き、［認証］が表示されたらクリックしてアクセスを許可します。タブに戻り、管理対象アプリの選択欄が表示されることを確認します。
 
 ## OAuth トークン発行
@@ -48,9 +56,6 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ### タブと利用権限
 
-アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「OAuth トークン発行」を追加します。
-
-- 利用者への設定：`LwcOAuthTokenIssuance`。
 - 利用条件：導入先の対象アプリの利用許可と登録済みコールバックURLを使用。ApexからMy Domainへのトークン交換を許可し、必要に応じてリモートサイト設定に登録。
 
 ## オブジェクトエクスプローラー
@@ -65,16 +70,13 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ### タブと利用権限
 
-アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「オブジェクトエクスプローラー」を追加します。
-
-- 利用者への設定：`LwcObjectExplorer`。
 - 利用条件：取引先・取引先責任者の参照、APIの有効化、データ分類の変更、プリンシパル利用を付与。個別の項目公開範囲は導入先で設定。
 
 ### 本人認証
 
 1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `InternalSalesforceApi` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token`、プリンシパルの ID 種別はユーザーごと、パラメーター名は `InternalSalesforceApiUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
 2. ［指定ログイン情報］で名前が `InternalSalesforceApi` の指定ログイン情報を作成または編集し、URL に導入先の My Domain URL、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオンにします。
-3. 権限セット `LwcObjectExplorer` の［外部ログイン情報プリンシパルアクセス］で `InternalSalesforceApi-InternalSalesforceApiUserPrincipal` が有効なことを確認し、利用者に権限セットを割り当てます。
+3. 導入確認時は権限セット `AdminToolkitAccess`、最終運用時はシステム管理者プロファイルの［外部ログイン情報プリンシパルアクセス］で `InternalSalesforceApi-InternalSalesforceApiUserPrincipal` が有効なことを確認します。
 4. 利用者本人で［オブジェクトエクスプローラー］を開き、［認証］が表示されたらクリックしてアクセスを許可します。タブに戻り、オブジェクトの検索欄が表示されることを確認します。
 5. アクセストークンの有効期限が切れた後、同じ利用者でオブジェクトエクスプローラーを開き、再ログインせずに項目のデータ分類を取得できることを確認します。
 
@@ -84,16 +86,13 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ### タブと利用権限
 
-アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「組織エクスプローラー」を追加します。
-
-- 利用者への設定：`LwcOrgExplorer`。
 - 利用条件：実行者が参照できるユーザー・ロール・項目を表示。
 
 ## Sandboxマスキング
 
 スクラッチ組織とSandboxで、標準システム管理者が顧客・活動・追加指定したオブジェクトをマスキングします。結果は実行者のChatterフィードに投稿します。Chatter無効時や投稿失敗時は標準のApexジョブで状態を確認してください。
 
-実行する標準システム管理者に権限セット `LwcSandboxMasking` を割り当て、利用するLightningアプリのナビゲーション項目に「Sandboxマスキング」を追加してください。データ更新は画面からバッチを開始すると実行されます。
+実行する標準システム管理者にカスタム権限 `RunSandboxMasking` を付与し、利用するLightningアプリのナビゲーション項目に「Sandboxマスキング」を追加してください。データ更新は画面からバッチを開始すると実行されます。
 
 ## 設定変更履歴エクスプローラー
 
@@ -101,9 +100,7 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ### タブと利用権限
 
-アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「設定変更履歴エクスプローラー」を追加します。
-
-- 利用者に権限セット `LwcSetupAuditTrailExplorer` を割り当てます。この権限セットでタブ表示、Apex 実行、設定変更履歴の参照を許可します。
+設定変更履歴の参照には「設定変更履歴を参照」権限を使用します。
 
 ## ユーザー作成アシスタント
 
@@ -113,7 +110,6 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 アプリケーションマネージャーで対象のLightningアプリを編集し、ナビゲーション項目に「ユーザー作成アシスタント」を追加します。
 
-- 利用者への設定：`LwcUserCreateAssistant`。
 - 利用条件：実行者の「設定・定義を参照」「ユーザーの管理」、Userの参照・作成・編集権限を使用。割り当ての引き継ぎには対応する割り当て権限が必要。
 
 保存画面の選択に応じてコピー元ユーザーの無効化、作成先へのパスワードリセット通知も行います。確認画面で対象と選択内容を照合してください。
@@ -122,4 +118,8 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 「ジョブ予定」「ジョブ履歴」「Batch」「Scheduler」の各タブで予約、実行履歴、クラス定義を確認できます。各タブの「CSV出力」から、表示中の列と同じ順序で全件を保存できます。
 
-「設定・定義を参照」権限を持つ利用者に、権限セット `LwcApexBatchExplorer` を割り当てます。アプリのナビゲーションから開く場合は、利用する Lightning アプリに「Apex バッチ エクスプローラー」タブを追加します。
+利用者には「設定・定義を参照」権限が必要です。
+
+## ログイン履歴エクスプローラー
+
+ログイン履歴の検索、集計、CSV 出力には「ログイン履歴の監視」または「ユーザーの管理」権限が必要です。`AdminToolkitAccess` には「ログイン履歴の監視」を含めています。
