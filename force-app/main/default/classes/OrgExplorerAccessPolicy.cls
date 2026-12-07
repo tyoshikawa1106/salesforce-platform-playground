@@ -1,5 +1,5 @@
 /**
- * 組織探索の参照権限と公開エラー
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerAccessPolicy {
 

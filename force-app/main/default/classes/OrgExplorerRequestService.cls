@@ -1,5 +1,5 @@
 /**
- * 階層一覧と起点候補の検索条件
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerRequestService {
 

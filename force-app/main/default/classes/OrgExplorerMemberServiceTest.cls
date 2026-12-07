@@ -1,5 +1,5 @@
 /**
- * ユーザーの公開項目・関連先・標準カーソルの一覧変換
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerMemberServiceTest {

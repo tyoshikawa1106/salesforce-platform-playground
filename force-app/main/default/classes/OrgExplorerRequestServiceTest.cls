@@ -1,5 +1,5 @@
 /**
- * 検索条件と一覧取得位置の入力契約
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerRequestServiceTest {

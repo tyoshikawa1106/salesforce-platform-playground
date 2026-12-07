@@ -1,5 +1,5 @@
 /**
- * 対象IDと参照項目を限定した組織探索の照会
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerSelectorTest {

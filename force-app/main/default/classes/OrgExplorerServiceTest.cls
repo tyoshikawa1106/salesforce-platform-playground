@@ -1,5 +1,5 @@
 /**
- * ロール・上司構造と候補・人数の変換
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerServiceTest {

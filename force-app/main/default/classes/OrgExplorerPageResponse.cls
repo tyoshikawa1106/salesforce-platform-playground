@@ -1,5 +1,5 @@
 /**
- * 階層・メンバー・検索候補のページ
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerPageResponse {
 
@@ -68,7 +68,7 @@ public with sharing class OrgExplorerPageResponse {
         this.memberNotice = '';
     }
     /**
-     * 組織図と階層一覧のノード
+     * 組織エクスプローラー画面
      */
     public class Node {
 
