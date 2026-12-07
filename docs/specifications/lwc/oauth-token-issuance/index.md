@@ -1,4 +1,4 @@
-# OAuth トークン発行
+# OAuthトークン発行
 
 ## 機能の用途
 
@@ -15,7 +15,7 @@
 - [画面と操作](../../../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuance.js)
 - [認可 URL・コールバックの解析](../../../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuanceLogic.js)
 - [Apex Controller](../../../../force-app/main/default/classes/OAuthTokenIssuanceController.cls)、[Service](../../../../force-app/main/default/classes/OAuthTokenIssuanceService.cls)、[結果](../../../../force-app/main/default/classes/OAuthTokenIssuanceResult.cls)
-- Salesforce アプリの「OAuth トークン発行」タブ（`OAuthTokenIssuance`）
+- Salesforce アプリの「OAuthトークン発行」タブ（`OAuthTokenIssuance`）
 
 ### 対応するApexテスト
 
@@ -26,7 +26,7 @@
 
 ## アクセスするデータ・項目
 
-画面タイトル「OAuth トークン発行」の直下、アプリケーション情報の入力欄より上に、API 接続先と現在ログインしているユーザーを表示します。発行前の接続先にはこの組織の My Domain を使用し、発行後は Salesforce の応答に `instance_url` があればその値を表示します。ユーザーは `氏名 (ログインユーザー名)` 形式です。別タブで別のアカウントを使って認可した場合、発行されるトークンは認可したユーザーに対応します。
+画面タイトル「OAuthトークン発行」の直下、アプリケーション情報の入力欄より上に、API 接続先と現在ログインしているユーザーを表示します。発行前の接続先にはこの組織の My Domain を使用し、発行後は Salesforce の応答に `instance_url` があればその値を表示します。ユーザーは `氏名 (ログインユーザー名)` 形式です。別タブで別のアカウントを使って認可した場合、発行されるトークンは認可したユーザーに対応します。
 
 「トークン発行結果」にはアクセストークン、リフレッシュトークン、付与されたスコープ、トークンタイプを表示します。`id_token` が返った場合は ID トークンも表示します。トークンを個別にコピーできます。リフレッシュトークンが返らない場合は未返却を表示します。
 

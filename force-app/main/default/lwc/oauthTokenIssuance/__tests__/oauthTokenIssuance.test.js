@@ -105,7 +105,7 @@ test('認可を始める前に API 接続先と現在のログインユーザー
     const callback = element.shadowRoot.querySelector('lightning-textarea');
     expect(callback.disabled).toBe(true);
     expect(callback.parentElement.dataset.locked).toBe('true');
-    expect(apiDetails.previousElementSibling.querySelector('h1').textContent).toBe('OAuth トークン発行');
+    expect(apiDetails.previousElementSibling.querySelector('h1').textContent).toBe('OAuthトークン発行');
     expect(apiDetails.nextElementSibling.querySelector('h2').textContent).toBe('アプリケーション情報');
     expect(element.shadowRoot.querySelector('a[target="_blank"]')).toBeNull();
     expect(exchangeCode).not.toHaveBeenCalled();

@@ -27,7 +27,7 @@ it('取得した全件を同じ表に表示し、選択タブ内にCSV出力を�
     const table = element.shadowRoot.querySelector('lightning-datatable');
     expect(table.data).toHaveLength(51);
     expect(table.data[50].id).toBe('100');
-    expect(element.shadowRoot.querySelector('nav, lightning-input, lightning-combobox, header lightning-button')).toBeNull();
+    expect(element.shadowRoot.querySelector('nav, lightning-input, lightning-combobox')).toBeNull();
     expect(element.shadowRoot.querySelector('lightning-tab lightning-button').label).toBe('CSV出力');
     await expect(element).toBeAccessible();
 });
@@ -44,6 +44,25 @@ it('旧タブの遅い応答を破棄して履歴の空状態を保持する', a
     expect(element.shadowRoot.querySelector('lightning-datatable')).toBeNull();
     expect(element.shadowRoot.querySelector('[role=status]').textContent).toContain('表示するデータはありません');
 });
+it.each(['schedule', 'history', 'batch', 'scheduler'])('%s の更新中と完了後に選択タブを維持する', async tab => {
+    loadPage.mockResolvedValue(response());
+    const root = mount().shadowRoot;
+    await flush();
+    Array.from(root.querySelectorAll('lightning-tab')).find(item => item.value === tab).dispatchEvent(new CustomEvent('active'));
+    await flush();
+    let complete;
+    loadPage.mockReturnValueOnce(new Promise(resolve => { complete = resolve; }));
+    const button = root.querySelector('header lightning-button');
+    button.click();
+    await flush();
+    expect(JSON.parse(loadPage.mock.lastCall[0].request)).toEqual({ tab, cursor: '', cutoff: null });
+    expect(button.disabled).toBe(true);
+    expect(root.querySelector('lightning-tabset').activeTabValue).toBe(tab);
+    complete(response());
+    await flush();
+    expect(button.disabled).toBe(false);
+    expect(root.querySelector('lightning-tabset').activeTabValue).toBe(tab);
+});
 it('取得エラー時の再試行で復旧し、通常時にはタブ内でCSV出力できる', async () => {
     loadPage.mockRejectedValueOnce(new Error()).mockResolvedValueOnce(response());
     const element = mount();
@@ -54,7 +73,7 @@ it('取得エラー時の再試行で復旧し、通常時にはタブ内でCSV�
     retry.dispatchEvent(new CustomEvent('click'));
     await flush();
     expect(element.shadowRoot.querySelector('[role=alert]')).toBeNull();
-    expect(element.shadowRoot.querySelector('header lightning-button')).toBeNull();
+    expect(element.shadowRoot.querySelector('header lightning-button').label).toBe('更新');
     expect(element.shadowRoot.querySelector('lightning-tab lightning-button').disabled).toBe(true);
 });
 it('ダウンロードには表示された全件を含める', async () => {

@@ -19,10 +19,10 @@ Lightning Web Componentsで実装した機能の仕様書一覧です。Apex本�
 | 組織エクスプローラー           | `orgExplorer`              | [組織エクスプローラー](org-explorer/index.md)                          |
 | オブジェクトエクスプローラー   | `objectExplorer`           | [オブジェクトエクスプローラー](object-explorer/index.md)               |
 | 設定変更履歴エクスプローラー   | `setupAuditTrailExplorer`  | [設定変更履歴エクスプローラー](setup-audit-trail-explorer/index.md)    |
-| Apex バッチ エクスプローラー   | `apexBatchExplorer`        | [Apex バッチ エクスプローラー](apex-batch-explorer/index.md)           |
+| Apexバッチエクスプローラー     | `apexBatchExplorer`        | [Apexバッチエクスプローラー](apex-batch-explorer/index.md)             |
 | ログイン履歴エクスプローラー   | `loginHistoryExplorer`     | [ログイン履歴エクスプローラー](login-history-explorer/index.md)        |
 | 外部クライアントアプリ認証管理 | `externalClientAppManager` | [外部クライアントアプリ認証管理](external-client-app-manager/index.md) |
-| OAuth トークン発行             | `oauthTokenIssuance`       | [OAuth トークン発行](oauth-token-issuance/index.md)                    |
+| OAuthトークン発行              | `oauthTokenIssuance`       | [OAuthトークン発行](oauth-token-issuance/index.md)                     |
 
 設定変更履歴エクスプローラーを除き、複数の修正理由を一覧にする通知は、重複を除いた先頭5件まで表示します。6件以上の場合は同じ通知に総件数を表示します。取引先一括更新の行別エラーは各行単位でこの上限を適用します。
 
@@ -34,4 +34,4 @@ Lightning Web Componentsで実装した機能の仕様書一覧です。Apex本�
 
 画面上部に結果が出る保存・実行操作では、確認がある場合は確定後に、操作したページ・カード・モーダルの先頭へスクロールします。動きを減らす設定では即座に移動します。
 
-オブジェクトエクスプローラーの分類CSV取込と認証解除、外部クライアントアプリ認証管理の解除・資格情報更新の事前確認エラー、OAuth トークン発行の操作エラーでも、案内を表示する画面の先頭へ戻します。モーダル内で入力を続ける間は、エラーをその入力欄またはモーダル本文に表示します。
+オブジェクトエクスプローラーの分類CSV取込と認証解除、外部クライアントアプリ認証管理の解除・資格情報更新の事前確認エラー、OAuthトークン発行の操作エラーでも、案内を表示する画面の先頭へ戻します。モーダル内で入力を続ける間は、エラーをその入力欄またはモーダル本文に表示します。
