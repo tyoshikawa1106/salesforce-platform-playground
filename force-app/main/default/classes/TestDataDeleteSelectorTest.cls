@@ -1,5 +1,5 @@
 /**
- * 指定ジョブと対象の残存確認を検証
+ * テストデータ一括削除画面
  */
 @IsTest
 private with sharing class TestDataDeleteSelectorTest {

@@ -1,5 +1,5 @@
 /**
- * テストデータ削除の対象と実行条件
+ * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteService {
 

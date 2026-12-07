@@ -1,5 +1,5 @@
 /**
- * 未受付画面の初期値を検証
+ * テストデータ一括削除画面
  */
 @IsTest
 private with sharing class TestDataDeleteWrapperTest {

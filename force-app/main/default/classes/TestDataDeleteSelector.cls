@@ -1,5 +1,5 @@
 /**
- * テストデータ削除の権限・残件数・ジョブ照会
+ * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteSelector {
     /**
