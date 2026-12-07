@@ -1,5 +1,5 @@
 /**
- * ユーザー作成フォームの項目定義
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldCatalog {
     // ユーザー編集ページに対応する項目をセクション順に列挙

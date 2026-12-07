@@ -1,5 +1,5 @@
 /**
- * ユーザー作成フォームと権限割り当て
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantService {
     // 日付・日時・時刻の値だけを標準の JSON 形式に変換
@@ -95,7 +95,7 @@ public with sharing class UserCreateAssistantService {
     }
 
     /**
-     * 項目の既存値と入力条件
+     * ユーザー作成アシスタント画面
      */
     private class FieldPresentation {
         private final Map<String,Object> values;

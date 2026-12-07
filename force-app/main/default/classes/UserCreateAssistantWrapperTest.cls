@@ -1,5 +1,5 @@
 /**
- * ユーザー作成フォームの初期状態の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantWrapperTest {
