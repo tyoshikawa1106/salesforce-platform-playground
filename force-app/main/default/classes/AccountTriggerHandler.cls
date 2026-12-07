@@ -1,5 +1,5 @@
 /**
- * 取引先名の法人格補正
+ * 取引先トリガー
  */
 public with sharing class AccountTriggerHandler {
 

@@ -1,4 +1,4 @@
-// 取引先名の法人格補正
+// 取引先トリガー
 trigger AccountTrigger on Account (before insert, before update) {
 
     AccountTriggerHandler handler = new AccountTriggerHandler();
