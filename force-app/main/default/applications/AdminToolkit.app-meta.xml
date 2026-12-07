@@ -15,6 +15,7 @@
     <tabs>SetupAuditTrailExplorer</tabs>
     <tabs>LoginHistoryExplorer</tabs>
     <tabs>ApexBatchExplorer</tabs>
+    <tabs>UserCreateAssistant</tabs>
     <tabs>ExternalClientAppManager</tabs>
     <tabs>OAuthTokenIssuance</tabs>
     <tabs>SandboxMasking</tabs>

@@ -2,7 +2,7 @@
 
 ## 機能の用途
 
-Salesforce アプリの「OAuth トークン発行」の次に配置する、新規ユーザーの作成画面です。コピー元の情報を見ながら入力し、そのユーザーに割り当てられた権限セットや権限セットグループを引き継げます。
+Salesforce アプリと Admin Toolkit の［ユーザー作成アシスタント］タブから開く、新規ユーザーの作成画面です。コピー元の情報を見ながら入力し、そのユーザーに割り当てられた権限セットや権限セットグループを引き継げます。
 
 同じユーザーライセンス・ロール・プロファイルで新しい利用者を登録するときに使用します。既存ユーザーを置き換える場合は、元ユーザーの編集と無効化も同時に行えます。
 
@@ -17,7 +17,7 @@ Salesforce アプリの「OAuth トークン発行」の次に配置する、新
 | [画面](../../../../force-app/main/default/lwc/userCreateAssistant/userCreateAssistant.html)・[Controller](../../../../force-app/main/default/lwc/userCreateAssistant/userCreateAssistant.js)・[表示ロジック](../../../../force-app/main/default/lwc/userCreateAssistant/userCreateAssistantLogic.js) | コピー元選択、左右のフォーム、入力検証、保存       |
 | [UserCreateAssistantController](../../../../force-app/main/default/classes/UserCreateAssistantController.cls)                                                                                                                                                                                        | 元ユーザーの変更、新規作成、権限割り当ての一括保存 |
 | [UserCreateAssistantService](../../../../force-app/main/default/classes/UserCreateAssistantService.cls)・[Selector](../../../../force-app/main/default/classes/UserCreateAssistantSelector.cls)・[Wrapper](../../../../force-app/main/default/classes/UserCreateAssistantWrapper.cls)                | 表示項目、保存要求、ユーザー・割り当ての取得       |
-| [タブ](../../../../force-app/main/default/tabs/UserCreateAssistant.tab-meta.xml)・[Salesforce アプリ](../../../../force-app/main/default/applications/Salesforce.app-meta.xml)                                                                                                                       | ナビゲーションからの起動                           |
+| [タブ](../../../../force-app/main/default/tabs/UserCreateAssistant.tab-meta.xml)・[Salesforce アプリ](../../../../force-app/main/default/applications/Salesforce.app-meta.xml)・[Admin Toolkit](../../../../force-app/main/default/applications/AdminToolkit.app-meta.xml)                           | ナビゲーションからの起動                           |
 
 [UserCreateAssistantFieldCatalog](../../../../force-app/main/default/classes/UserCreateAssistantFieldCatalog.cls) が項目定義と参照範囲を決定し、[UserCreateAssistantFieldInput](../../../../force-app/main/default/classes/UserCreateAssistantFieldInput.cls) が保存値の検証と型変換を担当します。
 
