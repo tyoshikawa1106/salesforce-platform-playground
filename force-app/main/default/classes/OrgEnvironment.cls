@@ -1,5 +1,5 @@
 /**
- * Salesforce 組織の実行環境
+ * 共通クラス: Salesforce 組織の環境判定
  */
 public with sharing class OrgEnvironment {
 
