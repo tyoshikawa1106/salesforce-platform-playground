@@ -66,7 +66,7 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(String.valueOf(person.Id), saved.LastName);
             Assert.areEqual(18, saved.LastName.length());
             Assert.areEqual('********', saved.FirstName);
-            Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Phone));
+            Assert.areEqual('0005111222', saved.Phone);
             Assert.areEqual(String.valueOf(person.Id).toLowerCase() + '@example.com', saved.Email);
         }
     }
@@ -183,8 +183,8 @@ private class SandboxMaskingBatchTest {
         Map<String, Schema.SObjectField> personFields = new Map<String, Schema.SObjectField>{
             'IsPersonAccount' => null, 'PersonMailingState' => null, 'BillingState' => Account.BillingState
         };
-        Assert.areEqual(new Set<String>{'Id','BillingState','IsPersonAccount','PersonMailingState'},
-            SandboxMaskingBatch.contextColumns(Account.SObjectType, personFields), '個人取引先の識別と局番決定に必要な項目');
+        Assert.areEqual(new Set<String>{'Id','IsPersonAccount'},
+            SandboxMaskingBatch.contextColumns(Account.SObjectType, personFields), '地域項目を取得せず個人取引先を識別');
     }
 
     /**
@@ -192,10 +192,8 @@ private class SandboxMaskingBatchTest {
      * @param saved 保存後の取引先
      */
     private static void assertBusinessPhones(Account saved) {
-        String prefix = saved.BillingState == '大阪府' ? '06' : '03';
-        Assert.isTrue(Pattern.matches(prefix + '[0-9]{8}', saved.Phone), '請求先の地域に合わせて採番する。');
-        Assert.isTrue(Pattern.matches(prefix + '[0-9]{8}', saved.Fax), 'FAX も同じ局番を使う。');
-        Assert.areNotEqual(saved.Phone, saved.Fax, '同じレコードでも入力済み項目ごとに採番する。');
+        Assert.areEqual(new Set<String>{'0005111222', '0005111223'}, new Set<String>{saved.Phone, saved.Fax},
+            '同じレコードでも入力済みの電話とFAXに別々の連番を付ける。');
     }
 
     /**
@@ -290,13 +288,18 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(String.valueOf(sample.Id), saved.LastName);
             Assert.areEqual('********', saved.FirstName);
             Assert.areEqual(String.valueOf(sample.Id).toLowerCase() + '@example.com', saved.Email);
-            Assert.isTrue(Pattern.matches('03[0-9]{8}', saved.Phone));
+            Assert.areEqual('0005111222', saved.Phone);
             Assert.areEqual('********', saved.Street);
             Assert.areEqual(sample.City, saved.City);
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
             Assert.areEqual('株式会社' + sample.Id, saved.Company);
             Assert.areEqual('********', [SELECT Description FROM Task WHERE Id = :todo.Id WITH USER_MODE].Description, '後続のToDoを更新');
             Assert.areEqual('********', [SELECT Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE].Description, '最終段階の行動を更新');
+            Id userId = UserInfo.getUserId();
+            List<FeedItem> posts = [SELECT Body FROM FeedItem WHERE ParentId = :userId WITH USER_MODE];
+            Assert.areEqual(1, posts.size(), '最終段階で1件に集約');
+            Assert.isTrue(posts[0].Body.contains('対象オブジェクト: Event'));
+            Assert.isFalse(posts[0].Body.contains('before@example.com'));
         }
     }
 
@@ -344,9 +347,54 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual(0, new SandboxMaskingBatchSelector().getJob(jobId).NumberOfErrors);
             Assert.areEqual('テスト' + company.Id, [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE].Name);
             Assert.areEqual(contact.LastName, [SELECT LastName FROM Contact WHERE Id = :contact.Id WITH USER_MODE].LastName);
+            Id userId = UserInfo.getUserId();
+            List<FeedItem> partial = [SELECT Body FROM FeedItem WHERE ParentId = :userId WITH USER_MODE];
+            Assert.areEqual(1, partial.size());
+            Assert.isTrue(partial[0].Body.contains('後続バッチを登録できませんでした。'));
             Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch'
                 AND JobType = 'BatchApex' AND Id != :jobId WITH USER_MODE], '実行できない後続ジョブを登録しない');
         }
     }
 
+    /**
+     * 実行者フィードへの投稿と投稿失敗の区別
+     */
+    @IsTest
+    static void testNotifyUser() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            Id userId = UserInfo.getUserId();
+            SandboxMaskingBatch.notifyUser(userId, 'テスト実行結果');
+            List<FeedItem> posts = [SELECT Body FROM FeedItem WHERE ParentId = :userId WITH USER_MODE];
+            Assert.areEqual(1, posts.size());
+            Assert.areEqual('Sandboxマスキング 実行結果\nテスト実行結果', posts[0].Body);
+            try {
+                SandboxMaskingBatch.notifyUser(null, 'テスト実行結果');
+                Assert.fail('投稿先がないときは終了処理を失敗させる');
+            } catch (SandboxMaskingService.MaskingException expected) {
+                Assert.isTrue(expected.getMessage().contains('Chatter投稿に失敗'));
+            }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 削除済み対象の更新失敗後も同じスコープの正常なレコードを更新
+     */
+    @IsTest
+    static void testExecute7() {
+        grantFeatureAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            List<Contact> records = new List<Contact>{new Contact(LastName='削除'), new Contact(LastName='正常')};
+            insert as user records;
+            Contact removed = records[0];
+            delete as user removed;
+            Test.startTest();
+            createBatch('Contact', true).execute(null, records);
+            Id retained = records[1].Id;
+            List<Contact> saved = [SELECT LastName FROM Contact WHERE Id = :retained WITH USER_MODE];
+            Assert.areEqual(String.valueOf(records[1].Id), saved[0].LastName);
+            Test.stopTest();
+        }
+    }
 }

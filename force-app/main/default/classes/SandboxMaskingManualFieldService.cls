@@ -58,7 +58,7 @@ public with sharing class SandboxMaskingManualFieldService {
     }
 
     /**
-     * 手動指定の項目定義・権限を照合し重複を除く
+     * 手動指定の型・更新可否を照合し重複を除く
      * @param info 対象オブジェクト
      * @param names 入力された項目名
      * @return スキーマに存在する正式な更新対象項目名
@@ -81,12 +81,16 @@ public with sharing class SandboxMaskingManualFieldService {
             if (!isManualText(field)) {
                 continue;
             }
-            String reason = manualFieldError(field.isAccessible() && field.isUpdateable(), field.isUnique());
-            if (reason == null) {
+            if (!field.isUnique()) {
                 selected.add(field.getName());
             } else {
-                errors.add(info.getName() + '.' + name + '：' + reason);
+                errors.add(info.getName() + '.' + name + '：一意制約のない項目を指定してください。');
             }
+        }
+        Set<String> readOnly = selected.clone();
+        readOnly.removeAll(objects.writableFields(info, selected));
+        for (String name : readOnly) {
+            errors.add(info.getName() + '.' + name + '：更新可能な項目を指定してください。');
         }
         if (!errors.isEmpty()) {
             throw new SandboxMaskingService.MaskingException(String.join(errors, '\n'));
@@ -105,21 +109,4 @@ public with sharing class SandboxMaskingManualFieldService {
             && !field.isHtmlFormatted() && !field.isAutoNumber() && !field.isCalculated();
     }
 
-    /**
-     * 固定文字列を設定できる項目の権限と一意制約の確認
-     * テストでは項目権限と一意制約を個別に指定する。
-     * @param writable 参照・更新が許可されているか
-     * @param uniqueField 一意制約があるか
-     * @return 使用できない理由、使用できる場合は null
-     */
-    @TestVisible
-    private String manualFieldError(Boolean writable, Boolean uniqueField) {
-        if (!writable) {
-            return '参照・更新できる項目を指定してください。';
-        }
-        if (uniqueField) {
-            return '一意制約のない項目を指定してください。';
-        }
-        return null;
-    }
 }

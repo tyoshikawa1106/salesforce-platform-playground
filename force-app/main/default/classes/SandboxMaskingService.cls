@@ -3,10 +3,6 @@
  */
 public with sharing class SandboxMaskingService {
     private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
-    public static final String PERSON_STATE_FIELD = 'PersonMailingState';
-    private static final Map<Schema.SObjectType, String> STATE_FIELDS = new Map<Schema.SObjectType, String>{
-        Account.SObjectType => 'BillingState', Contact.SObjectType => 'MailingState', Lead.SObjectType => 'State'
-    };
     // テストでは取得元を指定し、画面受付と後続バッチに同じ組織条件を適用する。
     @TestVisible
     private static OrganizationContext currentOrganization = new OrganizationContext();
@@ -36,15 +32,6 @@ public with sharing class SandboxMaskingService {
         sorted.sort();
         order.addAll(sorted);
         return order;
-    }
-
-    /**
-     * 電話・FAX の局番に使う都道府県
-     * @param objectType マスキング対象の型。
-     * @return 読み取り専用で照会する標準項目名。
-     */
-    public static String phoneStateField(Schema.SObjectType objectType) {
-        return STATE_FIELDS.get(objectType);
     }
 
     /**

@@ -553,7 +553,7 @@ export default class SandboxMasking extends LightningElement {
                 // 今回の操作を対象別の入力状態へ反映
                 this.targets = this.targets.map((target) => ({ ...target, manualInput: '' }));
                 // 受付完了と結果通知の方法を表示
-                this.message = '実行を受け付けました。全対象の処理後に結果をメールでお知らせします。';
+                this.message = '実行を受け付けました。全対象の処理後に実行ユーザーのChatterフィードに結果を投稿します。';
             });
         } finally {
             // ジョブ受付の待機状態を解除

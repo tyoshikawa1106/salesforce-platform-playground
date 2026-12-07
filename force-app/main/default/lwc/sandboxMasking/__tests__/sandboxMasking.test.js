@@ -121,6 +121,7 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(startRun).toHaveBeenCalledTimes(1);
         expect(startRun).toHaveBeenCalledWith({ fieldsByObject: {} });
+        expect(root.querySelector('c-status-notice[role="status"]').textContent).toContain('Chatterフィード');
         expect(run.disabled).toBe(true);
         await expect(element).toBeAccessible();
     });
@@ -360,6 +361,7 @@ describe('Sandboxマスキング', () => {
             const manual = root.querySelector(`lightning-textarea[data-object="${name}"]`);
             const group = manual.closest('section').querySelector('[data-group="communication"]');
             expect([...group.querySelectorAll('td:first-of-type')].map(cell => cell.textContent)).toEqual(['ReplyTo__c', 'Callback__c']);
+            expect(group.textContent).toContain('0005111222～0009999999');
             expect(manual.required).toBe(false);
         }
         buttonByLabel(root, 'マスキングを実行').click();

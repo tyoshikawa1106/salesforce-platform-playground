@@ -91,9 +91,9 @@ sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias>
 
 ## Sandboxマスキング
 
-スクラッチ組織とSandboxで、取引先・取引先責任者・リードを順番にマスキングします。完了時に実行ユーザーへ処理結果をメールで通知します。
+スクラッチ組織とSandboxで、標準システム管理者が顧客・活動・追加指定したオブジェクトをマスキングします。結果は実行者のChatterフィードに投稿します。Chatter無効時や投稿失敗時は標準のApexジョブで状態を確認してください。
 
-利用者に権限セット LwcSandboxMasking を割り当て、利用するLightningアプリのナビゲーション項目に「Sandboxマスキング」を追加してください。データ更新は画面からバッチを開始すると実行されます。
+実行する標準システム管理者に権限セット `LwcSandboxMasking` を割り当て、利用するLightningアプリのナビゲーション項目に「Sandboxマスキング」を追加してください。データ更新は画面からバッチを開始すると実行されます。
 
 ## 設定変更履歴エクスプローラー
 

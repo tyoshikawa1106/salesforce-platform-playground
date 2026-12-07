@@ -12,7 +12,25 @@ public with sharing class SandboxMaskingSelector {
             FROM EntityDefinition
             WHERE IsCustomizable = true AND IsLayoutable = true AND IsQueryable = true
                 AND IsEverUpdatable = true AND IsDeprecatedAndHidden = false AND IsCustomSetting = false
-            WITH USER_MODE
+            WITH SYSTEM_MODE
+        ];
+    }
+
+    /**
+     * スキーマ上で更新可能な候補項目の取得
+     * @param objectName 対象オブジェクトAPI名
+     * @param names 定義を確認する候補項目名
+     * @return 更新可能な項目定義
+     */
+    public List<EntityParticle> writableFields(String objectName, Set<String> names) {
+        if (String.isBlank(objectName) || names == null || names.isEmpty()) {
+            return new List<EntityParticle>();
+        }
+        return [
+            SELECT QualifiedApiName
+            FROM EntityParticle
+            WHERE EntityDefinition.QualifiedApiName = :objectName AND QualifiedApiName IN :names AND IsUpdatable = true
+            WITH SYSTEM_MODE
         ];
     }
 
@@ -27,6 +45,6 @@ public with sharing class SandboxMaskingSelector {
             ' COUNT() ' +
             'FROM ' +
             objectName +
-            recordFilter, new Map<String, Object>(), AccessLevel.USER_MODE);
+            recordFilter, new Map<String, Object>(), AccessLevel.SYSTEM_MODE);
     }
 }

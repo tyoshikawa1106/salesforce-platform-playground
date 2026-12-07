@@ -10,7 +10,7 @@ public with sharing class SandboxMaskingBatchSelector {
      * @return 対象レコードのカーソル
      */
     public Database.QueryLocator records(String objectName, String recordFilter, String columns) {
-        return Database.getQueryLocatorWithBinds('SELECT ' + columns + ' FROM ' + objectName + recordFilter, new Map<String, Object>(), AccessLevel.USER_MODE);
+        return Database.getQueryLocatorWithBinds('SELECT ' + columns + ' FROM ' + objectName + recordFilter, new Map<String, Object>(), AccessLevel.SYSTEM_MODE);
     }
 
     /**
@@ -22,6 +22,7 @@ public with sharing class SandboxMaskingBatchSelector {
         return [
             SELECT
                  NumberOfErrors
+                ,CreatedById
             FROM
                 AsyncApexJob
             WHERE
