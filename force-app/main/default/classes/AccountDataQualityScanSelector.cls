@@ -1,5 +1,5 @@
 /**
- * スキャン対象と管理レコードの照会
+ * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanSelector {
 

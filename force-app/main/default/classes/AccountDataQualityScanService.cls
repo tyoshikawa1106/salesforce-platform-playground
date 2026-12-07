@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質の判定とスキャン集計
+ * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanService {
 
@@ -254,7 +254,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * 処理単位ごとの品質チェック件数
+     * 取引先データ品質スキャン画面
      */
     private class ChunkCounts {
         public Integer missingPhoneCount = 0;
@@ -265,7 +265,7 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
-     * スキャンの入力・状態エラー
+     * 取引先データ品質スキャン画面
      */
     public class ScanException extends Exception {
     }

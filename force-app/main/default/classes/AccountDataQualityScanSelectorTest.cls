@@ -1,5 +1,5 @@
 /**
- * 取引先Cursorとスキャン管理レコードのデータアクセステスト
+ * 取引先データ品質スキャン画面
  */
 @IsTest
 private with sharing class AccountDataQualityScanSelectorTest {

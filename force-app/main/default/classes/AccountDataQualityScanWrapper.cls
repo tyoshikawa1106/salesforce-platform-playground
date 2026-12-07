@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャンの表示データ
+ * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanWrapper {
 
