@@ -1,5 +1,5 @@
 /**
- * データボードの件数集計
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewService {
 
@@ -178,7 +178,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * カードキーと件数 SOQL
+     * データボード画面
      */
     public class CountQuery {
         /**
@@ -205,7 +205,7 @@ public with sharing class ObjectMetricsOverviewService {
     }
 
     /**
-     * 上限情報付きの件数
+     * データボード画面
      */
     public class ObjectMetricCount {
         // 件数の取得に成功したか

@@ -1,5 +1,5 @@
 /**
- * オブジェクト別件数の一括照会テスト
+ * データボード画面
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewQueryRunnerTest {

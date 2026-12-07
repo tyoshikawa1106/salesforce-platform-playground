@@ -1,9 +1,5 @@
 /**
- * オブジェクト別件数の一括照会
- *
- * 異なる SObject の COUNT は単一 SOQL に統合できないため、Service が許可リストから
- * 作成した最大 50 件の計画に限り、残りの SOQL 枠を確認して Selector を順次呼び出す。
- * 通常の Selector として再利用せず、複数問い合わせの実行境界だけを担当する。
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewQueryRunner {
 
@@ -20,6 +16,8 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
 
     /**
      * カタログの件数照会
+     * 異なる SObject の COUNT は単一 SOQL に統合できないため、固定許可リストの最大 50 件に限り、
+     * 残りの SOQL 枠を確認して Selector を順次呼び出す。
      *
      * @param countQueries Service が許可リストから作成した最大 50 件の取得計画
      * @return 取得計画と同じ順序の取得状態付き件数

@@ -1,5 +1,5 @@
 /**
- * オブジェクト別件数の SOQL 照会
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewSelector {
 

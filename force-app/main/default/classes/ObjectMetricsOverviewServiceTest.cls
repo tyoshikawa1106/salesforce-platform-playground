@@ -1,5 +1,5 @@
 /**
- * データボードの件数集計テスト
+ * データボード画面
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewServiceTest {

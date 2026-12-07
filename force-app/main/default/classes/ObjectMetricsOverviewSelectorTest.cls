@@ -1,5 +1,5 @@
 /**
- * オブジェクト別件数の SOQL 照会テスト
+ * データボード画面
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewSelectorTest {
