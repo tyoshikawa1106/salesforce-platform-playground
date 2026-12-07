@@ -1,5 +1,5 @@
 /**
- * 言語・地域の設定値と更新結果
+ * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsWrapper {
 

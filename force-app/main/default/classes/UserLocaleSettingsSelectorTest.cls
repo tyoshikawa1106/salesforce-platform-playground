@@ -1,5 +1,5 @@
 /**
- * 本人だけの言語・地域設定取得の検証
+ * 言語・地域設定画面
  */
 @IsTest
 private class UserLocaleSettingsSelectorTest {

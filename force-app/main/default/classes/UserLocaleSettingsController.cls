@@ -1,5 +1,5 @@
 /**
- * ログインユーザーの言語・地域設定
+ * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsController {
 
