@@ -4,7 +4,7 @@ import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/setupAuditTrailExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
+import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyLabels, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 /**
  * ログイン履歴エクスプローラー
@@ -212,9 +212,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             if (generation !== this.generation)
                 return;
             // 項目の表示言語を実行ユーザーに合わせる。
-            this.labels = result.labels;
+            this.labels = historyLabels(result.labels);
             // 一覧の列と CSV の項目順を対応付ける。
-            this.columns = columnsFor(result.labels);
+            this.columns = columnsFor(this.labels);
             // 月全体の検索の起点をサーバー時刻で固定
             this.cutoff = result.cutoff;
             // 選択中のタブに応じて分析も再取得
