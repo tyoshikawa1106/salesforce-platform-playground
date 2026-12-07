@@ -4,7 +4,7 @@
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
-    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavPersonalizationDisabled>true</isNavPersonalizationDisabled>
     <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
     <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
     <label>Admin Toolkit</label>
@@ -13,8 +13,8 @@
     <tabs>OrgExplorer</tabs>
     <tabs>ObjectExplorer</tabs>
     <tabs>SetupAuditTrailExplorer</tabs>
-    <tabs>ApexBatchExplorer</tabs>
     <tabs>LoginHistoryExplorer</tabs>
+    <tabs>ApexBatchExplorer</tabs>
     <tabs>ExternalClientAppManager</tabs>
     <tabs>OAuthTokenIssuance</tabs>
     <tabs>SandboxMasking</tabs>
