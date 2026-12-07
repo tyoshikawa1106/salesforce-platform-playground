@@ -1,5 +1,5 @@
 /**
- * 未完了ToDo削除の日次起動テスト
+ * 未完了ToDo削除バッチ
  */
 @IsTest
 private with sharing class TaskCleanupBatchSchedulerTest {

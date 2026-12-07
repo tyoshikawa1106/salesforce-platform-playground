@@ -1,5 +1,5 @@
 /**
- * 未完了ToDo削除の日次起動
+ * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatchScheduler implements Schedulable {
 
