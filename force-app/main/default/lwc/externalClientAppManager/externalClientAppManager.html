@@ -238,25 +238,25 @@
                         </p>
                         <div class="slds-scrollable_x">
                             <table
-                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered"
+                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small"
                                 aria-label="ステージ資格情報"
                             >
                                 <thead>
                                     <tr>
-                                        <th scope="col">ステージID</th>
-                                        <th scope="col">状態</th>
+                                        <th scope="col" class="slds-cell-wrap">ステージID</th>
+                                        <th scope="col" class="slds-cell-wrap">状態</th>
 
-                                        <th scope="col">有効期限</th>
-                                        <th scope="col"><span class="slds-assistive-text">操作</span></th>
+                                        <th scope="col" class="slds-cell-wrap">有効期限</th>
+                                        <th scope="col" class="slds-cell-wrap"><span class="slds-assistive-text">操作</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <template for:each={stages} for:item="stage">
                                         <tr key={stage.id}>
-                                            <th scope="row">{stage.id}</th>
-                                            <td>{stage.stateLabel}</td>
+                                            <th scope="row" class="slds-cell-wrap">{stage.id}</th>
+                                            <td class="slds-cell-wrap">{stage.stateLabel}</td>
 
-                                            <td>
+                                            <td class="slds-cell-wrap">
                                                 <lightning-formatted-date-time
                                                     value={stage.expirationDate}
                                                     year="numeric"
@@ -266,7 +266,7 @@
                                                     minute="2-digit"
                                                 ></lightning-formatted-date-time>
                                             </td>
-                                            <td class="slds-text-align_right">
+                                            <td class="slds-cell-wrap slds-text-align_right">
                                                 <template lwc:if={stage.canDelete}
                                                     ><lightning-button
                                                         label="削除"

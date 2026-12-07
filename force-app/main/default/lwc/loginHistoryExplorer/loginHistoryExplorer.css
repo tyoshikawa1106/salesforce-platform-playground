@@ -1,7 +1,3 @@
-:host {
-    --c-history-font-size: 0.6875rem;
-}
-
 .c-filters {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -68,9 +64,6 @@
     height: max(6.625rem, calc(100dvh - var(--c-history-page-inset, 0px) - 9.875rem));
 }
 
-.c-history-table {
-    font-size: var(--c-history-font-size);
-}
 
 .c-search-lookup input {
     text-overflow: ellipsis;

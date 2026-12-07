@@ -314,12 +314,12 @@
                     </template>
                 </div>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
-                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered">
+                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
                             <tr>
                                 <template for:each={fieldColumns} for:item="column">
-                                    <th key={column.label} scope="col" style={column.style}>
+                                    <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
                                         <span class="slds-truncate slds-show" title={column.label}>{column.label}</span>
                                         <span class="c-column-resizer" role="separator" tabindex="0"
                                             aria-orientation="vertical" aria-label={column.resizeLabel}
@@ -333,7 +333,7 @@
                         <tbody>
                             <template for:each={fieldRows} for:item="field">
                                 <tr key={field.apiName} class={field.rowClass}>
-                                    <th scope="row" title={field.help}>
+                                    <th scope="row" title={field.help} class="slds-cell-wrap">
                                         {field.label}
                                         <template lwc:if={isClassify}>
                                             <template lwc:if={field.changed}>
@@ -343,30 +343,30 @@
                                             <p lwc:if={field.error} class="slds-form-element__help slds-text-color_error">{field.error}</p>
                                         </template>
                                     </th>
-                                    <td>{field.apiName}</td>
-                                    <td>{field.typeLabel}</td>
-                                    <td>
+                                    <td class="slds-cell-wrap">{field.apiName}</td>
+                                    <td class="slds-cell-wrap">{field.typeLabel}</td>
+                                    <td class="slds-cell-wrap">
                                         <template lwc:if={field.custom}>
                                             <lightning-icon icon-name="utility:check" size="x-small" alternative-text="カスタム項目"></lightning-icon>
                                         </template>
                                         <template lwc:else><span class="slds-assistive-text">標準項目</span></template>
                                     </td>
                                     <template lwc:if={isReference}>
-                                        <td><div class="c-field-text">{field.descriptionDisplay}</div></td>
-                                        <td><div class="c-field-text">{field.helpDisplay}</div></td>
-                                        <td>{field.createdAudit.dateText}</td>
-                                        <td class="c-audit-value">
+                                        <td class="slds-cell-wrap"><div class="c-field-text">{field.descriptionDisplay}</div></td>
+                                        <td class="slds-cell-wrap"><div class="c-field-text">{field.helpDisplay}</div></td>
+                                        <td class="slds-cell-wrap">{field.createdAudit.dateText}</td>
+                                        <td class="slds-cell-wrap c-audit-value">
                                             <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}>{field.createdAudit.userName}</a>
                                             <template lwc:else>{field.createdAudit.userName}</template>
                                         </td>
-                                        <td>{field.modifiedAudit.dateText}</td>
-                                        <td class="c-audit-value">
+                                        <td class="slds-cell-wrap">{field.modifiedAudit.dateText}</td>
+                                        <td class="slds-cell-wrap c-audit-value">
                                             <a lwc:if={field.modifiedAudit.url} href={field.modifiedAudit.url}>{field.modifiedAudit.userName}</a>
                                             <template lwc:else>{field.modifiedAudit.userName}</template>
                                         </td>
                                     </template>
                                     <template lwc:if={isClassify}>
-                                        <td class="slds-align-middle" aria-disabled={field.unavailable}>
+                                        <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
                                             <template lwc:if={field.editing}>
                                                     <div
                                                         class={field.complianceComboboxClass}
@@ -429,7 +429,7 @@
                                                 </template>
                                                 <template lwc:else>{field.complianceLabel}</template>
                                             </td>
-                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -446,7 +446,7 @@
                                                 </template>
                                                 <template lwc:else>{field.securityLabel}</template>
                                             </td>
-                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -463,7 +463,7 @@
                                                 </template>
                                                 <template lwc:else>{field.businessLabel}</template>
                                             </td>
-                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <div
                                                         class="c-owner-lookup slds-is-relative"
@@ -614,7 +614,7 @@
                             </template>
                             <template lwc:if={noFields}>
                                 <tr>
-                                    <td colspan={fieldColumns.length}>
+                                    <td colspan={fieldColumns.length} class="slds-cell-wrap">
                                         条件に一致する項目がありません。検索条件を変更してください。
                                     </td>
                                 </tr>

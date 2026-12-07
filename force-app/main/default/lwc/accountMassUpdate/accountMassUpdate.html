@@ -111,27 +111,27 @@
             <template lwc:if={emptyResult}><p>{emptyMessage}</p></template>
             <template lwc:if={searched}>
                 <div class="c-table-scroll slds-scrollable" data-empty={emptyResult} tabindex="0" role="region" aria-label="法人取引先の編集一覧">
-                    <table class="slds-table slds-table_bordered slds-table_col-bordered slds-table_cell-buffer">
+                    <table class="slds-table slds-table_bordered slds-table_col-bordered slds-text-body_small slds-table_cell-buffer">
                         <caption class="slds-assistive-text">
                             法人取引先の編集一覧。変更した行は保存するまで「変更あり」と表示されます。
                         </caption>
                         <thead>
                             <tr>
-                                <th class="slds-align-top" scope="col">取引先名</th>
-                                <th class="slds-align-top" scope="col">所有者</th>
-                                <th class="slds-align-top" scope="col">業種</th>
-                                <th class="slds-align-top" scope="col">種別</th>
-                                <th class="slds-align-top" scope="col">評価</th>
-                                <th class="slds-align-top" scope="col">作成日時</th>
-                                <th class="slds-align-top" scope="col">最終更新日時</th>
-                                <th class="slds-align-top" scope="col">状態</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">取引先名</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">所有者</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">業種</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">種別</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">評価</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">作成日時</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">最終更新日時</th>
+                                <th class="slds-cell-wrap slds-align-top" scope="col">状態</th>
                             </tr>
                         </thead>
                         <tbody>
                             <template for:each={rows} for:item="row">
                                 <tr key={row.Id} class={row.rowClass}>
-                                    <th class="slds-align-top" scope="row"><a href={row.url} target="_blank" rel="noopener">{row.Name}</a></th>
-                                    <td class="slds-align-top">
+                                    <th class="slds-cell-wrap slds-align-top" scope="row"><a href={row.url} target="_blank" rel="noopener">{row.Name}</a></th>
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-record-picker
                                             data-id={row.Id}
                                             data-field="OwnerId"
@@ -145,7 +145,7 @@
                                             required
                                         ></lightning-record-picker>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-combobox
                                             data-id={row.Id}
                                             data-field="Industry"
@@ -158,7 +158,7 @@
                                             disabled={row.industryDisabled}
                                         ></lightning-combobox>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-combobox
                                             data-id={row.Id}
                                             data-field="Type"
@@ -171,7 +171,7 @@
                                             disabled={row.typeDisabled}
                                         ></lightning-combobox>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-combobox
                                             data-id={row.Id}
                                             data-field="Rating"
@@ -184,7 +184,7 @@
                                             disabled={row.ratingDisabled}
                                         ></lightning-combobox>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-formatted-date-time
                                             value={row.CreatedDate}
                                             time-zone={timeZone}
@@ -195,7 +195,7 @@
                                             minute="2-digit"
                                         ></lightning-formatted-date-time>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <lightning-formatted-date-time
                                             value={row.LastModifiedDate}
                                             time-zone={timeZone}
@@ -206,7 +206,7 @@
                                             minute="2-digit"
                                         ></lightning-formatted-date-time>
                                     </td>
-                                    <td class="slds-align-top">
+                                    <td class="slds-cell-wrap slds-align-top">
                                         <span>{row.status}</span
                                         ><template lwc:if={row.error}
                                             ><div class="slds-form-element__help slds-text-color_error" role="alert"><div>

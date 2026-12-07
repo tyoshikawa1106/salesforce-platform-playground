@@ -92,25 +92,25 @@
                 </template>
             </div>
             <div class="slds-scrollable_x">
-                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered">
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small">
                     <caption class="slds-p-bottom_small">
                         削除順序と残件数（各行の照会時点。自動更新なし）
                     </caption>
                     <thead>
                         <tr>
-                            <th scope="col">順序</th>
-                            <th scope="col">オブジェクト</th>
-                            <th scope="col">API名</th>
-                            <th scope="col">残件数</th>
+                            <th scope="col" class="slds-cell-wrap">順序</th>
+                            <th scope="col" class="slds-cell-wrap">オブジェクト</th>
+                            <th scope="col" class="slds-cell-wrap">API名</th>
+                            <th scope="col" class="slds-cell-wrap">残件数</th>
                         </tr>
                     </thead>
                     <tbody>
                         <template for:each={view.rows} for:item="row">
                             <tr key={row.name}>
-                                <td>{row.order}</td>
-                                <th scope="row">{row.label}</th>
-                                <td>{row.name}</td>
-                                <td>{row.remaining}</td>
+                                <td class="slds-cell-wrap">{row.order}</td>
+                                <th scope="row" class="slds-cell-wrap">{row.label}</th>
+                                <td class="slds-cell-wrap">{row.name}</td>
+                                <td class="slds-cell-wrap">{row.remaining}</td>
                             </tr>
                         </template>
                     </tbody>
