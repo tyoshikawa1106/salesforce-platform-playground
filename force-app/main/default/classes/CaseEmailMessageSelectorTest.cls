@@ -1,5 +1,5 @@
 /**
- * ケースメールメッセージ PaginationCursor 問い合わせテスト
+ * ケースメールメッセージ一覧画面
  */
 @IsTest
 private with sharing class CaseEmailMessageSelectorTest {

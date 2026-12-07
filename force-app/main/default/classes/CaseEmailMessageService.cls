@@ -1,5 +1,5 @@
 /**
- * ケース別メール履歴の検索条件
+ * ケースメールメッセージ一覧画面
  */
 public with sharing class CaseEmailMessageService {
     // 画面が 1 回に追加表示するメール件数
@@ -114,7 +114,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * メール履歴の問い合わせ条件
+     * ケースメールメッセージ一覧画面
      */
     public class PageQuery {
         public Id caseId;
@@ -124,7 +124,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * Case ID の検証結果
+     * ケースメールメッセージ一覧画面
      */
     public class CaseIdValidationResult {
         public Boolean isValid;
@@ -145,7 +145,7 @@ public with sharing class CaseEmailMessageService {
     }
 
     /**
-     * ページ問い合わせ条件の作成結果
+     * ケースメールメッセージ一覧画面
      */
     public class PageQueryResult {
         public Boolean isValid;

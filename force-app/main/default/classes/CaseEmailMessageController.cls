@@ -1,5 +1,5 @@
 /**
- * ケースのメール履歴
+ * ケースメールメッセージ一覧画面
  */
 public with sharing class CaseEmailMessageController {
     // 予期しない取得失敗時に LWC へ返す案内

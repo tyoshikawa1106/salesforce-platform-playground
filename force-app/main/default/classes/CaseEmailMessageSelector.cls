@@ -1,5 +1,5 @@
 /**
- * ケース別メール履歴の照会
+ * ケースメールメッセージ一覧画面
  */
 public with sharing class CaseEmailMessageSelector {
     // UI で表示する最古メールを最大 100,000 件へ制限
