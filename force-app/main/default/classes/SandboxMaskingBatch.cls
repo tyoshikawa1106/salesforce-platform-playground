@@ -55,7 +55,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     }
 
     /**
-     * マスキング対象に加えて照会する識別項目と地域項目。テストでは個人取引先の項目構成を指定する。
+     * マスキング対象に加えて照会する識別項目。テストでは個人取引先の項目構成を指定する。
      * @param objectType 対象の型
      * @param fields 対象の項目定義
      * @return 更新ルールの判定に必要な項目名
@@ -63,15 +63,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     @TestVisible
     private static Set<String> contextColumns(Schema.SObjectType objectType, Map<String, Schema.SObjectField> fields) {
         Set<String> columns = new Set<String>{'Id'};
-        String stateField = SandboxMaskingService.phoneStateField(objectType);
-        if (stateField != null && fields.containsKey(stateField)) {
-            columns.add(stateField);
-        }
         if (objectType == Account.SObjectType && fields.containsKey('IsPersonAccount')) {
             columns.add('IsPersonAccount');
-            if (fields.containsKey(SandboxMaskingService.PERSON_STATE_FIELD)) {
-                columns.add(SandboxMaskingService.PERSON_STATE_FIELD);
-            }
         }
         return columns;
     }
@@ -90,7 +83,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
             return;
         }
         try {
-            List<Database.SaveResult> saved = Database.update(updates, false, AccessLevel.USER_MODE);
+            List<Database.SaveResult> saved = Database.update(updates, false, AccessLevel.SYSTEM_MODE);
             this.wrapper = this.service.summarize(this.wrapper, saved);
         } catch (DmlException e) {
             throw UserCreateAssistantSaveErrors.jobFailure('マスキング対象の更新', e);
@@ -107,6 +100,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         this.results.put(this.objectName, this.wrapper);
         List<String> order = SandboxMaskingService.runOrder(this.manualFields.keySet());
         Integer next = order.indexOf(this.objectName) + 1;
+        String warning = '';
         if (next < order.size()) {
             try {
                 SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results, this.definition);
@@ -117,12 +111,25 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
                 Database.executeBatch(nextBatch, scopeSize);
                 return;
             } catch (Exception e) {
-                String partial = this.service.describeRun(this.results);
-                this.service.notifyUser(partial + '\n後続バッチを登録できませんでした。未実行の対象は集計外です。');
-                return;
+                warning = '\n後続バッチを登録できませんでした。未実行の対象は集計外です。';
             }
         }
         String summary = this.service.describeRun(this.results);
-        this.service.notifyUser(summary);
+        notifyUser(job.CreatedById, summary + warning);
+    }
+
+    /**
+     * 実行者へのマスキング結果通知
+     * @param userId ジョブを登録したユーザー
+     * @param summary オブジェクト別の結果
+     */
+    @TestVisible
+    private static void notifyUser(Id userId, String summary) {
+        try {
+            // 実行者のフィードへ確定した件数とエラーコードだけを投稿
+            insert as user new FeedItem(ParentId = userId, Body = 'Sandboxマスキング 実行結果\n' + summary);
+        } catch (DmlException e) {
+            throw new SandboxMaskingService.MaskingException('マスキング結果のChatter投稿に失敗しました。Apexジョブを確認してください。');
+        }
     }
 }

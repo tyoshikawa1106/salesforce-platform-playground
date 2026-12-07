@@ -2,6 +2,8 @@
  * 対象オブジェクトの固定項目・連絡先項目と置換方法
  */
 public with sharing class SandboxMaskingStandardRules {
+    private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
+
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
         'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
         'BillingStreet' => 'STREET', 'ShippingStreet' => 'STREET'
@@ -36,31 +38,16 @@ public with sharing class SandboxMaskingStandardRules {
         } else if (SandboxMaskingService.runOrder().contains(info.getName())) {
             rules = customerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
         }
-        validateFixedFields(rules, fields);
         // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
         addCommunicationFields(rules, fields);
-        return rules;
-    }
-
-    /**
-     * 固定項目の存在と更新権限を照合する。テストでは利用可能な項目の組み合わせを指定する。
-     * @param rules スキーマに合わせて絞り込む置換ルール
-     * @param fields 実行者から見た項目定義
-     */
-    @TestVisible
-    private void validateFixedFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
-        // 固定対象が更新できない場合は全件成功と誤報しないように開始を拒否
+        // 固定・自動対象を同じ項目定義で絞り込む
+        Set<String> writable = objects.writableFields(info, rules.keySet());
         for (String name : rules.keySet().clone()) {
-            Schema.SObjectField token = fields.get(name);
-            if (token == null) {
+            if (!writable.contains(name)) {
                 rules.remove(name);
-                continue;
-            }
-            Schema.DescribeFieldResult field = token.getDescribe();
-            if (!field.isAccessible() || !field.isUpdateable()) {
-                throw new SandboxMaskingService.MaskingException('対象項目の参照・更新権限が必要です。');
             }
         }
+        return rules;
     }
 
     /**
@@ -99,9 +86,6 @@ public with sharing class SandboxMaskingStandardRules {
     private void addCommunicationFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
         for (Schema.SObjectField token : fields.values()) {
             Schema.DescribeFieldResult field = token.getDescribe();
-            if (field.isCalculated() || !field.isUpdateable() || !field.isAccessible()) {
-                continue;
-            }
             if (field.getType() == Schema.DisplayType.Phone) {
                 rules.put(field.getName(), 'PHONE');
             } else if (field.getType() == Schema.DisplayType.Email) {

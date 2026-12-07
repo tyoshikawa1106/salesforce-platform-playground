@@ -92,7 +92,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 市外局番の上限値と番号の使い切り
+     * 共通連番の上限値と番号の使い切り
      */
     @IsTest
     static void testBuildUpdates4() {
@@ -100,11 +100,11 @@ private class SandboxMaskingBatchServiceTest {
             Contact sample = new Contact(LastName='確認対象', Phone='元の番号');
             insert as user sample;
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
-            service.lastSequence.put('03', 99999998);
+            service.nextSequence = 9999999;
             Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE'};
             List<SObject> scope = new List<SObject>{sample};
             List<SObject> updates = service.buildUpdates(scope, rules, Contact.SObjectType);
-            Assert.areEqual('0399999999', updates[0].get('Phone'));
+            Assert.areEqual('0009999999', updates[0].get('Phone'));
             try {
                 service.buildUpdates(scope, rules, Contact.SObjectType);
                 Assert.fail('番号を使い切ったら新しい番号を発行しない');
@@ -115,29 +115,21 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 主住所別の採番と空欄・未知の都道府県の扱い
+     * オブジェクトをまたぐ連番、空欄の保持、新規実行の開始番号
      */
     @IsTest
     static void testBuildUpdates5() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
+            Account company = new Account(Name='確認', Phone='入力済み');
+            insert as user company;
+            Contact person = new Contact(LastName='確認', Fax='入力済み');
+            insert as user person;
+            Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE', 'Fax'=>'PHONE'};
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
-            Map<String, String> rules = new Map<String, String>{'Phone' => 'PHONE'};
-            Contact source = new Contact(LastName = 'テスト');
-            insert as user source;
-            List<SObject> contacts = new List<SObject>();
-            for (String state : new List<String>{'大阪府', ' 北海道 ', '富山県', '石川県', '地域不明', '東京都', null, '滋賀県', '福井県'}) {
-                contacts.add(new Contact(Id=source.Id, MailingState=state, Phone='123'));
-            }
-            // 滋賀の次の候補が福井の 0776 で始まる境界を再現する。
-            service.lastSequence.put('077', 5999999);
             Test.startTest();
-            List<SObject> updates = service.buildUpdates(contacts, rules, Contact.SObjectType);
-            List<String> actual = new List<String>();
-            for (SObject record : updates) {
-                actual.add((String)record.get('Phone'));
-            }
-            Assert.areEqual(new List<String>{'0600000001','0110000001','0760000001','0760000002','0X00000001',
-                '0300000001','0300000002','0777000000','0776000001'}, actual, '元の電話番号に依存せず、局番ごとに一意の10文字を生成する。');
+            Assert.areEqual('0005111222', service.buildUpdates(new List<Account>{company}, rules, Account.SObjectType)[0].get('Phone'));
+            Assert.areEqual('0005111223', service.buildUpdates(new List<Contact>{person}, rules, Contact.SObjectType)[0].get('Fax'));
+            Assert.areEqual('0005111222', new SandboxMaskingBatchService().buildUpdates(new List<Contact>{person}, rules, Contact.SObjectType)[0].get('Fax'));
             Test.stopTest();
         }
     }
@@ -159,12 +151,12 @@ private class SandboxMaskingBatchServiceTest {
             Assert.isNull(masked.FirstName);
             Assert.areEqual(String.valueOf(source.Id), masked.LastName);
             Assert.areEqual(String.valueOf(source.Id).toLowerCase() + '@example.com', masked.Email);
-            Assert.areEqual('0300000001', masked.Phone);
+            Assert.areEqual('0005111222', masked.Phone);
             Contact other = new Contact(LastName = '別レコード', Phone='1234567');
             insert as user other;
             List<SObject> repeated = service.buildUpdates(new List<SObject>{other, source}, rules, Contact.SObjectType);
-            Assert.areEqual('0300000002', repeated[0].get('Phone'));
-            Assert.areEqual('0300000003', repeated[1].get('Phone'));
+            Assert.areEqual('0005111223', repeated[0].get('Phone'));
+            Assert.areEqual('0005111224', repeated[1].get('Phone'));
             update as user new Contact(Id=source.Id, Phone=masked.Phone);
             Contact queriedContact = [
                 SELECT
@@ -221,19 +213,6 @@ private class SandboxMaskingBatchServiceTest {
             Assert.isTrue(summary.contains('エラー件数（レコード）: 3 件'));
             Assert.isTrue(summary.contains('REQUIRED_FIELD_MISSING: 1 件'));
             Assert.isTrue(summary.contains('未集計のバッチ処理エラー: 1 ブロック'));
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 項目の置換値とバッチ結果の集計
-     */
-    @IsTest
-    static void testNotifyUser() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            Test.startTest();
-            new SandboxMaskingBatchService().notifyUser('テスト実行結果');
-            Assert.areEqual(1, Limits.getEmailInvocations());
             Test.stopTest();
         }
     }

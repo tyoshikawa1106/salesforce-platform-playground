@@ -31,7 +31,7 @@ public with sharing class SandboxMaskingObjectService {
      * @return マスキング対象オブジェクトの判定結果
      */
     private Boolean isSupported(Schema.DescribeSObjectResult info) {
-        return info.isQueryable() && info.isAccessible() && info.isUpdateable();
+        return info.isQueryable();
     }
 
     /**
@@ -68,7 +68,7 @@ public with sharing class SandboxMaskingObjectService {
     }
 
     /**
-     * 実行者が参照・更新できる追加候補
+     * マスキングで選択できる追加候補
      * @return オブジェクトのラベルと正式な API 名
      */
     public List<SandboxMaskingWrapper> listAdditional() {
@@ -102,5 +102,39 @@ public with sharing class SandboxMaskingObjectService {
             }
         }
         throw new SandboxMaskingService.MaskingException('選択したオブジェクトを更新できません。');
+    }
+
+    /**
+     * システム上更新できる項目の抽出
+     * @param info 対象オブジェクト
+     * @param names 置換候補の項目名
+     * @return 更新可能な候補の正式な項目名
+     */
+    public Set<String> writableFields(Schema.DescribeSObjectResult info, Set<String> names) {
+        Map<String, Schema.SObjectField> fields = info.fields.getMap();
+        Set<String> writable = new Set<String>();
+        Set<String> unresolved = new Set<String>();
+        for (String name : names) {
+            Schema.SObjectField token = fields.get(name);
+            if (token == null) {
+                continue;
+            }
+            Schema.DescribeFieldResult field = token.getDescribe();
+            if (field.isCalculated() || field.isAutoNumber()) {
+                continue;
+            }
+            if (field.isUpdateable()) {
+                writable.add(field.getName());
+            } else {
+                // FLSを含むDescribeで判定できない項目は組織の項目定義で確認
+                unresolved.add(field.getName());
+            }
+        }
+        // Describeで確定しない候補をまとめて照合
+        List<EntityParticle> definitions = selector.writableFields(info.getName(), unresolved);
+        for (EntityParticle definition : definitions) {
+            writable.add(definition.QualifiedApiName);
+        }
+        return writable;
     }
 }

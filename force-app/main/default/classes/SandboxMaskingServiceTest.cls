@@ -82,7 +82,7 @@ public class SandboxMaskingServiceTest {
                 Account.SObjectType, Contact.SObjectType, Lead.SObjectType, Task.SObjectType, Event.SObjectType
             }) {
                 Schema.DescribeSObjectResult info = token.getDescribe(SObjectDescribeOptions.DEFERRED);
-                Assert.areEqual(info.isQueryable() && info.isAccessible() && info.isUpdateable(), objects.contains(info.getName()));
+                Assert.areEqual(info.isQueryable(), objects.contains(info.getName()));
             }
         }
     }
@@ -194,24 +194,17 @@ public class SandboxMaskingServiceTest {
                 Schema.DescribeSObjectResult info = service.getObject(objectOption.value);
                 Map<String, Schema.SObjectField> fields = info.fields.getMap();
                 Set<String> expected = expectedFields.existingFieldNames(fields, fixed.keySet());
-                Boolean permitted = expectedFields.canMaskFields(fields, expected);
-                try {
-                    Set<String> actual = new Set<String>();
-                    for (SandboxMaskingWrapper item : service.getFields(info)) {
-                        actual.add(item.value);
-                        if (expected.contains(item.value)) {
-                            Assert.areEqual(new List<String>{fixed.get(item.value)}, item.methods, objectOption.value + '.' + item.value);
-                        } else {
-                            Schema.DisplayType kind = fields.get(item.value).getDescribe().getType();
-                            Assert.isTrue(kind == Schema.DisplayType.Email || kind == Schema.DisplayType.Phone, '自動対象の型 ' + objectOption.value + '.' + item.value);
-                        }
+                Set<String> actual = new Set<String>();
+                for (SandboxMaskingWrapper item : service.getFields(info)) {
+                    actual.add(item.value);
+                    if (expected.contains(item.value)) {
+                        Assert.areEqual(new List<String>{fixed.get(item.value)}, item.methods, objectOption.value + '.' + item.value);
+                    } else {
+                        Schema.DisplayType kind = fields.get(item.value).getDescribe().getType();
+                        Assert.isTrue(kind == Schema.DisplayType.Email || kind == Schema.DisplayType.Phone, '自動対象の型 ' + objectOption.value + '.' + item.value);
                     }
-                    Assert.isTrue(permitted);
-                    Assert.isTrue(actual.containsAll(expected));
-                } catch (SandboxMaskingService.MaskingException e) {
-                    Assert.isFalse(permitted);
-                    Assert.isTrue(e.getMessage().contains('権限'));
                 }
+                Assert.isTrue(actual.containsAll(expected));
             }
         }
     }
@@ -233,34 +226,17 @@ public class SandboxMaskingServiceTest {
     }
 
     /**
-     * 利用できない任意項目の除外と読み取り専用項目の拒否
+     * 自動採番と未定義項目を候補から除く
      */
     @IsTest
-    static void testValidateFixedFields() {
+    static void testWritableFields() {
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            SandboxMaskingStandardRules service = new SandboxMaskingStandardRules();
-            Map<String, String> rules = new Map<String, String>{'Phone' => 'PHONE', 'PersonEmail' => 'EMAIL'};
-            service.validateFixedFields(rules, new Map<String, Schema.SObjectField>{'Phone' => Account.Phone});
-            Assert.areEqual(new Map<String, String>{'Phone' => 'PHONE'}, rules);
-            try {
-                service.validateFixedFields(new Map<String, String>{'Id' => 'TEXT'}, new Map<String, Schema.SObjectField>{'Id' => Account.Id});
-                Assert.fail('読み取り専用項目を更新対象にしない');
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('権限'));
-            }
-        }
-    }
-
-    /**
-     * 手動項目の更新権限と一意制約
-     */
-    @IsTest
-    static void testManualFieldError() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            SandboxMaskingManualFieldService service = new SandboxMaskingManualFieldService();
-            Assert.isNull(service.manualFieldError(true, false));
-            Assert.isTrue(service.manualFieldError(false, false).contains('参照・更新'));
-            Assert.isTrue(service.manualFieldError(true, true).contains('一意'));
+            SandboxMaskingObjectService service = new SandboxMaskingObjectService();
+            Test.startTest();
+            Set<String> fields = service.writableFields(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                new Set<String>{'CaseNumber', 'Subject', 'Unknown__c'});
+            Assert.areEqual(new Set<String>{'Subject'}, fields);
+            Test.stopTest();
         }
     }
 
@@ -333,22 +309,6 @@ public class SandboxMaskingServiceTest {
                 }
             }
             return existing;
-        }
-
-        /**
-         * テスト対象の固定項目を一括して読み書きできるか照合
-         * @param fields 組織の項目定義
-         * @param expected 存在する固定項目
-         * @return 全項目を読み書きできる場合は true
-         */
-        private Boolean canMaskFields(Map<String, Schema.SObjectField> fields, Set<String> expected) {
-            for (String name : expected) {
-                Schema.DescribeFieldResult field = fields.get(name).getDescribe();
-                if (!field.isAccessible() || !field.isUpdateable()) {
-                    return false;
-                }
-            }
-            return true;
         }
     }
 }
