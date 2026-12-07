@@ -1,5 +1,5 @@
 /**
- * 資格情報更新の公開入口・工程結果・秘密非公開
+ * 外部クライアントアプリ認証管理画面
  */
 @IsTest
 private with sharing class ExternalClientAppManagerControllerTest {
@@ -698,7 +698,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 標準認証APIの呼び出し境界を固定
+     * 外部クライアントアプリ認証管理画面
      */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
         private Boolean fail;
@@ -880,7 +880,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 期待する通信一件の契約と模擬応答
+     * 外部クライアントアプリ認証管理画面
      */
     private class ExpectedRequest {
         private String method;
@@ -900,7 +900,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 想定外の要求・順序・再送を検出する通信モック
+     * 外部クライアントアプリ認証管理画面
      */
     private class RequestQueue implements HttpCalloutMock {
         private List<ExpectedRequest> expected = new List<ExpectedRequest>();

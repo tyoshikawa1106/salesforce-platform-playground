@@ -1,5 +1,5 @@
 /**
- * 資格情報管理の入力・状態検証と公開情報の選別
+ * 外部クライアントアプリ認証管理画面
  */
 @IsTest
 private with sharing class ExternalClientAppManagerServiceTest {
@@ -469,7 +469,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * ステージとアプリの検証で返された拒否理由
+     * 外部クライアントアプリ認証管理画面
      */
     private class ValidationFailures {
 

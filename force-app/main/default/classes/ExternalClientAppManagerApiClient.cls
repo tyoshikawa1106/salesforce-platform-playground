@@ -1,5 +1,5 @@
 /**
- * 外部クライアントアプリ管理用の REST 通信
+ * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerApiClient {
     // 標準認証APIの境界だけをテストで置き換える
@@ -7,7 +7,7 @@ public with sharing class ExternalClientAppManagerApiClient {
     private static CredentialAccess credentialAccess = new CredentialAccess();
 
     /**
-     * 標準認証 API
+     * 外部クライアントアプリ認証管理画面
      */
     public virtual class CredentialAccess {
         /**

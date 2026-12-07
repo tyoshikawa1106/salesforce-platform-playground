@@ -1,11 +1,11 @@
 /**
- * 外部クライアントアプリの資格情報検証
+ * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerService {
     private static final String ROOT = '/services/data/v68.0/apps/oauth/credentials/';
 
     /**
-     * 画面表示用の検証エラー
+     * 外部クライアントアプリ認証管理画面
      */
     public class ValidationException extends Exception {
     }
@@ -138,7 +138,7 @@ public with sharing class ExternalClientAppManagerService {
     }
 
     /**
-     * ステージ操作の実行条件
+     * 外部クライアントアプリ認証管理画面
      */
     public class Stages {
         /**
@@ -293,7 +293,7 @@ public with sharing class ExternalClientAppManagerService {
     }
 
     /**
-     * 画面公開項目の抽出
+     * 外部クライアントアプリ認証管理画面
      */
     public class View {
         /**

@@ -1,5 +1,5 @@
 /**
- * 外部クライアントアプリの資格情報管理
+ * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerController {
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
