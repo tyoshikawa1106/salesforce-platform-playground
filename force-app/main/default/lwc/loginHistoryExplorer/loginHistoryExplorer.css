@@ -79,8 +79,3 @@
 .c-lookup-list {
     overflow-anchor: none;
 }
-
-.c-inline-spinner {
-    width: var(--slds-g-sizing-7, 1.5rem);
-    height: var(--slds-g-sizing-7, 1.5rem);
-}

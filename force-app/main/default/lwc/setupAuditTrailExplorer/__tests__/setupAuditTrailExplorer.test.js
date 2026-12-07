@@ -529,7 +529,7 @@ it('retries only the failed CSV page after a temporary connection error', async 
     expect(load.request.mock.calls[3][0].input).toEqual(expect.objectContaining({ nextId: 'cursor', nextTime: 'time' }));
     expect(currentDialog().querySelector('[role="status"]').textContent)
         .toBe('CSVを作成中（1件取得済み）');
-    expect(currentDialog().querySelector('lightning-spinner').alternativeText).toBe('CSVを作成中');
+    expect(currentDialog().querySelector('c-status-notice').loading).toBe(true);
 });
 
 it('shows a CSV permission error without retrying', async () => {
@@ -545,7 +545,7 @@ it('shows a CSV permission error without retrying', async () => {
     expect(load.request).toHaveBeenCalledTimes(2);
     expect(currentDialog().querySelector('[role="alert"]').textContent)
         .toContain('アクセス権限がありません。');
-    expect(currentDialog().querySelector('lightning-spinner')).toBeNull();
+    expect(currentDialog().querySelector('c-status-notice')).toBeNull();
 });
 
 it('retries from the same modal after an export error and downloads only the completed file', async () => {

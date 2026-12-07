@@ -124,10 +124,9 @@
                     </div>
                 </lightning-tab>
                 <lightning-tab label="分析" value="analysis" onactive={activateTab}>
-                    <div lwc:if={analyzing} class="slds-grid slds-grid_vertical-align-center slds-p-vertical_small">
-                        <span class="c-inline-spinner slds-is-relative"><lightning-spinner alternative-text="分析中" size="small"></lightning-spinner></span>
-                        <span role="status" class="slds-m-left_x-small">分析中（{analysisCount}件集計済み）</span>
-                    </div>
+                    <c-status-notice lwc:if={analyzing} role="status" loading>
+                        <span>分析中（{analysisCount}件集計済み）</span>
+                    </c-status-notice>
                     <lightning-button lwc:elseif={chartError} label="分析を再取得" onclick={readAnalysis}></lightning-button>
                     <template lwc:elseif={charts}>
                         <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">月全体・{analysisTimestamp} 時点</p>

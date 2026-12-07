@@ -2585,7 +2585,13 @@ export default class ObjectExplorer extends LightningElement {
      * 分類設定の処理中表示
      */
     get showClassifySpinner() {
-        return this.isClassify && this.busy && !this.saveInProgress;
+        // 保存とCSV確認はヘッダー下の進捗通知にスピナーを表示する。
+        return this.isClassify && this.busy && !this.saveInProgress && !this.checkingCsv;
+    }
+    /** CSV取込内容の確認中判定 */
+    get checkingCsv() {
+        // 現在の入力操作がCSV取込の間だけ案内を進捗表示にする。
+        return this.pendingInput === 'import';
     }
     /**
      * 表示モード名

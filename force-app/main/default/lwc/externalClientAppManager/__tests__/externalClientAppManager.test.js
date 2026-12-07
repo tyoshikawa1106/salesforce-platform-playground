@@ -670,7 +670,7 @@ describe('外部クライアントアプリ認証管理', () => {
         getAuthentication.mockImplementationOnce(() => new Promise(() => {}));
         const element = await createComponent();
         expect(element.shadowRoot.textContent).toContain('認証状態を確認しています');
-        expect(element.shadowRoot.querySelector('c-status-notice').inlineLoading).toBe(true);
+        expect(element.shadowRoot.querySelector('c-status-notice').loading).toBe(true);
         expect(button(element, '認証')).toBeUndefined();
         expect(button(element, '接続を再確認')).toBeUndefined();
         expect(element.shadowRoot.querySelector('input[role="combobox"]')).toBeNull();
