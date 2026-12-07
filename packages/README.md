@@ -17,7 +17,7 @@ unzip packages/admin-toolkit.zip -d packages/admin-toolkit
 `dev-sandbox` を認証済みの Sandbox の別名に置き換えます。Apex テストを省略してアプリと9機能をデプロイします。
 
 ```sh
-sf project deploy start --metadata-dir packages/admin-toolkit --single-package --target-org dev-sandbox --test-level NoTestRun --wait 60
+sf project deploy start --metadata-dir packages/admin-toolkit --target-org dev-sandbox --test-level NoTestRun --wait 60
 ```
 
 ## 本番リリース
@@ -27,7 +27,7 @@ sf project deploy start --metadata-dir packages/admin-toolkit --single-package -
 **事前検証**　`prod` を認証済みの本番組織の別名に置き換え、最終導入用に準備した展開先を指定します。結果が `Succeeded` になったら、出力された検証の `Deploy ID` を控えます。この段階では本番に反映されません。
 
 ```sh
-sf project deploy validate --metadata-dir packages/admin-toolkit --single-package --target-org prod --test-level RunLocalTests --wait 60
+sf project deploy validate --metadata-dir packages/admin-toolkit --target-org prod --test-level RunLocalTests --wait 60
 ```
 
 **リリース当日**　`VALIDATION_ID` を上で控えたIDに置き換え、検証開始から10日以内に同じ本番組織で実行します。検証後に配布内容を変更した場合は、変更後の内容で検証し直して新しいIDを使います。
