@@ -125,10 +125,10 @@
                         <lightning-icon icon-name="utility:forward" size="small" alternative-text=""></lightning-icon>
                     </div>
                 </div>
+                <footer class="slds-box slds-theme_default slds-m-top_medium slds-text-align_right">
+                    <lightning-button label={saveLabel} variant="brand" disabled={saving} onclick={handleSave}></lightning-button>
+                </footer>
             </template>
-            <div lwc:if={panels} class="slds-m-top_medium slds-text-align_right">
-                <lightning-button label={saveLabel} variant="brand" disabled={saving} onclick={handleSave}></lightning-button>
-            </div>
 
         </template>
     </main>

@@ -7,8 +7,11 @@
                         <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
                     </div>
                     <div class="slds-media__body">
-                        <h1 class="slds-page-header__title">Apex バッチ エクスプローラー</h1>
+                        <h1 class="slds-page-header__title">Apexバッチエクスプローラー</h1>
                     </div>
+                </div>
+                <div class="slds-page-header__col-actions">
+                    <lightning-button label="更新" icon-name="utility:refresh" disabled={loading} onclick={refresh}></lightning-button>
                 </div>
             </div>
         </header>
