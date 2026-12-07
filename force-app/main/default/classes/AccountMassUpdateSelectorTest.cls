@@ -1,5 +1,5 @@
 /**
- * 取引先検索のページ境界・日付範囲・法人限定テスト
+ * 取引先一括更新画面
  */
 @IsTest
 private with sharing class AccountMassUpdateSelectorTest {

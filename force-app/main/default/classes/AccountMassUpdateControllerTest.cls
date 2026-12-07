@@ -1,5 +1,5 @@
 /**
- * 取引先の一括保存・部分成功・不正な更新要求のテスト
+ * 取引先一括更新画面
  */
 @IsTest
 private with sharing class AccountMassUpdateControllerTest {
