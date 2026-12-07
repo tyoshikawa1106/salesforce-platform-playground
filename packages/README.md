@@ -1,19 +1,19 @@
 # Salesforce 組織運用ツール
 
-`org-toolkit.zip` に Lightning アプリ「Admin Toolkit」と9機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
+`admin-toolkit.zip` に Lightning アプリ「Admin Toolkit」と9機能をまとめています。対象プロジェクトのルート（`sfdx-project.json` がある場所）でターミナルを開き、次の順に実行します。
 
 1. このリポジトリの `packages` フォルダを対象プロジェクトのルートにコピーします。Finderなどでコピーできます。
 2. 下記「デプロイ前の接続設定」に従い、導入先で外部クライアントアプリと外部認証 ID プロバイダーを準備します。
-3. ZIPを展開します。`packages/org-toolkit` は今回のZIP専用の新しい展開先を使ってください。
+3. ZIPを展開します。`packages/admin-toolkit` は今回のZIP専用の新しい展開先を使ってください。
 
 ```sh
-unzip packages/org-toolkit.zip -d packages/org-toolkit
+unzip packages/admin-toolkit.zip -d packages/admin-toolkit
 ```
 
 4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドでアプリと9機能を一括デプロイします。最終導入時は、先に下記「システム管理者プロファイルで運用する場合」の除外手順を実施します。
 
 ```sh
-sf project deploy start --metadata-dir packages/org-toolkit --target-org <alias> --wait 60
+sf project deploy start --metadata-dir packages/admin-toolkit --target-org <alias> --wait 60
 ```
 
 ## 導入時のアクセス付与
