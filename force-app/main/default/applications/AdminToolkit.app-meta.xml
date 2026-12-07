@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
-    <brand>
-        <headerColor>#6B7280</headerColor>
-        <shouldOverrideOrgTheme>true</shouldOverrideOrgTheme>
-    </brand>
     <description>Salesforce組織の管理・運用を支援するアプリケーション</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
