@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF 出力のテスト
+ * 取引先情報PDF画面
  */
 @IsTest
 private with sharing class AccountPdfControllerTest {

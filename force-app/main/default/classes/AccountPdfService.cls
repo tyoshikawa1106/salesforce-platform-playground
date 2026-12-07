@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF の入力検証と表示値
+ * 取引先情報PDF画面
  */
 public with sharing class AccountPdfService {
     // 取引先 ID が無効な場合のメッセージ
@@ -131,7 +131,7 @@ public with sharing class AccountPdfService {
     }
 
     /**
-     * 取引先 ID の検証結果
+     * 取引先情報PDF画面
      */
     public class AccountIdValidationResult {
         public Boolean isValid;
@@ -152,7 +152,7 @@ public with sharing class AccountPdfService {
     }
 
     /**
-     * PDF 表示モデルの作成結果
+     * 取引先情報PDF画面
      */
     public class ViewModelResult {
         public Boolean isValid;

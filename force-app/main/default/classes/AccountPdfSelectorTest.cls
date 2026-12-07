@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF の取引先問い合わせテスト
+ * 取引先情報PDF画面
  */
 @IsTest
 private with sharing class AccountPdfSelectorTest {
