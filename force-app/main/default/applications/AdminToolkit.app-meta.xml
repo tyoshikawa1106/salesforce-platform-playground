@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Salesforce組織の管理・運用を支援するアプリケーション</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Admin Toolkit</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>OrgExplorer</tabs>
+    <tabs>ObjectExplorer</tabs>
+    <tabs>SetupAuditTrailExplorer</tabs>
+    <tabs>ApexBatchExplorer</tabs>
+    <tabs>LoginHistoryExplorer</tabs>
+    <tabs>ExternalClientAppManager</tabs>
+    <tabs>OAuthTokenIssuance</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

@@ -2,7 +2,7 @@
  * Apex バッチ エクスプローラー画面
  */
 public with sharing class ApexBatchExplorerSelector {
-    /** 標準項目は実行ユーザーの項目ラベルを、計算列はカスタム表示ラベルを返す。
+    /** 標準項目は実行ユーザーの項目ラベルを、計算列は日本語の列見出しを返す。
      * @param tab 一覧タブ
      * @return 表示順に並んだ画面・CSV共通の列
      */
@@ -24,10 +24,10 @@ public with sharing class ApexBatchExplorerSelector {
         } else if (tab == 'schedule') {
             columns.add(column('name',CronJobDetail.Name.getDescribe().getLabel()));
             columns.add(column('state',CronTrigger.State.getDescribe().getLabel()));
-            columns.add(column('timing',System.Label.ApexBatchExplorerTiming));
+            columns.add(column('timing','実行タイミング'));
             columns.add(column('nextFire',CronTrigger.NextFireTime.getDescribe().getLabel()));
             columns.add(column('kind',CronJobDetail.JobType.getDescribe().getLabel()));
-            columns.add(column('scheduler',System.Label.ApexBatchExplorerScheduler));
+            columns.add(column('scheduler','スケジューラクラス'));
             columns.add(column('previousFire',CronTrigger.PreviousFireTime.getDescribe().getLabel()));
             columns.add(column('startTime',CronTrigger.StartTime.getDescribe().getLabel()));
             columns.add(column('endTime',CronTrigger.EndTime.getDescribe().getLabel()));
@@ -38,13 +38,13 @@ public with sharing class ApexBatchExplorerSelector {
             columns.add(column('namespace',ApexTypeImplementor.ClassNamespacePrefix.getDescribe().getLabel()));
             columns.add(column('apiVersion',ApexClass.ApiVersion.getDescribe().getLabel()));
             if (tab == 'batch') {
-                columns.add(column('allowsCallouts',System.Label.ApexBatchExplorerAllowsCallouts));
-                columns.add(column('stateful',System.Label.ApexBatchExplorerStateful));
+                columns.add(column('allowsCallouts','外部コールアウト許可'));
+                columns.add(column('stateful','状態保持'));
                 columns.add(column('classStatus',ApexClass.Status.getDescribe().getLabel()));
                 columns.add(column('codeLength',ApexClass.LengthWithoutComments.getDescribe().getLabel()));
             } else {
-                columns.add(column('count',System.Label.ApexBatchExplorerReservationCount));
-                columns.add(column('reservations',System.Label.ApexBatchExplorerReservations));
+                columns.add(column('count','紐づけ済み予約数'));
+                columns.add(column('reservations','予約明細'));
             }
             columns.add(column('createdBy',ApexClass.CreatedById.getDescribe().getLabel()));
             columns.add(column('modified',ApexClass.LastModifiedDate.getDescribe().getLabel()));
@@ -56,7 +56,7 @@ public with sharing class ApexBatchExplorerSelector {
 
     /** 表示行のキーを列ラベルに対応させる。
      * @param fieldName 表示行のキー
-     * @param label メタデータの表示ラベル
+     * @param label 画面・CSVの列見出し
      * @return データテーブルの列定義
      */
     private Map<String,String> column(String fieldName, String label) {

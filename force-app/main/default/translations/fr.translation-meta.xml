@@ -1,33 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Translations xmlns="http://soap.sforce.com/2006/04/metadata">
     <customApplications>
+        <label><!-- Admin Toolkit --></label>
+        <name>AdminToolkit</name>
+    </customApplications>
+    <customApplications>
         <label><!-- Salesforce --></label>
         <name>Salesforce</name>
     </customApplications>
-    <customLabels>
-        <label><!-- 外部コールアウト許可 --></label>
-        <name>ApexBatchExplorerAllowsCallouts</name>
-    </customLabels>
-    <customLabels>
-        <label><!-- 紐づけ済み予約数 --></label>
-        <name>ApexBatchExplorerReservationCount</name>
-    </customLabels>
-    <customLabels>
-        <label><!-- 予約明細 --></label>
-        <name>ApexBatchExplorerReservations</name>
-    </customLabels>
-    <customLabels>
-        <label><!-- スケジューラクラス --></label>
-        <name>ApexBatchExplorerScheduler</name>
-    </customLabels>
-    <customLabels>
-        <label><!-- 状態保持 --></label>
-        <name>ApexBatchExplorerStateful</name>
-    </customLabels>
-    <customLabels>
-        <label><!-- 実行タイミング --></label>
-        <name>ApexBatchExplorerTiming</name>
-    </customLabels>
     <customTabs>
         <label><!-- 取引先一括削除 --></label>
         <name>AccountDelete</name>

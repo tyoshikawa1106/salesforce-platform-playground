@@ -48,13 +48,6 @@
     <tabs>standard-ProcessInstanceWorkitem</tabs>
     <tabs>standard-DeleteEvent</tabs>
     <tabs>standard-LightningInstrumentation</tabs>
-    <tabs>OrgExplorer</tabs>
-    <tabs>ObjectExplorer</tabs>
-    <tabs>SetupAuditTrailExplorer</tabs>
-    <tabs>ApexBatchExplorer</tabs>
-    <tabs>LoginHistoryExplorer</tabs>
-    <tabs>ExternalClientAppManager</tabs>
-    <tabs>OAuthTokenIssuance</tabs>
     <tabs>UserCreateAssistant</tabs>
     <tabs>AccountMassUpdate</tabs>
     <tabs>AccountDelete</tabs>
