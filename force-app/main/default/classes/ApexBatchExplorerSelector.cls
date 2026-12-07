@@ -46,10 +46,10 @@ public with sharing class ApexBatchExplorerSelector {
                 columns.add(column('count','紐づけ済み予約数'));
                 columns.add(column('reservations','予約明細'));
             }
+            columns.add(column('created',ApexClass.CreatedDate.getDescribe().getLabel()));
             columns.add(column('createdBy',ApexClass.CreatedById.getDescribe().getLabel()));
             columns.add(column('modified',ApexClass.LastModifiedDate.getDescribe().getLabel()));
             columns.add(column('modifiedBy',ApexClass.LastModifiedById.getDescribe().getLabel()));
-            columns.add(column('created',ApexClass.CreatedDate.getDescribe().getLabel()));
         }
         return columns;
     }
@@ -60,7 +60,9 @@ public with sharing class ApexBatchExplorerSelector {
      * @return データテーブルの列定義
      */
     private Map<String,String> column(String fieldName, String label) {
-        return new Map<String,String>{'fieldName'=>fieldName,'label'=>label};
+        // ID列と参照先の氏名列は、項目ラベル末尾のIDを省いた見出しを使う。
+        String heading = label.removeEnd('ID').trim();
+        return new Map<String,String>{'fieldName'=>fieldName,'label'=>String.isBlank(heading) ? 'ジョブ' : heading};
     }
 
     /** 現在の利用者の設定参照権限。

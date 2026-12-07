@@ -28,8 +28,8 @@
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading>
-            <strong>{apiAuthenticationProgress}</strong>
+        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading inline-loading>
+            <span>{apiAuthenticationProgress}</span>
         </c-status-notice>
         <template lwc:if={apiAuthenticationReady}>
         <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-theme_error slds-m-vertical_medium" role="alert">
@@ -272,8 +272,8 @@
                         </ul>
                     </div>
                 </template>
-                <div class="c-filter-toolbar slds-m-vertical_medium slds-grid slds-grid_vertical-align-end">
-                    <div class="c-filters slds-no-space slds-grid slds-grid_vertical">
+                <div class="c-filter-toolbar slds-m-vertical_medium slds-grid slds-grid_vertical-align-end slds-wrap">
+                    <div class="c-filters slds-grid slds-grid_vertical-align-end slds-wrap">
                         <lightning-combobox
                             name="type"
                             label="データ型"
@@ -283,7 +283,7 @@
                             disabled={busy}
                         ></lightning-combobox>
                         <lightning-input
-                            class="c-field-search slds-no-space"
+                            class="c-field-search"
                             name="fieldSearch"
                             type="search"
                             label="項目名"
@@ -294,12 +294,12 @@
                         ></lightning-input>
                     </div>
                     <template lwc:if={isReference}>
-                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end">
+                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
                             <lightning-button label="CSVダウンロード" onclick={handleExportCsv} disabled={csvExportDisabled}></lightning-button>
                         </div>
                     </template>
                     <template lwc:if={isClassify}>
-                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end">
+                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
                             <lightning-button label="CSVダウンロード" onclick={handleExportCsv} disabled={csvExportDisabled}></lightning-button>
                             <template lwc:if={canEditClassifyData}>
                                 <div class="c-csv-import slds-no-space">
@@ -314,25 +314,19 @@
                     </template>
                 </div>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
-                    <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
                             <tr>
-                                <th scope="col">項目ラベル</th>
-                                <th scope="col">API名</th>
-                                <th scope="col">データ型</th>
-                                <th scope="col">カスタム</th>
-                                <template lwc:if={isReference}>
-                                    <th scope="col">説明</th>
-                                    <th scope="col">ヘルプテキスト</th>
-                                    <th scope="col">作成日</th>
-                                    <th scope="col">最終更新日</th>
-                                </template>
-                                <template lwc:if={isClassify}>
-                                    <th scope="col">コンプライアンス分類</th>
-                                    <th scope="col">データ機密度</th>
-                                    <th scope="col">項目の利用状況</th>
-                                    <th scope="col">データ所有者</th>
+                                <template for:each={fieldColumns} for:item="column">
+                                    <th key={column.label} scope="col" style={column.style}>
+                                        <span class="slds-truncate slds-show" title={column.label}>{column.label}</span>
+                                        <span class="c-column-resizer" role="separator" tabindex="0"
+                                            aria-orientation="vertical" aria-label={column.resizeLabel}
+                                            aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
+                                            data-column={column.label} onkeydown={handleColumnKeydown}
+                                            onpointerdown={handleColumnPointerDown}></span>
+                                    </th>
                                 </template>
                             </tr>
                         </thead>
@@ -360,15 +354,19 @@
                                     <template lwc:if={isReference}>
                                         <td><div class="c-field-text">{field.descriptionDisplay}</div></td>
                                         <td><div class="c-field-text">{field.helpDisplay}</div></td>
+                                        <td>{field.createdAudit.dateText}</td>
                                         <td class="c-audit-value">
-                                            <span>{field.createdAudit.prefix}</span><template lwc:if={field.createdAudit.userName}><template lwc:if={field.createdAudit.url}><a href={field.createdAudit.url}>{field.createdAudit.userName}</a></template><template lwc:else><span>{field.createdAudit.userName}</span></template></template>
+                                            <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}>{field.createdAudit.userName}</a>
+                                            <template lwc:else>{field.createdAudit.userName}</template>
                                         </td>
+                                        <td>{field.modifiedAudit.dateText}</td>
                                         <td class="c-audit-value">
-                                            <span>{field.modifiedAudit.prefix}</span><template lwc:if={field.modifiedAudit.userName}><template lwc:if={field.modifiedAudit.url}><a href={field.modifiedAudit.url}>{field.modifiedAudit.userName}</a></template><template lwc:else><span>{field.modifiedAudit.userName}</span></template></template>
+                                            <a lwc:if={field.modifiedAudit.url} href={field.modifiedAudit.url}>{field.modifiedAudit.userName}</a>
+                                            <template lwc:else>{field.modifiedAudit.userName}</template>
                                         </td>
                                     </template>
                                     <template lwc:if={isClassify}>
-                                        <td class="c-classify-cell slds-align-middle" aria-disabled={field.unavailable}>
+                                        <td class="slds-align-middle" aria-disabled={field.unavailable}>
                                             <template lwc:if={field.editing}>
                                                     <div
                                                         class={field.complianceComboboxClass}
@@ -431,7 +429,7 @@
                                                 </template>
                                                 <template lwc:else>{field.complianceLabel}</template>
                                             </td>
-                                            <td class="c-classify-cell slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -448,7 +446,7 @@
                                                 </template>
                                                 <template lwc:else>{field.securityLabel}</template>
                                             </td>
-                                            <td class="c-classify-cell slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -465,7 +463,7 @@
                                                 </template>
                                                 <template lwc:else>{field.businessLabel}</template>
                                             </td>
-                                            <td class="c-classify-cell slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td class="slds-align-middle" aria-disabled={field.unavailable}>
                                                 <template lwc:if={field.editing}>
                                                     <div
                                                         class="c-owner-lookup slds-is-relative"
@@ -531,12 +529,7 @@
                                                                             onkeydown={handleOwnerKeydown}
                                                                             disabled={busy}
                                                                         />
-                                                                        <lightning-icon
-                                                                            class="slds-input__icon slds-input__icon_right"
-                                                                            icon-name="utility:search"
-                                                                            size="x-small"
-                                                                            alternative-text="検索"
-                                                                        ></lightning-icon>
+                                                                        <c-lookup-search-icon alternative-text="検索"></c-lookup-search-icon>
                                                                     </template>
                                                                 </div>
                                                                 <template lwc:if={field.ownerOpen}>
@@ -621,7 +614,7 @@
                             </template>
                             <template lwc:if={noFields}>
                                 <tr>
-                                    <td colspan="8">
+                                    <td colspan={fieldColumns.length}>
                                         条件に一致する項目がありません。検索条件を変更してください。
                                     </td>
                                 </tr>

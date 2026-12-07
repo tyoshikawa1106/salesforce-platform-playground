@@ -4,7 +4,7 @@ import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
 import getApiAuthenticationUrl from '@salesforce/apex/ObjectExplorerController.getApiAuthenticationUrl';
 import revokeApiAuthentication from '@salesforce/apex/ObjectExplorerController.revokeApiAuthentication';
-import { safeClientDiagnostic } from './objectExplorerLogic';
+import { fieldTableColumns, safeClientDiagnostic } from './objectExplorerLogic';
 import locale from '@salesforce/i18n/locale';
 import timeZone from '@salesforce/i18n/timeZone';
 import hasModifyDataClassification from '@salesforce/userPermission/ModifyDataClassification';
@@ -18,7 +18,7 @@ import resolveClassifyOwners from '@salesforce/apex/ObjectExplorerController.res
 import searchObjects from '@salesforce/apex/ObjectExplorerController.searchObjects';
 import getObjectInfo from '@salesforce/apex/ObjectExplorerController.getObjectInfo';
 import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAudit';
-import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classificationErrorGroups, classifySaveErrors, clientErrorDetails, classifyOwnerBatches, mergeClassifyOwners, csvFields, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv, structureFieldView, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, createOwnerOptions, classifyInput, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
+import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classificationErrorGroups, classifySaveErrors, clientErrorDetails, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv, structureFieldView, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, createOwnerOptions, classifyInput, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
 // 固定ヘッダー内で一度に表示する項目数
 const FIELD_PAGE_SIZE = 400;
@@ -56,6 +56,109 @@ function buildCsvBlob(groups, current, progress) {
  * オブジェクトエクスプローラー
  */
 export default class ObjectExplorer extends LightningElement {
+    // 操作した列の幅をページ移動や絞り込み後も維持する。
+    columnWidths = {};
+    // ドラッグ中のみ開始位置と操作対象を保持する。
+    columnDrag;
+
+    /** 項目一覧の列見出し */
+    get fieldColumns() {
+        // 現在のモードと利用者の指定幅から表示する列を生成する。
+        return fieldTableColumns(this.isReference, this.columnWidths);
+    }
+
+    /** 項目一覧の合計幅 */
+    get fieldTableStyle() {
+        // 固定レイアウトの表へ列幅の合計を渡して、隣の列の伸縮を防ぐ。
+        return `width: ${this.fieldColumns.reduce((total, column) => total + column.width, 0)}px`;
+    }
+
+    /** 列幅ドラッグの開始 */
+    handleColumnPointerDown(event) {
+        // 主ボタンによる一つのドラッグだけを受け付ける。
+        if (event.button !== 0 || this.columnDrag) return;
+        // 境界のドラッグ中はテキストの選択を開始しない。
+        event.preventDefault();
+        // 開始時の列幅と表幅を、操作した列の境界に対応付ける。
+        const handle = event.currentTarget;
+        // 一覧の要素はコンポーネント自身のテンプレートから取得する。
+        const table = this.refs.fieldTable;
+        // ドラッグ中は表示中の表と見出しだけを伸縮させる。
+        this.columnDrag = { handle, header: handle.parentElement, table, pointerId: event.pointerId,
+            startX: event.clientX, tableWidth: table.offsetWidth, width: Number(handle.getAttribute('aria-valuenow')) };
+        // 境界線を越えた位置への移動も同じ列に反映する。
+        window.addEventListener('pointermove', this.handleColumnPointerMove);
+        // マウスを離した位置で幅を確定する。
+        window.addEventListener('pointerup', this.handleColumnRelease);
+        // タッチの中断やウィンドウの切り替えでは開始幅へ戻す。
+        window.addEventListener('pointercancel', this.cancelColumnDrag);
+        window.addEventListener('blur', this.cancelColumnDrag);
+    }
+
+    /** ドラッグ位置への列幅調整 */
+    handleColumnPointerMove = (event) => {
+        // 操作を開始したポインターからだけ移動量を取得する。
+        const drag = this.columnDrag;
+        // 並行する別のタッチでは表幅を変更しない。
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        // 開始位置からの移動量を対応する列の許容幅に収める。
+        const width = this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX);
+        // 表全体を対象列の増減と同じ幅だけ伸縮させる。
+        drag.table.style.width = `${drag.tableWidth + width - drag.width}px`;
+        // 全行を再描画せず、固定レイアウトの見出しだけに幅を反映する。
+        drag.header.style.width = `${width}px`;
+    };
+
+    /** 列幅ドラッグの終了 */
+    handleColumnRelease = (event) => {
+        // ボタンを離した座標で、最後の移動通知より先の位置も反映する。
+        const drag = this.columnDrag;
+        // 開始したポインターの終了だけを受け付ける。
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        // マウスを離した時の列幅を次の描画へ引き継ぐ。
+        this.columnWidths = { ...this.columnWidths, [drag.handle.dataset.column]:
+            this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX) };
+        // ポインター移動中の一時幅とイベント監視を解除する。
+        this.cancelColumnDrag();
+    };
+
+    /** ドラッグ中の一時表示とイベント監視の解除 */
+    cancelColumnDrag = (event) => {
+        // 開始した操作に対応する一時表示だけを解除する。
+        const drag = this.columnDrag;
+        // ドラッグ前や別のタッチの中断では表示を変えない。
+        if (!drag || (event?.type === 'pointercancel' && event.pointerId !== drag.pointerId)) return;
+        // 一時幅を戻してから、確定済みの列幅をテンプレートで描画する。
+        drag.header.style.width = `${drag.width}px`;
+        drag.table.style.width = `${drag.tableWidth}px`;
+        // 離脱後に前の表へアクセスしないよう参照と監視を解放する。
+        this.columnDrag = undefined;
+        window.removeEventListener('pointermove', this.handleColumnPointerMove);
+        window.removeEventListener('pointerup', this.handleColumnRelease);
+        window.removeEventListener('pointercancel', this.cancelColumnDrag);
+        window.removeEventListener('blur', this.cancelColumnDrag);
+    };
+
+    /** キーボードによる列幅調整 */
+    handleColumnKeydown(event) {
+        // 左右キー以外は通常のフォーカス移動に委ねる。
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        // 左右キーが表全体をスクロールするのを防ぐ。
+        event.preventDefault();
+        // フォーカス中の境界が示すピクセル幅を取得する。
+        const handle = event.currentTarget;
+        // 一押しごとに左右へ16pxずつ動かす。
+        const width = Number(handle.getAttribute('aria-valuenow')) + (event.key === 'ArrowLeft' ? -16 : 16);
+        // 対象列の更新だけを次の描画に反映する。
+        this.columnWidths = { ...this.columnWidths, [handle.dataset.column]: this.boundedColumnWidth(handle, width) };
+    }
+
+    /** 列幅の上下限の適用 */
+    boundedColumnWidth(handle, width) {
+        // 境界の読み上げ値と同じ範囲で整数ピクセルに丸める。
+        return Math.max(Number(handle.getAttribute('aria-valuemin')), Math.min(Number(handle.getAttribute('aria-valuemax')), Math.round(width)));
+    }
+
     /** 選択済みルックアップの表示 */
     get selectedLookupClass() {
         // 操作できない間はSLDSの非活性表示を適用する。
@@ -639,6 +742,8 @@ export default class ObjectExplorer extends LightningElement {
         try {
             // 確認待ちや非同期応答が残っていても終了済み画面では保存しない
             this.componentConnected = false;
+            // 画面を離れたドラッグの監視を終了する。
+            this.cancelColumnDrag();
             // 前の画面で開始した出力は再接続しても保存しない。
             this.exportController?.abort();
             // 再接続後の新しい出力を許可
@@ -2093,7 +2198,7 @@ export default class ObjectExplorer extends LightningElement {
             // 対象の判定と件数表示に同じ一覧を使う。
             const savedClassification = this.classifyData;
             // 確認に表示した対象を出力時にも使用
-            const fields = csvFields(detail.fields, reference, savedClassification);
+            const fields = this.filtered;
             /**
              * CSV 出力要求の有効判定
              */
@@ -2112,7 +2217,7 @@ export default class ObjectExplorer extends LightningElement {
                     let classification = savedClassification;
                     try {
                         // 編集権限がなくても閲覧可能な保存済み分類を利用する。
-                        if (reference)
+                        if (reference && fields.length)
                             classification = (await getClassifyData({ objectName: detail.apiName })).rows;
                     } catch (error) {
                         // 失敗した処理位置を記録し、モーダルには再試行の案内を返す。

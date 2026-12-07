@@ -58,8 +58,8 @@
                     >認証</a
                 >
             </div>
-            <c-status-notice lwc:elseif={busy} role="status" loading>
-                <strong>{authenticationProgress}</strong>
+            <c-status-notice lwc:elseif={busy} role="status" loading inline-loading>
+                <span>{authenticationProgress}</span>
             </c-status-notice>
         </template>
         <template lwc:if={authenticationReady}>
@@ -148,12 +148,7 @@
                                             onkeydown={handleSearchKey}
                                             disabled={busy}
                                         />
-                                        <lightning-icon
-                                            class="slds-input__icon slds-input__icon_right"
-                                            icon-name="utility:search"
-                                            size="x-small"
-                                            alternative-text="アプリ検索"
-                                        ></lightning-icon>
+                                        <c-lookup-search-icon alternative-text="アプリ検索"></c-lookup-search-icon>
                                     </div>
                                 </template>
                                 <template lwc:if={candidatesOpen}>

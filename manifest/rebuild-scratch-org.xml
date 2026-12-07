@@ -990,6 +990,7 @@
         <members>objectExplorer</members>
         <members>objectExplorerLookup</members>
         <members>lookupObjectIcon</members>
+        <members>lookupSearchIcon</members>
         <members>salesforceApiUtils</members>
         <members>sandboxMasking</members>
         <members>statusNotice</members>

@@ -449,17 +449,28 @@ it('画面イベントのJS例外は標準エラーページへ伝播させず�
     expect(searchObjects).not.toHaveBeenCalled();
 });
 it('オブジェクト構造で説明・ヘルプテキストを項目ごとに表示する', async () => {
+    const audit = { createdDate: '2025-02-01T12:00:00Z', createdByName: '作成担当', createdById: '005000000000001', lastModifiedDate: '2025-08-01T00:00:00Z', lastModifiedByName: '更新担当' };
+    getFieldAudit.mockResolvedValueOnce({ Flag__c: audit });
     const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, flag] });
     const element = createComponent();
     await flush();
     await pickAccount(element);
     const headers = [...element.shadowRoot.querySelectorAll('thead th')].map((cell) => cell.textContent);
-    expect(headers.slice(3, 7)).toEqual(['カスタム', '説明', 'ヘルプテキスト', '作成日']);
+    expect(headers.slice(3)).toEqual(['カスタム', '説明', 'ヘルプテキスト', '作成日', '作成者', '最終更新日', '最終更新者']);
     const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
     const texts = (apiName) => [...rows.find((row) => row.cells[1].textContent === apiName).cells].slice(4, 6).map((cell) => cell.textContent);
     expect(texts('Name')).toEqual(['—', '—']);
     expect(texts('Flag__c')).toEqual([flag.description, flag.help]);
+    const cells = rows.find((row) => row.cells[1].textContent === 'Flag__c').cells;
+    expect(cells[6].textContent).toMatch(/2025/);
+    expect(cells[6].textContent).not.toContain(audit.createdByName);
+    expect(cells[7].textContent).toBe(audit.createdByName);
+    expect(cells[7].querySelector('a').getAttribute('href')).toBe('/lightning/r/User/005000000000001/view');
+    expect(cells[8].textContent).toMatch(/2025/);
+    expect(cells[9].textContent).toBe(audit.lastModifiedByName);
+    expect(cells[9].querySelector('a')).toBeNull();
+    expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(6).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
 });
 
 it.each(['reference', 'classify'])('カスタム列は枠なしのチェックを表示する（%s）', async (mode) => {
@@ -490,8 +501,7 @@ it('所有者の空欄クリック・空白入力では検索せず、文字入�
     await pickAccount(element);
     const input = element.shadowRoot.querySelector('input[data-field="Name"]');
     expect(input.placeholder).toBe('');
-    const searchIcon = [...input.parentElement.querySelectorAll('lightning-icon')].find((icon) => icon.iconName === 'utility:search');
-    expect(searchIcon.alternativeText).toBe('検索');
+    expect(input.parentElement.querySelector('c-lookup-search-icon').alternativeText).toBe('検索');
     input.click();
     input.value = ' 　';
     input.dispatchEvent(new CustomEvent('input'));
@@ -556,7 +566,11 @@ it('構造CSVの取得に失敗した場合は同じモーダルで再試行で�
 });
 
 it.each(['reference', 'classify'])('確認・進捗とCSVの明細数が一致し、離脱時にURLを解放する（%s）', async mode => {
-    const fields = Array.from({ length: 53 }, (_, i) => ({ ...objectInfo.fields[0], apiName: 'F' + i }));
+    const fields = [
+        ...Array.from({ length: 53 }, (_, i) => ({ ...objectInfo.fields[0], apiName: 'Match' + i })),
+        { ...objectInfo.fields[0], apiName: 'OtherName' },
+        { ...objectInfo.fields[0], apiName: 'MatchOtherType', type: 'EMAIL', typeLabel: 'メール' }
+    ];
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields });
     getClassifyData.mockResolvedValue({ ...classify, rows: Object.fromEntries(fields.map((field, i) => [field.apiName, { ...classify.rows.Name, editable: i >= 3 }])) });
     const createUrl = URL.createObjectURL;
@@ -572,6 +586,12 @@ it.each(['reference', 'classify'])('確認・進捗とCSVの明細数が一致�
             await flush();
         }
         await pickAccount(element);
+        const search = element.shadowRoot.querySelector('.c-field-search');
+        search.value = 'match';
+        search.dispatchEvent(new CustomEvent('change'));
+        const type = element.shadowRoot.querySelector('lightning-combobox[name="type"]') || [...element.shadowRoot.querySelectorAll('lightning-combobox')].find(input => input.name === 'type');
+        type.dispatchEvent(new CustomEvent('change', { detail: { value: 'テキスト' } }));
+        await flush();
         const count = mode === 'reference' ? 53 : 50;
         CsvExportModal.open.mockResolvedValueOnce(false);
         exportButton(element).click();
@@ -600,6 +620,7 @@ it.each(['reference', 'classify'])('確認・進捗とCSVの明細数が一致�
             reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
         });
         expect(text.split('\r\n')).toHaveLength(count + 1);
+        expect(text).not.toMatch(/OtherName|MatchOtherType/);
         element.remove();
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test');
     } finally {
@@ -653,8 +674,24 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
     await flush();
     const headers = element.shadowRoot.querySelectorAll('thead th');
     const empty = element.shadowRoot.querySelector('tbody td[colspan]');
-    expect(headers).toHaveLength(8);
+    expect(headers).toHaveLength(mode === 'reference' ? 10 : 8);
     expect(empty.colSpan).toBe(headers.length);
+    const handles = element.shadowRoot.querySelectorAll('thead [role="separator"]');
+    expect(handles).toHaveLength(headers.length);
+    const width = parseFloat(headers[0].style.width);
+    const adjacent = headers[1].style.width;
+    handles[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await flush();
+    expect(parseFloat(headers[0].style.width)).toBe(width + 16);
+    expect(headers[1].style.width).toBe(adjacent);
+    expect(handles[0].getAttribute('aria-valuenow')).toBe(String(width + 16));
+    handles[0].dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 100 }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 124 }));
+    expect(parseFloat(headers[0].style.width)).toBe(width + 40);
+    window.dispatchEvent(new MouseEvent('pointerup', { clientX: 140 }));
+    await flush();
+    expect(parseFloat(headers[0].style.width)).toBe(width + 56);
+    expect(headers[1].style.width).toBe(adjacent);
     expect(empty.textContent).toContain('条件に一致する項目がありません');
     await expect(element).toBeAccessible();
 });
@@ -766,6 +803,7 @@ it('認証状態の初期確認中は操作領域を表示しない', async () =
     expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('認証状態を確認しています');
+    expect(element.shadowRoot.querySelector('c-status-notice').inlineLoading).toBe(true);
 });
 
 it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {

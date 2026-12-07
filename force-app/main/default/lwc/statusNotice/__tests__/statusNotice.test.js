@@ -22,3 +22,16 @@ it.each([
     expect(Boolean(root.querySelector('lightning-spinner'))).toBe(loading);
     await expect(notice).toBeAccessible();
 });
+
+
+it('認証確認の進捗は通知帯を付けずブランド色のスピナーを表示する', async () => {
+    const notice = createElement('c-status-notice', { is: StatusNotice });
+    notice.loading = true;
+    notice.inlineLoading = true;
+    notice.setAttribute('role', 'status');
+    notice.appendChild(document.createTextNode('認証状態を確認しています…'));
+    document.body.appendChild(notice);
+    expect(notice.shadowRoot.querySelector('.slds-scoped-notification')).toBeNull();
+    expect(notice.shadowRoot.querySelector('lightning-spinner').variant).toBe('brand');
+    await expect(notice).toBeAccessible();
+});

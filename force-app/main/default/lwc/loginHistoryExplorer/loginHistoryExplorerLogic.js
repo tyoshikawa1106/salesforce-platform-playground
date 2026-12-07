@@ -65,6 +65,17 @@ export function searchRequest(month, filters, cutoff) {
     return request;
 }
 
+/** ログイン履歴の列見出し */
+export function historyLabels(labels) {
+    // 項目のキーを保持し、画面とCSVに使う見出しだけを整える。
+    return Object.fromEntries(Object.entries(labels).map(([field, label]) => {
+        // ID参照項目の末尾だけを除去し、ほかの項目名は組織の表記に従う。
+        const heading = field.toLowerCase().endsWith('id') ? label.replace(/\s*ID$/iu, '') : label;
+        // 履歴の主キーが単にIDと表示される場合も見出しを空にしない。
+        return [field, heading || (field === 'Id' ? 'ログイン履歴' : field.replace(/Id$/u, ''))];
+    }));
+}
+
 /**
  * 履歴の表示項目
  */

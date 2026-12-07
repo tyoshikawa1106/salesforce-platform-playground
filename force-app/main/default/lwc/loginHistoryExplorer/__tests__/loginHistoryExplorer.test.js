@@ -292,8 +292,10 @@ it('ログイン履歴と分析の2タブで月の件数・連番・日付を表
 });
 
 it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保存リンクを起動する', async period => {
+    initialize.mockResolvedValueOnce({ cutoff, labels: { ...labels, Id: 'ログイン履歴 ID', UserId: 'ユーザー ID', LoginGeoId: 'ログイン位置情報ID' } });
     const root = mount().shadowRoot;
     await flush();
+    expect(root.querySelector('lightning-datatable').columns.map(col => col.label)).toEqual(expect.arrayContaining(['ログイン履歴', 'ユーザー氏名', 'ログイン位置情報']));
     countMatches.mockResolvedValue(2);
     load.mockResolvedValueOnce({ ...page, nextId: row.Id, nextTime: cutoff })
         .mockResolvedValueOnce({ ...page, records: [{ ...row, UserId: '次のユーザー', Status: '改行\n"引用"' }] });
@@ -326,6 +328,8 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
         expect(Array.from(bytes.slice(0, 3))).toEqual([239, 187, 191]);
         const csv = Buffer.from(bytes).toString('utf8');
         expect(csv.match(/\uFEFF/g)).toHaveLength(1);
+        expect(csv.split('\n')[0]).toContain('"ログイン位置情報","ログイン履歴"');
+        expect(csv.split('\n')[0]).toContain('"ユーザー"');
         expect(csv).toMatch(/"user"[\s\S]*"次のユーザー"/);
         expect(csv).toContain('"改行\n""引用"""');
         expect(progress.mock.calls).toEqual([[1], [2]]);

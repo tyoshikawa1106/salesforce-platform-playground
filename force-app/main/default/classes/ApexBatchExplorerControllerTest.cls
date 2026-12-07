@@ -13,8 +13,20 @@ private class ApexBatchExplorerControllerTest {
                 ApexBatchExplorerWrapper page = ApexBatchExplorerController.loadPage(JSON.serialize(new Map<String,Object>{'tab'=>tab}));
                 Assert.isNotNull(page.rows,tab);
                 Assert.areEqual(expectedSizes.get(tab),page.columns.size(),tab);
-                String lastField = tab == 'history' ? 'submitted' : 'created';
-                Assert.areEqual(lastField,page.columns[page.columns.size()-1].get('fieldName'));
+                List<String> fields = new List<String>();
+                for (Map<String,String> column : page.columns) {
+                    fields.add(column.get('fieldName'));
+                    Assert.isFalse(column.get('label').endsWith('ID'),tab);
+                }
+                if (tab == 'batch' || tab == 'scheduler') {
+                    Integer firstAudit = fields.size() - 4;
+                    Assert.areEqual(firstAudit, fields.indexOf('created'));
+                    Assert.areEqual(firstAudit + 1, fields.indexOf('createdBy'));
+                    Assert.areEqual(firstAudit + 2, fields.indexOf('modified'));
+                    Assert.areEqual(firstAudit + 3, fields.indexOf('modifiedBy'));
+                } else {
+                    Assert.areEqual(tab == 'history' ? 'submitted' : 'created',fields[fields.size()-1]);
+                }
                 if (tab == 'history') {
                     Assert.areEqual(AsyncApexJob.CreatedDate.getDescribe().getLabel(),page.columns[page.columns.size()-1].get('label'));
                     Assert.areEqual('errors',page.columns[page.columns.size()-2].get('fieldName'));

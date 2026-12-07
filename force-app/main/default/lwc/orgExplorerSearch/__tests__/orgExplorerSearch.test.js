@@ -204,7 +204,7 @@ it.each(['ROLE', 'MANAGER'])('選択前後とも見えるラベルを設けず�
     await flush();
     const label = element.shadowRoot.querySelector('.slds-assistive-text');
     expect(label.textContent).toBe(mode === 'MANAGER' ? '表示上司' : '表示ロール');
-    expect(element.shadowRoot.querySelector('lightning-icon').alternativeText).toBe(
+    expect(element.shadowRoot.querySelector('c-lookup-search-icon').alternativeText).toBe(
         mode === 'MANAGER' ? '上司検索' : 'ロール検索'
     );
     expect(element.shadowRoot.querySelector('.slds-form-element__label')).toBeNull();

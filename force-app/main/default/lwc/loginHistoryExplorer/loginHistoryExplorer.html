@@ -70,7 +70,7 @@
                                                     <button lwc:if={field.selected} class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" type="button" title={field.clearLabel} aria-label={field.clearLabel} data-field={field.key} onclick={clearChoice}>
                                                         <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
                                                     </button>
-                                                    <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                                    <c-lookup-search-icon lwc:else aria-hidden="true"></c-lookup-search-icon>
                                                 </div>
                                                 <div lwc:if={field.open} class="slds-dropdown slds-dropdown_fluid">
                                                     <ul id={field.listId} role="listbox" aria-label={field.label} class="c-lookup-list slds-listbox slds-listbox_vertical slds-dropdown_length-5"

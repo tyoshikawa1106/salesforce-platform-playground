@@ -2,6 +2,24 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 import { classifyInput, normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExplorerFieldLogic';
 
+// 両モードで共通の項目列と初期幅（px）
+const COMMON_COLUMNS = [['項目ラベル', 180], ['API名', 200], ['データ型', 180], ['カスタム', 96]];
+// オブジェクト構造に表示する列と初期幅（px）
+const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['説明', 240], ['ヘルプテキスト', 240], ['作成日', 160], ['作成者', 160], ['最終更新日', 160], ['最終更新者', 160]];
+// 分類の編集欄に必要な初期幅（px）
+const CLASSIFICATION_COLUMNS = [...COMMON_COLUMNS, ['コンプライアンス分類', 264], ['データ機密度', 200], ['項目の利用状況', 200], ['データ所有者', 264]];
+
+/** 項目一覧の列幅と列見出し */
+export function fieldTableColumns(isReference, widths) {
+    // 表示モードの列順に見出しと列幅操作の読み上げ名をそろえる。
+    return (isReference ? STRUCTURE_COLUMNS : CLASSIFICATION_COLUMNS).map(([label, initialWidth]) => {
+        // 操作済みの列だけ初期幅を置き換える。
+        const width = widths[label] ?? initialWidth;
+        // 見出しと操作ハンドルで幅と調整可能な範囲を共有する。
+        return { label, width, min: 80, max: 1600, style: `width: ${width}px`, resizeLabel: `${label}の列幅` };
+    });
+}
+
 /**
  * 項目一覧の索引
  */
@@ -421,7 +439,7 @@ export function applyClassifyBatch(changes, edits, classifyData, results) {
 
 export { classifyInput, normalizeClassify, createOwnerOptions };
 export { structureFieldView } from './objectExplorerFieldLogic';
-export { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvFields, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
+export { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
 /**
  * 画面エラーの診断情報
  */
