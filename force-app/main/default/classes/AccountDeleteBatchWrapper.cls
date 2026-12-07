@@ -1,5 +1,5 @@
 /**
- * 取引先削除バッチの集計結果
+ * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatchWrapper {
 

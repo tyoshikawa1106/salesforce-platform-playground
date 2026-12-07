@@ -1,5 +1,5 @@
 /**
- * 取引先の一括削除バッチテスト
+ * 取引先一括削除バッチ
  */
 @IsTest
 private with sharing class AccountDeleteBatchTest {

@@ -1,5 +1,5 @@
 /**
- * 削除対象の取引先とバッチジョブの照会
+ * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatchSelector {
 

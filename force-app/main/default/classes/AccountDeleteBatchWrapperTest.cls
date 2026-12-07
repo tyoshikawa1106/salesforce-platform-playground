@@ -1,5 +1,5 @@
 /**
- * バッチ集計結果の初期値とコピーの独立性を確認
+ * 取引先一括削除バッチ
  */
 @IsTest
 private with sharing class AccountDeleteBatchWrapperTest {
