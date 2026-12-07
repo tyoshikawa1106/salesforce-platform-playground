@@ -1,12 +1,12 @@
 /**
- * 設定変更履歴の検索・分析
+ * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerController {
     private static final Integer CSV_PAGE_SIZE = 2000;
     private static final Integer CHART_PAGE_SIZE = 5000;
 
     /**
-     * 対象月の検索条件
+     * 設定変更履歴エクスプローラー画面
      */
     @TestVisible
     private class MonthRequest extends SetupAuditTrailExplorerSelector.Criteria {
