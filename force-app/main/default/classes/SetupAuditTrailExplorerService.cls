@@ -1,5 +1,5 @@
 /**
- * 設定変更履歴の検索期間と表示データ
+ * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerService {
     private static final Integer CSV_TEXT_BUDGET = 500000;
@@ -57,7 +57,7 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 件数・文字数上限付き CSV ページ
+     * 設定変更履歴エクスプローラー画面
      */
     public class CsvPage {
         public SetupAuditTrailExplorerWrapper result { get; private set; }

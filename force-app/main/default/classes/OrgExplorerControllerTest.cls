@@ -1,5 +1,5 @@
 /**
- * 組織探索APIのロール階層・上司階層・一覧取得
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerControllerTest {
@@ -684,7 +684,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 組織図で使用する上司と配下ユーザーのテストデータ
+     * 組織エクスプローラー画面
      */
     private class TeamData {
 

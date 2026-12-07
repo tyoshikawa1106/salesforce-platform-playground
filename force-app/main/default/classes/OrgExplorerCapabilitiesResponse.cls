@@ -1,5 +1,5 @@
 /**
- * 組織図の階層モードと画面設定
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerCapabilitiesResponse {
 

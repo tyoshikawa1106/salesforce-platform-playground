@@ -1,5 +1,5 @@
 /**
- * ユーザー作成の複数エラーと重複照合条件の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantSaveErrorsTest {

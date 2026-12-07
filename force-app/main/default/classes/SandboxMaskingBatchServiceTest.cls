@@ -1,5 +1,5 @@
 /**
- * マスキングの置換値・集計・通知テスト
+ * Sandboxマスキングバッチ
  */
 @IsTest
 private class SandboxMaskingBatchServiceTest {

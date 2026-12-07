@@ -1,9 +1,11 @@
 /**
- * マスキングの実行条件と項目別ルールテスト
+ * Sandboxマスキング画面
  */
 @IsTest
 public class SandboxMaskingServiceTest {
-    /** テストで選択した組織区分を非同期処理まで引き継ぐ。 */
+    /**
+     * Sandboxマスキング画面
+     */
     private class MaskingEnvironment extends SandboxMaskingService.OrganizationContext {
         private Boolean sandbox;
 
@@ -271,7 +273,9 @@ public class SandboxMaskingServiceTest {
         }
     }
 
-    /** スキーマから期待する固定項目と権限を照合する。 */
+    /**
+     * Sandboxマスキング画面
+     */
     private class ExpectedFields {
         /**
          * オブジェクトごとに定めた固定の置換ルール

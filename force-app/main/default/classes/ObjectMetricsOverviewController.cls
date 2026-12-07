@@ -1,5 +1,5 @@
 /**
- * データボードのオブジェクト別件数
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewController {
 

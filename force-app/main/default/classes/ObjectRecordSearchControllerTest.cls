@@ -1,5 +1,5 @@
 /**
- * データボードのレコード検索テスト
+ * 汎用レコード検索画面
  */
 @IsTest
 private with sharing class ObjectRecordSearchControllerTest {

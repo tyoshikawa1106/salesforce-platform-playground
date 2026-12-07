@@ -1,5 +1,5 @@
 /**
- * ユーザー作成フォームの表示項目と編集条件
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantWrapper {
     // 参照権限のある標準・カスタム項目の値と入力条件

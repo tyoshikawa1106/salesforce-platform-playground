@@ -1,5 +1,5 @@
 /**
- * 検索結果の列情報
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchFieldWrapper {
 

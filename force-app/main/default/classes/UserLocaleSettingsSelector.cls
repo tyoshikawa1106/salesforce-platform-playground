@@ -1,5 +1,5 @@
 /**
- * ログインユーザーの設定照会
+ * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsSelector {
 

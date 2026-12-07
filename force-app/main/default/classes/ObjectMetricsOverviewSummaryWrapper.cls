@@ -1,5 +1,5 @@
 /**
- * データボードの件数サマリ
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewSummaryWrapper {
 

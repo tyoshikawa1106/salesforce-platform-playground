@@ -1,9 +1,9 @@
 /**
- * 分類設定 API の応答と更新定義
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerApiProtocol {
     /**
-     * 分類更新の送信状態
+     * オブジェクトエクスプローラー画面
      */
     public class SaveState {
         public Boolean sent = false;
@@ -30,7 +30,7 @@ public with sharing class ObjectExplorerApiProtocol {
         return error instanceof AuraHandledException || error instanceof SalesforceApiClient.IntegrationException || error instanceof SalesforceApiClient.RejectedUpdateException ? error.getMessage() : '項目の保存に失敗しました。編集内容と権限を確認してください。';
     }
     /**
-     * 項目定義と REST 応答の分類索引
+     * オブジェクトエクスプローラー画面
      */
     public class RecordReader {
 
@@ -100,7 +100,7 @@ public with sharing class ObjectExplorerApiProtocol {
 
     }
     /**
-     * 分類更新用のカスタム項目定義
+     * オブジェクトエクスプローラー画面
      */
     public class CustomFieldCodec {
         private final String metadataNamespace = 'http://soap.sforce.com/2006/04/metadata';

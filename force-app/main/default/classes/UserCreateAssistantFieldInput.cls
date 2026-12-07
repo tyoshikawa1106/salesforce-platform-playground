@@ -1,5 +1,5 @@
 /**
- * ユーザー項目の入力検証と型変換
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldInput {
     // JSON の数値を Salesforce が要求する精度の Apex 型に変換

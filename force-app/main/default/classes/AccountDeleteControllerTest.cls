@@ -1,5 +1,5 @@
 /**
- * 取引先の一括削除テスト
+ * 取引先一括削除画面
  */
 @IsTest
 private with sharing class AccountDeleteControllerTest {

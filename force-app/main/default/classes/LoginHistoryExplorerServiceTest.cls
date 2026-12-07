@@ -1,5 +1,5 @@
 /**
- * ログイン履歴の期間・ページ境界テスト
+ * ログイン履歴エクスプローラー画面
  */
 @IsTest
 private class LoginHistoryExplorerServiceTest {

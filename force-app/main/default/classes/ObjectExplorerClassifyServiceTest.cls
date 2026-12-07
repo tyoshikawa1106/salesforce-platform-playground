@@ -1,5 +1,5 @@
 /**
- * 分類の競合検出・更新準備・保存結果
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerClassifyServiceTest {

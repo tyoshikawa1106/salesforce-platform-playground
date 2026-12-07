@@ -1,5 +1,5 @@
 /**
- * ユーザー作成と保存対象の照会
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantSelector {
     // 表示・保存の同じトランザクション内ではプロファイルを再照会しない

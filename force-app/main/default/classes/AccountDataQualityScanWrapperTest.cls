@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャン画面表示値テスト
+ * 取引先データ品質スキャン画面
  */
 @IsTest
 private with sharing class AccountDataQualityScanWrapperTest {

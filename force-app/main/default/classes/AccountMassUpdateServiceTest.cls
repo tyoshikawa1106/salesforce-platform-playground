@@ -1,5 +1,5 @@
 /**
- * 一括更新の検索境界・要求検証・同時編集判定テスト
+ * 取引先一括更新画面
  */
 @IsTest
 private with sharing class AccountMassUpdateServiceTest {

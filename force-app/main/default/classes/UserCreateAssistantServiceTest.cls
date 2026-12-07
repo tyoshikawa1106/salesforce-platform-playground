@@ -1,5 +1,5 @@
 /**
- * ユーザー作成フォームの表示・入力と割り当ての検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantServiceTest {

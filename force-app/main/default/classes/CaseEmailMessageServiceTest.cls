@@ -1,5 +1,5 @@
 /**
- * ケース別メール履歴の検索条件テスト
+ * ケースメールメッセージ一覧画面
  */
 @IsTest
 private with sharing class CaseEmailMessageServiceTest {

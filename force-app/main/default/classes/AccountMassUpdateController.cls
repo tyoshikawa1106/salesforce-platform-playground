@@ -1,5 +1,5 @@
 /**
- * 法人取引先の検索と一括更新
+ * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateController {
 

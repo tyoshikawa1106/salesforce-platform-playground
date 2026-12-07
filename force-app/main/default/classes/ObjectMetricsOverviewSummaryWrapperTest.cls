@@ -1,5 +1,5 @@
 /**
- * データボードの件数サマリテスト
+ * データボード画面
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewSummaryWrapperTest {

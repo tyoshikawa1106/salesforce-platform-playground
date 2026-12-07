@@ -1,5 +1,5 @@
 /**
- * Sandboxの日次ジョブ登録と再実行のテスト
+ * Sandbox定期ジョブ一括登録
  */
 @IsTest
 private with sharing class SandboxApexSchedulerTest {

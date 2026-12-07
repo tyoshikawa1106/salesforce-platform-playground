@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質スキャンのテスト
+ * 取引先データ品質スキャン画面
  */
 @IsTest
 private with sharing class AccountDataQualityScanControllerTest {

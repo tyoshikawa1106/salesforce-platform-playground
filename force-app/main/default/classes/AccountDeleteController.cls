@@ -1,5 +1,5 @@
 /**
- * 取引先の一括削除
+ * 取引先一括削除画面
  */
 public with sharing class AccountDeleteController {
 

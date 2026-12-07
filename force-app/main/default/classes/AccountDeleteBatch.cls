@@ -1,5 +1,5 @@
 /**
- * 取引先の一括削除バッチ
+ * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
 

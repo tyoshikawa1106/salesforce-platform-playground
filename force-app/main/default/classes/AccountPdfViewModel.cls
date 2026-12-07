@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF の表示項目
+ * 取引先情報PDF画面
  */
 public with sharing class AccountPdfViewModel {
     // PDF の空項目表示

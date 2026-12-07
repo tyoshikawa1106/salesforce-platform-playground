@@ -1,5 +1,5 @@
 /**
- * 設定変更履歴の検索条件と表示データのテスト
+ * 設定変更履歴エクスプローラー画面
  */
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {

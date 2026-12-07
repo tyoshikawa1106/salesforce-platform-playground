@@ -1,5 +1,5 @@
 /**
- * 項目定義・分類・所有者候補の照会
+ * オブジェクトエクスプローラー画面
  */
 public inherited sharing class ObjectExplorerSelector {
 

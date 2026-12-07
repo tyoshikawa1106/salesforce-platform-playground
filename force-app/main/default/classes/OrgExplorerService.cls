@@ -1,5 +1,5 @@
 /**
- * ロール・上司階層の表示データ
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerService {
 
@@ -78,7 +78,7 @@ public with sharing class OrgExplorerService {
     }
 
     /**
-     * 階層ページと関連先の照会結果
+     * 組織エクスプローラー画面
      */
     public class ManagerPageData {
 

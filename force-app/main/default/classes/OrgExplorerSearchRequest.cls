@@ -1,5 +1,5 @@
 /**
- * 起点ロールの検索条件
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerSearchRequest {
 

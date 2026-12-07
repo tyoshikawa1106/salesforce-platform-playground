@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数カード
+ * データボード画面
  */
 public with sharing class ObjectMetricsOverviewItemWrapper {
 

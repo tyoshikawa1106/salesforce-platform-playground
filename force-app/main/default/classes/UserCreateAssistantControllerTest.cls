@@ -1,5 +1,5 @@
 /**
- * ユーザー作成と割り当ての保存単位の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantControllerTest {

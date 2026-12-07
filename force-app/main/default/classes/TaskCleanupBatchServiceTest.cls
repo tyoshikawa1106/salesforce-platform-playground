@@ -1,5 +1,5 @@
 /**
- * 未完了ToDoの保管期限のテスト
+ * 未完了ToDo削除バッチ
  */
 @IsTest
 private with sharing class TaskCleanupBatchServiceTest {

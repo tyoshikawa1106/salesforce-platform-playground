@@ -1,5 +1,5 @@
 /**
- * 組織メンバーと関連先の表示データ
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerMemberService {
 
@@ -73,7 +73,7 @@ public with sharing class OrgExplorerMemberService {
     }
 
     /**
-     * メンバーと関連先の照会結果
+     * 組織エクスプローラー画面
      */
     public class MemberPageData {
 

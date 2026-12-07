@@ -1,5 +1,5 @@
 /**
- * 組織エクスプローラー
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerController {
 

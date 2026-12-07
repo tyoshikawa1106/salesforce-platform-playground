@@ -1,5 +1,5 @@
 /**
- * 法人取引先の一括更新条件と結果
+ * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateService {
 

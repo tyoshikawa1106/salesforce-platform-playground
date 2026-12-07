@@ -1,5 +1,5 @@
 /**
- * 言語・地域設定の初期状態の検証
+ * 言語・地域設定画面
  */
 @IsTest
 private class UserLocaleSettingsWrapperTest {

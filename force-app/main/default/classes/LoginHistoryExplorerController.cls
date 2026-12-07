@@ -1,5 +1,5 @@
 /**
- * ログイン履歴の検索
+ * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerController {
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();

@@ -1,5 +1,5 @@
 /**
- * 取引先 PDF 出力
+ * 取引先情報PDF画面
  */
 public with sharing class AccountPdfController {
     // 予期しない取得失敗時に PDF へ表示する案内

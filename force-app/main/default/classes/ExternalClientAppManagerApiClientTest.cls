@@ -1,5 +1,5 @@
 /**
- * 本人認証の検証と資格情報APIの通信境界
+ * 外部クライアントアプリ認証管理画面
  */
 @IsTest
 private with sharing class ExternalClientAppManagerApiClientTest {
@@ -481,7 +481,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * REST確認から本人確認までの順序を検証する通信モック
+     * 外部クライアントアプリ認証管理画面
      */
     private class IdentityResponseMock implements HttpCalloutMock {
         private Integer statusCode;
@@ -515,7 +515,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 内部情報付きの通信例外を再現
+     * 外部クライアントアプリ認証管理画面
      */
     private class TransportFailure implements HttpCalloutMock {
         /**
@@ -529,7 +529,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 標準認証APIだけを差し替えるモック
+     * 外部クライアントアプリ認証管理画面
      */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
         private String mode;
@@ -573,7 +573,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 固定応答を使う通信モック
+     * 外部クライアントアプリ認証管理画面
      */
     private class ResponseMock implements HttpCalloutMock {
         private Integer statusCode;

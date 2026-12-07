@@ -1,5 +1,5 @@
 /**
- * 画面の実効権限、許可対象、確認条件を検証
+ * テストデータ一括削除画面
  */
 @IsTest
 private with sharing class TestDataDeleteServiceTest {

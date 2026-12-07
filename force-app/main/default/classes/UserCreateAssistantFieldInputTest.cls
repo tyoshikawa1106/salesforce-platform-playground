@@ -1,5 +1,5 @@
 /**
- * ユーザー画面の入力型と書き込み制限の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantFieldInputTest {

@@ -1,5 +1,5 @@
 /**
- * 項目表示・日時照合・分類一覧
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerFieldServiceTest {

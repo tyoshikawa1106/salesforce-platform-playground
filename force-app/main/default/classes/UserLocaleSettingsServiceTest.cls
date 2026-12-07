@@ -1,5 +1,5 @@
 /**
- * 言語・地域の候補と保存条件の検証
+ * 言語・地域設定画面
  */
 @IsTest
 private class UserLocaleSettingsServiceTest {

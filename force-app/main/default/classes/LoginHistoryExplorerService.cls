@@ -1,5 +1,5 @@
 /**
- * ログイン履歴の期間・ページ境界・表示値
+ * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerService {
     private static final List<String> MATCH_COLUMNS = new List<String>{
@@ -9,7 +9,7 @@ public with sharing class LoginHistoryExplorerService {
     };
 
     /**
-     * 月別検索・全期間出力の期間条件
+     * ログイン履歴エクスプローラー画面
      */
     public class Criteria {
         public Date monthStart;

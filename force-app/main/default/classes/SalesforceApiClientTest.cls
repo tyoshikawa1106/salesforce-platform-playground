@@ -1,5 +1,5 @@
 /**
- * 同一組織APIの通信・認証・公開エラー
+ * 共通クラス: Salesforce API 通信
  */
 @IsTest
 private with sharing class SalesforceApiClientTest {
@@ -153,7 +153,7 @@ private with sharing class SalesforceApiClientTest {
     }
 
     /**
-     * 認証・HTTP・形式不正を再現する診断用モック
+     * 共通クラス: Salesforce API 通信
      */
     private class DiagnosticMock implements HttpCalloutMock {
         private Integer status;
@@ -216,7 +216,7 @@ private with sharing class SalesforceApiClientTest {
     }
 
     /**
-     * JSONの値を保ち、認証差し込み式だけを無効化したことを確認
+     * 共通クラス: Salesforce API 通信
      */
     private class JsonBodyMock implements HttpCalloutMock {
         /**
@@ -335,7 +335,7 @@ private with sharing class SalesforceApiClientTest {
     }
 
     /**
-     * 標準認証APIの境界に限定した模擬応答
+     * 共通クラス: Salesforce API 通信
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;

@@ -1,5 +1,5 @@
 /**
- * 所有者IDの厳密照合とCSV候補
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerOwnerServiceTest {

@@ -1,5 +1,5 @@
 /**
- * 登録・更新時の取引先名補正テスト
+ * 取引先トリガー
  */
 @IsTest
 private with sharing class AccountTriggerServiceTest {

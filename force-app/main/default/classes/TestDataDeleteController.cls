@@ -1,5 +1,5 @@
 /**
- * テストデータの一括削除
+ * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteController {
     private static TestDataDeleteService service = new TestDataDeleteService();

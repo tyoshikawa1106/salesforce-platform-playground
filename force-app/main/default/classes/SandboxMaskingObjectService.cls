@@ -1,5 +1,5 @@
 /**
- * マスキング対象オブジェクトの列挙と実行権限の照合
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingObjectService {
     private static Set<String> standardRecordNames;

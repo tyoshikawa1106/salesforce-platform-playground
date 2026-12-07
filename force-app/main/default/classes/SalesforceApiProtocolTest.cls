@@ -1,5 +1,5 @@
 /**
- * 固定診断コードと機密情報を公開しない変換
+ * 共通クラス: Salesforce API 応答解析
  */
 @IsTest
 private with sharing class SalesforceApiProtocolTest {

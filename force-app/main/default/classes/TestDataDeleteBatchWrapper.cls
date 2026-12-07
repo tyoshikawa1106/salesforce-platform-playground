@@ -1,5 +1,5 @@
 /**
- * テストデータの削除順とバッチ集計
+ * テストデータ削除バッチ
  */
 public with sharing class TestDataDeleteBatchWrapper {
 

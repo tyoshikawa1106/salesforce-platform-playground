@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの読み取り入口。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 public with sharing class ApexBatchExplorerController {
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();

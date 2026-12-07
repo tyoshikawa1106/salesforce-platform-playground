@@ -1,5 +1,5 @@
 /**
- * Salesforce API の応答解析とエラー表示
+ * 共通クラス: Salesforce API 応答解析
  */
 public with sharing class SalesforceApiProtocol {
     // エラーが発生した要求だけで構築し、項目別の拒否が続いても再利用
@@ -169,7 +169,7 @@ public with sharing class SalesforceApiProtocol {
     }
 
     /**
-     * REST 応答の対象 ID の照合
+     * 共通クラス: Salesforce API 応答解析
      */
     public class RecordReader {
         /**

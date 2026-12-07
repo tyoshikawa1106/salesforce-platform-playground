@@ -1,5 +1,5 @@
 /**
- * 構造の継続情報の形式・期限・利用者の検証
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerCursorCodecTest {

@@ -1,5 +1,5 @@
 /**
- * 照会項目と公開列への参照権限の適用
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerAccessPolicyTest {

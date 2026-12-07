@@ -1,5 +1,5 @@
 /**
- * 項目のデータ型・分類・監査情報
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerFieldService {
 

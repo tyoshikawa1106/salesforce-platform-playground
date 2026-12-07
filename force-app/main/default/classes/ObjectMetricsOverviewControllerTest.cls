@@ -1,5 +1,5 @@
 /**
- * オブジェクト件数パネルのサマリテスト
+ * データボード画面
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewControllerTest {

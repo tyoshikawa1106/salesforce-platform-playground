@@ -1,5 +1,5 @@
 /**
- * マスキング対象と項目別の置換方法
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingWrapper {
     // 表示ラベル

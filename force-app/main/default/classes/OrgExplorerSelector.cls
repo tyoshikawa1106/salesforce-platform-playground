@@ -1,5 +1,5 @@
 /**
- * 組織図のユーザー・ロール照会
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerSelector {
 

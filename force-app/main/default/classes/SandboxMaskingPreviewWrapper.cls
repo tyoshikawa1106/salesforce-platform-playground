@@ -1,5 +1,5 @@
 /**
- * マスキング確認画面のオブジェクト別件数と適用項目
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingPreviewWrapper {
     // 追加オブジェクトの見出しに表示する組織のラベル

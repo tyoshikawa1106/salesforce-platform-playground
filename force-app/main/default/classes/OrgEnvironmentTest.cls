@@ -1,5 +1,5 @@
 /**
- * Salesforce 組織の実行環境テスト
+ * 共通クラス: Salesforce 組織の環境判定
  */
 @IsTest
 private with sharing class OrgEnvironmentTest {

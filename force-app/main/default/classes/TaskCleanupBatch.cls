@@ -1,5 +1,5 @@
 /**
- * 保管期限を過ぎた未完了ToDoの一括削除
+ * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatch implements Database.Batchable<SObject>, Database.Stateful {
 

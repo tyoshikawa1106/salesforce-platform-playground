@@ -1,5 +1,5 @@
 /**
- * 環境・権限・部分失敗・継続条件を検証
+ * テストデータ削除バッチ
  */
 @IsTest
 private with sharing class TestDataDeleteBatchServiceTest {

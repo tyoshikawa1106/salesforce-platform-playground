@@ -1,5 +1,5 @@
 /**
- * 言語・地域設定の公開APIの検証
+ * 言語・地域設定画面
  */
 @IsTest
 private class UserLocaleSettingsControllerTest {

@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質の分割スキャン
+ * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanQueueable implements Queueable, Finalizer {
 

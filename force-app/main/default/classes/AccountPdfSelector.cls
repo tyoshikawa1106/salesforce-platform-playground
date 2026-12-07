@@ -1,5 +1,5 @@
 /**
- * PDF 出力対象の取引先照会
+ * 取引先情報PDF画面
  */
 public with sharing class AccountPdfSelector {
     /**

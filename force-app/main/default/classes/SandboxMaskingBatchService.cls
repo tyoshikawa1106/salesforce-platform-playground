@@ -1,12 +1,14 @@
 /**
- * マスキングの置換値・集計・通知
+ * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchService {
     private static final String FIXED_MASK = '********';
     private static final Set<String> FIXED_METHODS = new Set<String>{'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL'};
     @TestVisible private Integer nextSequence = 5111222;
 
-    /** 1スコープで共有する置換方法と、項目の文字数上限に合わせた固定値 */
+    /**
+     * Sandboxマスキングバッチ
+     */
     private class FieldRule {
         String name;
         String method;

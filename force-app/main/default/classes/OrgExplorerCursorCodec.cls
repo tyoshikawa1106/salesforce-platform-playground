@@ -1,10 +1,10 @@
 /**
- * 組織探索の継続カーソル
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerCursorCodec {
 
     /**
-     * ページの継続位置
+     * 組織エクスプローラー画面
      */
     public class Cursor {
 

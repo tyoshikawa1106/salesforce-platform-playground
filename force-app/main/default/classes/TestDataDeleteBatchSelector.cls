@@ -1,5 +1,5 @@
 /**
- * テストデータ削除対象とジョブの照会
+ * テストデータ削除バッチ
  */
 public with sharing class TestDataDeleteBatchSelector {
     /**

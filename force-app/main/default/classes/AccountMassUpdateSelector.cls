@@ -1,5 +1,5 @@
 /**
- * 法人取引先の検索と更新対象のロック
+ * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateSelector {
 
@@ -146,7 +146,7 @@ public with sharing class AccountMassUpdateSelector {
     }
 
     /**
-     * 検索 SOQL とバインド値
+     * 取引先一括更新画面
      */
     public class SearchQuery {
         public String query = '';

@@ -1,5 +1,5 @@
 /**
- * ケースのメール履歴ページ
+ * ケースメールメッセージ一覧画面
  */
 public with sharing class CaseEmailMessagePageWrapper {
     // 活動タイムラインに追加表示するメールメッセージ

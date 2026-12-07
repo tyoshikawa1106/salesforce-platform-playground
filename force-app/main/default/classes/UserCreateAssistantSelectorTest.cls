@@ -1,5 +1,5 @@
 /**
- * コピー元と有効な割り当ての照会範囲の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantSelectorTest {

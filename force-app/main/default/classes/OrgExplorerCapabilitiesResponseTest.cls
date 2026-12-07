@@ -1,5 +1,5 @@
 /**
- * 組織探索のCapabilitiesResponseの初期状態
+ * 組織エクスプローラー画面
  */
 @IsTest
 private with sharing class OrgExplorerCapabilitiesResponseTest {

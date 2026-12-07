@@ -1,5 +1,5 @@
 /**
- * 取引先データ品質判定と状態遷移テスト
+ * 取引先データ品質スキャン画面
  */
 @IsTest
 private with sharing class AccountDataQualityScanServiceTest {

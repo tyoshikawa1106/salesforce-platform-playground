@@ -1,5 +1,5 @@
 /**
- * テストデータの削除条件と実行状況
+ * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteWrapper {
     // 実行先を画面で識別する組織名

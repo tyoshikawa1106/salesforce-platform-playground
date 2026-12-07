@@ -1,5 +1,5 @@
 /**
- * ユーザー作成と権限の引き継ぎ
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantController {
     // 役割と項目に応じたコピー条件を共通化

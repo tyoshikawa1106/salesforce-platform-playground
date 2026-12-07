@@ -1,5 +1,5 @@
 /**
- * 登録・更新時の取引先名補正
+ * 取引先トリガー
  */
 public with sharing class AccountTriggerService {
 

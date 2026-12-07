@@ -1,5 +1,5 @@
 /**
- * 画面応答の初期状態テスト
+ * 取引先一括更新画面
  */
 @IsTest
 private with sharing class AccountMassUpdateWrapperTest {

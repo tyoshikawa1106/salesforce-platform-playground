@@ -1,5 +1,5 @@
 /**
- * 未確認の削除要求がバッチを開始しないことを検証
+ * テストデータ一括削除画面
  */
 @IsTest
 private with sharing class TestDataDeleteControllerTest {

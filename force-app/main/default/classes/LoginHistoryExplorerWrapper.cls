@@ -1,5 +1,5 @@
 /**
- * ログイン履歴の検索基準時刻と表示ページ
+ * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerWrapper {
     // Salesforce の保持期間内で読み取れた明細。

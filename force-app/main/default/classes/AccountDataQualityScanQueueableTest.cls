@@ -1,5 +1,5 @@
 /**
- * Cursor連鎖による取引先データ品質スキャンテスト
+ * 取引先データ品質スキャン画面
  */
 @IsTest
 private with sharing class AccountDataQualityScanQueueableTest {
@@ -240,7 +240,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
-     * Queueable 未処理例外のテストコンテキスト
+     * 取引先データ品質スキャン画面
      */
     private class FailedFinalizerContext implements FinalizerContext {
         public Exception failure = new AccountDataQualityScanService.ScanException('内部障害の詳細');

@@ -1,5 +1,5 @@
 /**
- * データ分類の参照・編集権限
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerAccessPolicy {
 
@@ -125,7 +125,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * 保存対象の項目名・定義 ID の検証
+     * オブジェクトエクスプローラー画面
      */
     public class RequestValidator {
         private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();

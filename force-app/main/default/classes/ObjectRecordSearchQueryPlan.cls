@@ -1,5 +1,5 @@
 /**
- * レコード検索のクエリ条件
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchQueryPlan {
 
@@ -97,7 +97,7 @@ public with sharing class ObjectRecordSearchQueryPlan {
     }
 
     /**
-     * 検索・結果表示の共通条件
+     * 汎用レコード検索画面
      */
     public class SearchQueryRequest {
 

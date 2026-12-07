@@ -1,5 +1,5 @@
 /**
- * Metadata API の SOAP 要求・応答
+ * 共通クラス: Metadata API SOAP メッセージ変換
  */
 public with sharing class MetadataApiSoapCodec {
 

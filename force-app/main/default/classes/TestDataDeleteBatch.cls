@@ -1,5 +1,5 @@
 /**
- * テストデータの子から親への一括削除
+ * テストデータ削除バッチ
  */
 public with sharing class TestDataDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
     private TestDataDeleteService definitionService = new TestDataDeleteService();
@@ -137,7 +137,7 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     }
 
     /**
-     * ジョブ停止理由の通知例外
+     * テストデータ削除バッチ
      */
     public class DeleteRunException extends Exception {
     }

@@ -1,5 +1,5 @@
 /**
- * 実行ユーザーの取引先削除ジョブ
+ * 取引先一括削除画面
  */
 public with sharing class AccountDeleteSelector {
 

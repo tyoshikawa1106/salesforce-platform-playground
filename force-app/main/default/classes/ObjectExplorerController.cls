@@ -1,5 +1,5 @@
 /**
- * オブジェクト構造の探索と項目分類
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerController {
 

@@ -1,5 +1,5 @@
 /**
- * 項目定義・所有者の取得範囲
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerSelectorTest {

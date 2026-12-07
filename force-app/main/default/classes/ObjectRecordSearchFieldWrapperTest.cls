@@ -1,5 +1,5 @@
 /**
- * 検索結果の列情報テスト
+ * 汎用レコード検索画面
  */
 @IsTest
 private with sharing class ObjectRecordSearchFieldWrapperTest {

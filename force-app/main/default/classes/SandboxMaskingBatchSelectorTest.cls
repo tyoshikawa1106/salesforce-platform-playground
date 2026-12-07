@@ -1,5 +1,5 @@
 /**
- * マスキング対象とジョブの照会テスト
+ * Sandboxマスキングバッチ
  */
 @IsTest
 private class SandboxMaskingBatchSelectorTest {

@@ -1,5 +1,5 @@
 /**
- * ユーザー作成画面の標準項目・入出力条件の検証
+ * ユーザー作成アシスタント画面
  */
 @IsTest
 private with sharing class UserCreateAssistantFieldCatalogTest {

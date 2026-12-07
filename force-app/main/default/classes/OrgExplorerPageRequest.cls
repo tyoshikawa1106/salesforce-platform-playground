@@ -1,5 +1,5 @@
 /**
- * 組織の階層一覧の取得条件
+ * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerPageRequest {
 

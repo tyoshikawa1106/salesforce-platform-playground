@@ -1,5 +1,5 @@
 /**
- * 検索結果の固定表示項目
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchFieldCatalog {
 

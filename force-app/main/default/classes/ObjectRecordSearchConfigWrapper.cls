@@ -1,5 +1,5 @@
 /**
- * レコード検索の画面設定
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchConfigWrapper {
 

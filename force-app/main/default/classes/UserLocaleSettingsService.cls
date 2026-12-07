@@ -1,5 +1,5 @@
 /**
- * 言語・地域の選択候補と更新条件
+ * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsService {
 

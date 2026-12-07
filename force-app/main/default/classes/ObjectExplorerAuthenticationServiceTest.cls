@@ -1,5 +1,5 @@
 /**
- * API認証状態の公開契約と標準認証URLの接続先検証
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerAuthenticationServiceTest {

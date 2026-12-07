@@ -1,5 +1,5 @@
 /**
- * OAuth トークン応答と秘密値を含む要求の扱い
+ * OAuth トークン発行画面
  */
 @IsTest
 private with sharing class OAuthTokenIssuanceServiceTest {
@@ -120,7 +120,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     }
 
     /**
-     * Salesforce トークンエンドポイントの代替応答
+     * OAuth トークン発行画面
      */
     private class TokenResponse implements HttpCalloutMock {
         private final Integer statusCode;

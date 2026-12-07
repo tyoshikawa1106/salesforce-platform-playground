@@ -1,5 +1,5 @@
 /**
- * 同一組織の Salesforce API 通信
+ * 共通クラス: Salesforce API 通信
  */
 public with sharing class SalesforceApiClient {
 
@@ -14,7 +14,7 @@ public with sharing class SalesforceApiClient {
     private static CredentialAccess credentialAccess = new CredentialAccess();
 
     /**
-     * 実行ユーザーの標準認証 API
+     * 共通クラス: Salesforce API 通信
      */
     public virtual class CredentialAccess {
         /**
@@ -200,12 +200,12 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * 機密情報を除いた通信エラー
+     * 共通クラス: Salesforce API 通信
      */
     public class IntegrationException extends Exception {}
 
     /**
-     * 分類更新の明示的な拒否
+     * 共通クラス: Salesforce API 通信
      */
     public class RejectedUpdateException extends Exception {}
     /**

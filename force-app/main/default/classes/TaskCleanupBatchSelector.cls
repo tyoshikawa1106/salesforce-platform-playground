@@ -1,5 +1,5 @@
 /**
- * 保管期限を過ぎた未完了ToDoの照会
+ * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatchSelector {
 

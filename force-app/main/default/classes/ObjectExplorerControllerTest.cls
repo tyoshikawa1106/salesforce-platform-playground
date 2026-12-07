@@ -1,5 +1,5 @@
 /**
- * オブジェクト構造の探索と項目分類テスト
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
@@ -530,7 +530,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 永続データを変更せず取得・更新・再取得を再現
+     * オブジェクトエクスプローラー画面
      */
     public class SaveMock implements HttpCalloutMock {
         private String objectName;
@@ -739,7 +739,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 監査 API の要求順と模擬応答
+     * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
         public List<HttpResponse> responses = new List<HttpResponse>{organizationResponse()};
@@ -828,7 +828,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 標準認証 API のテスト用代替
+     * オブジェクトエクスプローラー画面
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
@@ -862,7 +862,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 分類要求と模擬応答で共有する項目定義
+     * オブジェクトエクスプローラー画面
      */
     private class FieldDefinitions {
 

@@ -1,5 +1,5 @@
 /**
- * 取引先削除の実行判定・集計・通知
+ * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatchService {
 

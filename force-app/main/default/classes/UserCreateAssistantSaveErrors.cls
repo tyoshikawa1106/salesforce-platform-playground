@@ -1,5 +1,5 @@
 /**
- * ユーザー作成時の保存エラー
+ * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantSaveErrors {
     private final String stage;
@@ -169,7 +169,7 @@ public with sharing class UserCreateAssistantSaveErrors {
     }
 
     /**
-     * 画面からの保存エラーの修正案内
+     * ユーザー作成アシスタント画面
      */
     public class RecordErrors {
         private final Schema.SObjectType objectType;

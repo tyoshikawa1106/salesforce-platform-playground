@@ -1,5 +1,5 @@
 /**
- * SOAPの要求生成と結果検証
+ * 共通クラス: Metadata API SOAP メッセージ変換
  */
 @IsTest
 private with sharing class MetadataApiSoapCodecTest {

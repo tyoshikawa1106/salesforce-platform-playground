@@ -1,5 +1,5 @@
 /**
- * 設定変更履歴のページ照会
+ * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerSelector {
     private static final String DETAIL_FIELDS = 'Id, CreatedDate, CreatedBy.Username, ResponsibleNamespacePrefix, Action, Display, Section, DelegateUser, CreatedById, SystemModstamp, CreatedByContext, CreatedByIssuer';
@@ -30,7 +30,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
     }
 
     /**
-     * 検索条件とページ境界
+     * 設定変更履歴エクスプローラー画面
      */
     public virtual class Criteria {
         public Id userId;
