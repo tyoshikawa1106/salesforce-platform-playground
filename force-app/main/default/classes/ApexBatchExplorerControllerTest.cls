@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの公開入口。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 @IsTest
 private class ApexBatchExplorerControllerTest {
     private static User testUser = new User(Id = UserInfo.getUserId());

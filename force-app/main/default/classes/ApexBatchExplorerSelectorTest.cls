@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの読み取り条件。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 @IsTest
 private class ApexBatchExplorerSelectorTest {
     private static User testUser = new User(Id = UserInfo.getUserId());

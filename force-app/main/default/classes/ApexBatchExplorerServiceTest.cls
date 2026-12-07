@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの抽出・ページ境界。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 @IsTest
 private class ApexBatchExplorerServiceTest {
     private static User testUser = new User(Id = UserInfo.getUserId());

@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの取得ページ。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 public with sharing class ApexBatchExplorerWrapper {
     @AuraEnabled public List<Map<String, Object>> rows { get; set; }
     @AuraEnabled public List<Map<String,String>> columns { get; set; }

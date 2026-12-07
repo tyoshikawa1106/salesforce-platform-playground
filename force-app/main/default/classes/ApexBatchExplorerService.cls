@@ -1,15 +1,21 @@
-/** Apex バッチ エクスプローラーの検索条件と監査行。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 public with sharing class ApexBatchExplorerService {
     private static final Set<String> JOB_TYPES = new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'};
     private static final Set<String> TABS = new Set<String>{'batch','scheduler','schedule','history'};
-    /** 画面から受け取る検索条件。 */
+    /**
+     * Apex バッチ エクスプローラー画面
+     */
     public class Filters {
         public String tab;
         public String cursor;
         public Datetime cutoff;
     }
 
-    /** タブ別の照会条件。外部の値は許可したタブ・種別に変換する。 */
+    /**
+     * Apex バッチ エクスプローラー画面
+     */
     public class Criteria {
         public String iface;
         public String ns;

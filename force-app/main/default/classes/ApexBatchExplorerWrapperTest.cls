@@ -1,4 +1,6 @@
-/** Apex バッチ エクスプローラーの初期応答。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 @IsTest
 private class ApexBatchExplorerWrapperTest {
     private static User testUser = new User(Id = UserInfo.getUserId());

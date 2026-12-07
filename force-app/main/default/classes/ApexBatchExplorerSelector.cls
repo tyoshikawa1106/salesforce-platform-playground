@@ -1,4 +1,6 @@
-/** 非同期Apexのクラス、予約、実行履歴の読み取り。 */
+/**
+ * Apex バッチ エクスプローラー画面
+ */
 public with sharing class ApexBatchExplorerSelector {
     /** 標準項目は実行ユーザーの項目ラベルを、計算列はカスタム表示ラベルを返す。
      * @param tab 一覧タブ
