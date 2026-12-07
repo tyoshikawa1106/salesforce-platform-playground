@@ -40,7 +40,7 @@
                                     aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
                                     value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
                                     onkeydown={handlePickerKey} disabled={editingDisabled} />
-                                <lightning-icon class="slds-input__icon slds-input__icon_right" icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                <c-lookup-search-icon aria-hidden="true"></c-lookup-search-icon>
                             </div>
                             <div lwc:if={pickerOpen} class="slds-dropdown slds-dropdown_fluid">
                                 <ul class="c-object-options slds-listbox slds-listbox_vertical" role="listbox" id="object-options" aria-label="追加できるオブジェクト">

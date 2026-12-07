@@ -1,0 +1,9 @@
+:host {
+    position: absolute;
+    top: 0;
+    right: var(--slds-g-spacing-3, .75rem);
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}

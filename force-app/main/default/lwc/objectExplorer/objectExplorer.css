@@ -54,7 +54,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 /* 絞り込み欄と CSV 操作の配置 */
 .c-filter-toolbar { gap: var(--slds-g-spacing-4, 1rem); }
 .c-filters > * { flex: 1 1 12rem; min-width: 0; }
-.c-filter-toolbar .c-filters { flex: 0 1 32rem; max-width: 100%; }
+.c-filter-toolbar .c-filters { flex: 0 1 32rem; min-width: 0; }
 .c-csv-label { gap: var(--slds-g-spacing-1, .25rem); }
 
 /* 作成者・最終更新者リンクは本文の文字色を継承 */

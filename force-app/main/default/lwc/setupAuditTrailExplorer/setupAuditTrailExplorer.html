@@ -129,8 +129,7 @@
                                                                 data-field={field.key} onclick={clearLookupSelection}>
                                                                 <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
                                                             </button>
-                                                            <lightning-icon lwc:else class="slds-input__icon slds-input__icon_right"
-                                                                icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                                            <c-lookup-search-icon lwc:else aria-hidden="true"></c-lookup-search-icon>
                                                         </div>
                                                         <template lwc:if={field.open}>
                                                             <div class="slds-dropdown slds-dropdown_fluid">

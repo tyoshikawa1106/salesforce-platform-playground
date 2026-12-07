@@ -71,12 +71,7 @@
                                     onkeydown={handleKeyDown}
                                     placeholder={lookupPlaceholder}
                                 />
-                                <lightning-icon
-                                    class="slds-input__icon slds-input__icon_right"
-                                    icon-name="utility:search"
-                                    size="x-small"
-                                    alternative-text={searchLabel}
-                                ></lightning-icon>
+                                <c-lookup-search-icon alternative-text={searchLabel}></c-lookup-search-icon>
                             </div>
                         </template>
                         <template lwc:if={loading}>
