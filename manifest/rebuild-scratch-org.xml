@@ -920,6 +920,7 @@
         <name>CustomObject</name>
     </types>
     <types>
+        <members>AdminToolkit</members>
         <members>Salesforce</members>
         <name>CustomApplication</name>
     </types>
@@ -1377,13 +1378,4 @@
         <name>CustomTab</name>
     </types>
     <version>68.0</version>
-    <types>
-        <members>ApexBatchExplorerAllowsCallouts</members>
-        <members>ApexBatchExplorerReservationCount</members>
-        <members>ApexBatchExplorerReservations</members>
-        <members>ApexBatchExplorerScheduler</members>
-        <members>ApexBatchExplorerStateful</members>
-        <members>ApexBatchExplorerTiming</members>
-        <name>CustomLabel</name>
-    </types>
 </Package>

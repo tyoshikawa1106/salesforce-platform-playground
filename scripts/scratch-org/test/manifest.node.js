@@ -144,7 +144,11 @@ const sourceComparedTypes = [
     ...fileMetadataTypes.map(([typeName]) => typeName),
     'CustomApplication',
     'CustomField',
-    'CustomLabel',
+    ...(trackedSourceFiles.some(
+        (file) => file.startsWith('force-app/main/default/labels/') && file.endsWith('.labels-meta.xml')
+    )
+        ? ['CustomLabel']
+        : []),
     'CustomObject',
     'LightningComponentBundle',
     'ValidationRule',
