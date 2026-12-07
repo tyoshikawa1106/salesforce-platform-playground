@@ -314,7 +314,7 @@
                     </template>
                 </div>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
-                    <table style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered">
+                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
                             <tr>
@@ -325,8 +325,7 @@
                                             aria-orientation="vertical" aria-label={column.resizeLabel}
                                             aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
                                             data-column={column.label} onkeydown={handleColumnKeydown}
-                                            onpointerdown={handleColumnPointerDown} onpointermove={handleColumnPointerMove}
-                                            onlostpointercapture={handleColumnRelease}></span>
+                                            onpointerdown={handleColumnPointerDown}></span>
                                     </th>
                                 </template>
                             </tr>

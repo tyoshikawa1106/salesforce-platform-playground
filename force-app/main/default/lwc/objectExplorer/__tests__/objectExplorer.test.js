@@ -685,6 +685,13 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
     expect(parseFloat(headers[0].style.width)).toBe(width + 16);
     expect(headers[1].style.width).toBe(adjacent);
     expect(handles[0].getAttribute('aria-valuenow')).toBe(String(width + 16));
+    handles[0].dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 100 }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 124 }));
+    expect(parseFloat(headers[0].style.width)).toBe(width + 40);
+    window.dispatchEvent(new MouseEvent('pointerup', { clientX: 140 }));
+    await flush();
+    expect(parseFloat(headers[0].style.width)).toBe(width + 56);
+    expect(headers[1].style.width).toBe(adjacent);
     expect(empty.textContent).toContain('条件に一致する項目がありません');
     await expect(element).toBeAccessible();
 });

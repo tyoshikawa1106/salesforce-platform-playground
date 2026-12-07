@@ -76,43 +76,68 @@ export default class ObjectExplorer extends LightningElement {
     /** 列幅ドラッグの開始 */
     handleColumnPointerDown(event) {
         // 主ボタンによる一つのドラッグだけを受け付ける。
-        if (event.button !== 0 || this.columnDrag?.handle.isConnected) return;
-        // 押した境界の列と表をドラッグ中の幅の反映先にする。
+        if (event.button !== 0 || this.columnDrag) return;
+        // 境界のドラッグ中はテキストの選択を開始しない。
+        event.preventDefault();
+        // 開始時の列幅と表幅を、操作した列の境界に対応付ける。
         const handle = event.currentTarget;
-        // 表外でボタンを離しても操作終了を受け取る。
-        handle.setPointerCapture(event.pointerId);
-        // ドラッグ開始時の表幅と列幅から移動量を計算する。
-        const table = handle.closest('table');
-        // 行を再描画せず、見出しと表の幅だけを直接動かす。
-        this.columnDrag = { handle, table, pointerId: event.pointerId, startX: event.clientX,
-            tableWidth: table.offsetWidth, width: Number(handle.getAttribute('aria-valuenow')) };
+        // 一覧の要素はコンポーネント自身のテンプレートから取得する。
+        const table = this.refs.fieldTable;
+        // ドラッグ中は表示中の表と見出しだけを伸縮させる。
+        this.columnDrag = { handle, header: handle.parentElement, table, pointerId: event.pointerId,
+            startX: event.clientX, tableWidth: table.offsetWidth, width: Number(handle.getAttribute('aria-valuenow')) };
+        // 境界線を越えた位置への移動も同じ列に反映する。
+        window.addEventListener('pointermove', this.handleColumnPointerMove);
+        // マウスを離した位置で幅を確定する。
+        window.addEventListener('pointerup', this.handleColumnRelease);
+        // タッチの中断やウィンドウの切り替えでは開始幅へ戻す。
+        window.addEventListener('pointercancel', this.cancelColumnDrag);
+        window.addEventListener('blur', this.cancelColumnDrag);
     }
 
     /** ドラッグ位置への列幅調整 */
-    handleColumnPointerMove(event) {
-        // 操作中の境界線以外のポインター移動は無視する。
+    handleColumnPointerMove = (event) => {
+        // 操作を開始したポインターからだけ移動量を取得する。
         const drag = this.columnDrag;
-        // すでに別の操作に移った場合は表示幅を更新しない。
-        if (!drag || drag.pointerId !== event.pointerId || drag.handle !== event.currentTarget) return;
-        // ドラッグの開始幅と横移動量から表示可能な列幅を求める。
+        // 並行する別のタッチでは表幅を変更しない。
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        // 開始位置からの移動量を対応する列の許容幅に収める。
         const width = this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX);
-        // 表全体も同じ幅だけ伸縮させる。
+        // 表全体を対象列の増減と同じ幅だけ伸縮させる。
         drag.table.style.width = `${drag.tableWidth + width - drag.width}px`;
-        // 見出しの幅を固定レイアウトで列全体に反映する。
-        drag.handle.closest('th').style.width = `${width}px`;
-    }
+        // 全行を再描画せず、固定レイアウトの見出しだけに幅を反映する。
+        drag.header.style.width = `${width}px`;
+    };
 
     /** 列幅ドラッグの終了 */
-    handleColumnRelease(event) {
-        // キャプチャを失った操作の最終幅を次回の描画に引き継ぐ。
+    handleColumnRelease = (event) => {
+        // ボタンを離した座標で、最後の移動通知より先の位置も反映する。
         const drag = this.columnDrag;
-        // 離脱済み、または後から開始した操作への通知は無視する。
-        if (!drag || drag.pointerId !== event.pointerId || drag.handle !== event.currentTarget) return;
-        // 最後に表示した見出し幅を該当する列へ保存する。
-        this.columnWidths = { ...this.columnWidths, [drag.handle.dataset.column]: parseFloat(drag.handle.closest('th').style.width) };
-        // 完了したポインター操作の参照を解放する。
+        // 開始したポインターの終了だけを受け付ける。
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        // マウスを離した時の列幅を次の描画へ引き継ぐ。
+        this.columnWidths = { ...this.columnWidths, [drag.handle.dataset.column]:
+            this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX) };
+        // ポインター移動中の一時幅とイベント監視を解除する。
+        this.cancelColumnDrag();
+    };
+
+    /** ドラッグ中の一時表示とイベント監視の解除 */
+    cancelColumnDrag = (event) => {
+        // 開始した操作に対応する一時表示だけを解除する。
+        const drag = this.columnDrag;
+        // ドラッグ前や別のタッチの中断では表示を変えない。
+        if (!drag || (event?.type === 'pointercancel' && event.pointerId !== drag.pointerId)) return;
+        // 一時幅を戻してから、確定済みの列幅をテンプレートで描画する。
+        drag.header.style.width = `${drag.width}px`;
+        drag.table.style.width = `${drag.tableWidth}px`;
+        // 離脱後に前の表へアクセスしないよう参照と監視を解放する。
         this.columnDrag = undefined;
-    }
+        window.removeEventListener('pointermove', this.handleColumnPointerMove);
+        window.removeEventListener('pointerup', this.handleColumnRelease);
+        window.removeEventListener('pointercancel', this.cancelColumnDrag);
+        window.removeEventListener('blur', this.cancelColumnDrag);
+    };
 
     /** キーボードによる列幅調整 */
     handleColumnKeydown(event) {
@@ -717,8 +742,8 @@ export default class ObjectExplorer extends LightningElement {
         try {
             // 確認待ちや非同期応答が残っていても終了済み画面では保存しない
             this.componentConnected = false;
-            // 表から離れたドラッグの参照を解放する。
-            this.columnDrag = undefined;
+            // 画面を離れたドラッグの監視を終了する。
+            this.cancelColumnDrag();
             // 前の画面で開始した出力は再接続しても保存しない。
             this.exportController?.abort();
             // 再接続後の新しい出力を許可
