@@ -1,5 +1,5 @@
 /**
- * マスキング対象とジョブの照会
+ * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchSelector {
     /**

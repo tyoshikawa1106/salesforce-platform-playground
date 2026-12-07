@@ -1,5 +1,5 @@
 /**
- * マスキングバッチの集計結果
+ * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchWrapper {
     public Integer succeeded = 0;

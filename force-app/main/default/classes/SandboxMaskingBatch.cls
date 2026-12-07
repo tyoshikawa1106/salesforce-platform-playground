@@ -1,5 +1,5 @@
 /**
- * Sandbox・スクラッチ組織のマスキングバッチ
+ * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
     private SandboxMaskingService definition;

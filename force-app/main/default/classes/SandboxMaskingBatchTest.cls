@@ -1,5 +1,5 @@
 /**
- * Sandbox・スクラッチ組織のマスキングバッチテスト
+ * Sandboxマスキングバッチ
  */
 @IsTest
 private class SandboxMaskingBatchTest {
