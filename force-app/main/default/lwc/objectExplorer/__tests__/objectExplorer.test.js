@@ -803,7 +803,7 @@ it('認証状態の初期確認中は操作領域を表示しない', async () =
     expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('認証状態を確認しています');
-    expect(element.shadowRoot.querySelector('c-status-notice').inlineLoading).toBe(true);
+    expect(element.shadowRoot.querySelector('c-status-notice').loading).toBe(true);
 });
 
 it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
@@ -1109,6 +1109,7 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
     const rows = Object.fromEntries(fields.map((field) => [field.apiName, { ...classify.rows.Name }]));
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields });
     getClassifyData.mockResolvedValue({ ...classify, rows });
+    let finishRead;
     const originalReader = global.FileReader;
     global.FileReader = class {
         /**
@@ -1116,7 +1117,7 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
          */
         readAsText() {
             this.result = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\n' + fields.map((field) => `Account,${field.apiName},,,Active,`).join('\n');
-            this.onload();
+            finishRead = () => this.onload();
         }
     };
     try {
@@ -1129,6 +1130,12 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         Object.defineProperty(input, 'files', { value: [{ name: 'classify.csv', size: 100000 }], configurable: true });
         input.dispatchEvent(new CustomEvent('change'));
         await flush();
+        const csvNotice = element.shadowRoot.querySelector('c-status-notice');
+        expect(csvNotice.textContent).toContain('CSVを確認しています');
+        expect(csvNotice.loading).toBe(true);
+        finishRead();
+        await flush();
+        expect(element.shadowRoot.querySelector('c-status-notice').loading).toBe(false);
         let finishFirst;
         /**
          * 変更要求に対応するテスト結果を組み立てる

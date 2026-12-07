@@ -3,7 +3,7 @@
     <lightning-modal-body>
         <div lwc:ref="bodyStart" aria-hidden="true"></div>
         <c-status-notice lwc:if={isSaving} role="status" loading>
-            <strong>レコードを保存中です。</strong>
+            <span>レコードを保存中です。</span>
             <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
         </c-status-notice>
         <template lwc:if={clientError}>

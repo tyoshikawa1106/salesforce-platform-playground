@@ -1,7 +1,7 @@
 <template>
     <div class={noticeClass}>
         <span lwc:if={loading} aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small">
-            <lightning-spinner size="x-small" variant={spinnerVariant} alternative-text="処理中"></lightning-spinner>
+            <lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner>
         </span>
         <lightning-icon lwc:else class="slds-media__figure" icon-name={iconName} size="small" variant="inverse" alternative-text=""></lightning-icon>
         <div class="slds-media__body slds-hyphenate"><slot></slot></div>

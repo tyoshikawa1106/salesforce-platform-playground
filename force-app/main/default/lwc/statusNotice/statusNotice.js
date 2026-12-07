@@ -7,19 +7,10 @@ export default class StatusNotice extends LightningElement {
     // 処理中はアイコンの位置にスピナーを表示する。
     @api loading = false;
 
-    // 認証確認を画面の背景上に表示する。
-    @api inlineLoading = false;
-
-    /** 進捗スピナーの配色 */
-    get spinnerVariant() {
-        // 背景なしの進捗にはブランド色、通知帯には白を使用する。
-        return this.inlineLoading ? 'brand' : 'inverse';
-    }
-
     /** 通知の配色とレイアウト */
     get noticeClass() {
-        // 認証確認の進捗は背景を付けず、通常の本文として配置する。
-        if (this.loading && this.inlineLoading) {
+        // 処理中は青いスピナーと本文を画面の背景上に表示する。
+        if (this.loading) {
             return 'slds-media slds-media_center slds-m-vertical_medium c-inline-progress';
         }
         // 本文・アイコン・余白は共通にし、結果に応じて標準テーマを選ぶ。

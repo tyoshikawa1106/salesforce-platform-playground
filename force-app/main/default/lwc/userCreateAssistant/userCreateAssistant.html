@@ -13,7 +13,7 @@
             </div>
         </header>
         <c-status-notice lwc:if={progressMessage} role="status" loading>
-            <strong>{progressMessage}</strong>
+            <span>{progressMessage}</span>
         </c-status-notice>
         <div lwc:if={createdUrl} role="status" tabindex="-1" lwc:ref="created"
             class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">

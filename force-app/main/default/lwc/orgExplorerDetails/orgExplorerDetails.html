@@ -6,7 +6,7 @@
         </div>
         <template lwc:if={targetLabel}>
             <c-status-notice lwc:if={loading} role="status" loading>
-                <strong>所属ユーザーを読み込み中…</strong>
+                <span>所属ユーザーを読み込み中…</span>
             </c-status-notice>
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

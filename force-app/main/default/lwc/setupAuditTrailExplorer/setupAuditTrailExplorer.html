@@ -209,12 +209,9 @@
                         </lightning-tab>
                         <lightning-tab label="分析" value="chart" onactive={activateTab}>
                             <div class="c-tab-results slds-is-relative">
-                                <div lwc:if={analysisLoading} class="slds-grid slds-grid_vertical-align-center slds-p-vertical_small">
-                                    <span class="c-inline-spinner slds-is-relative slds-no-flex" aria-hidden="true">
-                                        <lightning-spinner size="small" alternative-text="月全体の分析を取得中"></lightning-spinner>
-                                    </span>
-                                    <span class="slds-m-left_x-small" role="status">{analysisProgressLabel}</span>
-                                </div>
+                                <c-status-notice lwc:if={analysisLoading} role="status" loading>
+                                    <span>{analysisProgressLabel}</span>
+                                </c-status-notice>
                                 <p lwc:if={analysis} class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
                                     月全体・<lightning-formatted-date-time value={analysis.cutoff} year="numeric" month="2-digit" day="2-digit"
                                         hour="2-digit" minute="2-digit" time-zone={timeZone}></lightning-formatted-date-time> 時点
@@ -229,6 +226,6 @@
                 </div>
             </div>
         </template>
-        <p lwc:else role="status">利用権限を確認しています。</p>
+        <c-status-notice lwc:else role="status" loading><span>利用権限を確認しています。</span></c-status-notice>
     </main>
 </template>

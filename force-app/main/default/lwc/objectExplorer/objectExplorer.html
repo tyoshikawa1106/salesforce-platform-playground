@@ -19,7 +19,7 @@
             </div>
         </header>
         <c-status-notice lwc:if={saveInProgress} role="status" data-save-progress loading>
-            <strong>データ分類を保存しています…</strong>
+            <span>データ分類を保存しています…</span>
             <p>{classifyNotice}</p>
         </c-status-notice>
         <template lwc:elseif={apiAuthenticationRequired}>
@@ -28,7 +28,7 @@
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading inline-loading>
+        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading>
             <span>{apiAuthenticationProgress}</span>
         </c-status-notice>
         <template lwc:if={apiAuthenticationReady}>
@@ -65,7 +65,7 @@
                 </div>
             </div>
         </div>
-        <c-status-notice lwc:if={showClassifyNotice} role="status"><p>{classifyNotice}</p></c-status-notice>
+        <c-status-notice lwc:if={showClassifyNotice} role="status" loading={checkingCsv}><p>{classifyNotice}</p></c-status-notice>
         <div class="slds-box slds-theme_default slds-m-bottom_medium">
             <lightning-radio-group
                 class="c-mode slds-show"
