@@ -1,5 +1,5 @@
 /**
- * Sandbox作成・更新後の初期化
+ * Sandbox定期ジョブ一括登録
  */
 public with sharing class PrepareMySandbox implements SandboxPostCopy {
 

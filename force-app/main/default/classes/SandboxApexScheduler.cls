@@ -1,5 +1,5 @@
 /**
- * Sandbox作成後のバッチスケジュール一括登録
+ * Sandbox定期ジョブ一括登録
  */
 public with sharing class SandboxApexScheduler {
 

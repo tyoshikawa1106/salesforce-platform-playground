@@ -1,5 +1,5 @@
 /**
- * Sandbox作成・更新後の初期化テスト
+ * Sandbox定期ジョブ一括登録
  */
 @IsTest
 private with sharing class PrepareMySandboxTest {
