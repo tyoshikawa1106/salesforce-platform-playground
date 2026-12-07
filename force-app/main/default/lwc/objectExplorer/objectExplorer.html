@@ -28,8 +28,8 @@
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading>
-            <strong>{apiAuthenticationProgress}</strong>
+        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading inline-loading>
+            <span>{apiAuthenticationProgress}</span>
         </c-status-notice>
         <template lwc:if={apiAuthenticationReady}>
         <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-theme_error slds-m-vertical_medium" role="alert">

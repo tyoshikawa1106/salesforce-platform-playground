@@ -766,6 +766,7 @@ it('認証状態の初期確認中は操作領域を表示しない', async () =
     expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('認証状態を確認しています');
+    expect(element.shadowRoot.querySelector('c-status-notice').inlineLoading).toBe(true);
 });
 
 it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {

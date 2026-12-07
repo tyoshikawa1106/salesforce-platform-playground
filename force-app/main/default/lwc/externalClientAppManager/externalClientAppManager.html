@@ -58,8 +58,8 @@
                     >認証</a
                 >
             </div>
-            <c-status-notice lwc:elseif={busy} role="status" loading>
-                <strong>{authenticationProgress}</strong>
+            <c-status-notice lwc:elseif={busy} role="status" loading inline-loading>
+                <span>{authenticationProgress}</span>
             </c-status-notice>
         </template>
         <template lwc:if={authenticationReady}>
