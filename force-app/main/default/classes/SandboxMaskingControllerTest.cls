@@ -1,5 +1,5 @@
 /**
- * Sandbox マスキングの対象選択と受付テスト
+ * Sandboxマスキング画面
  */
 @IsTest
 private class SandboxMaskingControllerTest {
@@ -415,7 +415,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 商品データの準備とオブジェクト・項目権限の確認
+     * Sandboxマスキング画面
      */
     private class ProductData {
 

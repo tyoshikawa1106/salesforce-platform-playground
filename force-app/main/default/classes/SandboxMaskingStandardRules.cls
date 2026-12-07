@@ -1,5 +1,5 @@
 /**
- * 対象オブジェクトの固定項目・連絡先項目と置換方法
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingStandardRules {
     private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();

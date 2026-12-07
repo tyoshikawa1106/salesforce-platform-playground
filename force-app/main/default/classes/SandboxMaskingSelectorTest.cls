@@ -1,5 +1,5 @@
 /**
- * マスキング対象の件数照会テスト
+ * Sandboxマスキング画面
  */
 @IsTest
 private class SandboxMaskingSelectorTest {

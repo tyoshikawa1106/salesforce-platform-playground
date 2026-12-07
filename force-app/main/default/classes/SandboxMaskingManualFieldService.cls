@@ -1,5 +1,5 @@
 /**
- * 手動マスキングの項目入力と更新条件の検証
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingManualFieldService {
     private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();

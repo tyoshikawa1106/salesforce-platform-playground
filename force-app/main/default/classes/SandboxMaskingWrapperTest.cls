@@ -1,5 +1,5 @@
 /**
- * マスキング対象と項目別の置換方法テスト
+ * Sandboxマスキング画面
  */
 @IsTest
 private class SandboxMaskingWrapperTest {

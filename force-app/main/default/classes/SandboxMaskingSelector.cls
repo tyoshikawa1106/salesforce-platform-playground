@@ -1,5 +1,5 @@
 /**
- * マスキング対象の件数照会
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingSelector {
     /**

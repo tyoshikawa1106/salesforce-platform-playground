@@ -1,5 +1,5 @@
 /**
- * Sandbox マスキングの対象選択と受付
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingController {
     // 手動設定の初期値。キーはオブジェクトAPI名、値は画面に表示する項目API名。

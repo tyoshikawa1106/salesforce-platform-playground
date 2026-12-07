@@ -1,5 +1,5 @@
 /**
- * マスキングの実行条件と項目別ルール
+ * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingService {
     private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
@@ -35,7 +35,7 @@ public with sharing class SandboxMaskingService {
     }
 
     /**
-     * 画面に返す検証結果
+     * Sandboxマスキング画面
      */
     public class MaskingException extends Exception {}
 
@@ -48,7 +48,9 @@ public with sharing class SandboxMaskingService {
         checkAccess(context.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
     }
 
-    /** 非同期ジョブにも引き継ぐ組織区分の取得元。 */
+    /**
+     * Sandboxマスキング画面
+     */
     @TestVisible
     private virtual class OrganizationContext {
         /**
