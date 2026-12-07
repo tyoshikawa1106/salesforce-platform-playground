@@ -274,7 +274,7 @@ function classifyRow(field, context) {
     const inputErrors = Object.values(edit?.inputErrors || {}).filter(Boolean);
     // ラベル・型と分類の表示状態をまとめる
     return { ...field, ...values, editing: Boolean(edit),
-        reason: !canEdit && info?.editable ? '変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。' : info?.reason === '分類情報を設定できない項目です。' ? '' : info?.reason || '',
+        reason: info?.reason === '分類情報を設定できない項目です。' ? '' : info?.reason || '',
         rowClass: changed || inputErrors.length ? 'c-row-changed' : '', changed, complianceValues: compliance, unavailable: !info,
         complianceComboboxClass: `c-compliance slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${edit?.complianceOpen ? ' slds-is-open' : ''}`,
         complianceOpen: Boolean(edit?.complianceOpen), compliancePopupId: `compliance-${field.apiName}`, compliancePopupClass: edit?.complianceAbove ? 'slds-popover slds-popover_full-width slds-is-absolute c-compliance-options c-compliance-options-above' : 'slds-popover slds-popover_full-width slds-is-absolute c-compliance-options',

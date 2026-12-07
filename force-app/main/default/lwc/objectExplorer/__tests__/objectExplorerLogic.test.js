@@ -101,7 +101,7 @@ describe('オブジェクトエクスプローラーの表示・分類契約', (
         edits.Name.draft.businessStatus = '';
         const view = classifyFieldView({ fields: [fields[1]], classifyData: data, edits, options: choices, canEdit: false });
         expect(view.rows[0]).toMatchObject({ editing: false, complianceLabel: '個人情報', securityLabel: '制限', businessLabel: '使用中', ownerLabel: '分類所有者', changed: false });
-        expect(view.rows[0].reason).toContain('権限が必要');
+        expect(view.rows[0].reason).toBe('');
         const empty = classifyFieldView({ fields: [fields[1]], classifyData, edits: {}, options, canEdit: false });
         expect(empty.rows[0]).toMatchObject({ complianceLabel: '', securityLabel: '', businessLabel: '', ownerLabel: '' });
     });

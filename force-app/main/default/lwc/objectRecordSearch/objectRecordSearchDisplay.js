@@ -6,6 +6,7 @@ const BASE_NAME_COLUMN = {
     fieldName: 'recordUrl',
     // datatableへURL列として描画させる
     type: 'url',
+    wrapText: true,
     // Name相当項目によるサーバーソートを許可
     sortable: true,
     // URLの表示文言と遷移先を指定
@@ -56,7 +57,7 @@ export function createColumns({
     }
 
     // テンプレートへ渡す完成済み列定義を返却
-    return columns;
+    return columns.map(column => ({ ...column, cellAttributes: { class: 'slds-text-body_small slds-border_right' } }));
 }
 
 /**

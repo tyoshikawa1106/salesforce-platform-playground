@@ -52,20 +52,20 @@
                                 <div key={section.key}>
                                     <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">{section.label}</h3>
                                     <div class={section.tableClass} role={section.tableRole} aria-label={section.regionLabel} tabindex={section.tabIndex}>
-                                        <table class="slds-table slds-table_bordered slds-table_fixed-layout" aria-label={section.label}>
+                                        <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_col-bordered slds-text-body_small slds-table_fixed-layout" aria-label={section.label}>
                                             <thead>
                                                 <tr>
-                                                    <th class="slds-size_1-of-4" scope="col">項目名</th>
-                                                    <th class="slds-size_1-of-4" scope="col">API参照名</th>
-                                                    <th scope="col">置換方法</th>
+                                                    <th class="slds-cell-wrap slds-size_1-of-4" scope="col">項目名</th>
+                                                    <th class="slds-cell-wrap slds-size_1-of-4" scope="col">API参照名</th>
+                                                    <th scope="col" class="slds-cell-wrap">置換方法</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <template for:each={section.rows} for:item="row">
                                                     <tr key={row.value}>
-                                                        <th scope="row">{row.label}</th>
-                                                        <td>{row.value}</td>
-                                                        <td>{row.method}</td>
+                                                        <th scope="row" class="slds-cell-wrap">{row.label}</th>
+                                                        <td class="slds-cell-wrap">{row.value}</td>
+                                                        <td class="slds-cell-wrap">{row.method}</td>
                                                     </tr>
                                                 </template>
                                             </tbody>

@@ -10,13 +10,6 @@
     height: clamp(16rem, 45vh, 600px);
 }
 
-.c-record-table lightning-datatable {
-    min-width: calc(
-        var(--slds-g-sizing-16, 30rem) + var(--slds-g-sizing-16, 30rem) +
-            var(--slds-g-sizing-15, 20rem)
-    );
-}
-
 @media (max-width: 48em) {
     .c-pagination,
     .c-toolbar-actions {

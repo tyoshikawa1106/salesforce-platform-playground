@@ -8,7 +8,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-node.c-selected { background: var(--slds-g-color-info-container-1, #d8e6fe); color: var(--slds-g-color-on-info-1, #0b5cab); }
 .c-node:focus-visible { outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); outline-offset: -2px; }
 /* 列の境界を動かしても、ほかの列の幅を維持する。 */
-.c-table-scroll table { table-layout: fixed; }
+.c-table-scroll table { table-layout: fixed; min-inline-size: stretch; }
 .c-table-scroll tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
 .c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
@@ -59,3 +59,15 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 
 /* 作成者・最終更新者リンクは本文の文字色を継承 */
 .c-audit-value a { color: inherit; text-decoration: underline; }
+
+/* 入力欄を基準に検索アイコンを右端へ固定する。 */
+.c-search-icon {
+    position: absolute;
+    inset-block: 0;
+    height: fit-content;
+    margin-block: auto;
+    right: var(--slds-g-spacing-3, .75rem);
+    left: auto;
+    width: max-content;
+    pointer-events: none;
+}

@@ -1,2 +1,14 @@
 :host { display: block; }
 .c-option-scroll { max-height: var(--slds-g-sizing-15, 20rem); overflow-y: auto; }
+
+/* 入力欄を基準に検索アイコンを右端へ固定する。 */
+.c-search-icon {
+    position: absolute;
+    inset-block: 0;
+    height: fit-content;
+    margin-block: auto;
+    right: var(--slds-g-spacing-3, .75rem);
+    left: auto;
+    width: max-content;
+    pointer-events: none;
+}
