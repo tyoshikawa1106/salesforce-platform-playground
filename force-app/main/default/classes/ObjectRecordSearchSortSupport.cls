@@ -1,5 +1,5 @@
 /**
- * レコード検索のソートとページ境界
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchSortSupport {
 
@@ -66,7 +66,7 @@ public with sharing class ObjectRecordSearchSortSupport {
     }
 
     /**
-     * 正規化済みのソート条件
+     * 汎用レコード検索画面
      */
     public class SortSpec {
 

@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索のソート・ページング補助テスト
+ * 汎用レコード検索画面
  */
 @IsTest
 private with sharing class ObjectRecordSearchSortSupportTest {

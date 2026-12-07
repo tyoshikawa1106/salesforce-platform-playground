@@ -1,5 +1,5 @@
 /**
- * データボードのレコード検索
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchController {
 

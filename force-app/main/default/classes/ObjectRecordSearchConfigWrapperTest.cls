@@ -1,5 +1,5 @@
 /**
- * レコード検索の画面設定テスト
+ * 汎用レコード検索画面
  */
 @IsTest
 private with sharing class ObjectRecordSearchConfigWrapperTest {

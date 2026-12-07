@@ -1,5 +1,5 @@
 /**
- * レコードの検索要求
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchRequestWrapper {
 

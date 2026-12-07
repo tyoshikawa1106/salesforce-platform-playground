@@ -1,5 +1,5 @@
 /**
- * レコード検索画面の削除結果
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchDeleteWrapper {
 

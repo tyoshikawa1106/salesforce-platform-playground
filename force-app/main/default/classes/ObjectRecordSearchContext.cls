@@ -1,5 +1,5 @@
 /**
- * レコード検索の設定と参照権限
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchContext {
 

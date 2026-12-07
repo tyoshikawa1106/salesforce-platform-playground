@@ -1,5 +1,5 @@
 /**
- * レコード検索条件と結果表示
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchService {
 
@@ -20,7 +20,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索状態の取得結果
+     * 汎用レコード検索画面
      */
     public class SearchContextResult {
 
@@ -41,7 +41,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索条件の準備結果
+     * 汎用レコード検索画面
      */
     public class SearchQueryRequestResult {
 
@@ -91,7 +91,7 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * 検索メタデータと権限
+     * 汎用レコード検索画面
      */
     public class ContextMetadata {
         public Schema.DescribeSObjectResult objectDescribe;

@@ -1,5 +1,5 @@
 /**
- * レコード検索の設定と参照権限テスト
+ * 汎用レコード検索画面
  */
 @IsTest
 private with sharing class ObjectRecordSearchContextTest {

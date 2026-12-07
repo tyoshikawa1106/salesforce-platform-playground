@@ -1,5 +1,5 @@
 /**
- * 汎用レコード検索の照会
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchSelector {
 

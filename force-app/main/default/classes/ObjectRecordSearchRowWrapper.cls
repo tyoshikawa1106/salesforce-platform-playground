@@ -1,5 +1,5 @@
 /**
- * レコード検索の結果行
+ * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchRowWrapper {
 
