@@ -1,5 +1,5 @@
 /**
- * 削除計画の依存順序と状態分離を検証
+ * テストデータ削除バッチ
  */
 @IsTest
 private with sharing class TestDataDeleteBatchWrapperTest {

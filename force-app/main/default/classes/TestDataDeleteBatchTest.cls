@@ -1,5 +1,5 @@
 /**
- * バッチによる全件削除、部分失敗、対象外保護を検証
+ * テストデータ削除バッチ
  */
 @IsTest
 private with sharing class TestDataDeleteBatchTest {
@@ -31,7 +31,7 @@ private with sharing class TestDataDeleteBatchTest {
     }
 
     /**
-     * テスト内の標準ジョブをfinishへ渡すコンテキスト
+     * テストデータ削除バッチ
      */
     private class Context implements Database.BatchableContext {
         private Id jobId;

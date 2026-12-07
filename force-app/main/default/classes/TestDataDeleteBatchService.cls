@@ -1,5 +1,5 @@
 /**
- * オブジェクト別の削除判定と結果集計
+ * テストデータ削除バッチ
  */
 public with sharing class TestDataDeleteBatchService {
     /**

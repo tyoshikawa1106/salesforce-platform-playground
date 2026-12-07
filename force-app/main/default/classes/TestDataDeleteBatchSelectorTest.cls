@@ -1,5 +1,5 @@
 /**
- * バッチの対象カーソルと権限照会を検証
+ * テストデータ削除バッチ
  */
 @IsTest
 private with sharing class TestDataDeleteBatchSelectorTest {
