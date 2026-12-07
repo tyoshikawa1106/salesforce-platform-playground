@@ -1,5 +1,5 @@
 /**
- * 実行ユーザーの取引先削除ジョブテスト
+ * 取引先一括削除画面
  */
 @IsTest
 private with sharing class AccountDeleteSelectorTest {

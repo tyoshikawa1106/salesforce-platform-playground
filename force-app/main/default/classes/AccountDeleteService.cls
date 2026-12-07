@@ -1,5 +1,5 @@
 /**
- * 取引先削除の受付判定
+ * 取引先一括削除画面
  */
 public with sharing class AccountDeleteService {
 

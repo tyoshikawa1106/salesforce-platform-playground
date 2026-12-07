@@ -1,5 +1,5 @@
 /**
- * 取引先削除の未受付応答テスト
+ * 取引先一括削除画面
  */
 @IsTest
 private with sharing class AccountDeleteWrapperTest {
