@@ -1,5 +1,5 @@
 /**
- * ログイン履歴とユーザー情報の照会
+ * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerSelector {
     /**
@@ -41,7 +41,7 @@ public with sharing class LoginHistoryExplorerSelector {
     }
 
     /**
-     * 件数と明細に共通の検索条件
+     * ログイン履歴エクスプローラー画面
      */
     private class QueryFilter {
         public String clause;

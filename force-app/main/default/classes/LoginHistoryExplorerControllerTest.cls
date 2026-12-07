@@ -1,5 +1,5 @@
 /**
- * ログイン履歴検索のテスト
+ * ログイン履歴エクスプローラー画面
  */
 @IsTest
 private class LoginHistoryExplorerControllerTest {

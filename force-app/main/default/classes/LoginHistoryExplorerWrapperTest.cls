@@ -1,5 +1,5 @@
 /**
- * ログイン履歴の表示ページテスト
+ * ログイン履歴エクスプローラー画面
  */
 @IsTest
 private class LoginHistoryExplorerWrapperTest {
