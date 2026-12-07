@@ -3,6 +3,10 @@
     <description>Salesforce組織の管理・運用を支援するアプリケーション</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
     <label>Admin Toolkit</label>
     <navType>Standard</navType>
     <tabs>standard-home</tabs>

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Translations xmlns="http://soap.sforce.com/2006/04/metadata">
     <customApplications>
+        <label><!-- Admin Toolkit --></label>
+        <name>AdminToolkit</name>
+    </customApplications>
+    <customApplications>
         <label><!-- Salesforce --></label>
         <name>Salesforce</name>
     </customApplications>
