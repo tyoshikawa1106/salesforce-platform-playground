@@ -3,8 +3,7 @@
 }
 
 .c-table {
-    max-height: 55vh;
-    overflow: auto;
+    height: 55vh;
 }
 
 .c-results-table {

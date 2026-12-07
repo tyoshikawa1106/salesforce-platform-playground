@@ -314,7 +314,7 @@
                     </template>
                 </div>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
-                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered">
+                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
                             <tr>
@@ -529,7 +529,7 @@
                                                                             onkeydown={handleOwnerKeydown}
                                                                             disabled={busy}
                                                                         />
-                                                                        <c-lookup-search-icon alternative-text="検索"></c-lookup-search-icon>
+                                                                        <lightning-icon class="c-search-icon" icon-name="utility:search" size="x-small" alternative-text="検索"></lightning-icon>
                                                                     </template>
                                                                 </div>
                                                                 <template lwc:if={field.ownerOpen}>

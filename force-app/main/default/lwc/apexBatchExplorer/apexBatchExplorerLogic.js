@@ -63,7 +63,7 @@ const STATES = { WAITING: '待機中', ACQUIRED: '開始準備中', EXECUTING: '
 /** タブ別の列見出しと行を結び付ける。 */
 export function columnsFor(columns) {
     // セルを折り返して長いクラス名・予約名も確認できるようにする。
-    return columns.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: true,
+    return columns.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: true, cellAttributes: { class: 'slds-border_right' },
         ...(fieldName === 'codeLength' ? {initialWidth: 205} : {}),
         ...(['allowsCallouts', 'classStatus'].includes(fieldName) ? {initialWidth: 165} : {}),
         ...(['created', 'modified', 'nextFire', 'previousFire', 'startTime', 'endTime', 'submitted', 'completed'].includes(fieldName) ? {initialWidth: 160} : {}) }));

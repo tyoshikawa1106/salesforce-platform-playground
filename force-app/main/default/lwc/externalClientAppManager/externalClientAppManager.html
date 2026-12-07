@@ -58,9 +58,10 @@
                     >認証</a
                 >
             </div>
-            <c-status-notice lwc:elseif={busy} role="status" loading>
-                <span>{authenticationProgress}</span>
-            </c-status-notice>
+            <div lwc:elseif={busy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
+                <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
+                <span class="slds-media__body slds-hyphenate">{authenticationProgress}</span>
+            </div>
         </template>
         <template lwc:if={authenticationReady}>
             <p class="slds-box slds-theme_default slds-m-bottom_medium">
@@ -73,11 +74,10 @@
                 aria-busy={busy}
             >
                 <h2 class="c-card-title slds-m-bottom_small">コンシューマ鍵と秘密の更新</h2>
-                <template lwc:if={busy}>
-                    <div class="c-loading slds-is-absolute">
-                        <lightning-spinner alternative-text="処理中…" size="small" variant="brand"></lightning-spinner>
-                    </div>
-                </template>
+                <div lwc:if={busy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
+                    <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
+                    <span class="slds-media__body slds-hyphenate">処理中です。</span>
+                </div>
                 <div class="slds-form-element" onfocusout={handleLookupBlur}>
                     <span id="app-label" class="slds-form-element__label">外部クライアントアプリケーション</span>
                     <lightning-helptext
@@ -188,14 +188,10 @@
                                                 </li>
                                             </template>
                                         </ul>
-                                        <template lwc:if={candidatesBusy}>
-                                            <p
-                                                class="slds-p-horizontal_small slds-p-vertical_x-small slds-text-body_small slds-text-color_weak"
-                                                role="status"
-                                            >
-                                                候補を検索中…
-                                            </p>
-                                        </template>
+                                        <div lwc:if={candidatesBusy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
+                                            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
+                                            <span class="slds-media__body slds-hyphenate">候補を検索中…</span>
+                                        </div>
                                         <template lwc:if={noCandidates}>
                                             <p
                                                 class="slds-p-horizontal_small slds-p-vertical_x-small slds-text-body_small slds-text-color_weak"
@@ -242,7 +238,7 @@
                         </p>
                         <div class="slds-scrollable_x">
                             <table
-                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered"
+                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered"
                                 aria-label="ステージ資格情報"
                             >
                                 <thead>

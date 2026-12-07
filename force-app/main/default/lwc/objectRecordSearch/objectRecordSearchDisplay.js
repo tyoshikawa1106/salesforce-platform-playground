@@ -56,7 +56,7 @@ export function createColumns({
     }
 
     // テンプレートへ渡す完成済み列定義を返却
-    return columns;
+    return columns.map(column => ({ ...column, cellAttributes: { class: 'slds-border_right' } }));
 }
 
 /**

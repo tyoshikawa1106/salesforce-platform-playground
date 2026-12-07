@@ -1768,8 +1768,8 @@ export default class ObjectExplorer extends LightningElement {
             this.classifyDataReady = true;
             // 取得済みの編集可否を件数・型候補・ページへ反映
             this.refreshFields();
-            // 保存前の案内を表示
-            this.setClassifyNotice(this.canEditClassifyData ? '分類を変更すると行がハイライトされます。「保存」で変更した項目をまとめて保存します。' : 'データ分類は参照のみです。変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。');
+            // 正常に取得したら前回の通知を消す
+            this.setClassifyNotice('');
         } catch (error) {
             // 分類取得と画面モデルの生成失敗を識別
             this.reportClientError(error, 'loadClassifyData', 'classify-data');

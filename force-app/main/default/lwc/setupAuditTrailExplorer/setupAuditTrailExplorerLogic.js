@@ -37,7 +37,7 @@ export function historyColumnDefinitions(labels) {
         header.push(/[,"\r\n]/.test(label) ? csvCell(label) : label);
         if (settings) {
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: true,
-                cellAttributes: { class: 'slds-text-body_small' } });
+                cellAttributes: { class: 'slds-text-body_small slds-border_right' } });
         }
     }
     return { columns, csvHeader: header.join(',') + '\n' };

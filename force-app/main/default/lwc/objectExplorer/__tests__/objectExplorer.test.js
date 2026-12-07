@@ -501,7 +501,7 @@ it('所有者の空欄クリック・空白入力では検索せず、文字入�
     await pickAccount(element);
     const input = element.shadowRoot.querySelector('input[data-field="Name"]');
     expect(input.placeholder).toBe('');
-    expect(input.parentElement.querySelector('c-lookup-search-icon').alternativeText).toBe('検索');
+    expect(input.parentElement.querySelector('lightning-icon.c-search-icon').alternativeText).toBe('検索');
     input.click();
     input.value = ' 　';
     input.dispatchEvent(new CustomEvent('input'));

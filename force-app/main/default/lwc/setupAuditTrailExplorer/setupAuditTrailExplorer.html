@@ -152,11 +152,9 @@
                                                                     </template>
                                                                     <li role="presentation" aria-hidden="true" style={field.bottomStyle}></li>
                                                                 </ul>
-                                                                <div lwc:if={optionsLoading} class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-p-vertical_x-small">
-                                                                    <p role="status" class="slds-text-body_small slds-text-color_weak">候補を読み込み中…</p>
-                                                                    <span class="c-inline-spinner slds-is-relative slds-no-flex slds-m-left_x-small">
-                                                                        <lightning-spinner size="small" alternative-text="絞り込み候補を取得中"></lightning-spinner>
-                                                                    </span>
+                                                                <div lwc:if={optionsLoading} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
+                                                                    <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="絞り込み候補を取得中"></lightning-spinner></span>
+                                                                    <span class="slds-media__body slds-hyphenate">候補を読み込み中…</span>
                                                                 </div>
                                                                 <div lwc:elseif={optionsError} class="slds-p-horizontal_small slds-p-vertical_x-small">
                                                                     <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
