@@ -267,12 +267,38 @@ export default class SandboxMasking extends LightningElement {
         return !this.showObjectSearch && this.error;
     }
 
-    /** Escape で未確定の選択を破棄 */
-    cancelDialog(event) {
-        // 閉じる処理をキャンセルボタンと共有し、確定処理中の終了を防ぐ
-        event.preventDefault();
-        // 入力中の選択を破棄してヘッダーに戻る
-        this.toggleObjectSearch();
+    /** モーダル表示中の背景操作を無効化 */
+    get backgroundInert() {
+        // モーダルが開いている間だけ背景に inert 属性を付ける
+        return this.showObjectSearch ? '' : null;
+    }
+
+    /** オブジェクト選択モーダルのキーボード操作 */
+    handleDialogKey(event) {
+        // 検索候補を閉じた Esc と IME の変換操作は検索欄で完結させる
+        if (event.defaultPrevented || event.isComposing) return;
+        // 候補を閉じた状態の Esc で未確定の選択を破棄する
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.toggleObjectSearch();
+        } else if (event.key === 'Tab') {
+            // 追加処理中はモーダル内の操作を一時停止
+            if (this.editingDisabled) {
+                // 追加処理中はモーダルの外へフォーカスを移さない
+                event.preventDefault();
+                return;
+            }
+            // 現在操作できる最後のボタンを選ぶ
+            const last = this.addDisabled ? this.refs.cancelButton : this.refs.confirmButton;
+            // 先頭と末尾を越える Tab 移動をモーダル内に戻す
+            if (event.shiftKey && event.target === this.refs.objectSearch) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && event.target === last) {
+                event.preventDefault();
+                this.refs.objectSearch.focus();
+            }
+        }
     }
 
     /** オブジェクト選択モーダルの開閉 */
@@ -292,8 +318,6 @@ export default class SandboxMasking extends LightningElement {
         this.closePicker();
         // 検索欄の描画を待ってフォーカスする。
         await Promise.resolve();
-        // ブラウザーのモーダル制御で背後の操作とフォーカス移動を制限
-        this.refs.objectDialog?.showModal();
         // 開くときは検索欄、閉じるときはヘッダーのボタンに戻す
         (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }

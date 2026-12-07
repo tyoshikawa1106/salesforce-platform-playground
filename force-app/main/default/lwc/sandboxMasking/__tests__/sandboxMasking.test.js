@@ -55,14 +55,6 @@ function buttonByLabel(root, label) {
 }
 
 describe('Sandboxマスキング', () => {
-    const originalShowModal = HTMLDialogElement.prototype.showModal;
-    beforeAll(() => {
-        HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-    });
-    afterAll(() => {
-        if (originalShowModal) HTMLDialogElement.prototype.showModal = originalShowModal;
-        else delete HTMLDialogElement.prototype.showModal;
-    });
     beforeEach(() => {
         getAdditionalObjects.mockResolvedValue([]);
         getPopulatedPreview.mockResolvedValue({});
@@ -87,7 +79,7 @@ describe('Sandboxマスキング', () => {
     it('全対象のルール・件数を表示し1回で一括受付する', async () => {
         const element = await mount();
         const root = element.shadowRoot;
-        expect([...root.querySelectorAll('section h2')].map((h) => h.textContent)).toEqual([
+        expect([...root.querySelectorAll('main section h2')].map((h) => h.textContent)).toEqual([
             '取引先 - Account（4 件）', '取引先責任者 - Contact（6 件）', 'リード - Lead（1 件）', 'ToDo - Task（2 件）', '行動 - Event（3 件）'
         ]);
         const boxes = root.querySelectorAll('section.slds-box');
@@ -206,7 +198,7 @@ describe('Sandboxマスキング', () => {
         expect(optionLabel).toBe('商談（Opportunity）');
         option.click();
         await flush();
-        expect(root.querySelectorAll('section h2')).toHaveLength(5);
+        expect(root.querySelectorAll('main section h2')).toHaveLength(5);
         expect(root.querySelector('[role="option"][data-name="Opportunity"]')).toBeNull();
         const pill = root.querySelector('lightning-pill');
         expect(pill.label).toBe(optionLabel);
@@ -222,7 +214,7 @@ describe('Sandboxマスキング', () => {
         clickLabel('OK');
         await flush();
         await flush();
-        expect(root.querySelectorAll('section h2')).toHaveLength(7);
+        expect(root.querySelectorAll('main section h2')).toHaveLength(7);
         expect(root.querySelector('[role="combobox"]')).toBeNull();
         const opportunity = root.querySelector('lightning-textarea[data-object="Opportunity"]');
         expect(opportunity.required).toBe(true);
@@ -234,7 +226,7 @@ describe('Sandboxマスキング', () => {
         expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(['Opportunity', 'Survey__c']);
         await searchFor(root, '商談');
         expect(root.querySelectorAll('[role="option"]')).toHaveLength(0);
-        expect(root.querySelector('dialog [role="status"]').textContent).toContain('該当するオブジェクトがありません');
+        expect(root.querySelector('[role="dialog"] [role="status"]').textContent).toContain('該当するオブジェクトがありません');
         clickLabel('キャンセル');
         await flush();
         root.querySelector('lightning-button-icon[data-name="Survey__c"]').click();
@@ -263,9 +255,9 @@ describe('Sandboxマスキング', () => {
         await searchFor(root, 'Case');
         root.querySelector('[data-name="Case"]').click();
         await flush();
-        root.querySelector('dialog[open]').dispatchEvent(new CustomEvent('cancel', {cancelable:true}));
+        root.querySelector('[role="dialog"]').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
         await flush();
-        expect(root.querySelector('dialog')).toBeNull();
+        expect(root.querySelector('[role="dialog"]')).toBeNull();
         expect(getAdditionalCount).not.toHaveBeenCalled();
         click('オブジェクトを追加');
         await flush();
@@ -281,8 +273,8 @@ describe('Sandboxマスキング', () => {
         await flush();
         await flush();
         expect(root.querySelector('[role="alert"]').textContent).toContain('項目取得失敗');
-        expect(root.querySelectorAll('section h2')).toHaveLength(5);
-        expect(root.querySelectorAll('dialog[open] lightning-pill')).toHaveLength(2);
+        expect(root.querySelectorAll('main section h2')).toHaveLength(5);
+        expect(root.querySelectorAll('[role="dialog"] lightning-pill')).toHaveLength(2);
         click('OK');
         await flush();
         await flush();
@@ -331,10 +323,11 @@ describe('Sandboxマスキング', () => {
         expect(getAdditionalObjects).toHaveBeenCalledTimes(1);
         button.click();
         await flush();
-        const input = root.querySelector('dialog[open] [role="combobox"]');
+        const input = root.querySelector('[role="dialog"] [role="combobox"]');
         expect(button.iconName).toBeFalsy();
         expect(input).not.toBeNull();
         expect(root.activeElement).toBe(input);
+        expect(root.querySelector('main').hasAttribute('inert')).toBe(true);
         input.click();
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
         await searchFor(root, '　 ');
@@ -343,7 +336,7 @@ describe('Sandboxマスキング', () => {
         await searchFor(root, 'User');
         expect(root.querySelector('[role="option"]')).toBeNull();
         await searchFor(root, '問合');
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         await flush();
         expect(root.querySelector('[role="listbox"]')).toBeNull();
         input.click();
@@ -380,7 +373,7 @@ describe('Sandboxマスキング', () => {
         expect(getPopulatedPreview.mock.calls.map(([page]) => page.objectNames)).toEqual([
             options.slice(0, 20).map(item => item.value), ['Form20__c']
         ]);
-        expect(root.querySelectorAll('section h2')).toHaveLength(7);
+        expect(root.querySelectorAll('main section h2')).toHaveLength(7);
         buttonByLabel(root, 'オブジェクトを追加').click();
         await flush();
         const pills = [...root.querySelectorAll('lightning-pill')];
@@ -443,7 +436,7 @@ describe('Sandboxマスキング', () => {
         click('OK');
         await flush();
         await flush();
-        expect(root.querySelectorAll('section h2')).toHaveLength(5);
+        expect(root.querySelectorAll('main section h2')).toHaveLength(5);
         expect(forms()).toHaveLength(0);
     });
 
@@ -536,8 +529,12 @@ describe('Sandboxマスキング', () => {
             resolveOld = resolve;
         }));
         const element = await mount();
-        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
-        expect(element.shadowRoot.querySelector('main')).toBeNull();
+        const root = element.shadowRoot;
+        expect(root.querySelector('header h1').textContent).toBe('Sandboxマスキング');
+        expect(buttonByLabel(root, 'オブジェクトを追加').disabled).toBe(true);
+        expect(buttonByLabel(root, 'マスキングを実行').disabled).toBe(true);
+        expect(root.querySelector('header + div lightning-spinner').alternativeText).toBe('対象を読み込み中');
+        expect(root.querySelector('section')).toBeNull();
         element.remove();
         document.body.appendChild(element);
         resolveOld({Account:99, Contact:99});
