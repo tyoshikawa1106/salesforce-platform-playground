@@ -10,11 +10,39 @@
 unzip packages/admin-toolkit.zip -d packages/admin-toolkit
 ```
 
-4. `<alias>` を山括弧ごと、Salesforce CLI で認証済みの導入先組織の別名に置き換えます。たとえば別名が `dev-sandbox` なら `--target-org dev-sandbox` と指定します。次のコマンドでアプリと9機能を一括デプロイします。最終導入時は、先に下記「システム管理者プロファイルで運用する場合」の除外手順を実施します。
+4. システム管理者プロファイルで運用する場合は、下記「システム管理者プロファイルで運用する場合」の手順1・2に従い、展開先から確認用の権限セットを除外します。準備ができたら、導入先に応じて次のどちらかの手順を実行します。
+
+## Sandbox へのデプロイ
+
+`dev-sandbox` を認証済みの Sandbox の別名に置き換えます。Apex テストを省略してアプリと9機能をデプロイします。
 
 ```sh
-sf project deploy start --metadata-dir packages/admin-toolkit --target-org <alias> --wait 60
+sf project deploy start --metadata-dir packages/admin-toolkit --single-package --target-org dev-sandbox --test-level NoTestRun --wait 60
 ```
+
+## 本番リリース
+
+このZIPにはApexクラスが含まれるため、本番での `NoTestRun` は使用できません。事前に本番組織でApexテストとカバレッジの検証を済ませると、リリース当日はテストを再実行せずに反映できます。
+
+**事前検証**　`prod` を認証済みの本番組織の別名に置き換え、最終導入用に準備した展開先を指定します。結果が `Succeeded` になったら、出力された検証の `Deploy ID` を控えます。この段階では本番に反映されません。
+
+```sh
+sf project deploy validate --metadata-dir packages/admin-toolkit --single-package --target-org prod --test-level RunLocalTests --wait 60
+```
+
+**リリース当日**　`VALIDATION_ID` を上で控えたIDに置き換え、検証開始から10日以内に同じ本番組織で実行します。検証後に配布内容を変更した場合は、変更後の内容で検証し直して新しいIDを使います。
+
+```sh
+sf project deploy quick --job-id VALIDATION_ID --target-org prod --wait 60
+```
+
+Quick Deploy の結果が `Succeeded` になればリリース完了です。いずれかのコマンドが60分以内に完了しなかった場合は、`JOB_ID` を**そのコマンドが返したID**に置き換えて完了状態を確認します。
+
+```sh
+sf project deploy report --job-id JOB_ID --target-org prod --wait 60
+```
+
+Salesforce CLI 公式リファレンスの[事前検証](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_project_deploy_validate.html)と[Quick Deploy](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_project_deploy_quick.html)も参照できます。
 
 ## 導入時のアクセス付与
 
