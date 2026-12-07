@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { XMLParser } = require('fast-xml-parser');
 const { execFileSync } = require('node:child_process');
 const { repoRoot, scratchOrg } = require('../internal/context');
 
@@ -143,6 +144,7 @@ const sourceComparedTypes = [
     ...fileMetadataTypes.map(([typeName]) => typeName),
     'CustomApplication',
     'CustomField',
+    'CustomLabel',
     'CustomObject',
     'LightningComponentBundle',
     'ValidationRule',
@@ -181,6 +183,16 @@ test('CustomApplicationのユーザー作成sourceが再構築manifestと一致�
     );
 
     assert.deepEqual(getManifestMembers('CustomApplication').sort(), sourceNames);
+});
+
+test('CustomLabelの全fullNameが再構築manifestと一致する', () => {
+    const parser = new XMLParser({ isArray: (name) => name === 'labels', parseTagValue: false });
+    const sourceNames = trackedSourceFiles
+        .filter((file) => /^force-app\/main\/default\/labels\/[^/]+\.labels-meta\.xml$/.test(file))
+        .flatMap((file) => parser.parse(fs.readFileSync(path.join(repoRoot, file), 'utf8')).CustomLabels.labels ?? [])
+        .map((label) => label.fullName);
+
+    assert.deepEqual(getManifestMembers('CustomLabel').sort(), sourceNames.sort());
 });
 
 test('CustomObjectの全sourceが再構築manifestと一致する', () => {
