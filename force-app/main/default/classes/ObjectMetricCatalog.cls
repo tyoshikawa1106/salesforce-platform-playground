@@ -1,5 +1,5 @@
 /**
- * データボードのオブジェクト定義
+ * 共通クラス: データボードの対象オブジェクト定義
  */
 public with sharing class ObjectMetricCatalog {
 
@@ -206,7 +206,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * カードの表示情報
+     * 共通クラス: データボードの対象オブジェクト定義
      */
     private class MetricPresentation {
 
@@ -229,7 +229,7 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * カードと対象オブジェクトの対応
+     * 共通クラス: データボードの対象オブジェクト定義
      */
     public class MetricDefinition {
 

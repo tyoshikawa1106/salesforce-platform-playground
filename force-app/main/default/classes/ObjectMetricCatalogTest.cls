@@ -1,5 +1,5 @@
 /**
- * メトリクス定義と許可対象のテスト
+ * 共通クラス: データボードの対象オブジェクト定義
  */
 @IsTest
 private with sharing class ObjectMetricCatalogTest {
