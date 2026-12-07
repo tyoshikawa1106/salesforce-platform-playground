@@ -1,5 +1,5 @@
 /**
- * オブジェクト検索・構造取得・監査参照除外
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerServiceTest {

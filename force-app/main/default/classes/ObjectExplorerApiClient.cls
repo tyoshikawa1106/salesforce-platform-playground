@@ -1,5 +1,5 @@
 /**
- * 項目定義の照会と分類更新 API
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerApiClient {
     private SalesforceApiClient client = new SalesforceApiClient();

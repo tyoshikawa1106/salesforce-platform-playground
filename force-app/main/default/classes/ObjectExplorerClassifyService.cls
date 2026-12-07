@@ -1,5 +1,5 @@
 /**
- * 項目分類の編集・競合判定
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerClassifyService {
 
@@ -67,7 +67,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 項目ごとの分類編集状態
+     * オブジェクトエクスプローラー画面
      */
     public class FieldContext {
         public String objectName;
@@ -154,7 +154,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 最新分類と編集値による保存定義
+     * オブジェクトエクスプローラー画面
      */
     public class Preparation {
         private ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
@@ -335,7 +335,7 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
-     * 入力順の項目別保存結果
+     * オブジェクトエクスプローラー画面
      */
     public class SaveResults {
 

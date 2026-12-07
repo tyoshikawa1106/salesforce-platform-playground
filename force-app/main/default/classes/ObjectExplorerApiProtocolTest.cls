@@ -1,5 +1,5 @@
 /**
- * 分類更新定義の保持と保存結果の区分
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerApiProtocolTest {
@@ -375,7 +375,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
     }
 
     /**
-     * 項目定義の SOAP 要求と応答
+     * オブジェクトエクスプローラー画面
      */
     private class MetadataMessages {
 

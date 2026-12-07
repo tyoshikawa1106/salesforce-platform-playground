@@ -1,5 +1,5 @@
 /**
- * 項目分類APIの対象照合・保存と既存定義の保持
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerApiClientTest {
@@ -45,7 +45,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 監査クエリの対象と取得属性を確認するモック
+     * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
         /**
@@ -181,7 +181,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 一括SOAP要求の件数・完全名・定義保持を検証
+     * オブジェクトエクスプローラー画面
      */
     private class BulkMock implements HttpCalloutMock {
         private Set<String> names;
@@ -310,7 +310,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * SOAP拒否の伝播だけを確認するモック
+     * オブジェクトエクスプローラー画面
      */
     private class AuthenticationMock implements HttpCalloutMock {
         /**
@@ -327,7 +327,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 実通信せずHTTP契約を検証
+     * オブジェクトエクスプローラー画面
      */
     private class ResponseMock implements HttpCalloutMock {
         private String scenario;

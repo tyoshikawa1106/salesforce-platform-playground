@@ -1,5 +1,5 @@
 /**
- * API 認証状態と認証 URL の検証
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerAuthenticationService {
     /**

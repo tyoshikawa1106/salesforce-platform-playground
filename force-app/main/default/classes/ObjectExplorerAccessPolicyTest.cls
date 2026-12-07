@@ -1,5 +1,5 @@
 /**
- * 参照権限・編集対象・保存要求の検証
+ * オブジェクトエクスプローラー画面
  */
 @IsTest
 private with sharing class ObjectExplorerAccessPolicyTest {

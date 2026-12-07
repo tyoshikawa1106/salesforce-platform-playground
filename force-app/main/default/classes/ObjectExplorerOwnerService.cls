@@ -1,5 +1,5 @@
 /**
- * データ所有者の検索と照合
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerOwnerService {
 
@@ -199,7 +199,7 @@ public with sharing class ObjectExplorerOwnerService {
     }
 
     /**
-     * CSV 所有者の照合条件
+     * オブジェクトエクスプローラー画面
      */
     public class CsvOwners {
         private ObjectExplorerOwnerService owners = new ObjectExplorerOwnerService();

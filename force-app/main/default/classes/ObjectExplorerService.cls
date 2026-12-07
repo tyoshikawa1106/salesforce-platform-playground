@@ -1,5 +1,5 @@
 /**
- * オブジェクトの項目と直接参照
+ * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerService {
 
