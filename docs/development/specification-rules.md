@@ -6,7 +6,7 @@ AI エージェントが現行実装の機能仕様書を追加、更新、分�
 
 次の順序で判断します。
 
-1. 対象が独自開発した機能か確認する。
+1. 対象が独自開発した機能、運用スクリプト、個別に管理する設定のどれに該当するか確認する。設定単体は「設定仕様書」の形式で記載し、手順 5 へ進む。
 2. 主仕様書を作る機能入口と、そこに含める実装・設定を決める。
 3. 必須構成と、該当する条件付き記載事項に従って現行実装を記載する。
 4. 要求や外部契約との比較結果を「既知の差異・確認事項」に記載する。
@@ -24,7 +24,7 @@ AI エージェントが現行実装の機能仕様書を追加、更新、分�
 
 ## 仕様書の対象範囲
 
-仕様書の対象は、このリポジトリで独自実装した自動化、効率化、画面、連携などの開発機能です。Salesforce の設定全体を仕様書で網羅することは目的にしません。
+仕様書の対象は、このリポジトリで独自実装した自動化、効率化、画面、連携などの開発機能、運用スクリプト、個別に管理する設定です。Salesforce の設定全体を仕様書で網羅することは目的にしません。
 
 `docs/specifications/repository-structure.md` は個別機能の仕様ではなく、リポジトリ全体を理解してから個別機能へ進むためのファイルマップとして配置します。主仕様書の必須構成は適用せず、リポジトリで共有するフォルダとファイルのパス、種別、用途を現行構成に基づいて記載します。ファイル数が多い領域は用途別のフォルダまたはファイル群でまとめ、`force-app/main/default/`配下はGit管理対象外を含むmetadata typeのフォルダだけを掲載します。
 
@@ -33,16 +33,23 @@ AI エージェントが現行実装の機能仕様書を追加、更新、分�
 - Trigger、Batch、Scheduler、Queueable、Invocable、REST など、独立した振る舞いを提供する Apex
 - Flow、LWC、Aura、Visualforce、独自 API、外部連携、イベント処理
 - 独立した振る舞いと変更影響を持つ独自共通基盤
+- `scripts/` 配下の独立して実行できる運用スクリプト。補助モジュールは呼び出し元の対象実装に含める。
 
 Controller、Service、Selector、共通モジュールなど、単独では機能入口にならない実装は、それを利用する主仕様書の「対象実装・メタデータ」に記載します。
+
+### 設定仕様書
+
+権限セットは `permission-sets/`、外部クライアントアプリケーションは `external-client-apps/`、指定ログイン情報は `named-credentials/` で管理します。各カテゴリに設定ごとのファイルを `<設定名>.md` の形式で一つずつ置き、カテゴリの `index.md` に表示名と API 参照名を表で掲載します。ファイル名は API 参照名を基にした kebab-case とします。
+
+設定仕様書には設定の事実だけを記載します。権限セットでは付与内容、外部クライアントアプリケーションでは認証方式と利用条件、指定ログイン情報では関連する外部ログイン情報とプリンシパルの利用権限を示します。秘密情報や組織固有値は記載しません。機能の主仕様書・詳細仕様の見出しや `tests.md` は適用しません。
 
 ### 独立した仕様書を作らないもの
 
 次の Salesforce 設定は、それ自体の独立した仕様書や網羅的な一覧を作成しません。調査が必要なときはリポジトリ内のメタデータまたは対象組織の設定を確認します。
 
 - オブジェクト、項目、レコードタイプ、選択リスト、数式、入力規則、重複ルール
-- 権限セット、権限セットグループ、共有設定、共有ルール、Restriction Rule
-- Custom Metadata、Custom Settings、Named Credential、External Credential
+- 権限セットグループ、共有設定、共有ルール、Restriction Rule
+- Custom Metadata、Custom Settings、外部ログイン情報単体
 - Approval Process、Assignment Rule、Escalation Rule、Email Alert
 - レポート、ダッシュボードなどの設定単体
 
@@ -57,18 +64,19 @@ Controller、Service、Selector、共通モジュールなど、単独では機�
 
 主仕様書は、利用者、外部システム、スケジュール、イベント、データ変更などから処理を開始できる機能入口を単位とし、専用ディレクトリの `index.md` として配置します。
 
-| 種別           | 主仕様書の単位                  | 配置                                                       |
-| -------------- | ------------------------------- | ---------------------------------------------------------- |
-| Flow           | 独立した起動条件を持つ Flow     | `docs/specifications/flows/<flow>/index.md`                |
-| LWC            | 独立した機能を提供する Bundle   | `docs/specifications/lwc/<bundle>/index.md`                |
-| Aura           | Aura Component Bundle           | `docs/specifications/aura/<bundle>/index.md`               |
-| Visualforce    | Visualforce Page                | `docs/specifications/visualforce/<page>/index.md`          |
-| Apex Trigger   | Trigger ファイル                | `docs/specifications/apex/triggers/<trigger>/index.md`     |
-| Apex Batch     | `Database.Batchable` 実装クラス | `docs/specifications/apex/batches/<batch>/index.md`        |
-| Apex Scheduler | `Schedulable` 実装クラス        | `docs/specifications/apex/schedulers/<scheduler>/index.md` |
-| Apex 非同期    | 独立した非同期処理              | `docs/specifications/apex/async/<process>/index.md`        |
-| API / 連携     | 独立した外部契約または連携処理  | `docs/specifications/integrations/<integration>/index.md`  |
-| イベント処理   | 独立した発行・購読機能          | `docs/specifications/events/<event>/index.md`              |
+| 種別           | 主仕様書の単位                                 | 配置                                                       |
+| -------------- | ---------------------------------------------- | ---------------------------------------------------------- |
+| Flow           | 独立した起動条件を持つ Flow                    | `docs/specifications/flows/<flow>/index.md`                |
+| LWC            | 独立した機能を提供する Bundle                  | `docs/specifications/lwc/<bundle>/index.md`                |
+| Aura           | Aura Component Bundle                          | `docs/specifications/aura/<bundle>/index.md`               |
+| Visualforce    | Visualforce Page                               | `docs/specifications/visualforce/<page>/index.md`          |
+| Apex Trigger   | Trigger ファイル                               | `docs/specifications/apex/triggers/<trigger>/index.md`     |
+| Apex Batch     | `Database.Batchable` 実装クラス                | `docs/specifications/apex/batches/<batch>/index.md`        |
+| Apex Scheduler | `Schedulable` 実装クラス                       | `docs/specifications/apex/schedulers/<scheduler>/index.md` |
+| Apex 非同期    | 独立した非同期処理                             | `docs/specifications/apex/async/<process>/index.md`        |
+| API / 連携     | 独立した外部契約または連携処理                 | `docs/specifications/integrations/<integration>/index.md`  |
+| イベント処理   | 独立した発行・購読機能                         | `docs/specifications/events/<event>/index.md`              |
+| 運用スクリプト | 独立した操作を提供するコマンドまたは一連の処理 | `docs/specifications/scripts/<operation>/index.md`         |
 
 - Apex Trigger は、Trigger ファイルごとに主仕様書を作成する。
 - 利用者、スケジュール、イベント、データ変更などから独立して起動する Flow は主仕様書を作成する。
@@ -98,14 +106,14 @@ Auraなど、その他の種別では、入力、権限、エラー、テスト�
 
 ## ファイル名
 
-- 機能入口のディレクトリ名は、API 名またはクラス名を内容の分かる kebab-case にする。
+- 機能入口のディレクトリ名は、API 名、クラス名、運用スクリプトの操作名を基にした kebab-case にする。
 - 詳細仕様のファイル名は、クラス名ではなくユースケースを表す kebab-case にする。
 - 主仕様書のファイル名は必ず `index.md` にする。
 - 日付、連番、作業者名をファイル名に含めない。
 
 ## 仕様書索引
 
-- `docs/specifications/index.md` の先頭には Repository Structure を掲載し、その後に Flow、LWC、Aura、Visualforce、Apex、API / 連携、イベント処理など、対象が存在するカテゴリへのリンクだけを掲載する。
+- `docs/specifications/index.md` の先頭には Repository Structure を掲載し、その後に Flow、LWC、Aura、Visualforce、Apex、API / 連携、イベント処理、運用スクリプト、設定仕様書など、対象が存在するカテゴリへのリンクだけを掲載する。
 - Flow は `processType` などの実装種別ごとの小見出しで分け、主仕様書の一覧を `docs/specifications/flows/index.md` に直接掲載する。分類だけを目的とした種別ごとの索引ページは作成しない。
 - LWC など実装種別をさらに分ける必要がないカテゴリは、カテゴリの `index.md` に主仕様書の一覧を直接掲載する。
 - Apex は `docs/specifications/apex/index.md` に Trigger、Batch、Scheduler、非同期処理などの種別一覧を掲載し、対象が存在する種別の `index.md` から主仕様書へ案内する。
@@ -129,9 +137,9 @@ Auraなど、その他の種別では、入力、権限、エラー、テスト�
 
 #### LWC・Visualforceのテストコード説明
 
-主仕様書の「対象メタデータ」には、本番Apexクラスと対応するテストクラスを記載します。操作の期待結果とエラー時の振る舞いは主仕様書で管理します。
+操作の期待結果とエラー時の振る舞いは主仕様書で管理します。
 
-テストの説明を別ページにする場合は、同じ機能ディレクトリの `tests.md` にまとめ、主仕様書の「処理詳細」からリンクします。`tests.md` からも主仕様書に戻れるようにします。テストファイルごとに役割とソースへのリンクを示し、代表的なケースは「どの条件をどう再現し、何を確認するか」を説明します。実行ごとの合否や件数は実行ログまたはCIで確認します。
+主仕様書の「処理詳細」から `tests.md` にリンクします。テストファイルごとに役割とソースへのリンクを示し、代表的なケースは「どの条件をどう再現し、何を確認するか」を説明します。実行ごとの合否や件数は実行ログまたはCIで確認します。
 
 画面の振る舞いや期待結果を変更するときは、主仕様書、該当するテスト、テストコード説明の対応を同じ変更で確認します。テストの追加・移動・改名や再現方法の変更時は、説明とリンクを見直します。
 
@@ -237,14 +245,14 @@ Apexでは対象実装とテストクラスの対応を示します。スクリ�
 
 ## 通常変更時の確認
 
-振る舞いを変更するたびに仕様影響を判定します。一括更新はこの判定を代替せず、定期監査または明示依頼による再同期として扱います。
+機能の振る舞い、運用スクリプトの実行方法、設定仕様書の対象設定を変更するたびに仕様影響を判定します。一括更新はこの判定を代替せず、定期監査または明示依頼による再同期として扱います。
 
 ### 仕様影響と更新対象の判定
 
-1. 関連する主仕様書と詳細仕様を特定する。
+1. 関連する主仕様書、詳細仕様、設定仕様書を特定する。
 2. 入力、処理、出力、権限、エラー、制約、外部契約、運用方法への影響を確認する。
 3. いずれかが変わる場合は仕様影響ありとし、関連する仕様書を更新対象として特定する。
-4. リファクタリング、コメント、整形など、振る舞いが変わらない場合は更新不要とする。
+4. 振る舞いが変わらない場合も、ファイル名、実装との対応、設定値、リンクが変わる場合は該当箇所を更新する。いずれも変わらない場合は更新不要とする。
 
 仕様影響がある場合は、更新対象として特定した仕様書を必ず更新します。
 
@@ -260,7 +268,7 @@ Apexでは対象実装とテストクラスの対応を示します。スクリ�
 
 ユーザーから機能仕様書全体の更新、棚卸し、実装との再同期を明示的に依頼された場合は、AI エージェントが次の順序で対象全体を確認します。
 
-1. `force-app/main/default` から、独自実装した Apex、Flow、LWC、Aura、Visualforce、API、連携、イベント処理の機能入口を棚卸しする。
+1. `force-app/main/default` から、独自実装した Apex、Flow、LWC、Aura、Visualforce、API、連携、イベント処理の機能入口を棚卸しする。`scripts/` の実行ファイルと `package.json` のコマンドを照合し、直接実行する処理も含めて運用スクリプトを列挙する。設定仕様書は各カテゴリの一覧と確認可能な設定を突き合わせ、取得できない設定を削除済みと判断しない。
 2. `docs/specifications/index.md`、各カテゴリと種別の `index.md`、主仕様書、詳細仕様の対応を確認する。
 3. 実装、関連 Apex、メタデータ、権限判定、エラー処理、テストを読み、現在の振る舞いを確認する。
 4. 新しい機能入口とユースケースを追加し、削除済みの機能に対応する仕様書とカテゴリ索引の項目を削除する。

@@ -4,24 +4,23 @@
 
 ## 目的別の参照先
 
-| 目的                                     | 参照先                                                           |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| 標準構成をまとめて作成する               | [一括実行](#一括実行)                                            |
-| 作成または途中失敗後の処理を個別実行する | [作成](#作成)、[反映](#反映)                                     |
-| package、alias、Scratch definitionを確認 | [Scratch Org 再現の前提と設定](scratch-org-rebuild-reference.md) |
-| manifest の用途とscopeを確認             | [Scratch Org manifest 運用ルール](scratch-org-manifest-rules.md) |
-| Scratch Org の変更を取り込む             | [変更の取り込み](#変更の取り込み)                                |
-| 再現結果を検証する                       | [確認](#確認)                                                    |
-| Scratch Org を削除する                   | [削除](#削除)                                                    |
+| 目的                                          | 参照先                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| 標準構成をまとめて作成する                    | [一括実行](#一括実行)                                            |
+| 作成または途中失敗後の処理を個別実行する      | [作成](#作成)、[反映](#反映)                                     |
+| package、alias、Scratch definitionを確認      | [Scratch Org 再現の前提と設定](scratch-org-rebuild-reference.md) |
+| 変更の取り込み、manifest の選定、広い dry-run | [Scratch Org manifest 運用ルール](scratch-org-manifest-rules.md) |
+| 再現結果を検証する                            | [確認](#確認)                                                    |
+| Scratch Org を削除する                        | [削除](#削除)                                                    |
 
 ## 実行ルール
+
+Scratch Org は一時環境として扱います。
 
 - `config/project-scratch-def.json` は Scratch Org 作成用の設定として扱う。
 - Salesforce 組織への deploy 先設定とは分けて考える。
 - Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。
 - 個人環境の alias や認証情報をコミットしない。
-- Scratch Org は一時環境として扱う。削除はユーザーの明示依頼がある場合だけ実行する。
-- `force-app` 全体 dry-run は、Salesforce 組織から大きく retrieve した直後や、Scratch Org 用 manifest の対象範囲を見直す場合だけ実行する。
 - Scratch Org 作成、package install、metadata deploy、Permission Set assign、test data import のどこで失敗したかを分けて報告する。
 - Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。
 
@@ -84,7 +83,7 @@ node scripts/scratch-org/setup.js
 
 `--alias` を指定した場合は、その alias を作成と後続ステップで使います。
 
-途中で失敗した場合は、作成時に表示された alias を確認し、後続の該当手順にある個別 `sf` コマンドから再開します。一括実行の各ステップは `scripts/scratch-org/steps/` で管理し、`setup.js`は作成応答のユーザー名を後続ステップの対象に指定します。
+途中で失敗した場合は、作成時に表示された alias と完了済みの処理を確認し、失敗したステップから個別に再開します。一括実行の各ステップは `scripts/scratch-org/steps/` で管理し、`setup.js`は作成応答のユーザー名を後続ステップの対象に指定します。
 
 `setup.js` は引数なし、または`--alias <alias>`を指定して実行します。`--help`または`-h`は使用方法だけを表示し、未知の引数がある場合はSalesforce CLIを呼び出さずエラー終了します。
 
@@ -110,17 +109,9 @@ alias、状態、有効期限は `sf org list` で確認します。
 
 ## 反映
 
-Scratch Org へ反映する deploy scope は `manifest/rebuild-scratch-org.xml` で管理します。
+初期反映には専用のスクリプトを使います。manifest を直接 `sf project deploy start` に渡すと、反映実行者の権限準備と一時パッケージの補正が行われません。
 
-Salesforce 組織から大きく retrieve した直後や、Scratch Org 用 manifest の対象範囲を見直す場合だけ、`force-app` 全体 dry-run で失敗範囲を確認します。
-
-```sh
-sf project deploy start --dry-run --source-dir force-app --target-org <scratch-org-alias> --wait 30
-```
-
-### Scratch Org への deploy
-
-`manifest/rebuild-scratch-org.xml` を `NoTestRun` で反映します。Apex テストは Permission Set の割り当て後に実行し、失敗した場合はテストデータを投入しません。
+`manifest/rebuild-scratch-org.xml` を `NoTestRun` で反映します。
 
 ```sh
 node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>
@@ -128,33 +119,19 @@ node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>
 
 実行先の取引先に `IsPersonAccount` 項目がある場合、取引先の参照を付与する権限セットには、取引先責任者の参照も一時パッケージで補います。完全な OAuth 構築では後段で反映する権限セットにも同じ条件を適用します。
 
-### 反映 scope
+### 反映範囲
 
-`manifest/rebuild-scratch-org.xml` は、次の source directory から生成した manifest を検査し、Scratch Org に deploy できる scope として残したものです。
+初期反映の対象は `manifest/rebuild-scratch-org.xml` の各 `types` にある `name` と `members` で確定します。次の表は `force-app/main/default` 配下のソースの場所を示します。各ディレクトリのうち、manifest で指定されたメンバーだけを反映します。
 
-- `force-app/main/default/classes`
-- `force-app/main/default/triggers`
-- `force-app/main/default/lwc`
-- `force-app/main/default/objects`
-- `force-app/main/default/permissionsets`
-- `force-app/main/default/flexipages`
-- `force-app/main/default/flows`
-- `force-app/main/default/apexEmailNotifications`
-- `force-app/main/default/assignmentRules`
-- `force-app/main/default/autoResponseRules`
-- `force-app/main/default/cleanDataServices`
-- `force-app/main/default/homePageLayouts`
-- `force-app/main/default/iframeWhiteListUrlSettings`
-- `force-app/main/default/layouts`
-- `force-app/main/default/matchingRules`
-- `force-app/main/default/milestoneTypes`
-- `force-app/main/default/quickActions`
-- `force-app/main/default/remoteSiteSettings`
-- `force-app/main/default/reportTypes`
-- `force-app/main/default/roles`
-- `force-app/main/default/topicsForObjects`
-- `force-app/main/default/transactionSecurityPolicies`
-- `force-app/main/default/workflows`
+| 用途                                                   | ソースディレクトリ                                                                                       |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Apex、トリガー、Visualforce、LWC                       | `classes`、`triggers`、`pages`、`lwc`                                                                    |
+| カスタムアプリケーション、カスタムタブ、画面構成       | `applications`、`tabs`、`flexipages`、`homePageLayouts`、`layouts`、`quickActions`                       |
+| オブジェクト、項目、リストビュー、入力規則、Web リンク | `objects`                                                                                                |
+| 権限セット、カスタム権限、ロール                       | `permissionsets`、`customPermissions`、`roles`                                                           |
+| 自動化、通知、サービス                                 | `flows`、`workflows`、`apexEmailNotifications`、`assignmentRules`、`autoResponseRules`、`milestoneTypes` |
+| データ管理、レポート、トピック                         | `cleanDataServices`、`matchingRules`、`reportTypes`、`topicsForObjects`                                  |
+| 接続先、セキュリティ                                   | `iframeWhiteListUrlSettings`、`remoteSiteSettings`、`transactionSecurityPolicies`                        |
 
 ### Scratch Org 専用 source を作らない方針
 
@@ -207,23 +184,6 @@ node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-ali
 
 割り当て結果の成功を確認します。取引先一括削除・一括更新のデータ権限は既存の設定に従い、権限セットの割り当てだけで更新・削除処理は開始しません。
 
-### 反映対象 metadata
-
-この manifest で反映できる主なメタデータ:
-
-- Apex classes / triggers
-- Lightning Web Components
-- Object 配下の標準オブジェクト差分、ListView、ValidationRule、WebLink
-- Permission Set
-- Custom Application（ユーザー作成アプリ）
-- FlexiPage
-- Flow
-- Layout
-- Quick Action
-- Assignment Rule / Auto Response Rule / Workflow
-- Matching Rule
-- Role、Report Type、Remote Site Setting、Topics for Objects など Scratch Org で dry-run 成功した周辺メタデータ
-
 ### 反映しない metadata
 
 この manifest で反映しない主なメタデータ:
@@ -241,37 +201,11 @@ node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-ali
 - Scratch Org で有効化できない標準オブジェクトの Topics for Objects
 
 これらは Salesforce 組織から取得できても、Scratch Org では標準アプリ参照、未有効化機能、更新不可コンポーネント、実行ユーザーや証明書などの組織固有前提により dry-run で失敗することがあります。
-必要なものだけを個別に有効化、設定、または Scratch Org 用のメタデータへ分離します。
-
-### Field Service 依存 metadata
-
-`WorkPlan` / `WorkPlanTemplate` / `WorkStep` と、それらの関連リストを含む WorkOrder 周辺 Layout は Field Service feature に依存します。
-`FieldService.settings` の `enableWorkOrders=true` だけでは既存 Scratch Org に WorkPlan 系オブジェクトは追加されないため、Scratch Org 作成時点で `config/project-scratch-def.json` の `features` に `FieldService:<ライセンス数>` を指定します。
-
-## 変更の取り込み
-
-Scratch Org で作成、変更したメタデータを戻す場合は、`force-app` 全体を retrieve しません。
-作業対象を絞った manifest を用意し、その manifest で retrieve します。
-
-```sh
-sf project retrieve start --manifest manifest/scratch-work.xml --target-org <scratch-org-alias>
-```
-
-retrieve 後は Git 差分を確認し、対象外の標準メタデータや組織固有設定が混ざっていないことを確認します。
-
-```sh
-git status
-git diff
-```
-
-`manifest/scratch-work.xml` は作業単位の manifest です。
-必要に応じてファイル名を作業内容に合わせます。
-作業対象 manifest は、Scratch Org で実際に変更する予定のメタデータだけを含めます。
-`manifest/rebuild-scratch-org.xml` は Scratch Org 作成後の初期反映用なので、Scratch Org から Salesforce 組織へ戻す用途には使いません。
+必要な機能だけを作成時の設定や個別の操作で有効にし、反映範囲は manifest で絞ります。
 
 ## 確認
 
-初期反映と権限セットの割り当て後に `RunLocalTests` を実行し、成功を確認します。Apex テストだけを再確認する場合は、次のコマンドを実行します。
+初期反映と権限セットの割り当て後に `RunLocalTests` を実行し、成功を確認します。失敗した場合はテストデータを投入しません。Apex テストだけを再確認する場合は、次のコマンドを実行します。
 
 ```sh
 sf apex run test --test-level RunLocalTests --result-format human --target-org <scratch-org-alias>

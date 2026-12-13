@@ -8,12 +8,10 @@
 - 削除対象、依存関係、復旧方法、対象 org alias を確認してから実行する。
 - 明示依頼なしに本番や別 target org へ削除を実行しない。
 - 削除前にdefault target orgのaliasを確認する。リポジトリ管理の削除スクリプトは、alias、ユーザー名、URL、種別を表示し、実行者が接続組織を承認した場合だけ処理を続行する。
-- 本番環境とDeveloper Editionでは、接続組織の承認後に環境別の最終確認を行い、再承認された場合だけdry-runへ進む。
 - 対象組織を一意に特定できない場合や、組織種別を判定できない場合はSalesforce組織操作を開始しない。
 - destructive changes と通常 metadata 更新を同じ実行 scope に混ぜない。必要な場合も差分と検証結果を分けて報告する。
 - `manifest/destructivePackage.xml` は削除deployに必要な通常manifestとして扱い、削除専用の実行では追加・更新対象を含めない。
 - `manifest/destructiveChanges.xml` は通常時に削除対象を持たない状態で管理し、作業中だけ実在する削除対象を追加する。作業後にプレースホルダーや不要な削除対象を残さない。
-- 削除スクリプトは組織種別にかかわらず、必要な事前確認の後にdry-runを実行し、成功した場合は同じ対象を実削除する。テストレベルは明示せず、Salesforce標準の判定に従う。
 - 本番実行前は、同じ削除対象をSandboxで削除し、Apexテストと対象に応じた画面、Flow、外部連携を確認する。
 
 ## 削除前確認
@@ -37,7 +35,7 @@ sf config get target-org
 
 削除対象が未設定、またはプレースホルダーやワイルドカードが残っている場合は、組織情報を取得せず停止します。対象が有効な場合はdefault target orgのalias、ユーザー名、URL、種別が表示されます。
 
-接続組織を承認するとdry-runを実行し、成功後は同じ対象組織とmanifestで実削除します。接続組織と環境別の承認はdry-runとその成功後の実削除までを対象とし、dry-run成功後に再確認は行いません。dry-runと実削除ではテストレベルを明示せず、Salesforce標準の判定に従います。本番環境とDeveloper Editionではdry-run前に環境別の追加確認を行います。
+本番環境と Developer Edition では接続組織の承認後に環境別の追加確認を行います。すべての承認は dry-run とその成功後の実削除の両方に適用されます。どの組織でも dry-run が成功すると、再確認なしで同じ対象組織と manifest を使って実削除します。検証だけが目的の場合はこのスクリプトを実行しません。
 
 ```sh
 npm run sf:destructive
