@@ -3,26 +3,6 @@
  */
 public with sharing class AccountDeleteBatchService {
 
-    private final Integer detailLimit;
-
-    /**
-     * 失敗明細件数の初期設定
-     */
-    public AccountDeleteBatchService() {
-        // 公開入口では既存の200件を維持
-        this.detailLimit = 200;
-    }
-
-    /**
-     * 失敗明細の上限を指定した初期化
-     * @param detailLimit 正の詳細表示上限
-     */
-    @TestVisible
-    private AccountDeleteBatchService(Integer detailLimit) {
-        // 実行データとは分離して生成時に上限を固定
-        this.detailLimit = detailLimit;
-    }
-
     /**
      * 削除を開始できない理由
      * @return 実行可能なら空文字、それ以外は公開可能な理由
@@ -128,13 +108,7 @@ public with sharing class AccountDeleteBatchService {
         if (String.isNotEmpty(wrapper.errorMessage)) {
             // 今回の対象を削除できないため全件を失敗に加算
             wrapper.failureCount += accounts.size();
-            for (Account account : accounts) {
-                if (wrapper.recordErrors.size() < this.detailLimit) {
-                    wrapper.recordErrors.put(account.Id, buildRecordError(
-                        account.Name, new Set<String>{ 'EXECUTION_BLOCKED' }, new List<String>{ wrapper.errorMessage }
-                    ));
-                }
-            }
+            addErrorCount(wrapper, 'EXECUTION_BLOCKED', accounts.size());
         }
         // メインクラスへ実行可否と集計値を返す
         return wrapper;
@@ -143,60 +117,39 @@ public with sharing class AccountDeleteBatchService {
     /**
      * レコード別の削除結果集計
      * @param results メイン処理で実行したDMLの結果
-     * @param accounts DMLへ渡した削除対象（結果と同じ順序）
      * @param current これまでの集計結果
      * @return 今回の結果を加算した新しい集計結果
      */
-    public AccountDeleteBatchWrapper aggregateDeleteResults(List<Database.DeleteResult> results, List<Account> accounts, AccountDeleteBatchWrapper current) {
+    public AccountDeleteBatchWrapper aggregateDeleteResults(List<Database.DeleteResult> results, AccountDeleteBatchWrapper current) {
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
-        // DeleteResultのIDが空でも、DMLへ渡した同じ位置のレコードを識別
-        for (Integer index = 0; index < results.size(); index++) {
-            Database.DeleteResult result = results[index];
-            Boolean succeeded = result.isSuccess();
-            if (succeeded) {
+        // 削除結果ごとに成否を判定し、失敗した取引先の情報は保持しない
+        for (Database.DeleteResult result : results) {
+            if (result.isSuccess()) {
                 wrapper.successCount++;
-            } else {
-                wrapper.failureCount++;
-                if (wrapper.recordErrors.size() < this.detailLimit) {
-                    List<String> messages = new List<String>();
-                    Set<String> codes = new Set<String>();
-                    for (Database.Error error : result.getErrors()) {
-                        codes.add(String.valueOf(error.getStatusCode()));
-                        messages.add(error.getMessage());
-                    }
-                    wrapper.recordErrors.put(accounts[index].Id, buildRecordError(accounts[index].Name, codes, messages));
-                }
+                continue;
+            }
+            wrapper.failureCount++;
+            // 同一レコードで同じコードが複数回返っても一件として数える
+            Set<String> codes = new Set<String>();
+            for (Database.Error error : result.getErrors()) {
+                codes.add(String.valueOf(error.getStatusCode()));
+            }
+            for (String code : codes) {
+                addErrorCount(wrapper, code, 1);
             }
         }
         return wrapper;
     }
 
     /**
-     * 削除失敗理由の表示形式
-     * @param accountName 削除対象の取引先名
-     * @param codes Salesforceのエラーコード
-     * @param messages Salesforceのエラーメッセージ
-     * @return 取引先名、コード、文字数を制限した理由
+     * コード別の件数加算
+     * @param wrapper 更新対象の集計結果
+     * @param code DMLステータスまたは固定の中止コード
+     * @param count このコードに該当する件数
      */
-    public String buildRecordError(String accountName, Set<String> codes, List<String> messages) {
-        // 名前は一度だけ表示し、理由に繰り返される定型の前置きを除去
-        String prefix = '削除を試みた' + accountName + 'は、';
-        List<String> reasons = new List<String>();
-        for (String message : messages) {
-            // 一つのエラーメッセージに複数の関連先が含まれる場合も行ごとに表示
-            for (String line : message.replace('\r\n', '\n').split('\n')) {
-                String reason = line.startsWith(prefix) ? line.substring(prefix.length()) : line;
-                if (String.isNotBlank(reason)) {
-                    reasons.add('・' + reason);
-                }
-            }
-        }
-        // コードは重複を除いた安定した順序で表示
-        List<String> sortedCodes = new List<String>(codes);
-        sortedCodes.sort();
-        String reasonText = String.join(reasons, '\n');
-        return '取引先名: ' + accountName + '\nエラーコード: ' + String.join(sortedCodes, ', ') +
-            '\n理由:\n' + reasonText.abbreviate(1000);
+    private void addErrorCount(AccountDeleteBatchWrapper wrapper, String code, Integer count) {
+        // スコープをまたいで同じコードの件数を累積
+        wrapper.errorCounts.put(code, (wrapper.errorCounts.get(code) ?? 0) + count);
     }
 
     /**
@@ -211,11 +164,7 @@ public with sharing class AccountDeleteBatchService {
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
         // 対象件数が分かる処理中止を失敗件数へ含める
         wrapper.failureCount += failureCount;
-        String message = wrapper.errorMessage;
-        if (code == 'JOB_NOT_FULLY_PROCESSED') {
-            message = 'バッチ処理中に未処理例外が発生しました。詳細は設定のApexジョブを確認してください。';
-        }
-        wrapper.failureReasons = collectFailureReason(wrapper.failureReasons, code, message);
+        addErrorCount(wrapper, code, failureCount);
         // 更新後の集計結果を呼び出し元へ返す
         return wrapper;
     }
@@ -253,20 +202,15 @@ public with sharing class AccountDeleteBatchService {
             // 失敗したスコープのレコード件数は推測しない
             wrapper = addFailures(wrapper, 0, 'JOB_NOT_FULLY_PROCESSED');
         }
-        List<Id> recordIds = new List<Id>(wrapper.recordErrors.keySet());
-        recordIds.sort();
+        // 処理中止時は対象件数を推測せずコードだけを通知
+        List<String> codes = new List<String>(wrapper.errorCounts.keySet());
+        codes.sort();
         List<String> details = new List<String>();
-        for (Id recordId : recordIds) {
-            details.add('取引先ID: ' + recordId + '\n' + wrapper.recordErrors.get(recordId));
+        for (String code : codes) {
+            Integer count = wrapper.errorCounts.get(code);
+            details.add(count > 0 ? code + ': ' + count + '件' : code);
         }
-        List<String> reasons = new List<String>(wrapper.failureReasons);
-        reasons.sort();
-        details.addAll(reasons);
-        String errorText = details.isEmpty() ? 'なし' : String.join(details, '\n\n');
-        String displayCount = '失敗レコードの詳細表示件数: ' + recordIds.size() + ' / ' + wrapper.failureCount + '件（最大' + this.detailLimit + '件）';
-        if (wrapper.failureCount > recordIds.size()) {
-            displayCount += '\n表示していない失敗レコードがあります。';
-        }
+        String errorText = details.isEmpty() ? 'なし' : String.join(details, '\n');
         return '【集計結果】\n削除成功件数（確定済み）: ' + wrapper.successCount +
             '\n削除失敗件数（確定済み）: ' + wrapper.failureCount +
             '\nジョブID: ' + job.Id +
@@ -277,21 +221,7 @@ public with sharing class AccountDeleteBatchService {
             '\n・削除対象: バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）' +
             '\n・削除時の権限: 実行ユーザーのレコード削除権限を適用' +
             '\n・削除方式: 通常削除（ごみ箱の完全削除は行わない）' +
-            '\n\n【エラー詳細】\n' + displayCount + '\n\n' + errorText;
-    }
-
-    /**
-     * 重複を除いた失敗理由
-     * @param current これまでの失敗理由
-     * @param code エラーコード
-     * @param message Salesforceの削除エラーまたは実行拒否理由
-     * @return メッセージの文字数を制限した新しい失敗理由のSet
-     */
-    private Set<String> collectFailureReason(Set<String> current, String code, String message) {
-        Set<String> reasons = current.clone();
-        String detail = String.isBlank(message) ? '詳細な失敗理由を取得できませんでした。' : message.abbreviate(1000);
-        reasons.add(code + ': ' + detail);
-        return reasons;
+            '\n\n【エラーコード別の件数】\n' + errorText;
     }
 
     /**

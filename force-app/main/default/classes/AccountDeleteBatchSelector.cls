@@ -8,11 +8,10 @@ public with sharing class AccountDeleteBatchSelector {
      * @return 個人取引先を含むQueryLocator
      */
     public Database.QueryLocator getAccounts() {
-        // 種別で絞らず、共有と参照権限を適用してIDと通知用の名前を取得
+        // 種別で絞らず、共有と参照権限を適用してIDのみを取得
         return Database.getQueryLocatorWithBinds(
             'SELECT' +
-            ' Id' +
-            ', Name ' +
+            ' Id ' +
             'FROM' +
             ' Account',
             new Map<String, Object>(),
