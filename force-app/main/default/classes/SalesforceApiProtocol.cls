@@ -32,7 +32,15 @@ public with sharing class SalesforceApiProtocol {
      * @return 固定エラーコードとHTTP番号を含む公開メッセージ
      */
     public static String httpMessage(HttpResponse response) {
-        Integer status = response.getStatusCode();
+        return httpStatusMessage(response.getStatusCode()) + publicCode(response.getBody());
+    }
+
+    /**
+     * 本文を参照しないHTTP診断
+     * @param status HTTPステータス
+     * @return 公開用の固定メッセージ
+     */
+    public static String httpStatusMessage(Integer status) {
         String code = status == 401 ? 'OE-AUTH-401' : 'OE-API-HTTP-' + status;
         Map<Integer, String> reasons = new Map<Integer, String>{
             401 => 'APIが認証を拒否しました。',
@@ -42,8 +50,7 @@ public with sharing class SalesforceApiProtocol {
         // サーバー側の失敗を認証や権限不足と断定しない
         String fallback = status >= 500 ? 'APIサーバーが要求を処理できませんでした。最新状態を確認してください。' : 'APIが要求を受け付けませんでした。対象・設定値・公開エラーコードを確認してください。';
         String reason = reasons.get(status) ?? fallback;
-        String apiCode = publicCode(response.getBody());
-        return '[' + code + '] ' + reason + '（HTTP ' + status + '）' + apiCode;
+        return '[' + code + '] ' + reason + '（HTTP ' + status + '）';
     }
 
     /**

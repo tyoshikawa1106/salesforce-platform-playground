@@ -2525,17 +2525,7 @@ export default class ObjectExplorer extends LightningElement {
         if (!this.canEditClassifyData) {
             throw new Error('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。');
         }
-        // 保存操作全体の開始時だけ実接続先をサーバーで確認
-        const authenticated = await this.refreshApiAuthentication();
-        // 認証確認中の離脱・再接続後に一つ目の保存を送らない
-        if (!this.componentConnected || operationVersion !== this.connectionVersion) {
-            return;
-        }
-        // 確認できなければ一つ目のバッチも送信しない
-        if (!authenticated) {
-            throw new Error('保存開始前のAPI接続・接続先組織を確認できませんでした。保存は実行していません。認証状態と接続設定を確認してください。');
-        }
-        // API上限に合わせた保存単位を作成
+        // 本人確認は各保存要求のApex入口に集約し、API上限に合わせて分割
         const batches = classifyBatches(changes);
         // 確認済み項目数だけを進捗として表示
         let processed = 0;

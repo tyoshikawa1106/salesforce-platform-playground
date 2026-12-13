@@ -42,12 +42,12 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
             Map<String, Object> rejected = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-AUTH-401]'));
             Map<String, Object> forbidden = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-API-HTTP-403]'));
             Map<String, Object> internalFailure = service.createAuthenticationFailure(new QueryException('PRIVATE_VALUE [OE-AUTH-401]'));
-            Map<String, Object> mismatch = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-ORG-MISMATCH]'));
+            Map<String, Object> mismatch = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-IDENTITY-MISMATCH]'));
             Test.stopTest();
             Assert.areEqual('REQUIRED', rejected.get('status'), '通信境界の認証拒否だけ再認証を案内');
             Assert.areEqual('UNAVAILABLE', forbidden.get('status'), '権限不足を認証失効と混同しない');
             Assert.isTrue(String.valueOf(forbidden.get('message')).contains('403'), '権限拒否の理由を通知');
-            Assert.isTrue(String.valueOf(mismatch.get('message')).contains('組織が一致'), '認証先の確認を案内');
+            Assert.isTrue(String.valueOf(mismatch.get('message')).contains('組織またはユーザーが一致'), '認証先の確認を案内');
             Assert.areEqual('UNAVAILABLE', internalFailure.get('status'), '内部例外の見かけのコードを信用しない');
             Assert.isFalse(String.valueOf(internalFailure).contains('PRIVATE_VALUE'), '内部情報を公開しない');
         }

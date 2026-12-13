@@ -1032,7 +1032,6 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     const start = element.shadowRoot.querySelector('main');
     start.scrollIntoView = jest.fn();
     let confirm;
-    let finishAuthentication;
     let complete;
     LightningConfirm.open.mockImplementationOnce(() => new Promise((resolve) => {
         confirm = resolve;
@@ -1043,9 +1042,7 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
-    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => {
-        finishAuthentication = resolve;
-    }));
+    expect(saveClassifyData).not.toHaveBeenCalled();
     expect(start.scrollIntoView).not.toHaveBeenCalled();
     confirm(true);
     await flush();
@@ -1057,9 +1054,6 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     expect(progress.textContent).toContain('0 / 1項目');
     expect(element.shadowRoot.textContent).not.toContain('分類を変更すると行がハイライト');
     await expect(element).toBeAccessible();
-    expect(saveClassifyData).not.toHaveBeenCalled();
-    finishAuthentication({ status: 'AUTHENTICATED' });
-    await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(1);
     complete([{ apiName: 'Name', success: false, message: '更新拒否' }]);
     await flush();
@@ -1150,14 +1144,14 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         const initialChecks = getApiAuthentication.mock.calls.length;
         element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
         await flush();
-        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks + 1);
+        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks);
         expect(saveClassifyData).toHaveBeenCalledTimes(1);
         expect(element.shadowRoot.querySelector('[data-save-progress]')).not.toBeNull();
         finishFirst();
         // 保存後の Promise と再描画の完了を待つ
         await new Promise(setImmediate);
         expect(saveClassifyData).toHaveBeenCalledTimes(101);
-        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks + 1);
+        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks);
         const sent = saveClassifyData.mock.calls.flatMap(([request]) => JSON.parse(request.changesJson));
         expect(sent.map((change) => change.apiName)).toEqual(fields.map((field) => field.apiName));
         expect(saveClassifyData.mock.calls.every(([request]) => JSON.parse(request.changesJson).length <= 10)).toBe(true);
@@ -1166,21 +1160,21 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         saveClassifyData.mockClear();
         element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
         await flush();
-        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks + 2);
+        expect(getApiAuthentication).toHaveBeenCalledTimes(initialChecks);
         expect(JSON.parse(saveClassifyData.mock.calls[0][0].changesJson).map((change) => change.apiName)).toEqual(['Field1000__c']);
     } finally {
         global.FileReader = originalReader;
     }
 });
 
-it('保存開始時の接続確認に失敗したら更新を送信しない', async () => {
+it('保存要求で本人確認が拒否されたら再送しない', async () => {
     const element = createComponent();
     await editClassify(element);
-    getApiAuthentication.mockRejectedValueOnce(new Error('PRIVATE_VALUE'));
+    saveClassifyData.mockRejectedValueOnce({ body: { message: 'API認証の組織またはユーザーが一致しません。' } });
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
-    expect(saveClassifyData).not.toHaveBeenCalled();
-    expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
+    expect(saveClassifyData).toHaveBeenCalledTimes(1);
+    expect(element.shadowRoot.textContent).toContain('処理を中断しました');
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
 });
 
@@ -1297,25 +1291,6 @@ it.each(['resolve', 'reject'])('再接続前の保存確認の%sで新しい確�
     await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.textContent).toContain('1項目のデータ分類を保存しました');
-});
-
-it('保存前の認証確認中に離脱・再接続した場合は保存を送信しない', async () => {
-    const element = createComponent();
-    await editClassify(element);
-    let finishAuthentication;
-    getApiAuthentication.mockImplementationOnce(() => new Promise((resolve) => {
-        finishAuthentication = resolve;
-    }));
-    element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
-    await flush();
-    element.remove();
-    document.body.appendChild(element);
-    await flush();
-    finishAuthentication({ status: 'AUTHENTICATED' });
-    await flush();
-    expect(saveClassifyData).not.toHaveBeenCalled();
-    expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
-    expect(element.shadowRoot.textContent).toContain('後続の保存を中断しました');
 });
 
 it('キー移動後の端数を含むスクロール通知で候補を解除せずEnterで確定する', async () => {

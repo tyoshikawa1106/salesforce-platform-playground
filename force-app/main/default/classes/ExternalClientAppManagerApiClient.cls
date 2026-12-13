@@ -211,8 +211,8 @@ public with sharing class ExternalClientAppManagerApiClient {
         Map<String, Object> identity = request('/services/oauth2/userinfo', 'GET', null);
         // 組織とユーザーの両方を検証
         if (
-            String.valueOf(identity.get('organization_id')) != String.valueOf(UserInfo.getOrganizationId()) ||
-            String.valueOf(identity.get('user_id')) != String.valueOf(UserInfo.getUserId())
+            !String.valueOf(UserInfo.getOrganizationId()).equals(identity.get('organization_id')) ||
+            !String.valueOf(UserInfo.getUserId()).equals(identity.get('user_id'))
         ) {
             throw new CalloutException('API認証の組織またはユーザーが一致しません。');
         }
