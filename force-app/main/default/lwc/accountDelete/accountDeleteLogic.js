@@ -17,7 +17,7 @@ const TERMINAL_STATUSES = new Set(['Completed', 'PartialFailure', 'Failed', 'Abo
 /**
  * 削除状況の表示データ作成
  */
-export function createDeleteView(response, isBusy, acceptedJobId) {
+export function createDeleteView(response, isBusy, acceptedJobId, acceptanceUnknown = false) {
     // ID があるジョブだけを表示対象にする
     const run = response?.latestJob?.Id ? response.latestJob : undefined;
     // 権限不足の応答から過去の結果を表示しない
@@ -35,7 +35,7 @@ export function createDeleteView(response, isBusy, acceptedJobId) {
     return {
         blockMessage,
         canStart: Boolean(
-            response && !isBusy && !blockMessage && (!run || completed) && (!acceptedJobId || acceptedJobCompleted)
+            response && !acceptanceUnknown && !isBusy && !blockMessage && (!run || completed) && (!acceptedJobId || acceptedJobCompleted)
         ),
         acceptedJobCompleted,
         hasRun: Boolean((displayedRun || acceptedJobId) && !blockMessage),

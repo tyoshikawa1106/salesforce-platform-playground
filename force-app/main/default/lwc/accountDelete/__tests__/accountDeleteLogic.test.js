@@ -10,6 +10,9 @@ describe('取引先削除の表示モデル', () => {
     it.each(['Completed', 'PartialFailure', 'Failed', 'Aborted'])('終端状態では再実行可能: %s', (status) => {
         expect(createDeleteView({ latestJob: { Id: 'run', Status: status } }, false, '').canStart).toBe(true);
     });
+    it('受付不明時は履歴が空でも開始を許可しない', () => {
+        expect(createDeleteView({ latestJob: {} }, false, '', true).canStart).toBe(false);
+    });
     it('別ジョブの完了応答で受付済み状態を解除しない', () => {
         const view = createDeleteView({ latestJob: { Id: 'old-job', Status: 'Completed' } }, false, 'new-job');
         expect(view.acceptedJobCompleted).toBe(false);

@@ -13,8 +13,9 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
      * @return バッチが順に削除する取引先の QueryLocator
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
-        // 開始可否と拒否理由を判定
-        this.wrapper = this.service.checkStartConditions(this.wrapper);
+        // 自身以外の実行中ジョブを取得して開始条件を再確認
+        List<AsyncApexJob> others = this.selector.getOtherActiveJobs(context.getJobId());
+        this.wrapper = this.service.checkStartConditions(this.wrapper, others);
         // 判定済みの理由に従って対象を選択
         return createStartQuery(this.wrapper.errorMessage);
     }

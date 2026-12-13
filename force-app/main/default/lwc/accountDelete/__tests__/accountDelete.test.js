@@ -187,10 +187,15 @@ describe('取引先一括削除画面', () => {
         expect(executeButton(element).disabled).toBe(true);
     });
 
-    it('通信エラーの内部情報を公開せず再取得まで開始を禁止する', async () => {
+    it('再受付の通信失敗後は過去の完了で再実行を許可しない', async () => {
         AccountDeleteConfirm.open.mockResolvedValue(true);
+        getView.mockResolvedValueOnce({ latestJob: { Id: 'old', Status: 'Processing' } });
+        getView.mockResolvedValue({ latestJob: { Id: 'old', Status: 'Completed' } });
         startRun.mockRejectedValue(new Error('PRIVATE_INTERNAL_ERROR'));
         const element = await mount();
+        refreshButton(element).click();
+        await flush();
+        expect(executeButton(element).disabled).toBe(false);
         executeButton(element).click();
         await flush();
         expect(element.shadowRoot.textContent).toContain('受付結果を確認できませんでした');
@@ -198,6 +203,27 @@ describe('取引先一括削除画面', () => {
         expect(executeButton(element).disabled).toBe(true);
         refreshButton(element).click();
         await flush();
+        expect(getView).toHaveBeenLastCalledWith({ jobId: null });
+        expect(element.shadowRoot.textContent).not.toContain('処理状態: 完了');
+        expect(element.shadowRoot.textContent).toContain('受付結果が不明');
+        expect(executeButton(element).disabled).toBe(true);
+    });
+
+    it('受付応答が失われても実行中のジョブを特定できれば終了まで追跡する', async () => {
+        AccountDeleteConfirm.open.mockResolvedValue(true);
+        startRun.mockRejectedValue(new Error('通信失敗'));
+        const element = await mount();
+        executeButton(element).click();
+        await flush();
+        getView.mockResolvedValueOnce({ latestJob: { Id: 'new', Status: 'Processing' } });
+        refreshButton(element).click();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('処理状態: 進行中');
+        expect(executeButton(element).disabled).toBe(true);
+        getView.mockResolvedValueOnce({ latestJob: { Id: 'new', Status: 'Completed' } });
+        refreshButton(element).click();
+        await flush();
+        expect(getView).toHaveBeenLastCalledWith({ jobId: 'new' });
         expect(executeButton(element).disabled).toBe(false);
     });
 

@@ -45,6 +45,8 @@ private with sharing class AccountDeleteBatchSelectorTest {
             Test.startTest();
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id, '対応ジョブ');
+            Assert.isTrue(selector.getOtherActiveJobs(jobId).isEmpty(), '自身は除外');
+            Assert.areEqual(jobId, selector.getOtherActiveJobs(null)[0].Id, '他のジョブを検出');
             System.abortJob(jobId);
             Test.stopTest();
         }

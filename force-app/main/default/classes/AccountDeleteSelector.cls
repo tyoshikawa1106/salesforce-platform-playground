@@ -37,6 +37,40 @@ public with sharing class AccountDeleteSelector {
     }
 
     /**
+     * 共有範囲が異なる利用者の受付を同じ取引先で直列化するためのロック専用検索。
+     * 実行権限の確認後に呼び出し、取引先の情報は返さない。
+     */
+    public without sharing class AcceptanceLock {
+        /**
+         * 受付処理中の取引先のロック
+         * @return 先頭行が存在しないか、取得した行をロックできた場合はtrue
+         */
+        public Boolean acquire() {
+            // FOR UPDATEと並び替えは併用できないため先に対象を特定
+            List<Account> candidates = [
+                SELECT Id
+                FROM Account
+                WITH SYSTEM_MODE
+                ORDER BY Id
+                LIMIT 1
+            ];
+            // 組織に取引先がないときも従来のジョブ確認と0件通知を維持
+            if (candidates.isEmpty()) {
+                return true;
+            }
+            // 先頭行が削除された場合にも別の行で受付を続行しない
+            List<Account> locks = [
+                SELECT Id
+                FROM Account
+                WHERE Id IN: candidates
+                WITH SYSTEM_MODE
+                FOR UPDATE
+            ];
+            return !locks.isEmpty();
+        }
+    }
+
+    /**
      * 受付済みジョブの重複確認
      * @return 実行中の同機能ジョブ、最大一件
      */

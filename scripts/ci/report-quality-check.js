@@ -177,11 +177,23 @@ function main({ env = process.env, now = () => new Date(), runGhCommand = runGh 
         sha: env.GITHUB_SHA
     };
 
-    // 依存関係の監査と品質チェックは別々のIssueで復旧を判定する。
-    reportCheck({ ...context, checkName: 'Nightly npm audit', result: env.AUDIT_RESULT });
-    reportCheck({ ...context, checkName: 'Nightly npm checks', result: env.NPM_RESULT });
-    // Windows固有の結果も別の監視Issueへ反映する。
-    reportCheck({ ...context, checkName: 'Weekly Windows script checks', result: env.WINDOWS_RESULT });
+    // 一件の報告失敗で独立したチェックの通知を止めない。
+    const failures = [];
+    for (const [checkName, result] of [
+        ['Nightly npm audit', env.AUDIT_RESULT],
+        ['Nightly npm checks', env.NPM_RESULT],
+        ['Weekly Windows script checks', env.WINDOWS_RESULT]
+    ]) {
+        try {
+            reportCheck({ ...context, checkName, result });
+        } catch (error) {
+            failures.push(checkName + '：' + error.message);
+        }
+    }
+    // 全報告を試行した後に失敗したチェックをまとめて通知する。
+    if (failures.length) {
+        throw new Error(failures.join('\n'));
+    }
 }
 
 // workflowから直接実行された場合だけGitHubのIssueを更新する。

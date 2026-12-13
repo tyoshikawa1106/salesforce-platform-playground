@@ -52,11 +52,17 @@ public with sharing class AccountDeleteBatchService {
     /**
      * 削除開始時の条件確認
      * @param current これまでの集計結果
+     * @param others 自身を除く実行中の取引先削除ジョブ
      * @return 開始可否と拒否理由を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current) {
+    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others) {
         // 開始時の実環境と権限による判定結果を反映
-        return applyStartConditions(current, getBlockMessage());
+        String reason = getBlockMessage();
+        // 環境・権限が許可されていても他の削除が進行中なら対象を取得しない
+        if (String.isEmpty(reason) && !others.isEmpty()) {
+            reason = '実行中の取引先削除があります。';
+        }
+        return applyStartConditions(current, reason);
     }
 
     /**

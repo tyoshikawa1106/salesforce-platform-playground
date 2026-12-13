@@ -116,7 +116,9 @@ private with sharing class AccountDeleteBatchServiceTest {
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
-            AccountDeleteBatchWrapper started = service.checkStartConditions(current);
+            AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>());
+            AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() });
+            Assert.areEqual(developmentEnvironment ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage, '他のジョブがあれば開始拒否');
             Test.stopTest();
             Assert.areEqual(expectedMessage, started.errorMessage, '開始時も実際の環境制限を適用');
             Assert.areEqual(0, started.failureCount, '開始時に対象件数を推測しない');
