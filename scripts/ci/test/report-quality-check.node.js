@@ -3,6 +3,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const yaml = require('js-yaml');
 const { formatJstTimestamp, main, reportCheck, runGh } = require('../report-quality-check');
 
 const fixedDate = new Date('2026-08-22T07:00:00.000Z');
@@ -27,6 +30,76 @@ function createGhRecorder(openIssues = []) {
         }
     };
 }
+
+test('夜間の監査と品質チェックは独立して実行し、失敗時も両結果を報告する', () => {
+    const { jobs } = yaml.load(readFileSync(resolve(__dirname, '../../../.github/workflows/ci.yml'), 'utf8'));
+    const { audit, npm, report } = jobs;
+    assert.equal(audit.if, npm.if);
+    assert.equal(audit.needs, undefined);
+    assert.equal(npm.needs, undefined);
+    assert.ok(!audit['continue-on-error']);
+    const command = 'npm audit --audit-level=high';
+    const auditStep = audit.steps.find((step) => step.run === command);
+    assert.ok(auditStep && !auditStep['continue-on-error']);
+    assert.ok(!npm.steps.some((step) => step.run?.startsWith('npm audit')));
+    assert.ok(npm.steps.some((step) => step.run === 'npm run code-analyzer:ci'));
+    assert.ok(npm.steps.some((step) => step.run?.startsWith('npm run test:unit')));
+    assert.ok(report.needs.includes('audit') && report.needs.includes('npm'));
+    assert.equal(report.if, 'always()');
+    const { env } = report.steps.find((step) => step.run === 'node scripts/ci/report-quality-check.js');
+    assert.equal(env.AUDIT_RESULT, '${{ needs.audit.result }}');
+    assert.equal(env.NPM_RESULT, '${{ needs.npm.result }}');
+});
+
+test('監査失敗時に監査Issueを作成し、成功した品質チェックのIssueだけを閉じる', () => {
+    const recorder = createGhRecorder([{ number: 42, title: 'CI: Nightly npm checksが失敗しています' }]);
+    main({
+        env: {
+            GITHUB_REF: 'refs/heads/main',
+            GITHUB_SHA: 'abc123',
+            AUDIT_RESULT: 'failure',
+            NPM_RESULT: 'success',
+            WINDOWS_RESULT: 'skipped'
+        },
+        runGhCommand: recorder.runGhCommand
+    });
+    const changes = recorder.calls.filter((args) => args[1] !== 'list');
+    assert.deepEqual(
+        changes.map((args) => args.slice(1, 3)),
+        [
+            ['create', '--title'],
+            ['comment', '42'],
+            ['close', '42']
+        ]
+    );
+    assert.equal(changes[0][3], 'CI: Nightly npm auditが失敗しています');
+});
+
+test('監査復旧時は監査Issueだけを閉じ、継続中の品質チェック障害には追記する', () => {
+    const recorder = createGhRecorder([
+        { number: 41, title: 'CI: Nightly npm auditが失敗しています' },
+        { number: 42, title: 'CI: Nightly npm checksが失敗しています' }
+    ]);
+    main({
+        env: {
+            GITHUB_REF: 'refs/heads/main',
+            GITHUB_SHA: 'abc123',
+            AUDIT_RESULT: 'success',
+            NPM_RESULT: 'failure',
+            WINDOWS_RESULT: 'skipped'
+        },
+        runGhCommand: recorder.runGhCommand
+    });
+    const changes = recorder.calls.filter((args) => args[1] !== 'list');
+    assert.deepEqual(
+        changes.map((args) => args.slice(1, 3)),
+        [
+            ['comment', '41'],
+            ['close', '41'],
+            ['comment', '42']
+        ]
+    );
+});
 
 test('JST日時を固定形式で表示する', () => {
     assert.equal(formatJstTimestamp(fixedDate), '2026-08-22 16:00:00 JST');

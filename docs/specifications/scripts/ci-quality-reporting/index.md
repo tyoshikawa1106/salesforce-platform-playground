@@ -31,6 +31,7 @@ GitHub Actionsから次の環境変数を受け取ります。
 
 | 環境変数         | 用途                                             |
 | ---------------- | ------------------------------------------------ |
+| `AUDIT_RESULT`   | `Nightly npm audit` jobの結果                    |
 | `NPM_RESULT`     | `Nightly npm checks` jobの結果                   |
 | `WINDOWS_RESULT` | `Weekly Windows script checks` jobの結果         |
 | `GITHUB_ACTOR`   | 新規Issueの担当者                                |
@@ -60,7 +61,7 @@ GitHub Actionsから次の環境変数を受け取ります。
 
 ## 処理詳細
 
-1. npmチェックとWindowsスクリプトチェックを別々の監視対象として処理する。
+1. npm監査、npm品質チェック、Windowsスクリプトチェックを別々に監視する。品質チェックが成功しても、監査の失敗を記録したIssueは監査が成功するまで閉じない。
 2. `CI: <チェック名>が失敗しています`をタイトル検索条件にしてopen Issueの候補を取得し、完全一致するIssueを検索する。
 3. `failure`で対応Issueがなければ、`bug`と`area:testing`ラベル、実行者の担当指定を付けてIssueを作成する。
 4. `failure`で対応Issueがあれば、検知日時、対象コミット、結果、実行ログをコメントする。

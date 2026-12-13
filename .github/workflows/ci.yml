@@ -19,17 +19,17 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    npm:
-        name: Nightly npm checks
+    audit:
+        name: Nightly npm audit
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 2 * * *'
         runs-on: ubuntu-latest
 
         steps:
             - name: Checkout
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              uses: actions/checkout@v7
 
             - name: Setup Node.js
-              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              uses: actions/setup-node@v7
               with:
                   node-version: '>=24.22.1 <25'
                   cache: npm
@@ -39,6 +39,24 @@ jobs:
 
             - name: Audit dependencies
               run: npm audit --audit-level=high
+
+    npm:
+        name: Nightly npm checks
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 2 * * *'
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: '>=24.22.1 <25'
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci --include=dev
 
             - name: Check formatting
               run: npm run prettier:verify
@@ -53,7 +71,7 @@ jobs:
               run: npm run lint:slds
 
             - name: Setup Java
-              uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+              uses: actions/setup-java@v6
               with:
                   distribution: temurin
                   java-version: 17
@@ -80,10 +98,10 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              uses: actions/checkout@v7
 
             - name: Setup Node.js
-              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              uses: actions/setup-node@v7
               with:
                   node-version: '>=24.22.1 <25'
                   cache: npm
@@ -100,6 +118,7 @@ jobs:
             group: quality-report-${{ github.ref }}
             cancel-in-progress: false
         needs:
+            - audit
             - npm
             - windows-scripts
         if: always()
@@ -110,10 +129,10 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              uses: actions/checkout@v7
 
             - name: Setup Node.js
-              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              uses: actions/setup-node@v7
               with:
                   node-version: '>=24.22.1 <25'
 
@@ -121,6 +140,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   GH_REPO: ${{ github.repository }}
+                  AUDIT_RESULT: ${{ needs.audit.result }}
                   NPM_RESULT: ${{ needs.npm.result }}
                   WINDOWS_RESULT: ${{ needs.windows-scripts.result }}
                   RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
