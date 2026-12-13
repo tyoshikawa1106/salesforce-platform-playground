@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>LoginHistoryExplorerController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>ログイン履歴の参照、画面の表示と Apex コントローラーの実行を許可します。</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>ログイン履歴エクスプローラーアクセス</label>
+    <tabSettings>
+        <tab>LoginHistoryExplorer</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <userPermissions>
+        <enabled>true</enabled>
+        <name>MonitorLoginHistory</name>
+    </userPermissions>
+</PermissionSet>

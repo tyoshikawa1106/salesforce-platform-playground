@@ -20,7 +20,8 @@ const metadataTypes = {
     ExternalAuthIdentityProvider: ['externalAuthIdentityProviders', 'externalAuthIdentityProvider'],
     ExternalCredential: ['externalCredentials', 'externalCredential'],
     NamedCredential: ['namedCredentials', 'namedCredential'],
-    PermissionSet: ['permissionsets', 'permissionset']
+    PermissionSet: ['permissionsets', 'permissionset'],
+    PermissionSetGroup: ['permissionsetgroups', 'permissionsetgroup']
 };
 
 // ECAの実データを使わず、参照関係と境界条件だけをテスト用に組み立てる。
@@ -422,8 +423,12 @@ test('ECAと組織固有の接続定義をGit管理から除外し、manifest範
     }).split('\0');
     const types = parser.parse(readFileSync(path.join(repoRoot, scratchOrg.externalClientAppManifest), 'utf8')).Package
         .types;
+    assert.deepEqual(
+        types.filter((type) => type.name === 'PermissionSetGroup').flatMap((type) => type.members),
+        ['AdminToolkitAccess']
+    );
     for (const [name, [folder, suffix]] of Object.entries(metadataTypes)) {
-        if (name === 'PermissionSet') continue;
+        if (name === 'PermissionSet' || name === 'PermissionSetGroup') continue;
         const prefix = `force-app/main/default/${folder}/`;
         const sourceNames = files
             .filter((file) => file.startsWith(prefix) && file.endsWith(`.${suffix}-meta.xml`))

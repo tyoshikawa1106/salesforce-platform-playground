@@ -124,7 +124,7 @@
 
 | 項目                                 | 設定値                                                           |
 | ------------------------------------ | ---------------------------------------------------------------- |
-| 権限セット                           | `LwcExternalClientAppManager`                                    |
+| 権限セット                           | `ExternalClientAppManagerAccess`                                 |
 | 外部ログイン情報プリンシパルアクセス | `ExternalClientAppManager-ExternalClientAppManagerUserPrincipal` |
 
 1. 利用者本人で［外部クライアントアプリ認証管理］を開き、［認証］が表示されたらクリックしてアクセスを許可します。タブに戻り、管理対象アプリの選択欄が表示されることを確認します。

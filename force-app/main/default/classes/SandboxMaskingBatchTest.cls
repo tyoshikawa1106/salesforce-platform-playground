@@ -29,7 +29,7 @@ private class SandboxMaskingBatchTest {
                 FROM
                     PermissionSet
                 WHERE
-                    Name = 'LwcSandboxMasking'
+                    Name = 'SandboxMaskingAccess'
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];

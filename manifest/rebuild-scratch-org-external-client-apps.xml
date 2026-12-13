@@ -52,9 +52,13 @@
         <name>NamedCredential</name>
     </types>
     <types>
-        <members>LwcExternalClientAppManager</members>
-        <members>LwcObjectExplorer</members>
+        <members>ExternalClientAppManagerAccess</members>
+        <members>ObjectExplorerAccess</members>
         <name>PermissionSet</name>
+    </types>
+    <types>
+        <members>AdminToolkitAccess</members>
+        <name>PermissionSetGroup</name>
     </types>
     <version>68.0</version>
 </Package>

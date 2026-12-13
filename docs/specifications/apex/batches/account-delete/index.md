@@ -18,7 +18,7 @@ Scratch Org、Developer Edition、Sandboxの検証用取引先を整理します
 | [AccountDeleteBatchWrapper](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)   | 成功・失敗件数、コード別の件数と中止コード、実行可否のエラーメッセージの受け渡し | [AccountDeleteBatchWrapperTest](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   |
 | [OrgEnvironment](../../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 組織種別の判定                                                                   | [OrgEnvironmentTest](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
 
-- `RunAccountDelete` CustomPermission、`LwcAccountDelete` PermissionSet: 機能利用権限
+- `RunAccountDelete` CustomPermission、`AccountDeleteAccess` PermissionSet: 機能利用権限
 
 カスタムオブジェクトへの実行履歴保存は行いません。画面側のクラス構成は[画面仕様](../../../lwc/account-delete/index.md)を参照してください。
 

@@ -21,16 +21,16 @@ Tooling API で対象アプリを検索し、Salesforce REST API で資格情報
 
 ## 外部ログイン情報とプリンシパル
 
-| 項目                             | 設定値                                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 外部ログイン情報の API 参照名    | `ExternalClientAppManager`                                                                                         |
-| 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                                        |
-| 外部認証 ID プロバイダー         | `ExternalClientAppManager`                                                                                         |
-| 外部クライアントアプリケーション | [外部クライアントアプリ認証管理](../external-client-apps/external-client-app-manager.md)                           |
-| スコープ                         | `api refresh_token openid`                                                                                         |
-| プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                                                 |
-| パラメーター名                   | `ExternalClientAppManagerUserPrincipal`                                                                            |
-| シーケンス番号                   | 1                                                                                                                  |
-| プリンシパルアクセス             | [`LwcExternalClientAppManager`](../permission-sets/lwc-external-client-app-manager.md)、システム管理者プロファイル |
+| 項目                             | 設定値                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 外部ログイン情報の API 参照名    | `ExternalClientAppManager`                                                                                               |
+| 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                                              |
+| 外部認証 ID プロバイダー         | `ExternalClientAppManager`                                                                                               |
+| 外部クライアントアプリケーション | [外部クライアントアプリ認証管理](../external-client-apps/external-client-app-manager.md)                                 |
+| スコープ                         | `api refresh_token openid`                                                                                               |
+| プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                                                       |
+| パラメーター名                   | `ExternalClientAppManagerUserPrincipal`                                                                                  |
+| シーケンス番号                   | 1                                                                                                                        |
+| プリンシパルアクセス             | [`ExternalClientAppManagerAccess`](../permission-sets/external-client-app-manager-access.md)、システム管理者プロファイル |
 
 [接続設定の手順](../../setup/external-client-apps/external-client-app-manager.md)

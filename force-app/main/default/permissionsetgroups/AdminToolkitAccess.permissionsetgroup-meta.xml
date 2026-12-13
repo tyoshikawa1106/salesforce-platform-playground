@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSetGroup xmlns="http://soap.sforce.com/2006/04/metadata">
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Admin Toolkit アクセス</label>
+    <permissionSets>AdminToolkitApplication</permissionSets>
+    <permissionSets>ApexBatchExplorerAccess</permissionSets>
+    <permissionSets>ExternalClientAppManagerAccess</permissionSets>
+    <permissionSets>LoginHistoryExplorerAccess</permissionSets>
+    <permissionSets>OAuthTokenIssuanceAccess</permissionSets>
+    <permissionSets>ObjectExplorerAccess</permissionSets>
+    <permissionSets>OrgExplorerAccess</permissionSets>
+    <permissionSets>SandboxMaskingAccess</permissionSets>
+    <permissionSets>SetupAuditTrailExplorerAccess</permissionSets>
+    <permissionSets>UserCreateAssistantAccess</permissionSets>
+    <status>Updated</status>
+</PermissionSetGroup>

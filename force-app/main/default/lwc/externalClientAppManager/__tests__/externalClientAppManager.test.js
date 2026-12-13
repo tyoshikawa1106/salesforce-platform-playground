@@ -625,7 +625,7 @@ describe('外部クライアントアプリ認証管理', () => {
     });
     it('機能権限不足では権限セットを案内し認証を要求しない', async () => {
         const element = await createComponent({ status: 'NO_ACCESS' });
-        expect(element.shadowRoot.textContent).toContain('LwcExternalClientAppManager');
+        expect(element.shadowRoot.textContent).toContain('ExternalClientAppManagerAccess');
         expect(element.shadowRoot.textContent).not.toContain('認証ボタンをクリック');
         expect(getAuthenticationUrl).not.toHaveBeenCalled();
         expect(execute).not.toHaveBeenCalled();

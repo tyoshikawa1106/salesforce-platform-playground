@@ -21,16 +21,16 @@ Metadata API の SOAP リクエストでは、`MetadataApiSoapCodec` が本文�
 
 ## 外部ログイン情報とプリンシパル
 
-| 項目                             | 設定値                                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| 外部ログイン情報の API 参照名    | `InternalSalesforceApi`                                                                      |
-| 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                  |
-| 外部認証 ID プロバイダー         | `InternalSalesforceApi`                                                                      |
-| 外部クライアントアプリケーション | [Salesforce API アクセス（組織内）](../external-client-apps/internal-salesforce-api.md)      |
-| スコープ                         | `api refresh_token openid`                                                                   |
-| プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                           |
-| パラメーター名                   | `InternalSalesforceApiUserPrincipal`                                                         |
-| シーケンス番号                   | 1                                                                                            |
-| プリンシパルアクセス             | [`LwcObjectExplorer`](../permission-sets/lwc-object-explorer.md)、システム管理者プロファイル |
+| 項目                             | 設定値                                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 外部ログイン情報の API 参照名    | `InternalSalesforceApi`                                                                            |
+| 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                        |
+| 外部認証 ID プロバイダー         | `InternalSalesforceApi`                                                                            |
+| 外部クライアントアプリケーション | [Salesforce API アクセス（組織内）](../external-client-apps/internal-salesforce-api.md)            |
+| スコープ                         | `api refresh_token openid`                                                                         |
+| プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                                 |
+| パラメーター名                   | `InternalSalesforceApiUserPrincipal`                                                               |
+| シーケンス番号                   | 1                                                                                                  |
+| プリンシパルアクセス             | [`ObjectExplorerAccess`](../permission-sets/object-explorer-access.md)、システム管理者プロファイル |
 
 [接続設定の手順](../../setup/external-client-apps/internal-salesforce-api.md)

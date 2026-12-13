@@ -8,25 +8,25 @@ Lightningホームでログインユーザーの言語と地域を参照・変�
 
 ### 権限・実行条件
 
-- `LwcUserLocaleSettings`は`UserLocaleSettingsController`へのアクセスだけを付与します。ユーザー管理権限は追加しません。
+- `UserLocaleSettingsAccess`は`UserLocaleSettingsController`へのアクセスだけを付与します。ユーザー管理権限は追加しません。
 - `with sharing`、`WITH USER_MODE`、`AccessLevel.USER_MODE`を使用します。
 - Userおよび対象2項目の更新可否をDescribeで確認し、権限不足では編集不可とします。保存時も再確認します。
 - ホームへの割り当ては既存の`HomeFlexiPage`を使用します。
 
 ## 対象メタデータ
 
-| 実装・設定                                                                                                                 | 役割                                                       |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [userLocaleSettings.js](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.js)                   | 取得・編集・保存・再読み込みと画面状態の制御               |
-| [userLocaleSettingsLogic.js](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettingsLogic.js)         | 候補の表示順、言語から地域への対応、表示値と保存要求の生成 |
-| [userLocaleSettings.html](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.html)               | 参照・編集・失敗時の表示                                   |
-| [userLocaleSettings.js-meta.xml](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.js-meta.xml) | Lightningホームへの公開                                    |
-| [UserLocaleSettingsController](../../../../force-app/main/default/classes/UserLocaleSettingsController.cls)                | 公開API、取得・検証の順序、本人設定のDML                   |
-| [UserLocaleSettingsService](../../../../force-app/main/default/classes/UserLocaleSettingsService.cls)                      | 選択肢、権限・入力検証、更新レコードの生成                 |
-| [UserLocaleSettingsSelector](../../../../force-app/main/default/classes/UserLocaleSettingsSelector.cls)                    | 本人の設定取得                                             |
-| [UserLocaleSettingsWrapper](../../../../force-app/main/default/classes/UserLocaleSettingsWrapper.cls)                      | 現在値、選択肢、編集可否、処理結果                         |
-| [LwcUserLocaleSettings](../../../../force-app/main/default/permissionsets/LwcUserLocaleSettings.permissionset-meta.xml)    | 公開Controllerへのアクセス                                 |
-| [HomeFlexiPage](../../../../force-app/main/default/flexipages/HomeFlexiPage.flexipage-meta.xml)                            | ホームのsidebar領域でアシスタントの直後に配置              |
+| 実装・設定                                                                                                                    | 役割                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [userLocaleSettings.js](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.js)                      | 取得・編集・保存・再読み込みと画面状態の制御               |
+| [userLocaleSettingsLogic.js](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettingsLogic.js)            | 候補の表示順、言語から地域への対応、表示値と保存要求の生成 |
+| [userLocaleSettings.html](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.html)                  | 参照・編集・失敗時の表示                                   |
+| [userLocaleSettings.js-meta.xml](../../../../force-app/main/default/lwc/userLocaleSettings/userLocaleSettings.js-meta.xml)    | Lightningホームへの公開                                    |
+| [UserLocaleSettingsController](../../../../force-app/main/default/classes/UserLocaleSettingsController.cls)                   | 公開API、取得・検証の順序、本人設定のDML                   |
+| [UserLocaleSettingsService](../../../../force-app/main/default/classes/UserLocaleSettingsService.cls)                         | 選択肢、権限・入力検証、更新レコードの生成                 |
+| [UserLocaleSettingsSelector](../../../../force-app/main/default/classes/UserLocaleSettingsSelector.cls)                       | 本人の設定取得                                             |
+| [UserLocaleSettingsWrapper](../../../../force-app/main/default/classes/UserLocaleSettingsWrapper.cls)                         | 現在値、選択肢、編集可否、処理結果                         |
+| [UserLocaleSettingsAccess](../../../../force-app/main/default/permissionsets/UserLocaleSettingsAccess.permissionset-meta.xml) | 公開Controllerへのアクセス                                 |
+| [HomeFlexiPage](../../../../force-app/main/default/flexipages/HomeFlexiPage.flexipage-meta.xml)                               | ホームのsidebar領域でアシスタントの直後に配置              |
 
 ### 関連コンポーネント
 

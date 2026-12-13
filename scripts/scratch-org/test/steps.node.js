@@ -128,33 +128,33 @@ test('Scratch Orgへ設定ファイルのPermission Setを割り当てる', () =
         '--name',
         'SalesforceApplicationUser',
         '--name',
-        'LwcAccountDataQualityScan',
+        'AccountDataQualityScanAccess',
         '--name',
-        'LwcAccountDelete',
+        'AccountDeleteAccess',
         '--name',
-        'LwcAccountMassUpdate',
+        'AccountMassUpdateAccess',
         '--name',
-        'LwcAccountPdfExport',
+        'AccountPdfExportAccess',
         '--name',
-        'LwcCaseEmailMessageList',
+        'CaseEmailMessageListAccess',
         '--name',
-        'LwcExternalClientAppManager',
+        'ExternalClientAppManagerAccess',
         '--name',
-        'LwcOAuthTokenIssuance',
+        'OAuthTokenIssuanceAccess',
         '--name',
-        'LwcObjectExplorer',
+        'ObjectExplorerAccess',
         '--name',
-        'LwcObjectMetricsOverview',
+        'ObjectMetricsOverviewAccess',
         '--name',
-        'LwcObjectRecordSearch',
+        'ObjectRecordSearchAccess',
         '--name',
-        'LwcOrgExplorer',
+        'OrgExplorerAccess',
         '--name',
-        'LwcTestDataDelete',
+        'TestDataDeleteAccess',
         '--name',
-        'LwcUserCreateAssistant',
+        'UserCreateAssistantAccess',
         '--name',
-        'LwcUserLocaleSettings',
+        'UserLocaleSettingsAccess',
         '--target-org',
         'scratch-test@example.com',
         '--json'
@@ -381,9 +381,9 @@ const readOnlyContact = {
 };
 const principalAccess = { enabled: 'true', externalCredentialPrincipal: 'Example-Principal' };
 const permissionInputs = {
-    LwcAccountDelete: { objectPermissions: accountAccess },
-    LwcExternalClientAppManager: { label: '認証管理', externalCredentialPrincipalAccesses: principalAccess },
-    LwcObjectExplorer: {
+    AccountDeleteAccess: { objectPermissions: accountAccess },
+    ExternalClientAppManagerAccess: { label: '認証管理', externalCredentialPrincipalAccesses: principalAccess },
+    ObjectExplorerAccess: {
         objectPermissions: [accountAccess, existingContactAccess],
         externalCredentialPrincipalAccesses: principalAccess
     }
@@ -402,7 +402,10 @@ for (const [personAccounts, shellsOnly] of [
         const parse = new XMLParser({ parseTagValue: false });
         let directory;
         const deployed = {};
-        const names = ['LwcAccountDelete', ...(shellsOnly ? ['LwcExternalClientAppManager', 'LwcObjectExplorer'] : [])];
+        const names = [
+            'AccountDeleteAccess',
+            ...(shellsOnly ? ['ExternalClientAppManagerAccess', 'ObjectExplorerAccess'] : [])
+        ];
         const status = deployMetadata({
             argv: ['--alias', 'test-scratch-org', ...(shellsOnly ? ['--shells-only'] : [])],
             runSfQuery(args, cwd) {
@@ -418,8 +421,10 @@ for (const [personAccounts, shellsOnly] of [
                     directory = args[args.indexOf('--output-dir') + 1];
                     const manifest = parse.parse(fs.readFileSync(args[args.indexOf('--manifest') + 1], 'utf8'));
                     const members = manifest.Package.types.find((type) => type.name === 'PermissionSet').members;
-                    assert.equal(members.includes('LwcObjectExplorer'), shellsOnly);
-                    assert.equal(members.includes('LwcExternalClientAppManager'), shellsOnly);
+                    const group = manifest.Package.types.find((type) => type.name === 'PermissionSetGroup');
+                    assert.equal(group?.members, shellsOnly ? 'AdminToolkitAccess' : undefined);
+                    assert.equal(members.includes('ObjectExplorerAccess'), shellsOnly);
+                    assert.equal(members.includes('ExternalClientAppManagerAccess'), shellsOnly);
                     fs.mkdirSync(path.join(directory, 'permissionsets'), { recursive: true });
                     for (const name of names) {
                         fs.writeFileSync(
@@ -440,16 +445,20 @@ for (const [personAccounts, shellsOnly] of [
         });
         assert.equal(status, 0);
         assert.deepEqual(
-            deployed.LwcAccountDelete,
+            deployed.AccountDeleteAccess,
             {
                 objectPermissions: personAccounts ? [accountAccess, readOnlyContact] : accountAccess
             },
-            'LwcAccountDelete の取引先・取引先責任者権限'
+            'AccountDeleteAccess の取引先・取引先責任者権限'
         );
         if (shellsOnly) {
-            assert.deepEqual(deployed.LwcExternalClientAppManager, { label: '認証管理' }, '認証管理のプリンシパル除外');
             assert.deepEqual(
-                deployed.LwcObjectExplorer,
+                deployed.ExternalClientAppManagerAccess,
+                { label: '認証管理' },
+                '認証管理のプリンシパル除外'
+            );
+            assert.deepEqual(
+                deployed.ObjectExplorerAccess,
                 {
                     objectPermissions: [accountAccess, existingContactAccess]
                 },
