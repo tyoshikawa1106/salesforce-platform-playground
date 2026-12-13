@@ -1,6 +1,6 @@
 # リポジトリ固有 GitHub 運用ルール
 
-この文書は、`salesforce-platform-playground`で [GitHub 運用ルール](github-rules.md) に追加適用する固有ルールです。Issue、テンプレート、ラベル、担当者、Project、Milestone、Release、CI、Salesforce組織操作との連携を定義します。
+この文書は、`salesforce-platform-playground`の GitHub Flow に追加する固有ルールです。Issue、テンプレート、ラベル、担当者、Project、Milestone、Release、CI、Salesforce組織操作との連携を定義します。
 
 ## IssueとPR
 
@@ -19,8 +19,6 @@
 - PR作成・更新後は、担当者、ラベル、Project紐づけを確認する。
 - マージ後にProjectステータス更新と作業ブランチ整理を行う。
 - ユーザーからマージ方式の指定がない場合はマージコミットを使う。squashマージまたはrebaseマージは、ユーザーから明示指定がある場合だけ使う。
-
-Salesforceの対象org、scope、validate、deploy、retrieve、testの詳細は [組織操作ルール](../deployment/org-operation-rules.md) を正とします。
 
 ### PR マージ後の作業ブランチ整理
 
@@ -149,7 +147,7 @@ IssueとPRには、作成時に担当者を設定します。
 - 各Ubuntuジョブで`npm ci --include=dev`を実行する。監査ジョブは`npm audit --audit-level=high`の失敗をCIの失敗として扱う。監査結果にかかわらず、品質チェックジョブではPrettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC単体テストを実行する。
 - 定期品質チェックで失敗した場合は、チェック名ごとのIssueを作成または更新する。後続の実行で成功した場合は、復旧コメントを追加してIssueをクローズする。
 - CIの`npm audit`は`dependencies`と`devDependencies`を対象にし、`high` / `critical`の既知脆弱性が新たに混入することを防ぐ。
-- `--audit-level=high` は CI ジョブの失敗基準に限る。AI エージェントは CI の成否や障害検知 Issue の自動クローズだけで解消を判断せず、[検出時の報告と停止](agent-development-rules.md#検出時の報告と停止)と[再開と完了の条件](agent-development-rules.md#再開と完了の条件)に従う。
+- `--audit-level=high` は CI ジョブの失敗基準に限る。CI の成功や障害検知 Issue の自動クローズだけで解消と判断しない。
 - `high` / `critical`を一時的に許容する必要がある場合は、対象パッケージ、影響、許容理由、見直し期限、追跡Issueを記録し、監査対象や失敗条件を理由なく弱めない。
 - CIではSalesforce組織へのログイン、metadataのvalidate・deployを行わず、Salesforce JWT認証用シークレットも管理しない。Code Analyzer用のSalesforce CLI・plugin導入を、組織への接続許可として扱わない。
 - main向けPRの作成・更新・再オープン時に`Code Analyzer`を実行する。解析対象、ルール、失敗条件はローカルと同じnpm scriptで管理し、変更ファイルだけに解析範囲を縮小しない。
@@ -163,11 +161,9 @@ PR用の`.github/workflows/code-analyzer.yml`、定期実行用の`.github/workf
 - workflowと呼び出すスクリプトに、組織へのログイン、metadataのvalidate・deploy、Salesforce JWT用Secretの参照がないことを確認する。
 - 障害検知Issueの作成、更新、復旧、対象外結果をNode.js testで確認する。
 
-結果報告処理の現行仕様は[定期品質チェック結果報告スクリプト仕様](../specifications/scripts/ci-quality-reporting/index.md)で確認できます。
-
 ### Dependabot
 
-- npm依存の手動変更前には[Dependabot と既存 PR の優先検証](agent-development-rules.md#dependabot-と既存-pr-の優先検証)を行う。依存更新PRの確認結果には、関連PRの有無、単独での検証結果、追加修正の理由を記録する。Dependabot作成のPRでは承認・変更要求レビューに記録する。
+- 依存更新PRの確認結果には、関連PRの有無、単独での検証結果、追加修正の理由を記録する。Dependabot作成のPRでは承認・変更要求レビューに記録する。
 - Dependabot alertsとsecurity updatesは既知脆弱性の継続監視と修正PR作成に使う。CIの`npm audit`は変更時の混入防止、Dependabotは継続的な検出と更新提案を担当する。
 - version updatesはnpm依存とGitHub Actionsの更新PRを週次で作成するために使う。
 - npm依存更新PRには`enhancement`と`area:testing`、GitHub Actions更新PRには`enhancement`と`area:github`を付ける。

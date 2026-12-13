@@ -10,8 +10,6 @@
 - 開発中の動作確認 deploy、push 前の事前検証、通常開発外の deploy
 - 実行結果と未実行項目の報告
 
-Scratch Org の初期構築は [Scratch Org 再現ルール](scratch-org-rebuild-rules.md)、metadata の削除は [メタデータ削除ルール](metadata-deletion-rules.md)、テストデータ投入は [テストデータ投入手順](test-data-import.md) に従います。
-
 ## 絶対ルール
 
 - 開発中の動作確認 deploy、push 前の validate / dry-run、通常開発外の deploy は、Git 差分に含まれる deploy 可能な metadata と、動作に必要なことを明示した依存 metadata だけを対象にする。
@@ -45,6 +43,8 @@ validate・deployの前に、実行時点の差分から次の順でscopeを決�
 対象を指定できる個別コマンドでは、確認済みの alias を `--target-org <alias>` で明示します。明示依頼なしに既定組織の設定を変更しません。既定組織を使うスクリプトでは、その設定が確定した対象と一致することを確認します。
 
 ### 保存済みの CLI 認証を使う
+
+画面確認や CSV 出力でも、作業開始時に対象組織と保存済み認証を確認します。
 
 1. 対象の設定を確認し、CLI で判別できる alias は利用者に聞き直しません。
 2. 対象を明示した読み取り専用の CLI コマンドで、接続を確認します。`sf org list` が空でも対象が設定済みなら、その対象を明示して確認します。
@@ -86,6 +86,8 @@ sf project deploy start \
 ```
 
 複数typeを含む場合も、対象fullNameを省略しません。
+
+Scratch Org から別組織へ変更を反映する場合は、確認済みの反映先 alias と `--test-level RunLocalTests` を指定して事前検証します。検証が失敗した場合は deploy せず、内容を変更した場合は変更後の内容で再検証します。
 
 ### 設定依頼の完了条件と報告
 
@@ -160,7 +162,7 @@ sf apex run test \
 npm run sf:test:apex
 ```
 
-スクリプトはdefault target orgのalias、ユーザー名、URL、種別を表示し、`y`または`Y`で承認された場合だけ、`RunLocalTests`をカバレッジ付きで開始します。本番環境では、接続組織の承認後に環境別の最終確認を行い、再承認された場合だけ開始します。接続組織の承認前にApexテストの並列実行設定を確認し、並列実行オプションが有効な場合は注意を表示しますが、実行は中止しません。インストール済み管理パッケージとnamespaced unlocked packageのApexテストは対象外です。全件実行は非同期で開始し、テストランIDとクラス単位の完了件数を表示します。全件完了後は`sf apex get test`相当の処理で結果とカバレッジを自動取得します。監視全体には時間上限を設けず、組織確認、設定確認、開始、個々の進捗照会、最終結果取得のCLI呼び出しにはそれぞれ2分の上限を設定します。開始状況を確認できない場合は自動再実行せず、監視または結果取得に失敗した場合は同じテストランIDの結果確認コマンドを表示します。詳細は[組織テスト実行スクリプト](../specifications/scripts/org-tests/index.md)を参照してください。Apexテストの直列実行は、対象組織の`Settings:Apex`で`enableDisableParallelApexTesting`を`true`にして管理します。
+スクリプトはdefault target orgのalias、ユーザー名、URL、種別を表示し、`y`または`Y`で承認された場合だけ、`RunLocalTests`をカバレッジ付きで開始します。本番環境では、接続組織の承認後に環境別の最終確認を行い、再承認された場合だけ開始します。接続組織の承認前にApexテストの並列実行設定を確認し、並列実行オプションが有効な場合は注意を表示しますが、実行は中止しません。インストール済み管理パッケージとnamespaced unlocked packageのApexテストは対象外です。全件実行は非同期で開始し、テストランIDとクラス単位の完了件数を表示します。全件完了後は`sf apex get test`相当の処理で結果とカバレッジを自動取得します。監視全体には時間上限を設けず、組織確認、設定確認、開始、個々の進捗照会、最終結果取得のCLI呼び出しにはそれぞれ2分の上限を設定します。開始状況を確認できない場合は自動再実行せず、監視または結果取得に失敗した場合は同じテストランIDの結果確認コマンドを表示します。Apexテストの直列実行は、対象組織の`Settings:Apex`で`enableDisableParallelApexTesting`を`true`にして管理します。
 
 「Disable Parallel Apex Testing」は組織全体のApexテスト実行に影響し、テスト時間が長くなる可能性があります。元へ戻す場合は`enableDisableParallelApexTesting`を`false`へ戻し、`Settings:Apex`だけを対象組織へ反映します。
 
@@ -172,7 +174,7 @@ npm run sf:test:apex
 npm run sf:test:flow
 ```
 
-スクリプトはdefault target orgの情報を表示し、`y`または`Y`で承認された場合だけ、`sf flow run test --test-level RunLocalTests`を実行します。本番環境では、接続組織の承認後に環境別の最終確認を行い、再承認された場合だけ実行します。インストール済みの管理パッケージとunlocked packageのFlowテストは対象外です。全件実行は非同期で開始し、テストランIDと完了件数を表示します。全件完了後は`sf flow get test`相当の処理で結果とカバレッジを自動取得します。Apexテストと同じ開始、監視、結果取得、タイムアウト、復旧処理を使用します。詳細は[組織テスト実行スクリプト](../specifications/scripts/org-tests/index.md)を参照してください。
+スクリプトはdefault target orgの情報を表示し、`y`または`Y`で承認された場合だけ、`sf flow run test --test-level RunLocalTests`を実行します。本番環境では、接続組織の承認後に環境別の最終確認を行い、再承認された場合だけ実行します。インストール済みの管理パッケージとunlocked packageのFlowテストは対象外です。全件実行は非同期で開始し、テストランIDと完了件数を表示します。全件完了後は`sf flow get test`相当の処理で結果とカバレッジを自動取得します。Apexテストと同じ開始、監視、結果取得、タイムアウト、復旧処理を使用します。
 
 開始CLIの応答待ちに`Ctrl+C`を入力した場合は、開始状況不明として自動再実行しないよう案内します。テストランID取得後の進捗照会中または次回照会までの待機中に入力した場合は、ローカルの監視だけを終了し、組織上のテストは継続します。スクリプトが表示する`sf apex get test`または`sf flow get test`コマンドで、後から結果を取得できます。
 

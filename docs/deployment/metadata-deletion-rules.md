@@ -2,8 +2,6 @@
 
 この文書は、AI エージェントが Salesforce メタデータを削除する destructive changes を扱うときの実行ルールを定義します。
 
-削除スクリプトの現在の処理フロー、表示、成功判定、エラー処理は[メタデータ削除スクリプト仕様](../specifications/scripts/metadata-deletion/index.md)を参照してください。
-
 ## 実行ルール
 
 - destructive changes は、通常の追加・更新より影響が大きいため別タスクで扱う。
