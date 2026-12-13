@@ -1,6 +1,6 @@
-# 言語・地域アクセス
+# ユーザーロケール更新アクセス
 
-言語・地域の利用に必要な入口権限。ユーザー管理権限は付与しません。
+ユーザーロケール更新機能にアクセスするための権限セット
 
 API 参照名　[UserLocaleSettingsAccess](../../../force-app/main/default/permissionsets/UserLocaleSettingsAccess.permissionset-meta.xml)
 

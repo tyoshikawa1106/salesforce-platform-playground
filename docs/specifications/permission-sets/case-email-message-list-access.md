@@ -1,6 +1,6 @@
 # ケースメール一覧アクセス
 
-ケースメール一覧の利用に必要なApexアクセスとケースの参照権限を付与します。
+ケースメール一覧機能にアクセスするための権限セット
 
 API 参照名　[CaseEmailMessageListAccess](../../../force-app/main/default/permissionsets/CaseEmailMessageListAccess.permissionset-meta.xml)
 

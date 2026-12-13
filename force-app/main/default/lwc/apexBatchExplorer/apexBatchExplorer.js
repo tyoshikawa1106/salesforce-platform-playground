@@ -3,7 +3,7 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 import loadPage from '@salesforce/apex/ApexBatchExplorerController.loadPage';
 import { TABS, columnsFor, localDateTime, displayRow, buildCsv } from './apexBatchExplorerLogic';
 
-/** Apex バッチ エクスプローラーの予約、クラス定義、実行履歴。 */
+/** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
 export default class ApexBatchExplorer extends LightningElement {
     tab = 'schedule';
     zone = TIME_ZONE;

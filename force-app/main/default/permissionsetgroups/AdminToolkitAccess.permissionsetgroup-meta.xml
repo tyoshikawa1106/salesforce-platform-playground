@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSetGroup xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Admin Toolkit アプリケーションと各機能にアクセスするための権限セットグループ</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Admin Toolkit アクセス</label>
     <permissionSets>AdminToolkitApplication</permissionSets>

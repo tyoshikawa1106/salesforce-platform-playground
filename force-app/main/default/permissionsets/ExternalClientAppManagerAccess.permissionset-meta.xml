@@ -8,7 +8,7 @@
         <enabled>true</enabled>
         <name>ManageExternalClientAppCredentials</name>
     </customPermissions>
-    <description>外部クライアントアプリ資格情報更新画面の利用許可。管理用の外部ログイン情報を利用する権限と、外部クライアントアプリの資格情報を管理する権限を付与します。</description>
+    <description>外部クライアントアプリ認証管理機能にアクセスするための権限セット</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
         <externalCredentialPrincipal>ExternalClientAppManager-ExternalClientAppManagerUserPrincipal</externalCredentialPrincipal>

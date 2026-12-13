@@ -4,7 +4,7 @@
         <apexClass>LoginHistoryExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>ログイン履歴の参照、画面の表示と Apex コントローラーの実行を許可します。</description>
+    <description>ログイン履歴エクスプローラー機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>ログイン履歴エクスプローラーアクセス</label>
     <tabSettings>

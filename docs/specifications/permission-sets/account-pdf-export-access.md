@@ -1,6 +1,6 @@
 # 取引先PDF出力アクセス
 
-取引先PDF出力の利用に必要な画面アクセスと、取引先および出力項目の参照権限を付与します。
+取引先PDF出力機能にアクセスするための権限セット
 
 API 参照名　[AccountPdfExportAccess](../../../force-app/main/default/permissionsets/AccountPdfExportAccess.permissionset-meta.xml)
 

@@ -4,7 +4,7 @@
         <apexClass>AccountMassUpdateController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>取引先一括更新画面を利用できます。取引先と業種・種別・評価の参照・編集権限、およびレコード移転権限を付与します。</description>
+    <description>取引先一括更新機能にアクセスするための権限セット</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Account.Industry</field>

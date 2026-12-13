@@ -12,8 +12,9 @@
         <apexClass>LoginHistoryExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <description>Salesforce アプリケーションと対象の標準オブジェクトにアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <label>Salesforce Application User</label>
+    <label>Salesforce アプリケーション</label>
     <objectPermissions>
         <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>

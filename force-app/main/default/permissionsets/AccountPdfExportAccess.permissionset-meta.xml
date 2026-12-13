@@ -4,7 +4,7 @@
         <apexClass>AccountPdfController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>取引先PDF出力の利用に必要な画面アクセスと、取引先および出力項目の参照権限を付与します。</description>
+    <description>取引先PDF出力機能にアクセスするための権限セット</description>
     <fieldPermissions>
         <editable>false</editable>
         <field>Account.AccountNumber</field>

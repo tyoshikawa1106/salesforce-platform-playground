@@ -6,7 +6,7 @@
     "importPlan": "scripts/setup/plans/import-test-data-plan.json",
     "manifest": "manifest/rebuild-scratch-org.xml",
     "permissionSets": [
-        "SalesforceApplicationUser",
+        "SalesforceApplication",
         "AccountDataQualityScanAccess",
         "AccountDeleteAccess",
         "AccountMassUpdateAccess",

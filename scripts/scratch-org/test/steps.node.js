@@ -126,7 +126,7 @@ test('Scratch Orgへ設定ファイルのPermission Setを割り当てる', () =
         'assign',
         'permset',
         '--name',
-        'SalesforceApplicationUser',
+        'SalesforceApplication',
         '--name',
         'AccountDataQualityScanAccess',
         '--name',

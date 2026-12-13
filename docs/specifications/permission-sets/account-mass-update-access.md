@@ -1,6 +1,6 @@
 # 取引先一括更新アクセス
 
-取引先一括更新画面を利用できます。取引先と業種・種別・評価の参照・編集権限、およびレコード移転権限を付与します。
+取引先一括更新機能にアクセスするための権限セット
 
 API 参照名　[AccountMassUpdateAccess](../../../force-app/main/default/permissionsets/AccountMassUpdateAccess.permissionset-meta.xml)
 

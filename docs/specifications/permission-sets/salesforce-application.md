@@ -1,8 +1,8 @@
-# Salesforce Application User
+# Salesforce アプリケーション
 
-Salesforce アプリとナビゲーションタブを表示し、対象の標準オブジェクトに参照権限を付与します。
+Salesforce アプリケーションと対象の標準オブジェクトにアクセスするための権限セット
 
-API 参照名　[SalesforceApplicationUser](../../../force-app/main/default/permissionsets/SalesforceApplicationUser.permissionset-meta.xml)
+API 参照名　[SalesforceApplication](../../../force-app/main/default/permissionsets/SalesforceApplication.permissionset-meta.xml)
 
 | 付与内容     | 対象                                                         |
 | ------------ | ------------------------------------------------------------ |

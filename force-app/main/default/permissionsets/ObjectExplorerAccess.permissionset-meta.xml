@@ -4,7 +4,7 @@
         <apexClass>ObjectExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>オブジェクトエクスプローラーの利用に必要な入口権限。取引先と取引先責任者の参照権限を付与します。</description>
+    <description>オブジェクトエクスプローラー機能にアクセスするための権限セット</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
         <externalCredentialPrincipal>InternalSalesforceApi-InternalSalesforceApiUserPrincipal</externalCredentialPrincipal>

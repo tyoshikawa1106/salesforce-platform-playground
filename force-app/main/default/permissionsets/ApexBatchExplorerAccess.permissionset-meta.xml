@@ -4,9 +4,9 @@
         <apexClass>ApexBatchExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>Apex バッチ エクスプローラーの利用に必要な入口権限。タブ表示と Apex コントローラーの実行を許可します。</description>
+    <description>Apexバッチエクスプローラー機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <label>Apex バッチ エクスプローラーアクセス</label>
+    <label>Apexバッチエクスプローラーアクセス</label>
     <tabSettings>
         <tab>ApexBatchExplorer</tab>
         <visibility>Visible</visibility>

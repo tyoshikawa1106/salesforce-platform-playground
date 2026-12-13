@@ -1,11 +1,11 @@
 /**
- * Apex バッチ エクスプローラー画面
+ * Apexバッチエクスプローラー画面
  */
 public with sharing class ApexBatchExplorerService {
     private static final Set<String> JOB_TYPES = new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'};
     private static final Set<String> TABS = new Set<String>{'batch','scheduler','schedule','history'};
     /**
-     * Apex バッチ エクスプローラー画面
+     * Apexバッチエクスプローラー画面
      */
     public class Filters {
         public String tab;
@@ -14,7 +14,7 @@ public with sharing class ApexBatchExplorerService {
     }
 
     /**
-     * Apex バッチ エクスプローラー画面
+     * Apexバッチエクスプローラー画面
      */
     public class Criteria {
         public String iface;

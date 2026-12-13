@@ -20,7 +20,7 @@
         <apexClass>AccountDataQualityScanWrapper</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>取引先データ品質スキャンの開始、進捗確認、集計結果参照に必要な最小権限。</description>
+    <description>取引先データ品質スキャン機能にアクセスするための権限セット</description>
     <fieldPermissions>
         <editable>false</editable>
         <field>Account.AccountNumber</field>

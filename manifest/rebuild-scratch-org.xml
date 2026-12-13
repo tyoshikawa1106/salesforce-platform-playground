@@ -1089,7 +1089,7 @@
         <members>TestDataDeleteAccess</members>
         <members>UserCreateAssistantAccess</members>
         <members>UserLocaleSettingsAccess</members>
-        <members>SalesforceApplicationUser</members>
+        <members>SalesforceApplication</members>
         <members>ScratchOrgMetadataDeployer</members>
         <members>sfdcInternalInt__sfdc_scrt2</members>
         <name>PermissionSet</name>

@@ -10,7 +10,7 @@
 
 ### 権限・実行条件
 
-タブとControllerへのアクセスは導入先で設定します。共通アプリのアクセスは`SalesforceApplicationUser`で提供します。Describeの参照可否を超えた構造情報は返しません。ユーザーが参照可能な通常オブジェクトを候補にします。
+タブとControllerへのアクセスは導入先で設定します。共通アプリのアクセスは`SalesforceApplication`で提供します。Describeの参照可否を超えた構造情報は返しません。ユーザーが参照可能な通常オブジェクトを候補にします。
 
 ### Salesforce API連携の準備
 
@@ -94,11 +94,11 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別     | 実装・設定                                                                | 役割                                                            |
-| -------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 設定     | `ObjectExplorer`                                                          | タブ、`Salesforce`アプリ、`SalesforceApplicationUser`権限セット |
-| 設定     | `InternalSalesforceApi`                                                   | 外部クライアントアプリケーションとOAuth設定                     |
-| Manifest | [Scratch Org再構築manifest](../../../../manifest/rebuild-scratch-org.xml) | 機能構成の再現                                                  |
+| 種別     | 実装・設定                                                                | 役割                                                        |
+| -------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 設定     | `ObjectExplorer`                                                          | タブ、`Salesforce`アプリ、`SalesforceApplication`権限セット |
+| 設定     | `InternalSalesforceApi`                                                   | 外部クライアントアプリケーションとOAuth設定                 |
+| Manifest | [Scratch Org再構築manifest](../../../../manifest/rebuild-scratch-org.xml) | 機能構成の再現                                              |
 
 ### 構成上の補足
 

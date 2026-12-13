@@ -4,7 +4,7 @@
         <apexClass>SetupAuditTrailExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>設定変更履歴の参照、画面の表示と Apex コントローラーの実行を許可します。</description>
+    <description>設定変更履歴エクスプローラー機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>設定変更履歴エクスプローラーアクセス</label>
     <tabSettings>

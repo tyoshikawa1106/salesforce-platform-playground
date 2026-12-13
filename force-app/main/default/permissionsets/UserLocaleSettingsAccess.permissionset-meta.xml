@@ -4,7 +4,7 @@
         <apexClass>UserLocaleSettingsController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>言語・地域の利用に必要な入口権限。ユーザー管理権限は付与しません。</description>
+    <description>ユーザーロケール更新機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <label>言語・地域アクセス</label>
+    <label>ユーザーロケール更新アクセス</label>
 </PermissionSet>

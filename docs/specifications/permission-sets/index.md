@@ -15,17 +15,19 @@
 | [組織エクスプローラーアクセス](org-explorer-access.md)                          | `OrgExplorerAccess`              |
 | [テストデータ一括削除アクセス](test-data-delete-access.md)                      | `TestDataDeleteAccess`           |
 | [ユーザー作成アシスタントアクセス](user-create-assistant-access.md)             | `UserCreateAssistantAccess`      |
-| [言語・地域アクセス](user-locale-settings-access.md)                            | `UserLocaleSettingsAccess`       |
+| [ユーザーロケール更新アクセス](user-locale-settings-access.md)                  | `UserLocaleSettingsAccess`       |
 | [Admin Toolkit アプリケーション](admin-toolkit-application.md)                  | `AdminToolkitApplication`        |
-| [Apex バッチ エクスプローラーアクセス](apex-batch-explorer-access.md)           | `ApexBatchExplorerAccess`        |
+| [Apexバッチエクスプローラーアクセス](apex-batch-explorer-access.md)             | `ApexBatchExplorerAccess`        |
 | [Sandboxマスキングアクセス](sandbox-masking-access.md)                          | `SandboxMaskingAccess`           |
 | [設定変更履歴エクスプローラーアクセス](setup-audit-trail-explorer-access.md)    | `SetupAuditTrailExplorerAccess`  |
 | [ログイン履歴エクスプローラーアクセス](login-history-explorer-access.md)        | `LoginHistoryExplorerAccess`     |
-| [Salesforce Application User](salesforce-application-user.md)                   | `SalesforceApplicationUser`      |
+| [Salesforce アプリケーション](salesforce-application.md)                        | `SalesforceApplication`          |
 | [Scratch Org Metadata Deployer](scratch-org-metadata-deployer.md)               | `ScratchOrgMetadataDeployer`     |
 | [SCRT2 Integration User](sfdc-internal-int-sfdc-scrt2.md)                       | `sfdcInternalInt__sfdc_scrt2`    |
 
 ## 権限セットグループ
+
+Admin Toolkit アプリケーションと各機能にアクセスするための権限セットグループ
 
 [Admin Toolkit アクセス](../../../force-app/main/default/permissionsetgroups/AdminToolkitAccess.permissionsetgroup-meta.xml)（`AdminToolkitAccess`）には、次の権限セットが含まれます。
 

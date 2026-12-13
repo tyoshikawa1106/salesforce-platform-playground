@@ -4,7 +4,7 @@
         <apexClass>OrgExplorerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>組織エクスプローラーの利用に必要な入口権限。データ参照・更新権限やオブジェクトのカスタマイズ権限は付与しません。</description>
+    <description>組織エクスプローラー機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>組織エクスプローラーアクセス</label>
     <tabSettings>

@@ -4,6 +4,7 @@
         <application>AdminToolkit</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <description>Admin Toolkit アプリケーションにアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Admin Toolkit アプリケーション</label>
 </PermissionSet>

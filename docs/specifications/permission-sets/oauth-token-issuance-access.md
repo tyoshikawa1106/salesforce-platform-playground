@@ -1,6 +1,6 @@
 # OAuth トークン発行アクセス
 
-OAuth トークン発行タブの表示と Apex Controller の実行を許可します。
+OAuth トークン発行機能にアクセスするための権限セット
 
 API 参照名　[OAuthTokenIssuanceAccess](../../../force-app/main/default/permissionsets/OAuthTokenIssuanceAccess.permissionset-meta.xml)
 

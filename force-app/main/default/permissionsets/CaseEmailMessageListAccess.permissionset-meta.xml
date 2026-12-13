@@ -4,7 +4,7 @@
         <apexClass>CaseEmailMessageController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>ケースメール一覧の利用に必要なApexアクセスとケースの参照権限を付与します。</description>
+    <description>ケースメール一覧機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>ケースメール一覧アクセス</label>
     <objectPermissions>

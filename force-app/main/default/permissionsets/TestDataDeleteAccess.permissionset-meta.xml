@@ -4,7 +4,7 @@
         <apexClass>TestDataDeleteController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>テストデータ一括削除の利用に必要な入口権限。データ参照・更新権限やオブジェクトのカスタマイズ権限は付与しません。</description>
+    <description>テストデータ一括削除機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>テストデータ一括削除アクセス</label>
     <tabSettings>

@@ -1,4 +1,6 @@
-# Apex バッチ エクスプローラーアクセス
+# Apexバッチエクスプローラーアクセス
+
+Apexバッチエクスプローラー機能にアクセスするための権限セット
 
 API 参照名　[ApexBatchExplorerAccess](../../../force-app/main/default/permissionsets/ApexBatchExplorerAccess.permissionset-meta.xml)
 

@@ -4,7 +4,7 @@
         <apexClass>UserCreateAssistantController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>ユーザー作成アシスタントの利用に必要な入口権限。ユーザー管理権限は付与しません。</description>
+    <description>ユーザー作成アシスタント機能にアクセスするための権限セット</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>ユーザー作成アシスタントアクセス</label>
     <tabSettings>

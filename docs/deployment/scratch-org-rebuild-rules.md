@@ -160,7 +160,7 @@ sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --targ
 
 Scratch Org の作成ユーザーには、次のPermission Setを割り当てます。
 
-- `SalesforceApplicationUser`: ユーザー作成アプリへのアクセス
+- `SalesforceApplication`: Salesforce アプリとタブの表示、標準オブジェクトの参照、Apex クラスの実行
 - `AccountDataQualityScanAccess`: 取引先データ品質スキャンの状態取得と実行
 - `AccountDeleteAccess`: 取引先一括削除の専用カスタム権限 `RunAccountDelete`
 - `AccountMassUpdateAccess`: 取引先一括更新タブの表示とApex入口の実行
@@ -174,7 +174,7 @@ Scratch Org の作成ユーザーには、次のPermission Setを割り当てま
 - `OAuthTokenIssuanceAccess`: OAuthトークン発行のApex入口とタブ
 - `TestDataDeleteAccess`: テストデータ一括削除のApex入口とタブ
 - `UserCreateAssistantAccess`: ユーザー作成アシスタントのApex入口とタブ
-- `UserLocaleSettingsAccess`: 言語・地域のApex入口と項目権限
+- `UserLocaleSettingsAccess`: 「ユーザーロケール更新」の Apex クラス実行権限
 
 自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトは metadata deploy 後に有効な直接割り当てを照合し、不足分だけを割り当てます。一部でも失敗した場合は後続のテストデータ投入へ進みません。手動で個別実行する場合も同じ権限セットを割り当てます。
 

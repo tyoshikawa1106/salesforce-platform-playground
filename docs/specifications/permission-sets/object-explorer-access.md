@@ -1,6 +1,6 @@
 # オブジェクトエクスプローラーアクセス
 
-オブジェクトエクスプローラーの利用に必要な入口権限。取引先と取引先責任者の参照権限を付与します。
+オブジェクトエクスプローラー機能にアクセスするための権限セット
 
 API 参照名　[ObjectExplorerAccess](../../../force-app/main/default/permissionsets/ObjectExplorerAccess.permissionset-meta.xml)
 

@@ -1,6 +1,6 @@
 # 取引先一括削除アクセス
 
-取引先一括削除の利用を許可します。取引先の参照・編集・削除権限を付与します。
+取引先一括削除機能にアクセスするための権限セット
 
 API 参照名　[AccountDeleteAccess](../../../force-app/main/default/permissionsets/AccountDeleteAccess.permissionset-meta.xml)
 

@@ -1,6 +1,6 @@
 # 取引先データ品質スキャンアクセス
 
-取引先データ品質スキャンの開始、進捗確認、集計結果参照に必要な最小権限。
+取引先データ品質スキャン機能にアクセスするための権限セット
 
 API 参照名　[AccountDataQualityScanAccess](../../../force-app/main/default/permissionsets/AccountDataQualityScanAccess.permissionset-meta.xml)
 

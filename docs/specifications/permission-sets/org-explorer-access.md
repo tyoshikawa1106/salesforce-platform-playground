@@ -1,6 +1,6 @@
 # 組織エクスプローラーアクセス
 
-組織エクスプローラーの利用に必要な入口権限。データ参照・更新権限やオブジェクトのカスタマイズ権限は付与しません。
+組織エクスプローラー機能にアクセスするための権限セット
 
 API 参照名　[OrgExplorerAccess](../../../force-app/main/default/permissionsets/OrgExplorerAccess.permissionset-meta.xml)
 

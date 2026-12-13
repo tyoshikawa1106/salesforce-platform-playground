@@ -1,6 +1,6 @@
 # 外部クライアントアプリ認証管理アクセス
 
-外部クライアントアプリ資格情報更新画面の利用許可。管理用の外部ログイン情報を利用する権限と、外部クライアントアプリの資格情報を管理する権限を付与します。
+外部クライアントアプリ認証管理機能にアクセスするための権限セット
 
 API 参照名　[ExternalClientAppManagerAccess](../../../force-app/main/default/permissionsets/ExternalClientAppManagerAccess.permissionset-meta.xml)
 

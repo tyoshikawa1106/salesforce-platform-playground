@@ -1,5 +1,5 @@
 /**
- * Apex バッチ エクスプローラー画面
+ * Apexバッチエクスプローラー画面
  */
 public with sharing class ApexBatchExplorerSelector {
     /** 標準項目は実行ユーザーの項目ラベルを、計算列は日本語の列見出しを返す。

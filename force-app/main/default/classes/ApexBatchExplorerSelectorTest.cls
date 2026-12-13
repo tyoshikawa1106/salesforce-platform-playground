@@ -1,5 +1,5 @@
 /**
- * Apex バッチ エクスプローラー画面
+ * Apexバッチエクスプローラー画面
  */
 @IsTest
 private class ApexBatchExplorerSelectorTest {
