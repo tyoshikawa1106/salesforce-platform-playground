@@ -17,7 +17,7 @@
         <name>AccountMassUpdate</name>
     </customTabs>
     <customTabs>
-        <label><!-- Apex バッチ エクスプローラー --></label>
+        <label><!-- Apexバッチエクスプローラー --></label>
         <name>ApexBatchExplorer</name>
     </customTabs>
     <customTabs>
@@ -29,7 +29,7 @@
         <name>LoginHistoryExplorer</name>
     </customTabs>
     <customTabs>
-        <label><!-- OAuth トークン発行 --></label>
+        <label><!-- OAuthトークン発行 --></label>
         <name>OAuthTokenIssuance</name>
     </customTabs>
     <customTabs>
