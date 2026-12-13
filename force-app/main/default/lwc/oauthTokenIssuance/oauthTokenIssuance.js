@@ -438,10 +438,12 @@ export default class OauthTokenIssuance extends LightningElement {
      * 表示値のコピー
      */
     async handleCopy(event) {
+        // 代替コピー後にフォーカスを戻すボタンを保持
+        const button = event.currentTarget;
         // コピーしようとした結果を操作の単位として保持
         const result = this.result;
         // 実際に表示したフィールドだけをコピー対象とする
-        const row = this.tokenRows.find(({ name }) => name === event.currentTarget.dataset.token);
+        const row = this.tokenRows.find(({ name }) => name === button.dataset.token);
         // 未返却のトークンにはコピー操作を行わない
         if (!row?.value) {
             // クリップボードを変更せず終了
@@ -454,17 +456,46 @@ export default class OauthTokenIssuance extends LightningElement {
         try {
             // 利用者が選んだトークンだけをクリップボードへ書く
             await navigator.clipboard.writeText(row.value);
-            // リセット後に前のコピー結果を表示しない
-            if (this.result === result && this.copyFeedback === feedback) {
-                // トークン自体を通知文に含めない
-                this.copyFeedback = { ...feedback, message: row.label + 'をコピーしました。' };
-            }
         } catch {
-            // 現在表示中の結果にだけ手動コピーの案内を追加
-            if (this.result === result && this.copyFeedback === feedback) {
-                // ブラウザがクリップボードへの書き込みを拒否してもコピーできるようにする
-                this.copyFeedback = { ...feedback, failed: true, message: 'コピーできませんでした。項目の値を選択してコピーしてください。' };
+            // 古い操作でクリップボードを上書きしない
+            if (!this.isConnected || this.result !== result || this.copyFeedback !== feedback) {
+                return;
             }
+            // 選択範囲のコピーにも失敗した場合だけエラーを表示
+            if (!this.copySelection(row.value, button)) {
+                this.copyFeedback = { ...feedback, failed: true, message: 'コピーに失敗しました。' };
+                return;
+            }
+        }
+        // 最新の操作を実行した行にだけ成功を通知
+        if (this.result === result && this.copyFeedback === feedback) {
+            this.copyFeedback = { ...feedback, message: row.label + 'をコピーしました。' };
+        }
+    }
+
+    /**
+     * 一時選択によるトークンのコピー
+     * @param {string} value 選択したトークン
+     * @param {HTMLElement} button 操作元のボタン
+     * @returns {boolean} コピーコマンドの成功可否
+     */
+    copySelection(value, button) {
+        // 発行結果内の読み取り専用欄を使用
+        const field = this.refs.copyField;
+        try {
+            // 指定された値だけを選択
+            field.value = value;
+            field.select();
+            // Clipboard API が失敗したときだけ従来のコピー操作を試行
+            return document.execCommand('copy');
+        } catch {
+            // コマンド非対応や例外時は失敗を返す
+            return false;
+        } finally {
+            // 成否にかかわらず一時領域からトークンを消去
+            field.value = '';
+            // キーボード操作を元の位置から再開
+            button.focus();
         }
     }
 }

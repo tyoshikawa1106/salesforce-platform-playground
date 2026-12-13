@@ -184,6 +184,10 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(input.parentElement.dataset.locked).toBe('true');
     expect(resultFields.filter(field => field.readOnly).every(field => !field.closest('[data-locked]'))).toBe(true);
     const writeText = jest.fn().mockResolvedValue(undefined);
+    const originalCommand = document.execCommand;
+    const field = element.shadowRoot.querySelector('textarea');
+    const copy = jest.fn(() => true);
+    document.execCommand = copy;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     try {
         const copyButton = element.shadowRoot.querySelector('[data-token="accessToken"]');
@@ -193,14 +197,50 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
         expect(writeText).toHaveBeenCalledWith('access');
         expect(copyButton.nextElementSibling.textContent).toBe('アクセストークンをコピーしました。');
         expect(copyButton.nextElementSibling.getAttribute('role')).toBe('status');
+        expect(copy).not.toHaveBeenCalled();
+        const idButton = element.shadowRoot.querySelector('[data-token="idToken"]');
+        let selected;
+        copy.mockImplementationOnce(() => {
+            selected = field.value.slice(field.selectionStart, field.selectionEnd);
+            return true;
+        });
         writeText.mockRejectedValueOnce(new Error('コピー失敗'));
+        idButton.click();
+        await tick();
+        await tick();
+        expect(copy).toHaveBeenCalledWith('copy');
+        expect(selected).toBe('id.jwt');
+        expect(field.value).toBe('');
+        expect(idButton.nextElementSibling.textContent).toContain('コピーしました');
+        let rejectPrevious;
+        writeText.mockImplementationOnce(() => new Promise((resolve, reject) => { rejectPrevious = reject; }));
+        copyButton.click();
+        delete navigator.clipboard;
+        const refreshButton = element.shadowRoot.querySelector('[data-token="refreshToken"]');
+        refreshButton.click();
+        rejectPrevious(new Error('遅延した失敗'));
+        await tick();
+        await tick();
+        expect(copy).toHaveBeenCalledTimes(2);
+        expect(refreshButton.nextElementSibling.textContent).toBe('リフレッシュトークンをコピーしました。');
+        copy.mockReturnValueOnce(false);
+        copyButton.click();
+        await tick();
+        expect(copyButton.nextElementSibling.getAttribute('role')).toBe('alert');
+        expect(field.value).toBe('');
+        delete document.execCommand;
         copyButton.click();
         await tick();
         await tick();
         expect(copyButton.nextElementSibling.getAttribute('role')).toBe('alert');
-        expect(copyButton.nextElementSibling.textContent).toContain('項目の値を選択してコピーしてください');
+        expect(copyButton.nextElementSibling.textContent).toBe('コピーに失敗しました。');
         expect(element.shadowRoot.querySelector('[data-token="refreshToken"]').nextElementSibling.textContent).toBe('');
     } finally {
+        if (originalCommand) {
+            document.execCommand = originalCommand;
+        } else {
+            delete document.execCommand;
+        }
         delete navigator.clipboard;
     }
     await expect(element).toBeAccessible();
