@@ -694,6 +694,8 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.boundaries[number] = this.next;
             if (!this.next) {
                 this.resultTotal = this.rowNumberOffset + this.rows.length;
+                // 最終ページで総件数が確定したら件数照会の再試行は不要
+                this.countError = undefined;
             } else if (this.resultTotal == null && !needsRecordMatch(request)) {
                 this.readResultCount();
             }

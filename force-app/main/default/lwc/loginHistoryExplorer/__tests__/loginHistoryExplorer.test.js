@@ -504,3 +504,16 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, includeUserLabels: false });
     expect(config.filters).toContain('Platform：Linux');
 });
+
+it('最終ページで総件数が確定すると件数エラーと再取得ボタンが消える', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'next', nextTime: cutoff }).mockResolvedValueOnce(page);
+    countMatches.mockRejectedValueOnce(new Error('failure'));
+    const root = mount().shadowRoot;
+    await flush();
+    expect(button(root, '件数を再取得')).toBeDefined();
+    button(root, '次へ').click();
+    await flush();
+    expect(root.querySelector('h2').textContent).toContain('1,001件');
+    expect(button(root, '件数を再取得')).toBeUndefined();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+});

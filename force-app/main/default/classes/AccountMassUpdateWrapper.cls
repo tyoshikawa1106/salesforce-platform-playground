@@ -27,6 +27,9 @@ public with sharing class AccountMassUpdateWrapper {
     // 作成日の終了日
     @AuraEnabled
     public Date endDate { get; set; }
+    // 保存後に再取得する表示中の取引先ID
+    @AuraEnabled
+    public List<Id> pageIds { get; set; }
     public Set<Id> recordIds { get; set; }
     // 取引先名の部分一致条件
     @AuraEnabled
@@ -60,6 +63,8 @@ public with sharing class AccountMassUpdateWrapper {
         this.editableFields = new List<String>();
         // 検証済みの取得対象IDを格納する領域を用意
         this.recordIds = new Set<Id>();
+        // 通常検索では対象IDを指定しない
+        this.pageIds = null;
         // 未入力の名前条件を空文字として保持
         this.searchTerm = '';
         // 組織機能の判定前は個人取引先条件を無効にする

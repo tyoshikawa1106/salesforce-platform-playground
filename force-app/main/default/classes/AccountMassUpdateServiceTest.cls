@@ -32,6 +32,9 @@ private with sharing class AccountMassUpdateServiceTest {
             searchRequest2.afterId = null;
             AccountMassUpdateWrapper invalid = service.prepareSearch(searchRequest2);
             AccountMassUpdateWrapper defaults = service.prepareSearch(null);
+            searchRequest1.pageIds = new List<Id>();
+            AccountMassUpdateWrapper emptyPage = service.prepareSearch(searchRequest1);
+            Assert.areNotEqual('', emptyPage.errorMessage, '空の再取得要求を全件検索にしない');
             Assert.areEqual('', defaults.searchTerm, '未指定検索語は空文字');
             Assert.isNull(defaults.startAt, '未指定開始日は条件なし');
             Assert.isNull(defaults.endBefore, '未指定終了日は条件なし');

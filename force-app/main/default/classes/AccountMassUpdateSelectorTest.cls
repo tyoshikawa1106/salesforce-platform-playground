@@ -43,6 +43,12 @@ private with sharing class AccountMassUpdateSelectorTest {
             searchRequest2.afterId = first[1].Id;
             AccountMassUpdateWrapper nextQuery = service.prepareSearch(searchRequest2);
             List<Account> second = selector.searchAccounts(nextQuery);
+            // 先頭に別の行があっても、指定した元のページだけを再取得する
+            searchRequest1.pageIds = new List<Id>{ first[1].Id, first[2].Id };
+            AccountMassUpdateWrapper refreshQuery = service.prepareSearch(searchRequest1);
+            List<Account> refreshed = selector.searchAccounts(refreshQuery);
+            Assert.areEqual(2, refreshed.size(), '追加行を含めない');
+            Assert.areEqual(first[2].Id, refreshed[1].Id, '元の末尾行を維持する');
             Test.stopTest();
             Assert.areEqual(3, first.size(), '一致する全行を取得');
             Assert.areEqual(1, second.size(), '指定した境界の次から取得');
