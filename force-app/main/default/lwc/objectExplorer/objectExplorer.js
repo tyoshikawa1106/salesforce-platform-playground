@@ -547,6 +547,7 @@ export default class ObjectExplorer extends LightningElement {
     revealFields = false;
     // データ型の初期値はすべて
     fieldType = '';
+    trackedOnly = false;
     // 項目のページ位置を保持
     fieldPage = 1;
     // 通信中は起点変更の二重実行を抑止
@@ -893,6 +894,7 @@ export default class ObjectExplorer extends LightningElement {
 
             // 新しいオブジェクトのすべての型を表示
             this.fieldType = '';
+            this.trackedOnly = false;
             // 項目一覧を先頭へ戻す
             this.fieldPage = 1;
             // 関連カードと項目一覧を再構築
@@ -1180,6 +1182,7 @@ export default class ObjectExplorer extends LightningElement {
 
             // 型の条件を解除
             this.fieldType = '';
+            this.trackedOnly = false;
             // 表示ページを先頭へ戻す
             this.fieldPage = 1;
             // 前の対象のエラーを残さない
@@ -1401,6 +1404,7 @@ export default class ObjectExplorer extends LightningElement {
 
                 // データ型を初期状態へ戻す
                 this.fieldType = '';
+                this.trackedOnly = false;
                 // 先頭ページから表示
                 this.fieldPage = 1;
                 // 読み込み完了後に一覧へ案内
@@ -1466,6 +1470,7 @@ export default class ObjectExplorer extends LightningElement {
             this.fieldSearch = '';
 
             this.fieldType = '';
+            this.trackedOnly = false;
             this.fieldPage = 1;
 
             this.rebuild();
@@ -1488,6 +1493,9 @@ export default class ObjectExplorer extends LightningElement {
             // ラベル・API名の検索とデータ型を区別
             if (event.target.name === 'fieldSearch') {
                 this.fieldSearch = event.target.value;
+            }
+            else if (event.target.name === 'trackedOnly') {
+                this.trackedOnly = event.target.checked;
             }
             // データ型は選択した型だけへ絞り込む
             else {
@@ -1530,7 +1538,7 @@ export default class ObjectExplorer extends LightningElement {
         // 現在の選択オブジェクトの項目だけを処理
         const fields = this.detail?.fields || [];
         // 分類値だけの変更では検索・整列・型候補を再計算しない
-        this.fieldView = fieldListView(fields, this.fieldSearch, this.fieldType, this.fieldView, this.isClassify ? this.classifyData : undefined);
+        this.fieldView = fieldListView(fields, this.fieldSearch, this.fieldType, this.fieldView, this.isClassify ? this.classifyData : undefined, this.isReference && this.trackedOnly);
         // 検索条件だけで項目一覧を絞り込み、変更有無では除外しない
         this.filtered = this.fieldView.rows;
         // 構造表示の行は再描画やページ移動のたびに整形・整列しない

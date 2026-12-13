@@ -451,26 +451,36 @@ it('画面イベントのJS例外は標準エラーページへ伝播させず�
 it('オブジェクト構造で説明・ヘルプテキストを項目ごとに表示する', async () => {
     const audit = { createdDate: '2025-02-01T12:00:00Z', createdByName: '作成担当', createdById: '005000000000001', lastModifiedDate: '2025-08-01T00:00:00Z', lastModifiedByName: '更新担当' };
     getFieldAudit.mockResolvedValueOnce({ Flag__c: audit });
-    const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
+    const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, historyTracked: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, flag] });
     const element = createComponent();
     await flush();
     await pickAccount(element);
     const headers = [...element.shadowRoot.querySelectorAll('thead th')].map((cell) => cell.textContent);
-    expect(headers.slice(3)).toEqual(['カスタム', '説明', 'ヘルプテキスト', '作成日', '作成者', '最終更新日', '最終更新者']);
+    expect(headers.slice(3)).toEqual(['カスタム', '項目変更履歴', '説明', 'ヘルプテキスト', '作成日', '作成者', '最終更新日', '最終更新者']);
     const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
-    const texts = (apiName) => [...rows.find((row) => row.cells[1].textContent === apiName).cells].slice(4, 6).map((cell) => cell.textContent);
+    const texts = (apiName) => [...rows.find((row) => row.cells[1].textContent === apiName).cells].slice(5, 7).map((cell) => cell.textContent);
     expect(texts('Name')).toEqual(['—', '—']);
     expect(texts('Flag__c')).toEqual([flag.description, flag.help]);
     const cells = rows.find((row) => row.cells[1].textContent === 'Flag__c').cells;
-    expect(cells[6].textContent).toMatch(/2025/);
-    expect(cells[6].textContent).not.toContain(audit.createdByName);
-    expect(cells[7].textContent).toBe(audit.createdByName);
-    expect(cells[7].querySelector('a').getAttribute('href')).toBe('/lightning/r/User/005000000000001/view');
-    expect(cells[8].textContent).toMatch(/2025/);
-    expect(cells[9].textContent).toBe(audit.lastModifiedByName);
-    expect(cells[9].querySelector('a')).toBeNull();
-    expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(6).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
+    expect(cells[7].textContent).toMatch(/2025/);
+    expect(cells[7].textContent).not.toContain(audit.createdByName);
+    expect(cells[8].textContent).toBe(audit.createdByName);
+    expect(cells[8].querySelector('a').getAttribute('href')).toBe('/lightning/r/User/005000000000001/view');
+    expect(cells[9].textContent).toMatch(/2025/);
+    expect(cells[10].textContent).toBe(audit.lastModifiedByName);
+    expect(cells[10].querySelector('a')).toBeNull();
+    expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(7).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
+    expect(cells[4].querySelector('lightning-icon').alternativeText).toBe('項目変更履歴の対象');
+    const filter = [...element.shadowRoot.querySelectorAll('lightning-input')].find(input => input.name === 'trackedOnly');
+    filter.checked = true;
+    filter.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect([...element.shadowRoot.querySelectorAll('tbody tr')].map(row => row.cells[1].textContent)).toEqual(['Flag__c']);
+    filter.checked = false;
+    filter.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(rows.length);
 });
 
 it.each(['reference', 'classify'])('カスタム列は枠なしのチェックを表示する（%s）', async (mode) => {
@@ -674,7 +684,7 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
     await flush();
     const headers = element.shadowRoot.querySelectorAll('thead th');
     const empty = element.shadowRoot.querySelector('tbody td[colspan]');
-    expect(headers).toHaveLength(mode === 'reference' ? 10 : 8);
+    expect(headers).toHaveLength(mode === 'reference' ? 11 : 8);
     expect(empty.colSpan).toBe(headers.length);
     const handles = element.shadowRoot.querySelectorAll('thead [role="separator"]');
     expect(handles).toHaveLength(headers.length);

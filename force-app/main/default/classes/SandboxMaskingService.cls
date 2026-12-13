@@ -139,7 +139,10 @@ public with sharing class SandboxMaskingService {
         if (manualNames != null) {
             List<String> names = manual.validatedNames(info, manualNames);
             for (String name : names) {
-                rules.put(name, 'MANUAL');
+                // 画面に表示した既定の置換方法を維持する。
+                if (!rules.containsKey(name)) {
+                    rules.put(name, 'MANUAL');
+                }
             }
         }
         return rules;

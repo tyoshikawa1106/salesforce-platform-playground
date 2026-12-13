@@ -25,6 +25,8 @@ public with sharing class ApexBatchExplorerSelector {
             columns.add(column('name',CronJobDetail.Name.getDescribe().getLabel()));
             columns.add(column('state',CronTrigger.State.getDescribe().getLabel()));
             columns.add(column('timing','実行タイミング'));
+            columns.add(column('cron','Cron式'));
+            columns.add(column('zone','予約タイムゾーン'));
             columns.add(column('nextFire',CronTrigger.NextFireTime.getDescribe().getLabel()));
             columns.add(column('kind',CronJobDetail.JobType.getDescribe().getLabel()));
             columns.add(column('scheduler','スケジューラクラス'));

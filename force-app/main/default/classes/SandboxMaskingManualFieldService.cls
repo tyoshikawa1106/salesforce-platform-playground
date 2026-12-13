@@ -20,7 +20,7 @@ public with sharing class SandboxMaskingManualFieldService {
             String input = inputs.get(objectName);
             try {
                 List<String> names = validatedNames(info, (input ?? '').split('[,\\r\\n]+'));
-                if (names.isEmpty() && !includeAutomaticTarget(info, input, errors)) {
+                if (names.isEmpty() && !includeAutomaticTarget(info, errors)) {
                     continue;
                 }
                 if (selection.containsKey(info.getName())) {
@@ -40,20 +40,17 @@ public with sharing class SandboxMaskingManualFieldService {
     /**
      * 手動入力を省略しても処理する追加オブジェクトの判定
      * @param info 対象オブジェクト定義
-     * @param input 手動欄の入力
-     * @param errors 自動対象も手動入力もない追加ボックスのエラー
+     * @param errors 有効な自動・手動項目がない追加ボックスのエラー
      * @return 自動マスキング項目を持つ追加対象の場合は true
      */
-    private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, String input, List<String> errors) {
+    private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, List<String> errors) {
         if (SandboxMaskingService.runOrder().contains(info.getName())) {
             return false;
         }
         if (!new SandboxMaskingStandardRules().fixedRules(info).isEmpty()) {
             return true;
         }
-        if (String.isBlank((input ?? '').replace(',', ''))) {
-            errors.add(info.getName() + '：項目を指定するか、オブジェクトを取り除いてください。');
-        }
+        errors.add(info.getName() + '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。');
         return false;
     }
 

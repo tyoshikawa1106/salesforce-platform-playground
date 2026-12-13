@@ -43,3 +43,27 @@ it.each(['schedule','batch','scheduler','history'])('%s は表示と CSV で同�
     const expectedModified = ['batch','scheduler'].includes(tab) ? '2026-02-02 05:00:00' : modified;
     expect(row.modified).toBe(expectedModified);
 });
+
+it('異なる予約の現地時刻が同じでも一覧とCSVでタイムゾーンを区別する', () => {
+    const columns = columnsFor([{fieldName: 'zone', label: '予約タイムゾーン'}, {fieldName: 'nextFire', label: '次回'}]);
+    const rows = [
+        displayRow('schedule', {zone: 'Asia/Tokyo', nextFire: '2026-12-13T00:00:00Z'}, 'UTC'),
+        displayRow('schedule', {zone: 'America/New_York', nextFire: '2026-12-13T14:00:00Z'}, 'UTC')
+    ];
+    expect(rows[0].nextFire).toBe(rows[1].nextFire);
+    const csv = buildCsv(columns, rows);
+    expect(csv).toContain('"Asia/Tokyo","2026-12-13 09:00:00"');
+    expect(csv).toContain('"America/New_York","2026-12-13 09:00:00"');
+});
+
+it('実行タイミングと元のCron式を別の列に表示し、式がない予約は空欄にする', () => {
+    const columns = columnsFor([{fieldName: 'timing', label: '実行タイミング'}, {fieldName: 'cron', label: 'Cron式'}]);
+    const rows = [
+        displayRow('schedule', {kind: '7', cron: '0 0 9 ? * MON-FRI'}, 'UTC'),
+        displayRow('schedule', {kind: '9', cron: null}, 'UTC')
+    ];
+    expect(rows[0]).toMatchObject({timing: '月〜金 09:00', cron: '0 0 9 ? * MON-FRI'});
+    const csv = buildCsv(columns, rows);
+    expect(csv).toContain('"月〜金 09:00","0 0 9 ? * MON-FRI"');
+    expect(csv).toContain('"単発",""');
+});

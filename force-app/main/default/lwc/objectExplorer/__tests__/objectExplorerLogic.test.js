@@ -217,13 +217,22 @@ describe('分類CSVの読取と反映', () => {
         expect(applied.edits).toBe(edits);
         expect(applied.errors).toHaveLength(1);
     });
+    it('履歴の対象だけに絞り込み、CSVは対象と対象外を区別する', () => {
+        const source = fields.map((field, i) => ({ ...field, historyTracked: i === 0 }));
+        const view = fieldListView(source, '', '');
+        const tracked = fieldListView(source, '', '', view, undefined, true);
+        expect(tracked.rows.map(row => row.apiName)).toEqual([source[0].apiName]);
+        const csv = structureCsv(source, 'ja-JP', 'Asia/Tokyo');
+        expect(csv).toContain('"true"');
+        expect(csv).toContain('"false","false"');
+    });
     it('構造CSVは分類4列を追加し、編集不可・未取得の項目も保持する', () => {
         const all = [...fields, { apiName: 'Missing__c', label: '未取得', type: 'STRING' }];
         const data = { Name: { editable: false, complianceGroup: 'PII;HIPAA', securityClassification: 'Restricted', businessStatus: 'Active', ownerId: '005000000000001AAA' } };
         const lines = structureCsv(all, 'ja-JP', 'Asia/Tokyo', data).split('\r\n');
         expect(lines).toHaveLength(4);
-        expect(lines[0]).toContain('"カスタム","説明","ヘルプテキスト","作成日"');
-        expect(lines.find((line) => line.includes('"Missing__c"'))).toContain('"false","","","—","—"');
+        expect(lines[0]).toContain('"カスタム","項目変更履歴","説明","ヘルプテキスト","作成日"');
+        expect(lines.find((line) => line.includes('"Missing__c"'))).toContain('"false","","","","—","—"');
         expect(lines[0]).toContain('"コンプライアンス分類","データ機密度","項目の利用状況","データ所有者ID"');
         expect(lines.find((line) => line.includes('"Name"'))).toContain('"PII;HIPAA","Restricted","Active","005000000000001AAA"');
         expect(lines.find((line) => line.includes('"Missing__c"'))).toMatch(/,"","","",""$/u);
@@ -232,7 +241,7 @@ describe('分類CSVの読取と反映', () => {
         const csv = structureCsv([{ ...fields[1], label: '名前,"確認"', description: '行1\n行2\n行3\n行4', help: 'ヘルプ, "入力例"' }], 'ja-JP', 'Asia/Tokyo');
         expect(csv).toContain('"名前,""確認"""');
         expect(csv).toContain('"API名"');
-        expect(csv).toContain('"false","行1\n行2\n行3\n行4","ヘルプ, ""入力例"""');
+        expect(csv).toContain('"false","","行1\n行2\n行3\n行4","ヘルプ, ""入力例"""');
     });
 });
 
