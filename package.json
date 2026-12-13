@@ -33,7 +33,8 @@
         "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
         "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
         "prepare": "husky || true",
-        "precommit": "lint-staged"
+        "precommit": "lint-staged",
+        "postinstall": "patch-package --error-on-fail --error-on-warn"
     },
     "devDependencies": {
         "@lwc/eslint-plugin-lwc": "^3.1.0",
@@ -50,13 +51,22 @@
         "fast-xml-parser": "^5.12.1",
         "husky": "^9.1.7",
         "lint-staged": "^17.6.3",
+        "patch-package": "8.0.1",
         "prettier": "^3.10.1",
         "prettier-plugin-apex": "^2.4.0"
     },
     "overrides": {
         "@babel/core": "^7.29.7",
         "js-yaml": "^4.2.0",
-        "postcss": "^8.5.23"
+        "postcss": "^8.5.23",
+        "minimatch@9": "11.0.13",
+        "css-what@6": "8.1.0",
+        "glob@7": "14.0.9",
+        "test-exclude@6": {
+            ".": "8.0.0",
+            "glob": "14.0.9",
+            "minimatch": "11.0.13"
+        }
     },
     "lint-staged": {
         "**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}": [

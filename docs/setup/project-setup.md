@@ -32,10 +32,23 @@ npm ci
 Husky、lint-staged、Prettier、ESLint、SLDS Linter、LWC Jest など、コミット前チェックや LWC 開発に必要な依存もここで入ります。
 
 `package-lock.json` は npm 依存の再現性を保つために管理対象とします。
-`package.json` の `overrides` は、上位ツールが安全版を採用するまでの間、既知脆弱性を修正した互換依存を全経路へ固定します。
-監査対象や失敗条件は変更せず、`npm audit --audit-level=high` で high / critical が0件になることを確認します。
+依存更新時は `npm audit --include=dev` で全重大度を確認し、[npm 依存の脆弱性対応](../development/agent-development-rules.md#npm-依存の脆弱性対応)に従います。
 
 このリポジトリの npm scripts と CI は、上記の Node.js version を前提にします。
+
+### 開発ツールの互換パッチ
+
+`npm ci --include=dev` の `postinstall` で `patch-package` が `patches/` の差分を適用します。適用エラーや対象バージョンの不一致で停止した場合は、上流の変更点とパッチの要否を確認します。`--ignore-scripts` ではパッチが適用されず、SLDS Linter や Jest の一部機能が動きません。
+
+| npm 公式レジストリの配布元・ライセンス                                                                    | 一時対応と確認箇所                                                                                |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [@salesforce-ux/context-extractor](https://www.npmjs.com/package/@salesforce-ux/context-extractor)（ISC） | `css-what` の名前空間から `parse` を使用。SLDS Linter の起動と CSS セレクターの解析を確認します。 |
+| [jest-runtime](https://www.npmjs.com/package/jest-runtime)（MIT）                                         | `globSync` で拡張子を省略したモジュールの候補を検索します。                                       |
+| [@jest/reporters](https://www.npmjs.com/package/@jest/reporters)（MIT）                                   | `globSync` でカバレッジのしきい値を適用するファイルを検索します。                                 |
+
+`overrides` は、SLDS の `css-what`、Jest の `glob`、LWC ESLint の `minimatch` に修正版を指定します。カバレッジ用の `test-exclude` も新しい検索 API に対応した版へ更新し、配下の `glob` と `minimatch` を固定します。ESLint が使う `minimatch` 3 系は維持します。
+
+Dependabot の更新時に、上流の依存範囲と読み込み方法を確認します。上流が修正版を採用した経路から該当する固定とパッチを外し、再インストール後に監査、ESLint、SLDS Linter、Jest、上表の操作を確認します。監査ではローカルパッチの内容や API の互換性までは検証できません。最後のパッチを撤去するときは `postinstall` と `patch-package` も削除します。
 
 ## Prettier
 
