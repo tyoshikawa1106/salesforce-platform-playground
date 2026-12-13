@@ -42,6 +42,7 @@ public inherited sharing class ObjectExplorerSelector {
                  QualifiedApiName
                 ,FieldDefinition.DataType
                 ,FieldDefinition.Description
+                ,FieldDefinition.IsFieldHistoryTracked
             FROM
                 EntityParticle
             WHERE

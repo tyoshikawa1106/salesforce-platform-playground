@@ -57,6 +57,7 @@ export function formatStructureRows(fields, locale, timeZone) {
     return fields.map((field) => ({
         ...field,
         typeLabel: fieldTypeLabel(field),
+        historyUntracked: field.historyTracked === false,
         descriptionDisplay: field.description || '—',
         helpDisplay: field.help || '—',
         createdAudit: auditDisplay(field.createdDate, field.createdByName, field.createdById, formatter),

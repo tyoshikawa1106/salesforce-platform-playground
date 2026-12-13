@@ -292,6 +292,10 @@
                             onchange={handleFilter}
                             disabled={busy}
                         ></lightning-input>
+                        <template lwc:if={isReference}>
+                            <lightning-input name="trackedOnly" type="checkbox" label="項目変更履歴の対象のみ"
+                                checked={trackedOnly} onchange={handleFilter} disabled={busy}></lightning-input>
+                        </template>
                     </div>
                     <template lwc:if={isReference}>
                         <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
@@ -352,6 +356,13 @@
                                         <template lwc:else><span class="slds-assistive-text">標準項目</span></template>
                                     </td>
                                     <template lwc:if={isReference}>
+                                        <td class="slds-cell-wrap">
+                                            <template lwc:if={field.historyTracked}>
+                                                <lightning-icon icon-name="utility:check" size="x-small" alternative-text="項目変更履歴の対象"></lightning-icon>
+                                            </template>
+                                            <template lwc:elseif={field.historyUntracked}><span class="slds-assistive-text">項目変更履歴の対象外</span></template>
+                                            <template lwc:else><span title="項目変更履歴の設定を取得できません">—</span></template>
+                                        </td>
                                         <td class="slds-cell-wrap"><div class="c-field-text">{field.descriptionDisplay}</div></td>
                                         <td class="slds-cell-wrap"><div class="c-field-text">{field.helpDisplay}</div></td>
                                         <td class="slds-cell-wrap">{field.createdAudit.dateText}</td>

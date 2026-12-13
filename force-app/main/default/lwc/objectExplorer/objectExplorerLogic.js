@@ -5,7 +5,7 @@ import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExpl
 // 両モードで共通の項目列と初期幅（px）
 const COMMON_COLUMNS = [['項目ラベル', 180], ['API名', 200], ['データ型', 180], ['カスタム', 96]];
 // オブジェクト構造に表示する列と初期幅（px）
-const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['説明', 240], ['ヘルプテキスト', 240], ['作成日', 160], ['作成者', 160], ['最終更新日', 160], ['最終更新者', 160]];
+const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['項目変更履歴', 140], ['説明', 240], ['ヘルプテキスト', 240], ['作成日', 160], ['作成者', 160], ['最終更新日', 160], ['最終更新者', 160]];
 // 分類の編集欄に必要な初期幅（px）
 const CLASSIFICATION_COLUMNS = [...COMMON_COLUMNS, ['コンプライアンス分類', 264], ['データ機密度', 200], ['項目の利用状況', 200], ['データ所有者', 264]];
 
@@ -33,9 +33,9 @@ function indexFields(fields) {
 /**
  * 項目一覧の表示データ
  */
-export function fieldListView(fields, search, type, previous, classifyData) {
+export function fieldListView(fields, search, type, previous, classifyData, trackedOnly = false) {
     // 分類値の変更では項目定義と検索条件は変わらない
-    if (previous?.source === fields && previous.search === search && previous.type === type && previous.classifyData === classifyData) {
+    if (previous?.source === fields && previous.search === search && previous.type === type && previous.trackedOnly === trackedOnly && previous.classifyData === classifyData) {
         return previous;
     }
     // 入力のたびに全項目を整列・加工せず取得時の索引を共有
@@ -48,9 +48,9 @@ export function fieldListView(fields, search, type, previous, classifyData) {
     // 検索語は各項目の比較前に一度だけ正規化
     const needle = (search || '').trim().toLowerCase();
     // 絞り込みでも整列済みの順序と項目モデルを維持
-    const rows = index.filter((entry) => (!type || entry.type === type) && (entry.label.includes(needle) || entry.apiName.includes(needle))).map((entry) => entry.field);
+    const rows = index.filter((entry) => (!trackedOnly || entry.field.historyTracked === true) && (!type || entry.type === type) && (entry.label.includes(needle) || entry.apiName.includes(needle))).map((entry) => entry.field);
     // 依存元と索引を同じモデルで管理し、別オブジェクトの値を持ち越さない
-    return { source: fields, search, type, index, rows, typeOptions, classifyData };
+    return { source: fields, search, type, trackedOnly, index, rows, typeOptions, classifyData };
 }
 
 /**

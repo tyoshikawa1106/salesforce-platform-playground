@@ -210,6 +210,8 @@ public with sharing class ObjectExplorerFieldService {
             row.put('typeLabel', String.isBlank(label) ? '型情報を取得できません' : label);
             // 同じ定義の説明を項目行へ反映
             row.put('description', definition?.Description);
+            // 項目定義がない場合は追跡対象外と区別する
+            row.put('historyTracked', definition?.IsFieldHistoryTracked);
             // 表示用の行だけを返却対象へ追加
             fields.add(row);
         }
