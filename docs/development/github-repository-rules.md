@@ -142,6 +142,8 @@ IssueとPRには、作成時に担当者を設定します。
 
 - GitHub ActionsはCI、静的解析、シークレットスキャンなどの品質確認に使う。
 - 担当者、ラベル、Milestone、Projectなどの運用メタデータはGitHub Actionsで自動化しない。ただし、定期品質チェックが作成する障害検知Issueは、実行者への割り当てと既存ラベルの付与だけを自動化する。
+- 外部Actionは公式リリースの完全なコミットSHAを指定し、同じ行にバージョンをコメントで記載する。Dependabotの更新PRで提供元とリリースの対応を確認する。
+- Salesforce CLIとCode Analyzerは最新の機能・解析ルールを取り込むため、CIでバージョンを固定しない。更新による検証結果の変化は定期チェックで検知する。Node.jsは24系、JavaはTemurin 17系を使用する。
 - CIワークフローは`permissions: contents: read`を基本にし、必要な権限だけを明示する。
 - 定期品質チェックは、Ubuntu上のnpmチェックを毎日2時30分、Windows上のスクリプトテストを毎週日曜3時30分にJSTで実行する。手動実行では両方を実行する。
 - Ubuntu上のnpmチェックは`npm ci`、`npm audit --audit-level=high`、Prettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC単体テストを実行する。
