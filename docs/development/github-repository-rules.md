@@ -142,11 +142,11 @@ IssueとPRには、作成時に担当者を設定します。
 
 - GitHub ActionsはCI、静的解析、シークレットスキャンなどの品質確認に使う。
 - 担当者、ラベル、Milestone、Projectなどの運用メタデータはGitHub Actionsで自動化しない。ただし、定期品質チェックが作成する障害検知Issueは、実行者への割り当てと既存ラベルの付与だけを自動化する。
-- 外部Actionは公式リリースの完全なコミットSHAを指定し、同じ行にバージョンをコメントで記載する。Dependabotの更新PRで提供元とリリースの対応を確認する。
+- GitHub公式のActionはメジャーバージョンのタグ（例 `actions/checkout@v7`）を指定する。メジャー更新時はDependabotの更新PRでリリース内容と互換性を確認する。
 - Salesforce CLIとCode Analyzerは最新の機能・解析ルールを取り込むため、CIでバージョンを固定しない。更新による検証結果の変化は定期チェックで検知する。Node.jsは24系、JavaはTemurin 17系を使用する。
 - CIワークフローは`permissions: contents: read`を基本にし、必要な権限だけを明示する。
-- 定期品質チェックは、Ubuntu上のnpmチェックを毎日2時30分、Windows上のスクリプトテストを毎週日曜3時30分にJSTで実行する。手動実行では両方を実行する。
-- Ubuntu上のnpmチェックは`npm ci`、`npm audit --audit-level=high`、Prettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC単体テストを実行する。
+- 毎日2時30分（JST）にUbuntu上で依存関係の監査と品質チェックを独立したジョブとして実行する。毎週日曜3時30分（JST）にはWindows上でスクリプトテストを実行する。手動実行では3ジョブすべてを実行する。
+- 各Ubuntuジョブで`npm ci --include=dev`を実行する。監査ジョブは`npm audit --audit-level=high`の失敗をCIの失敗として扱う。監査結果にかかわらず、品質チェックジョブではPrettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC単体テストを実行する。
 - 定期品質チェックで失敗した場合は、チェック名ごとのIssueを作成または更新する。後続の実行で成功した場合は、復旧コメントを追加してIssueをクローズする。
 - CIの`npm audit`は`dependencies`と`devDependencies`を対象にし、`high` / `critical`の既知脆弱性が新たに混入することを防ぐ。
 - `high` / `critical`を一時的に許容する必要がある場合は、対象パッケージ、影響、許容理由、見直し期限、追跡Issueを記録し、監査対象や失敗条件を理由なく弱めない。
