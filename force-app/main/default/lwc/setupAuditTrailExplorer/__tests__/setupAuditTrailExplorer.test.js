@@ -449,7 +449,7 @@ it.each(['month', 'all'])('downloads %s history with UTF-8 text and standard dat
          * 権限変更を表す監査履歴を生成する
          */
         const permissionLine = (username, id, creatorId) =>
-            '"2026/11/18 9:00:00 JST","' + username + '","sample","","=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' + id + '","' + creatorId + '","","",""\n';
+            '"2026/11/18 9:00:00 JST","' + username + '","sample","","\'=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' + id + '","' + creatorId + '","","",""\n';
         expect(csv).toBe(header + permissionLine('audit@example.com', '', '') + permissionLine('', 'permission', 'employee') +
             '"2026/11/18 9:00:00 JST","delegate@example.com","sample","suOrgAdminLogin","' + login.Display + '","Apps","delegate@example.com","login","admin","","",""\n');
         expect(component.shadowRoot.querySelector('a[data-download]').download)

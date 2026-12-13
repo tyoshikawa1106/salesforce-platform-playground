@@ -99,10 +99,9 @@ private with sharing class AccountDeleteBatchTest {
             Map<String, Object> wrapper = (Map<String, Object>) state.get('wrapper');
             Assert.areEqual(developmentEnvironment ? 2 : 0, (Integer) wrapper.get('successCount'), '実際に削除した成功件数を累積');
             Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) wrapper.get('failureCount'), '削除失敗または環境による拒否件数を累積');
-            Map<String, Object> details = (Map<String, Object>) wrapper.get('recordErrors');
+            Map<String, Object> details = (Map<String, Object>) wrapper.get('errorCounts');
             String expectedCode = developmentEnvironment ? 'ENTITY_IS_DELETED' : 'EXECUTION_BLOCKED';
-            Assert.areEqual(developmentEnvironment ? 1 : 3, details.size(), '確定した失敗レコードの詳細を保持');
-            Assert.isTrue(((String) details.get(String.valueOf(gone.Id))).contains(expectedCode), 'レコードと理由を引き継ぐ');
+            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) details.get(expectedCode), 'スコープ間でコード別の件数を引き継ぐ');
             Integer accountCount = [
                 SELECT
                      COUNT()

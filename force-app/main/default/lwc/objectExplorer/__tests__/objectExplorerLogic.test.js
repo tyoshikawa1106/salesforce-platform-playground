@@ -281,3 +281,23 @@ it('CSVと保存失敗が同時に残っても明細は合わせて5件までに
     expect(saveGroup.rows.map(row => row.key)).toEqual(['F0', 'F1', 'F2', 'F3']);
     expect(classificationErrorGroups([], failed)[0].rows).toHaveLength(5);
 });
+
+it.each(['=1', '  +2', '-2', '@a,"b"\nc', '＝1', '＋2', '－2', '＠a,"b"\nc', '　＝1', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
+    const data = { Name: { ...classifyData.Name, businessStatus: value, securityClassification: "'=literal" } };
+    const edits = createClassifyEdits(data);
+    const csv = classifyCsv('Account', fields, data, edits);
+    expect(csv).toContain('"\'' + value.replace(/"/g, '""') + '"');
+    expect(csv).toContain("''=literal");
+    const parsed = readClassifyCsv(csv, 'Account', edits, options, data, fields);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows[0].draft).toMatchObject({ businessStatus: value, securityClassification: "'=literal" });
+    expect(structureCsv([{ ...fields[1], description: value }], 'ja', 'Asia/Tokyo', data)).toContain('"\'' + value.replace(/"/g, '""') + '"');
+});
+
+it('分類CSVで保護文字だけを長さから除外し、空白で上限を超える入力を拒否する', () => {
+    const edits = createClassifyEdits(classifyData);
+    const read = (label) => readClassifyCsv(classifyCsv('Account', fields, classifyData, edits, label), 'Account', edits, options, classifyData, fields);
+    expect(read('=' + 'a'.repeat(4095)).errors).toEqual([]);
+    expect(read('=' + 'a'.repeat(4096)).errors[0].message).toContain('長すぎ');
+    expect(read(' '.repeat(4097)).errors[0].message).toContain('長すぎ');
+});

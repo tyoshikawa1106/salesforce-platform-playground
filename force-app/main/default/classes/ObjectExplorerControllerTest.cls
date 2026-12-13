@@ -22,16 +22,11 @@ private with sharing class ObjectExplorerControllerTest {
     static void testSaveClassifyData1() {
         System.runAs(testUser) {
             Test.startTest();
-            try {
-                ObjectExplorerController.saveClassifyData('Account', '{');
-                Assert.fail('不正JSONでは保存を開始しない');
-            } catch (AuraHandledException e) {
-                Assert.areEqual(
-                    '保存要求の検証：変更内容が不正です。配列で指定してください。',
-                    e.getMessage(),
-                    '解析の内部情報を含めず入力の修正を案内'
-                );
-            }
+            Assert.areEqual(
+                '保存要求の検証：変更内容が不正です。配列で指定してください。',
+                rejectedSaveMessage('{'),
+                '解析の内部情報を含めず入力の修正を案内'
+            );
             Assert.areEqual(0, Limits.getCallouts(), '不正な要求を外部APIへ送信しない');
             Assert.areEqual(0, Limits.getDmlStatements(), '不正な要求ではデータを変更しない');
             Test.stopTest();
@@ -128,8 +123,8 @@ private with sharing class ObjectExplorerControllerTest {
             Map<String, Object> field = (Map<String, Object>) result.get('Example1__c');
             Assert.areEqual('2026-01-01T00:00:00.000Z', field.get('createdDate'), '作成日時を同じ項目へ対応');
             Assert.areEqual(String.valueOf(testUser.Id), field.get('createdById'), '可視な人物を同じIDで対応');
-            Assert.areEqual(2, mock.requests.size(), '接続先確認と日時の一括取得');
-            Assert.isTrue(EncodingUtil.urlDecode(mock.requests[1].getEndpoint(), 'UTF-8').contains(String.valueOf(fieldId)), '可視な項目のIDで日時を照会');
+            Assert.areEqual(3, mock.requests.size(), '接続先確認と日時の一括取得');
+            Assert.isTrue(EncodingUtil.urlDecode(mock.requests[2].getEndpoint(), 'UTF-8').contains(String.valueOf(fieldId)), '可視な項目のIDで日時を照会');
             Test.stopTest();
         }
     }
@@ -162,13 +157,13 @@ private with sharing class ObjectExplorerControllerTest {
         System.runAs(testUser) {
             Test.startTest();
             // 接続先組織の確認とTooling照会のどちらで失敗したかを公開メッセージで区別する
-            assertAuditFailure(new List<HttpResponse>{null}, 'API接続・接続先組織の確認：[OE-API-CONNECTION]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')}, 'API接続・接続先組織の確認：[OE-AUTH-401]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{"done":true,"records":[{"Id":""}]}')}, 'API接続・接続先組織の確認：[OE-ORG-MISMATCH]');
-            assertAuditFailure(new List<HttpResponse>{organizationResponse(), httpResponse(403, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-HTTP-403]');
-            assertAuditFailure(new List<HttpResponse>{organizationResponse(), httpResponse(200, '{"done":false,"records":[]}')}, '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。');
-            assertAuditFailure(new List<HttpResponse>{organizationResponse(), httpResponse(200, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-RESPONSE]');
-            Assert.areEqual(9, Limits.getCallouts(), '接続先確認に成功した3件だけTooling APIに到達');
+            assertAuditFailure(new List<HttpResponse>{null}, 'API接続・本人確認：[OE-API-CONNECTION]');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')}, 'API接続・本人確認：[OE-AUTH-401]');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), httpResponse(200, '{}')}, 'API接続・本人確認：[OE-IDENTITY-MISMATCH]');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(403, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-HTTP-403]');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, '{"done":false,"records":[]}')}, '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-RESPONSE]');
+            Assert.areEqual(13, Limits.getCallouts(), '接続先確認に成功した3件だけTooling APIに到達');
             Test.stopTest();
         }
     }
@@ -304,6 +299,42 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
+     * 更新前の拒否を確認し公開された理由を取得
+     * @param input 分類保存要求
+     * @return 画面へ返す拒否理由
+     */
+    private static String rejectedSaveMessage(String input) {
+        try {
+            ObjectExplorerController.saveClassifyData('Account', input);
+        } catch (AuraHandledException failure) {
+            return failure.getMessage();
+        }
+        Assert.fail('不正な保存要求を拒否');
+        return null;
+    }
+
+    /**
+     * 画面を経由しない保存でも別ユーザーの接続を拒否
+     */
+    @IsTest
+    static void testSaveIdentityMismatch() {
+        System.runAs(testUser) {
+            AuditMock mock = new AuditMock();
+            mock.responses[1] = httpResponse(200, JSON.serialize(new Map<String, String>{
+                'organization_id' => UserInfo.getOrganizationId(), 'user_id' => 'PRIVATE_USER'
+            }));
+            Test.setMock(HttpCalloutMock.class, mock);
+            Test.startTest();
+            String message = rejectedSaveMessage(changes(new List<String>{ 'Name' }, ChangeMode.CHANGE_STATUS));
+            Assert.isFalse(message.contains('PRIVATE_USER'), '本人確認情報は公開しない');
+            Test.stopTest();
+            Assert.areEqual(2, mock.requests.size(), '更新要求を送らない');
+            Assert.isTrue(mock.requests[0].getEndpoint().endsWith('/services/data/v68.0/'), 'RESTで更新確認');
+            Assert.isTrue(mock.requests[1].getEndpoint().endsWith('/services/oauth2/userinfo'), '更新確認後に本人確認');
+        }
+    }
+
+    /**
      * 標準項目の保存と再取得の接続
      */
     @IsTest
@@ -325,7 +356,7 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual('Name', result.get('apiName'), '成功は要求した項目に対応');
             Assert.areEqual(1, mock.writes, '標準項目を一括送信');
             Assert.areEqual(1, mock.reads, '保存後だけAPIで最新値を照合');
-            Assert.areEqual(2, Limits.getCallouts(), 'バッチ内は一括更新・保存後照会の2回だけ通信');
+            Assert.areEqual(4, Limits.getCallouts(), 'トークン更新確認と本人確認の後に一括更新・保存後照会');
             Test.stopTest();
         }
     }
@@ -590,6 +621,22 @@ private with sharing class ObjectExplorerControllerTest {
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             String endpoint = request.getEndpoint();
+            Map<String, HttpResponse> authentication = new Map<String, HttpResponse>{
+                'callout:InternalSalesforceApi/services/data/v68.0/' => httpResponse(200, '{}'),
+                'callout:InternalSalesforceApi/services/oauth2/userinfo' => identityResponse()
+            };
+            // 本人確認の応答は更新や再照会の実行回数に含めない
+            return authentication.get(endpoint) ?? respondToSave(request, response);
+        }
+
+        /**
+         * 分類保存と再取得の応答
+         * @param request 本人確認後の要求
+         * @param response 模擬応答
+         * @return 保存または再取得の結果
+         */
+        private HttpResponse respondToSave(HttpRequest request, HttpResponse response) {
+            String endpoint = request.getEndpoint();
             if (scenario == 'connectionError') {
                 throw new CalloutException('通信を再現');
             }
@@ -706,9 +753,7 @@ private with sharing class ObjectExplorerControllerTest {
             while (names.find()) {
                 String name = names.group(1);
                 Map<String, Object> row = originalRows.get(name).clone();
-                if (reflectWrite) {
-                    row.put('BusinessStatus', changedStatus(name));
-                }
+                row.put('BusinessStatus', reflectWrite ? changedStatus(name) : row.get('BusinessStatus'));
                 rows.add(row);
             }
             response.setBody(JSON.serialize(new Map<String, Object>{ 'done' => true, 'records' => rows }));
@@ -732,9 +777,9 @@ private with sharing class ObjectExplorerControllerTest {
      * 接続先組織の模擬応答
      * @return 組織確認用のREST応答
      */
-    private static HttpResponse organizationResponse() {
+    private static HttpResponse identityResponse() {
         return httpResponse(200, JSON.serialize(new Map<String, Object>{
-            'done' => true, 'records' => new List<Object>{new Map<String, Object>{'Id' => UserInfo.getOrganizationId()}}
+            'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
         }));
     }
 
@@ -742,7 +787,7 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
-        public List<HttpResponse> responses = new List<HttpResponse>{organizationResponse()};
+        public List<HttpResponse> responses = new List<HttpResponse>{httpResponse(200, '{}'), identityResponse()};
         public List<HttpRequest> requests = new List<HttpRequest>();
 
         /**
@@ -772,11 +817,11 @@ private with sharing class ObjectExplorerControllerTest {
             Test.startTest();
             Map<String, Object> result = ObjectExplorerController.getApiAuthentication();
             Assert.areEqual(new Map<String, Object>{ 'status' => 'AUTHENTICATED', 'message' => '' }, result, '同一組織の認証済み状態を返す');
-            Assert.areEqual(1, Limits.getCallouts(), '認証済みでも接続先を確認');
+            Assert.areEqual(2, Limits.getCallouts(), '認証済みでも接続先を確認');
             mock.status = ConnectApi.CredentialAuthenticationStatus.NotConfigured;
             result = ObjectExplorerController.getApiAuthentication();
             Assert.areEqual(new Map<String, Object>{ 'status' => 'REQUIRED', 'message' => 'Salesforce APIを使用します。認証ボタンをクリックしてください。' }, result, '未設定は認証開始を案内');
-            Assert.areEqual(1, Limits.getCallouts(), '未設定では接続確認を追加しない');
+            Assert.areEqual(2, Limits.getCallouts(), '未設定では接続確認を追加しない');
             mock.status = ConnectApi.CredentialAuthenticationStatus.Configured;
             AuditMock denied = new AuditMock();
             denied.responses = new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')};

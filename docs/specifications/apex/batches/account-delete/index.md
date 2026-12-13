@@ -10,13 +10,13 @@ Scratch Org、Developer Edition、Sandboxの検証用取引先を整理します
 
 ### Apexコードと対応テスト
 
-| Apex本体                                                                                                   | 役割                                                                                 | 対応するテストクラス                                                                                               |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| [AccountDeleteBatch](../../../../../force-app/main/default/classes/AccountDeleteBatch.cls)                 | 分割実行、削除DML、`Database.Stateful`による集計状態の保持                           | [AccountDeleteBatchTest](../../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                 |
-| [AccountDeleteBatchService](../../../../../force-app/main/default/classes/AccountDeleteBatchService.cls)   | 環境・権限判定、削除結果の集計、メール通知                                           | [AccountDeleteBatchServiceTest](../../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)   |
-| [AccountDeleteBatchSelector](../../../../../force-app/main/default/classes/AccountDeleteBatchSelector.cls) | Accountと標準`AsyncApexJob`の検索                                                    | [AccountDeleteBatchSelectorTest](../../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls) |
-| [AccountDeleteBatchWrapper](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)   | 成功・失敗件数、レコードID別のエラーと中止理由、実行可否のエラーメッセージの受け渡し | [AccountDeleteBatchWrapperTest](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   |
-| [OrgEnvironment](../../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 組織種別の判定                                                                       | [OrgEnvironmentTest](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
+| Apex本体                                                                                                   | 役割                                                                             | 対応するテストクラス                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [AccountDeleteBatch](../../../../../force-app/main/default/classes/AccountDeleteBatch.cls)                 | 分割実行、削除DML、`Database.Stateful`による集計状態の保持                       | [AccountDeleteBatchTest](../../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                 |
+| [AccountDeleteBatchService](../../../../../force-app/main/default/classes/AccountDeleteBatchService.cls)   | 環境・権限判定、削除結果の集計、メール通知                                       | [AccountDeleteBatchServiceTest](../../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)   |
+| [AccountDeleteBatchSelector](../../../../../force-app/main/default/classes/AccountDeleteBatchSelector.cls) | Accountと標準`AsyncApexJob`の検索                                                | [AccountDeleteBatchSelectorTest](../../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls) |
+| [AccountDeleteBatchWrapper](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)   | 成功・失敗件数、コード別の件数と中止コード、実行可否のエラーメッセージの受け渡し | [AccountDeleteBatchWrapperTest](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   |
+| [OrgEnvironment](../../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 組織種別の判定                                                                   | [OrgEnvironmentTest](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
 
 - `RunAccountDelete` CustomPermission、`LwcAccountDelete` PermissionSet: 機能利用権限
 
@@ -28,7 +28,7 @@ Scratch Org、Developer Edition、Sandboxの検証用取引先を整理します
 
 ## アクセスするデータ・項目
 
-Accountを通常削除します。ごみ箱の完全削除は行いません。メールには確定済み成功・失敗件数、ジョブID、最大200件の失敗レコードID・具体的な削除エラーメッセージ・実行を拒否した理由と、実行可能な環境、必要な権限、削除対象の範囲、削除時の権限適用、通常削除であることを記載します。宛先は実行ユーザーのUser IDです。対象0件でも通知します。
+Accountを通常削除します。ごみ箱の完全削除は行いません。メールには確定済み成功・失敗件数、ジョブID、エラーコード別の件数と、実行可能な環境、必要な権限、削除対象の範囲、削除時の権限適用、通常削除であることを記載します。宛先は実行ユーザーのUser IDです。対象0件でも通知します。
 
 画面に表示する標準ジョブの完了は、全Accountの削除成功を意味しません。個別の削除結果はメールで確認します。
 
@@ -37,7 +37,7 @@ Accountを通常削除します。ごみ箱の完全削除は行いません。�
 対象取得が許可された場合に、実行ユーザーが参照できる取引先を取得します。
 
 ```sql
-SELECT Id, Name FROM Account
+SELECT Id FROM Account
 ```
 
 取得処理は[AccountDeleteBatchSelector.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchSelector.cls)を参照してください。
@@ -65,7 +65,7 @@ executeの権限確認で拒否された場合は削除を行わず、`scope.siz
 3. `Database.executeBatch(..., 2000)`で起動します。
 4. `start`でも環境と権限を確認し、`USER_MODE`のQueryLocatorで参照可能なAccountを取得します。
 5. `execute`ごとにBatchServiceで環境と権限を再確認し、拒否時は失敗件数・理由・`errorMessage`を設定したWrapperを返します。Batchは`errorMessage`があれば終了し、実行可能な場合にBatch内で`Database.delete(..., false, AccessLevel.USER_MODE)`を実行します。削除結果と現在のWrapperをBatchServiceへ渡し、1回の走査で集計した新しいWrapperを戻り値として受け取ります。ServiceではDMLを実行しません。
-6. Batch自身のフィールドに成功・失敗件数と最大200件のレコードID別エラーを持つWrapperを保持し、`Database.Stateful`でトランザクション間に引き継ぎます。ServiceとSelectorは状態を保持せず、引数と戻り値で受け渡します。
+6. Batch自身のフィールドに成功・失敗件数とエラーコード別の件数を持つWrapperを保持し、`Database.Stateful`でトランザクション間に引き継ぎます。ServiceとSelectorは状態を保持せず、引数と戻り値で受け渡します。
 7. `finish`からServiceにジョブ情報とBatchの集計値を引数で渡して通知します。ジョブの`Completed`への遷移を待つ追加非同期処理は登録しません。
 
 個人取引先も同じAccountとして削除します。対応Contactの連動削除は標準動作に任せ、件数はAccount単位で集計します。依存レコードの先行削除や削除制限の回避は行いません。
@@ -82,9 +82,9 @@ executeの権限確認で拒否された場合は削除を行わず、`scope.siz
 
 Issue #772の履歴保存・履歴ベースの排他・補完処理は採用していません。複数scopeの実動作、実メール到達、Chromeでの削除操作は別途検証が必要です。
 
-メールは「【集計結果】」「【実行条件】」「【エラー詳細】」の順に構成し、実行条件は箇条書きにします。エラー詳細はレコード単位で最大200件を表示し、取引先ID、取引先名、エラーコード、「理由:」と箇条書きの順に表示し、`Database.Error`のコード・メッセージを対応付けます。取引先名は一度だけ記載し、日本語の定型文「削除を試みた〈取引先名〉は、」が理由の各行の先頭にある場合だけ除去します。その他の形式のメッセージは変更しません。エラー結果にIDがない場合も、DMLへ渡した同じ位置の取引先からIDを取得します。複数のエラーがあるレコードは一件として表示し、メッセージをまとめます。レコードごとの理由は1000文字以内に収めます。
+メールは「【集計結果】」「【実行条件】」「【エラーコード別の件数】」の順に構成します。取引先名・取引先ID・DMLメッセージは集計に保持せず、通知にも含めません。失敗した取引先ごとに同じコードを一度だけ数え、全スコープの合計をコード順に表示します。異なるコードが複数あると、コード別の件数の合計が失敗件数を超えることがあります。
 
-詳細表示の上限を超えても失敗件数は全件集計し、メールに表示件数と全失敗件数、省略がある旨を記載します。削除前の権限失効で中止した場合も、スコープ内の取引先IDと拒否理由を保持します。対象の取得前に拒否された場合や未処理例外は、レコード別エラーとは別に処理全体の理由を通知します。「主な失敗理由コード」の欄は設けません。
+実行時の拒否は `EXECUTION_BLOCKED` に対象件数を加算します。開始拒否（`START_BLOCKED`）と未処理例外（`JOB_NOT_FULLY_PROCESSED`）は件数を推測せずコードだけを表示します。
 
 ### テストコードと確認内容
 

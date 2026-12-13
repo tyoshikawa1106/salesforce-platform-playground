@@ -24,6 +24,9 @@ const HISTORY_FIELDS = [
     ['CreatedByIssuer', { initialWidth: 195, wrapText: true }]
 ];
 
+// 見出しとデータの両方で表計算ソフトの数式開始を検出
+const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
+
 /**
  * 履歴一覧の列定義
  */
@@ -34,7 +37,7 @@ export function historyColumnDefinitions(labels) {
         const label = labels[field];
         if (!label)
             throw new Error('設定変更履歴の項目ラベルを取得できませんでした。');
-        header.push(/[,"\r\n]/.test(label) ? csvCell(label) : label);
+        header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         if (settings) {
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: true,
                 cellAttributes: { class: 'slds-text-body_small slds-border_right' } });
@@ -211,7 +214,8 @@ export function historyRow(row) {
  */
 function csvCell(value) {
     // セル内の改行を保持し、引用符を二重にして囲む。
-    const text = String(value ?? '');
+    const text = typeof value === 'string' && CSV_FORMULA.test(value) ? "'" + value : String(value ?? '');
+    // セル全体を引用し、区切り文字をデータとして維持
     return '"' + (text.includes('"') ? text.replaceAll('"', '""') : text) + '"';
 }
 

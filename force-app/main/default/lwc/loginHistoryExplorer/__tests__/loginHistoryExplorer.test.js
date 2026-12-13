@@ -84,7 +84,7 @@ it.each([['Success', 'status'], ['192.0.2.8', 'sourceIp']])('opens the selected 
     const analysis = [...root.querySelectorAll('lightning-tab')].find(tab => tab.value === 'analysis');
     analysis.dispatchEvent(new CustomEvent('active'));
     await flush();
-    const chart = root.querySelector('c-setup-audit-trail-chart');
+    const chart = root.querySelector('c-login-history-chart');
     chart.shadowRoot.querySelector(`button[aria-label="${value} 1件"]`).click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, [field]: value });
@@ -100,7 +100,7 @@ it.each([
     const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'analysis');
     tab.dispatchEvent(new CustomEvent('active'));
     await flush();
-    const chart = root.querySelector('c-setup-audit-trail-chart');
+    const chart = root.querySelector('c-login-history-chart');
     chart.shadowRoot.querySelector(`button[data-id="${field}-0"]`).click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, historyFilter: { [field]: 'example' } });
@@ -117,7 +117,7 @@ it('日付・国・履歴ID・falseを含む全項目を初期検索と分析に
     const tabs = [...root.querySelectorAll('lightning-tab')];
     tabs.find(tab => tab.value === 'analysis').dispatchEvent(new CustomEvent('active'));
     await flush();
-    const chart = root.querySelector('c-setup-audit-trail-chart');
+    const chart = root.querySelector('c-login-history-chart');
     expect(chart.groups).toHaveLength(24);
     expect(chart.groups.every(group => group.rows.reduce((count, item) => count + item.count, 0) === 2)).toBe(true);
     chart.shadowRoot.querySelector('button[aria-label="false 1件"]').click();

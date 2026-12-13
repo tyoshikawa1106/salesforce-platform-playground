@@ -56,7 +56,7 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
         try {
             List<Database.DeleteResult> results = Database.delete(accounts, false, AccessLevel.USER_MODE);
             // 今回の削除結果を加算した戻り値を次のスコープへ引き継ぐ
-            this.wrapper = this.service.aggregateDeleteResults(results, accounts, this.wrapper);
+            this.wrapper = this.service.aggregateDeleteResults(results, this.wrapper);
         } catch (DmlException e) {
             throw UserCreateAssistantSaveErrors.jobFailure('取引先の削除', e);
         }

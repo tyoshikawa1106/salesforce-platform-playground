@@ -92,7 +92,7 @@ public with sharing class ObjectExplorerController {
 
     /**
      * 分類の一括更新と再取得
-     * 呼び出し元は一連の保存開始時にgetApiAuthenticationで接続先組織を確認し、保存中は接続・認証設定を変更しない
+     * 保存要求ごとに実行ユーザーを照合し、項目単位での再照合を避ける
      * @param objectName 対象オブジェクト
      * @param changesJson 基準値と編集値を含む変更行
      * @return 成功・失敗・再取得状態
@@ -118,6 +118,8 @@ public with sharing class ObjectExplorerController {
             Set<String> names = controller.classifyService.getFieldNames(contexts);
             // 定義はSelectorから未加工で取得
             List<FieldDefinition> definitions = controller.selector.selectFieldsByNames(canonicalName, names);
+            // 画面の認証状態に依存せず、一括更新の直前に本人確認を完了
+            new SalesforceApiClient().verifyIdentity();
             List<Object> results = controller.saveDefinedFields(changes, contexts, definitions);
             // 確認済みの結果だけを画面へ返却
             return results;
@@ -401,10 +403,10 @@ public with sharing class ObjectExplorerController {
         try {
             // URL長と取得件数を200件単位で制限
             List<Set<Id>> batches = this.fieldService.createAuditBatches(targets.keySet());
-            // カスタム項目がある場合だけ認証先組織を確認
-            stage = 'API接続・接続先組織の確認';
+            // カスタム項目がある場合だけ組織とユーザーを確認
+            stage = 'API接続・本人確認';
             if (!batches.isEmpty()) {
-                new SalesforceApiClient().verifyOrganization();
+                new SalesforceApiClient().verifyIdentity();
             }
             // 全バッチの取得結果を対応付け前に保持
             stage = '項目の作成・更新情報のAPI取得';

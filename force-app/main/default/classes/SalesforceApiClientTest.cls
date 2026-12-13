@@ -193,24 +193,29 @@ private with sharing class SalesforceApiClientTest {
     }
 
     /**
-     * 同一組織確認の成功・不一致・不正応答を区別
+     * 組織・ユーザーの個別不一致と照合不能を拒否
      */
     @IsTest
-    static void testVerifyOrganization() {
+    static void testVerifyIdentity() {
         System.runAs(testUser) {
+            String orgId = UserInfo.getOrganizationId();
+            String userId = UserInfo.getUserId();
             Test.startTest();
-            Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, JSON.serialize(new Map<String,Object>{'records'=>new List<Object>{new Map<String,Object>{'Id'=>UserInfo.getOrganizationId()}}}), null));
-            client.verifyOrganization();
-            for (String body : new List<String>{'{"records":[{"Id":"other"}]}', '{"records":[]}'}) {
+            for (String body : new List<String>{
+                JSON.serialize(new Map<String, String>{'organization_id' => 'other', 'user_id' => userId}),
+                JSON.serialize(new Map<String, String>{'organization_id' => orgId, 'user_id' => 'other'}),
+                '{}', 'PRIVATE_RESPONSE'
+            }) {
                 Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, body, null));
                 try {
-                    client.verifyOrganization();
-                    Assert.fail('未確認の接続先を拒否');
+                    client.verifyIdentity();
+                    Assert.fail('本人確認できない接続は拒否');
                 } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().startsWith('[OE-ORG-'), '不一致と応答不備を診断');
+                    Assert.isTrue(error.getMessage().startsWith(body == 'PRIVATE_RESPONSE' ? '[OE-API-RESPONSE]' : '[OE-IDENTITY-MISMATCH]'), '固定の診断コードだけを返す');
+                    Assert.isFalse(error.getMessage().contains(body), '本人確認の応答を公開しない');
                 }
             }
-            Assert.areEqual(3, Limits.getCallouts(), '確認要求をそれぞれ送信');
+            Assert.areEqual(8, Limits.getCallouts(), '各処理で更新確認と本人確認を一度ずつ実行');
             Test.stopTest();
         }
     }
@@ -260,12 +265,12 @@ private with sharing class SalesforceApiClientTest {
         System.runAs(testUser) {
             SalesforceApiClient.credentialAccess = new CredentialMock();
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, JSON.serialize(new Map<String, Object>{
-                'records' => new List<Object>{ new Map<String, Object>{ 'Id' => UserInfo.getOrganizationId() } }
+                'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
             }), null));
             Test.startTest();
             ConnectApi.CredentialAuthenticationStatus status = client.getAuthenticationStatus();
             Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, status, '同一組織を確認して認証済みを返す');
-            Assert.areEqual(1, Limits.getCallouts(), '認証済みでも組織確認を省略しない');
+            Assert.areEqual(2, Limits.getCallouts(), '認証済みでも本人確認を省略しない');
             Test.stopTest();
         }
     }
@@ -404,7 +409,7 @@ private with sharing class SalesforceApiClientTest {
             mock.status = null;
             SalesforceApiClient.credentialAccess = mock;
             String response = JSON.serialize(new Map<String, Object>{
-                'records' => new List<Object>{ new Map<String, Object>{ 'Id' => UserInfo.getOrganizationId() } }
+                'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
             });
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, response, null));
             Test.startTest();
@@ -418,7 +423,7 @@ private with sharing class SalesforceApiClientTest {
             } catch (SalesforceApiClient.IntegrationException error) {
                 Assert.isTrue(error.getMessage().startsWith('[OE-API-HTTP-403]'), '接続先の拒否を伝える');
             }
-            Assert.areEqual(3, Limits.getCallouts(), '毎回接続先を確認');
+            Assert.areEqual(5, Limits.getCallouts(), '毎回接続先を確認');
             Test.stopTest();
         }
     }

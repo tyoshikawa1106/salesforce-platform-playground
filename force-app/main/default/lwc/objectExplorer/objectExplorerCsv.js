@@ -8,6 +8,9 @@ const CLASSIFY_CSV_LABELS = ['オブジェクトラベル', 'オブジェクトA
 // ブラウザの入力検証とDOMのエラー表示を一定の規模へ制限
 export const CLASSIFY_CSV_LIMITS = Object.freeze({ rows: 10000, bytes: 5 * 1024 * 1024, owners: 500 });
 
+// 空白に続く演算子や先頭の制御文字も数式として保護
+const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
+
 // 構造一覧の列と保存済み分類の列順を固定
 const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '説明', 'ヘルプテキスト', '作成日', '最終更新日', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID'];
 
@@ -39,9 +42,16 @@ export function csvFileName(objectName, isReference, date, timeZone) {
 /**
  * CSV のエンコード
  */
-function encodeCsv(rows) {
-    // falseや0もそのまま出力し、引用符だけをエスケープ
-    return rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+function encodeCsv(rows, classification = false) {
+    // すべての列で改行と区切り文字を保持
+    return rows.map((row) => row.map((cell) => {
+        // 分類CSVでは元からある先頭の引用符も区別して往復させる
+        const protect = typeof cell === 'string' && (CSV_FORMULA.test(cell) || (classification && cell.startsWith("'")));
+        // 数値には文字列用の保護を付けない
+        const safe = protect ? "'" + cell : String(cell ?? '');
+        // 引用符を二重にして一つのセルとして出力
+        return '"' + safe.replace(/"/g, '""') + '"';
+    }).join(',')).join('\r\n');
 }
 
 /**
@@ -76,7 +86,7 @@ export function* csvParts({ fields, reference, locale, timeZone, classification 
         // 各モードの列定義と同じ規則でセルを整形する。
         const rows = reference ? structureCells(group, locale, timeZone, classification) : classifyCells(objectName, group, classification, edits, objectLabel);
         // 見出しと各グループの境界だけに改行を付ける。
-        yield { text: '\r\n' + encodeCsv(rows), count: index + rows.length };
+        yield { text: '\r\n' + encodeCsv(rows, !reference), count: index + rows.length };
     }
 }
 
@@ -194,7 +204,11 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
     // ファイル形式の不正は行データへ補完しない
     const parsed = parseClassifyCsv(text);
     // 日本語ヘッダーと既存のAPIヘッダーを固定対応で正規化
-    const header = (parsed.shift()?.cells || []).map((value) => {
+    const headings = parsed.shift()?.cells || [];
+    // API名の旧形式には出力時の保護文字がない
+    const exported = headings.some((value) => value.trim() === CLASSIFY_CSV_LABELS[1]);
+    // 入力列順に内部名を割り当てる
+    const header = headings.map((value) => {
         // 任意の表示名から列を推測しない
         const name = value.trim();
         // 正式な日本語列だけを内部のAPI列へ変換
@@ -223,13 +237,20 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
             errors.push({ line, message: '列数が見出しと一致しません。' });
             return;
         }
+        // 出力時の保護文字と元の先頭文字を区別する
+        const protectedCells = cells.map((cell) => exported && cell.startsWith("'") && (cell.startsWith("''") || CSV_FORMULA.test(cell.slice(1))));
         // 誤った列に巨大な本文を入れたCSVを入力やエラー表示へ展開しない
-        if (cells.some((value) => value.length > 4096)) {
+        if (cells.some((value, index) => value.length > (protectedCells[index] ? 4097 : 4096))) {
             errors.push({ line, message: 'セルの値が長すぎます。分類用のCSV列を確認してください。' });
             return;
         }
-        // API列名と値を一度だけ対応付け
-        const values = Object.fromEntries(header.map((name, position) => [name, cells[position].trim()]));
+        // 長さを検証した後、保護された元の空白や改行は維持する
+        const values = Object.fromEntries(header.map((name, position) => {
+            // 列を並べ替えた場合も見出しと同じ位置から読み取る
+            const cell = cells[position];
+            // 出力時に付加した一文字だけを復元し、通常の値は従来どおり前後空白を除く
+            return [name, protectedCells[position] ? cell.slice(1) : cell.trim()];
+        }));
         // ラベルや大文字小文字の推測で項目を補完しない
         const apiName = values.FieldApiName;
         // 読取専用・不可視・存在しない項目は更新対象にしない

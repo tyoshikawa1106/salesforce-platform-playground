@@ -70,7 +70,7 @@ public with sharing class SalesforceApiClient {
         if (status != null && status != ConnectApi.CredentialAuthenticationStatus.Configured) {
             return status;
         }
-        verifyOrganization();
+        verifyIdentity();
         return ConnectApi.CredentialAuthenticationStatus.Configured;
     }
 
@@ -181,22 +181,44 @@ public with sharing class SalesforceApiClient {
     }
 
     /**
-     * 接続先組織の確認
+     * 標準のトークン更新後に接続先組織と実行ユーザーを照合
      */
-    public void verifyOrganization() {
-        Map<String, Object> response = request('query/?q=SELECT+Id+FROM+Organization', 'GET', null);
-        // 認証先の組織IDを応答検証へ渡す
-        try {
-            // 現在組織と認証先の識別子だけを比較する
-            new SalesforceApiProtocol.RecordReader().requireQueryRecord(response, 'Id', String.valueOf(UserInfo.getOrganizationId()));
-        } catch (IntegrationException error) {
-            // 識別子不一致と応答不備を区別し、組織IDは公開しない
-            if (error.getMessage().startsWith('[OE-API-ID-MISMATCH]')) {
-                throw new IntegrationException('[OE-ORG-MISMATCH] API接続先がこのSalesforce組織と一致しません。');
-            }
-            throw new IntegrationException('[OE-ORG-RESPONSE] API接続先の組織情報を確認できませんでした。');
+    public void verifyIdentity() {
+        // 期限切れ時に401を返すREST APIで指定ログイン情報の自動更新を先に行う
+        HttpResponse probe = sendRequest('/services/data/v' + API_VERSION + '/', 'GET', null);
+        if (probe.getStatusCode() / 100 != 2) {
+            throw new IntegrationException(SalesforceApiProtocol.httpMessage(probe));
         }
+        // 本人確認の応答を業務処理や画面には渡さない
+        HttpResponse response = sendRequest('/services/oauth2/userinfo', 'GET', null);
+        new IdentityResponse().requireIdentity(response);
+    }
 
+    /**
+     * 本人確認専用の応答判定
+     */
+    private class IdentityResponse {
+        /**
+         * 本人確認の応答を検証し、認証情報は呼び出し元にも返さない
+         * @param response 同じ指定ログイン情報で取得したUserInfo応答
+         */
+        public void requireIdentity(HttpResponse response) {
+            // UserInfo固有の失効応答は標準の再認証へ案内
+            if (response.getStatusCode() == 403 &&
+                    new Set<String>{ 'Bad_OAuth_Token', 'Missing_OAuth_Token' }.contains(response.getBody()?.trim())) {
+                throw new IntegrationException('[OE-AUTH-401] APIが認証を拒否しました。');
+            }
+            if (response.getStatusCode() / 100 != 2) {
+                // エラー本文から公開コードも抽出しない
+                throw new IntegrationException(SalesforceApiProtocol.httpStatusMessage(response.getStatusCode()));
+            }
+            // どちらかの識別子が欠けている場合も拒否
+            Map<String, Object> identity = new SalesforceApiProtocol.RecordReader().readResponse(response.getBody());
+            if (!String.valueOf(UserInfo.getOrganizationId()).equals(identity.get('organization_id')) ||
+                    !String.valueOf(UserInfo.getUserId()).equals(identity.get('user_id'))) {
+                throw new IntegrationException('[OE-IDENTITY-MISMATCH] API認証の組織またはユーザーが一致しません。');
+            }
+        }
     }
 
     /**

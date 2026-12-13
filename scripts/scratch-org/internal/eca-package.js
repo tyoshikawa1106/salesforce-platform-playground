@@ -129,7 +129,13 @@ function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl,
         delete global.fields.consumerSecret;
     }
     for (const { fields } of settings) {
+        // 取得元のリンクを新しい組織に持ち込まない
         delete fields.oauthLink;
+        // 本人確認が必要な組織内アプリだけ一時パッケージの許可範囲を統一する。
+        if (['InternalSalesforceApi', 'ExternalClientAppManager'].includes(fields.externalClientApplication)) {
+            // アプリ側でUserInfoを許可する。
+            fields.commaSeparatedOauthScopes = 'Api, RefreshToken, OpenID';
+        }
     }
     // 設定された対応とパッケージのプロバイダーを双方向に照合する。
     const providerNames = providers.map(({ name }) => name);
@@ -187,6 +193,19 @@ function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl,
         const origin = providerOrigins.get(references[0]?.externalAuthIdentityProvider);
         if (references.length !== 1 || !origin) {
             throw new Error('外部ログイン情報の認証プロバイダー参照を確認してください。');
+        }
+        // 外部ログイン情報側の要求範囲が異なる場合はデプロイ前に中止する。
+        if (
+            ['InternalSalesforceApi', 'ExternalClientAppManager'].includes(
+                providerApps[references[0].externalAuthIdentityProvider]
+            )
+        ) {
+            // 重複や不足を含むスコープはそのまま使用しない。
+            const scopes = parameters.filter((parameter) => parameter.parameterName === 'Scope');
+            // 認証画面と本人確認で使う権限を一致させる。
+            if (scopes.length !== 1 || scopes[0].parameterValue !== 'api refresh_token openid') {
+                throw new Error('組織内APIのOAuthスコープを確認してください。');
+            }
         }
         credentialOrigins.set(name, origin);
     }

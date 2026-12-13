@@ -999,6 +999,7 @@
         <members>userCreateAssistant</members>
         <members>setupAuditTrailChart</members>
         <members>apexBatchExplorer</members>
+        <members>loginHistoryChart</members>
         <members>loginHistoryExplorer</members>
         <members>setupAuditTrailExplorer</members>
         <members>setupAuditTrailExportModal</members>

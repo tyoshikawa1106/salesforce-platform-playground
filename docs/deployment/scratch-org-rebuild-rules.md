@@ -70,7 +70,7 @@ alias の付け方と Scratch definition の feature 判断は、[Scratch Org �
 2. [External Client App の手順](#external-client-app-の扱い)で枠を作成します。
 3. 同じ alias で `assign-permission-set.js`、`run-apex-tests.js`、`import-test-data.js` の各ステップを順に実行します。
 
-一括実行は ECA の OAuth 設定まで反映する別の経路です。
+一括実行は ECA の OAuth 設定まで反映する別の経路です。`InternalSalesforceApi` と `ExternalClientAppManager` の一時パッケージでは、本人確認用に `Api, RefreshToken, OpenID` を許可します。対応する外部ログイン情報のスコープが `api refresh_token openid` と一致しない場合は反映を中止します。
 
 ## 一括実行
 

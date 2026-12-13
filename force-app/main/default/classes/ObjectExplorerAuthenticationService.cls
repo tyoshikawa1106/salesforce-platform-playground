@@ -33,8 +33,8 @@ public with sharing class ObjectExplorerAuthenticationService {
             if (reason.startsWith('[OE-AUTH-401]')) {
                 return createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.NotConfigured);
             }
-            if (reason.startsWith('[OE-ORG-MISMATCH]')) {
-                state.put('message', '認証先の組織が一致しません。指定ログイン情報 InternalSalesforceApi の接続先と、認証した組織を確認してください。');
+            if (reason.startsWith('[OE-IDENTITY-MISMATCH]')) {
+                state.put('message', '認証先の組織またはユーザーが一致しません。指定ログイン情報 InternalSalesforceApi の接続先と、認証した組織を確認してください。');
             } else if (reason.startsWith('[OE-API-HTTP-403]')) {
                 state.put('message', 'Salesforce API がアクセスを拒否しました（HTTP 403）。認証したユーザーの API 利用権限とアクセス制限を確認してください。');
             }
