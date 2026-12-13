@@ -50,6 +50,11 @@ public with sharing class AccountMassUpdateSelector {
             query += ' AND' +
                 ' IsPersonAccount = false';
         }
+        // 保存中に追加された行で元のページ末尾が押し出されないようにする
+        if (!wrapper.recordIds.isEmpty()) {
+            plan.binds.put('pageIds', wrapper.recordIds);
+            query += ' AND Id IN :pageIds';
+        }
         // ワイルドカード文字を通常文字として検索
         if (String.isNotBlank(wrapper.searchTerm)) {
             plan.binds.put(

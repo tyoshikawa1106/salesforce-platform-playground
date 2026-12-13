@@ -320,11 +320,14 @@ describe('取引先一括更新画面', () => {
             .dispatchEvent(new CustomEvent('change', { detail: { recordId: '005000000000002AAA' } }));
         await flush();
         saveAccounts.mockResolvedValue({ successIds: [last.Id], errors: {} });
-        // 所有者移転で末尾行の参照権限がなくなり、再検索では次ページの行が繰り上がる
-        searchAccounts.mockResolvedValueOnce({ ...response, records: [record, following], hasNext: false });
+        // 所有者移転で参照できなくなった末尾行は再取得されない
+        searchAccounts.mockResolvedValueOnce({ ...response, records: [record], hasNext: false });
         button(element, '変更を保存').click();
         await flush();
         expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(1);
+        expect(searchAccounts).toHaveBeenLastCalledWith({
+            request: expect.objectContaining({ pageIds: [record.Id, last.Id] })
+        });
         expect(button(element, '次へ').disabled).toBe(false);
         searchAccounts.mockResolvedValueOnce({ ...response, records: [following] });
         button(element, '次へ').click();

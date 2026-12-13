@@ -465,7 +465,9 @@ export default class AccountMassUpdate extends LightningElement {
             await notifyRecordUpdateAvailable(successIds.map((recordId) => ({ recordId })));
             // 保存後の実値を現在ページの条件で再取得
             const anchor = this.anchors[this.pageIndex];
-            const result = await searchAccounts(this.searchRequest(this.appliedFilters, anchor));
+            const request = this.searchRequest(this.appliedFilters, anchor);
+            request.request.pageIds = pageRecords.map((record) => record.Id);
+            const result = await searchAccounts(request);
             // 権限変化による失敗も保存成功とは分けて扱う
             if (result.errorMessage) {
                 throw new Error(result.errorMessage);
@@ -480,10 +482,8 @@ export default class AccountMassUpdate extends LightningElement {
             this.records = pageRecords
                 .map((record) => failedMap.get(record.Id) || freshMap.get(record.Id))
                 .filter(Boolean);
-            // 保存前の境界より後ろの行へ進める状態を維持
-            // 再取得したページ全体で該当件数を確認
+            // ID指定の再取得では後続行を照会しないため、元の境界と次ページ判定を維持
             this.pageConfirmedEmpty = result.records.length === 0;
-            this.hasNext = this.hasNext || result.hasNext;
             // 最新の項目更新権限を反映
             this.editableFields = result.editableFields;
             // 表示する行のレコードタイプ別選択肢を準備

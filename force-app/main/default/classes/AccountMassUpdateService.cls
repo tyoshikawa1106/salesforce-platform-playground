@@ -53,14 +53,12 @@ public with sharing class AccountMassUpdateService {
         }
         // 未指定の条件は空検索として扱う
         AccountMassUpdateWrapper input = request ?? new AccountMassUpdateWrapper();
-        // 日付の逆転と不完全なページ境界を拒否
-        Boolean reversed = input.endDate != null && input.startDate?.daysBetween(input.endDate) < 0;
-        // 不完全なページ境界も日付不正と同じ案内で拒否
-        if (reversed || ((input.afterCreated == null) != (input.afterId == null))) {
-            wrapper.errorMessage = '検索条件が不正です。開始日・終了日とページを確認してください。';
-            // 検索期間またはページ指定のエラーを返す
+        SearchConditions conditions = new SearchConditions();
+        wrapper.errorMessage = conditions.validate(input, this.recordLimit);
+        if (String.isNotEmpty(wrapper.errorMessage)) {
             return wrapper;
         }
+        wrapper.recordIds.addAll(input.pageIds ?? new List<Id>());
         // 空白だけの入力を検索なしに正規化
         wrapper.searchTerm = input.searchTerm?.trim() ?? '';
         // 利用者のタイムゾーンで日付境界を生成
@@ -311,5 +309,28 @@ public with sharing class AccountMassUpdateService {
         // 一覧の項目以外を更新する要求を拒否
         Set<String> allowedFields = new Set<String>(wrapper.editableFields);
         return allowedFields.containsAll(suppliedFields) ? '' : '更新できない項目が含まれています。';
+    }
+
+    /**
+     * 取引先一括更新画面の検索条件
+     */
+    private class SearchConditions {
+        /**
+         * 検索範囲と保存後の再取得対象の検証
+         * @param input 日付、ページ境界、再取得対象ID
+         * @param limitSize 1ページの表示上限
+         * @return 不正な条件の案内。正常時は空文字
+         */
+        public String validate(AccountMassUpdateWrapper input, Integer limitSize) {
+            Boolean reversed = input.endDate != null && input.startDate?.daysBetween(input.endDate) < 0;
+            if (reversed || ((input.afterCreated == null) != (input.afterId == null))) {
+                return '検索条件が不正です。開始日・終了日とページを確認してください。';
+            }
+            List<Id> ids = input.pageIds;
+            if (ids != null && (ids.isEmpty() || ids.size() > limitSize || ids.contains(null))) {
+                return '再取得する取引先を1〜' + limitSize + '件指定してください。';
+            }
+            return '';
+        }
     }
 }
