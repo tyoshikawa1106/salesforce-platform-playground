@@ -118,7 +118,8 @@ public class SandboxMaskingServiceTest {
             Assert.isTrue(service.resolveManualFields(null).isEmpty());
             for (SandboxMaskingWrapper option : service.additionalObjects()) {
                 if (option.value == 'Case' || option.value == 'Product2') {
-                    assertAutomaticSelection(service, option.value);
+                    assertAutomaticSelection(service, option.value, '');
+                    assertAutomaticSelection(service, option.value, 'CreatedDate');
                 }
             }
             try {
@@ -135,11 +136,12 @@ public class SandboxMaskingServiceTest {
      * 手動欄を空にできるのは自動対象のある追加オブジェクトだけ
      * @param service 受付時の項目検証
      * @param name 実行組織で利用できる追加対象
+     * @param input 空欄または対象外の日時項目
      */
-    private static void assertAutomaticSelection(SandboxMaskingService service, String name) {
+    private static void assertAutomaticSelection(SandboxMaskingService service, String name, String input) {
         Map<String, String> automatic = service.rulesFor(service.getObject(name));
         try {
-            Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{name => ''});
+            Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{name => input});
             Assert.isFalse(automatic.isEmpty(), '自動対象のある追加オブジェクトを受理');
             Assert.areEqual(new List<String>(), selection.get(name));
         } catch (SandboxMaskingService.MaskingException expected) {
@@ -175,6 +177,9 @@ public class SandboxMaskingServiceTest {
             Map<String, List<String>> selected = service.resolveManualFields(inputs);
             Assert.isFalse(selected.containsKey('Contact'), 'メール・電話は手動指定から除外');
             Assert.areEqual(new List<String>{'Description'}, selected.get('Task'));
+            Map<String, String> rules = service.rulesFor(service.getObject('Contact'), new List<String>{'LastName', 'Description'});
+            Assert.areEqual('RECORD_ID', rules.get('LastName'));
+            Assert.areEqual('MANUAL', rules.get('Description'));
             Test.stopTest();
         }
     }
