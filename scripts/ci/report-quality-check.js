@@ -177,7 +177,8 @@ function main({ env = process.env, now = () => new Date(), runGhCommand = runGh 
         sha: env.GITHUB_SHA
     };
 
-    // 各jobの結果を独立した監視Issueとして順番に反映する。
+    // 依存関係の監査と品質チェックは別々のIssueで復旧を判定する。
+    reportCheck({ ...context, checkName: 'Nightly npm audit', result: env.AUDIT_RESULT });
     reportCheck({ ...context, checkName: 'Nightly npm checks', result: env.NPM_RESULT });
     // Windows固有の結果も別の監視Issueへ反映する。
     reportCheck({ ...context, checkName: 'Weekly Windows script checks', result: env.WINDOWS_RESULT });
