@@ -90,3 +90,8 @@ it('reuses only matches after the same ID and timestamp within the cached range'
     expect(remainingMatchRecords(batch, { nextId: 'b', nextTime: 'other' })).toBeUndefined();
     expect(remainingMatchRecords(batch, {})).toBeUndefined();
 });
+
+it.each(['=1', '  +2', '-2', '@a,"b"\nc', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
+    const csv = formatCsvPage([{ Action: value, Display: -2, Section: null }]);
+    expect(csv).toContain('"\'' + value.replace(/"/g, '""') + '","-2",""');
+});

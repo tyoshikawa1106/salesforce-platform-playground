@@ -157,7 +157,14 @@ export function chartGroups(totals, labels) {
  */
 export function csvLine(row, fields) {
     // null の値は空欄で表現する。
-    return fields.map(key => '"' + String(row[key] ?? '').replace(/"/g, '""') + '"').join(',') + '\n';
+    return fields.map(key => {
+        // 数値の符号は維持し、文字列の数式だけを無効化
+        const value = row[key];
+        // 空白に続く数式や先頭の制御文字も保護
+        const safe = typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@-])/u.test(value) ? "'" + value : value;
+        // 改行はセル内に残し、引用符を二重化
+        return '"' + String(safe ?? '').replace(/"/g, '""') + '"';
+    }).join(',') + '\n';
 }
 
 /**
