@@ -53,17 +53,16 @@ async function edit() {
 }
 
 describe('c-user-locale-settings', () => {
-    let originalLocation;
+    let reload;
     beforeEach(() => {
         getSettings.mockResolvedValue(response);
         saveSettings.mockResolvedValue({ language: 'en_US', locale: 'en_US', errorMessage: '' });
-        originalLocation = window.location;
-        delete window.location;
-        window.location = { reload: jest.fn() };
+        // jsdom 31 の window.location は再定義できないため、委譲先の再読み込みだけを差し替える
+        reload = jest.spyOn(window._document._location, 'reload').mockImplementation(() => {});
     });
     afterEach(() => {
         document.body.replaceChildren();
-        window.location = originalLocation;
+        reload.mockRestore();
         jest.resetAllMocks();
     });
 
@@ -128,7 +127,7 @@ describe('c-user-locale-settings', () => {
         expect(button(element, 'キャンセル').disabled).toBe(true);
         resolveSave({ language: 'en_US', locale: 'en_US', errorMessage: '' });
         await flush();
-        expect(window.location.reload).toHaveBeenCalledTimes(1);
+        expect(reload).toHaveBeenCalledTimes(1);
         expect(combo(element, 'language')).toBeNull();
         expect(element.shadowRoot.querySelector('dl').textContent).toContain('英語');
         expect(element.shadowRoot.querySelector('dl').textContent).toContain('米国');
@@ -160,7 +159,7 @@ describe('c-user-locale-settings', () => {
         expect(combo(element, 'language').value).toBe('fr');
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('地域');
         expect(button(element, '保存').disabled).toBe(false);
-        expect(window.location.reload).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
         await expect(element).toBeAccessible();
     });
 
@@ -174,7 +173,7 @@ describe('c-user-locale-settings', () => {
         expect(combo(element, 'locale').value).toBe('en_GB');
         button(element, '保存').click();
         await flush();
-        expect(window.location.reload).toHaveBeenCalledTimes(1);
+        expect(reload).toHaveBeenCalledTimes(1);
     });
 
     it('rejects missing automatic defaults until a valid locale is selected', async () => {
@@ -242,7 +241,7 @@ describe('c-user-locale-settings', () => {
         element.remove();
         resolveSave({ language: 'en_US', locale: 'en_US', errorMessage: '' });
         await flush();
-        expect(window.location.reload).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it.each(['success', 'validation', 'transport'])('waits for a pending %s save before loading after reconnect', async (outcome) => {
@@ -274,7 +273,7 @@ describe('c-user-locale-settings', () => {
         expect(element.shadowRoot.textContent).toContain(outcome === 'success' ? '英語' : '日本語');
         expect(button(element, '編集').disabled).toBe(false);
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
-        expect(window.location.reload).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
         button(element, '編集').click();
         await flush();
         expect(combo(element, 'language').value).toBe(outcome === 'success' ? 'en_US' : 'ja');
@@ -299,7 +298,7 @@ describe('c-user-locale-settings', () => {
         await flush();
         expect(getSettings).toHaveBeenCalledTimes(2);
         expect(button(element, '編集').disabled).toBe(false);
-        expect(window.location.reload).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it('does not fetch while detached when a save awaited by a reconnect finishes', async () => {
@@ -315,7 +314,7 @@ describe('c-user-locale-settings', () => {
         resolveSave({ language: 'ja', locale: 'en_GB', errorMessage: '' });
         await flush();
         expect(getSettings).toHaveBeenCalledTimes(1);
-        expect(window.location.reload).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
         document.body.appendChild(element);
         await flush();
         expect(getSettings).toHaveBeenCalledTimes(2);
@@ -323,7 +322,7 @@ describe('c-user-locale-settings', () => {
     });
 
     it('distinguishes a reload failure from a failed save', async () => {
-        window.location.reload.mockImplementationOnce(() => {
+        reload.mockImplementationOnce(() => {
             throw new Error('reload');
         });
         const element = await edit();

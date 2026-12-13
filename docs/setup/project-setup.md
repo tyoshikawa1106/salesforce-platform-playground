@@ -50,6 +50,13 @@ Husky、lint-staged、Prettier、ESLint、SLDS Linter、LWC Jest など、コミ
 
 Dependabot の更新時に、上流の依存範囲と読み込み方法を確認します。上流が修正版を採用した経路から該当する固定とパッチを外し、再インストール後に監査、ESLint、SLDS Linter、Jest、上表の操作を確認します。監査ではローカルパッチの内容や API の互換性までは検証できません。最後のパッチを撤去するときは `postinstall` と `patch-package` も削除します。
 
+### npm インストール時の非推奨通知とスクリプトの扱い
+
+- LWC のテスト変換では、旧 Babel プラグインの読み込み先を公式後継の `@babel/plugin-transform-dynamic-import` に指定しています。LWC Jest の更新で後継版が直接使われるようになったら、この指定を外します。
+- SLDS Linter が利用する Cheerio の `encoding-sniffer` と、Jest の `jest-environment-jsdom`・`jsdom` を更新し、旧文字コード処理と DOM の依存を置き換えています。上流の対応後は該当する固定を外し、文字コード判定、Shadow DOM 内の通知、画面再読み込みのテストを確認します。再読み込みのテストは jsdom 内部の `_document._location` に依存するため、jsdom 更新時に委譲先も確認します。
+- Salesforce 公式の LWC Jest が依存する `@lwc/engine-server` は、npm のインストール時に通知がなくても配布元の README では非推奨です。LWC Jest の更新時に SSR の依存先を確認します。
+- macOS の `fsevents` は配布済みのバイナリでファイル監視ができるため、`allowScripts` でインストールスクリプトの実行を拒否しています。更新時は `npm install-scripts ls` で未確認のスクリプトを調べ、macOS でファイルの変更通知が届くことを確認します。
+
 ## Prettier
 
 Salesforce 開発では Apex、metadata、LWC を 4 spaces で扱います。
