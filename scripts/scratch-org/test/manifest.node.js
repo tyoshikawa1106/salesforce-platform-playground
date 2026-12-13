@@ -81,7 +81,8 @@ function getLightningComponentBundleNames() {
 
 // 取得済みsourceのうち、Scratch Org初期反映から意図的に除外するmetadataを定義する。
 const excludedSourceNames = {
-    PermissionSet: new Set(['LwcExternalClientAppManager', 'LwcObjectExplorer']),
+    // AdminToolkitAccess は初期反映時点で未作成の外部認証プリンシパルを参照する。
+    PermissionSet: new Set(['AdminToolkitAccess', 'LwcExternalClientAppManager', 'LwcObjectExplorer']),
     FlexiPage: new Set(['CommandCenterApp_UtilityBar']),
     Flow: new Set(['customer_satisfaction', 'net_promoter_score']),
     Layout: new Set([
