@@ -12,12 +12,12 @@ AI エージェントがこのリポジトリで開発作業を行うときの�
 | metadata の取得、編集、Git 管理                                                                                                                                       | [メタデータ管理ルール](metadata-rules.md)                                                      |
 | 外部クライアントアプリケーションの命名・認証設定                                                                                                                      | [外部クライアントアプリケーション管理ルール](external-client-app-rules.md)                     |
 | docs の追加、変更、配置、記載粒度                                                                                                                                     | [ドキュメント配置ルール](documentation-rules.md)                                               |
-| 機能の振る舞い変更、機能仕様書の追加・更新・棚卸し                                                                                                                    | [機能仕様書ルール](specification-rules.md)                                                     |
+| 機能の振る舞い変更、運用スクリプト・設定を含む仕様書の追加・更新・棚卸し                                                                                              | [機能仕様書ルール](specification-rules.md)                                                     |
 | ブランチ、コミット、PR、マージ                                                                                                                                        | [GitHub 運用ルール](github-rules.md)                                                           |
 | Issue、PR、マージ、依存更新、Project、Milestone、Release、CI                                                                                                          | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)                                 |
 | Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../deployment/org-operation-rules.md)                                         |
 | metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../deployment/metadata-deletion-rules.md)                               |
-| Scratch Org の作成、再現                                                                                                                                              | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md)                           |
+| Scratch Org の作成、再現、削除                                                                                                                                        | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md)                           |
 | Scratch Org のパッケージ、alias、作成時の前提の確認                                                                                                                   | [Scratch Org 再現の前提と設定](../deployment/scratch-org-rebuild-reference.md)                 |
 | Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../deployment/scratch-org-definition-feature-rules.md) |
 | Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../deployment/scratch-org-manifest-rules.md)                 |
@@ -62,6 +62,7 @@ AI エージェントがこのリポジトリで開発作業を行うときの�
 #### 検出時の報告と停止
 
 - 作業開始時に既知の未解消指摘を確認する。依存を変更する場合は変更前後に監査し、それ以外の開発でも最初のコミット・組織検証・deploy のうち最も早い操作の前に監査結果を確認する。監査のために外部送信の制限を解除しない。
+- 名前解決や接続に失敗した場合は、失敗した実行環境と利用可能な実行権限を確認する。送信先と送信内容が許可範囲内で、同じ監査コマンドを実行できる承認済みの環境があれば、再承認を求めずに再実行する。結果を確認できるまでは停止条件を維持し、過去の監査結果や通信を伴わない実行だけで解消と判断しない。
 - ローカル、CI、Dependabot で脆弱性の指摘を 1 件でも確認したら、次の工程へ進む前に直ちにユーザーへ報告する。調査の完了や最終報告まで待たない。`low`・`moderate`、開発依存、間接依存、着手前からの指摘も対象とする。`npm audit --audit-level=high` の終了コードが 0 でも、出力の全重大度を確認する。
 - 初報では検出元、重大度別の件数、判明した影響、未確認事項、停止した操作、次に調べる内容を伝える。影響を受けるパッケージ数と勧告数を区別する。比較の根拠がない段階で「既存」「今回混入」「影響なし」と断定しない。
 - 指摘の解消を確認するまで、作業中の変更のコミット、組織検証、deploy、push、PR 作成、マージ、完了報告を停止する。依頼済みの操作も対象にする。開始済みのジョブは結果を確認して報告し、後続操作を開始しない。原因調査、承認範囲内の修正とその検証は続ける。
@@ -259,8 +260,6 @@ npm run code-analyzer:ci
 ### 定期品質チェックと同等のローカルチェック
 
 定期品質チェックで実行される品質確認は、push 前にローカルでも実行します。変更内容に関係なく項目を省略せず、失敗を解消してからpushします。
-
-`npm audit` は終了コードが 0 でも全重大度の件数を確認します。指摘がある場合や監査結果を確認できない場合は、[検出時の報告と停止](#検出時の報告と停止)に従います。
 
 ```sh
 npm audit --audit-level=high

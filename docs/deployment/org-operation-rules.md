@@ -13,8 +13,8 @@
 ## 絶対ルール
 
 - 開発中の動作確認 deploy、push 前の validate / dry-run、通常開発外の deploy は、Git 差分に含まれる deploy 可能な metadata と、動作に必要なことを明示した依存 metadata だけを対象にする。
-- `force-app` 全体、retrieve 用 manifest、Scratch Org 再構築用 manifest、org 全体を表す manifest を通常開発や deploy に使わない。
-- PRの作成・マージ依頼はdeployの依頼を意味しない。マージ依頼の完了範囲はPRマージ、`main`同期、作業ブランチ整理までとする。組織反映が明示された場合も、依頼範囲外のmetadataやorg全体をdeployする許可を意味しない。
+- 通常開発と別組織への反映では、`force-app` 全体、一括取得専用 manifest、Scratch Org 初期反映用 manifest、組織全体を表す manifest を使わない。Scratch Org の初期構築と調査用 dry-run は通常開発と区別する。
+- PRの作成・マージ依頼はdeployの依頼を意味しない。組織反映が明示された場合も、依頼範囲外のmetadataやorg全体をdeployする許可を意味しない。
 - FlexiPage は、そのファイルが依頼された Git 差分に含まれ、deploy 対象として明示されている場合だけ scope に含める。
 - 対象外 metadata が一件でも混ざる場合は実行を停止し、scope を修正する。広い scope のまま続行しない。
 

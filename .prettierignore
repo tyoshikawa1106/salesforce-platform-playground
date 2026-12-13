@@ -15,8 +15,7 @@ coverage/
 docs/knowledge/**
 docs/discussions/**
 
-export-out/*
-!export-out/export-out-guide.md
+export-out/
 
 logs/**
 !logs/**/
