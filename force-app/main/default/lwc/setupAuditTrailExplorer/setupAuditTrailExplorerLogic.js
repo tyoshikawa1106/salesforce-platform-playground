@@ -25,7 +25,7 @@ const HISTORY_FIELDS = [
 ];
 
 // 見出しとデータの両方で表計算ソフトの数式開始を検出
-const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@-])/u;
+const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
 
 /**
  * 履歴一覧の列定義

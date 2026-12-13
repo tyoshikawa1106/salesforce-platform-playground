@@ -9,7 +9,7 @@ const CLASSIFY_CSV_LABELS = ['オブジェクトラベル', 'オブジェクトA
 export const CLASSIFY_CSV_LIMITS = Object.freeze({ rows: 10000, bytes: 5 * 1024 * 1024, owners: 500 });
 
 // 空白に続く演算子や先頭の制御文字も数式として保護
-const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@-])/u;
+const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
 
 // 構造一覧の列と保存済み分類の列順を固定
 const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '説明', 'ヘルプテキスト', '作成日', '最終更新日', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID'];

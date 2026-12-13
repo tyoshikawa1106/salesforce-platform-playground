@@ -35,6 +35,6 @@ it('uses the same native fields for the table, CSV headers and values including 
         .toBe('"a,""b""\nc","","false","row",""\n');
 });
 
-it.each(['=1', '  +2', '-2', '@a,"b"\nc', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
+it.each(['=1', '  +2', '-2', '@a,"b"\nc', '＝1', '＋2', '－2', '＠a,"b"\nc', '　＝1', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
     expect(csvLine({ value, amount: -2, blank: null }, ['value', 'amount', 'blank'])).toBe('"\'' + value.replace(/"/g, '""') + '","-2",""\n');
 });

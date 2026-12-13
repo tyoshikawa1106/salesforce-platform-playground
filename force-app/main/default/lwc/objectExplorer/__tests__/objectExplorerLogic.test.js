@@ -282,7 +282,7 @@ it('CSVと保存失敗が同時に残っても明細は合わせて5件までに
     expect(classificationErrorGroups([], failed)[0].rows).toHaveLength(5);
 });
 
-it.each(['=1', '  +2', '-2', '@a,"b"\nc', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
+it.each(['=1', '  +2', '-2', '@a,"b"\nc', '＝1', '＋2', '－2', '＠a,"b"\nc', '　＝1', '\ttext', '\rtext', '\ntext'])('CSVの数式開始文字を保護して元の文字列を保持する %j', (value) => {
     const data = { Name: { ...classifyData.Name, businessStatus: value, securityClassification: "'=literal" } };
     const edits = createClassifyEdits(data);
     const csv = classifyCsv('Account', fields, data, edits);
