@@ -167,6 +167,7 @@ PR用の`.github/workflows/code-analyzer.yml`、定期実行用の`.github/workf
 
 ### Dependabot
 
+- npm依存の手動変更前には[Dependabot と既存 PR の優先検証](agent-development-rules.md#dependabot-と既存-pr-の優先検証)を行う。依存更新PRの確認結果には、関連PRの有無、単独での検証結果、追加修正の理由を記録する。Dependabot作成のPRでは承認・変更要求レビューに記録する。
 - Dependabot alertsとsecurity updatesは既知脆弱性の継続監視と修正PR作成に使う。CIの`npm audit`は変更時の混入防止、Dependabotは継続的な検出と更新提案を担当する。
 - version updatesはnpm依存とGitHub Actionsの更新PRを週次で作成するために使う。
 - npm依存更新PRには`enhancement`と`area:testing`、GitHub Actions更新PRには`enhancement`と`area:github`を付ける。
