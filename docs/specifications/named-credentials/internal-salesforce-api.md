@@ -27,7 +27,7 @@ Metadata API の SOAP リクエストでは、`MetadataApiSoapCodec` が本文�
 | 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                  |
 | 外部認証 ID プロバイダー         | `InternalSalesforceApi`                                                                      |
 | 外部クライアントアプリケーション | [Salesforce API アクセス（組織内）](../external-client-apps/internal-salesforce-api.md)      |
-| スコープ                         | `api refresh_token`                                                                          |
+| スコープ                         | `api refresh_token openid`                                                                   |
 | プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                           |
 | パラメーター名                   | `InternalSalesforceApiUserPrincipal`                                                         |
 | シーケンス番号                   | 1                                                                                            |

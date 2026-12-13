@@ -505,3 +505,24 @@ test('シークレット参照を登録時だけ有効化し、登録失敗時�
         rmSync(directory, { recursive: true, force: true });
     }
 });
+
+test('本人確認用アプリのスコープを一時成果物で統一する', () =>
+    withPackage((base) => {
+        prepareEcaPackage(base, target);
+        for (const name of ['InternalSalesforceApi_oauth', 'ExternalClientAppManager']) {
+            const xml = readFileSync(path.join(base, 'extlClntAppOauthSettings', name + '.ecaOauth'), 'utf8');
+            assert.equal(
+                parser.parse(xml).ExtlClntAppOauthSettings.commaSeparatedOauthScopes,
+                'Api, RefreshToken, OpenID'
+            );
+        }
+    }));
+
+test('本人確認用の外部ログイン情報にOpenIDがなければ反映前に停止する', () =>
+    withPackage((base) => {
+        mutateXml(base, 'externalCredentials/InternalSalesforceApi.externalCredential', (document) => {
+            const parameters = document.ExternalCredential.externalCredentialParameters;
+            parameters.find((parameter) => parameter.parameterName === 'Scope').parameterValue = 'api refresh_token';
+        });
+        assert.throws(() => prepareEcaPackage(base, target), /OAuthスコープ/);
+    }));
