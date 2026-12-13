@@ -8,7 +8,7 @@ private class ApexBatchExplorerControllerTest {
 
         System.runAs(testUser) {
             Test.startTest();
-            Map<String,Integer> expectedSizes = new Map<String,Integer>{'schedule'=>11,'history'=>10,'batch'=>11,'scheduler'=>9};
+            Map<String,Integer> expectedSizes = new Map<String,Integer>{'schedule'=>13,'history'=>10,'batch'=>11,'scheduler'=>9};
             for (String tab : new List<String>{'schedule','batch','scheduler','history'}) {
                 ApexBatchExplorerWrapper page = ApexBatchExplorerController.loadPage(JSON.serialize(new Map<String,Object>{'tab'=>tab}));
                 Assert.isNotNull(page.rows,tab);
@@ -26,6 +26,12 @@ private class ApexBatchExplorerControllerTest {
                     Assert.areEqual(firstAudit + 3, fields.indexOf('modifiedBy'));
                 } else {
                     Assert.areEqual(tab == 'history' ? 'submitted' : 'created',fields[fields.size()-1]);
+                }
+                if (tab == 'schedule') {
+                    Assert.areEqual('cron', fields[3]);
+                    Assert.areEqual('Cron式', page.columns[3].get('label'));
+                    Assert.areEqual('zone', fields[4]);
+                    Assert.areEqual('予約タイムゾーン', page.columns[4].get('label'));
                 }
                 if (tab == 'history') {
                     Assert.areEqual(AsyncApexJob.CreatedDate.getDescribe().getLabel(),page.columns[page.columns.size()-1].get('label'));
