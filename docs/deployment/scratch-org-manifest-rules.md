@@ -14,7 +14,7 @@ Salesforce DX で Scratch Org を使う場合、manifest は用途ごとに分�
 | 広い調査用 manifest             | org の状態や取得可否を調べるために一時的に使う                      |
 
 - Scratch Org 初期反映用 manifest は Scratch Org を作り直すために使い、Scratch Org で作業した変更を別 org へ戻す用途には使わない。
-- 作業対象 manifest は作業開始前に scope を決めて用意し、Scratch Org からローカルへの retrieve と、ローカルから別 org への deploy に同じ scope を使う。
+- 作業対象 manifest は作業開始前に scope を決めて用意し、Scratch Org からの retrieve、反映先での事前検証、deploy に同じ manifest を使う。
 
 Scratch Org 初期反映用 manifestは、`scripts/scratch-org/test/manifest.node.js`でGit管理中のローカルsourceと照合します。ファイル単位のmetadataと主要なCustomObject配下metadataについて、manifestへの追加漏れと削除済みmemberの残存を検出します。初期反映から意図的に除外するmetadataはテスト内で明示し、新しいsourceを暗黙に除外しません。
 
@@ -44,8 +44,6 @@ git diff
 
 retrieve 結果に対象外の標準 metadata、org 固有値、権限系の広い差分が混ざった場合は、そのまま deploy しません。
 作業対象 manifest を絞り直すか、不要差分を戻してから validate / deploy します。
-
-別 org へ反映する場合は、同じ作業対象 manifest を使い、対象 org の種別に応じて validate または dry-run を行います。検証と deploy の手順・承認条件は[組織操作ルール](org-operation-rules.md)に従います。
 
 ## Apex 開発から Salesforce 組織へのリリース
 
@@ -98,12 +96,6 @@ Apex テストは Scratch Org で先に実行します。
 ```sh
 sf apex run test --test-level RunLocalTests --result-format human --target-org <scratch-org> --wait 30
 ```
-
-### Salesforce 組織への反映
-
-Salesforce 組織へ出す前に、同じ作業対象 manifest を使い、Production とこのリポジトリで実行確認済みの Developer Edition では `deploy validate`、Sandbox と Scratch Org では `deploy start --dry-run` を実行します。いずれも `--test-level RunLocalTests` と確認済みの対象 org alias を指定します。
-
-検証成功後の deploy は、対象 scope の明示承認を受けて[組織操作ルール](org-operation-rules.md)に従って実行します。PR マージは deploy の依頼として扱いません。
 
 ### DevOps Center を使う場合
 

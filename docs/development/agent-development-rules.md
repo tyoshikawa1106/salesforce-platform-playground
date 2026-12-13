@@ -1,24 +1,27 @@
 # AI エージェント開発ルール
 
 AI エージェントがこのリポジトリで開発作業を行うときの共通ルールです。
-Apex、メタデータ、GitHub、デプロイなどの詳細は該当するルール文書に従います。
 
 ## 適用する詳細ルール
 
 この文書を共通の作業順序として使用し、変更内容に応じて次の詳細ルールを併用します。
 
-| 作業内容                                                                                                                                                              | 詳細ルール                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Apex クラス、Trigger、Apex test                                                                                                                                       | [Apex 開発ルール](apex-rules.md)                                     |
-| metadata の取得、編集、Git 管理                                                                                                                                       | [メタデータ管理ルール](metadata-rules.md)                            |
-| docs の追加、変更、配置、記載粒度                                                                                                                                     | [ドキュメント配置ルール](documentation-rules.md)                     |
-| 機能の振る舞い変更、機能仕様書の追加・更新・棚卸し                                                                                                                    | [機能仕様書ルール](specification-rules.md)                           |
-| ブランチ、コミット、PR、マージ                                                                                                                                        | [GitHub 運用ルール](github-rules.md)                                 |
-| Issue、Project、Milestone、Release、CI                                                                                                                                | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)       |
-| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../deployment/org-operation-rules.md)               |
-| metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../deployment/metadata-deletion-rules.md)     |
-| Scratch Org の作成、再現                                                                                                                                              | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md) |
-| テストデータ投入                                                                                                                                                      | [テストデータ投入手順](../deployment/test-data-import.md)            |
+| 作業内容                                                                                                                                                              | 詳細ルール                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Apex クラス、Trigger、Apex test                                                                                                                                       | [Apex 開発ルール](apex-rules.md)                                                               |
+| metadata の取得、編集、Git 管理                                                                                                                                       | [メタデータ管理ルール](metadata-rules.md)                                                      |
+| 外部クライアントアプリケーションの命名・認証設定                                                                                                                      | [外部クライアントアプリケーション管理ルール](external-client-app-rules.md)                     |
+| docs の追加、変更、配置、記載粒度                                                                                                                                     | [ドキュメント配置ルール](documentation-rules.md)                                               |
+| 機能の振る舞い変更、機能仕様書の追加・更新・棚卸し                                                                                                                    | [機能仕様書ルール](specification-rules.md)                                                     |
+| ブランチ、コミット、PR、マージ                                                                                                                                        | [GitHub 運用ルール](github-rules.md)                                                           |
+| Issue、PR、マージ、依存更新、Project、Milestone、Release、CI                                                                                                          | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)                                 |
+| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../deployment/org-operation-rules.md)                                         |
+| metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../deployment/metadata-deletion-rules.md)                               |
+| Scratch Org の作成、再現                                                                                                                                              | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md)                           |
+| Scratch Org のパッケージ、alias、作成時の前提の確認                                                                                                                   | [Scratch Org 再現の前提と設定](../deployment/scratch-org-rebuild-reference.md)                 |
+| Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../deployment/scratch-org-definition-feature-rules.md) |
+| Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../deployment/scratch-org-manifest-rules.md)                 |
+| テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../deployment/test-data-import.md)                                      |
 
 複数の作業内容に該当する場合は、関連するルールをすべて適用します。詳細ルール間で判断が分かれる場合は、より対象を限定した文書を優先し、解消できない場合は変更前に確認します。
 
@@ -100,7 +103,6 @@ Apex、メタデータ、GitHub、デプロイなどの詳細は該当するル�
 - `.env`、`.env.*`、秘密鍵、証明書、token、password、client secret などの実値を含み得るファイルを読まない。
 - 明示依頼なしに、認証情報管理アプリ（macOS のキーチェーンアクセス、Windows の資格情報マネージャー、パスワードマネージャーなど）を起動・操作したり、OS の認証情報管理機能へ直接アクセスしたり、ブラウザで新規ログイン、追加認証、再認証を開始したり、認証設定を変更したりしない。通常の開発操作中に認証画面、パスワード入力、追加認証を求められた場合は、その認証操作を停止して報告する。
 - 開発確認は原則として Chrome を使用する。ブックマーク、タブグループ、プロファイル設定など、ブラウザの永続設定を変更しない。
-- Salesforce 組織の画面確認・CSV 出力には、作業開始時から[組織操作ルールの保存済み CLI 認証と画面確認の手順](../deployment/org-operation-rules.md#保存済みの-cli-認証を使う)を適用する。
 
 ## コードコメント
 
@@ -114,7 +116,7 @@ Apex、メタデータ、GitHub、デプロイなどの詳細は該当するル�
 - ファイルやクラスのヘッダーには機能名、メソッドや関数の見出しにはその操作名を書く。たとえば、画面のヘッダーは「取引先 PDF 出力」、メソッドの見出しは「取引先 ID の検証」とする。
 - 処理ごとのコメントには、その行で使う入力と得られる結果を書く。「取引先 ID から PDF ページの参照を作成」のように、元の値とその行き先を一言でつなぐ。戻り値がない処理では、更新するレコード、画面の変化、通知先などが結果にあたる。
 - 同じ変換が続く場合も、それぞれの行が扱う項目や反映先を書く。空値の扱いや候補の優先順で結果が変わる場合は、その条件を該当行に添える。
-- テストのコメントは、入力条件や期待する結果、テスト用の設定の意図がコードから読み取りにくい場合に添える。ApexDoc の必須範囲とタグは [Apex 開発ルール](apex-rules.md#apexdoc) に従う。
+- テストのコメントは、入力条件や期待する結果、テスト用の設定の意図がコードから読み取りにくい場合に添える。
 
 ### JavaScriptの実装コメント
 
@@ -191,7 +193,7 @@ LWC の Jest test と `scripts/` の Node.js test に適用します。
 
 ## メタデータ変更
 
-- リポジトリで管理するデプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。対象組織のURLやユーザー参照など、実行時に確定する値は元の定義を書き換えず、一時的なデプロイ成果物に設定する。一時成果物はGit管理外に置き、実行後に削除する。反映範囲と最終検証は[組織操作ルール](../deployment/org-operation-rules.md)に従う。
+- リポジトリで管理するデプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。対象組織のURLやユーザー参照など、実行時に確定する値は元の定義を書き換えず、一時的なデプロイ成果物に設定する。一時成果物はGit管理外に置き、実行後に削除する。
 - Settings の `false` を有効化候補として機械的に扱わない。ライセンス、Edition、依存設定、不可逆性、セキュリティ影響を確認してから小さく分けて検証する。
 
 ### カスタムオブジェクトの新規作成
@@ -204,7 +206,7 @@ LWC の Jest test と `scripts/` の Node.js test に適用します。
 ## テストデータ / seed 変更
 
 - org に投入する seed data には、実在の個人情報、顧客情報、秘密情報、org 固有 ID を入れない。
-- seed を追加・変更する場合は、`docs/deployment/test-data-import.md` に従い、投入前に dry-run と対象 org の前提を確認する。
+- seed を追加・変更する場合は、投入前に dry-run と対象 org の前提を確認する。
 
 ## docs / 設定変更
 
@@ -241,7 +243,7 @@ SLDS Linterは`force-app/main/default/lwc`配下のHTMLとCSSを対象にし、�
 npm run code-analyzer:ci
 ```
 
-`logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しません。出力先フォルダの扱いは `logs/code-analyzer/code-analyzer-guide.md` を参照します。
+`logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しません。
 
 ## 変更後確認
 
@@ -254,6 +256,23 @@ npm run code-analyzer:ci
 - docs、Markdown、設定ファイルを変更した場合は、対象ファイルに対して Prettier を実行または確認する。
 - Markdown を変更した場合は、`npm run docs:check` でローカルリンク、見出し、ファイル名、索引からの到達性を確認する。
 
+### 定期品質チェックと同等のローカルチェック
+
+定期品質チェックで実行される品質確認は、push 前にローカルでも実行します。変更内容に関係なく項目を省略せず、失敗を解消してからpushします。
+
+`npm audit` は終了コードが 0 でも全重大度の件数を確認します。指摘がある場合や監査結果を確認できない場合は、[検出時の報告と停止](#検出時の報告と停止)に従います。
+
+```sh
+npm audit --audit-level=high
+npm run prettier:verify
+npm run docs:check
+npm run lint -- --no-error-on-unmatched-pattern
+npm run lint:slds
+npm run code-analyzer:ci
+npm run test:scripts
+npm run test:unit -- -- --runInBand --passWithNoTests
+```
+
 ## 完了判定
 
 完了を報告する前に、次の順序で確認します。確認の粒度は依頼の規模に合わせ、一覧は作業中の整理として扱います。専用ファイルの作成や項目ごとの追加承認は必須にしません。
@@ -261,7 +280,7 @@ npm run code-analyzer:ci
 1. 依頼事項、合意した変更範囲、作業中の追加指示、既知のレビュー指摘を一覧にし、各項目の完了条件と確認結果を照合する。実施済みの作業だけを基準に、依頼範囲を狭めない。
 2. 直した箇所だけでなく、対象範囲のファイル全体と変更に直接関係する依存先をレビューする。ルール文書の整理では、規定の集約先、重複、矛盾、削除した条件の保持を確認する。
 3. 指摘を修正した場合は、修正後の最終差分で内容レビューと影響する検証を行う。文書検査、テスト、静的解析の成功を、それらが検査していない内容の確認結果として扱わない。
-4. 開発完了前に[定期品質チェックと同等のローカルチェック](apex-rules.md#定期品質チェックと同等のローカルチェック)をリポジトリ全体で実行する。着手前からのエラーも含め、すべて成功するまで開発完了としない。依存監査は終了コードに加え、[再開と完了の条件](#再開と完了の条件)を確認する。
+4. 開発完了前に[定期品質チェックと同等のローカルチェック](#定期品質チェックと同等のローカルチェック)をリポジトリ全体で実行する。着手前からのエラーも含め、すべて成功するまで開発完了としない。依存監査は終了コードに加え、[再開と完了の条件](#再開と完了の条件)を確認する。
 5. 各項目を確認済み・未対応・未確認に区別し、すべての完了条件を確認できた場合だけ完了と報告する。未対応や未確認がある場合は作業を継続し、継続できない場合は未完了の項目と理由を明示する。着手済み、実行中、予定を完了と扱わない。
 
 ## 作業報告

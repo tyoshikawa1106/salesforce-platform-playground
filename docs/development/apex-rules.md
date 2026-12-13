@@ -133,7 +133,7 @@ Map を渡す場合はキーと値の意味を、引数に結果を書き込む�
 
 独自実装するApex本体では、ローカル変数の宣言、代入、分岐、ループ、返却、DML、SOQL、メソッド呼び出しなど、意味を持つ処理ごとに`//`コメントを直前へ1行ずつ記載します。
 
-文言の例は [LWC・Visualforce・Apex のコメント](agent-development-rules.md#lwcvisualforceapex-のコメント) を参照してください。
+例えば、取引先 ID をキーに検索結果を整理する処理には「取引先 ID ごとに検索結果をまとめ、更新対象を特定する」と書きます。
 
 この規定は新規または変更する処理へ適用します。変更していない既存処理は、コメントを追加する目的だけで修正しません。
 
@@ -526,24 +526,7 @@ private static User testUser = new User(Id = UserInfo.getUserId());
 
 ## push 前チェック
 
-Apexを含む変更では、push前に関連テストとcoverage、Code Analyzer、次のローカルチェックの結果を確認します。
-
-### 定期品質チェックと同等のローカルチェック
-
-定期品質チェックで実行される品質確認は、push 前にローカルでも実行します。変更内容に関係なく項目を省略せず、失敗を解消してからpushします。
-
-`npm audit` は終了コードが 0 でも全重大度の件数を確認します。指摘がある場合や監査結果を確認できない場合は、[検出時の報告と停止](agent-development-rules.md#検出時の報告と停止)に従います。
-
-```sh
-npm audit --audit-level=high
-npm run prettier:verify
-npm run docs:check
-npm run lint -- --no-error-on-unmatched-pattern
-npm run lint:slds
-npm run code-analyzer:ci
-npm run test:scripts
-npm run test:unit -- -- --runInBand --passWithNoTests
-```
+Apex を含む変更では、push 前に関連テストの結果とカバレッジ、Code Analyzer の指摘を確認します。
 
 ### Code Analyzer
 

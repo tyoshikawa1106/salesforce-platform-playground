@@ -2,8 +2,6 @@
 
 Salesforce メタデータを取得・参照・編集・反映するときの実務ルールです。
 
-一括取得の現行動作と表示内容は、[メタデータ取得スクリプト仕様](../specifications/scripts/metadata-retrieve/index.md)を参照してください。
-
 ## 基本方針
 
 - 独自に定義する権限セット、自由にAPI名を定義できるカスタムタブ、カスタム権限のAPI名は、単語の先頭を大文字にして連結し、アンダースコアで区切らない。Salesforceやパッケージが管理する名前空間、カスタムオブジェクト・項目の`__c`などプラットフォーム所定の接尾辞は維持する。
@@ -14,8 +12,6 @@ Salesforce メタデータを取得・参照・編集・反映するときの実
 - `manifest/package.xml` は、Apex、Aura、LWC、静的リソース、Flowを手動で取得する作業用 manifest として扱う。
 - retrieve / package manifest は Git 管理対象一覧ではない。Git 管理対象は `.gitignore`、deploy scope は deploy 用 manifest または `--metadata` で別に判断する。
 - 組織から retrieve したメタデータは、コミット前または反映前に差分を確認する。
-
-外部クライアントアプリケーションの命名と認証設定は、[外部クライアントアプリケーション管理ルール](external-client-app-rules.md)を参照してください。
 
 ## 取得対象
 

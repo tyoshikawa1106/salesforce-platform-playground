@@ -2,8 +2,6 @@
 
 この文書は、AI エージェントが Scratch Org を作成し、このプロジェクトのメタデータを再現するときの実行ルールを定義します。
 
-準備・削除スクリプトの現在の入力、処理順、停止条件、出力は[Scratch Org管理スクリプト仕様](../specifications/scripts/scratch-org-management/index.md)を参照してください。
-
 ## 目的別の参照先
 
 | 目的                                     | 参照先                                                           |
@@ -23,15 +21,9 @@
 - Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。
 - 個人環境の alias や認証情報をコミットしない。
 - Scratch Org は一時環境として扱う。削除はユーザーの明示依頼がある場合だけ実行する。
-- `manifest/rebuild-scratch-org.xml` は Scratch Org への反映にだけ使う。
-- Scratch Org で作成、変更したメタデータを戻す場合は、作業対象を絞った manifest を用意して retrieve / deploy に使う。
 - `force-app` 全体 dry-run は、Salesforce 組織から大きく retrieve した直後や、Scratch Org 用 manifest の対象範囲を見直す場合だけ実行する。
 - Scratch Org 作成、package install、metadata deploy、Permission Set assign、test data import のどこで失敗したかを分けて報告する。
 - Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。
-- Scratch Org の alias は通常 `scratch-org` とする。
-- 同じ日に複数の Scratch Org を作成する場合は、作成前にユーザーへ alias を確認し、`--alias` で明示する。
-
-manifest の使い分けは [Scratch Org manifest 運用ルール](scratch-org-manifest-rules.md) を参照します。
 
 ## 前提
 
@@ -44,10 +36,6 @@ sf org list
 Dev Hub が未設定の場合は、利用する Dev Hub を確認してからログインまたは指定します。
 このリポジトリの通常開発で使う Salesforce 組織とは別の前提として扱います。
 
-## Installed Package の確認
-
-Installed Package の確認方法と反映順序は、[Scratch Org 再現の前提と設定](scratch-org-rebuild-reference.md#installed-package-の確認)を参照します。
-
 ## 作成前確認
 
 作成前に次を確認します。
@@ -57,10 +45,7 @@ Installed Package の確認方法と反映順序は、[Scratch Org 再現の前�
 - Salesforce 組織との差分として明示すべき前提
 - Scratch Org に投入する metadata が `force-app/main/default` に揃っているか
 - 作成に使う alias と duration
-
-## alias と Scratch definition
-
-alias の付け方と Scratch definition の feature 判断は、[Scratch Org 再現の前提と設定](scratch-org-rebuild-reference.md)を参照します。
+- 再現に必要なパッケージの有無とバージョン
 
 ## AI エージェントによる初期構築
 
@@ -97,7 +82,6 @@ alias の付け方と Scratch definition の feature 判断は、[Scratch Org �
 node scripts/scratch-org/setup.js
 ```
 
-一括実行では、通常 `scratch-org` alias を使います。
 `--alias` を指定した場合は、その alias を作成と後続ステップで使います。
 
 途中で失敗した場合は、作成時に表示された alias を確認し、後続の該当手順にある個別 `sf` コマンドから再開します。一括実行の各ステップは `scripts/scratch-org/steps/` で管理し、`setup.js`は作成応答のユーザー名を後続ステップの対象に指定します。
@@ -114,8 +98,6 @@ Scratch Org を作成します。
 sf org create scratch --definition-file config/project-scratch-def.json --alias <scratch-org-alias> --duration-days 7
 ```
 
-alias は通常 `scratch-org` を使います。
-同じ日に複数作成する場合は、作成前にユーザーへ alias を確認します。
 スクリプト実行時の alias 生成ルールは `scripts/scratch-org/scratch-org.json` と `scripts/scratch-org/internal/context.js` で扱います。
 Dev Hub を明示する必要がある場合は、確認済みの Dev Hub を `--target-dev-hub` で指定します。
 
@@ -223,7 +205,7 @@ Scratch Org の作成ユーザーには、次のPermission Setを割り当てま
 node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>
 ```
 
-割り当て結果の成功を確認します。取引先一括削除・一括更新のデータ権限は既存の設定に従い、権限セットの割り当てだけで更新・削除処理は開始しません。必要なデータ権限と表示条件は[取引先一括更新の仕様](../specifications/lwc/account-mass-update/index.md#権限実行条件)を参照してください。
+割り当て結果の成功を確認します。取引先一括削除・一括更新のデータ権限は既存の設定に従い、権限セットの割り当てだけで更新・削除処理は開始しません。
 
 ### 反映対象 metadata
 
@@ -281,8 +263,6 @@ retrieve 後は Git 差分を確認し、対象外の標準メタデータや組
 git status
 git diff
 ```
-
-Salesforce 組織へ反映する場合も、同じ作業対象 manifest を使います。対象組織に応じた検証方法、テストレベル、deploy の承認条件と実行手順は[組織操作ルール](org-operation-rules.md)に従います。
 
 `manifest/scratch-work.xml` は作業単位の manifest です。
 必要に応じてファイル名を作業内容に合わせます。
