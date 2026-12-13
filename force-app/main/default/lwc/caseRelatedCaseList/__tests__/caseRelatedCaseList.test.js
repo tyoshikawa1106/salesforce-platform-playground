@@ -288,7 +288,8 @@ describe('c-case-related-case-list', () => {
         expect(getTabText(tab)).not.toContain('OLD-CASE');
         tab.dispatchEvent(new CustomEvent('active'));
         await flushPromises();
-        const alert = element.shadowRoot.querySelector('lightning-card > [role="alert"]:not([data-client-error])');
+        const card = element.shadowRoot.querySelector('lightning-card');
+        const alert = [...card.children].find((child) => child.matches('[role="alert"]:not([data-client-error])'));
         expect(alert.textContent).toContain(tabIndex ? '会社の問い合わせ' : '顧客の問い合わせ');
         expect(tab.querySelector('[role="alert"]')).toBeNull();
     });
