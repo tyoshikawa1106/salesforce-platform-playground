@@ -62,6 +62,8 @@ export default class AccountDelete extends LightningElement {
     connectionVersion = 0;
     // 受付要求の送信後は再接続しても結果が戻るまで開始をロックする。
     startPending = false;
+    // 応答が途切れた受付は過去の完了履歴と結び付けない
+    acceptanceUnknown = false;
 
     /**
      * 画面離脱時の要求の無効化
@@ -91,7 +93,7 @@ export default class AccountDelete extends LightningElement {
      */
     get view() {
         // 未確認時と受付直後の二重起動もLogicで抑止
-        return createDeleteView(this.response, this.isBusy, this.acceptedJobId);
+        return createDeleteView(this.response, this.isBusy, this.acceptedJobId, this.acceptanceUnknown);
     }
 
     /**
@@ -124,6 +126,10 @@ export default class AccountDelete extends LightningElement {
             // この画面で確認した実行中ジョブを、完了後も追跡する
             if (!this.acceptedJobId && this.view.hasRun) {
                 this.acceptedJobId = this.view.jobId;
+                this.acceptanceUnknown = false;
+            } else if (this.acceptanceUnknown) {
+                // 終了履歴だけでは直前の要求が受理されたか特定できない
+                this.errorMessage = '受付結果が不明です。設定のApexジョブを確認してから画面を開き直してください。';
             }
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
@@ -172,6 +178,7 @@ export default class AccountDelete extends LightningElement {
                 }
                 scrollToScreenStart(this.template.querySelector('main'));
                 // この操作が送信した受付だけを完了時に解放
+                this.acceptedJobId = '';
                 requested = true;
                 // 最終的な環境・権限・重複判定をApexへ委譲
                 this.startPending = true;
@@ -186,7 +193,10 @@ export default class AccountDelete extends LightningElement {
                 // 削除の確認と受付で発生したエラーを記録
                 this.reportClientError(caughtError, 'handleExecute', 'processing');
                 // 受付の成否を断定せず再確認を案内
-                this.errorMessage = '受付結果を確認できませんでした。「実行状況を確認」を押し、Apexジョブを確認してください。';
+                this.acceptanceUnknown = requested;
+                this.errorMessage = requested
+                    ? '受付結果を確認できませんでした。「実行状況を確認」を押し、Apexジョブを確認してください。'
+                    : '削除確認を表示できませんでした。実行状況を確認してください。';
                 // 応答欠落時に無条件で再実行を許可しない
                 this.response = undefined;
             } finally {

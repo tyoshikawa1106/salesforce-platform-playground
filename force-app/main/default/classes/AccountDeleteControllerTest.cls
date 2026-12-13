@@ -85,6 +85,7 @@ private with sharing class AccountDeleteControllerTest {
         setupDeleteAccess();
 
         System.runAs(testUser) {
+            insert new Account(Name = '削除受付対象');
             Test.startTest();
             if (!OrgEnvironment.isDevelopmentEnvironment()) {
                 Assert.isTrue(AccountDeleteController.startRun().blockMessage.contains('でのみ実行'), '本番では重複判定より先に拒否');

@@ -272,3 +272,28 @@ test('現在のmainを確認できない場合はIssueを変更しない', () =>
         /lookup failed/
     );
 });
+
+test('複数の報告失敗をまとめて通知し、最後のチェックも報告する', () => {
+    const recorder = createGhRecorder();
+    const env = {
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_SHA: 'abc123',
+        AUDIT_RESULT: 'failure',
+        NPM_RESULT: 'failure',
+        WINDOWS_RESULT: 'failure'
+    };
+    assert.throws(
+        () =>
+            main({
+                env,
+                runGhCommand(args) {
+                    if (args[1] === 'create' && !args[3].includes('Windows')) {
+                        throw new Error('報告失敗');
+                    }
+                    return recorder.runGhCommand(args);
+                }
+            }),
+        /Nightly npm audit：報告失敗\nNightly npm checks：報告失敗/
+    );
+    assert.equal(recorder.calls.at(-1)[3], 'CI: Weekly Windows script checksが失敗しています');
+});

@@ -48,7 +48,12 @@ public with sharing class AccountDeleteController {
             if (String.isNotEmpty(wrapper.blockMessage)) {
                 return wrapper;
             }
-            // 登録済みジョブを取得
+            // 同時受付を直列化し、先行要求の確定後に重複を確認
+            AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
+            if (!acceptance.acquire()) {
+                wrapper.blockMessage = '受付対象の取引先が見つかりません。実行状況を確認してください。';
+                return wrapper;
+            }
             jobs = selector.getActiveJobs();
             // 重複起動の可否を判定
             wrapper = service.createStartView(jobs);

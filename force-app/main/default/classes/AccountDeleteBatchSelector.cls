@@ -61,4 +61,28 @@ public with sharing class AccountDeleteBatchSelector {
         ];
     }
 
+    /**
+     * 開始時に他の削除ジョブを取得
+     * @param currentJobId 開始時に除外する自身のID
+     * @return 実行中の同機能ジョブ、最大一件
+     */
+    public List<AsyncApexJob> getOtherActiveJobs(Id currentJobId) {
+        // 他ユーザーのジョブ情報は画面へ公開せず重複判定のみに使用
+        return [
+            SELECT
+                 Id
+            FROM
+                AsyncApexJob
+            WHERE
+                ApexClass.Name = 'AccountDeleteBatch'
+            AND
+                JobType = 'BatchApex'
+            AND
+                Id !=: currentJobId
+            AND
+                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+    }
 }
