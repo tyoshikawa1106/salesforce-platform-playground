@@ -128,6 +128,7 @@
                     <h2 id="token-result-heading" class="slds-text-heading_small">トークン発行結果</h2>
                     <section class="slds-box slds-theme_default slds-m-top_small" aria-labelledby="issued-tokens-heading">
                         <h3 id="issued-tokens-heading" class="slds-text-title_bold">トークン</h3>
+                        <textarea lwc:ref="copyField" class="slds-assistive-text" aria-label="コピー用の一時領域" tabindex="-1" readonly></textarea>
                         <template for:each={tokenRows} for:item="row">
                             <div key={row.name} class="slds-m-top_small">
                                 <template lwc:if={row.value}>
