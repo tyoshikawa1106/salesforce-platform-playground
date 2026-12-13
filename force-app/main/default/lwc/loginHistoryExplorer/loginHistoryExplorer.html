@@ -133,7 +133,7 @@
                     <lightning-button lwc:elseif={chartError} label="分析を再取得" onclick={readAnalysis}></lightning-button>
                     <template lwc:elseif={charts}>
                         <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">月全体・{analysisTimestamp} 時点</p>
-                        <c-setup-audit-trail-chart lwc:if={analysisCount} groups={charts} onselectfilter={selectFilter}></c-setup-audit-trail-chart>
+                        <c-login-history-chart lwc:if={analysisCount} groups={charts} onselectfilter={selectFilter}></c-login-history-chart>
                         <p lwc:else>この月のログイン履歴はありません。</p>
                     </template>
                 </lightning-tab>

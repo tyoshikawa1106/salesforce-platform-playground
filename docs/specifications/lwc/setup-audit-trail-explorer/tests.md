@@ -4,6 +4,8 @@
 
 ## 確認する振る舞い
 
+`setupAuditTrailChart.test.js` は同名ユーザーの識別、曜日表示と棒の選択を検証します。CSVでは数式開始文字の保護と負の数値の維持を確認します。
+
 `setupAuditTrailExplorer.test.js` は各ダウンロード操作、ページ境界、ファイル名と CSV の内容を確認します。`setupAuditTrailExplorerLogic.test.js` は日付をまたぐ時刻、セル内改行、Unicode 文字を確認します。`SetupAuditTrailExplorerSelectorTest` と `SetupAuditTrailExplorerServiceTest` は検索条件とページ処理を検証します。
 
 ### 画面操作を再現するテスト

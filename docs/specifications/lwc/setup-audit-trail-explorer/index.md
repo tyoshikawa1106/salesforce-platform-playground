@@ -16,7 +16,7 @@ Salesforce の設定変更履歴（`SetupAuditTrail`）を月単位で検索・�
 
 ## 対象メタデータ
 
-- カスタムタブ `SetupAuditTrailExplorer` が画面の入口です。`setupAuditTrailExplorer.js` が取得と画面操作を制御し、`setupAuditTrailExplorerLogic.js` が表示値と CSV 明細を組み立てます。`setupAuditTrailChart.js` が集計結果を表示します。`setupAuditTrailExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`setupAuditTrailExportModalLogic.js` が対象範囲と件数の確認文を組み立てます。
+- カスタムタブ `SetupAuditTrailExplorer` が画面の入口です。`setupAuditTrailExplorer.js` が取得と画面操作を制御し、`setupAuditTrailExplorerLogic.js` が表示値と CSV 明細を組み立てます。`setupAuditTrailChart.js` が設定変更履歴専用の集計結果を表示します。`setupAuditTrailExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`setupAuditTrailExportModalLogic.js` が対象範囲と件数の確認文を組み立てます。
 - `SetupAuditTrailExplorerController` が一覧・集計・候補・CSV の要求を受け付け、`SetupAuditTrailExplorerSelector` が履歴を取得します。`SetupAuditTrailExplorerService` が期間・ページ境界の検証と結果の整形を行い、`SetupAuditTrailExplorerWrapper` が明細・集計・次ページの境界を返します。
 
 ### 関連コンポーネント
@@ -46,7 +46,7 @@ Salesforce の設定変更履歴（`SetupAuditTrail`）を月単位で検索・�
 
 検索結果・月別・全期間のCSVは、ユーザーの言語設定にかかわらず出力できます。一覧とCSVの列名は、実行ユーザーの言語で取得したSalesforceの項目ラベルです。「ユーザー名」には参照先の `User.Username` のラベルを使います。月別・検索結果・全期間のCSVは12列です。履歴本体の11項目とユーザー名を出力します。「アクション」列に `Action`、「表示」列に `Display` をそれぞれ原文のまま出力します。各行には下表のAPI項目の値を使い、取得値が空の列は空欄にします。
 
-いずれの CSV も BOM 付き UTF-8 です。レコードの区切りには LF を使い、セル内の改行は原文どおり保持し、セル内の引用符は二重にします。履歴の文字は Unicode のまま出力します。Excelなどの表計算ソフトは、`=`、`+`、`-`、`@` で始まる文字列を数式として解釈することがあります（CSVインジェクション）。Salesforceの値を正確に出力し、再インポート時にも値を保つため、CSV形式のエスケープだけを行い、セルの先頭に文字を追加しません。確認時はCSVのインポートで対象列を文字列として読み込んでください。
+いずれの CSV も BOM 付き UTF-8 です。レコードの区切りには LF を使い、セル内の改行は原文どおり保持し、セル内の引用符は二重にします。履歴の文字は Unicode のまま出力します。文字列が `=`、`+`、`-`、`@` で始まる場合（先頭の空白を含む）、または先頭がタブ・改行の場合は、CSV出力時に先頭にシングルクォートを付けて数式としての解釈を防ぎます。数値には付けません。セル内のカンマ、引用符、改行を維持し、Salesforceの値は変更しません。
 
 | 列（日本語の例）               | 出力する値                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------- |
