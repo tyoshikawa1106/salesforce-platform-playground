@@ -149,6 +149,7 @@ IssueとPRには、作成時に担当者を設定します。
 - 各Ubuntuジョブで`npm ci --include=dev`を実行する。監査ジョブは`npm audit --audit-level=high`の失敗をCIの失敗として扱う。監査結果にかかわらず、品質チェックジョブではPrettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC単体テストを実行する。
 - 定期品質チェックで失敗した場合は、チェック名ごとのIssueを作成または更新する。後続の実行で成功した場合は、復旧コメントを追加してIssueをクローズする。
 - CIの`npm audit`は`dependencies`と`devDependencies`を対象にし、`high` / `critical`の既知脆弱性が新たに混入することを防ぐ。
+- `--audit-level=high` は CI ジョブの失敗基準に限る。AI エージェントは CI の成否や障害検知 Issue の自動クローズだけで解消を判断せず、[検出時の報告と停止](agent-development-rules.md#検出時の報告と停止)と[再開と完了の条件](agent-development-rules.md#再開と完了の条件)に従う。
 - `high` / `critical`を一時的に許容する必要がある場合は、対象パッケージ、影響、許容理由、見直し期限、追跡Issueを記録し、監査対象や失敗条件を理由なく弱めない。
 - CIではSalesforce組織へのログイン、metadataのvalidate・deployを行わず、Salesforce JWT認証用シークレットも管理しない。Code Analyzer用のSalesforce CLI・plugin導入を、組織への接続許可として扱わない。
 - main向けPRの作成・更新・再オープン時に`Code Analyzer`を実行する。解析対象、ルール、失敗条件はローカルと同じnpm scriptで管理し、変更ファイルだけに解析範囲を縮小しない。

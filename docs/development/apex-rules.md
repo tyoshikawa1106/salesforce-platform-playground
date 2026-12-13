@@ -532,6 +532,8 @@ Apexを含む変更では、push前に関連テストとcoverage、Code Analyzer
 
 定期品質チェックで実行される品質確認は、push 前にローカルでも実行します。変更内容に関係なく項目を省略せず、失敗を解消してからpushします。
 
+`npm audit` は終了コードが 0 でも全重大度の件数を確認します。指摘がある場合や監査結果を確認できない場合は、[検出時の報告と停止](agent-development-rules.md#検出時の報告と停止)に従います。
+
 ```sh
 npm audit --audit-level=high
 npm run prettier:verify
