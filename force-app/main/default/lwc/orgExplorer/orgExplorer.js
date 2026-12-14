@@ -1193,4 +1193,10 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.reportClientError(boundaryError, 'handleCanvasError', 'child-component');
         }
     }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return this.busy || this.searching || this.memberLoading;
+    }
 }

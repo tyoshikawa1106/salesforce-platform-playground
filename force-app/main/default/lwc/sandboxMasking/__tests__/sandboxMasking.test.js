@@ -533,7 +533,7 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelector('header h1').textContent).toBe('Sandboxマスキング');
         expect(buttonByLabel(root, 'オブジェクトを追加').disabled).toBe(true);
         expect(buttonByLabel(root, 'マスキングを実行').disabled).toBe(true);
-        expect(root.querySelector('header + div lightning-spinner').alternativeText).toBe('対象を読み込み中');
+        expect(root.querySelector('header lightning-spinner').alternativeText).toBe('対象を読み込み中');
         expect(root.querySelector('section')).toBeNull();
         element.remove();
         document.body.appendChild(element);

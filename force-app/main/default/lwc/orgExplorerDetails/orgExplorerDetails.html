@@ -5,7 +5,7 @@
             <slot name="actions"></slot>
         </div>
         <template lwc:if={targetLabel}>
-            <c-status-notice lwc:if={loading} role="status" loading>
+            <c-status-notice lwc:if={loading} role="status" class="slds-assistive-text" loading>
                 <span>所属ユーザーを読み込み中…</span>
             </c-status-notice>
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">

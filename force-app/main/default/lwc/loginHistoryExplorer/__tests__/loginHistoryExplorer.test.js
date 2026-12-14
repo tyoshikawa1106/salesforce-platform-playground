@@ -36,6 +36,25 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
+it('keeps month controls and filters visible without data or exports during access recheck', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    let finish;
+    initialize.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    button(root, '前月').click();
+    await flush();
+    expect(button(root, '前月')).toBeDefined();
+    expect(root.querySelector('input[data-field="status"]')).not.toBeNull();
+    expect(button(root, '検索').disabled).toBe(true);
+    expect(root.querySelector('[data-period]')).toBeNull();
+    expect(root.querySelector('lightning-datatable')).toBeNull();
+    expect(root.querySelector('header lightning-spinner').variant).toBe('brand');
+    finish({ cutoff, labels });
+    await flush();
+    expect(button(root, '検索').disabled).toBe(false);
+    expect(root.querySelector('lightning-datatable')).not.toBeNull();
+});
+
 it('keeps history and exports closed until access is confirmed and allows retry', async () => {
     initialize.mockRejectedValueOnce({ body: { message: 'ログイン履歴の監視権限が必要です。' } });
     const root = mount().shadowRoot;

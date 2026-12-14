@@ -9,6 +9,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">取引先一括更新</h1>
                     </div>
+                    <div lwc:if={busy} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
             </div>
         </header>
@@ -48,7 +51,7 @@
         <template lwc:if={message}>
             <c-status-notice role="status"><p>{message}</p></c-status-notice>
         </template>
-        <div class="slds-box slds-theme_default slds-is-relative">
+        <div class="slds-box slds-theme_default">
             <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
                 <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
                     <lightning-input
@@ -105,25 +108,22 @@
                 ></lightning-button>
             </div>
             <p class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
-            <template lwc:if={busy}
-                ><lightning-spinner alternative-text="処理中" size="small"></lightning-spinner
-            ></template>
             <template lwc:if={emptyResult}><p>{emptyMessage}</p></template>
             <template lwc:if={searched}>
                 <div class="c-table-scroll slds-scrollable" data-empty={emptyResult} tabindex="0" role="region" aria-label="法人取引先の編集一覧">
-                    <table class="slds-table slds-table_bordered slds-table_col-bordered slds-text-body_small slds-table_cell-buffer">
+                    <table class="slds-table slds-table_bordered slds-text-body_small slds-table_cell-buffer">
                         <caption class="slds-assistive-text">
                             法人取引先の編集一覧。変更した行は保存するまで「変更あり」と表示されます。
                         </caption>
                         <thead>
                             <tr>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">取引先名</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">所有者</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">業種</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">種別</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">評価</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">作成日時</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">最終更新日時</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">取引先名</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">所有者</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">業種</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">種別</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">評価</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">作成日時</th>
+                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">最終更新日時</th>
                                 <th class="slds-cell-wrap slds-align-top" scope="col">状態</th>
                             </tr>
                         </thead>

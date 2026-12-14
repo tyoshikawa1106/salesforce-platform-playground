@@ -2,9 +2,13 @@
 
 ## 機能の用途
 
-`npm run sf:retrieve`を1回実行し、Default Target Orgから責務別のmanifestを順番に取得するNode.jsスクリプトです。取得開始前にmanifestと接続組織を確認し、各retrieveの結果、件数、warning、所要時間を表示します。
+| 項目     | 内容                                                                                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 実行方法 | `npm run sf:retrieve`を1回実行し、Default Target Orgから責務別のmanifestを順番に取得するNode.jsスクリプトです。                                                                                                             |
+| 開始前   | 取得開始前にmanifestと接続組織を確認し、各retrieveの結果、件数、warning、所要時間を表示。                                                                                                                                   |
+| 取得範囲 | 広いmetadataをMetadata APIの上限へ配慮して分割取得し、ローカルプロジェクトへ反映するときに使用します。<br>取得漏れの可能性があるwarningや上限到達を成功と区別し、確認が必要なmanifestを実行結果から特定できるようにします。 |
 
-広いmetadataをMetadata APIの上限へ配慮して分割取得し、ローカルプロジェクトへ反映するときに使用します。取得漏れの可能性があるwarningや上限到達を成功と区別し、確認が必要なmanifestを実行結果から特定できるようにします。
+---
 
 ## 対象実装
 
@@ -19,36 +23,50 @@
 
 ### 関連コンポーネント
 
-- [メタデータ管理ルール](../../../development/metadata-rules.md)
-- `sfdx-project.json`
-- Salesforce CLIの`sf project retrieve start`
-- Salesforce Metadata APIのretrieve
+| 構成要素                                                       |
+| -------------------------------------------------------------- |
+| [メタデータ管理ルール](../../../development/metadata-rules.md) |
+| `sfdx-project.json`                                            |
+| Salesforce CLIの`sf project retrieve start`                    |
+| Salesforce Metadata APIのretrieve                              |
+
+---
 
 ## 対象ファイル・データ
 
-- `sfdx-project.json`で定義された既定package directory配下のmetadataを、Salesforce CLIのsource形式retrieve結果で作成または更新します。
-- manifest単位の取得結果、件数、warning、注意、エラー、所要時間を標準出力または標準エラーへ表示します。
-- 一時manifestは取得処理の終了時に削除します。スクリプト独自のログファイルと結果JSONは作成しません。
+| ファイル・データ                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------ |
+| `sfdx-project.json`で定義された既定package directory配下のmetadataを、Salesforce CLIのsource形式retrieve結果で作成または更新します。 |
+| manifest単位の取得結果、件数、warning、注意、エラー、所要時間を標準出力または標準エラーへ表示します。                                |
+| 一時manifestは取得処理の終了時に削除します。スクリプト独自のログファイルと結果JSONは作成しません。                                   |
+
+---
 
 ## 実行方法・入力
 
-- コマンドライン引数は受け付けません。
-- Salesforce CLIに設定されたDefault Target Orgを使用します。
-- 取得対象と実行順は`scripts/metadata/retrieve/retrieve.js`のmanifest一覧を正とします。
-- 各manifestのAPI versionは`sfdx-project.json`の`sourceApiVersion`と一致する必要があります。
-- `retrieve-profile.xml`は、Profileの権限設定を取得するため、Profileと関連metadataを同じretrieve要求に含めます。
-- `retrieve-translations.xml`は、翻訳内容を取得するため、`Translations`と関連metadataを同じretrieve要求に含めます。
-- `retrieve-custom-configuration.xml`の`StandardValueSet`は具体名で指定します。選択肢の追加や変更は、同じ名前を指定した次回のretrieveで取得します。
-- `retrieve-email-notification.xml`の`EmailTemplate`は、`フォルダ名/テンプレート名`の具体名で指定します。フォルダの取得指定だけでは、その中のテンプレートの取得指定にはなりません。
-- `EmailFolder`と`EmailTemplateFolder`もフォルダの具体名で指定します。これらに`*`を残すと、CLIがMetadata API用の要求へ変換するときに`EmailTemplate`の具体名が`*`へ置き換わり、テンプレートの取得漏れが再発します。
-- この2種類の対象一覧はmanifestに保持し、通常のretrieveでは組織への一覧探索を行いません。新たに取得する標準選択リストやメールテンプレートは、一覧を確認してmanifestへ追加します。
+| 入力条件                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| コマンドライン引数は受け付けません。                                                                                                                                                                                 |
+| Salesforce CLIに設定されたDefault Target Orgを使用。                                                                                                                                                                 |
+| 取得対象と実行順は`scripts/metadata/retrieve/retrieve.js`のmanifest一覧を正とします。                                                                                                                                |
+| 各manifestのAPI versionは`sfdx-project.json`の`sourceApiVersion`と一致する必要があります。                                                                                                                           |
+| `retrieve-profile.xml`は、Profileの権限設定を取得するため、Profileと関連metadataを同じretrieve要求に含めます。                                                                                                       |
+| `retrieve-translations.xml`は、翻訳内容を取得するため、`Translations`と関連metadataを同じretrieve要求に含めます。                                                                                                    |
+| `retrieve-custom-configuration.xml`の`StandardValueSet`は具体名で指定します。<br>選択肢の追加や変更は、同じ名前を指定した次回のretrieveで取得します。                                                                |
+| `retrieve-email-notification.xml`の`EmailTemplate`は、`フォルダ名/テンプレート名`の具体名で指定します。<br>フォルダの取得指定だけでは、その中のテンプレートの取得指定にはなりません。                                |
+| `EmailFolder`と`EmailTemplateFolder`もフォルダの具体名で指定します。<br>これらに`*`を残すと、CLIがMetadata API用の要求へ変換するときに`EmailTemplate`の具体名が`*`へ置き換わり、テンプレートの取得漏れが再発します。 |
+| この2種類の対象一覧はmanifestに保持し、通常のretrieveでは組織への一覧探索を行いません。<br>新たに取得する標準選択リストやメールテンプレートは、一覧を確認してmanifestへ追加します。                                  |
 
 ### 権限・実行条件
 
-- Salesforce CLIを実行できるSalesforce DXプロジェクト内で実行します。
-- Default Target Orgが設定され、認証済み組織一覧から一意に確認できる必要があります。
-- 接続ユーザーには、manifestに含まれるmetadataを取得できる権限が必要です。
-- retrieveはローカルファイルを作成または上書きするため、実行前に未コミット差分と上書き影響を確認します。
+| 必要な権限・前提条件                                                                             |
+| ------------------------------------------------------------------------------------------------ |
+| Salesforce CLIを実行できるSalesforce DXプロジェクト内で実行します。                              |
+| Default Target Orgが設定され、認証済み組織一覧から一意に確認できる必要があります。               |
+| 接続ユーザーには、manifestに含まれるmetadataを取得できる権限が必要です。                         |
+| retrieveはローカルファイルを作成または上書きするため、実行前に未コミット差分と上書き影響を確認。 |
+
+---
 
 ## エラー判定
 
@@ -60,6 +78,8 @@
 | 接続組織が承認されない                  | retrieveを開始せず終了コード`0`で終了する             |
 | CLIまたはJSON結果を成功と確認できない   | 現在のmanifestで停止し終了コード`1`を返す             |
 | 取得warningまたは10,000件到達を検出した | 後続を続行し、最後に対象をまとめて終了コード`1`を返す |
+
+---
 
 ## 処理詳細
 
@@ -79,16 +99,18 @@ manifest単位で結果を判定・表示
 
 ### 1. manifestを検査する
 
-組織へ接続する前に、すべての分割manifestについて次を確認します。
+組織へ接続する前に、すべての分割manifestについて次を確認。
 
-- ファイルが存在する
-- `<version>`が1件ある
-- `<types>`ごとに`<name>`が1件、`<members>`が1件以上ある
-- 同じmanifest内でmetadata typeが重複していない
-- 取得対象metadata typeが1件以上ある
-- API versionが`sfdx-project.json`と一致する
+| 項目         | 内容                                                   |
+| ------------ | ------------------------------------------------------ |
+| ファイル     | ファイルが存在する                                     |
+| バージョン   | `<version>`が1件ある                                   |
+| 種別         | `<types>`ごとに`<name>`が1件、`<members>`が1件以上ある |
+| 同一manifest | 同じmanifest内でmetadata typeが重複していない          |
+| 取得対象     | 取得対象metadata typeが1件以上ある                     |
+| API          | API versionが`sfdx-project.json`と一致する             |
 
-検査に成功すると、manifest数、重複を除いたmetadata type数、API versionを表示します。
+検査に成功すると、manifest数、重複を除いたmetadata type数、API versionを表示。
 
 ```text
 retrieve manifest確認: <manifest数> manifests / <metadata type数> metadata types / API <version>
@@ -98,7 +120,7 @@ retrieve manifest確認: <manifest数> manifests / <metadata type数> metadata t
 
 ### 2. Default Target Orgを確認する
 
-Default Target Orgを認証済み組織一覧と照合し、対象組織を表示します。
+Default Target Orgを認証済み組織一覧と照合し、対象組織を表示。
 
 ```text
 接続組織を確認してください。
@@ -132,7 +154,7 @@ sf project retrieve start \
   --json
 ```
 
-`--wait 120`は1 manifestの完了を最大120分待つ指定です。スクリプト全体の制限時間ではありません。実行中は30秒ごとに、現在のmanifestを開始してからの経過時間と、表示した時点のローカル日時を表示します。
+`--wait 120`は1 manifestの完了を最大120分待つ指定です。スクリプト全体の制限時間ではありません。実行中は30秒ごとに、現在のmanifestを開始してからの経過時間と、表示した時点のローカル日時を表示。
 
 ```text
 [<実行位置>/<manifest数>] <manifest名> を取得します。
@@ -141,13 +163,15 @@ sf project retrieve start \
 
 ### 5. manifest単位で結果を判定する
 
-Salesforce CLIの終了状態とJSON結果から次を確認します。
+Salesforce CLIの終了状態とJSON結果から次を確認。
 
-- CLIプロセスとJSONのstatusが成功している
-- JSONを解析できる
-- retrieve resultがある
-- `files`または`inboundFiles`で取得ファイル結果を確認できる
-- Metadata APIが明示した失敗または未完了状態ではない
+| 項目       | 内容                                                      |
+| ---------- | --------------------------------------------------------- |
+| CLI        | CLIプロセスとJSONのstatusが成功している                   |
+| JSON       | JSONを解析できる                                          |
+| 取得結果   | retrieve resultがある                                     |
+| ファイル   | `files`または`inboundFiles`で取得ファイル結果を確認できる |
+| メタデータ | Metadata APIが明示した失敗または未完了状態ではない        |
 
 成功したファイルからcomponent数とsource形式のファイル数を集計します。`fileProperties`がある場合は、Metadata API形式のファイル数とmetadata type別の件数も集計します。
 
@@ -162,13 +186,15 @@ Salesforce CLIの終了状態とJSON結果から次を確認します。
 
 ### 6. warningと失敗を処理する
 
-- Salesforce CLI自体の案内warningは表示しますが、取得の完全性を要確認にはしません。
-- Metadata APIの取得warningまたは失敗状態のファイルがある場合は要確認とし、後続manifestを続行します。
-- Metadata API形式のファイル数が10,000件以上の場合は要確認とし、後続manifestを続行します。
-- CLIの非0終了、解析不能なJSON、未知の成功応答、未完了状態などは失敗とし、そのmanifestで停止します。
-- 自動retryや確認目的の再retrieveは行いません。
+| 項目       | 内容                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| Salesforce | Salesforce CLI自体の案内warningは表示しますが、取得の完全性を要確認にはしません。                   |
+| メタデータ | Metadata APIの取得warningまたは失敗状態のファイルがある場合は要確認とし、後続manifestを続行します。 |
+| 取得時     | Metadata API形式のファイル数が10,000件以上の場合は要確認とし、後続manifestを続行します。            |
+| CLI        | CLIの非0終了、解析不能なJSON、未知の成功応答、未完了状態などは失敗とし、そのmanifestで停止します。  |
+| 自動取得   | 自動retryや確認目的の再retrieveは行いません。                                                       |
 
-warningとmetadata type別件数は、それぞれ表示上限まで出力し、超過分は省略件数を表示します。
+warningとmetadata type別件数は、それぞれ表示上限まで出力し、超過分は省略件数を表示。
 
 ### 7. 全体結果を表示する
 
@@ -189,22 +215,26 @@ hard failureの場合は、発生したmanifestの結果を表示し、後続man
 
 ### 制約・注意事項
 
-- 各manifestは独立したretrieveです。複数manifestの取得をまたぐ一括トランザクションや同一時点の組織snapshotではありません。
-- 途中で失敗しても、それ以前に完了したmanifestのローカル変更はロールバックされません。
-- `--wait 120`を超過すると現在のmanifestを失敗として停止します。retrieveにはCLIのresumeまたはreportコマンドを使用しません。
-- 1回のMetadata API retrieveには10,000ファイルと圧縮ZIPサイズの上限があります。10,000件未満でもサイズ上限などで失敗する可能性があります。
-- manifestのmetadata type一覧は組織上の全metadata componentを保証しません。
-- 具体名を列挙する対象は、新しいcomponentが組織へ追加されても自動では取得対象になりません。別の組織では、列挙されたcomponentが存在しない場合もあります。
-- Profileの権限設定とTranslationsの翻訳内容は、同じretrieve要求に含めた関連metadataに依存します。manifest一覧上の先頭または末尾であることには依存しません。
-- 取得後はGit差分を確認し、Salesforce側の並び替えや既定値補完と実際の設定差分を区別します。
+| 制約・注意点                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 各manifestは独立したretrieveです。複数manifestの取得をまたぐ一括トランザクションや同一時点の組織snapshotではありません。                                      |
+| 途中で失敗しても、それ以前に完了したmanifestのローカル変更はロールバックされません。                                                                          |
+| `--wait 120`を超過すると現在のmanifestを失敗として停止します。retrieveにはCLIのresumeまたはreportコマンドを使用しません。                                     |
+| 1回のMetadata API retrieveには10,000ファイルと圧縮ZIPサイズの上限があります。10,000件未満でもサイズ上限などで失敗する可能性があります。                       |
+| manifestのmetadata type一覧は組織上の全metadata componentを保証しません。                                                                                     |
+| 具体名を列挙する対象は、新しいcomponentが組織へ追加されても自動では取得対象になりません。別の組織では、列挙されたcomponentが存在しない場合もあります。        |
+| Profileの権限設定とTranslationsの翻訳内容は、同じretrieve要求に含めた関連metadataに依存します。<br>manifest一覧上の先頭または末尾であることには依存しません。 |
+| 取得後はGit差分を確認し、Salesforce側の並び替えや既定値補完と実際の設定差分を区別します。                                                                     |
 
 ### 既知の差異・確認事項
 
-- 状態: 未確認（承認済み要求または外部契約との比較元を特定していません）
-- Node.jsテストでは、manifest計画、CLI引数、模擬JSONによる結果判定を確認しています。
-- CLIの成功とwarningなしは、取得対象の網羅性を保証しません。`StandardValueSet`と`EmailTemplate`は、ワイルドカード指定で取得されない場合があるため、manifestの具体名と取得ファイルを照合します。
-- 具体名の一覧は各manifestを正とします。CLIによる標準選択リスト一覧の生成は既知の候補名に基づくため、候補一覧に含まれない対象の網羅性は保証しません。
-- Metadata APIのファイル数上限に近い取得や待機時間を超える長時間retrieveでは、manifest単位の結果とGit差分を確認します。対象組織・CLI・API versionごとの実行結果はPRとログへ記録します。
+| 項目       | 内容                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 確認状況   | 状態: 未確認（承認済み要求または外部契約との比較元を特定していません）                                                                                                                            |
+| Node.js    | Node.jsテストでは、manifest計画、CLI引数、模擬JSONによる結果判定を確認しています。                                                                                                                |
+| CLI        | CLIの成功とwarningなしは、取得対象の網羅性を保証しません。<br>`StandardValueSet`と`EmailTemplate`は、ワイルドカード指定で取得されない場合があるため、manifestの具体名と取得ファイルを照合します。 |
+| 名称       | 具体名の一覧は各manifestを正とします。CLIによる標準選択リスト一覧の生成は既知の候補名に基づくため、候補一覧に含まれない対象の網羅性は保証しません。                                               |
+| メタデータ | Metadata APIのファイル数上限に近い取得や待機時間を超える長時間retrieveでは、manifest単位の結果とGit差分を確認。<br>対象組織・CLI・API versionごとの実行結果はPRとログへ記録します。               |
 
 ### テストコードと確認内容
 

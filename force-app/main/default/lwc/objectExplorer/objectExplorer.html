@@ -10,6 +10,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">オブジェクトエクスプローラー</h1>
                     </div>
+                    <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="読み込み中…" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
                     <template lwc:if={apiAuthenticationReady}>
@@ -28,10 +31,10 @@
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" loading>
+        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" class="slds-assistive-text" loading>
             <span>{apiAuthenticationProgress}</span>
         </c-status-notice>
-        <template lwc:if={apiAuthenticationReady}>
+        <template lwc:if={showExplorer}>
         <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-theme_error slds-m-vertical_medium" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
@@ -71,28 +74,24 @@
                 class="c-mode slds-show"
                 label="表示モード"
                 options={modeOptions}
-                value={mode}
+                value={displayMode}
                 type="button"
                 onchange={handleMode}
-                disabled={busy}
+                disabled={searchControlsDisabled}
             ></lightning-radio-group>
         </div>
         <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label={modeLabel}>
             <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
                 <h2>{modeLabel}</h2>
-                <template lwc:if={showClassifySpinner}>
-                    <div class="c-loading slds-is-relative">
-                        <lightning-spinner alternative-text="処理中…" size="small"></lightning-spinner>
-                    </div>
-                </template>
             </div>
             <div class="c-toolbar slds-m-vertical_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread slds-wrap">
                 <div class="c-lookup">
                     <c-object-explorer-lookup
+                        lwc:if={apiAuthenticationReady}
                         selected={root}
                         selected-label={selectedObjectLabel}
                         term={objectTerm}
-                        disabled={busy}
+                        disabled={searchControlsDisabled}
                         loading={candidatesBusy}
                         candidates-open={candidatesOpen}
                         active-object-option-id={activeObjectOptionId}
@@ -107,9 +106,10 @@
                         onlookupclose={closeCandidates}
                         oncandidatescroll={handleCandidateScroll}
                     ></c-object-explorer-lookup>
+                    <c-object-explorer-lookup lwc:else disabled></c-object-explorer-lookup>
                 </div>
                 <div class="slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
-                    <template lwc:if={isReference}>
+                    <template lwc:if={showReference}>
                         <div class="slds-form-element">
                             <span class="slds-form-element__label">参照元の種類</span>
                             <lightning-helptext content="通常の参照は参照先が1種類の項目、多態参照は参照先が複数種類ある項目による関連を表示します。参照元だけに適用され、参照先は絞り込みません。"></lightning-helptext>
@@ -120,21 +120,16 @@
                                 value={incomingKind}
                                 type="button"
                                 onchange={handleIncomingKind}
-                                disabled={busy}
+                                disabled={searchControlsDisabled}
                             ></lightning-radio-group>
                         </div>
                     </template>
                 </div>
             </div>
-            <template lwc:if={isReference}>
-                <div class="c-viewport slds-is-relative slds-p-around_small" aria-label="オブジェクトの関連" aria-busy={busy}>
-                    <template lwc:if={rootLoading}>
-                        <lightning-spinner alternative-text="読み込み中…" size="medium"></lightning-spinner>
-                    </template>
-                    <template lwc:elseif={root}>
-                        <template lwc:if={busy}>
-                            <lightning-spinner alternative-text="読み込み中…" size="medium"></lightning-spinner>
-                        </template>
+            <template lwc:if={showReference}>
+                <div class="c-viewport slds-p-around_small" aria-label="オブジェクトの関連" aria-busy={searchControlsDisabled}>
+                    <template lwc:if={rootLoading}><span class="slds-assistive-text">読み込み中</span></template>
+                    <template lwc:elseif={showRoot}>
                         <section class="slds-no-space" aria-label="参照元">
                             <div class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap">
                                 <h3>参照元</h3>
@@ -242,13 +237,13 @@
                             </div>
                         </section>
                     </template>
-                    <template lwc:else>
+                    <template lwc:elseif={apiAuthenticationReady}>
                         <p class="slds-p-around_medium" role="status">対象オブジェクトを選択してください。</p>
                     </template>
                 </div>
             </template>
         </section>
-        <template lwc:if={detail}>
+        <template lwc:if={showDetail}>
             <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label="オブジェクト詳細">
                 <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
                     <div>
@@ -318,7 +313,7 @@
                     </template>
                 </div>
                 <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
-                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small">
+                    <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
                             <tr>

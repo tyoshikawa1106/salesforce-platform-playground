@@ -13,16 +13,22 @@
 | 再現結果を検証する                            | [確認](#確認)                                                    |
 | Scratch Org を削除する                        | [削除](#削除)                                                    |
 
+---
+
 ## 実行ルール
 
 Scratch Org は一時環境として扱います。
 
-- `config/project-scratch-def.json` は Scratch Org 作成用の設定として扱う。
-- Salesforce 組織への deploy 先設定とは分けて考える。
-- Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。
-- 個人環境の alias や認証情報をコミットしない。
-- Scratch Org 作成、package install、metadata deploy、Permission Set assign、test data import のどこで失敗したかを分けて報告する。
-- Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。
+| 項目        | 内容                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 作成定義    | `config/project-scratch-def.json` は Scratch Org 作成用の設定として扱う。                                                        |
+| CLI         | Salesforce 組織への deploy 先設定とは分けて考える。                                                                              |
+| Scratch組織 | Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。                                                       |
+| 個人環境    | 個人環境の alias や認証情報をコミットしない。                                                                                    |
+| 組織の管理  | Scratch Org 作成、package install、metadata deploy、Permission Set assign、test data import のどこで失敗したかを分けて報告する。 |
+| 再現        | Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。                                                     |
+
+---
 
 ## 前提
 
@@ -35,41 +41,58 @@ sf org list
 Dev Hub が未設定の場合は、利用する Dev Hub を確認してからログインまたは指定します。
 このリポジトリの通常開発で使う Salesforce 組織とは別の前提として扱います。
 
+---
+
 ## 作成前確認
 
-作成前に次を確認します。
+作成前に次を確認。
 
-- `sfdx-project.json` の package directory と API version
-- `config/project-scratch-def.json` の edition、features、settings
-- Salesforce 組織との差分として明示すべき前提
-- Scratch Org に投入する metadata が `force-app/main/default` に揃っているか
-- 作成に使う alias と duration
-- 再現に必要なパッケージの有無とバージョン
+| 確認項目                                                                   |
+| -------------------------------------------------------------------------- |
+| `sfdx-project.json` の package directory と API version                    |
+| `config/project-scratch-def.json` の edition、features、settings           |
+| Salesforce 組織との差分として明示すべき前提                                |
+| Scratch Org に投入する metadata が `force-app/main/default` に揃っているか |
+| 作成に使う alias と duration                                               |
+| 再現に必要なパッケージの有無とバージョン                                   |
+
+---
 
 ## AI エージェントによる初期構築
 
 外部クライアントアプリの枠を作る場合は、作成済み Scratch Org で次の順に実行します。
 
-1. 初期反映に `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias> --shells-only` を使います。アプリ認証管理とオブジェクトエクスプローラーの権限セットは、外部認証情報のプリンシパルへのアクセスを除いて初期反映します。
-2. [External Client App の手順](#external-client-app-の扱い)で枠を作成します。
-3. 同じ alias で `assign-permission-set.js`、`run-apex-tests.js`、`import-test-data.js` の各ステップを順に実行します。
+| 手順 | 内容                                                                                                                                                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | 初期反映に `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias> --shells-only` を使います。<br>アプリ認証管理とオブジェクトエクスプローラーの権限セットは、外部認証情報のプリンシパルへのアクセスを除いて初期反映します。 |
+| 2    | [External Client App の手順](#external-client-app-の扱い)で枠を作成します。                                                                                                                                                                |
+| 3    | 同じ alias で `assign-permission-set.js`、`run-apex-tests.js`、`import-test-data.js` の各ステップを順に実行します。                                                                                                                        |
 
-一括実行は ECA の OAuth 設定まで反映する別の経路です。`InternalSalesforceApi` と `ExternalClientAppManager` の一時パッケージでは、本人確認用に `Api, RefreshToken, OpenID` を許可します。対応する外部ログイン情報のスコープが `api refresh_token openid` と一致しない場合は反映を中止します。
+| 項目             | 内容                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 一括実行         | 一括実行は ECA の OAuth 設定まで反映する別の経路です。                                                                              |
+| アプリ           | `InternalSalesforceApi` と `ExternalClientAppManager` の一時パッケージでは、本人確認用に `Api, RefreshToken, OpenID` を許可します。 |
+| 外部ログイン情報 | 対応する外部ログイン情報のスコープが `api refresh_token openid` と一致しない場合は反映を中止します。                                |
+
+---
 
 ## 一括実行
 
 通常の Scratch Org 準備は、固定の `sf` コマンドとテストデータ投入コマンドを順に実行するスクリプトで行います。
 
-1. Scratch Org を作成する。
-2. manifest を`NoTestRun`で deploy する。
-3. 設定に含まれる外部クライアントアプリを反映する。
-4. Scratch Org ユーザー用 Permission Set を割り当てる。
-5. Apex の `RunLocalTests` を実行し、完了を確認する。
-6. 標準オブジェクトのテストデータを投入する。
+| 手順 | 内容                                                 |
+| ---- | ---------------------------------------------------- |
+| 1    | Scratch Org を作成する。                             |
+| 2    | manifest を`NoTestRun`で deploy する。               |
+| 3    | 設定に含まれる外部クライアントアプリを反映する。     |
+| 4    | Scratch Org ユーザー用 Permission Set を割り当てる。 |
+| 5    | Apex の `RunLocalTests` を実行し、完了を確認する。   |
+| 6    | 標準オブジェクトのテストデータを投入する。           |
 
-途中で失敗した場合は、その時点で停止します。alias、duration、manifest、Permission Set、import plan は `scripts/scratch-org/scratch-org.json` で定義します。
-
-最後のテストデータ投入では、作成済みScratch Orgの接続情報と組織種別を表示し、次の承認入力を待ちます。`y`または`Y`の場合だけ投入を開始します。
+| 項目         | 内容                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 途中失敗     | 途中で失敗した場合は、その時点で停止します。<br>alias、duration、manifest、Permission Set、import plan は `scripts/scratch-org/scratch-org.json` で定義します。 |
+| テストデータ | 最後のテストデータ投入では、作成済みScratch Orgの接続情報と組織種別を表示し、次の承認入力を待ちます。`y`または`Y`の場合だけ投入を開始します。                   |
 
 ```text
 この接続組織で続行しますか？ [y/N]:
@@ -81,13 +104,15 @@ Dev Hub が未設定の場合は、利用する Dev Hub を確認してからロ
 node scripts/scratch-org/setup.js
 ```
 
-`--alias` を指定した場合は、その alias を作成と後続ステップで使います。
+| 項目     | 内容                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| alias    | `--alias` を指定した場合は、その alias を作成と後続ステップで使います。                                                                                                              |
+| 途中失敗 | 途中で失敗した場合は、作成時に表示された alias と完了済みの処理を確認し、失敗したステップから個別に再開します。                                                                      |
+| 各段階   | 一括実行の各ステップは `scripts/scratch-org/steps/` で管理し、`setup.js`は作成応答のユーザー名を後続ステップの対象に指定します。                                                     |
+| 実行方法 | `setup.js` は引数なし、または`--alias <alias>`を指定して実行します。<br>`--help`または`-h`は使用方法だけを表示し、未知の引数がある場合はSalesforce CLIを呼び出さずエラー終了します。 |
+| 接続先   | alias、Dev Hub、package install、途中確認などを変える場合は、`scratch-org.json`、`--alias`、または次の手順の個別 `sf` コマンドを確認。                                               |
 
-途中で失敗した場合は、作成時に表示された alias と完了済みの処理を確認し、失敗したステップから個別に再開します。一括実行の各ステップは `scripts/scratch-org/steps/` で管理し、`setup.js`は作成応答のユーザー名を後続ステップの対象に指定します。
-
-`setup.js` は引数なし、または`--alias <alias>`を指定して実行します。`--help`または`-h`は使用方法だけを表示し、未知の引数がある場合はSalesforce CLIを呼び出さずエラー終了します。
-
-alias、Dev Hub、package install、途中確認などを変える場合は、`scratch-org.json`、`--alias`、または次の手順の個別 `sf` コマンドを確認します。
+---
 
 ## 作成
 
@@ -107,21 +132,28 @@ sf org list
 alias、状態、有効期限は `sf org list` で確認します。
 追加情報が必要な場合だけ `sf org display --target-org <scratch-org-alias>` を使い、報告には実ユーザー名や org 固有 URL を書きません。
 
+---
+
 ## 反映
 
-初期反映には専用のスクリプトを使います。manifest を直接 `sf project deploy start` に渡すと、反映実行者の権限準備と一時パッケージの補正が行われません。
-
-`manifest/rebuild-scratch-org.xml` を `NoTestRun` で反映します。
+| 項目     | 内容                                                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 初期反映 | 初期反映には専用のスクリプトを使います。<br>manifest を直接 `sf project deploy start` に渡すと、反映実行者の権限準備と一時パッケージの補正が行われません。 |
+| manifest | `manifest/rebuild-scratch-org.xml` を `NoTestRun` で反映します。                                                                                           |
 
 ```sh
 node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>
 ```
 
-実行先の取引先に `IsPersonAccount` 項目がある場合、取引先の参照を付与する権限セットには、取引先責任者の参照も一時パッケージで補います。完全な OAuth 構築では後段で反映する権限セットにも同じ条件を適用します。
+実行先の取引先に `IsPersonAccount` 項目がある場合、取引先の参照を付与する権限セットには、取引先責任者の参照も一時パッケージで補います。完全な OAuth 構築では後段で反映する権限セットにも同じ条件を適用。
 
 ### 反映範囲
 
-初期反映の対象は `manifest/rebuild-scratch-org.xml` の各 `types` にある `name` と `members` で確定します。次の表は `force-app/main/default` 配下のソースの場所を示します。各ディレクトリのうち、manifest で指定されたメンバーだけを反映します。
+| 項目         | 内容                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| 対象         | 初期反映の対象は `manifest/rebuild-scratch-org.xml` の各 `types` にある `name` と `members` で確定します。 |
+| 一覧の範囲   | 次の表は `force-app/main/default` 配下のソースの場所を示します。                                           |
+| ディレクトリ | 各ディレクトリのうち、manifest で指定されたメンバーだけを反映します。                                      |
 
 | 用途                                                   | ソースディレクトリ                                                                                       |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -141,12 +173,20 @@ Settings や DuplicateRule を Scratch Org 専用に別管理して個別補正�
 
 ### External Client App の扱い
 
-アプリの枠を再現する場合は、[既存の ECA 用 manifest](../../manifest/rebuild-scratch-org-external-client-apps.xml) の `ExternalClientApplication` に列挙されたアプリを対象にします。ECA 本体と OAuth 定義は Git 管理対象外です。必要な本体の定義が手元にない場合は、認証済み Dev 組織から該当する `ExternalClientApplication` だけを取得します。Dev に存在しないアプリは取得できないため、反映対象と入手元を確認します。AI エージェントは次の順に進めます。
+| 項目       | 内容                                                                                                                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| アプリの枠 | アプリの枠を再現する場合は、[既存の ECA 用 manifest](../../manifest/rebuild-scratch-org-external-client-apps.xml) の `ExternalClientApplication` に列挙されたアプリを対象にします。 |
+| OAuth      | ECA 本体と OAuth 定義は Git 管理対象外です。                                                                                                                                        |
+| 定義の取得 | 必要な本体の定義が手元にない場合は、認証済み Dev 組織から該当する `ExternalClientApplication` だけを取得。                                                                          |
+| 開発組織   | Dev に存在しないアプリは取得できないため、反映対象と入手元を確認。                                                                                                                  |
+| 自動操作   | AI エージェントは次の順に進めます。                                                                                                                                                 |
 
-1. CLI の組織一覧で接続先が対象の Scratch Org であることを確認し、アプリ一覧から未作成の API 名を特定する。
-2. 未作成のアプリだけを `--metadata` に指定し、既存のメタデータに対して `--dry-run` を実行する。複数件は `--metadata` を繰り返す。成功した範囲を同じ指定で実デプロイする。
-3. 本体の反映が失敗した場合は、エラーをアプリごとに確認する。既存の CLI 認証で対象 Scratch Org を開き、設定画面に作成機能がある場合は未作成のアプリだけを元の定義に従って設定する。対象組織で作成機能が使えない場合は、失敗した項目と理由を報告する。
-4. 組織のアプリ一覧で API 名と表示名を確認する。枠の作成はここで完了とする。OAuth 設定、ポリシー、資格情報の登録、疎通確認が必要な場合は別に扱う。
+| 手順 | 内容                                                                                                                                                                                                                                                       |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | CLI の組織一覧で接続先が対象の Scratch Org であることを確認し、アプリ一覧から未作成の API 名を特定する。                                                                                                                                                   |
+| 2    | 未作成のアプリだけを `--metadata` に指定し、既存のメタデータに対して `--dry-run` を実行する。<br>複数件は `--metadata` を繰り返す。<br>成功した範囲を同じ指定で実デプロイする。                                                                            |
+| 3    | 本体の反映が失敗した場合は、エラーをアプリごとに確認する。<br>既存の CLI 認証で対象 Scratch Org を開き、設定画面に作成機能がある場合は未作成のアプリだけを元の定義に従って設定する。<br>対象組織で作成機能が使えない場合は、失敗した項目と理由を報告する。 |
+| 4    | 組織のアプリ一覧で API 名と表示名を確認する。枠の作成はここで完了とする。OAuth 設定、ポリシー、資格情報の登録、疎通確認が必要な場合は別に扱う。                                                                                                            |
 
 ```sh
 sf org list metadata --metadata-type ExternalClientApplication --target-org <scratch-org-alias>
@@ -154,68 +194,85 @@ sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --targ
 sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --target-org <scratch-org-alias> --wait 30
 ```
 
-この手順では既存のソースを Salesforce CLI に直接渡します。メタデータのコピーや加工、ZIP の作成、スクリプトの変更は行いません。OAuth 設定とポリシーを含む manifest 全体では、コールバック URL、実行ユーザー、プロファイルなどの組織間差分により失敗することがあります。Dev の資格情報、組織固有値、取得ファイルは公開リポジトリへ保存しません。
+| 項目     | 内容                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 既存環境 | この手順では既存のソースを Salesforce CLI に直接渡します。                                                                               |
+| コピー   | メタデータのコピーや加工、ZIP の作成、スクリプトの変更は行いません。                                                                     |
+| OAuth    | OAuth 設定とポリシーを含む manifest 全体では、コールバック URL、実行ユーザー、プロファイルなどの組織間差分により失敗することがあります。 |
+| 資格情報 | Dev の資格情報、組織固有値、取得ファイルは公開リポジトリへ保存しません。                                                                 |
 
 ### Permission Set 割り当て
 
 Scratch Org の作成ユーザーには、次のPermission Setを割り当てます。
 
-- `SalesforceApplication`: Salesforce アプリとタブの表示、標準オブジェクトの参照、Apex クラスの実行
-- `AccountDataQualityScanAccess`: 取引先データ品質スキャンの状態取得と実行
-- `AccountDeleteAccess`: 取引先一括削除の専用カスタム権限 `RunAccountDelete`
-- `AccountMassUpdateAccess`: 取引先一括更新タブの表示とApex入口の実行
-- `AccountPdfExportAccess`: 取引先PDF出力のApex入口とVisualforceページ
-- `CaseEmailMessageListAccess`: ケースメール一覧のApex入口
-- `ExternalClientAppManagerAccess`: 外部クライアントアプリ認証管理のApex入口・カスタム権限・タブ（API管理権限と認証設定は別途管理）
-- `ObjectExplorerAccess`: 構造参照・分類参照編集のApex入口とタブ
-- `ObjectMetricsOverviewAccess`: 件数サマリーと配下のレコード検索のApex入口
-- `ObjectRecordSearchAccess`: レコード検索のApex入口
-- `OrgExplorerAccess`: 組織エクスプローラーのApex入口とタブ
-- `OAuthTokenIssuanceAccess`: OAuthトークン発行のApex入口とタブ
-- `TestDataDeleteAccess`: テストデータ一括削除のApex入口とタブ
-- `UserCreateAssistantAccess`: ユーザー作成アシスタントのApex入口とタブ
-- `UserLocaleSettingsAccess`: 「ユーザーロケール更新」の Apex クラス実行権限
+| 項目                             | 内容                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `SalesforceApplication`          | Salesforce アプリとタブの表示、標準オブジェクトの参照、Apex クラスの実行                        |
+| `AccountDataQualityScanAccess`   | 取引先データ品質スキャンの状態取得と実行                                                        |
+| `AccountDeleteAccess`            | 取引先一括削除の専用カスタム権限 `RunAccountDelete`                                             |
+| `AccountMassUpdateAccess`        | 取引先一括更新タブの表示とApex入口の実行                                                        |
+| `AccountPdfExportAccess`         | 取引先PDF出力のApex入口とVisualforceページ                                                      |
+| `CaseEmailMessageListAccess`     | ケースメール一覧のApex入口                                                                      |
+| `ExternalClientAppManagerAccess` | 外部クライアントアプリ認証管理のApex入口・カスタム権限・タブ（API管理権限と認証設定は別途管理） |
+| `ObjectExplorerAccess`           | 構造参照・分類参照編集のApex入口とタブ                                                          |
+| `ObjectMetricsOverviewAccess`    | 件数サマリーと配下のレコード検索のApex入口                                                      |
+| `ObjectRecordSearchAccess`       | レコード検索のApex入口                                                                          |
+| `OrgExplorerAccess`              | 組織エクスプローラーのApex入口とタブ                                                            |
+| `OAuthTokenIssuanceAccess`       | OAuthトークン発行のApex入口とタブ                                                               |
+| `TestDataDeleteAccess`           | テストデータ一括削除のApex入口とタブ                                                            |
+| `UserCreateAssistantAccess`      | ユーザー作成アシスタントのApex入口とタブ                                                        |
+| `UserLocaleSettingsAccess`       | 「ユーザーロケール更新」の Apex クラス実行権限                                                  |
 
-自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトは metadata deploy 後に有効な直接割り当てを照合し、不足分だけを割り当てます。一部でも失敗した場合は後続のテストデータ投入へ進みません。手動で個別実行する場合も同じ権限セットを割り当てます。
+| 項目     | 内容                                                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 割り当て | 自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトは metadata deploy 後に有効な直接割り当てを照合し、不足分だけを割り当てます。 |
+| 失敗時   | 一部でも失敗した場合は後続のテストデータ投入へ進みません。                                                                                                                        |
+| 手動実行 | 手動で個別実行する場合も同じ権限セットを割り当てます。                                                                                                                            |
 
 ```sh
 node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>
 ```
 
-割り当て結果の成功を確認します。取引先一括削除・一括更新のデータ権限は既存の設定に従い、権限セットの割り当てだけで更新・削除処理は開始しません。
+割り当て結果の成功を確認。取引先一括削除・一括更新のデータ権限は既存の設定に従い、権限セットの割り当てだけで更新・削除処理は開始しません。
 
 ### 反映しない metadata
 
 この manifest で反映しない主なメタデータ:
 
-- 標準 Profile
-- 組織固有または機能前提が強い Settings
-- 標準 namespace の CustomApplication / AppMenu
-- 空の SharingRules
-- Translations
-- ManagedContentType
-- External Client App OAuth 系メタデータのうち、OAuth link や配信状態に依存するもの
-- Settings のうち、未有効化機能、証明書、EmailTemplate、Data Cloud、Territory などの前提で Scratch Org deploy に失敗するもの
-- SAML SSO など組織固有の認証設定
-- Salesforce 組織から取得したままの DuplicateRule
-- Scratch Org で有効化できない標準オブジェクトの Topics for Objects
+| 反映対象外のメタデータ                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- |
+| 標準 Profile                                                                                                               |
+| 組織固有または機能前提が強い Settings                                                                                      |
+| 標準 namespace の CustomApplication / AppMenu                                                                              |
+| 空の SharingRules                                                                                                          |
+| Translations                                                                                                               |
+| ManagedContentType                                                                                                         |
+| External Client App OAuth 系メタデータのうち、OAuth link や配信状態に依存するもの                                          |
+| Settings のうち、未有効化機能、証明書、EmailTemplate、Data Cloud、Territory などの前提で Scratch Org deploy に失敗するもの |
+| SAML SSO など組織固有の認証設定                                                                                            |
+| Salesforce 組織から取得したままの DuplicateRule                                                                            |
+| Scratch Org で有効化できない標準オブジェクトの Topics for Objects                                                          |
 
 これらは Salesforce 組織から取得できても、Scratch Org では標準アプリ参照、未有効化機能、更新不可コンポーネント、実行ユーザーや証明書などの組織固有前提により dry-run で失敗することがあります。
 必要な機能だけを作成時の設定や個別の操作で有効にし、反映範囲は manifest で絞ります。
 
+---
+
 ## 確認
 
-初期反映と権限セットの割り当て後に `RunLocalTests` を実行し、成功を確認します。失敗した場合はテストデータを投入しません。Apex テストだけを再確認する場合は、次のコマンドを実行します。
+初期反映と権限セットの割り当て後に `RunLocalTests` を実行し、成功を確認。失敗した場合はテストデータを投入しません。Apex テストだけを再確認する場合は、次のコマンドを実行。
 
 ```sh
 sf apex run test --test-level RunLocalTests --result-format human --target-org <scratch-org-alias>
 ```
 
-Scratch Org 初期反映対象を変更した場合は、次を確認します。
+Scratch Org 初期反映対象を変更した場合は、次を確認。
 
-- `manifest/rebuild-scratch-org.xml` の deploy と、権限セット割り当て後の `RunLocalTests` が成功すること
-- Scratch Org ユーザーに必要な Permission Set が割り当てられていること
-- テストデータ投入を依頼された場合は、投入 script と確認 SOQL が成功すること
+| 確認項目                                                                                               |
+| ------------------------------------------------------------------------------------------------------ |
+| `manifest/rebuild-scratch-org.xml` の deploy と、権限セット割り当て後の `RunLocalTests` が成功すること |
+| Scratch Org ユーザーに必要な Permission Set が割り当てられていること                                   |
+| テストデータ投入を依頼された場合は、投入 script と確認 SOQL が成功すること                             |
 
 通常は `node scripts/scratch-org/setup.js` の実行結果、またはこのページの個別 `sf` コマンドの実行結果で準備内容をまとめます。
 
@@ -225,12 +282,14 @@ Scratch Org 初期反映対象を変更した場合は、次を確認します�
 sf org open --target-org <scratch-org-alias> -b chrome
 ```
 
+---
+
 ## 削除
 
-Scratch Org の削除は、ユーザーの明示依頼がある場合だけ実行します。
-削除前に、必要な metadata や確認結果がリポジトリ側に反映されているか確認します。
-
-対象の alias、状態、有効期限を確認します。
+| 項目  | 内容                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 対象  | Scratch Org の削除は、ユーザーの明示依頼がある場合だけ実行します。<br>削除前に、必要な metadata や確認結果がリポジトリ側に反映されているか確認します。 |
+| alias | 対象の alias、状態、有効期限を確認。                                                                                                                   |
 
 ```sh
 sf org list
@@ -255,7 +314,7 @@ node scripts/scratch-org/delete.js --alias <scratch-org-alias>
 sf org delete scratch --target-org <scratch-org-alias> --no-prompt
 ```
 
-削除後に一覧から消えたことを確認します。
+削除後に一覧から消えたことを確認。
 
 ```sh
 sf org list
@@ -264,12 +323,16 @@ sf org list
 削除対象の alias は個人環境の値です。
 複数の Scratch Org がある場合は、`sf org list` で `Type`、`Alias`、`Username`、`Expires` を見て、削除対象を取り違えないようにします。
 
+---
+
 ## 報告ルール
 
 Scratch Org 再現を確認した場合は次を報告します。
 
-- 作成に使った scratch definition
-- Scratch Org の alias
-- 実行した deploy / test
-- 再現できなかった metadata や組織設定
-- docs または metadata に反映すべき差分
+| 報告項目                              |
+| ------------------------------------- |
+| 作成に使った scratch definition       |
+| Scratch Org の alias                  |
+| 実行した deploy / test                |
+| 再現できなかった metadata や組織設定  |
+| docs または metadata に反映すべき差分 |

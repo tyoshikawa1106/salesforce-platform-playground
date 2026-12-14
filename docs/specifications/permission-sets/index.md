@@ -31,13 +31,15 @@ Admin Toolkit アプリケーションと各機能にアクセスするための
 
 [Admin Toolkit アクセス](../../../force-app/main/default/permissionsetgroups/AdminToolkitAccess.permissionsetgroup-meta.xml)（`AdminToolkitAccess`）には、次の権限セットが含まれます。
 
-- `AdminToolkitApplication`
-- `ApexBatchExplorerAccess`
-- `ExternalClientAppManagerAccess`
-- `LoginHistoryExplorerAccess`
-- `OAuthTokenIssuanceAccess`
-- `ObjectExplorerAccess`
-- `OrgExplorerAccess`
-- `SandboxMaskingAccess`
-- `SetupAuditTrailExplorerAccess`
-- `UserCreateAssistantAccess`
+| グループに含む権限セット         |
+| -------------------------------- |
+| `AdminToolkitApplication`        |
+| `ApexBatchExplorerAccess`        |
+| `ExternalClientAppManagerAccess` |
+| `LoginHistoryExplorerAccess`     |
+| `OAuthTokenIssuanceAccess`       |
+| `ObjectExplorerAccess`           |
+| `OrgExplorerAccess`              |
+| `SandboxMaskingAccess`           |
+| `SetupAuditTrailExplorerAccess`  |
+| `UserCreateAssistantAccess`      |

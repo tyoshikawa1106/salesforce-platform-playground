@@ -1,3 +1,3 @@
 .c-table {
-    height: 55vh;
+    height: max(18.75rem, 55vh);
 }

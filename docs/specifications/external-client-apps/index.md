@@ -11,6 +11,8 @@
 | [サンプル連携（自動実行）](sample-integration.md)                                    | `SampleIntegration`                  | [手動設定](../../setup/external-client-apps/sample-integration.md)                     |
 | [サンプル連携（本人認証）](sample-integration-per-user.md)                           | `SampleIntegrationPerUser`           | [手動設定](../../setup/external-client-apps/sample-integration-per-user.md)            |
 
+---
+
 ## 設定項目の役割
 
 ### 設定
@@ -135,6 +137,8 @@
 | セッションタイムアウト (分)                                 | アプリのセッションがタイムアウトするまでの時間を分単位で指定する。                                                                                                                               |
 | カスタム属性                                                | 接続先が認証時に受け取る独自の属性を要求する場合に、その名前と値を定義する。                                                                                                                     |
 
+---
+
 ## 本人認証用と自動連携用のアプリの分け方
 
 ### 接続と実行ユーザー
@@ -161,17 +165,27 @@
 
 ## OAuth の認可 URL と curl の実行例
 
-例の `https://app.example.com/oauth/callback` は本人認証用アプリの登録済みコールバック URL に置き換える。認可 URL の `{…}` には URL エンコードした値を入れる。curl の `$` で始まる変数にはエンコード前の値を設定する。
+| 項目     | 内容                                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| URL      | 例の `https://app.example.com/oauth/callback` は本人認証用アプリの登録済みコールバック URL に置き換える。 |
+| 認可要求 | 認可 URL の `{…}` には URL エンコードした値を入れる。                                                     |
+| curl     | curl の `$` で始まる変数にはエンコード前の値を設定する。                                                  |
 
 ### 本人認証用：認可コードを受け取る
 
-**リクエスト**　利用者のブラウザーを認可エンドポイントへ誘導する。接続元は認可要求ごとにランダムな `state` と `code_verifier` を生成し、利用者のセッションに保持する。`code_challenge` には `code_verifier` の SHA-256 ハッシュを Base64URL エンコードした値（パディングなし）を送る。
+| 項目       | 内容                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| リクエスト | **リクエスト**　利用者のブラウザーを認可エンドポイントへ誘導する。                                               |
+| 認可コード | 接続元は認可要求ごとにランダムな `state` と `code_verifier` を生成し、利用者のセッションに保持する。             |
+| PKCE       | `code_challenge` には `code_verifier` の SHA-256 ハッシュを Base64URL エンコードした値（パディングなし）を送る。 |
 
 ```text
 https://xxxx.my.salesforce.com/services/oauth2/authorize?response_type=code&client_id={per_user_client_id}&redirect_uri=https%3A%2F%2Fapp.example.com%2Foauth%2Fcallback&scope=api%20refresh_token&state={state}&code_challenge={code_challenge}&code_challenge_method=S256
 ```
 
-**レスポンス**　利用者のログイン・認可が完了すると、Salesforce は登録済みのコールバック URL にブラウザーを戻す。接続元は返された `state` がセッションの値と一致することを確認し、`code` を次の交換に一度だけ使う。
+**レスポンス**　利用者のログイン・認可が完了すると、Salesforce は登録済みのコールバック URL にブラウザーを戻す。
+
+接続元は返された `state` がセッションの値と一致することを確認し、`code` を次の交換に一度だけ使う。
 
 ```text
 https://app.example.com/oauth/callback?code={authorization_code}&state={state}
@@ -191,7 +205,9 @@ curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
   --data-urlencode "code_verifier=$CODE_VERIFIER"
 ```
 
-**レスポンス**　この例では本人認証用アプリで `refresh_token` スコープを許可し、認可時にも要求している。`access_token` は API 呼び出しに使い、`refresh_token` は次回の更新用にサーバー側で利用者の接続ごとに保存する。
+**レスポンス**　この例では本人認証用アプリで `refresh_token` スコープを許可し、認可時にも要求している。
+
+`access_token` は API 呼び出しに使い、`refresh_token` は次回の更新用にサーバー側で利用者の接続ごとに保存する。
 
 ```json
 {

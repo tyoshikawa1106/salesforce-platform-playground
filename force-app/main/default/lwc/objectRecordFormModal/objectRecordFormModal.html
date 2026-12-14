@@ -1,8 +1,12 @@
 <template>
-    <lightning-modal-header label={label}></lightning-modal-header>
+    <lightning-modal-header class="slds-is-relative" label={label}>
+        <div lwc:if={isSaving} class="slds-is-absolute slds-p-around_medium" style="right: 1rem; top: 50%; transform: translateY(-50%);">
+            <lightning-spinner alternative-text="保存中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        </div>
+    </lightning-modal-header>
     <lightning-modal-body>
         <div lwc:ref="bodyStart" aria-hidden="true"></div>
-        <c-status-notice lwc:if={isSaving} role="status" loading>
+        <c-status-notice lwc:if={isSaving} role="status" class="slds-assistive-text" loading>
             <span>レコードを保存中です。</span>
             <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
         </c-status-notice>

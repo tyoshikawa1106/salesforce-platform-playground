@@ -4,17 +4,19 @@
 
 ## 確認する振る舞い
 
-`caseContactProfile.test.js` で次を確認します。
+`caseContactProfile.test.js` で次を確認。
 
-- ContactとCaseのAccountがある場合の全項目、別タブで開くリンク、人物アイコン
-- 会社名の上に人物情報との区切り罫線があること
-- CaseのAccountをContactのAccountより優先すること
-- CaseにAccountがない場合にContactのAccountを使用すること
-- ContactとAccountのCase件数、0件、取得上限の超過表示、取得エラー
-- ContactとAccountがない場合にWeb-to-Case項目を使用し、レコードリンクを表示しないこと
-- 取得値がない項目の `-` 表示
-- 読み込み中と取得エラー
-- 各主要状態のアクセシビリティ
+| 検証内容                                                                            |
+| ----------------------------------------------------------------------------------- |
+| ContactとCaseのAccountがある場合の全項目、別タブで開くリンク、人物アイコン          |
+| 会社名の上に人物情報との区切り罫線があること                                        |
+| CaseのAccountをContactのAccountより優先すること                                     |
+| CaseにAccountがない場合にContactのAccountを使用すること                             |
+| ContactとAccountのCase件数、0件、取得上限の超過表示、取得エラー                     |
+| ContactとAccountがない場合にWeb-to-Case項目を使用し、レコードリンクを表示しないこと |
+| 取得値がない項目の `-` 表示                                                         |
+| 読み込み中と取得エラー                                                              |
+| 各主要状態のアクセシビリティ                                                        |
 
 ### 画面操作を再現するテスト
 

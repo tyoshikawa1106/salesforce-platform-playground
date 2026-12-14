@@ -20,6 +20,8 @@
 | Proof Key for Code Exchange (PKCE) 拡張を使用    | オン                                                                                     |
 | コールバック URL                                 | `https://xxxx.my.salesforce.com/services/extidp/callback`                                |
 
+---
+
 ## 外部ログイン情報
 
 | 項目                           | 設定値                                                           |
@@ -33,6 +35,8 @@
 | ID プロバイダー（参照先）      | 外部クライアントアプリ認証情報管理（`ExternalClientAppManager`） |
 | トークン更新の追加の状況コード | 空欄                                                             |
 
+---
+
 ## プリンシパル
 
 | 項目                 | 設定値                                                                                                                   |
@@ -42,6 +46,8 @@
 | ID 種別              | ユーザーごとのプリンシパル                                                                                               |
 | 範囲                 | 空欄（外部ログイン情報で指定）                                                                                           |
 | プリンシパルアクセス | [`ExternalClientAppManagerAccess`](../permission-sets/external-client-app-manager-access.md)、システム管理者プロファイル |
+
+---
 
 ## 指定ログイン情報
 

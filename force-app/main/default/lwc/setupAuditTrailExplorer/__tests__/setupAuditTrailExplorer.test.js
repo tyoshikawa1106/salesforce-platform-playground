@@ -860,25 +860,31 @@ it('limits month navigation to the current month and the six preceding months', 
 });
 
 
-it.each([true, false])('clears data loading spinners after requests settle (success: %s)', async succeeds => {
+it.each([true, false])('keeps one spinner until both counts settle (success: %s)', async succeeds => {
     let resolveRequests;
     let rejectRequests;
     const pending = new Promise((resolve, reject) => {
         resolveRequests = resolve;
         rejectRequests = reject;
     });
-    countMonth.mockReturnValueOnce(pending.then(() => 42));
+    let finishMonth;
+    countMonth.mockReturnValueOnce(new Promise(resolve => { finishMonth = resolve; }));
     countMatches.request.mockReturnValueOnce(pending.then(() => 1001));
     load.request.mockResolvedValue({ records: [{ Id: 'first' }], nextId: 'cursor', nextTime: 'time' });
 
     const component = mount();
     const root = component.shadowRoot;
     await flush();
-    expect(root.querySelector('.c-month-navigation lightning-spinner').alternativeText).toBe('月の総件数を取得中');
+    expect(root.querySelectorAll('lightning-spinner')).toHaveLength(1);
+    expect(root.querySelector('header lightning-spinner').variant).toBe('brand');
     await chooseLookup(component, 'action', 'createdApexClass');
     await search(component);
-    expect(root.querySelector('.c-pagination lightning-spinner').alternativeText).toBe('絞り込み件数を取得中');
+    expect(root.querySelectorAll('lightning-spinner')).toHaveLength(1);
+    expect(root.querySelector('header lightning-spinner').variant).toBe('brand');
 
+    finishMonth(42);
+    await flush();
+    expect(root.querySelectorAll('lightning-spinner')).toHaveLength(1);
     if (succeeds) {
         resolveRequests();
     } else {
@@ -906,7 +912,8 @@ it.each([true, false])('clears the filter candidate spinner after loading (succe
 
     root.querySelector('input[data-field="action"]').click();
     await flush();
-    expect(root.querySelector('.slds-dropdown lightning-spinner').alternativeText).toBe('絞り込み候補を取得中');
+    expect(root.querySelectorAll('lightning-spinner')).toHaveLength(1);
+    expect(root.querySelector('header lightning-spinner').variant).toBe('brand');
     finishRequest();
     await flush();
     expect(root.querySelector('lightning-spinner')).toBeNull();

@@ -9,6 +9,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">取引先一括削除</h1>
                     </div>
+                    <div lwc:if={isBusy} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
             </div>
         </header>
@@ -64,7 +67,7 @@
         <template lwc:if={view.message}>
             <c-status-notice role="status" success><p>{view.message}</p></c-status-notice>
         </template>
-        <div class="slds-box slds-theme_default slds-is-relative">
+        <div class="slds-box slds-theme_default">
             <p>実行ユーザーが参照できる取引先を、削除権限に従ってすべて削除します。個人取引先も対象です。</p>
             <p>個人取引先を削除すると、対応する取引先責任者も削除されます。処理結果はメールで通知します。</p>
             <div class="slds-m-top_medium">
@@ -82,9 +85,6 @@
                 ></lightning-button>
             </div>
             <p class="slds-m-top_small">「実行状況を確認」で最新の処理状態を取得します。処理状態は自動更新されません。</p>
-            <template lwc:if={isBusy}>
-                <lightning-spinner alternative-text="処理中" size="small"></lightning-spinner>
-            </template>
             <div aria-live="polite" class="slds-m-top_medium">
                 <template lwc:if={view.jobId}><p>ジョブID: {view.jobId}</p></template>
                 <template lwc:if={view.hasRun}>

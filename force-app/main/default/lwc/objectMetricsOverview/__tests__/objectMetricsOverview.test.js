@@ -85,10 +85,10 @@ describe('c-object-metrics-overview', () => {
         expect(board.getAttribute('aria-busy')).toBe('true');
         expect(cards).toHaveLength(27);
         expect(cards.every((card) => card.disabled)).toBe(true);
-        expect(cards.every((card) => card.querySelector('lightning-spinner'))).toBe(true);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
         expect(account.textContent).toContain('取引先');
         expect(account.querySelector('lightning-icon').iconName).toBe('standard:account');
-        expect(account.querySelector('lightning-spinner').alternativeText).toBe('取引先の件数を読み込んでいます');
+        expect(board.querySelector('lightning-spinner')).toBeNull();
 
         getObjectMetrics.emit(countResponse);
         await flushPromises();
@@ -98,7 +98,7 @@ describe('c-object-metrics-overview', () => {
         expect(board.querySelector('button')).toBe(account);
         expect(account.disabled).toBe(false);
         expect(account.textContent).toContain('50,000+');
-        expect(board.querySelector('lightning-spinner')).toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
         const card = element.shadowRoot.querySelector('lightning-card');
         expect(card.title).toBe('データボード');
         expect(card.iconName).toBe('utility:trailhead');
@@ -120,7 +120,7 @@ describe('c-object-metrics-overview', () => {
         }));
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
-        expect(board.querySelectorAll('article lightning-spinner')).toHaveLength(27);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
         expect(board.querySelector('button').disabled).toBe(true);
 
         resolveRefresh();
@@ -166,7 +166,7 @@ describe('c-object-metrics-overview', () => {
         expect(refreshApex).toHaveBeenCalledTimes(1);
     });
 
-    it('shows loading spinners while refreshing metrics', async () => {
+    it('shows one loading spinner while refreshing metrics', async () => {
         const element = createComponent();
         let resolveRefresh;
         refreshApex.mockReturnValue(
@@ -183,8 +183,8 @@ describe('c-object-metrics-overview', () => {
 
         expect(refreshApex).toHaveBeenCalledTimes(1);
         expect(
-            element.shadowRoot.querySelectorAll('article .c-count-card-content lightning-spinner')
-        ).toHaveLength(2);
+            element.shadowRoot.querySelectorAll('lightning-spinner')
+        ).toHaveLength(1);
         expect(element.shadowRoot.querySelector('button[data-key="accounts"]').disabled).toBe(false);
 
         resolveRefresh();

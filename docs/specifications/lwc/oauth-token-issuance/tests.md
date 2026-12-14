@@ -4,13 +4,15 @@
 
 ## 確認する振る舞い
 
-- [画面の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuance.test.js) と [認可処理の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuanceLogic.test.js)
-- [Controller の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls) と [Service の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)
-- 組織では両種別のアプリで、登録済みコールバックから未使用のコードを回収し、リフレッシュトークンを表示できることを確認します。
+| 検証内容                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [画面の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuance.test.js) と [認可処理の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuanceLogic.test.js) |
+| [Controller の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls) と [Service の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                  |
+| 組織では両種別のアプリで、登録済みコールバックから未使用のコードを回収し、リフレッシュトークンを表示できることを確認。                                                                                                                  |
 
 ### 画面操作を再現するテスト
 
-コピー操作では、通常の書き込み、失敗時の再試行、一時欄の消去、両方に失敗した場合のエラー文を確認します。先に押したボタンの処理が遅れて失敗しても、前の値でコピーを再試行しないことを確認します。
+コピー操作では、通常の書き込み、失敗時の再試行、一時欄の消去、両方に失敗した場合のエラー文を確認。先に押したボタンの処理が遅れて失敗しても、前の値でコピーを再試行しないことを確認。
 
 | テストファイル                                                                                                                         | 代表的な確認内容                                                                                                          |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |

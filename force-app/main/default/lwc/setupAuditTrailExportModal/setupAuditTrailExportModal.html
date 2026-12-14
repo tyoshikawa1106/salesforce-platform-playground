@@ -1,5 +1,9 @@
 <template>
-    <lightning-modal-header label="CSV出力"></lightning-modal-header>
+    <lightning-modal-header class="slds-is-relative" label="CSV出力">
+        <div lwc:if={exporting} class="slds-is-absolute slds-p-around_medium" style="right: 1rem; top: 50%; transform: translateY(-50%);">
+            <lightning-spinner alternative-text="CSVを作成中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        </div>
+    </lightning-modal-header>
     <lightning-modal-body>
         <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

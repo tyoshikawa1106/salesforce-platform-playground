@@ -1794,4 +1794,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.filterOptions = options.filterOptions;
         this.updateLookupMatches();
     }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return !this.accessError && (!this.accessGranted || this.loading || this.monthTotalLoading ||
+            this.matchLoading || this.optionsLoading || this.analysisLoading || this.probingNextPage);
+    }
 }

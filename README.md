@@ -2,20 +2,24 @@
 
 ## ドキュメント
 
-| ドキュメント          |
-| --------------------- |
-| [Docs](docs/index.md) |
+| 目的                         | 参照先                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| 手順・ルール・機能仕様を探す | [Docs](docs/index.md)                                                  |
+| 開発環境を準備する           | [セットアップ](docs/setup/index.md)                                    |
+| Admin Toolkit を導入する     | [配布 ZIP](packages/admin-toolkit.zip)・[導入手順](packages/README.md) |
+
+---
 
 ## 開発ルール
 
-| 対象               | 形式                      |
-| ------------------ | ------------------------- |
-| 作業ブランチ       | `feature/...`             |
-| Codex 作業ブランチ | `codex/...`               |
-| コミットメッセージ | `<type>: <日本語summary>` |
-| PR title           | `<type>: <日本語summary>` |
+| 対象               | 形式                     |
+| ------------------ | ------------------------ |
+| 作業ブランチ       | `feature/...`            |
+| Codex 作業ブランチ | `codex/...`              |
+| コミットメッセージ | `<type>: <日本語の要約>` |
+| PR タイトル        | `<type>: <日本語の要約>` |
 
-`type` は変更内容に合わせて以下から選びます。
+### 変更の種類
 
 | type       | 用途                   |
 | ---------- | ---------------------- |
@@ -29,6 +33,8 @@
 | `chore`    | その他の保守作業       |
 | `revert`   | 変更の取り消し         |
 
+---
+
 ## 技術スタック
 
 - Salesforce DX
@@ -40,68 +46,58 @@
 - LWC Jest
 - Salesforce Code Analyzer
 
+---
+
 ## 開発環境
 
-ローカル開発で使用するツールと環境です。
+| ツール・環境        | 用途                                 |
+| ------------------- | ------------------------------------ |
+| Salesforce 開発組織 | 動作確認・組織テスト                 |
+| Salesforce CLI      | 組織への接続、メタデータの取得・反映 |
+| Git                 | ソース管理                           |
+| Node.js 24・npm     | 依存関係の管理、開発コマンドの実行   |
+| OpenJDK             | Salesforce Code Analyzer の実行      |
+| Python 3.10 以上    | Python スクリプトの実行              |
+| Skills CLI          | Agent Skills の取得・更新            |
 
-- Salesforce 開発組織
-- Salesforce CLI
-- Git
-- Node.js 24
-- npm
-- OpenJDK
-- Python 3.10 以上
-- Skills CLI
+---
 
 ## セットアップ手順
 
-作業ディレクトリで依存関係をインストールし、Salesforce 開発組織へログインします。
+| 手順 | 作業                                                                   | コマンド（プロジェクトルートで実行）                              |
+| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1    | `package-lock.json` の依存関係をインストール                           | `npm ci`                                                          |
+| 2    | 開発組織にログインし、既定の接続先に設定。`<alias>` は組織の別名に置換 | `sf org login web --alias <alias> --set-default --browser chrome` |
 
-```sh
-# package-lock.json に固定された依存関係をインストールする
-npm ci
-
-# Salesforce 開発組織へログインする
-sf org login web --alias <alias> --set-default --browser chrome
-```
+---
 
 ## 開発コマンド
 
-Salesforce 開発組織に対する操作は、対象と目的を確認してから実行します。
-
 ### Salesforce 組織操作
+
+実行前に Default Target Org、組織種別、操作目的を確認。
 
 #### メタデータ操作
 
-Default Target Org の情報と組織種別を確認してから、メタデータを取得します。
-
-```sh
-npm run sf:retrieve
-```
-
-Default Target Orgの情報と組織種別を確認し、接続組織が承認された場合だけdry-runを実行します。dry-runが成功すると、同じ対象組織とmanifestで実削除します。本番環境とDeveloper Editionではdry-run前に追加確認を行います。
-
-```sh
-npm run sf:destructive
-```
+| 操作     | コマンド                 | 実行条件                                                                                                       |
+| -------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| 取得     | `npm run sf:retrieve`    | 接続先を確認後に取得                                                                                           |
+| **削除** | `npm run sf:destructive` | 接続承認後に dry-run。本番・Developer Edition は追加確認あり。**検証成功後、同じ組織と manifest で実際に削除** |
 
 #### Salesforce 組織テスト
 
-Default Target Org の Apex テストを開始し、完了まで監視して結果とカバレッジを取得します。
-
-```sh
-npm run sf:test:apex
-```
-
-Default Target Org の Flow テストを開始し、完了まで監視して結果とカバレッジを取得します。
-
-```sh
-npm run sf:test:flow
-```
+| 対象 | コマンド               | 結果                                   |
+| ---- | ---------------------- | -------------------------------------- |
+| Apex | `npm run sf:test:apex` | 完了まで監視し、結果とカバレッジを取得 |
+| Flow | `npm run sf:test:flow` | 完了まで監視し、結果とカバレッジを取得 |
 
 #### 最新レコードのエクスポートと項目定義の確認
 
-次のクエリで対象オブジェクトのラベルとAPI名を取得できる。
+| 項目     | 内容                                                                             |
+| -------- | -------------------------------------------------------------------------------- |
+| 項目定義 | 以下のクエリで取引先の項目ラベル、API 名、型、長さ、精度、小数点以下の桁数を取得 |
+| 取得項目 | `scripts/record-export/config/fields.txt` に API 名を出力順に 1 行ずつ記載       |
+| 出力先   | 既定は `export-out/`。変更する場合は `--output` を指定                           |
 
 ```sh
 # テーブル形式表示
@@ -114,7 +110,7 @@ sf data query --use-tooling-api --query "SELECT Label, QualifiedApiName, DataTyp
 sf data query --use-tooling-api --query "SELECT Label, QualifiedApiName, DataType, Length, Precision, Scale FROM FieldDefinition WHERE EntityDefinition.QualifiedApiName = 'Account' ORDER BY QualifiedApiName" --result-format csv --output-file export-out/account-fields.csv
 ```
 
-`scripts/record-export/config/fields.txt` に、取得するAPI名を出力順に1行ずつ記載します。
+**取得項目の記入例**
 
 ```text
 Id
@@ -122,29 +118,28 @@ Name
 CreatedDate
 ```
 
-メール・電話/FAX・選択リスト・住所・位置情報はサンプル生成し、その他は最新200件から値を探し、残った空欄だけ個別検索で補完します。
-出力形式は `export-out/` に項目順の縦型CSVで出力します。
+| CSV              | 取得内容                                                                                                 | 途中保存（`.partial.csv`） |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 縦型・プレビュー | メール・電話・FAX・選択リスト・住所・位置情報はサンプル生成。ほかは最新 200 件から探し、空欄のみ個別検索 | 取得・補完のまとまりごと   |
+| 横型・実レコード | 直近 2,000 件を項目順に出力。空欄はそのまま                                                              | 全項目が揃ったレコードごと |
 
 ```sh
 # 項目の登録値をプレビュー用途で取得
 npm run sf:export:record-fields-preview -- --object Account
 ```
 
-直近2000件のレコードを取得。空項目の値もそのまま表示。
-出力形式は `export-out/` に項目順の横型CSVで出力します。
-
 ```sh
 npm run sf:export:records -- --object Account --record-limit 2000
 ```
 
-指定日より前に作成されたレコードだけを取得・補完します（日本時間・当日を含まない。未指定は最新から取得）。
+**作成日の指定**（日本時間で指定日より前。当日を除き、未指定時は最新から取得）
 
 ```sh
 npm run sf:export:record-fields-preview -- --object Account --created-before 2026-10-01
 npm run sf:export:records -- --object Account --record-limit 2000 --created-before 2026-10-01
 ```
 
-個人取引先など、指定したレコードタイプだけを取得・補完の対象にします（`<ID>` を置き換え）。
+**レコードタイプの指定**（`<ID>` を個人取引先など対象の ID に置換し、取得・補完を限定）
 
 ```sh
 # 項目登録値のプレビュー用1レコード取得
@@ -153,7 +148,7 @@ npm run sf:export:record-fields-preview -- --object Account --record-type-id <ID
 npm run sf:export:records -- --object Account --record-limit 2000 --record-type-id <ID>
 ```
 
-出力先を指定して実行します。縦型は取得・補完のまとまりごと、横型は全項目が揃ったレコードごとに `.partial.csv` を更新します。
+**出力先の指定と中断後の再開**
 
 ```sh
 # 出力先を指定して実行
@@ -166,153 +161,83 @@ npm run sf:export:records -- --object Account --record-limit 2000 --output expor
 
 #### テストデータ操作
 
-組織を操作せず、テストデータ投入の実行計画を表示します。
-
-```sh
-npm run setup:data:dry-run
-```
-
-Default Target Org の情報と組織種別を確認してから、テストデータを投入します。
-
-```sh
-npm run setup:data
-```
-
-完了した Bulk API 2.0 のジョブ ID を指定し、Default Target Org の処理結果を `logs/data-bulk-results/` で取得します。`--` より後ろの引数が Salesforce CLI へ渡されます。
-
-```sh
-npm run data:bulk:results -- --job-id <job-id>
-```
+| 目的                    | コマンド                                         | 注意点                                                                                                 |
+| ----------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 投入計画の確認          | `npm run setup:data:dry-run`                     | 組織操作なし                                                                                           |
+| テストデータ投入        | `npm run setup:data`                             | 既定の組織と種別を確認後に投入                                                                         |
+| Bulk API 2.0 の結果取得 | `npm run data:bulk:results -- --job-id <job-id>` | 完了したジョブの ID を指定。`--` 以降は Salesforce CLI に渡し、結果は `logs/data-bulk-results/` に保存 |
 
 ### ローカルテスト
 
-リポジトリ運用スクリプトと LWC unit test を順番に実行します。
-
-```sh
-npm test
-```
-
-リポジトリ運用スクリプトの Node.js test を実行します。
-
-```sh
-npm run test:scripts
-```
-
-LWC unit test を実行します。
-
-```sh
-npm run test:unit
-```
-
-ファイル変更を監視し、関連する LWC unit test を自動再実行します。
-
-```sh
-npm run test:unit:watch
-```
-
-Node.js デバッガを接続できる状態で、LWC unit test を直列実行します。
-
-```sh
-npm run test:unit:debug
-```
-
-LWC unit test を実行してカバレッジを出力します。
-
-```sh
-npm run test:unit:coverage
-```
+| 目的                                      | コマンド                     |
+| ----------------------------------------- | ---------------------------- |
+| スクリプト → LWC の順に実行               | `npm test`                   |
+| スクリプトの Node.js テスト               | `npm run test:scripts`       |
+| LWC の単体テスト                          | `npm run test:unit`          |
+| 変更を監視し、関連する LWC テストを再実行 | `npm run test:unit:watch`    |
+| Node.js デバッガ用に LWC テストを直列実行 | `npm run test:unit:debug`    |
+| LWC テストとカバレッジ出力                | `npm run test:unit:coverage` |
 
 ### コードとドキュメントの検査
 
-Aura、LWC、リポジトリ運用スクリプトを ESLint で検査します。
-
-```sh
-npm run lint
-```
-
-LWC を SLDS Linter で検査します。
-
-```sh
-npm run lint:slds
-```
-
-Markdown の構造、リンク、索引、安全でないコマンド例を検査します。
-
-```sh
-npm run docs:check
-```
-
-対象ファイルを書き換えず、フォーマットを確認します。
-
-```sh
-npm run prettier:verify
-```
-
-リポジトリ全体の対象ファイルを自動整形します。全体を整形する必要がある場合だけ実行します。
-
-```sh
-npm run prettier
-```
+| 目的                                                  | コマンド                  |
+| ----------------------------------------------------- | ------------------------- |
+| ESLint（Aura・LWC・運用スクリプト）                   | `npm run lint`            |
+| SLDS Linter（LWC）                                    | `npm run lint:slds`       |
+| Markdown の構造・リンク・索引・危険なコマンド例を検査 | `npm run docs:check`      |
+| 書き換えずに書式を確認                                | `npm run prettier:verify` |
+| 対象ファイルを一括整形（全体の整形が必要な場合のみ）  | `npm run prettier`        |
 
 ### Salesforce Code Analyzer
 
-`force-app` を推奨ルールで解析し、結果をローカル確認用のファイルへ出力します。
-
-```sh
-npm run code-analyzer
-```
-
-`force-app` をCIと同じ出力先で解析します。停止条件は[AIエージェント開発ルール](docs/development/agent-development-rules.md#静的解析)を参照してください。
-
-```sh
-npm run code-analyzer:ci
-```
+| 解析対象                                                                              | コマンド                   | 出力先          |
+| ------------------------------------------------------------------------------------- | -------------------------- | --------------- |
+| `force-app`（推奨ルール）                                                             | `npm run code-analyzer`    | ローカル確認用  |
+| `force-app`（[解析の停止条件](docs/development/agent-development-rules.md#静的解析)） | `npm run code-analyzer:ci` | CI と同じ出力先 |
 
 ### ローカル生成ログの削除
 
-`logs/` 配下に生成された Git の ignore 対象ファイルを一括削除します。必要なログを別の場所へ退避してから実行します。削除したファイルは復元できません。
+| 項目       | 内容                                                                          |
+| ---------- | ----------------------------------------------------------------------------- |
+| 削除対象   | `logs/` 配下の Git 除外ファイルのみ。`-X` により Git 管理中のログガイドは保持 |
+| **実行前** | **削除後は復元不可。必要なログを別の場所に退避**                              |
 
 ```sh
 git clean -fdX logs
 ```
 
-`-X` によって ignore 対象だけを削除するため、Git 管理している各ログガイドは残ります。
-
 ### ProfileからPermission Setへの変換
 
-ProfileをPermission Setへ変換するためのmetadataを生成します。
+| 目的                                               | コマンド                     |
+| -------------------------------------------------- | ---------------------------- |
+| プロファイルを権限セットへ変換するメタデータの生成 | `npm run sf:convert:profile` |
 
-```sh
-npm run sf:convert:profile
-```
+---
 
 ## AI エージェントスキル
 
-`forcedotcom/sf-skills` は、Salesforce の GitHub organization が公開している AI エージェント向けスキル集です。Apex、Flow、メタデータ、SOQL、Apex テストなどの Salesforce 関連作業で、実装や確認観点の参考情報として利用します。
-
-スキル本体は `.agents/skills/`、取得元と内容の識別情報は `skills-lock.json` で Git 管理します。プロジェクト固有の判断と実行条件は `AGENTS.md` と `docs/` を優先します。
+| 項目       | 内容                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| 配布元     | Salesforce の `forcedotcom/sf-skills`。Apex、Flow、メタデータ、SOQL、テストの参考情報       |
+| Git 管理   | 本体は `.agents/skills/`、取得元と識別情報は `skills-lock.json`。通常は追加インストール不要 |
+| 適用ルール | 判断・実行条件は `AGENTS.md` と `docs/` を優先                                              |
+| 更新       | [自動チェックと手動更新](docs/development/agent-skills-maintenance.md)                      |
 
 ### スキルのインストール
 
-プロジェクトのルートで次のコマンドを実行します。
-
-```sh
-npx skills add forcedotcom/sf-skills
-```
-
-`npx` は、必要に応じて Skills CLI を npm キャッシュに自動でインストールしてから実行します。`Need to install` と表示されたら、`y` で許可します。
-
-選択画面が表示されたら、使用するスキルとエージェントを選び、インストール先にプロジェクトを指定します。
+| 手順 | 操作                                                                                |
+| ---- | ----------------------------------------------------------------------------------- |
+| 1    | 必要な場合のみプロジェクトルートで `npx skills add forcedotcom/sf-skills` を実行    |
+| 2    | `Need to install` が表示されたら版を確認。`y` で Skills CLI を npm キャッシュに取得 |
+| 3    | スキルとエージェントを選び、インストール先にプロジェクトを指定                      |
 
 ### Skills CLI
 
-AI エージェントスキルの更新に使用します。次のコマンドで、`npx` が実行する CLI のバージョンを確認できます。
+| 目的                                | コマンド               |
+| ----------------------------------- | ---------------------- |
+| `npx` が使う CLI のバージョンを確認 | `npx skills --version` |
 
-```sh
-npx skills --version
-```
-
-`Need to install` と表示された場合、`y` を入力すると表示された版を取得して実行します。
+---
 
 ## 参考サイト
 

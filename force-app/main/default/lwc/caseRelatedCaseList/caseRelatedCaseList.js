@@ -683,4 +683,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         // 親Caseエラーを優先するため会社側の個別エラーを解除
         this.accountCasesHaveError = false;
     }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return this.isLoadingCase || this.isLoadingContactCases || this.isLoadingAccountCases;
+    }
 }

@@ -9,6 +9,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">OAuthトークン発行</h1>
                     </div>
+                    <div lwc:if={startDisabled} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
             </div>
         </header>
@@ -118,11 +121,6 @@
                     disabled={exchangeDisabled}
                 ></lightning-button>
             </div>
-            <template lwc:if={exchanging}>
-                <div class="slds-is-relative slds-p-around_large">
-                    <lightning-spinner alternative-text="トークンを取得中" size="small"></lightning-spinner>
-                </div>
-            </template>
             <template lwc:if={result}>
                 <section class="slds-box slds-theme_shade slds-m-top_large" aria-labelledby="token-result-heading">
                     <h2 id="token-result-heading" class="slds-text-heading_small">トークン発行結果</h2>

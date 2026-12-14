@@ -191,10 +191,10 @@ export default class SandboxMasking extends LightningElement {
         }
     }
 
-    /** 初期プレビューの取得中はスピナーだけを表示する */
-    get initialLoading() {
+    /** 対象取得と更新の読み上げ文言 */
+    get spinnerLabel() {
         // 対象一覧のある画面では、操作中も入力内容を表示する。
-        return this.busy && this.targets.length === 0;
+        return this.targets.length === 0 ? '対象を読み込み中' : '処理中';
     }
 
     /** 表示中の全オブジェクトの件数 */
@@ -583,5 +583,11 @@ export default class SandboxMasking extends LightningElement {
             // ジョブ受付の待機状態を解除
             this.submitting = false;
         }
+    }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return !this.showObjectSearch && (this.busy || this.submitting);
     }
 }
