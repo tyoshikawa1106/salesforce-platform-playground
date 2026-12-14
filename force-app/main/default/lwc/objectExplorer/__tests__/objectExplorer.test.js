@@ -10,7 +10,7 @@ import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAud
 import getClassifyData from '@salesforce/apex/ObjectExplorerController.getClassifyData';
 import saveClassifyData from '@salesforce/apex/ObjectExplorerController.saveClassifyData';
 import LightningConfirm from 'lightning/confirm';
-import CsvExportModal from 'c/setupAuditTrailExportModal';
+import CsvExportModal from 'c/csvExportModal';
 import searchClassifyOwners from '@salesforce/apex/ObjectExplorerController.searchClassifyOwners';
 import * as objectExplorerLogic from '../objectExplorerLogic';
 
@@ -23,7 +23,7 @@ jest.mock('@salesforce/apex/ObjectExplorerController.resolveClassifyOwners', () 
 jest.mock('@salesforce/apex/ObjectExplorerController.saveClassifyData', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/userPermission/ModifyDataClassification', () => ({ __esModule: true, default: false }), { virtual: true });
 jest.mock('@salesforce/userPermission/CustomizeApplication', () => ({ __esModule: true, default: true }), { virtual: true });
-jest.mock('c/setupAuditTrailExportModal', () => ({ __esModule: true, default: { open: jest.fn() } }));
+jest.mock('c/csvExportModal', () => ({ __esModule: true, default: { open: jest.fn() } }));
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }));
 
 jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthentication', () => ({ default: jest.fn() }), { virtual: true });
@@ -822,7 +822,7 @@ it('初回の認証確認中は検索条件を無効表示し、認証成功後�
     expect(screen.querySelector('.c-viewport')).not.toBeNull();
     expect(screen.textContent).not.toContain('対象オブジェクトを選択してください');
     expect(screen.textContent).toContain('認証状態を確認しています');
-    expect(screen.querySelector('c-status-notice').loading).toBe(true);
+    expect(screen.querySelector('.slds-assistive-text[role="status"]').textContent).toContain('認証状態を確認しています');
     finish({ status: 'AUTHENTICATED' });
     await flush();
     expect(controls()).toEqual([false, false, false]);
@@ -1077,7 +1077,6 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     expect(start.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(progress.textContent).toContain('保存しています…');
     expect(progress.previousElementSibling.querySelector('lightning-spinner')).not.toBeNull();
-    expect(progress.loading).toBe(true);
     expect(progress.textContent).toContain('0 / 1項目');
     expect(element.shadowRoot.textContent).not.toContain('分類を変更すると行がハイライト');
     await expect(element).toBeAccessible();
@@ -1151,12 +1150,12 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
         Object.defineProperty(input, 'files', { value: [{ name: 'classify.csv', size: 100000 }], configurable: true });
         input.dispatchEvent(new CustomEvent('change'));
         await flush();
-        const csvNotice = element.shadowRoot.querySelector('c-status-notice');
+        const csvNotice = element.shadowRoot.querySelector('p[role="status"]');
         expect(csvNotice.textContent).toContain('CSVを確認しています');
-        expect(csvNotice.loading).toBe(true);
+        expect(csvNotice.classList.contains('slds-theme_info')).toBe(false);
         finishRead();
         await flush();
-        expect(element.shadowRoot.querySelector('c-status-notice').loading).toBe(false);
+        expect(element.shadowRoot.querySelector('.slds-theme_info[role="status"]')).not.toBeNull();
         let finishFirst;
         /**
          * 変更要求に対応するテスト結果を組み立てる

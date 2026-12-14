@@ -65,7 +65,10 @@
             </div>
         </template>
         <template lwc:if={view.message}>
-            <c-status-notice role="status" success><p>{view.message}</p></c-status-notice>
+            <div role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" alternative-text=""></lightning-icon>
+                <p class="slds-media__body slds-hyphenate">{view.message}</p>
+            </div>
         </template>
         <div class="slds-box slds-theme_default">
             <p>実行ユーザーが参照できる取引先を、削除権限に従ってすべて削除します。個人取引先も対象です。</p>

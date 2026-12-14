@@ -4,8 +4,12 @@
             <lightning-spinner alternative-text="レコード一覧を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
         </div>
         <slot name="notifications"></slot>
+        <div lwc:if={showEmptyResult} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium slds-m-horizontal_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
+        </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
+            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
@@ -79,9 +83,9 @@
         </template>
 
         <div
-            class="c-toolbar slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center slds-p-horizontal_medium slds-p-bottom_small"
+            class="c-toolbar slds-grid slds-grid_vertical slds-p-horizontal_medium slds-p-bottom_small"
         >
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+            <div class="slds-size_1-of-1">
                 <lightning-input
                     type="search"
                     label={searchLabel}
@@ -93,7 +97,7 @@
                 ></lightning-input>
             </div>
             <div
-                class="c-toolbar-actions slds-grid slds-col slds-no-flex slds-p-top_medium slds-grid_vertical-align-center slds-grid_align-end slds-wrap"
+                class="c-toolbar-actions slds-grid slds-wrap"
             >
                 <lightning-button
                     label="検索"
@@ -148,22 +152,14 @@
                 ></lightning-datatable>
             </div>
         </template>
-        <template lwc:else>
-            <div
-                class="c-record-table slds-p-around_large slds-text-align_center slds-scrollable slds-grid_vertical-align-center slds-grid slds-grid_align-center"
-            >
-                <template lwc:if={isBusy}><span class="slds-assistive-text">読み込み中</span></template>
-                <template lwc:else>
-                    <p>{emptyMessage}</p>
-                </template>
-            </div>
-        </template>
-
+        <div lwc:elseif={isBusy} class="c-record-table">
+            <span class="slds-assistive-text">読み込み中</span>
+        </div>
         <div
-            class="c-pagination slds-grid slds-grid_align-end slds-grid_vertical-align-center slds-p-horizontal_medium slds-p-vertical_small"
+            class="c-pagination slds-grid slds-wrap slds-grid_align-end slds-grid_vertical-align-center slds-p-horizontal_medium slds-p-vertical_small"
             aria-live="polite"
         >
-            <span class="slds-text-body_small slds-m-right_medium">
+            <span class="slds-text-body_small">
                 {pageLabel}
             </span>
             <lightning-button
@@ -172,7 +168,6 @@
                 disabled={previousDisabled}
             ></lightning-button>
             <lightning-button
-                class="slds-m-left_small"
                 label="次へ"
                 onclick={handleNextPage}
                 disabled={nextDisabled}

@@ -1,4 +1,4 @@
-import { confirmationText } from '../setupAuditTrailExportModalLogic';
+import { confirmationText } from '../csvExportModalLogic';
 
 it('distinguishes a pending count from an empty result and formats the confirmed count', () => {
     expect(confirmationText('results', '2026-11')).toContain('件数を確認中');

@@ -53,7 +53,7 @@ describe('取引先一括更新の画面ロジック', () => {
     it('終了日当日や片側だけの日付は許可し、逆転を拒否する', () => {
         expect(validateSearch({ startDate: '2026-09-24', endDate: '2026-09-24' })).toBe('');
         expect(validateSearch({ startDate: '2026-09-24' })).toBe('');
-        expect(validateSearch({ startDate: '2026-09-25', endDate: '2026-09-24' })).not.toBe('');
+        expect(validateSearch({ startDate: '2026-09-25', endDate: '2026-09-24' })).toBe('「作成日 FROM」には「作成日 TO」以前の日付を指定してください。');
     });
     it('行の変更表示・エラー・権限とレコードタイプ別選択肢を合成する', () => {
         const rows = buildRows(

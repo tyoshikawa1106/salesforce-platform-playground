@@ -1,12 +1,6 @@
 # Salesforce DX Project
 
-## ドキュメント
-
-| 目的                         | 参照先                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| 手順・ルール・機能仕様を探す | [Docs](docs/index.md)                                                  |
-| 開発環境を準備する           | [セットアップ](docs/setup/index.md)                                    |
-| Admin Toolkit を導入する     | [配布 ZIP](packages/admin-toolkit.zip)・[導入手順](packages/README.md) |
+[Docs（開発手順・運用ルール・機能仕様）](docs/index.md)
 
 ---
 
@@ -190,10 +184,10 @@ npm run sf:export:records -- --object Account --record-limit 2000 --output expor
 
 ### Salesforce Code Analyzer
 
-| 解析対象                                                                              | コマンド                   | 出力先          |
-| ------------------------------------------------------------------------------------- | -------------------------- | --------------- |
-| `force-app`（推奨ルール）                                                             | `npm run code-analyzer`    | ローカル確認用  |
-| `force-app`（[解析の停止条件](docs/development/agent-development-rules.md#静的解析)） | `npm run code-analyzer:ci` | CI と同じ出力先 |
+| 解析対象                                           | コマンド                   | 出力先          |
+| -------------------------------------------------- | -------------------------- | --------------- |
+| `force-app`（推奨ルール）                          | `npm run code-analyzer`    | ローカル確認用  |
+| `force-app`（推奨ルールの違反が1件でもあれば失敗） | `npm run code-analyzer:ci` | CI と同じ出力先 |
 
 ### ローカル生成ログの削除
 
@@ -221,7 +215,7 @@ git clean -fdX logs
 | 配布元     | Salesforce の `forcedotcom/sf-skills`。Apex、Flow、メタデータ、SOQL、テストの参考情報       |
 | Git 管理   | 本体は `.agents/skills/`、取得元と識別情報は `skills-lock.json`。通常は追加インストール不要 |
 | 適用ルール | 判断・実行条件は `AGENTS.md` と `docs/` を優先                                              |
-| 更新       | [自動チェックと手動更新](docs/development/agent-skills-maintenance.md)                      |
+| 更新       | 毎日更新を確認し、差分があれば Issue と下書き PR を作成                                     |
 
 ### スキルのインストール
 

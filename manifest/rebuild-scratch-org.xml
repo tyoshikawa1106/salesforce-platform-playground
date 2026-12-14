@@ -988,10 +988,8 @@
         <members>objectExplorer</members>
         <members>objectExplorerLookup</members>
         <members>lookupObjectIcon</members>
-        <members>lookupSearchIcon</members>
         <members>salesforceApiUtils</members>
         <members>sandboxMasking</members>
-        <members>statusNotice</members>
         <members>lwcLoggerUtils</members>
         <members>userLocaleSettings</members>
         <members>userCreateAssistant</members>
@@ -1000,7 +998,7 @@
         <members>loginHistoryChart</members>
         <members>loginHistoryExplorer</members>
         <members>setupAuditTrailExplorer</members>
-        <members>setupAuditTrailExportModal</members>
+        <members>csvExportModal</members>
         <name>LightningComponentBundle</name>
     </types>
     <types>

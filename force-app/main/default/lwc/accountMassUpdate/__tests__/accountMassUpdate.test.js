@@ -102,6 +102,11 @@ describe('取引先一括更新画面', () => {
         searchAccounts.mockResolvedValueOnce({ ...response, records: [] });
         button(element, '検索').click();
         await flush();
+        expect(element.shadowRoot.querySelector('table')).toBeNull();
+        expect(button(element, '前へ')).toBeUndefined();
+        expect(button(element, '次へ')).toBeUndefined();
+        expect(element.shadowRoot.textContent).not.toContain('現在のページ');
+        expect(element.shadowRoot.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('条件に一致する法人取引先はありません。');
         searchAccounts.mockResolvedValueOnce({ errorMessage: '取得失敗' });
         button(element, '検索').click();
         await flush();
@@ -233,9 +238,28 @@ describe('取引先一括更新画面', () => {
             changes: [{ Id: record.Id, Rating: 'Cold' }],
             versions: { [record.Id]: record.LastModifiedDate }
         });
-        expect(element.shadowRoot.querySelector('main > [role="status"]').textContent).toContain('1件を保存しました');
+        const notice = element.shadowRoot.querySelector('main > [role="status"]');
+        expect(notice.textContent).toBe('1件を保存しました。');
+        expect(notice.classList.contains('slds-theme_success')).toBe(true);
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').value).toBe('Cold');
         expect(element.shadowRoot.textContent).toContain('未保存の変更：0件');
+    });
+
+    it('一部の行だけ保存できた場合は成功数と失敗数を通知し、失敗行の変更を残す', async () => {
+        const other = { ...record, Id: '001000000000002AAA' };
+        searchAccounts.mockResolvedValue({ ...response, records: [record, other] });
+        const element = await createComponent();
+        await search(element);
+        element.shadowRoot.querySelectorAll('[data-field="Rating"]').forEach(input => {
+            input.dispatchEvent(new CustomEvent('change', { detail: { value: 'Cold' } }));
+        });
+        await flush();
+        saveAccounts.mockResolvedValue({ successIds: [record.Id], errors: { [other.Id]: '更新できません。' } });
+        button(element, '変更を保存').click();
+        await flush();
+        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent)
+            .toBe('1件を保存しました。1件を保存できませんでした。一覧の「状態」を確認してください。');
+        expect(element.shadowRoot.textContent).toContain('未保存の変更：1件');
     });
 
     it('競合行の値と元バージョンを保持し、再保存で競合を迂回しない', async () => {
@@ -252,6 +276,7 @@ describe('取引先一括更新画面', () => {
         await flush();
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').value).toBe('Cold');
         expect(element.shadowRoot.textContent).toContain('検索後に変更されています');
+        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent).toBe('1件を保存できませんでした。一覧の「状態」を確認してください。');
         button(element, '変更を保存').click();
         await flush();
         expect(saveAccounts).toHaveBeenLastCalledWith(

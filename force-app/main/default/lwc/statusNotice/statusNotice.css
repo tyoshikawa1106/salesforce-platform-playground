@@ -1,7 +1,0 @@
-:host {
-    display: block;
-}
-
-.c-inline-progress {
-    color: var(--slds-g-color-on-surface-2, #444);
-}

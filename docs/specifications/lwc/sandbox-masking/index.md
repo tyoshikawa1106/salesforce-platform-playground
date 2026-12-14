@@ -17,9 +17,7 @@
 
 | 補助 LWC                                                                                              | 役割                                                                    |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [lookupSearchIcon](../../../../force-app/main/default/lwc/lookupSearchIcon/lookupSearchIcon.js)       | ルックアップの検索アイコン。呼び出し側が代替テキストを指定              |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
-| [statusNotice](../../../../force-app/main/default/lwc/statusNotice/statusNotice.js)                   | 処理中・完了・失敗の通知を表示                                          |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
 | 対象資材                                                                                 |

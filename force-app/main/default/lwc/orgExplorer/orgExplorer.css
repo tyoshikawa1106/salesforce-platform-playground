@@ -9,7 +9,7 @@ h2 {
 }
 .c-controls,
 .c-hierarchy-actions {
-    gap: var(--slds-g-spacing-2, 0.5rem);
+    gap: var(--slds-g-spacing-3, 0.75rem);
 }
 .c-layout {
     display: grid;
@@ -20,14 +20,15 @@ h2 {
     block-size: calc(100dvh - var(--slds-g-sizing-13, 10rem) - var(--slds-g-sizing-9, 2rem));
 }
 .c-toolbar {
-    gap: var(--slds-g-spacing-4, 1rem);
+    gap: var(--slds-g-spacing-3, 0.75rem);
 }
 .c-role-lookup {
-    gap: var(--slds-g-spacing-2, 0.5rem);
+    gap: var(--slds-g-spacing-3, 0.75rem);
     flex: 0 1 var(--slds-g-sizing-16, 30rem);
 }
-.c-role-lookup > .c-hierarchy-actions {
-    white-space: nowrap;
+.c-role-lookup > c-org-explorer-search {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
 }
 
 .c-canvas {
@@ -37,4 +38,13 @@ h2 {
 /* 幅が狭いときはヘッダーの操作ボタンを折り返す */
 .c-page-header-row {
     gap: var(--slds-g-spacing-3, 0.75rem);
+}
+@media (max-width: 48rem) {
+    .c-role-lookup {
+        flex-basis: 100%;
+    }
+
+    .c-chart {
+        min-block-size: 30rem;
+    }
 }

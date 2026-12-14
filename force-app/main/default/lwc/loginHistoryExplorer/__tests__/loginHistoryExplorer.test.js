@@ -1,6 +1,6 @@
 import { createElement } from 'lwc';
 import Explorer from 'c/loginHistoryExplorer';
-import ExportModal from 'c/setupAuditTrailExportModal';
+import ExportModal from 'c/csvExportModal';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
@@ -266,7 +266,7 @@ it('ページ取得の複数理由をヘッダー直下の1枠にまとめ、同
     expect([...alert.querySelectorAll('li')].map(line => line.textContent)).toEqual(reasons.slice(0, 5));
     expect(alert.textContent).toContain('全6件');
     const failed = load.mock.lastCall[0];
-    button(root, '再試行').click();
+    button(alert, '再試行').click();
     await flush();
     expect(load.mock.lastCall[0]).toEqual(failed);
     expect(root.querySelector('[role="alert"]')).toBeNull();
@@ -291,7 +291,7 @@ it('0件の場合は条件変更を案内しページ操作を隠す', async () 
     load.mockResolvedValueOnce({ ...page, records: [] });
     const root = mount().shadowRoot;
     await flush();
-    expect(root.querySelector('[role="status"]').textContent).toContain('対象月または検索条件を変更');
+    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('対象月または検索条件を変更');
     expect(button(root, '次へ')).toBeUndefined();
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });

@@ -21,21 +21,21 @@
                 </div>
             </div>
         </header>
-        <c-status-notice lwc:if={saveInProgress} role="status" data-save-progress loading>
+        <div lwc:if={saveInProgress} role="status" data-save-progress class="slds-m-vertical_medium slds-hyphenate">
             <span>データ分類を保存しています…</span>
             <p>{classifyNotice}</p>
-        </c-status-notice>
+        </div>
         <template lwc:elseif={apiAuthenticationRequired}>
             <div class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap" role="status">
                 <span>{apiAuthenticationMessage}</span>
                 <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
             </div>
         </template>
-        <c-status-notice lwc:elseif={apiAuthenticationPending} role="status" class="slds-assistive-text" loading>
+        <div lwc:elseif={apiAuthenticationPending} role="status" class="slds-assistive-text">
             <span>{apiAuthenticationProgress}</span>
-        </c-status-notice>
+        </div>
         <template lwc:if={showExplorer}>
-        <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-theme_error slds-m-vertical_medium" role="alert">
+        <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <template for:each={screenErrorMessages} for:item="message">
@@ -68,7 +68,13 @@
                 </div>
             </div>
         </div>
-        <c-status-notice lwc:if={showClassifyNotice} role="status" loading={checkingCsv}><p>{classifyNotice}</p></c-status-notice>
+        <template lwc:if={showClassifyNotice}>
+            <p lwc:if={checkingCsv} role="status" class="slds-m-vertical_medium slds-hyphenate">{classifyNotice}</p>
+            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+                <p class="slds-media__body slds-hyphenate">{classifyNotice}</p>
+            </div>
+        </template>
         <div class="slds-box slds-theme_default slds-m-bottom_medium">
             <lightning-radio-group
                 class="c-mode slds-show"
@@ -247,7 +253,7 @@
             <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label="オブジェクト詳細">
                 <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
                     <div>
-                        <h2 class="c-detail-title slds-m-bottom_x-small" tabindex="-1">【{modeLabel}】{detail.label} ({detail.apiName})</h2>
+                        <h2 class="c-detail-title slds-hyphenate slds-m-bottom_x-small" tabindex="-1">【{modeLabel}】{detail.label} ({detail.apiName})</h2>
                     </div>
                     <template lwc:if={isReference}>
                         <lightning-button

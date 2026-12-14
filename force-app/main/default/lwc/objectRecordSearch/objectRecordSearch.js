@@ -540,6 +540,14 @@ export default class ObjectRecordSearch extends LightningElement {
     }
 
     /**
+     * 検索結果が空のときの案内表示
+     */
+    get showEmptyResult() {
+        // 通信失敗や画面エラーを検索結果の0件と混同しない
+        return !this.isBusy && !this.hasRows && !this.errorMessage && !this.clientError;
+    }
+
+    /**
      * 検索結果がない場合の案内
      */
     get emptyMessage() {

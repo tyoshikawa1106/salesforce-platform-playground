@@ -149,7 +149,9 @@
                                             onkeydown={handleSearchKey}
                                             disabled={busy}
                                         />
-                                        <c-lookup-search-icon alternative-text="アプリ検索"></c-lookup-search-icon>
+                                        <span class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
+                                            <lightning-icon alternative-text="アプリ検索" icon-name="utility:search" size="x-small"></lightning-icon>
+                                        </span>
                                     </div>
                                 </template>
                                 <template lwc:if={candidatesOpen}>

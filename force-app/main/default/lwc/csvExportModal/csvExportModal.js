@@ -1,12 +1,12 @@
 import { getApexMessage, reduceErrors, errorNoticePreview } from 'c/salesforceApiUtils';
 import { api } from 'lwc';
 import LightningModal from 'lightning/modal';
-import { confirmationText } from './setupAuditTrailExportModalLogic';
+import { confirmationText } from './csvExportModalLogic';
 
 /**
- * 履歴 CSV の出力確認
+ * CSV の出力確認
  */
-export default class SetupAuditTrailExportModal extends LightningModal {
+export default class CsvExportModal extends LightningModal {
     /**
      * 出力エラーの要約
      */

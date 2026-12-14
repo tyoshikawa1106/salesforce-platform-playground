@@ -12,7 +12,7 @@ export const EDIT_FIELDS = ['OwnerId', 'Industry', 'Type', 'Rating'];
 export function validateSearch(filters) {
     // 日付の逆転はサーバー呼び出し前に案内
     return filters.startDate && filters.endDate && filters.startDate > filters.endDate
-        ? '開始日は終了日以前を指定してください。'
+        ? '「作成日 FROM」には「作成日 TO」以前の日付を指定してください。'
         : '';
 }
 

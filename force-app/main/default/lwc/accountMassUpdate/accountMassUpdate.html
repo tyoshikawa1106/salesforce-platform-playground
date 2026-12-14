@@ -15,6 +15,10 @@
                 </div>
             </div>
         </header>
+        <div lwc:if={emptyResult} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
+        </div>
 
         <template lwc:if={clientError}>
             <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
@@ -49,11 +53,18 @@
             </div>
         </template>
         <template lwc:if={message}>
-            <c-status-notice role="status"><p>{message}</p></c-status-notice>
+            <div lwc:if={hasSaveFailures} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <p class="slds-media__body slds-hyphenate">{message}</p>
+            </div>
+            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" alternative-text=""></lightning-icon>
+                <p class="slds-media__body slds-hyphenate">{message}</p>
+            </div>
         </template>
         <div class="slds-box slds-theme_default">
-            <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+            <div class="c-filters slds-m-bottom_medium">
+                <div class="slds-no-space">
                     <lightning-input
                         data-search
                         name="searchTerm"
@@ -64,7 +75,7 @@
                         disabled={busy}
                     ></lightning-input>
                 </div>
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <div class="slds-no-space">
                     <lightning-input
                         data-search
                         name="startDate"
@@ -75,7 +86,7 @@
                         disabled={busy}
                     ></lightning-input>
                 </div>
-                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <div class="slds-no-space">
                     <lightning-input
                         data-search
                         name="endDate"
@@ -87,7 +98,7 @@
                     ></lightning-input>
                 </div>
             </div>
-            <div class="slds-m-bottom_medium">
+            <div class="c-actions slds-grid slds-wrap slds-m-bottom_medium">
                 <lightning-button
                     label="検索"
                     variant="brand"
@@ -95,22 +106,19 @@
                     disabled={navigationDisabled}
                 ></lightning-button>
                 <lightning-button
-                    class="slds-m-left_small"
                     label="変更を保存"
                     onclick={handleSave}
                     disabled={saveDisabled}
                 ></lightning-button>
                 <lightning-button
-                    class="slds-m-left_small"
                     label="変更を取り消す"
                     onclick={handleCancel}
                     disabled={saveDisabled}
                 ></lightning-button>
             </div>
-            <p class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
-            <template lwc:if={emptyResult}><p>{emptyMessage}</p></template>
-            <template lwc:if={searched}>
-                <div class="c-table-scroll slds-scrollable" data-empty={emptyResult} tabindex="0" role="region" aria-label="法人取引先の編集一覧">
+            <p lwc:if={records.length} class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
+            <template lwc:if={records.length}>
+                <div class="c-table-scroll slds-scrollable" tabindex="0" role="region" aria-label="法人取引先の編集一覧">
                     <table class="slds-table slds-table_bordered slds-text-body_small slds-table_cell-buffer">
                         <caption class="slds-assistive-text">
                             法人取引先の編集一覧。変更した行は保存するまで「変更あり」と表示されます。
@@ -227,6 +235,8 @@
                         </tbody>
                     </table>
                 </div>
+            </template>
+            <template lwc:if={showPagination}>
                 <div class="slds-m-top_medium">
                     <lightning-button
                         name="previous"

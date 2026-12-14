@@ -1,7 +1,7 @@
 <template>
     <main class="slds-p-around_medium">
         <header class="slds-page-header slds-m-bottom_medium">
-            <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
+            <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col">
                     <div class="slds-media__figure">
                         <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
@@ -13,15 +13,19 @@
                         <lightning-spinner alternative-text="一覧を取得中です。" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
                     </div>
                 </div>
-                <div class="slds-page-header__col-actions slds-m-left_small">
+                <div class="slds-page-header__col-actions">
                     <lightning-button label="更新" icon-name="utility:refresh" disabled={loading} onclick={refresh}></lightning-button>
                 </div>
             </div>
         </header>
+        <div lwc:if={empty} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <p class="slds-media__body slds-hyphenate">表示するデータはありません。</p>
+        </div>
         <div lwc:if={error} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" alternative-text=""></lightning-icon>
             <div class="slds-media__body slds-hyphenate">{error}</div>
-            <lightning-button label="再試行" onclick={refresh}></lightning-button>
+            <lightning-button class="slds-m-left_small" label="再試行" onclick={refresh}></lightning-button>
         </div>
         <div class="slds-box slds-theme_default">
             <lightning-tabset active-tab-value={tab}>
@@ -33,9 +37,6 @@
                                 <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
                             </div>
                             <div lwc:if={loading} class="c-table" aria-hidden="true"></div>
-                            <div lwc:elseif={empty} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large">
-                                <p class="slds-text-heading_small slds-m-top_small">表示するデータはありません。</p>
-                            </div>
                             <template lwc:elseif={hasRows}>
                                 <section class="c-table" aria-label={item.label}>
                                     <lightning-datatable class="c-results-table" key-field="id" columns={columns} data={records}
