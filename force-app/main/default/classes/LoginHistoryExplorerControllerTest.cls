@@ -6,7 +6,7 @@ private class LoginHistoryExplorerControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 一覧と件数の基準時刻の一致
+     * ログイン履歴の再検索時に初期表示の基準時刻を引き継ぐ
      */
     @IsTest
     static void testLoad1() {
@@ -21,7 +21,7 @@ private class LoginHistoryExplorerControllerTest {
     }
 
     /**
-     * 一覧と件数の基準時刻の一致
+     * 初期表示にログイン履歴の項目ラベルを設定
      */
     @IsTest
     static void testInitialize() {
@@ -34,7 +34,7 @@ private class LoginHistoryExplorerControllerTest {
     }
 
     /**
-     * 一覧と件数の基準時刻の一致
+     * ログイン履歴の一致件数と取得した明細数を照合
      */
     @IsTest
     static void testCountMatches() {

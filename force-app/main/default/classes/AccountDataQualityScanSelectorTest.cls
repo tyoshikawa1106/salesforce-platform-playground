@@ -9,7 +9,7 @@ private with sharing class AccountDataQualityScanSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 利用者が参照できる取引先をCursorで分割取得
+     * カーソルから指定件数の取引先を取得し、末尾を過ぎた場合は空の結果を返す
      */
     @IsTest
     static void testFetchAccounts1() {
@@ -30,7 +30,7 @@ private with sharing class AccountDataQualityScanSelectorTest {
     }
 
     /**
-     * 利用者が参照できる取引先をCursorで分割取得
+     * 登録した取引先2件を検索カーソルに含める
      */
     @IsTest
     static void testCreateAccountCursor() {
@@ -66,7 +66,7 @@ private with sharing class AccountDataQualityScanSelectorTest {
     }
 
     /**
-     * 実行中と最新のスキャンを未加工の List で取得
+     * ID未指定時はクエリを発行せず、指定時は該当スキャンを取得
      */
     @IsTest
     static void testGetScansById() {
@@ -96,7 +96,7 @@ private with sharing class AccountDataQualityScanSelectorTest {
     }
 
     /**
-     * 実行中と最新のスキャンを未加工の List で取得
+     * 実行中のスキャンを1件取得
      */
     @IsTest
     static void testGetActiveScans() {
@@ -125,7 +125,7 @@ private with sharing class AccountDataQualityScanSelectorTest {
     }
 
     /**
-     * 実行中と最新のスキャンを未加工の List で取得
+     * 最新のスキャンを1件取得
      */
     @IsTest
     static void testGetLatestScans() {

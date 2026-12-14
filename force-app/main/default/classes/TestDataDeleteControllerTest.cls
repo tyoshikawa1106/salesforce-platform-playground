@@ -20,7 +20,7 @@ private with sharing class TestDataDeleteControllerTest {
     private static String environmentError = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT ? '' : '開発組織でのみ実行できます。';
 
     /**
-     * 確認済み要求だけを受け付け同じジョブを追跡
+     * 一括削除の確認後に環境を判定し、受付後の重複起動を防止
      */
     @IsTest
     static void testStartRun1() {
@@ -50,7 +50,7 @@ private with sharing class TestDataDeleteControllerTest {
     }
 
     /**
-     * 確認済み要求だけを受け付け同じジョブを追跡
+     * 指定した削除ジョブの実行状態または環境による制限理由を返す
      */
     @IsTest
     static void testGetView1() {

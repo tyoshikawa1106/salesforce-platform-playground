@@ -22,7 +22,7 @@ public class SandboxMaskingServiceTest {
     }
 
     /**
-     * マスキング対象と項目の判定
+     * Sandbox判定とマスキング実行権限の不足を区別して通知
      */
     @IsTest
     static void testCheckAccess() {
@@ -49,7 +49,7 @@ public class SandboxMaskingServiceTest {
     }
 
     /**
-     * マスキング対象と項目の判定
+     * マスキング対象外のユーザーオブジェクトを拒否
      */
     @IsTest
     static void testGetObject() {

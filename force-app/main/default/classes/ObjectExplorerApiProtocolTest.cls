@@ -213,7 +213,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
     }
 
     /**
-     * 不正な読み取り結果による更新の拒否
+     * 読み取れないカスタム項目定義を例外として通知
      */
     @IsTest
     static void testReadCustomDefinitions3() {
@@ -232,7 +232,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
     }
 
     /**
-     * 不正な読み取り結果による更新の拒否
+     * 更新要求を作成する前に対象の一致と必須値を検証
      */
     @IsTest
     static void testCreateUpdateRequest3() {
@@ -263,7 +263,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
     }
 
     /**
-     * 不正な読み取り結果による更新の拒否
+     * 不正なカスタム項目定義の追加を拒否
      */
     @IsTest
     static void testAppendCustomDefinition() {

@@ -513,7 +513,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 接続状態と独立して標準認証URLを取得
+     * 認証切れの場合は認証が必要な状態を返し、URLを含めない
      */
     @IsTest
     static void testGetAuthentication1() {
@@ -532,7 +532,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 接続状態と独立して標準認証URLを取得
+     * 認証開始用のURLを画面に返す
      */
     @IsTest
     static void testGetAuthenticationUrl1() {

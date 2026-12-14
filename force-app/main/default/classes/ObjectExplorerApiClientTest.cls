@@ -7,7 +7,7 @@ private with sharing class ObjectExplorerApiClientTest {
     private static ObjectExplorerApiClient fields = new ObjectExplorerApiClient();
 
     /**
-     * 項目監査の固定クエリと入力境界
+     * 監査対象IDが空または不正な場合はAPI通信前に拒否
      */
     @IsTest
     static void testReadFieldAudit() {
@@ -28,7 +28,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 項目監査の固定クエリと入力境界
+     * 監査情報の取得要求を2回に分け、どちらも該当なしの場合は空の結果を返す
      */
     @IsTest
     static void testReadFieldAuditBatches() {
@@ -99,7 +99,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 分類解除と分類以外の定義の保持
+     * カスタム項目の完全名をメタデータ応答から取得
      */
     @IsTest
     static void testReadCustomFields1() {
@@ -116,7 +116,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 分類解除と分類以外の定義の保持
+     * 更新対象と定義の不一致を送信前に検出
      */
     @IsTest
     static void testUpdateFields2() {
@@ -246,7 +246,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 不正対象を通信前に拒否
+     * 不正なカスタム項目の応答を拒否
      */
     @IsTest
     static void testReadCustomFields2() {
@@ -265,7 +265,7 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 不正対象を通信前に拒否
+     * 分類取得の件数制限と入力形式を検証
      */
     @IsTest
     static void testReadClassifyData2() {

@@ -243,7 +243,7 @@ private with sharing class MetadataApiSoapCodecTest {
     }
 
     /**
-     * 空白の完全名と必須定義のnullをXML生成前に拒否
+     * 完全名が未指定または空白の場合はXML生成前に拒否
      */
     @IsTest
     static void testRequireFullName() {
@@ -262,7 +262,7 @@ private with sharing class MetadataApiSoapCodecTest {
     }
 
     /**
-     * 空白の完全名と必須定義のnullをXML生成前に拒否
+     * 識別名が必須の定義に値がない場合はXMLへの追加を拒否
      */
     @IsTest
     static void testAppendMetadataField3() {

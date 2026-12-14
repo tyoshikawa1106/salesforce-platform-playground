@@ -204,7 +204,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 参照できない関連先と空カーソルを除外
+     * 参照できない上司のIDを収集対象から除外
      */
     @IsTest
     static void testGetManagerIds1() {
@@ -229,7 +229,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 参照できない関連先と空カーソルを除外
+     * 参照できないロールのIDを収集対象から除外
      */
     @IsTest
     static void testGetRoleIds1() {
@@ -254,7 +254,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 参照できない関連先と空カーソルを除外
+     * 参照できないプロファイルのIDを収集対象から除外
      */
     @IsTest
     static void testGetProfileIds1() {
@@ -279,7 +279,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 参照できない関連先と空カーソルを除外
+     * カーソルからメンバーを取得できない場合は空のID集合を返す
      */
     @IsTest
     static void testGetMemberIds1() {
@@ -292,7 +292,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 参照できない関連先と空カーソルを除外
+     * 取得結果がない場合は並べ替え後のメンバー一覧を空にする
      */
     @IsTest
     static void testOrderMemberRecords1() {
@@ -381,7 +381,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * カーソルの取得結果からメンバーIDを抽出
      */
     @IsTest
     static void testGetMemberIds2() {
@@ -396,7 +396,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * カーソルの順序に合わせてメンバーを並べ、未取得のユーザーを除外
      */
     @IsTest
     static void testOrderMemberRecords2() {
@@ -414,7 +414,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * メンバーの総件数とプロファイル名をページに反映
      */
     @IsTest
     static void testCreateMemberPage7() {
@@ -447,7 +447,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * メンバーの上司IDを関連ユーザーとして収集
      */
     @IsTest
     static void testGetManagerIds2() {
@@ -463,7 +463,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * メンバーに設定されたロールIDを抽出
      */
     @IsTest
     static void testGetRoleIds2() {
@@ -480,7 +480,7 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * 標準カーソルの一件から関連ID・順序・一覧を直接確認
+     * メンバーに設定されたプロファイルIDを抽出
      */
     @IsTest
     static void testGetProfileIds2() {

@@ -57,7 +57,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * カスタム項目日時取得と不要な通信の省略
+     * カスタム項目の監査情報を項目名と日時に対応付ける
      */
     @IsTest
     static void testReadFieldAudit1() {
@@ -85,7 +85,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * カスタム項目日時取得と不要な通信の省略
+     * 監査対象のない組織情報では通信せず空の結果を返す
      */
     @IsTest
     static void testGetFieldAudit() {
@@ -123,7 +123,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 構造・項目・分類一覧の公開契約
+     * 取引先のAPI名と関連情報を画面に返す
      */
     @IsTest
     static void testGetObjectInfo() {
@@ -140,7 +140,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 構造・項目・分類一覧の公開契約
+     * オブジェクト検索で一致する候補を返す
      */
     @IsTest
     static void testSearchObjects() {
@@ -157,7 +157,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 構造・項目・分類一覧の公開契約
+     * 分類一覧の行を項目名で参照できる形で返す
      */
     @IsTest
     static void testGetClassifyData() {
@@ -174,7 +174,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 検索とCSV所有者照合の接続
+     * 指定したユーザーIDを分類所有者に解決
      */
     @IsTest
     static void testResolveClassifyOwners1() {
@@ -191,7 +191,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 検索とCSV所有者照合の接続
+     * 所有者の検索語が未指定なら通信せず空の候補を返す
      */
     @IsTest
     static void testSearchClassifyOwners() {
@@ -665,7 +665,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 認証URLを検証して本人用資格情報の解除を委譲
+     * API認証用のURLを認証処理から取得
      */
     @IsTest
     static void testGetApiAuthenticationUrl() {
@@ -688,7 +688,7 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 認証URLを検証して本人用資格情報の解除を委譲
+     * 認証URLを要求せずにAPI認証を1回解除
      */
     @IsTest
     static void testRevokeApiAuthentication() {

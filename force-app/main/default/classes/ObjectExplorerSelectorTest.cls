@@ -8,7 +8,7 @@ private with sharing class ObjectExplorerSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 必須条件の欠落時の照会省略
+     * ユーザー検索語が未指定の場合は候補を返さない
      */
     @IsTest
     static void testSelectUsers1() {
@@ -20,7 +20,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 必須条件の欠落時の照会省略
+     * 空白だけの検索語ではグループ候補を返さない
      */
     @IsTest
     static void testSelectGroups1() {
@@ -126,7 +126,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 必須条件の欠落時の照会省略
+     * 所有者IDが空の場合はグループを取得しない
      */
     @IsTest
     static void testSelectOwnerGroups1() {
@@ -138,7 +138,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 必須条件の欠落時の照会省略
+     * 監査ユーザーIDが空の場合はクエリを発行しない
      */
     @IsTest
     static void testSelectAuditUsers1() {
@@ -152,7 +152,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 対象定義とユーザーIDを限定して照会
+     * 指定した監査ユーザーを1件取得
      */
     @IsTest
     static void testSelectAuditUsers2() {
@@ -164,7 +164,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 対象定義とユーザーIDを限定して照会
+     * 実行ユーザーの権限情報を1件取得
      */
     @IsTest
     static void testSelectCurrentPermissions() {
@@ -176,7 +176,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 所有者候補からキューを除外
+     * 指定IDに一致する所有者グループを取得
      */
     @IsTest
     static void testSelectOwnerGroups2() {
@@ -197,7 +197,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 所有者候補からキューを除外
+     * 公開グループを検索語で絞り込む
      */
     @IsTest
     static void testSelectGroups2() {
@@ -217,7 +217,7 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 所有者候補からキューを除外
+     * 該当するユーザーがいない場合は空の検索結果を返す
      */
     @IsTest
     static void testSelectUsers2() {

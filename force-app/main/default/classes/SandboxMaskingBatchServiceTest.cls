@@ -29,7 +29,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 置換値の文字数境界と手動項目の保存・再実行
+     * 項目の最大長に合わせてマスク文字列を短縮
      */
     @IsTest
     static void testMaskForLength() {
@@ -42,7 +42,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 置換値の文字数境界と手動項目の保存・再実行
+     * 置換済みの取引先説明は再実行時の更新対象から除外
      */
     @IsTest
     static void testBuildUpdates2() {
@@ -146,7 +146,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * 取引先責任者の役職をID付き文字列に置換し、不明な置換方法を拒否
      */
     @IsTest
     static void testBuildUpdates6() {
@@ -191,7 +191,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * マスキング結果の成功件数・失敗件数とエラー別件数を集計
      */
     @IsTest
     static void testSummarize() {
@@ -208,7 +208,7 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * マスキング実行結果に失敗レコード数とエラー種別を表示
      */
     @IsTest
     static void testDescribeRun1() {

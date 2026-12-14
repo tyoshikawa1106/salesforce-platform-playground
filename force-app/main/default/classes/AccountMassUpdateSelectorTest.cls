@@ -62,7 +62,7 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 検索の制御文字をエスケープし空IDを短絡
+     * 空のID集合では照会せず、指定した取引先だけをロック
      */
     @IsTest
     static void testLockAccounts1() {
@@ -91,7 +91,7 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 検索の制御文字をエスケープし空IDを短絡
+     * 検索語のアンダースコアとパーセント記号を文字として照合
      */
     @IsTest
     static void testSearchAccounts2() {
@@ -132,7 +132,7 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 機能判定値に応じてレコードタイプと個人取引先の条件を生成
+     * 検索クエリにレコードタイプIDと個人取引先の除外条件を追加
      */
     @IsTest
     static void testCreateSearchQuery() {
@@ -149,7 +149,7 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 機能判定値に応じてレコードタイプと個人取引先の条件を生成
+     * ロック用クエリで個人取引先を除外して更新対象を確保
      */
     @IsTest
     static void testCreateLockQuery() {

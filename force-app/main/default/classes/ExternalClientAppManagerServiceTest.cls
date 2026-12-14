@@ -14,7 +14,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     private static final String STAGE_ID = '0ug' + '0'.repeat(11) + '1';
 
     /**
-     * 不正な操作・ID・確認値を処理前に拒否
+     * アプリの候補と指定IDの照合に失敗した場合は操作を拒否
      */
     @IsTest
     static void testRequireApplication1() {
@@ -26,7 +26,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 不正な操作・ID・確認値を処理前に拒否
+     * 不正な操作を含むリクエストを拒否
      */
     @IsTest
     static void testRequireRequest() {
@@ -76,7 +76,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 未適用だけを適用対象とし、適用後のID・状態・件数を照合
+     * 適用可能な未適用の認証情報がない場合は操作を拒否
      */
     @IsTest
     static void testRequireApplicable() {
@@ -95,7 +95,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 未適用だけを適用対象とし、適用後のID・状態・件数を照合
+     * 認証情報の切り替え後に適用状態を検証
      */
     @IsTest
     static void testRequireRotated() {
@@ -114,7 +114,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 残存ステージを拒否し、生成・適用した同じIDと状態を確認
+     * 認証情報が残っている場合は手動削除を案内
      */
     @IsTest
     static void testRequireEmptyStages() {
@@ -133,7 +133,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 残存ステージを拒否し、生成・適用した同じIDと状態を確認
+     * 旧世代の認証情報と区別して新規生成したステージIDを取得
      */
     @IsTest
     static void testGeneratedStageId() {
@@ -156,7 +156,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 部分応答からも管理対象の公開属性だけを返し、一覧欠落は拒否
+     * 公開するステージの属性を限定し、有効期限の未設定を保持
      */
     @IsTest
     static void testStages1() {
@@ -189,7 +189,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 部分応答からも管理対象の公開属性だけを返し、一覧欠落は拒否
+     * 操作対象のアプリだけを候補に含める
      */
     @IsTest
     static void testApplications1() {
@@ -300,7 +300,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 権限の判定値と現在の公開入口を照合
+     * 更新権限が不足する場合は機能の利用を拒否
      */
     @IsTest
     static void testRequireFeatureAccess() {
@@ -318,7 +318,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 権限の判定値と現在の公開入口を照合
+     * 現在の利用権限とアクセス判定の一致を確認
      */
     @IsTest
     static void testRequireAccess() {
@@ -336,7 +336,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 画面で確認したステージと操作後の同一IDを検証
+     * 操作結果を確認できない応答を拒否
      */
     @IsTest
     static void testRequireOperationResult() {
@@ -359,7 +359,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 画面で確認したステージと操作後の同一IDを検証
+     * 認証情報のステージが変更された場合は操作を拒否
      */
     @IsTest
     static void testRequireStage() {
@@ -381,7 +381,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 画面で確認したステージと操作後の同一IDを検証
+     * 削除完了を確認できない応答を拒否
      */
     @IsTest
     static void testRequireDeleted() {

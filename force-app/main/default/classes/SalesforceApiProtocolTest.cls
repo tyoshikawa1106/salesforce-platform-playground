@@ -228,7 +228,7 @@ private with sharing class SalesforceApiProtocolTest {
     }
 
     /**
-     * 配列の入力形式と行の必須属性を独立して確認
+     * 空配列を受け付け、不正な配列には指定したエラーを返す
      */
     @IsTest
     static void testParseArray() {
@@ -249,7 +249,7 @@ private with sharing class SalesforceApiProtocolTest {
     }
 
     /**
-     * 配列の入力形式と行の必須属性を独立して確認
+     * 必須のテキスト属性を持たない応答を識別
      */
     @IsTest
     static void testHasRequiredText() {

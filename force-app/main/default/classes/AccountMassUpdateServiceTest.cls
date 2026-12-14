@@ -178,7 +178,7 @@ private with sharing class AccountMassUpdateServiceTest {
     }
 
     /**
-     * 参照不可の判定値では検索と更新の両方を拒否
+     * 取引先の参照権限がない場合は検索を拒否
      */
     @IsTest
     static void testPrepareSearchWithAccess() {
@@ -191,7 +191,7 @@ private with sharing class AccountMassUpdateServiceTest {
     }
 
     /**
-     * 参照不可の判定値では検索と更新の両方を拒否
+     * 参照権限がない場合は保存対象のIDを返さず検索と同じエラーを通知
      */
     @IsTest
     static void testPrepareSaveWithAccess() {

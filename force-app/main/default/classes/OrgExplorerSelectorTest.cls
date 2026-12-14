@@ -42,7 +42,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 親の参照確認はIDだけに限定し、表示用のロール名と分離
+     * ロールID未指定時は照会せず、指定時は必要な項目だけを取得
      */
     @IsTest
     static void testSelectRoles1() {
@@ -64,7 +64,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 親の参照確認はIDだけに限定し、表示用のロール名と分離
+     * 親となる上司の参照確認ではIDだけを取得
      */
     @IsTest
     static void testSelectManagers2() {
@@ -179,7 +179,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 親と複数の子ロールを固定回数で取得し、境界から継続
+     * ロール階層の初回取得ではルートを含め、次ページでは除外
      */
     @IsTest
     static void testSelectRoleStructurePage() {
@@ -226,7 +226,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 親と複数の子ロールを固定回数で取得し、境界から継続
+     * 1回の照会でロールごとのメンバー数を集計
      */
     @IsTest
     static void testCountRoleMembers2() {
@@ -260,7 +260,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * ユーザーIDが未指定の場合は空の一覧を返す
      */
     @IsTest
     static void testSelectUsers() {
@@ -275,7 +275,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * ロール検索で候補名に一致するロールを取得
      */
     @IsTest
     static void testSearchRoles() {
@@ -290,7 +290,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * メンバー一覧の要求に対応するユーザーレコードを取得
      */
     @IsTest
     static void testSelectMemberRecords() {
@@ -310,7 +310,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * 取得件数が0件なら読み取りを省略し、1件ならカーソルから取得
      */
     @IsTest
     static void testFetchMemberPage() {
@@ -331,7 +331,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * プロファイルIDが空なら一覧を空にし、指定時は対象のみ取得
      */
     @IsTest
     static void testSelectProfiles() {
@@ -346,7 +346,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * 無効ユーザーを含む指定でロール配下の上司グループを取得
      */
     @IsTest
     static void testSelectManagerGroups() {
@@ -366,7 +366,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * 有効ユーザーに限定した上司グループ検索で対象外の候補を除外
      */
     @IsTest
     static void testSearchManagerGroups() {
@@ -385,7 +385,7 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
+     * 有効な上司の検索で対象外のユーザーを除外
      */
     @IsTest
     static void testSelectManagers3() {

@@ -34,7 +34,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 実行可能時に前回の拒否理由を解除
+     * 開始条件を満たす場合はエラーなしで処理を開始
      */
     @IsTest
     static void testApplyStartConditions1() {
@@ -51,7 +51,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 実行可能時に前回の拒否理由を解除
+     * 実行条件を満たす場合は既存の失敗件数を引き継ぎ、元の結果を保持
      */
     @IsTest
     static void testApplyExecutionConditions1() {
@@ -70,7 +70,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 現在の組織環境に応じた実行可否
+     * 現在の実行環境と権限に対応する受付制限メッセージを取得
      */
     @IsTest
     static void testGetBlockMessage() {
@@ -87,7 +87,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 現在の組織環境に応じた実行可否
+     * 開始時に環境制限と他の削除ジョブの実行状況を確認
      */
     @IsTest
     static void testCheckStartConditions() {
@@ -108,7 +108,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 現在の組織環境に応じた実行可否
+     * 処理開始前に実行条件を再確認し、対象がない場合は失敗件数を増やさない
      */
     @IsTest
     static void testCheckExecutionConditions() {
@@ -281,7 +281,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 本番相当の環境で開始と実行を拒否し、拒否件数を集計
+     * 開発環境の判定が未設定または無効なら削除を拒否
      */
     @IsTest
     static void testGetBlockMessageForConditions2() {
@@ -298,7 +298,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 本番相当の環境で開始と実行を拒否し、拒否件数を集計
+     * 開始拒否を失敗として記録し、成功件数を増やさない
      */
     @IsTest
     static void testApplyStartConditions2() {
@@ -320,7 +320,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
-     * 本番相当の環境で開始と実行を拒否し、拒否件数を集計
+     * 実行拒否時に処理対象の件数を既存の失敗件数に加算
      */
     @IsTest
     static void testApplyExecutionConditions2() {

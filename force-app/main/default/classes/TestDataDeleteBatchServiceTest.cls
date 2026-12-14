@@ -205,7 +205,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
     }
 
     /**
-     * 部分失敗を集計して後続を停止
+     * 削除の成否を集計し、元の集計結果を変更しない
      */
     @IsTest
     static void testAggregateResults() {
@@ -228,7 +228,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
     }
 
     /**
-     * 部分失敗を集計して後続を停止
+     * 削除に失敗した場合は停止理由に失敗内容を含める
      */
     @IsTest
     static void testGetStopReason2() {
@@ -283,7 +283,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
     }
 
     /**
-     * 価格削除の順序と完了時の継続可否を確認
+     * 価格表エントリの処理段階に応じて標準価格の抽出条件を切り替える
      */
     @IsTest
     static void testGetStageRecordFilter() {
@@ -301,7 +301,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
     }
 
     /**
-     * 価格削除の順序と完了時の継続可否を確認
+     * 取引先責任者の抽出条件から削除済みレコードを除外
      */
     @IsTest
     static void testGetRecordFilter() {

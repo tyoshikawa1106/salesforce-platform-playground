@@ -7,7 +7,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 参照できない任意項目を除外
+     * 読み取り項目をID・氏名・有効状態に限定
      */
     @IsTest
     static void testGetUserFields1() {
@@ -71,7 +71,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
     }
 
     /**
-     * 参照できない任意項目を除外
+     * 表示できる項目がない場合はカードの項目ラベルを返さない
      */
     @IsTest
     static void testGetCardFieldLabels1() {
@@ -172,7 +172,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
     }
 
     /**
-     * 非公開の連絡先項目をノード検索から除外
+     * 部署・役職・ロールの項目ラベルをカードに設定
      */
     @IsTest
     static void testGetCardFieldLabels2() {
@@ -202,7 +202,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
     }
 
     /**
-     * 非公開の連絡先項目をノード検索から除外
+     * 階層ノードの取得項目からメンバー詳細専用の連絡先情報を除外
      */
     @IsTest
     static void testGetUserFields2() {

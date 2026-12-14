@@ -9,7 +9,7 @@ private class SandboxMaskingControllerTest {
     private static ProductData products = new ProductData();
 
     /**
-     * 対象外環境での画面表示・受付の拒否
+     * 対象外の環境ではマスキング対象一覧の取得を拒否
      */
     @IsTest
     static void testGetObjects1() {
@@ -27,7 +27,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 対象外環境での画面表示・受付の拒否
+     * 対象外の環境ではマスキング内容のプレビューを拒否
      */
     @IsTest
     static void testGetPreview1() {
@@ -45,7 +45,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 対象外環境での画面表示・受付の拒否
+     * 対象外の環境ではマスキングの開始を拒否
      */
     @IsTest
     static void testStartRun1() {
@@ -63,7 +63,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     * ユーザーの項目取得を拒否し、取引先責任者の項目を返す
      */
     @IsTest
     static void testGetFields() {
@@ -84,7 +84,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     * 利用権限のあるSandboxでマスキング対象一覧を取得
      */
     @IsTest
     static void testGetObjects2() {
@@ -99,7 +99,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     * 取引先責任者が未登録の場合はプレビューに0件と表示
      */
     @IsTest
     static void testPreview1() {
@@ -114,7 +114,7 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 確認用の件数・置換ルールと対象オブジェクトの制限
+     * プレビューに標準のマスキング対象5種類を含める
      */
     @IsTest
     static void testGetPreview2() {

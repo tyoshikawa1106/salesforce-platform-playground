@@ -55,7 +55,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 分類と所有者を項目名で対応
+     * 項目の分類行に所有者の表示名を反映
      */
     @IsTest
     static void testCreateRows() {
@@ -80,7 +80,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 分類と所有者を項目名で対応
+     * 分類レコードから参照先の所有者IDを抽出
      */
     @IsTest
     static void testCollectOwnerIds() {
@@ -98,7 +98,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 日時と人物を同じ項目IDで照合
+     * 監査情報の作成者IDを表示名に変換
      */
     @IsTest
     static void testCreateAuditView1() {
@@ -124,7 +124,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 日時と人物を同じ項目IDで照合
+     * 監査情報に含まれるユーザーIDを集約
      */
     @IsTest
     static void testCollectAuditUserIds() {
@@ -141,7 +141,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 日時と人物を同じ項目IDで照合
+     * 対象の項目IDを監査情報の照会条件に含める
      */
     @IsTest
     static void testCreateAuditQuery() {
@@ -154,7 +154,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 日時と人物を同じ項目IDで照合
+     * 1件の項目IDから監査情報の取得要求を1件作成
      */
     @IsTest
     static void testCreateAuditBatches() {

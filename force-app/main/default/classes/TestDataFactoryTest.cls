@@ -49,7 +49,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 親レコードを参照する関連テストデータを作成
+     * 取引先に紐づく取引先責任者の保存有無を切り替える
      */
     @IsTest
     static void testCreateContact() {
@@ -72,7 +72,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 親レコードを参照する関連テストデータを作成
+     * 取引先に紐づく商談の保存有無を切り替える
      */
     @IsTest
     static void testCreateOpportunity() {
@@ -95,7 +95,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 親レコードを参照する関連テストデータを作成
+     * 商品に紐づく価格表エントリの保存有無を切り替える
      */
     @IsTest
     static void testCreatePricebookEntry() {
@@ -112,7 +112,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 親レコードを参照する関連テストデータを作成
+     * 商談に紐づく商談商品の保存有無を切り替える
      */
     @IsTest
     static void testCreateOpportunityLineItem() {
@@ -142,7 +142,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 必須値からリードとケースのテストデータを作成
+     * リードの姓と会社名を設定し、指定された場合だけ保存
      */
     @IsTest
     static void testCreateLead() {
@@ -162,7 +162,7 @@ private with sharing class TestDataFactoryTest {
     }
 
     /**
-     * 必須値からリードとケースのテストデータを作成
+     * ケースの件名を設定し、指定された場合だけ保存
      */
     @IsTest
     static void testCreateCase() {

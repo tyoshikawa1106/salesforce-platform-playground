@@ -156,7 +156,7 @@ private with sharing class CaseEmailMessageServiceTest {
     }
 
     /**
-     * Cursor の残件数に合わせて取得件数を縮小
+     * 残り1件のメールを件名とともにページへ格納
      */
     @IsTest
     static void testCreatePage2() {
@@ -189,7 +189,7 @@ private with sharing class CaseEmailMessageServiceTest {
     }
 
     /**
-     * Cursor の残件数に合わせて取得件数を縮小
+     * 既存カーソルを維持して取得件数を残り1件に調整
      */
     @IsTest
     static void testPreparePageFetch1() {

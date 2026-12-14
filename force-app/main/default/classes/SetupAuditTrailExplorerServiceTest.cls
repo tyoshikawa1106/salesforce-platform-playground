@@ -90,7 +90,7 @@ private class SetupAuditTrailExplorerServiceTest {
     }
 
     /**
-     * 監査履歴ページの集計と次カーソル
+     * 監査履歴の検索日から当日午前0時を算出
      */
     @IsTest
     static void testMidnight() {
@@ -104,7 +104,7 @@ private class SetupAuditTrailExplorerServiceTest {
     }
 
     /**
-     * 監査履歴ページの集計と次カーソル
+     * グラフ用に監査履歴を集計し、次の取得開始日時を返す
      */
     @IsTest
     static void testSummarizeChart() {
@@ -124,7 +124,7 @@ private class SetupAuditTrailExplorerServiceTest {
     }
 
     /**
-     * 監査履歴ページの集計と次カーソル
+     * 監査履歴の明細ページに対象の2件を格納
      */
     @IsTest
     static void testSummarizeDetails() {

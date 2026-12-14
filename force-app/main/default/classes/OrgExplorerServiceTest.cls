@@ -156,7 +156,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 少量データによる先読みの除外と未確認親・継続境界の検証
+     * 未取得の親ロールIDだけを追加取得の対象とする
      */
     @IsTest
     static void testGetUnloadedRoleParentIds() {
@@ -174,7 +174,7 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 少量データによる先読みの除外と未確認親・継続境界の検証
+     * 親ロールの参照可否に応じて親キーを設定し、続きの有無を返す
      */
     @IsTest
     static void testCreateRolePage1() {

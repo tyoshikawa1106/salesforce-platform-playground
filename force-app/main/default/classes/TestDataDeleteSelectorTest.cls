@@ -23,7 +23,7 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * 名称で絞り込まず全レコードを集計
+     * 名称に関係なく対象オブジェクトの残件数を取得
      */
     @IsTest
     static void testGetRemaining() {
@@ -37,7 +37,7 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * 名称で絞り込まず全レコードを集計
+     * テストデータ削除の権限判定に使う実行ユーザー情報を取得
      */
     @IsTest
     static void testGetPermissions() {
@@ -51,7 +51,7 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * 名称で絞り込まず全レコードを集計
+     * テストデータ削除の実行中ジョブがなければ空の一覧を返す
      */
     @IsTest
     static void testGetActiveJobs() {
@@ -65,7 +65,7 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * 登録済みジョブを実行せず検索条件を確認
+     * テストデータ削除の環境判定に使う組織情報を1件取得
      */
     @IsTest
     static void testGetOrganizations() {
@@ -80,7 +80,7 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * 登録済みジョブを実行せず検索条件を確認
+     * 指定IDの削除ジョブを追跡用に取得
      */
     @IsTest
     static void testGetJobs2() {

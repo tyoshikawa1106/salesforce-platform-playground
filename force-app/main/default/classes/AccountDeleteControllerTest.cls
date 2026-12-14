@@ -7,7 +7,7 @@ private with sharing class AccountDeleteControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 実行状態の取得と削除受付
+     * 開発環境では削除ジョブを受け付け、対象外の環境ではジョブIDを返さない
      */
     @IsTest
     static void testStartRun1() {
@@ -30,7 +30,7 @@ private with sharing class AccountDeleteControllerTest {
     }
 
     /**
-     * 実行状態の取得と削除受付
+     * 初期表示の制限メッセージと受付後に追跡するジョブIDを確認
      */
     @IsTest
     static void testGetView() {

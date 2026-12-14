@@ -280,7 +280,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 現在組織の標準認証URLだけを許可
+     * 組織ドメインを使った外部クライアントアプリの認証URLを取得
      */
     @IsTest
     static void testGetAuthenticationUrl1() {
@@ -293,7 +293,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 現在組織の標準認証URLだけを許可
+     * 外部ログイン情報の認証解除を依頼
      */
     @IsTest
     static void testRevokeAuthentication() {

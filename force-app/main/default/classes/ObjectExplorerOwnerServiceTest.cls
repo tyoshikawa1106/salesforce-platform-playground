@@ -10,7 +10,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * ユーザーとグループの所有者索引を作成
      */
     @IsTest
     static void testCreateOwnerIndex() {
@@ -27,7 +27,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者の指定が空ならキャッシュから候補を返さない
      */
     @IsTest
     static void testSelectCachedOwner() {
@@ -48,7 +48,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * ユーザーとグループを所有者の選択候補に変換
      */
     @IsTest
     static void testCreateOwnerChoices() {
@@ -64,7 +64,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * グループIDに対応する所有者表示名を設定
      */
     @IsTest
     static void testCreateOwnerLabels() {
@@ -80,7 +80,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者グループのAPI参照名を設定し、未指定時のユーザー名は空にする
      */
     @IsTest
     static void testCreateMetadataDraft() {
@@ -107,7 +107,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者レコードがない場合は選択値を空にする
      */
     @IsTest
     static void testCreateOwnerChoice() {
@@ -119,7 +119,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * CSV照合用の候補にユーザーとグループを含める
      */
     @IsTest
     static void testCreateChoices() {
@@ -135,7 +135,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * JSON配列から所有者のユーザーIDを抽出
      */
     @IsTest
     static void testParseIds1() {
@@ -150,7 +150,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 所有者集約と無効な現在値の保持
+     * 要求に含まれる所有者IDを集約
      */
     @IsTest
     static void testCollectRequestedOwnerIds() {
@@ -168,7 +168,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 所有者集約と無効な現在値の保持
+     * 既存の所有者を変更しない場合は無効なユーザーでも許可
      */
     @IsTest
     static void testValidateSelectedOwner1() {

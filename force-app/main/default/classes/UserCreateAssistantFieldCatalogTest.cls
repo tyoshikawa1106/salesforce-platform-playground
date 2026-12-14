@@ -44,7 +44,7 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
     }
 
     /**
-     * 固定項目と参照先・任意の標準項目の編集条件を識別
+     * プロファイルは読み取り専用、上司は参照項目として入力形式を判定
      */
     @IsTest
     static void testGetInputType() {
@@ -63,7 +63,7 @@ private with sharing class UserCreateAssistantFieldCatalogTest {
     }
 
     /**
-     * 固定項目と参照先・任意の標準項目の編集条件を識別
+     * 有効状態は必須、電話番号は任意と判定
      */
     @IsTest
     static void testIsRequired() {

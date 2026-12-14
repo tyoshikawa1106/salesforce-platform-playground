@@ -157,7 +157,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 標準項目の更新準備と保存後照合
+     * 標準項目の完全名と保存後の照合値を準備
      */
     @IsTest
     static void testPrepareField1() {
@@ -178,7 +178,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 標準項目の更新準備と保存後照合
+     * 保存後の分類が期待値と一致した項目を成功とする
      */
     @IsTest
     static void testVerifyField1() {
@@ -201,7 +201,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 標準項目の更新準備と保存後照合
+     * 処理対象の項目名を集合として抽出
      */
     @IsTest
     static void testGetFieldNames() {
@@ -306,7 +306,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 部分結果の保持と例外の安全な公開
+     * 送信済みの更新対象を完全名で抽出
      */
     @IsTest
     static void testSelectUpdates() {
@@ -326,7 +326,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 部分結果の保持と例外の安全な公開
+     * 未確定の項目にAPIの拒否理由を設定
      */
     @IsTest
     static void testFailPendingFields() {
@@ -343,7 +343,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 部分結果の保持と例外の安全な公開
+     * 項目ごとの処理結果を保存結果の一覧に変換
      */
     @IsTest
     static void testCreateSaveResults1() {
@@ -360,7 +360,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 部分結果の保持と例外の安全な公開
+     * 想定外の例外から内部情報を除いて項目エラーを返す
      */
     @IsTest
     static void testFailField() {

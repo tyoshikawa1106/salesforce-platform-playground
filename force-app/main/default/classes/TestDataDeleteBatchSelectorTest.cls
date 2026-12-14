@@ -45,7 +45,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 保存データなしで実行条件の取得結果を確認
+     * 削除可否の判定に必要なSandbox区分と組織種別を取得
      */
     @IsTest
     static void testGetOrganizations() {
@@ -60,7 +60,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 保存データなしで実行条件の取得結果を確認
+     * 実行ユーザーの全データ編集権限を取得
      */
     @IsTest
     static void testGetPermissions() {
@@ -74,7 +74,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * ごみ箱を除いた残存レコードを取得
+     * ごみ箱の取引先を残件数から除外
      */
     @IsTest
     static void testGetRemaining2() {
@@ -91,7 +91,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * ごみ箱を除いた残存レコードを取得
+     * 削除済みの取引先と混在する未削除の取引先をカーソルから取得
      */
     @IsTest
     static void testGetRecords1() {
@@ -108,7 +108,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 標準価格と無効なカスタム価格を削除
+     * 価格表エントリの残件数を確認し、商品と価格表は保持
      */
     @IsTest
     static void testGetRemaining3() {
@@ -141,7 +141,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 標準価格と無効なカスタム価格を削除
+     * 標準価格とカスタム価格のエントリを別の処理対象として取得
      */
     @IsTest
     static void testGetRecords2() {
@@ -163,7 +163,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 登録済みジョブを実行せず検索条件を確認
+     * 指定IDのテストデータ削除ジョブを取得
      */
     @IsTest
     static void testGetJob() {
@@ -177,7 +177,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 登録済みジョブを実行せず検索条件を確認
+     * 自分自身を除いて実行中の削除ジョブを検索
      */
     @IsTest
     static void testGetOtherActiveJobs() {

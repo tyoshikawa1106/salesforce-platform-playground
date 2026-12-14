@@ -85,7 +85,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先のAPI名をオブジェクト定義に解決
      */
     @IsTest
     static void testRequireObject1() {
@@ -97,7 +97,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先名を有効な項目として受け付ける
      */
     @IsTest
     static void testValidateField1() {
@@ -113,7 +113,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先名が編集可能な項目であることを確認
      */
     @IsTest
     static void testIsEditable1() {
@@ -130,7 +130,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 対象と標準権限を確認
+     * 空のJSON配列を0件の入力として受け付ける
      */
     @IsTest
     static void testReadJsonArray2() {
@@ -264,7 +264,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 項目名と対応する定義を項目ごとの処理情報に格納
      */
     @IsTest
     static void testCreateFieldContexts1() {
@@ -289,7 +289,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 取引先名に対応する項目定義を永続IDで関連付ける
      */
     @IsTest
     static void testBindDefinitions() {
@@ -321,7 +321,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 未指定の所有者IDを空文字に正規化
      */
     @IsTest
     static void testNormalizeOwnerId() {

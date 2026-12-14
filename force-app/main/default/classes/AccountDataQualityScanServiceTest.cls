@@ -199,7 +199,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 初期化・表示変換・完了判定を保存せず確認
+     * 取引先とスキャンの参照権限に基づく閲覧可否の判定
      */
     @IsTest
     static void testCanReadScan() {
@@ -214,7 +214,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 初期化・表示変換・完了判定を保存せず確認
+     * 待機中のスキャンを初期化し、件数未指定時は0件とする
      */
     @IsTest
     static void testCreatePendingScan() {
@@ -229,7 +229,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 初期化・表示変換・完了判定を保存せず確認
+     * スキャンの進捗率を画面表示用に変換
      */
     @IsTest
     static void testCreateViewModel() {
@@ -251,7 +251,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 初期化・表示変換・完了判定を保存せず確認
+     * 未作成・待機中のスキャンと完了状態の区別
      */
     @IsTest
     static void testIsCompleted() {
@@ -269,7 +269,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 初期化・表示変換・完了判定を保存せず確認
+     * スキャン一覧の先頭レコードを返す
      */
     @IsTest
     static void testGetFirstScan2() {
@@ -284,7 +284,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 管理レコード未取得時の更新拒否と失敗記録の戻り値
+     * 管理レコードが存在しない場合の失敗記録はIDを持たない
      */
     @IsTest
     static void testMarkFailed2() {
@@ -296,7 +296,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * 管理レコード未取得時の更新拒否と失敗記録の戻り値
+     * 管理レコードがない場合は処理単位の集計を拒否
      */
     @IsTest
     static void testApplyChunk5() {

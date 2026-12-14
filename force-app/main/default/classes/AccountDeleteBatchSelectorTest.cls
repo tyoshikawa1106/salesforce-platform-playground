@@ -7,7 +7,7 @@ private with sharing class AccountDeleteBatchSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 削除対象の取引先をバッチの候補に含める
      */
     @IsTest
     static void testGetAccounts() {
@@ -21,7 +21,7 @@ private with sharing class AccountDeleteBatchSelectorTest {
     }
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 取引先が存在しても受付拒否時のカーソルは空にする
      */
     @IsTest
     static void testGetNoAccounts() {
@@ -35,7 +35,7 @@ private with sharing class AccountDeleteBatchSelectorTest {
     }
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 指定ジョブを取得し、自分自身を他の実行中ジョブから除外
      */
     @IsTest
     static void testGetJobs() {

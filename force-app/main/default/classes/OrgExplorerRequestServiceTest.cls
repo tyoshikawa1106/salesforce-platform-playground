@@ -199,7 +199,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * API名検索と一件カーソルの取得位置を直接確認
+     * 先頭位置を許可し、メンバーの末尾を超える開始位置を拒否
      */
     @IsTest
     static void testValidateMemberPosition2() {
@@ -224,7 +224,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * API名検索と一件カーソルの取得位置を直接確認
+     * メンバーの残件数に合わせて取得件数を1件に制限
      */
     @IsTest
     static void testGetMemberFetchSize() {

@@ -28,7 +28,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * ライセンス・ロール・プロファイルとコピー元の表示値を保持
+     * ユーザー作成フォームの標準項目を表示順に配置
      */
     @IsTest
     static void testCreateForm1() {
@@ -68,7 +68,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * ライセンス・ロール・プロファイルとコピー元の表示値を保持
+     * ユーザーの照会項目に姓を含める
      */
     @IsTest
     static void testGetQueryFields() {
@@ -83,7 +83,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * 取引先責任者に紐づくユーザーのコピー元指定の拒否
+     * 取引先責任者に紐づくユーザーをコピー元としたフォーム作成を拒否
      */
     @IsTest
     static void testCreateForm2() {
@@ -101,7 +101,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * 取引先責任者に紐づくユーザーのコピー元指定の拒否
+     * 取引先責任者に紐づくユーザーをコピー元とした保存準備を拒否
      */
     @IsTest
     static void testPrepareUser1() {
@@ -255,7 +255,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * 検出済みの重複に対する再照合・重複表示の抑止
+     * ユーザー登録エラーの組み合わせに応じてユーザー名の再確認要否を判定
      */
     @IsTest
     static void testNeedsUsernameCheck1() {
@@ -277,7 +277,7 @@ private with sharing class UserCreateAssistantServiceTest {
     }
 
     /**
-     * 検出済みの重複に対する再照合・重複表示の抑止
+     * ライセンス上限とユーザー名重複のエラーを改行して順番に通知
      */
     @IsTest
     static void testToException1() {

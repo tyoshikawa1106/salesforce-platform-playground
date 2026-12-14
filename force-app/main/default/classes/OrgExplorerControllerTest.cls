@@ -97,7 +97,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * null・異種ID・壊れた継続値を照会前に拒否
+     * 機能情報の要求が未指定の場合は入力エラーを返す
      */
     @IsTest
     static void testGetCapabilities1() {
@@ -111,7 +111,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * null・異種ID・壊れた継続値を照会前に拒否
+     * 不正なページ要求に対して入力エラーを返す
      */
     @IsTest
     static void testGetPage1() {
@@ -136,7 +136,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * null・異種ID・壊れた継続値を照会前に拒否
+     * ロール検索の要求が未指定の場合は入力エラーを返す
      */
     @IsTest
     static void testSearchRoles4() {
@@ -347,7 +347,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 有効ユーザーだけの人数・候補と無効な親の接続境界を確認
+     * 無効ユーザーを含める設定に応じてメンバー数を切り替える
      */
     @IsTest
     static void testGetPage7() {
@@ -374,7 +374,7 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 有効ユーザーだけの人数・候補と無効な親の接続境界を確認
+     * 上司検索で該当するユーザーのIDを候補に返す
      */
     @IsTest
     static void testSearchManagers2() {

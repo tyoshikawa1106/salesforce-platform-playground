@@ -7,7 +7,7 @@ private class LoginHistoryExplorerSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 保持期間を過ぎた月の検索
+     * 保持期間を過ぎた月のログイン履歴は空の一覧を返す
      */
     @IsTest
     static void testGetRecords() {
@@ -27,7 +27,7 @@ private class LoginHistoryExplorerSelectorTest {
     }
 
     /**
-     * 保持期間を過ぎた月の検索
+     * 保持期間を過ぎた月のログイン履歴は0件と集計
      */
     @IsTest
     static void testCountRecords() {
@@ -47,7 +47,7 @@ private class LoginHistoryExplorerSelectorTest {
     }
 
     /**
-     * 保持期間を過ぎた月の検索
+     * ユーザーIDが空の場合はログインユーザー情報を取得しない
      */
     @IsTest
     static void testGetUsers() {
