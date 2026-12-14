@@ -107,14 +107,13 @@ public with sharing class AccountDataQualityScanController {
      */
     @TestVisible
     private static void insertScanRecord(DataQualityScan__c scanRecord) {
-        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(DataQualityScan__c.SObjectType, 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。');
         try {
             Database.SaveResult result = Database.insert(scanRecord, false, AccessLevel.USER_MODE);
             if (!result.isSuccess()) {
-                throw createAuraHandledException(issues.describe(result.getErrors()));
+                throw createAuraHandledException(AccountDataQualityScanWrapper.describeScanSave(result.getErrors()));
             }
         } catch (DmlException e) {
-            throw createAuraHandledException(issues.describe(e));
+            throw createAuraHandledException(AccountDataQualityScanWrapper.describeScanSave(e));
         }
     }
 

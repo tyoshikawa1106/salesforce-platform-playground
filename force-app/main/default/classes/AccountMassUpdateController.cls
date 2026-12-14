@@ -82,10 +82,7 @@ public with sharing class AccountMassUpdateController {
         }
         String message = '保存できませんでした。時間をおいて再実行してください。';
         if (cause instanceof DmlException) {
-            UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(
-                Account.SObjectType, '保存できませんでした。入力内容と更新権限を確認してください。'
-            );
-            message = issues.describe((DmlException) cause);
+            message = new AccountMassUpdateWrapper.AccountSaveResult().describeAccountSave((DmlException) cause);
         }
         AuraHandledException handled = new AuraHandledException(message);
         handled.setMessage(message);

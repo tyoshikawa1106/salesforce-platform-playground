@@ -59,7 +59,8 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
             // 今回の削除結果を加算した戻り値を次のスコープへ引き継ぐ
             this.wrapper = this.service.aggregateDeleteResults(results, this.wrapper);
         } catch (DmlException e) {
-            throw UserCreateAssistantSaveErrors.jobFailure('取引先の削除', e);
+            String reasons = AccountDeleteBatchService.describeFailure(e);
+            throw new AsyncException('取引先の削除：' + reasons, e);
         }
     }
 

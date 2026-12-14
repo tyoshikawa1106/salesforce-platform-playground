@@ -232,4 +232,42 @@ private with sharing class AccountMassUpdateServiceTest {
         }
     }
 
+    /**
+     * 1 行に複数の理由がある部分成功形式を確認
+     */
+    @IsTest
+    static void testDescribe1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
+                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
+                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"A different reason for the same code","fields":[]}]}', Database.SaveResult.class
+            );
+            Test.startTest();
+            List<String> reasons = new AccountMassUpdateWrapper.AccountSaveResult().describeAccountSave(result.getErrors()).split('\n');
+            Test.stopTest();
+            Assert.areEqual(2, reasons.size(), '同じ項目の同じ理由は一度だけ表示');
+            Assert.isTrue(reasons[0].contains(Account.Name.getDescribe().getLabel()), '表示可能な項目のラベルを案内');
+            Assert.isTrue(reasons[1].contains('A different reason for the same code'), '後続の拒否理由も案内');
+            Assert.isTrue(reasons[0].contains('Name is required'), '最初の原文も保持');
+        }
+    }
+
+    /**
+     * 全件を拒否した DML 例外も同じ案内に変換
+     */
+    @IsTest
+    static void testDescribe2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.startTest();
+            try {
+                insert as user new Account();
+                Assert.fail('必須項目がない取引先を拒否する');
+            } catch (DmlException e) {
+                Assert.isTrue(new AccountMassUpdateWrapper.AccountSaveResult().describeAccountSave(e).contains(e.getDmlMessage(0)), 'DML 例外の修正方法を返す');
+            }
+            Test.stopTest();
+        }
+    }
 }

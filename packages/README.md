@@ -27,6 +27,7 @@ unzip packages/admin-toolkit.zip 'cleanup/*' -d packages
 | 更新時 | 権限セットグループ `AdminToolkitAccess`             | 新版の反映後に対象者へ割り当て、利用を確認                                                     |
 | 更新後 | 旧 `Lwc` 権限セット8件のうち個別導入したもの        | 対応する新セットへ割り当てを移行し、旧セットを1件ずつ削除                                      |
 | 更新後 | Apexバッチエクスプローラーの旧カスタム表示ラベル6件 | 新版の一覧と CSV を確認し、参照が残っていないものだけを `cleanup/labels/` の XML で1件ずつ削除 |
+| 更新後 | 旧 Apex クラスとテストの2件                         | ZIP 外の機能も更新し、参照が残っていない場合のみ `cleanup/apex/retired.xml` で削除             |
 
 削除用 XML は通常のリリース対象資材一覧には含みません。新グループや Admin Toolkit 以外の機能は削除対象外です。
 
@@ -183,12 +184,12 @@ Admin Toolkit の［ユーザー作成アシスタント］タブから開きま
 | CustomApplication        |       1 |
 | CustomTab                |       9 |
 | LightningComponentBundle |      25 |
-| ApexClass                |     119 |
+| ApexClass                |     117 |
 | CustomPermission         |       2 |
 | ExternalCredential       |       2 |
 | PermissionSet            |      10 |
 | PermissionSetGroup       |       1 |
-| **合計**                 | **169** |
+| **合計**                 | **167** |
 
 ### アプリケーション
 
@@ -355,8 +356,6 @@ Admin Toolkit の［ユーザー作成アシスタント］タブから開きま
 | —      | `UserCreateAssistantFieldCatalogTest`     | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantFieldCatalog` のテスト     |
 | —      | `UserCreateAssistantFieldInput`           | ApexClass | ユーザー作成アシスタント       | 項目の入力値を扱う                             |
 | —      | `UserCreateAssistantFieldInputTest`       | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantFieldInput` のテスト       |
-| —      | `UserCreateAssistantSaveErrors`           | ApexClass | ユーザー作成アシスタント       | 保存エラーを整理する                           |
-| —      | `UserCreateAssistantSaveErrorsTest`       | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantSaveErrors` のテスト       |
 | —      | `UserCreateAssistantSelector`             | ApexClass | ユーザー作成アシスタント       | データを照会する                               |
 | —      | `UserCreateAssistantSelectorTest`         | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantSelector` のテスト         |
 | —      | `UserCreateAssistantService`              | ApexClass | ユーザー作成アシスタント       | 機能の処理を実行する                           |

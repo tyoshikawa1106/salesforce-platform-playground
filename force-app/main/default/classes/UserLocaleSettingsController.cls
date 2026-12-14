@@ -58,16 +58,15 @@ public with sharing class UserLocaleSettingsController {
      */
     @TestVisible
     private static UserLocaleSettingsWrapper updateSettings(UserLocaleSettingsWrapper wrapper) {
-        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(User.SObjectType, '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。');
         try {
             // 同じ更新について返された全項目の保存拒否を確認
             Database.SaveResult result = Database.update(wrapper.record, false, AccessLevel.USER_MODE);
             if (!result.isSuccess()) {
-                wrapper.errorMessage = issues.describe(result.getErrors());
+                wrapper.errorMessage = UserLocaleSettingsService.describeLocaleSave(result.getErrors());
             }
         } catch (DmlException e) {
             // 個別結果を受け取れない拒否も同じ表示契約で返す
-            wrapper.errorMessage = issues.describe(e);
+            wrapper.errorMessage = UserLocaleSettingsService.describeLocaleSave(e);
         }
         return wrapper;
     }

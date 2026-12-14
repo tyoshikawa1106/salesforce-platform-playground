@@ -311,7 +311,6 @@ public with sharing class ObjectRecordSearchService {
             // DML結果がない要求ごとに画面表示用エラーを追加
             errors.add(DELETE_ROW_ERROR_MESSAGE);
         }
-        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(null, DELETE_ROW_ERROR_MESSAGE);
         for (Database.DeleteResult deleteResult : safeDeleteResults) {
             // 成功件数とユーザー向けエラーを DML 結果から集計
             Boolean isDeleteSuccessful = deleteResult.isSuccess();
@@ -319,7 +318,7 @@ public with sharing class ObjectRecordSearchService {
                 deletedCount++;
                 continue;
             }
-            errors.add(issues.describe(deleteResult.getErrors()));
+            errors.add(describeDelete(deleteResult.getErrors()));
         }
 
         return new ObjectRecordSearchDeleteWrapper(
@@ -357,5 +356,49 @@ public with sharing class ObjectRecordSearchService {
         }
         // Name 相当項目が存在しないことを呼び出し元へ通知
         return null;
+    }
+
+    /**
+     * 削除できなかったレコードの理由とコードの表示
+     * @param message 削除失敗の本文
+     * @param code 拒否理由のコード
+     * @return 画面用の理由
+     */
+    private static String describeDeleteReason(String message, StatusCode code) {
+        return (String.isBlank(message) ? '' : message) + '（' + String.valueOf(code) + '）';
+    }
+
+    /**
+     * 検索結果の削除の失敗理由の集約
+     * @param errors 行別の拒否理由
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeDelete(List<Database.Error> errors) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Database.Error failure : errors ?? new List<Database.Error>()) {
+            String reason = describeDeleteReason(failure.getMessage(), failure.getStatusCode());
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? DELETE_ROW_ERROR_MESSAGE : String.join(reasons, '\n');
+    }
+
+    /**
+     * 検索結果の削除の失敗理由の集約
+     * @param e 操作全体が失敗したときの例外
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeDelete(DmlException e) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Integer i = 0; i < e.getNumDml(); i++) {
+            String reason = describeDeleteReason(e.getDmlMessage(i), e.getDmlType(i));
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? e.getMessage() : String.join(reasons, '\n');
     }
 }

@@ -126,7 +126,7 @@ public with sharing class UserCreateAssistantController {
                 grants = service.createAssignments(request, assignments, existing);
                 // いずれかに失敗すると全処理を取り消す
                 List<Database.SaveResult> assigned = Database.insert(grants, false, AccessLevel.USER_MODE);
-                UserCreateAssistantSaveErrors.checkGrantResults(assigned, grants);
+                UserCreateAssistantWrapper.checkGrantResults(assigned, grants);
             }
             // 権限付与まで成功した新規ユーザーだけに標準のリセット通知を要求
             stage = 'email';
@@ -184,7 +184,7 @@ public with sharing class UserCreateAssistantController {
         }
         // 操作全体が拒否された場合も、例外に含まれる行情報をすべて確認
         if (e instanceof DmlException) {
-            return new UserCreateAssistantSaveErrors(stage).fromException((DmlException)e, grants);
+            return new UserCreateAssistantWrapper.SaveContext(stage).fromException((DmlException)e, grants);
         }
         // 通知の失敗はユーザー本体の入力エラーと区別
         if (stage == 'email') {
@@ -192,7 +192,7 @@ public with sharing class UserCreateAssistantController {
         }
         // 割り当ての取得時など、個別結果がない場合は両方の種類を案内
         if (stage == 'grant') {
-            return new AuraHandledException(UserCreateAssistantSaveErrors.grantMessage(null));
+            return new AuraHandledException(UserCreateAssistantWrapper.grantMessage(null));
         }
         // 入力の型違いと権限による拒否から復帰できる案内
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
@@ -211,7 +211,7 @@ public with sharing class UserCreateAssistantController {
             return;
         }
         // 同じユーザーの保存で返された全項目のエラーを取り出す
-        UserCreateAssistantSaveErrors issues = new UserCreateAssistantSaveErrors(stage);
+        UserCreateAssistantWrapper.SaveContext issues = new UserCreateAssistantWrapper.SaveContext(stage);
         for (Database.Error failure : result.getErrors()) {
             issues.addUserError(failure);
         }
@@ -229,5 +229,4 @@ public with sharing class UserCreateAssistantController {
         // 保存済みのコピー元変更も含めて呼び出し元で取り消す
         throw issues.toException();
     }
-
 }
