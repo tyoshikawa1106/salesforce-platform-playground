@@ -323,14 +323,6 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>CaseEmailMessagePageWrapper</apexClass>
-        <enabled>true</enabled>
-    </classAccesses>
-    <classAccesses>
-        <apexClass>CaseEmailMessagePageWrapperTest</apexClass>
-        <enabled>true</enabled>
-    </classAccesses>
-    <classAccesses>
         <apexClass>CaseEmailMessageSelector</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -344,6 +336,14 @@
     </classAccesses>
     <classAccesses>
         <apexClass>CaseEmailMessageServiceTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>CaseEmailMessageWrapper</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>CaseEmailMessageWrapperTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>

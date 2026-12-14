@@ -54,7 +54,7 @@ private with sharing class CaseEmailMessageSelectorTest {
     @IsTest
     static void testGetByCaseId1() {
         Case caseRecord = createCaseWithEmailMessages(1);
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -74,7 +74,7 @@ private with sharing class CaseEmailMessageSelectorTest {
     @IsTest
     static void testGetByCaseId2() {
         Case caseRecord = createCaseWithEmailMessages(2);
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -95,8 +95,8 @@ private with sharing class CaseEmailMessageSelectorTest {
     @IsTest
     static void testGetByCaseId3() {
         Case caseRecord = createCaseWithEmailMessages(3);
-        CaseEmailMessagePageWrapper firstPage;
-        CaseEmailMessagePageWrapper nextPage;
+        CaseEmailMessageWrapper firstPage;
+        CaseEmailMessageWrapper nextPage;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -138,8 +138,8 @@ private with sharing class CaseEmailMessageSelectorTest {
         insert emailMessages;
         Test.setCreatedDate(emailMessages[0].Id, Datetime.newInstance(2026, 7, 15, 9, 0, 0));
         Test.setCreatedDate(emailMessages[1].Id, Datetime.newInstance(2026, 7, 16, 9, 0, 0));
-        CaseEmailMessagePageWrapper firstPage;
-        CaseEmailMessagePageWrapper nextPage;
+        CaseEmailMessageWrapper firstPage;
+        CaseEmailMessageWrapper nextPage;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -175,8 +175,8 @@ private with sharing class CaseEmailMessageSelectorTest {
             Datetime.newInstance(2026, 7, 16, 12, 0, 0)
         );
         insert emailMessages;
-        CaseEmailMessagePageWrapper firstPage;
-        CaseEmailMessagePageWrapper nextPage;
+        CaseEmailMessageWrapper firstPage;
+        CaseEmailMessageWrapper nextPage;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -202,7 +202,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      */
     @IsTest
     static void testGetByCaseId6() {
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -288,7 +288,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * @param fetchSize 1回に取得する件数
      * @return メール履歴の先頭ページ
      */
-    private static CaseEmailMessagePageWrapper getInitialPage(Id caseId, Integer fetchSize) {
+    private static CaseEmailMessageWrapper getInitialPage(Id caseId, Integer fetchSize) {
         CaseEmailMessageService.PageQuery pageQuery = new CaseEmailMessageService.PageQuery();
         pageQuery.caseId = caseId;
         pageQuery.startIndex = 0;
@@ -303,9 +303,9 @@ private with sharing class CaseEmailMessageSelectorTest {
      * @param fetchSize 1回に取得する件数
      * @return メール履歴の次ページ
      */
-    private static CaseEmailMessagePageWrapper getNextPage(
+    private static CaseEmailMessageWrapper getNextPage(
         Id caseId,
-        CaseEmailMessagePageWrapper currentPage,
+        CaseEmailMessageWrapper currentPage,
         Integer fetchSize
     ) {
         CaseEmailMessageService.PageQuery pageQuery = new CaseEmailMessageService.PageQuery();
@@ -321,7 +321,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * @param pageQuery ページ取得に使うクエリ情報
      * @return メール履歴の指定ページ
      */
-    private static CaseEmailMessagePageWrapper getPage(CaseEmailMessageService.PageQuery pageQuery) {
+    private static CaseEmailMessageWrapper getPage(CaseEmailMessageService.PageQuery pageQuery) {
 
         Database.PaginationCursor paginationCursor = pageQuery.paginationCursor;
         if (paginationCursor == null) {

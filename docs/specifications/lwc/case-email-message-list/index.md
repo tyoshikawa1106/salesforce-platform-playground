@@ -32,12 +32,12 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### Apexコードと対応テスト
 
-| Apex本体                                                                                                  | 役割                                               | 対応するテストクラス                                                                                              |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [CaseEmailMessageController](../../../../force-app/main/default/classes/CaseEmailMessageController.cls)   | ケースに紐づくメールメッセージ一覧の Apex 入口     | [CaseEmailMessageControllerTest](../../../../force-app/main/default/classes/CaseEmailMessageControllerTest.cls)   |
-| [CaseEmailMessagePageWrapper](../../../../force-app/main/default/classes/CaseEmailMessagePageWrapper.cls) | ケースメールメッセージ一覧に返すページ情報 Wrapper | [CaseEmailMessagePageWrapperTest](../../../../force-app/main/default/classes/CaseEmailMessagePageWrapperTest.cls) |
-| [CaseEmailMessageSelector](../../../../force-app/main/default/classes/CaseEmailMessageSelector.cls)       | ケースに紐づくメールメッセージ問い合わせ           | [CaseEmailMessageSelectorTest](../../../../force-app/main/default/classes/CaseEmailMessageSelectorTest.cls)       |
-| [CaseEmailMessageService](../../../../force-app/main/default/classes/CaseEmailMessageService.cls)         | ケースメールメッセージ一覧の入力値検証             | [CaseEmailMessageServiceTest](../../../../force-app/main/default/classes/CaseEmailMessageServiceTest.cls)         |
+| Apex本体                                                                                                | 役割                                               | 対応するテストクラス                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [CaseEmailMessageController](../../../../force-app/main/default/classes/CaseEmailMessageController.cls) | ケースに紐づくメールメッセージ一覧の Apex 入口     | [CaseEmailMessageControllerTest](../../../../force-app/main/default/classes/CaseEmailMessageControllerTest.cls) |
+| [CaseEmailMessageWrapper](../../../../force-app/main/default/classes/CaseEmailMessageWrapper.cls)       | ケースメールメッセージ一覧に返すページ情報 Wrapper | [CaseEmailMessageWrapperTest](../../../../force-app/main/default/classes/CaseEmailMessageWrapperTest.cls)       |
+| [CaseEmailMessageSelector](../../../../force-app/main/default/classes/CaseEmailMessageSelector.cls)     | ケースに紐づくメールメッセージ問い合わせ           | [CaseEmailMessageSelectorTest](../../../../force-app/main/default/classes/CaseEmailMessageSelectorTest.cls)     |
+| [CaseEmailMessageService](../../../../force-app/main/default/classes/CaseEmailMessageService.cls)       | ケースメールメッセージ一覧の入力値検証             | [CaseEmailMessageServiceTest](../../../../force-app/main/default/classes/CaseEmailMessageServiceTest.cls)       |
 
 テストデータの準備は、対応する対応するテストクラスの内部で管理します。
 

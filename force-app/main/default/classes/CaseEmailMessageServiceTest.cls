@@ -144,7 +144,7 @@ private with sharing class CaseEmailMessageServiceTest {
      */
     @IsTest
     static void testCreatePage1() {
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -180,7 +180,7 @@ private with sharing class CaseEmailMessageServiceTest {
 
         System.runAs(testUser) {
             Test.startTest();
-            CaseEmailMessagePageWrapper page = service.createPage(paginationCursor, paginationCursor.fetchPage(0, 1));
+            CaseEmailMessageWrapper page = service.createPage(paginationCursor, paginationCursor.fetchPage(0, 1));
             Assert.areEqual('残件数テスト', page.emailMessages[0].Subject, '取得したメールを表示用ページへ変換');
             Assert.areEqual(1, page.emailMessages.size(), '取得済みメールだけを返す');
             Assert.isFalse(page.hasNextPage, '一件だけの結果は最終ページ');

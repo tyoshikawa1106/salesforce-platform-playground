@@ -80,7 +80,7 @@ private with sharing class CaseEmailMessageControllerTest {
             createEmailMessage(caseRecord.Id, '新しい Controller 取得対象', earlierMessageDate.addHours(1))
         };
         Database.PaginationCursor paginationCursor;
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -114,7 +114,7 @@ private with sharing class CaseEmailMessageControllerTest {
      */
     @IsTest
     static void testGetEmailMessages2() {
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -136,7 +136,7 @@ private with sharing class CaseEmailMessageControllerTest {
         insert caseRecord;
         insert createEmailMessage(caseRecord.Id, '取得してはいけないメール', System.now());
         Database.PaginationCursor paginationCursor;
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
