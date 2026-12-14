@@ -1,6 +1,6 @@
 # Salesforce DX Project
 
-[Docs（開発手順・運用ルール・機能仕様）](docs/index.md)
+- [Docs](docs/index.md)
 
 ---
 
