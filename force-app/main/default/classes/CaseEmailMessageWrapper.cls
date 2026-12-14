@@ -1,7 +1,7 @@
 /**
  * ケースメールメッセージ一覧画面
  */
-public with sharing class CaseEmailMessagePageWrapper {
+public with sharing class CaseEmailMessageWrapper {
     // 活動タイムラインに追加表示するメールメッセージ
     @AuraEnabled
     public List<EmailMessage> emailMessages { get; private set; }
@@ -21,7 +21,7 @@ public with sharing class CaseEmailMessagePageWrapper {
     /**
      * 空のメール履歴ページ
      */
-    public CaseEmailMessagePageWrapper() {
+    public CaseEmailMessageWrapper() {
         this.emailMessages = new List<EmailMessage>();
         this.hasNextPage = false;
         this.paginationCursor = null;
@@ -35,7 +35,7 @@ public with sharing class CaseEmailMessagePageWrapper {
      * @param paginationCursor 次ページ取得へ引き継ぐ PaginationCursor
      * @param nextIndex 次ページ取得を開始する 0 始まりの位置
      */
-    public CaseEmailMessagePageWrapper(
+    public CaseEmailMessageWrapper(
         List<EmailMessage> emailMessages,
         Database.PaginationCursor paginationCursor,
         Integer nextIndex

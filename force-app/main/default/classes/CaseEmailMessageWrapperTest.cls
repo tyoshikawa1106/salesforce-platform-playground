@@ -2,20 +2,20 @@
  * ケースメールメッセージ一覧画面
  */
 @IsTest
-private with sharing class CaseEmailMessagePageWrapperTest {
+private with sharing class CaseEmailMessageWrapperTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 引数なしで空ページを初期化
      */
     @IsTest
-    static void testCaseEmailMessagePageWrapper1() {
-        CaseEmailMessagePageWrapper result;
+    static void testCaseEmailMessageWrapper1() {
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
 
-            result = new CaseEmailMessagePageWrapper();
+            result = new CaseEmailMessageWrapper();
 
             Test.stopTest();
         }
@@ -30,7 +30,7 @@ private with sharing class CaseEmailMessagePageWrapperTest {
      * メールメッセージと次ページ情報を保持
      */
     @IsTest
-    static void testCaseEmailMessagePageWrapper2() {
+    static void testCaseEmailMessageWrapper2() {
         List<Case> caseRecords = new List<Case>{
             new Case(Subject = 'ページ Wrapper テスト 1'),
             new Case(Subject = 'ページ Wrapper テスト 2')
@@ -41,7 +41,7 @@ private with sharing class CaseEmailMessagePageWrapperTest {
             new EmailMessage(Subject = 'ページ Wrapper テスト')
         };
         Database.PaginationCursor paginationCursor;
-        CaseEmailMessagePageWrapper result;
+        CaseEmailMessageWrapper result;
 
         System.runAs(testUser) {
             Test.startTest();
@@ -57,7 +57,7 @@ private with sharing class CaseEmailMessagePageWrapperTest {
                 new Map<String, Object>{ 'caseIds' => caseIds },
                 AccessLevel.USER_MODE
             );
-            result = new CaseEmailMessagePageWrapper(emailMessages, paginationCursor, 1);
+            result = new CaseEmailMessageWrapper(emailMessages, paginationCursor, 1);
 
             Test.stopTest();
         }

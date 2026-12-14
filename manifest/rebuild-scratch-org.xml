@@ -49,12 +49,12 @@
         <members>AccountTriggerServiceTest</members>
         <members>CaseEmailMessageController</members>
         <members>CaseEmailMessageControllerTest</members>
-        <members>CaseEmailMessagePageWrapper</members>
-        <members>CaseEmailMessagePageWrapperTest</members>
         <members>CaseEmailMessageSelector</members>
         <members>CaseEmailMessageSelectorTest</members>
         <members>CaseEmailMessageService</members>
         <members>CaseEmailMessageServiceTest</members>
+        <members>CaseEmailMessageWrapper</members>
+        <members>CaseEmailMessageWrapperTest</members>
         <members>ExternalClientAppManagerApiClient</members>
         <members>ExternalClientAppManagerApiClientTest</members>
         <members>ExternalClientAppManagerController</members>

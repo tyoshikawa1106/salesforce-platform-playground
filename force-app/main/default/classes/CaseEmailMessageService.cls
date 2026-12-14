@@ -96,12 +96,12 @@ public with sharing class CaseEmailMessageService {
      * @param cursorFetchResult PaginationCursor が返したページ取得結果
      * @return 送信日時の昇順で並ぶメールと次ページ情報
      */
-    public CaseEmailMessagePageWrapper createPage(
+    public CaseEmailMessageWrapper createPage(
         Database.PaginationCursor paginationCursor,
         Database.CursorFetchResult cursorFetchResult
     ) {
         if (paginationCursor == null || cursorFetchResult == null) {
-            return new CaseEmailMessagePageWrapper();
+            return new CaseEmailMessageWrapper();
         }
 
         List<EmailMessage> emailMessages = new List<EmailMessage>();
@@ -110,7 +110,7 @@ public with sharing class CaseEmailMessageService {
         }
 
         Integer nextIndex = cursorFetchResult.getNextIndex();
-        return new CaseEmailMessagePageWrapper(emailMessages, paginationCursor, nextIndex);
+        return new CaseEmailMessageWrapper(emailMessages, paginationCursor, nextIndex);
     }
 
     /**

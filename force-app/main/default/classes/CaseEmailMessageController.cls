@@ -35,7 +35,7 @@ public with sharing class CaseEmailMessageController {
      * @return 古い順のメール最大 50 件と次ページ情報。ケース ID 未指定で初回取得した場合は空のページ
      */
     @AuraEnabled
-    public static CaseEmailMessagePageWrapper getEmailMessages(
+    public static CaseEmailMessageWrapper getEmailMessages(
         Id caseId,
         Database.PaginationCursor paginationCursor,
         Integer startIndex
@@ -57,7 +57,7 @@ public with sharing class CaseEmailMessageController {
             // 確定済みの位置と件数で未加工の Cursor ページを取得
             Database.CursorFetchResult cursorFetchResult = SELECTOR.getByCaseId(pageQuery);
             // Cursor 取得結果を LWC 返却用ページへ変換
-            CaseEmailMessagePageWrapper page = SERVICE.createPage(pageQuery.paginationCursor, cursorFetchResult);
+            CaseEmailMessageWrapper page = SERVICE.createPage(pageQuery.paginationCursor, cursorFetchResult);
             // 作成したページ応答を返却
             return page;
         } catch (Exception e) {
