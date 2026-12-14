@@ -42,7 +42,7 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 | [OrgExplorerSelector](../../../../force-app/main/default/classes/OrgExplorerSelector.cls)                         | 利用者権限を適用したUserとUserRoleの限定照会         | [OrgExplorerSelectorTest](../../../../force-app/main/default/classes/OrgExplorerSelectorTest.cls)                         |
 | [OrgExplorerService](../../../../force-app/main/default/classes/OrgExplorerService.cls)                           | 組織探索のロール・上司構造と候補・人数の生成         | [OrgExplorerServiceTest](../../../../force-app/main/default/classes/OrgExplorerServiceTest.cls)                           |
 
-テストでは現在の実行ユーザーを直接取得し、階層検証用ユーザーはテストクラス内で作成します。
+テストでは現在の実行ユーザーを直接取得し、階層検証用ユーザーはテストクラス内で作成します。共通の`TestDataFactory`には依存しません。
 
 ### 設定・権限
 
@@ -64,6 +64,12 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 - [Scratch Orgの再現マニフェスト](../../../../manifest/rebuild-scratch-org.xml)。本機能のクラス・LWC・タブを含めます。
 - 既存アプリと既存権限セットを利用します。組織再現・権限割り当ての手順は[組織操作](../../../deployment/index.md)を参照します。
+
+### 対応するApexテスト
+
+| テスト対象のApexクラス | テストクラス                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `TestDataFactory`      | [TestDataFactoryTest](../../../../force-app/main/default/classes/TestDataFactoryTest.cls) |
 
 ## アクセスするデータ・項目
 

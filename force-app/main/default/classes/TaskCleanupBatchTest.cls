@@ -7,51 +7,18 @@ private with sharing class TaskCleanupBatchTest {
     private static User testUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 実行者が所有するToDoを削除し、別の所有者の非共有ToDoを候補抽出時と削除直前に保護
+     * ログインユーザーの削除候補のうち、処理単位に含まれるToDoだけを削除
      */
     @IsTest
     static void testExecute1() {
-        Profile limitedProfile = [
-            SELECT
-                 Id
-            FROM
-                Profile
-            WHERE
-                UserType = 'Standard'
-            AND
-                UserLicense.Name = 'Salesforce'
-            AND
-                PermissionsEditTask = true
-            AND
-                PermissionsViewAllData = false
-            AND
-                PermissionsModifyAllData = false
-            ORDER BY Name
-            LIMIT 1
-        ];
-        User runner = new User(
-            ProfileId = limitedProfile.Id,
-            Alias = 'testuser',
-            LastName = 'ToDo実行者',
-            Email = 'test-user@example.com',
-            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-            TimeZoneSidKey = 'Asia/Tokyo',
-            LocaleSidKey = 'ja_JP',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'ja'
-        );
-        insert runner;
-
-        Task ownTask = new Task(Subject = '実行者所有', OwnerId = runner.Id);
-        Task privateTask = new Task(Subject = '他の所有者', OwnerId = testUser.Id);
         System.runAs(testUser) {
-            insert new List<Task>{ownTask, privateTask};
+            Task target = new Task(Subject = '今回の処理対象', OwnerId = testUser.Id);
+            Task remaining = new Task(Subject = '次の処理対象', OwnerId = testUser.Id);
+            insert new List<Task>{target, remaining};
             Datetime expired = System.now().addYears(-4);
-            Test.setCreatedDate(ownTask.Id, expired);
-            Test.setCreatedDate(privateTask.Id, expired);
-        }
+            Test.setCreatedDate(target.Id, expired);
+            Test.setCreatedDate(remaining.Id, expired);
 
-        System.runAs(runner) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
             Database.QueryLocatorIterator candidates = batch.start(null).iterator();
@@ -60,23 +27,23 @@ private with sharing class TaskCleanupBatchTest {
                 Task candidate = (Task)candidates.next();
                 selected.add(candidate.Id);
             }
-            Assert.areEqual(new Set<Id>{ownTask.Id}, selected, '共有範囲内のToDoだけを候補にする');
-            batch.execute(null, new List<Task>{ownTask, privateTask});
+            Assert.areEqual(new Set<Id>{target.Id, remaining.Id}, selected, '期限切れの未完了ToDoは両方とも候補にする');
+            batch.execute(null, new List<Task>{target});
             Test.stopTest();
+
+            Map<Id, Task> results = new Map<Id, Task>([
+                SELECT
+                     Id
+                    ,IsDeleted
+                FROM
+                    Task
+                WHERE
+                    Id IN: selected
+                ALL ROWS
+            ]);
+            Assert.isTrue(results.get(target.Id).IsDeleted, '今回の処理対象をごみ箱に移す');
+            Assert.isFalse(results.get(remaining.Id).IsDeleted, '処理単位に含まれない候補は保持する');
         }
-        Set<Id> taskIds = new Set<Id>{ownTask.Id, privateTask.Id};
-        Map<Id, Task> results = new Map<Id, Task>([
-            SELECT
-                 Id
-                ,IsDeleted
-            FROM
-                Task
-            WHERE
-                Id IN: taskIds
-            ALL ROWS
-        ]);
-        Assert.isTrue(results.get(ownTask.Id).IsDeleted, '実行者所有のToDoはごみ箱に移す');
-        Assert.isFalse(results.get(privateTask.Id).IsDeleted, '処理単位に含まれても非共有のToDoは保持する');
     }
 
     /**

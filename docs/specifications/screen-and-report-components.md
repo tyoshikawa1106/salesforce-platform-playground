@@ -305,6 +305,12 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | [SalesforceApiProtocol](../../force-app/main/default/classes/SalesforceApiProtocol.cls) | API要求・応答の検証と安全な固定診断                  | [SalesforceApiProtocolTest](../../force-app/main/default/classes/SalesforceApiProtocolTest.cls) |
 | [MetadataApiSoapCodec](../../force-app/main/default/classes/MetadataApiSoapCodec.cls)   | Metadata SOAPのXML生成・応答形式・項目の完全名を検証 | [MetadataApiSoapCodecTest](../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)   |
 
+### テスト専用の共通クラス
+
+| クラス                                                                      | 利用元・責務                                   | 同名Test                                                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [TestDataFactory](../../force-app/main/default/classes/TestDataFactory.cls) | 外部から呼び出さず、本体と対応テストだけを保持 | [TestDataFactoryTest](../../force-app/main/default/classes/TestDataFactoryTest.cls) |
+
 ### 画面・帳票以外の関連Apex
 
 画面・帳票の専用クラスと混同しないよう、取引先保存に伴う自動処理を分けて記載します。
