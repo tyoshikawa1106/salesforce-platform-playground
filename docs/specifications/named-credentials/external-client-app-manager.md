@@ -2,35 +2,65 @@
 
 外部クライアントアプリ認証管理画面から、ログインユーザーの権限で同一組織の外部クライアントアプリのコンシューマー鍵・秘密を管理する。
 
+## 外部認証 ID プロバイダー
+
+| 項目                                             | 設定値                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 外部クライアントアプリケーション                 | [外部クライアントアプリ認証管理](../external-client-apps/external-client-app-manager.md) |
+| 表示ラベル                                       | 外部クライアントアプリ認証情報管理                                                       |
+| 名前                                             | `ExternalClientAppManager`                                                               |
+| 認証プロトコル                                   | OAuth 2.0                                                                                |
+| 認証フロー種別                                   | 認証コード (ブラウザーフロー)                                                            |
+| クライアント ID                                  | 作成したアプリのコンシューマー鍵                                                         |
+| クライアントの秘密                               | 同じアプリのコンシューマーの秘密                                                         |
+| リクエストボディでクライアントログイン情報を渡す | オン                                                                                     |
+| 承認エンドポイント URL                           | `https://xxxx.my.salesforce.com/services/oauth2/authorize`                               |
+| トークンエンドポイント URL                       | `https://xxxx.my.salesforce.com/services/oauth2/token`                                   |
+| ユーザー情報エンドポイント URL                   | 空欄                                                                                     |
+| Proof Key for Code Exchange (PKCE) 拡張を使用    | オン                                                                                     |
+| コールバック URL                                 | `https://xxxx.my.salesforce.com/services/extidp/callback`                                |
+
+## 外部ログイン情報
+
+| 項目                           | 設定値                                                           |
+| ------------------------------ | ---------------------------------------------------------------- |
+| 表示ラベル                     | 外部クライアントアプリ認証管理                                   |
+| 名前                           | `ExternalClientAppManager`                                       |
+| 認証プロトコル                 | OAuth 2.0                                                        |
+| 認証フロー種別                 | ブラウザーフロー                                                 |
+| 範囲                           | `api refresh_token openid`                                       |
+| ID プロバイダー（種類）        | 外部認証 ID プロバイダー                                         |
+| ID プロバイダー（参照先）      | 外部クライアントアプリ認証情報管理（`ExternalClientAppManager`） |
+| トークン更新の追加の状況コード | 空欄                                                             |
+
+## プリンシパル
+
+| 項目                 | 設定値                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| パラメーター名       | `ExternalClientAppManagerUserPrincipal`                                                                                  |
+| 連番                 | 1                                                                                                                        |
+| ID 種別              | ユーザーごとのプリンシパル                                                                                               |
+| 範囲                 | 空欄（外部ログイン情報で指定）                                                                                           |
+| プリンシパルアクセス | [`ExternalClientAppManagerAccess`](../permission-sets/external-client-app-manager-access.md)、システム管理者プロファイル |
+
 ## 指定ログイン情報
 
-| 項目                      | 設定値                                                      |
-| ------------------------- | ----------------------------------------------------------- |
-| 表示ラベル                | 外部クライアントアプリ認証管理                              |
-| API 参照名                | `ExternalClientAppManager`                                  |
-| 種別                      | セキュリティで保護されたエンドポイント（`SecuredEndpoint`） |
-| URL                       | 接続先となる同一組織の My Domain URL                        |
-| コールアウト              | 有効                                                        |
-| 外部ログイン情報          | `ExternalClientAppManager`                                  |
-| 認証ヘッダーを生成        | オン                                                        |
-| HTTP ヘッダーの数式を許可 | オフ                                                        |
-| HTTP 本文の数式を許可     | オフ                                                        |
-| 呼び出し元の Apex クラス  | `ExternalClientAppManagerApiClient`                         |
+| 項目                             | 設定値                                                       |
+| -------------------------------- | ------------------------------------------------------------ |
+| 表示ラベル                       | 外部クライアントアプリ認証管理                               |
+| 名前                             | `ExternalClientAppManager`                                   |
+| URL                              | `https://xxxx.my.salesforce.com`                             |
+| コールアウトに対応               | オン                                                         |
+| 外部ログイン情報                 | 外部クライアントアプリ認証管理（`ExternalClientAppManager`） |
+| クライアント証明書               | 未選択                                                       |
+| 認証ヘッダーを生成               | オン                                                         |
+| HTTP ヘッダーの数式を許可        | オフ                                                         |
+| HTTP 本文の数式を許可            | オフ                                                         |
+| アウトバウンドネットワーク接続   | `--なし--`                                                   |
+| コールアウトで許可される名前空間 | 空欄                                                         |
+| 種別                             | セキュリティで保護されたエンドポイント（`SecuredEndpoint`）  |
+| 呼び出し元の Apex クラス         | `ExternalClientAppManagerApiClient`                          |
 
 Tooling API で対象アプリを検索し、Salesforce REST API で資格情報を取得・更新する。
-
-## 外部ログイン情報とプリンシパル
-
-| 項目                             | 設定値                                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 外部ログイン情報の API 参照名    | `ExternalClientAppManager`                                                                                               |
-| 認証プロトコル／フロー           | OAuth 2.0／ブラウザーフロー                                                                                              |
-| 外部認証 ID プロバイダー         | `ExternalClientAppManager`                                                                                               |
-| 外部クライアントアプリケーション | [外部クライアントアプリ認証管理](../external-client-apps/external-client-app-manager.md)                                 |
-| スコープ                         | `api refresh_token openid`                                                                                               |
-| プリンシパルの ID 種別           | ユーザーごと（`PerUserPrincipal`）                                                                                       |
-| パラメーター名                   | `ExternalClientAppManagerUserPrincipal`                                                                                  |
-| シーケンス番号                   | 1                                                                                                                        |
-| プリンシパルアクセス             | [`ExternalClientAppManagerAccess`](../permission-sets/external-client-app-manager-access.md)、システム管理者プロファイル |
 
 [接続設定の手順](../../setup/external-client-apps/external-client-app-manager.md)

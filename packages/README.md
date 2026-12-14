@@ -84,7 +84,18 @@ Admin Toolkit のナビゲーションは、ホーム、組織、オブジェク
 
 ### デプロイ前の接続設定
 
-導入先で、API名 `ExternalClientAppManager` のローカル外部クライアントアプリケーションと同名のExternal Auth Identity Providerを作成します。スコープは `api refresh_token openid` です。OAuth認可コードフローを使い、アプリとプロバイダーの両方でPKCEを有効化し、プロバイダーのクライアント認証を `ClientSecretPost` にします。認可・トークンのURLは導入先のMy Domainにある `/services/oauth2/authorize` と `/services/oauth2/token` です。鍵・秘密をプロバイダーに登録し、プロバイダーが表示するコールバックURLをアプリに登録します。
+[画面別の設定手順](../docs/setup/external-client-apps/external-client-app-manager.md)に従い、外部クライアントアプリケーションを作成し、ポリシーを設定してから外部認証 ID プロバイダーを作成します。
+
+| 項目                                                | 入力・選択する値                                           |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| アプリの API 参照名と外部認証 ID プロバイダーの名前 | `ExternalClientAppManager`                                 |
+| コールバック URL                                    | `https://xxxx.my.salesforce.com/services/extidp/callback`  |
+| OAuth 範囲                                          | `api refresh_token openid`                                 |
+| PKCE                                                | アプリとプロバイダーの両方でオン                           |
+| クライアント ID とクライアントの秘密                | 作成したアプリのコンシューマー鍵と秘密                     |
+| リクエストボディでクライアントログイン情報を渡す    | オン                                                       |
+| 承認エンドポイント URL                              | `https://xxxx.my.salesforce.com/services/oauth2/authorize` |
+| トークンエンドポイント URL                          | `https://xxxx.my.salesforce.com/services/oauth2/token`     |
 
 管理用アプリは更新対象と分け、組織設定で「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」を有効にします。
 
@@ -94,8 +105,8 @@ Admin Toolkit のナビゲーションは、ホーム、組織、オブジェク
 
 ### 本人認証
 
-1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `ExternalClientAppManager` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token openid`、プリンシパルの ID 種別はユーザーごと、パラメーター名は `ExternalClientAppManagerUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
-2. ［指定ログイン情報］で名前が `ExternalClientAppManager` の指定ログイン情報を作成または編集し、URL に導入先の My Domain URL、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオフにします。
+1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `ExternalClientAppManager` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token openid`、プリンシパルの ID 種別は［ユーザーごとのプリンシパル］、パラメーター名は `ExternalClientAppManagerUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
+2. ［指定ログイン情報］で名前が `ExternalClientAppManager` の指定ログイン情報を作成または編集し、URL に `https://xxxx.my.salesforce.com`、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオフにします。
 3. 導入確認時は権限セットグループ `AdminToolkitAccess`、最終運用時はシステム管理者プロファイルの［外部ログイン情報プリンシパルアクセス］で `ExternalClientAppManager-ExternalClientAppManagerUserPrincipal` が有効なことを確認します。
 4. 利用者本人で［外部クライアントアプリ認証管理］を開き、［認証］が表示されたらクリックしてアクセスを許可します。タブに戻り、管理対象アプリの選択欄が表示されることを確認します。
 
@@ -115,7 +126,18 @@ Admin Toolkit のナビゲーションは、ホーム、組織、オブジェク
 
 既存環境では、管理者が `InternalSalesforceApi` の外部クライアントアプリケーションで `openid` を追加し、外部ログイン情報のスコープを `api refresh_token openid` に更新します。利用者ごとにオブジェクトエクスプローラーで再認証し、現在ログインしている組織の同じアカウントで許可します。認証済みの表示が残る場合は、未保存の入力を退避してから本人の接続を解除し、再度認証します。画面を開き直して項目の作成・更新情報を確認してください。
 
-導入先で、API名 `InternalSalesforceApi` のローカル外部クライアントアプリケーションと同名のExternal Auth Identity Providerを作成します。スコープは `api refresh_token openid` です。OAuth認可コードフローを使い、アプリとプロバイダーの両方でPKCEを有効化し、プロバイダーのクライアント認証を `ClientSecretPost` にします。認可・トークンのURLは導入先のMy Domainにある `/services/oauth2/authorize` と `/services/oauth2/token` です。鍵・秘密をプロバイダーに登録し、プロバイダーが表示するコールバックURLをアプリに登録します。
+[画面別の設定手順](../docs/setup/external-client-apps/internal-salesforce-api.md)に従い、外部クライアントアプリケーションを作成し、ポリシーを設定してから外部認証 ID プロバイダーを作成します。
+
+| 項目                                                | 入力・選択する値                                           |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| アプリの API 参照名と外部認証 ID プロバイダーの名前 | `InternalSalesforceApi`                                    |
+| コールバック URL                                    | `https://xxxx.my.salesforce.com/services/extidp/callback`  |
+| OAuth 範囲                                          | `api refresh_token openid`                                 |
+| PKCE                                                | アプリとプロバイダーの両方でオン                           |
+| クライアント ID とクライアントの秘密                | 作成したアプリのコンシューマー鍵と秘密                     |
+| リクエストボディでクライアントログイン情報を渡す    | オン                                                       |
+| 承認エンドポイント URL                              | `https://xxxx.my.salesforce.com/services/oauth2/authorize` |
+| トークンエンドポイント URL                          | `https://xxxx.my.salesforce.com/services/oauth2/token`     |
 
 アプリは管理者による事前承認を設定し、必要な利用者を許可します。
 
@@ -125,8 +147,8 @@ Admin Toolkit のナビゲーションは、ホーム、組織、オブジェク
 
 ### 本人認証
 
-1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `InternalSalesforceApi` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token openid`、プリンシパルの ID 種別はユーザーごと、パラメーター名は `InternalSalesforceApiUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
-2. ［指定ログイン情報］で名前が `InternalSalesforceApi` の指定ログイン情報を作成または編集し、URL に導入先の My Domain URL、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオンにします。
+1. ［指定ログイン情報］→［外部ログイン情報］で、名前が `InternalSalesforceApi` の定義を開きます。手動作成する場合は認証プロトコルを OAuth 2.0、フローをブラウザーフローにし、同名の外部認証 ID プロバイダーを指定します。スコープは `api refresh_token openid`、プリンシパルの ID 種別は［ユーザーごとのプリンシパル］、パラメーター名は `InternalSalesforceApiUserPrincipal` にします。配布 ZIP にはこの外部ログイン情報とプリンシパルが含まれています。
+2. ［指定ログイン情報］で名前が `InternalSalesforceApi` の指定ログイン情報を作成または編集し、URL に `https://xxxx.my.salesforce.com`、外部ログイン情報に手順 1 の定義を指定します。［認証ヘッダーを生成］をオンにし、［HTTP 本文の数式を許可］をオンにします。
 3. 導入確認時は権限セットグループ `AdminToolkitAccess`、最終運用時はシステム管理者プロファイルの［外部ログイン情報プリンシパルアクセス］で `InternalSalesforceApi-InternalSalesforceApiUserPrincipal` が有効なことを確認します。
 4. 利用者本人で［オブジェクトエクスプローラー］を開き、［認証］が表示されたらクリックしてアクセスを許可します。タブに戻り、オブジェクトの検索欄が表示されることを確認します。
 5. アクセストークンの有効期限が切れた後、同じ利用者でオブジェクトエクスプローラーを開き、再ログインせずに項目のデータ分類を取得できることを確認します。
