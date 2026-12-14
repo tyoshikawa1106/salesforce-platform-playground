@@ -30,12 +30,16 @@ function* walk(dir) {
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
+  } catch (error) {
+    process.stderr.write(`WARNING: unable to scan directory ${dir}: ${error.message}\n`);
+    process.exitCode = 2;
     return;
   }
   for (const e of entries) {
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
+      // UI-bundle projects ship npm trees and build output; Apex/Flow source never lives there.
+      if (["node_modules", "dist", "build"].includes(e.name) || e.name.startsWith(".")) continue;
       yield* walk(full);
     } else if (e.isFile()) {
       yield full;

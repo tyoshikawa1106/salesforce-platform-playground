@@ -10,17 +10,17 @@ Read only the section relevant to the failed phase. Apply Phase 0's disclosure r
 
 **`decision: error` (nonzero):** Show the returned message and corrective action; resolve the failure and rerun preflight. After gate success, errors are visible even for unnamed requests. Before success, other inconclusive failures route to silent `skip` unless explicitly named. Missing metadata types do not establish entitlement.
 
-## ECA and deployment
+## OAuth and deployment
 
-**OAuth returns `invalid_scope`:** Confirm that the deployed ECA OAuth settings include `MCP`. Review the rendered metadata and targeted deployment result before changing or redeploying anything.
+**OAuth returns `invalid_scope`:** Scopes and callbacks are managed in the Agentic Identity agent's configuration, not by this skill. Ask the user to check it.
 
-**A metadata property is invalid for the API version:** Keep the project `sourceApiVersion`, target-org support, and rendered metadata aligned. Review and confirm any version change before editing `sfdx-project.json`.
+**A metadata property is invalid for the API version:** Keep the project `sourceApiVersion`, target-org support, and local metadata aligned. Review and confirm any version change before editing `sfdx-project.json`.
 
 ## Tool discovery and binding
 
 **A bound tool is missing from the client:** Confirm that the global invocable Apex action or eligible autolaunched Flow exists in the org, that its `aa:` or `fa:` identifier is correct, and that the org's invocable-action MCP gate is enabled.
 
-**A discovery pass returns no candidates:** An empty local scan means the scanned source tree has no eligible metadata. Empty Apex and Flow action arrays mean the authenticated user has no runtime candidates exposed by those endpoints. A non-zero exit means the REST listing failed or returned an invalid envelope, so do not treat it as an empty result. If a specific describe call fails, omit that candidate and report why it couldn't be evaluated; don't infer that other candidates are unavailable.
+**A discovery pass returns no candidates:** A local scan with exit 0 and no candidates means the scanned source tree has no eligible metadata. Exit 2 means the scan was incomplete; review its directory warnings and do not infer that no eligible source exists. Empty Apex and Flow action arrays mean the authenticated user has no runtime candidates exposed by those endpoints. A non-zero exit from runtime listing means the REST listing failed or returned an invalid envelope, so do not treat it as an empty result. If a specific describe call fails, omit that candidate and report why it couldn't be evaluated; don't infer that other candidates are unavailable.
 
 **Prompt discovery fails or returns no candidates:** `retrieve_existing_prompts.mjs` reads active templates through Connect REST and available prompt-template actions through the Actions API. A non-zero exit is an incomplete read, not proof of absence; check Prompt Builder enablement, the authenticated user's access, and the reported endpoint before retrying. A successful empty list means no candidates were exposed to that user.
 
@@ -30,7 +30,7 @@ Read only the section relevant to the failed phase. Apply Phase 0's disclosure r
 
 ## Activation and client discovery
 
-**The protected-resource document lacks `mcp_api`:** Confirm that `McpServerAccess.Active` is `true`, the ECA includes the `MCP` scope, and the deployed server name matches the resource URL. If all three are correct, allow for propagation and recheck.
+**The protected-resource document lacks `mcp_api`:** Confirm that `McpServerAccess.Active` is `true` and the deployed server name matches the resource URL. If both are correct, allow for propagation and recheck. Scopes come from the Agentic Identity agent's configuration; if still missing, ask the user to check it.
 
 **Activation reports a duplicate access row:** A duplicate proves only that the row exists. Re-query it and report success only when `Active=true`.
 

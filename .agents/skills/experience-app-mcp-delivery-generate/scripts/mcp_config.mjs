@@ -38,8 +38,7 @@ export function createMcpConfig(config) {
   const serverKey = text(config.mcp.serverName, "mcp.serverName");
   need(/^[A-Za-z0-9_-]+$/.test(serverKey), "mcp.serverName must contain letters, numbers, underscores, or hyphens");
   const clientId = text(config.mcp.clientId, "mcp.clientId");
-  need(!/[\s<>]/.test(clientId), "Use the actual ECA consumer key as clientId, not a placeholder or ECA record ID");
-  need(clientId !== config.mcp.ecaId, "clientId must be the ECA consumer key, not its record ID");
+  need(!/[\s<>]/.test(clientId), "Use the actual Agentic Identity agent ID as clientId, not a placeholder");
   const url = mcpUrl(config.mcp);
   // Custom client conventions must be explicitly selected, not inferred from submission.
   const authStyle = config.authStyle ?? "claude-code";
@@ -52,6 +51,22 @@ export function createMcpConfig(config) {
     const port = config.mcp.callbackPort;
     need(Number.isInteger(port) && port >= 1 && port <= 65535, "mcp.callbackPort must be a JSON integer from 1 through 65535; omit it when skipped");
     server.oauth.callbackPort = port;
+  }
+  // MFW (Multi-Framework UI-bundle) sites issue tokens under the Network prefix (<site>vforcesite), not the site path,
+  // so the client must be pointed at that issuer's metadata explicitly.
+  if (config.mcp.authServerMetadataUrl !== undefined) {
+    need(authStyle === "claude-code", "mcp.authServerMetadataUrl requires the claude-code OAuth profile");
+    const metadataUrl = new URL(text(config.mcp.authServerMetadataUrl, "mcp.authServerMetadataUrl"));
+    need(metadataUrl.protocol === "https:" && !metadataUrl.username && !metadataUrl.password && !metadataUrl.search && !metadataUrl.hash, "mcp.authServerMetadataUrl must use HTTPS without credentials, query, or fragment");
+    need(/\/\.well-known\/(?:openid-configuration|oauth-authorization-server)$/.test(metadataUrl.pathname), "mcp.authServerMetadataUrl must end in /.well-known/openid-configuration or /.well-known/oauth-authorization-server");
+    server.oauth.authServerMetadataUrl = metadataUrl.href;
+  }
+  if (config.mcp.scopes !== undefined) {
+    need(authStyle === "claude-code", "mcp.scopes requires the claude-code OAuth profile");
+    const scopes = text(config.mcp.scopes, "mcp.scopes").split(/\s+/);
+    need(scopes.every((scope) => /^[A-Za-z0-9_:.-]+$/.test(scope)), "mcp.scopes must be space-separated OAuth scope names");
+    need(scopes.includes("mcp_api"), "mcp.scopes must include mcp_api");
+    server.oauth.scopes = scopes.join(" ");
   }
   return { mcpServers: { [serverKey]: server } };
 }
