@@ -129,8 +129,17 @@ public with sharing class SalesforceApiProtocol {
      */
     public static AuraHandledException publicException(Exception error, String stage, Publication policy) {
         String message = policy == Publication.CONTROLLED ? error.getMessage() : '処理に失敗しました。参照権限とAPI連携設定を確認してください。';
-        AuraHandledException result = new AuraHandledException(stage + '：' + message);
-        result.setMessage(stage + '：' + message);
+        return createPublicError(stage + '：' + message);
+    }
+
+    /**
+     * 公開可能なメッセージを画面と呼び出し元に返す例外の生成
+     * @param message 公開用に確定したメッセージ
+     * @return 同じ本文を保持する画面例外
+     */
+    private static AuraHandledException createPublicError(String message) {
+        AuraHandledException result = new AuraHandledException(message);
+        result.setMessage(message);
         return result;
     }
 
@@ -187,7 +196,7 @@ public with sharing class SalesforceApiProtocol {
         public List<Map<String, Object>> readAuditRecords(Map<String, Object> response) {
             // 未完了の一部応答を全件取得として扱わない
             if (response?.get('done') != true || !(response.get('records') instanceof List<Object>)) {
-                throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。');
+                throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報をすべて取得できませんでした。');
             }
             // 後で要求ID・重複・欠落を確認できる形で保持
             List<Map<String, Object>> records = new List<Map<String, Object>>();
@@ -196,7 +205,7 @@ public with sharing class SalesforceApiProtocol {
                 // 任意の日時・ユーザーIDは維持し、行と必須IDだけを検証
                 Boolean valid = SalesforceApiProtocol.hasRequiredText(value, new Set<String>{ 'Id' });
                 if (!valid) {
-                    throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の行または識別子を確認できませんでした。');
+                    throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報の行または識別子を確認できませんでした。');
                 }
                 records.add((Map<String, Object>)value);
             }

@@ -196,21 +196,31 @@ private with sharing class SalesforceApiProtocolTest {
     }
 
     /**
-     * 配列の入力形式と行の必須属性を独立して確認
+     * 完了した監査応答の行を返し、未完了の応答と識別子のない行を区別して拒否
      */
     @IsTest
     static void testReadAuditRecords() {
         System.runAs(testAdminUser) {
+            Map<String, Object> row = new Map<String, Object>{ 'Id' => 'field', 'CreatedById' => null };
+            Map<String, Object> response = new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ row } };
             Test.startTest();
             Assert.isTrue(reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty());
-            Assert.areEqual('field', reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ new Map<String, Object>{ 'Id' => 'field', 'CreatedById' => null } } })[0].get('Id'));
-            for (Map<String, Object> invalid : new List<Map<String, Object>>{ null, new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } } }) {
+            Assert.areEqual(row, reader.readAuditRecords(response)[0]);
+            for (Map<String, Object> invalid : new List<Map<String, Object>>{ null, new Map<String, Object>{ 'done' => false } }) {
                 try {
                     reader.readAuditRecords(invalid);
                     Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.areEqual('項目の作成・更新情報をすべて取得できませんでした。', e.getMessage());
                 }
-                catch (AuraHandledException e) {
-                    Assert.isTrue(e.getMessage().contains('情報'));
+            }
+            for (Object invalidRow : new List<Object>{ null, new Map<String, Object>{ 'Id' => '' } }) {
+                response.put('records', new List<Object>{ invalidRow });
+                try {
+                    reader.readAuditRecords(response);
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.areEqual('項目の作成・更新情報の行または識別子を確認できませんでした。', e.getMessage());
                 }
             }
             Test.stopTest();
