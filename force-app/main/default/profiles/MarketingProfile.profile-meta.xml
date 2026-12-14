@@ -1079,14 +1079,6 @@
         <enabled>false</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>UserCreateAssistantSaveErrors</apexClass>
-        <enabled>false</enabled>
-    </classAccesses>
-    <classAccesses>
-        <apexClass>UserCreateAssistantSaveErrorsTest</apexClass>
-        <enabled>false</enabled>
-    </classAccesses>
-    <classAccesses>
         <apexClass>ApexBatchExplorerController</apexClass>
         <enabled>false</enabled>
     </classAccesses>

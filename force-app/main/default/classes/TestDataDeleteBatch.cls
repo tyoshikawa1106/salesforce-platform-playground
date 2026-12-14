@@ -64,7 +64,8 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
             List<Database.DeleteResult> results = Database.delete(scope, false, AccessLevel.USER_MODE);
             this.wrapper = this.service.aggregateResults(this.wrapper, results);
         } catch (DmlException e) {
-            throw UserCreateAssistantSaveErrors.jobFailure('テストデータの削除', e);
+            String reasons = TestDataDeleteBatchService.describeFailure(e);
+            throw new AsyncException('テストデータの削除：' + reasons, e);
         }
     }
 

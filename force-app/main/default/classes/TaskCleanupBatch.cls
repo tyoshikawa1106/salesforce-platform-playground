@@ -36,7 +36,8 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
         try {
             delete as user tasks;
         } catch (DmlException e) {
-            throw UserCreateAssistantSaveErrors.jobFailure('未完了ToDoの削除', e);
+            String reasons = TaskCleanupBatchService.describeFailure(e);
+            throw new AsyncException('未完了ToDoの削除：' + reasons, e);
         }
     }
 

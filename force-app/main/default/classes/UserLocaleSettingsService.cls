@@ -128,4 +128,62 @@ public with sharing class UserLocaleSettingsService {
         // 検証済みの更新対象を返却
         return wrapper;
     }
+
+    /**
+     * Salesforce の本文と参照可能な対象項目の表示
+     * @param names Salesforce が返した項目名
+     * @param message Salesforce のエラー本文
+     * @param code 保存拒否のステータスコード
+     * @return 本文、対象項目、ステータスコード
+     */
+    private static String describeLocaleSaveReason(List<String> names, String message, StatusCode code) {
+        // 言語と地域の保存で返された参照可能なユーザー項目を表示する。
+        String detail = (message ?? '') + '（' + code + '）';
+        if (names == null || names.isEmpty()) {
+            return detail;
+        }
+        Map<String, Schema.SObjectField> fields = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        String prefix = '';
+        for (String name : names) {
+            Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
+            if (field?.isAccessible() == true) {
+                prefix += '「' + field.getLabel() + '」';
+            }
+        }
+        return prefix == '' ? detail : prefix + '：' + detail;
+    }
+
+    /**
+     * 言語と地域の保存の失敗理由の集約
+     * @param errors 行別の拒否理由
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeLocaleSave(List<Database.Error> errors) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Database.Error failure : errors ?? new List<Database.Error>()) {
+            String reason = describeLocaleSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode());
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。' : String.join(reasons, '\n');
+    }
+
+    /**
+     * 言語と地域の保存の失敗理由の集約
+     * @param e 操作全体が失敗したときの例外
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeLocaleSave(DmlException e) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Integer i = 0; i < e.getNumDml(); i++) {
+            String reason = describeLocaleSaveReason(e.getDmlFieldNames(i), e.getDmlMessage(i), e.getDmlType(i));
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? e.getMessage() : String.join(reasons, '\n');
+    }
 }

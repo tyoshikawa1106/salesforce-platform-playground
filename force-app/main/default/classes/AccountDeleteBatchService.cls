@@ -246,4 +246,18 @@ public with sharing class AccountDeleteBatchService {
         // 想定外の送信例外は捕捉・変換せず呼び出し元へ伝播
         return Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ mail }, false)[0].isSuccess();
     }
+
+    /**
+     * 取引先の削除で拒否された行の集計
+     * @param e 処理対象の DML 例外
+     * @return 標準ジョブに記録する重複のない理由
+     */
+    public static String describeFailure(DmlException e) {
+        // Salesforce が返した行別の本文とステータスを重複なく記録する。
+        Set<String> reasons = new Set<String>();
+        for (Integer row = 0; row < e.getNumDml(); row++) {
+            reasons.add((e.getDmlMessage(row) ?? '') + '（' + e.getDmlType(row) + '）');
+        }
+        return reasons.isEmpty() ? e.getMessage() : String.join(reasons, '\n');
+    }
 }

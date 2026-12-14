@@ -269,4 +269,16 @@ public with sharing class AccountDataQualityScanService {
      */
     public class ScanException extends Exception {
     }
+
+    /**
+     * スキャンの失敗理由を標準ジョブに記録する例外の作成
+     * @param operation 失敗した処理名
+     * @param e 保存または削除時の例外
+     * @return 元の例外と行ごとの理由を保持した例外
+     */
+    public static AsyncException jobFailure(String operation, DmlException e) {
+        // 画面とジョブで同じスキャン保存結果を使用する。
+        String detail = AccountDataQualityScanWrapper.describeScanSave(e);
+        return new AsyncException(operation + '：' + detail, e);
+    }
 }

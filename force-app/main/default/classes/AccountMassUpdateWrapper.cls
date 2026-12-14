@@ -72,4 +72,65 @@ public with sharing class AccountMassUpdateWrapper {
         // 組織にレコードタイプ項目がある場合だけ取得
         this.recordTypesEnabled = false;
     }
+
+    /**
+     * 取引先一括更新の行別結果と対象項目
+     */
+    public class AccountSaveResult {
+        private final Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+
+        /**
+         * Salesforce の本文と参照可能な対象項目の表示
+         * @param names Salesforce が返した項目名
+         * @param message Salesforce のエラー本文
+         * @param code 保存拒否のステータスコード
+         * @return 本文、対象項目、ステータスコード
+         */
+        private String describeAccountSaveReason(List<String> names, String message, StatusCode code) {
+            // 行の項目名を参照可能な取引先項目のラベルに置き換える。
+            List<String> parts = new List<String>();
+            for (String name : names ?? new List<String>()) {
+                Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
+                if (field?.isAccessible() == true) {
+                    parts.add('「' + field.getLabel() + '」');
+                }
+            }
+            String detail = (message ?? '') + '（' + code + '）';
+            return parts.isEmpty() ? detail : String.join(parts, '') + '：' + detail;
+        }
+
+        /**
+         * 取引先の一括更新の失敗理由の集約
+         * @param errors 行別の拒否理由
+         * @return 重複を除いた表示用の理由
+         */
+        public String describeAccountSave(List<Database.Error> errors) {
+            // Salesforce が返した順序で重複を除く。
+            List<String> reasons = new List<String>();
+            for (Database.Error failure : errors ?? new List<Database.Error>()) {
+                String reason = describeAccountSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode());
+                if (!reasons.contains(reason)) {
+                    reasons.add(reason);
+                }
+            }
+            return reasons.isEmpty() ? '入力値、入力規則、所有者変更権限を確認してください。' : String.join(reasons, '\n');
+        }
+
+        /**
+         * 取引先の一括更新の失敗理由の集約
+         * @param e 操作全体が失敗したときの例外
+         * @return 重複を除いた表示用の理由
+         */
+        public String describeAccountSave(DmlException e) {
+            // Salesforce が返した順序で重複を除く。
+            List<String> reasons = new List<String>();
+            for (Integer i = 0; i < e.getNumDml(); i++) {
+                String reason = describeAccountSaveReason(e.getDmlFieldNames(i), e.getDmlMessage(i), e.getDmlType(i));
+                if (!reasons.contains(reason)) {
+                    reasons.add(reason);
+                }
+            }
+            return reasons.isEmpty() ? e.getMessage() : String.join(reasons, '\n');
+        }
+    }
 }

@@ -285,4 +285,112 @@ private with sharing class UserCreateAssistantServiceTest {
     private static Id sampleId(Schema.SObjectType objectType) {
         return (Id)(objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
     }
+
+    /**
+     * 検出済みの重複に対する再照合・重複表示の抑止
+     */
+    @IsTest
+    static void testNeedsUsernameCheck1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
+            Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
+                '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}', Database.SaveResult.class
+            );
+            errors.addUserError(result.getErrors()[0]);
+            Assert.isTrue(errors.needsUsernameCheck(), 'ライセンス枠で止まった作成は名前を照合');
+            errors.addUserError(result.getErrors()[1]);
+            errors.addUserError(result.getErrors()[0]);
+            Assert.isFalse(errors.needsUsernameCheck(), '重複の報告済みなら追加照会は不要');
+        }
+    }
+
+    /**
+     * 検出済みの重複に対する再照合・重複表示の抑止
+     */
+    @IsTest
+    static void testToException1() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
+            Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
+                '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}', Database.SaveResult.class
+            );
+            errors.addUserError(result.getErrors()[0]);
+            errors.addUserError(result.getErrors()[1]);
+            errors.addUserError(result.getErrors()[0]);
+            List<String> lines = errors.toException().getMessage().split('\n');
+            Assert.areEqual(2, lines.size(), '同じ修正方法を重複させない');
+            Assert.isTrue(lines[0].contains('license limit reached'), '最初の理由を保持');
+            Assert.isTrue(lines[1].contains('username already in use'), '次の理由を保持');
+        }
+    }
+
+    /**
+     * 個別の保存結果が取得できない DML 例外も案内へ変換
+     */
+    @IsTest
+    static void testFromException() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            User missingId = new User(LastName = '試験');
+            try {
+                update as user missingId;
+                Assert.fail('ID のない更新は拒否する');
+            } catch (DmlException e) {
+                UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('source');
+                AuraHandledException guidance = errors.fromException(e, new List<PermissionSetAssignment>());
+                Assert.isTrue(guidance.getMessage().contains('コピー元を更新できません'), 'コピー元の失敗を特定');
+                Assert.isTrue(guidance.getMessage().contains(e.getDmlMessage(0)), 'Salesforce が返した行別の原文を表示');
+            }
+        }
+    }
+
+    /**
+     * Salesforce が項目一覧を返さず本文だけで重複項目を示した場合
+     */
+    @IsTest
+    static void testToException2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: FirstKey__c","fields":[]},' +
+                '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: SecondKey__c","fields":[]}]}',
+                Database.SaveResult.class
+            );
+            UserCreateAssistantWrapper.SaveContext userIssues = new UserCreateAssistantWrapper.SaveContext('target');
+            UserCreateAssistantWrapper.SaveContext grantIssues = new UserCreateAssistantWrapper.SaveContext('grant');
+            for (Database.Error failure : rejected.getErrors()) {
+                userIssues.addUserError(failure);
+                grantIssues.addGrantError(null, failure);
+            }
+            List<String> userLines = userIssues.toException().getMessage().split('\n');
+            List<String> grantLines = grantIssues.toException().getMessage().split('\n');
+            Assert.areEqual(2, userLines.size(), '同じコードでも別の項目の原文を残す');
+            Assert.areEqual(2, grantLines.size(), '権限割り当ての両方の原文を残す');
+            for (Integer i = 0; i < rejected.getErrors().size(); i++) {
+                String original = rejected.getErrors()[i].getMessage();
+                Assert.isTrue(userLines[i].contains(original), 'ユーザーの行別原文を保持');
+                Assert.isTrue(grantLines[i].contains(original), '割り当ての行別原文を保持');
+            }
+        }
+    }
+
+    /**
+     * コピー元ユーザーの更新失敗時は新規ユーザー名の照合を省略
+     */
+    @IsTest
+    static void testNeedsUsernameCheck2() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('source');
+            try {
+                update as user new User(LastName = '試験');
+                Assert.fail('ID のない更新は拒否する');
+            } catch (DmlException e) {
+                errors.fromException(e, new List<PermissionSetAssignment>());
+                Assert.isFalse(errors.needsUsernameCheck(), 'コピー元更新で新規側の名前を照合しない');
+            }
+        }
+    }
 }

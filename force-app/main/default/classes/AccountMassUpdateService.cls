@@ -226,6 +226,8 @@ public with sharing class AccountMassUpdateService {
         AccountMassUpdateWrapper prepared,
         List<Database.SaveResult> results
     ) {
+        // 一括更新の各行で同じ項目定義を使う。
+        AccountMassUpdateWrapper.AccountSaveResult saveResult = new AccountMassUpdateWrapper.AccountSaveResult();
         // 引数を変更せず結果を生成
         AccountMassUpdateWrapper wrapper = new AccountMassUpdateWrapper();
         // DML前に判定済みの行を保持
@@ -233,7 +235,6 @@ public with sharing class AccountMassUpdateService {
         // 変更不要と判定済みの行を完了結果へ引継ぎ
         wrapper.successIds.addAll(prepared.successIds);
         // DML結果の順序を更新対象の順序へ対応
-        UserCreateAssistantSaveErrors.RecordErrors issues = new UserCreateAssistantSaveErrors.RecordErrors(Account.SObjectType, '入力値、入力規則、所有者変更権限を確認してください。');
         for (Integer position = 0; position < results.size(); position++) {
             // 対象行IDを要求から特定
             Id recordId = prepared.records[position].Id;
@@ -243,7 +244,7 @@ public with sharing class AccountMassUpdateService {
                 wrapper.successIds.add(recordId);
             } else {
                 // 内部情報を公開せずエラー種別を案内
-                wrapper.errors.put(recordId, issues.describe(results[position].getErrors()));
+                wrapper.errors.put(recordId, saveResult.describeAccountSave(results[position].getErrors()));
             }
         }
         // 保存した取引先 ID と行ごとのエラーを返す

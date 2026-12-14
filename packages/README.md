@@ -10,10 +10,10 @@
 unzip packages/admin-toolkit.zip -x 'cleanup/*' -d packages/admin-toolkit
 ```
 
-4. 旧版から更新する場合は、[旧権限セットの削除](#旧権限セットの削除)で更新前の作業を確認します。
+4. 旧版から更新する場合は、[旧メタデータの削除](#旧メタデータの削除)で更新前の作業を確認します。
 5. システム管理者プロファイルで運用する場合は、下記「システム管理者プロファイルで運用する場合」の手順1・2に従い、展開先から確認用の権限セットと権限セットグループを除外します。準備ができたら、導入先に応じて次のどちらかの手順を実行します。
 
-## 旧権限セットの削除
+## 旧メタデータの削除
 
 新規導入時は不要です。更新時は ZIP 内の削除手順と XML を通常のデプロイ先とは別に展開し、`packages/cleanup/README.md` に従います。展開先には新しいフォルダを使用します。
 
@@ -21,11 +21,13 @@ unzip packages/admin-toolkit.zip -x 'cleanup/*' -d packages/admin-toolkit
 unzip packages/admin-toolkit.zip 'cleanup/*' -d packages
 ```
 
-| 時期   | 対象                                         | 作業                                                                       |
-| ------ | -------------------------------------------- | -------------------------------------------------------------------------- |
-| 更新前 | 旧権限セット `AdminToolkitAccess`            | 同名の新グループと競合するため、設定と割り当てを退避して旧セットだけを削除 |
-| 更新時 | 権限セットグループ `AdminToolkitAccess`      | 新版の反映後に対象者へ割り当て、利用を確認                                 |
-| 更新後 | 旧 `Lwc` 権限セット8件のうち個別導入したもの | 対応する新セットへ割り当てを移行し、旧セットを1件ずつ削除                  |
+| 時期   | 対象                                                | 作業                                                                                           |
+| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 更新前 | 旧権限セット `AdminToolkitAccess`                   | 同名の新グループと競合するため、設定と割り当てを退避して旧セットだけを削除                     |
+| 更新時 | 権限セットグループ `AdminToolkitAccess`             | 新版の反映後に対象者へ割り当て、利用を確認                                                     |
+| 更新後 | 旧 `Lwc` 権限セット8件のうち個別導入したもの        | 対応する新セットへ割り当てを移行し、旧セットを1件ずつ削除                                      |
+| 更新後 | Apexバッチエクスプローラーの旧カスタム表示ラベル6件 | 新版の一覧と CSV を確認し、参照が残っていないものだけを `cleanup/labels/` の XML で1件ずつ削除 |
+| 更新後 | 旧 Apex クラスとテストの2件                         | ZIP 外の機能も更新し、参照が残っていない場合のみ `cleanup/apex/retired.xml` で削除             |
 
 削除用 XML は通常のリリース対象資材一覧には含みません。新グループや Admin Toolkit 以外の機能は削除対象外です。
 
@@ -165,7 +167,7 @@ Admin Toolkit の［ユーザー作成アシスタント］タブから開きま
 
 ## Apexバッチエクスプローラー
 
-「ジョブ予定」「ジョブ履歴」「Batch」「Scheduler」の各タブで予約、実行履歴、クラス定義を確認できます。ヘッダー右端の［更新］で、選択中のタブの一覧を再取得できます。各タブの「CSV出力」から、表示中の列と同じ順序で全件を保存できます。
+「ジョブ予定」「ジョブ履歴」「Batch」「Scheduler」の各タブで予約、実行履歴、クラス定義を確認できます。「ジョブ予定」の一覧と CSV には Cron式と予約タイムゾーンも含まれます。ヘッダー右端の［更新］で、選択中のタブの一覧を再取得できます。各タブの「CSV出力」から、表示中の列と同じ順序で全件を保存できます。
 
 利用者には「設定・定義を参照」権限が必要です。
 
@@ -182,12 +184,12 @@ Admin Toolkit の［ユーザー作成アシスタント］タブから開きま
 | CustomApplication        |       1 |
 | CustomTab                |       9 |
 | LightningComponentBundle |      25 |
-| ApexClass                |     119 |
+| ApexClass                |     117 |
 | CustomPermission         |       2 |
 | ExternalCredential       |       2 |
 | PermissionSet            |      10 |
 | PermissionSetGroup       |       1 |
-| **合計**                 | **169** |
+| **合計**                 | **167** |
 
 ### アプリケーション
 
@@ -354,8 +356,6 @@ Admin Toolkit の［ユーザー作成アシスタント］タブから開きま
 | —      | `UserCreateAssistantFieldCatalogTest`     | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantFieldCatalog` のテスト     |
 | —      | `UserCreateAssistantFieldInput`           | ApexClass | ユーザー作成アシスタント       | 項目の入力値を扱う                             |
 | —      | `UserCreateAssistantFieldInputTest`       | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantFieldInput` のテスト       |
-| —      | `UserCreateAssistantSaveErrors`           | ApexClass | ユーザー作成アシスタント       | 保存エラーを整理する                           |
-| —      | `UserCreateAssistantSaveErrorsTest`       | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantSaveErrors` のテスト       |
 | —      | `UserCreateAssistantSelector`             | ApexClass | ユーザー作成アシスタント       | データを照会する                               |
 | —      | `UserCreateAssistantSelectorTest`         | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantSelector` のテスト         |
 | —      | `UserCreateAssistantService`              | ApexClass | ユーザー作成アシスタント       | 機能の処理を実行する                           |

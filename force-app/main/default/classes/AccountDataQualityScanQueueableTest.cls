@@ -187,7 +187,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
                 Assert.fail('ID のない進捗更新は失敗する');
             } catch (DmlException e) {
                 FailedFinalizerContext context = new FailedFinalizerContext();
-                context.failure = UserCreateAssistantSaveErrors.jobFailure('スキャン進捗の保存', e);
+                context.failure = AccountDataQualityScanService.jobFailure('スキャン進捗の保存', e);
                 Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)), 'ジョブに DML 原文を残す');
                 new AccountDataQualityScanQueueable(null, 0, scan.Id).execute(context);
                 DataQualityScan__c failed = getScan(scan.Id);

@@ -79,7 +79,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         try {
             update as user updatedScan;
         } catch (DmlException e) {
-            throw UserCreateAssistantSaveErrors.jobFailure('スキャン進捗の保存', e);
+            throw AccountDataQualityScanService.jobFailure('スキャン進捗の保存', e);
         }
 
         Boolean completed = this.service.isCompleted(updatedScan);
@@ -112,7 +112,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         Exception cause = failure instanceof AsyncException ? failure.getCause() : failure;
         String reason = AccountDataQualityScanService.SAFE_FAILURE_MESSAGE;
         if (cause instanceof DmlException) {
-            reason = new UserCreateAssistantSaveErrors.RecordErrors(DataQualityScan__c.SObjectType, reason).describe((DmlException)cause);
+            reason = AccountDataQualityScanWrapper.describeScanSave((DmlException)cause);
         }
         DataQualityScan__c failedScan = this.service.markFailed(scanRecord, reason);
         // 保存済みスキャンがある場合だけ失敗状態を永続化
@@ -120,7 +120,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
             try {
                 update as user failedScan;
             } catch (DmlException e) {
-                throw UserCreateAssistantSaveErrors.jobFailure('スキャン失敗状態の保存', e);
+                throw AccountDataQualityScanService.jobFailure('スキャン失敗状態の保存', e);
             }
         }
     }

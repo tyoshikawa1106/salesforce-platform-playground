@@ -87,4 +87,60 @@ public with sharing class AccountDataQualityScanWrapper {
     private static Integer toInteger(Decimal value) {
         return value == null ? 0 : value.intValue();
     }
+
+    /**
+     * Salesforce の本文と参照可能な対象項目の表示
+     * @param names Salesforce が返した項目名
+     * @param message Salesforce のエラー本文
+     * @param code 保存拒否のステータスコード
+     * @return 本文、対象項目、ステータスコード
+     */
+    private static String describeScanSaveReason(List<String> names, String message, StatusCode code) {
+        List<String> labels = new List<String>();
+        if (names != null) {
+            Map<String, Schema.SObjectField> fields = DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+            for (String name : names) {
+                Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
+                if (field?.isAccessible() == true) {
+                    labels.add(field.getLabel());
+                }
+            }
+        }
+        String prefix = labels.isEmpty() ? '' : '「' + String.join(labels, '」「') + '」：';
+        return prefix + (message ?? '') + '（' + String.valueOf(code) + '）';
+    }
+
+    /**
+     * スキャン結果の保存の失敗理由の集約
+     * @param errors 行別の拒否理由
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeScanSave(List<Database.Error> errors) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Database.Error failure : errors) {
+            String reason = describeScanSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode());
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。' : String.join(reasons, '\n');
+    }
+
+    /**
+     * スキャン結果の保存の失敗理由の集約
+     * @param e 操作全体が失敗したときの例外
+     * @return 重複を除いた表示用の理由
+     */
+    public static String describeScanSave(DmlException e) {
+        // Salesforce が返した順序で重複を除く。
+        List<String> reasons = new List<String>();
+        for (Integer i = 0; i < e.getNumDml(); i++) {
+            String reason = describeScanSaveReason(e.getDmlFieldNames(i), e.getDmlMessage(i), e.getDmlType(i));
+            if (!reasons.contains(reason)) {
+                reasons.add(reason);
+            }
+        }
+        return reasons.isEmpty() ? e.getMessage() : String.join(reasons, '\n');
+    }
 }

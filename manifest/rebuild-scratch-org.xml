@@ -212,8 +212,6 @@
         <members>UserCreateAssistantFieldCatalogTest</members>
         <members>UserCreateAssistantFieldInput</members>
         <members>UserCreateAssistantFieldInputTest</members>
-        <members>UserCreateAssistantSaveErrors</members>
-        <members>UserCreateAssistantSaveErrorsTest</members>
         <members>UserCreateAssistantSelector</members>
         <members>UserCreateAssistantSelectorTest</members>
         <members>UserCreateAssistantService</members>

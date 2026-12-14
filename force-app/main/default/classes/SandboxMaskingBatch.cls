@@ -86,7 +86,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
             List<Database.SaveResult> saved = Database.update(updates, false, AccessLevel.SYSTEM_MODE);
             this.wrapper = this.service.summarize(this.wrapper, saved);
         } catch (DmlException e) {
-            throw UserCreateAssistantSaveErrors.jobFailure('マスキング対象の更新', e);
+            String reasons = SandboxMaskingBatchService.describeFailure(e);
+            throw new AsyncException('マスキング対象の更新：' + reasons, e);
         }
     }
 
