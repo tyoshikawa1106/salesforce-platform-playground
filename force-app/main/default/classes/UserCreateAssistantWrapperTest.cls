@@ -4,23 +4,21 @@
 @IsTest
 private with sharing class UserCreateAssistantWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * ユーザー未取得の表示項目は空で初期化
      */
     @IsTest
     static void testUserCreateAssistantWrapper() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             UserCreateAssistantWrapper form = new UserCreateAssistantWrapper();
             Test.stopTest();
-            Assert.isFalse(form.deactivateSource, '初期状態はコピー元を参照のみにする');
-            Assert.isTrue(form.copyPermissionSets, '直接の割り当て引き継ぎは初期状態でオン');
-            Assert.isTrue(form.copyPermissionSetGroups, 'グループの引き継ぎは初期状態でオン');
-            Assert.isTrue(form.fields.isEmpty(), 'ユーザーを選んで取得するまでは表示項目を持たない');
+            Assert.isFalse(form.deactivateSource);
+            Assert.isTrue(form.copyPermissionSets);
+            Assert.isTrue(form.copyPermissionSetGroups);
+            Assert.isTrue(form.fields.isEmpty());
         }
-
     }
 }

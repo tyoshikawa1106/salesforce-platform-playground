@@ -5,30 +5,28 @@
 private with sharing class ObjectExplorerAuthenticationServiceTest {
     private static ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 認証状態ごとの画面表示
      */
     @IsTest
     static void testCreateAuthenticationState() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> configured = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.Configured);
             Map<String, Object> required = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.NotConfigured);
             Map<String, Object> unknown = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.Unknown);
             Map<String, Object> missing = service.createAuthenticationState(null);
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'status', 'message'}, configured.keySet(), '資格情報を公開属性に含めない');
-            Assert.areEqual('AUTHENTICATED', configured.get('status'), '設定済みは認証済みへ変換');
-            Assert.areEqual('', configured.get('message'), '認証済みでは認証を案内しない');
-            Assert.areEqual('REQUIRED', required.get('status'), '未設定だけ認証を案内');
-            Assert.areEqual('Salesforce APIを使用します。認証ボタンをクリックしてください。', required.get('message'), '認証案内の公開契約を維持');
-            Assert.areEqual('UNAVAILABLE', unknown.get('status'), '不明を未認証と推定しない');
-            Assert.areEqual(unknown, missing, '欠落も確認不能として扱う');
+            Assert.areEqual(new Set<String>{'status', 'message'}, configured.keySet());
+            Assert.areEqual('AUTHENTICATED', configured.get('status'));
+            Assert.areEqual('', configured.get('message'));
+            Assert.areEqual('REQUIRED', required.get('status'));
+            Assert.areEqual('Salesforce APIを使用します。認証ボタンをクリックしてください。', required.get('message'));
+            Assert.areEqual('UNAVAILABLE', unknown.get('status'));
+            Assert.areEqual(unknown, missing);
         }
-
     }
 
     /**
@@ -36,22 +34,20 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
      */
     @IsTest
     static void testCreateAuthenticationFailure() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> rejected = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-AUTH-401]'));
             Map<String, Object> forbidden = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-API-HTTP-403]'));
             Map<String, Object> internalFailure = service.createAuthenticationFailure(new QueryException('PRIVATE_VALUE [OE-AUTH-401]'));
             Map<String, Object> mismatch = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-IDENTITY-MISMATCH]'));
             Test.stopTest();
-            Assert.areEqual('REQUIRED', rejected.get('status'), '通信境界の認証拒否だけ再認証を案内');
-            Assert.areEqual('UNAVAILABLE', forbidden.get('status'), '権限不足を認証失効と混同しない');
-            Assert.isTrue(String.valueOf(forbidden.get('message')).contains('403'), '権限拒否の理由を通知');
-            Assert.isTrue(String.valueOf(mismatch.get('message')).contains('組織またはユーザーが一致'), '認証先の確認を案内');
-            Assert.areEqual('UNAVAILABLE', internalFailure.get('status'), '内部例外の見かけのコードを信用しない');
-            Assert.isFalse(String.valueOf(internalFailure).contains('PRIVATE_VALUE'), '内部情報を公開しない');
+            Assert.areEqual('REQUIRED', rejected.get('status'));
+            Assert.areEqual('UNAVAILABLE', forbidden.get('status'));
+            Assert.isTrue(String.valueOf(forbidden.get('message')).contains('403'));
+            Assert.isTrue(String.valueOf(mismatch.get('message')).contains('組織またはユーザーが一致'));
+            Assert.areEqual('UNAVAILABLE', internalFailure.get('status'));
+            Assert.isFalse(String.valueOf(internalFailure).contains('PRIVATE_VALUE'));
         }
-
     }
 
     /**
@@ -61,13 +57,12 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
     static void testRequireAuthenticationUrl1() {
         String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             String result = service.requireAuthenticationUrl(value);
             Test.stopTest();
-            Assert.areEqual(value, result, '標準URLやクエリを独自に書き換えない');
+            Assert.areEqual(value, result);
         }
-
     }
 
     /**
@@ -77,18 +72,17 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
     static void testRequireAuthenticationUrl2() {
         String origin = Url.getOrgDomainUrl().toExternalForm();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (String invalid : new List<String>{null, '', 'javascript:alert(1)', 'https://example.com/auth', origin + '.example.com/auth', origin + '@example.com/auth'}) {
                 try {
                     service.requireAuthenticationUrl(invalid);
-                    Assert.fail('現在組織のHTTPS接続先以外は拒否する');
+                    Assert.fail();
                 } catch (AuraHandledException e) {
-                    Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。', e.getMessage(), '接続先を含まない固定案内を返す');
+                    Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。', e.getMessage());
                 }
             }
             Test.stopTest();
         }
-
     }
 }

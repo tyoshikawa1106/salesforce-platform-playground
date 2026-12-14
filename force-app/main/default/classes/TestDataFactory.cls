@@ -15,71 +15,13 @@ public with sharing class TestDataFactory {
     }
 
     /**
-     * runAs 用の実行ユーザー参照
+     * システム管理者ユーザー取得
      * @return 現在ログインユーザーの Id だけを持つ User レコード
      */
-    public static User getTestUser() {
+    public static User getAdminTestUser() {
         User userRecord = new User();
         userRecord.Id = UserInfo.getUserId();
         return userRecord;
-    }
-
-    /**
-     * 権限セット未割当のテストユーザー
-     * @param lastName テストユーザーの姓
-     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
-     * @return 作成したユーザー
-     */
-    public static User createUser(String lastName, SaveMode saveOption) {
-        User userRecord = new User();
-        userRecord.ProfileId = UserInfo.getProfileId();
-        userRecord.Alias = 'testuser';
-        userRecord.LastName = lastName;
-        userRecord.Email = 'test-user@example.com';
-        userRecord.Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com';
-        userRecord.TimeZoneSidKey = 'Asia/Tokyo';
-        userRecord.LocaleSidKey = 'ja_JP';
-        userRecord.EmailEncodingKey = 'UTF-8';
-        userRecord.LanguageLocaleKey = 'ja';
-        if (saveOption == SaveMode.INSERT_RECORD) {
-            insert userRecord;
-        }
-        return userRecord;
-    }
-
-    /**
-     * 未割当の権限セットの付与
-     * @param userId 割当対象のユーザーID
-     * @param permissionSetName 権限セットのAPI名
-     */
-    public static void assignPermissionSet(Id userId, String permissionSetName) {
-        List<PermissionSet> permissionSets = [
-            SELECT
-                 Id
-            FROM
-                PermissionSet
-            WHERE
-                Name =: permissionSetName
-            LIMIT 1
-        ];
-        Assert.areEqual(1, permissionSets.size(), '指定した権限セットが存在する必要あり');
-        Id permissionSetId = permissionSets[0].Id;
-        Integer assignmentCount = [
-            SELECT
-                 COUNT()
-            FROM
-                PermissionSetAssignment
-            WHERE
-                AssigneeId =: userId
-            AND
-                PermissionSetId =: permissionSetId
-        ];
-        if (assignmentCount == 0) {
-            PermissionSetAssignment assignment = new PermissionSetAssignment();
-            assignment.AssigneeId = userId;
-            assignment.PermissionSetId = permissionSetId;
-            insert assignment;
-        }
     }
 
     /**
@@ -218,62 +160,4 @@ public with sharing class TestDataFactory {
         return caseRecord;
     }
 
-    /**
-     * テスト用のデータ品質スキャン
-     * @param status スキャンの状態値
-     * @param totalCount 対象取引先の総件数
-     * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
-     * @return 作成したデータ品質スキャンレコード
-     */
-    public static DataQualityScan__c createDataQualityScan(String status, Integer totalCount, SaveMode saveOption) {
-        DataQualityScan__c scanRecord = new DataQualityScan__c();
-        scanRecord.Status__c = status;
-        scanRecord.Target_Object__c = 'Account';
-        scanRecord.Total_Count__c = totalCount;
-        scanRecord.Processed_Count__c = 0;
-        scanRecord.Missing_Phone_Count__c = 0;
-        scanRecord.Missing_Industry_Count__c = 0;
-        scanRecord.Missing_Address_Count__c = 0;
-        scanRecord.Missing_Website_Count__c = 0;
-        scanRecord.Missing_Account_Number_Count__c = 0;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        Boolean isActive = status == AccountDataQualityScanService.STATUS_PENDING || status == AccountDataQualityScanService.STATUS_RUNNING;
-        scanRecord.Active_Key__c = isActive ? AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY : null;
-        if (saveOption == SaveMode.INSERT_RECORD) {
-            insert scanRecord;
-        }
-        return scanRecord;
-    }
-    /**
-     * ページ境界テスト用のレコード
-     */
-    public static void createSearchPaginationRecords() {
-        // 設定順に並ぶ選択値とnullを別々のグループにする
-        List<Schema.PicklistEntry> values = Account.Industry.getDescribe().getPicklistValues();
-        // 同値内の境界も越える件数を用意
-        List<Account> accounts = new List<Account>();
-        List<Product2> products = new List<Product2>();
-        List<Opportunity> opportunities = new List<Opportunity>();
-        for (Integer index = 0; index < 251; index++) {
-            // ファクトリの既存ルールで名前を持つレコードを作成
-            Account record = createAccount('Pagination ' + index, SaveMode.DO_NOT_INSERT);
-            record.Industry = index < 100 ? values[0].getValue() : (index < 200 ? values[1].getValue() : null);
-            accounts.add(record);
-            // Booleanの両値がそれぞれ複数ページになるようにする
-            Product2 product = createProduct('Pagination ' + index, SaveMode.DO_NOT_INSERT);
-            product.IsActive = index < 125;
-            products.add(product);
-        }
-        // トリガの一括境界も越えた状態で保存
-        insert accounts;
-        insert products;
-        // 設定順ではProspectingが先、字句順ではNeeds Analysisが先になる組合せ
-        for (Integer index = 0; index < 251; index++) {
-            Opportunity opportunity = createOpportunity(accounts[0], 'Pagination ' + index, SaveMode.DO_NOT_INSERT);
-            opportunity.StageName = index < 125 ? 'Prospecting' : 'Needs Analysis';
-            opportunities.add(opportunity);
-        }
-        insert opportunities;
-    }
 }

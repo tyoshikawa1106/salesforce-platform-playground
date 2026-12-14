@@ -4,22 +4,21 @@
 @IsTest
 private with sharing class OrgExplorerSearchRequestTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 未設定の検索要求を初期化
      */
     @IsTest
     static void testOrgExplorerSearchRequest() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             OrgExplorerSearchRequest value = new OrgExplorerSearchRequest();
             Test.stopTest();
-            Assert.areEqual('', value.requestId, 'requestIdの初期契約を維持');
-            Assert.areEqual('', value.term, 'termの初期契約を維持');
-            Assert.areEqual('', value.developerName, 'developerNameの初期契約を維持');
-            Assert.areEqual('ALL', value.activityFilter, 'activityFilterの初期契約を維持');
+            Assert.areEqual('', value.requestId);
+            Assert.areEqual('', value.term);
+            Assert.areEqual('', value.developerName);
+            Assert.areEqual('ALL', value.activityFilter);
         }
     }
 }

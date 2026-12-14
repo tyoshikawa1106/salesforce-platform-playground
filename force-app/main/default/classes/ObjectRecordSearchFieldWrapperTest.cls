@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchFieldWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 明示されたソート可否を公開
@@ -12,12 +12,12 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
     @IsTest
     static void testObjectRecordSearchFieldWrapper1() {
         ObjectRecordSearchFieldWrapper wrapper;
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             wrapper = new ObjectRecordSearchFieldWrapper(Contact.Email.getDescribe(), 'email');
             Test.stopTest();
         }
-        Assert.isTrue(wrapper.sortable, 'ソート可能な列を画面へ公開する必要あり');
+        Assert.isTrue(wrapper.sortable);
     }
 
     /**
@@ -26,12 +26,12 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
     @IsTest
     static void testObjectRecordSearchFieldWrapper2() {
         ObjectRecordSearchFieldWrapper wrapper;
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             wrapper = new ObjectRecordSearchFieldWrapper(null, 'text');
             Test.stopTest();
         }
-        Assert.isFalse(wrapper.sortable, '未指定のソート操作を許可しない必要あり');
+        Assert.isFalse(wrapper.sortable);
     }
 
     /**
@@ -41,7 +41,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
     static void testObjectRecordSearchFieldWrapper3() {
         ObjectRecordSearchFieldWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchFieldWrapper(
@@ -53,21 +53,9 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'Industry',
-            wrapper.apiName,
-            'Field wrapper は API 名を公開する必要あり'
-        );
-        Assert.areEqual(
-            'Industry',
-            wrapper.label,
-            'Field wrapper はラベルを公開する必要あり'
-        );
-        Assert.areEqual(
-            'text',
-            wrapper.dataType,
-            'Field wrapper はデータテーブル型を公開する必要あり'
-        );
+        Assert.areEqual('Industry', wrapper.apiName);
+        Assert.areEqual('Industry', wrapper.label);
+        Assert.areEqual('text', wrapper.dataType);
     }
 
     /**
@@ -77,7 +65,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
     static void testObjectRecordSearchFieldWrapper4() {
         ObjectRecordSearchFieldWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchFieldWrapper(null, null, null);
@@ -85,8 +73,8 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual('', wrapper.apiName, 'null の API 名は空文字列へ変換する必要あり');
-        Assert.areEqual('', wrapper.label, 'null のラベルは空文字列へ変換する必要あり');
-        Assert.areEqual('', wrapper.dataType, 'null の表示型は空文字列へ変換する必要あり');
+        Assert.areEqual('', wrapper.apiName);
+        Assert.areEqual('', wrapper.label);
+        Assert.areEqual('', wrapper.dataType);
     }
 }

@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchQueryPlanTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 必須値と許可済み識別子を持つ問い合わせ条件を返却
@@ -17,7 +17,7 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
         );
         ObjectRecordSearchQueryPlan.SearchQueryRequest result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(
@@ -27,15 +27,8 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
             Test.stopTest();
         }
 
-        Assert.isNotNull(
-            result,
-            '検証済みの問い合わせ条件を Selector へ渡す必要あり'
-        );
-        Assert.areEqual(
-            50,
-            result.fetchSize,
-            '検証後も取得件数を保つ必要あり'
-        );
+        Assert.isNotNull(result);
+        Assert.areEqual(50, result.fetchSize);
     }
 
     /**
@@ -45,17 +38,17 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
     static void testRequireValidSearchQueryRequest2() {
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(createAccountContext());
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             request.fetchSize = 2;
-            Assert.areEqual(2, ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(request).fetchSize, '小さい取得件数を保持');
+            Assert.areEqual(2, ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(request).fetchSize);
             for (Integer invalidSize : new List<Integer>{ null, 0, -1 }) {
                 request.fetchSize = invalidSize;
                 try {
                     ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(request);
-                    Assert.fail('取得件数は正の値が必要');
+                    Assert.fail();
                 } catch (IllegalArgumentException e) {
-                    Assert.isTrue(e.getMessage().contains('必須値'), '無効な取得件数を拒否');
+                    Assert.isTrue(e.getMessage().contains('必須値'));
                 }
             }
             Test.stopTest();
@@ -67,7 +60,7 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
      */
     @IsTest
     static void testRequireValidSearchQueryRequest3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchContext context = createAccountContext();
             ObjectRecordSearchQueryPlan.SearchQueryRequest invalidField = createSearchQueryRequest(context);
@@ -81,9 +74,9 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
             }) {
                 try {
                     ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(invalid);
-                    Assert.fail('不正な検索条件を拒否する');
+                    Assert.fail();
                 } catch (IllegalArgumentException error) {
-                    Assert.isTrue(error.getMessage().contains('検索条件'), '検索条件の不正を案内する');
+                    Assert.isTrue(error.getMessage().contains('検索条件'));
                 }
             }
             Test.stopTest();

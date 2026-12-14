@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectMetricsOverviewControllerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * オブジェクト件数サマリーを画面用に返却
@@ -16,7 +16,7 @@ private with sharing class ObjectMetricsOverviewControllerTest {
         // 実行
         ObjectMetricsOverviewSummaryWrapper summary;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // Controller 経由で画面用メトリクス一覧を組み立て
@@ -26,20 +26,12 @@ private with sharing class ObjectMetricsOverviewControllerTest {
         }
 
         // 検証
-        Assert.areEqual(
-            ObjectMetricCatalog.getDefinitions().size(),
-            summary.metrics.size(),
-            'すべてのメトリクスカードに対応する項目が必要'
-        );
-        Assert.areEqual(
-            'accounts',
-            summary.metrics[0].key,
-            'Controller は Service の並び順を保って返す必要あり'
-        );
+        Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
+        Assert.areEqual('accounts', summary.metrics[0].key);
         ObjectMetricsOverviewItemWrapper accountMetric = getMetric(summary, 'accounts');
         ObjectMetricsOverviewItemWrapper contactMetric = getMetric(summary, 'contacts');
-        Assert.areEqual(1, accountMetric.value, '作成済み Account を数える必要あり');
-        Assert.areEqual(0, contactMetric.value, '未作成の Contact は0件を返す必要あり');
+        Assert.areEqual(1, accountMetric.value);
+        Assert.areEqual(0, contactMetric.value);
     }
 
     /**
@@ -60,5 +52,4 @@ private with sharing class ObjectMetricsOverviewControllerTest {
         }
         return null;
     }
-
 }

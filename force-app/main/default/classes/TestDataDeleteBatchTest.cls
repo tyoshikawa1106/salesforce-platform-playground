@@ -6,7 +6,7 @@ private with sharing class TestDataDeleteBatchTest {
 
     private static TestDataDeleteService service = new TestDataDeleteService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static List<Organization> organizations = [
         SELECT
@@ -19,16 +19,6 @@ private with sharing class TestDataDeleteBatchTest {
     ];
     private static Boolean deletionAllowed = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT;
     private static String environmentError = deletionAllowed ? '' : '開発組織と「すべてのデータの編集」権限が必要です。';
-
-    /**
-     * 保持された状態から停止理由と完了位置を確認
-     * @param batch 検証するバッチの実行後状態
-     * @return 保持された計画と集計値
-     */
-    private static TestDataDeleteBatchWrapper readState(TestDataDeleteBatch batch) {
-        Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(batch));
-        return (TestDataDeleteBatchWrapper) JSON.deserialize(JSON.serialize(state.get('wrapper')), TestDataDeleteBatchWrapper.class);
-    }
 
     /**
      * テストデータ削除バッチ
@@ -59,31 +49,11 @@ private with sharing class TestDataDeleteBatchTest {
     }
 
     /**
-     * 開始時に選ばれたレコードを同じバッチのスコープとして処理
-     * @param batch 終了処理まで状態を引き継ぐバッチ
-     * @param context 実行中の標準ジョブ
-     * @param expectedId 許可環境で処理するレコード
-     */
-    private static void executeSelectedRecord(TestDataDeleteBatch batch, Context context, Id expectedId) {
-        if (!deletionAllowed) {
-            return;
-        }
-        Database.QueryLocatorIterator records = batch.start(context).iterator();
-        Assert.isTrue(records.hasNext(), '開始時に削除対象を取得');
-        SObject record = records.next();
-        Assert.areEqual(expectedId, record.Id, '現在の段階で作成したレコードを選択');
-        Assert.isFalse(records.hasNext(), '現在の段階の一件だけを選択');
-        batch.execute(context, new List<SObject>{ record });
-        Assert.areEqual(1, readState(batch).successCount, '完了判定の前に一件を削除');
-    }
-
-    /**
      * 最後の段階は後続を作らずメールを一度だけ送る
      */
     @IsTest
     static void testExecute1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account target = new Account(Name = '最後の取引先');
             insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
@@ -95,9 +65,9 @@ private with sharing class TestDataDeleteBatchTest {
             executeSelectedRecord(batch, context, target.Id);
             batch.finish(context);
             TestDataDeleteBatchWrapper state = readState(batch);
-            Assert.areEqual(environmentError, state.errorMessage, '正常終了と環境による途中停止を区別');
-            Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position, '許可時だけ最終段階を完了');
-            Assert.areEqual(1, Limits.getEmailInvocations(), '全体終了で一通だけ送信');
+            Assert.areEqual(environmentError, state.errorMessage);
+            Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position);
+            Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
                 SELECT
                      COUNT()
@@ -108,11 +78,7 @@ private with sharing class TestDataDeleteBatchTest {
                 AND
                     JobType = 'BatchApex'
             ];
-            Assert.areEqual(
-                1,
-                batchJobCount,
-                '後続は起動しない'
-            );
+            Assert.areEqual(1, batchJobCount);
             System.abortJob(jobId);
             Test.stopTest();
         }
@@ -123,7 +89,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Product2 target = new Product2(Name = '最後の商品');
             insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
@@ -136,7 +102,7 @@ private with sharing class TestDataDeleteBatchTest {
             Context context = new Context(currentJob);
             executeSelectedRecord(batch, context, target.Id);
             batch.finish(context);
-            Assert.areEqual(environmentError, readState(batch).errorMessage, '次段階の受付前に環境判定を適用');
+            Assert.areEqual(environmentError, readState(batch).errorMessage);
             List<AsyncApexJob> next = [
                 SELECT
                      Id
@@ -149,13 +115,13 @@ private with sharing class TestDataDeleteBatchTest {
                 AND
                     Id !=: currentJob
             ];
-            Assert.areEqual(deletionAllowed ? 1 : 0, next.size(), '許可された環境でだけ次の親へ一ジョブ登録');
-            Assert.areEqual(deletionAllowed ? 0 : 1, Limits.getEmailInvocations(), '環境拒否の場合だけ途中停止を通知');
+            Assert.areEqual(deletionAllowed ? 1 : 0, next.size());
+            Assert.areEqual(deletionAllowed ? 0 : 1, Limits.getEmailInvocations());
             try {
                 new TestDataDeleteBatch(last).start(new Context(currentJob));
-                Assert.fail('別のジョブが残る間は開始を拒否');
+                Assert.fail();
             } catch (TestDataDeleteBatch.DeleteRunException e) {
-                Assert.isTrue(deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError, '重複または環境拒否の理由を区別');
+                Assert.isTrue(deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError);
             }
             System.abortJob(currentJob);
             if (deletionAllowed) {
@@ -170,8 +136,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Product2 target = new Product2(Name = '処理対象の商品');
             insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
@@ -185,9 +150,9 @@ private with sharing class TestDataDeleteBatchTest {
             executeSelectedRecord(batch, context, target.Id);
             insert new Product2(Name = '残存商品');
             batch.finish(context);
-            Assert.areEqual(environmentError, readState(batch).errorMessage, '残件数確認と環境拒否を区別');
-            Assert.areEqual(current.position, readState(batch).position, '途中停止では親へ進めない');
-            Assert.areEqual(1, Limits.getEmailInvocations(), '残件がある場合も一通だけ通知');
+            Assert.areEqual(environmentError, readState(batch).errorMessage);
+            Assert.areEqual(current.position, readState(batch).position);
+            Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
                 SELECT
                      COUNT()
@@ -198,11 +163,7 @@ private with sharing class TestDataDeleteBatchTest {
                 AND
                     JobType = 'BatchApex'
             ];
-            Assert.areEqual(
-                1,
-                batchJobCount,
-                '親ジョブを作成しない'
-            );
+            Assert.areEqual(1, batchJobCount);
             System.abortJob(jobId);
             Test.stopTest();
         }
@@ -213,8 +174,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute4() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<Account> accounts = new List<Account>{
                 new Account(Name = '任意の名称A'), new Account(Name = '任意の名称B')
             };
@@ -231,7 +191,7 @@ private with sharing class TestDataDeleteBatchTest {
                     FROM
                         Account
                 ];
-                Assert.areEqual(0, accountCount, '識別プレフィックスなしでも全件削除');
+                Assert.areEqual(0, accountCount);
                 List<AsyncApexJob> jobs = [
                     SELECT
                          Status
@@ -241,15 +201,15 @@ private with sharing class TestDataDeleteBatchTest {
                     WHERE
                         Id =: jobId
                 ];
-                Assert.areEqual('Completed', jobs[0].Status, '最終オブジェクトで正常終了');
-                Assert.areEqual(0, jobs[0].NumberOfErrors, 'スコープ例外なし');
+                Assert.areEqual('Completed', jobs[0].Status);
+                Assert.areEqual(0, jobs[0].NumberOfErrors);
             } else {
                 TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
                 try {
                     batch.start(null);
-                    Assert.fail('許可外環境では開始を拒否');
+                    Assert.fail();
                 } catch (TestDataDeleteBatch.DeleteRunException e) {
-                    Assert.areEqual(environmentError, e.getMessage(), '環境による開始拒否を確認');
+                    Assert.areEqual(environmentError, e.getMessage());
                 }
                 batch.execute(null, accounts);
                 Test.stopTest();
@@ -259,8 +219,8 @@ private with sharing class TestDataDeleteBatchTest {
                     FROM
                         Account
                 ];
-                Assert.areEqual(2, remainingAccountCount, '許可外環境では取引先を保持');
-                Assert.areEqual(environmentError, readState(batch).errorMessage, 'スコープも同じ理由で停止');
+                Assert.areEqual(2, remainingAccountCount);
+                Assert.areEqual(environmentError, readState(batch).errorMessage);
             }
         }
     }
@@ -270,8 +230,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute5() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account parent = new Account(Name = '親の保持確認');
             insert parent;
             List<Contact> contacts = new List<Contact>{
@@ -292,14 +251,14 @@ private with sharing class TestDataDeleteBatchTest {
                 FROM
                     Contact
             ];
-            Assert.areEqual(deletionAllowed ? 1 : 2, contactCount, '許可時だけ最初のスコープを削除');
+            Assert.areEqual(deletionAllowed ? 1 : 2, contactCount);
             Integer accountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(1, accountCount, '子の残存中は親を保持');
+            Assert.areEqual(1, accountCount);
             TestDataDeleteBatch restored = (TestDataDeleteBatch) JSON.deserialize(
                 JSON.serialize(batch),
                 TestDataDeleteBatch.class
@@ -312,20 +271,20 @@ private with sharing class TestDataDeleteBatchTest {
                 FROM
                     Contact
             ];
-            Assert.areEqual(deletionAllowed ? 0 : 2, remainingContactCount, '許可時だけ二つ目のスコープまで削除');
+            Assert.areEqual(deletionAllowed ? 0 : 2, remainingContactCount);
             Integer remainingAccountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(1, remainingAccountCount, 'Contact処理でAccountを削除しない');
+            Assert.areEqual(1, remainingAccountCount);
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'), '実行したスコープだけを集計');
-            Assert.areEqual(environmentError, result.get('errorMessage'), '拒否したスコープを成功と扱わない');
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('totalSuccessCount'), '全体の通知件数も集計');
-            Assert.areEqual(0, result.get('failureCount'), '全スコープ成功');
+            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'));
+            Assert.areEqual(environmentError, result.get('errorMessage'));
+            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('totalSuccessCount'));
+            Assert.areEqual(0, result.get('failureCount'));
         }
     }
 
@@ -334,8 +293,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute6() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account first = new Account(Name = '前半');
             insert first;
             Account gone = new Account(Name = '既削除');
@@ -356,16 +314,16 @@ private with sharing class TestDataDeleteBatchTest {
             Test.stopTest();
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'), '成功をスコープ間で累積');
-            Assert.areEqual(environmentError, result.get('errorMessage'), 'DML部分失敗と環境による停止を区別');
+            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'));
+            Assert.areEqual(environmentError, result.get('errorMessage'));
             Integer accountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(deletionAllowed ? 0 : 2, accountCount, '拒否された場合は未削除レコードを保持');
-            Assert.areEqual(deletionAllowed ? 1 : 0, result.get('failureCount'), '環境拒否をDML失敗として集計しない');
+            Assert.areEqual(deletionAllowed ? 0 : 2, accountCount);
+            Assert.areEqual(deletionAllowed ? 1 : 0, result.get('failureCount'));
         }
     }
 
@@ -374,7 +332,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     @IsTest
     static void testExecute7() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account account = new Account(Name = '保持');
             insert account;
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
@@ -383,13 +341,13 @@ private with sharing class TestDataDeleteBatchTest {
             TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
             try {
                 batch.start(null);
-                Assert.fail('不正な計画では開始も拒否');
+                Assert.fail();
             } catch (TestDataDeleteBatch.DeleteRunException e) {
-                Assert.areEqual(deletionAllowed ? '削除対象の定義が不正です。' : environmentError, e.getMessage(), '計画不正と環境拒否を区別');
+                Assert.areEqual(deletionAllowed ? '削除対象の定義が不正です。' : environmentError, e.getMessage());
             }
             batch.execute(null, new List<SObject>{ account });
             batch.finish(null);
-            Assert.areEqual(1, Limits.getEmailInvocations(), '途中停止を一回通知');
+            Assert.areEqual(1, Limits.getEmailInvocations());
             Test.stopTest();
             Integer accountCount = [
                 SELECT
@@ -397,7 +355,36 @@ private with sharing class TestDataDeleteBatchTest {
                 FROM
                     Account
             ];
-            Assert.areEqual(1, accountCount, '不正な計画ではスコープを削除しない');
+            Assert.areEqual(1, accountCount);
         }
+    }
+
+    /**
+     * 保持された状態から停止理由と完了位置を確認
+     * @param batch 検証するバッチの実行後状態
+     * @return 保持された計画と集計値
+     */
+    private static TestDataDeleteBatchWrapper readState(TestDataDeleteBatch batch) {
+        Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(batch));
+        return (TestDataDeleteBatchWrapper) JSON.deserialize(JSON.serialize(state.get('wrapper')), TestDataDeleteBatchWrapper.class);
+    }
+
+    /**
+     * 開始時に選ばれたレコードを同じバッチのスコープとして処理
+     * @param batch 終了処理まで状態を引き継ぐバッチ
+     * @param context 実行中の標準ジョブ
+     * @param expectedId 許可環境で処理するレコード
+     */
+    private static void executeSelectedRecord(TestDataDeleteBatch batch, Context context, Id expectedId) {
+        if (!deletionAllowed) {
+            return;
+        }
+        Database.QueryLocatorIterator records = batch.start(context).iterator();
+        Assert.isTrue(records.hasNext());
+        SObject record = records.next();
+        Assert.areEqual(expectedId, record.Id);
+        Assert.isFalse(records.hasNext());
+        batch.execute(context, new List<SObject>{ record });
+        Assert.areEqual(1, readState(batch).successCount);
     }
 }

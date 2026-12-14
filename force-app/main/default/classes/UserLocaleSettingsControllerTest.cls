@@ -4,24 +4,22 @@
 @IsTest
 private class UserLocaleSettingsControllerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 本人の設定と選択肢を取得
      */
     @IsTest
     static void testGetSettings() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.getSettings();
             Test.stopTest();
-            Assert.areEqual('', result.errorMessage, '取得が成功する');
-            Assert.areEqual(UserInfo.getLanguage(), result.language, '本人の言語を取得する');
-            Assert.areEqual(UserInfo.getLocale(), result.locale, '本人の地域を取得する');
-            Assert.isTrue(result.languages.containsKey('ja'), '日本語の候補がある');
+            Assert.areEqual('', result.errorMessage);
+            Assert.areEqual(UserInfo.getLanguage(), result.language);
+            Assert.areEqual(UserInfo.getLocale(), result.locale);
+            Assert.isTrue(result.languages.containsKey('ja'));
         }
-
     }
 
     /**
@@ -29,8 +27,7 @@ private class UserLocaleSettingsControllerTest {
      */
     @IsTest
     static void testSaveSettings1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<User> beforeRecords = [
                 SELECT
                      TimeZoneSidKey
@@ -38,7 +35,7 @@ private class UserLocaleSettingsControllerTest {
                 FROM
                     User
                 WHERE
-                    Id =: testUser.Id
+                    Id =: testAdminUser.Id
             ];
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.saveSettings('en_US', 'en_GB');
@@ -52,15 +49,14 @@ private class UserLocaleSettingsControllerTest {
                 FROM
                     User
                 WHERE
-                    Id =: testUser.Id
+                    Id =: testAdminUser.Id
             ];
-            Assert.areEqual('', result.errorMessage, '保存が成功する');
-            Assert.areEqual('en_US', records[0].LanguageLocaleKey, '言語が保存される');
-            Assert.areEqual('en_GB', records[0].LocaleSidKey, '個別選択した地域が保存される');
-            Assert.areEqual(beforeRecords[0].TimeZoneSidKey, records[0].TimeZoneSidKey, 'タイムゾーンを変えない');
-            Assert.areEqual(beforeRecords[0].EmailEncodingKey, records[0].EmailEncodingKey, '文字コードを変えない');
+            Assert.areEqual('', result.errorMessage);
+            Assert.areEqual('en_US', records[0].LanguageLocaleKey);
+            Assert.areEqual('en_GB', records[0].LocaleSidKey);
+            Assert.areEqual(beforeRecords[0].TimeZoneSidKey, records[0].TimeZoneSidKey);
+            Assert.areEqual(beforeRecords[0].EmailEncodingKey, records[0].EmailEncodingKey);
         }
-
     }
 
     /**
@@ -68,7 +64,7 @@ private class UserLocaleSettingsControllerTest {
      */
     @IsTest
     static void testUpdateSettings() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserLocaleSettingsWrapper prepared = new UserLocaleSettingsWrapper();
             prepared.language = 'ja';
             prepared.locale = 'ja_JP';
@@ -76,8 +72,8 @@ private class UserLocaleSettingsControllerTest {
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.updateSettings(prepared);
             Test.stopTest();
-            Assert.isTrue(result.errorMessage.contains(rejected.getErrors()[0].getMessage()), '更新失敗の原文を返す');
-            Assert.areEqual('ja_JP', result.locale, '更新を拒否された選択値を保持する');
+            Assert.isTrue(result.errorMessage.contains(rejected.getErrors()[0].getMessage()));
+            Assert.areEqual('ja_JP', result.locale);
         }
     }
 
@@ -86,15 +82,13 @@ private class UserLocaleSettingsControllerTest {
      */
     @IsTest
     static void testSaveSettings2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             UserLocaleSettingsWrapper result = UserLocaleSettingsController.saveSettings('invalid', 'ja_JP');
             Integer statements = Limits.getDmlStatements();
             Test.stopTest();
-            Assert.areEqual('利用可能な言語を選択してください。', result.errorMessage, '不正言語を拒否する');
-            Assert.areEqual(0, statements, '拒否された入力では更新しない');
+            Assert.areEqual('利用可能な言語を選択してください。', result.errorMessage);
+            Assert.areEqual(0, statements);
         }
-
     }
 }

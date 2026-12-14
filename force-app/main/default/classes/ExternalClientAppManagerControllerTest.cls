@@ -23,28 +23,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             'AND' +
             ' DeveloperName != \'ExternalClientAppManager\'';
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
-
-    /**
-     * 既存の権限セット名へ依存せず機能利用権限を準備
-     */
-    private static void grantFeatureAccess() {
-        if (FeatureManagement.checkPermission('ManageExternalClientAppCredentials')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'ManageExternalClientAppCredentials'
-        ];
-        PermissionSet access = new PermissionSet(Name = 'ExternalClientManagerTestAccess', Label = '外部クライアント管理テスト');
-        insert access;
-        insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
-        insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
-    }
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 読み取り時の応答項目
@@ -53,7 +32,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute1() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('active'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
@@ -62,9 +41,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Map<String, Object> result = ExternalClientAppManagerController.execute(request);
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual(1, ((List<Object>) result.get('stages')).size(), '確認済み対象の一覧を取得');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '一覧参照も秘密を非公開');
-            Assert.isFalse(result.containsKey('confirmedAt'), '変更の完了結果と区別');
+            Assert.areEqual(1, ((List<Object>) result.get('stages')).size());
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
+            Assert.isFalse(result.containsKey('confirmedAt'));
         }
     }
 
@@ -75,7 +54,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute2() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             RequestQueue differentIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
@@ -85,8 +64,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, differentIdRequests);
             Map<String, Object> differentIdResult = ExternalClientAppManagerController.execute(differentIdInput);
             differentIdRequests.assertConsumed();
-            Assert.areEqual('notStarted', differentIdResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(differentIdResult).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', differentIdResult.get('state'));
+            Assert.isFalse(JSON.serialize(differentIdResult).contains('PRIVATE'));
 
             RequestQueue missingIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
                 ' Id = \'' + APP_ID + '\'');
@@ -95,8 +74,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, missingIdRequests);
             Map<String, Object> missingIdResult = ExternalClientAppManagerController.execute(missingIdInput);
             missingIdRequests.assertConsumed();
-            Assert.areEqual('notStarted', missingIdResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(missingIdResult).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', missingIdResult.get('state'));
+            Assert.isFalse(JSON.serialize(missingIdResult).contains('PRIVATE'));
 
             RequestQueue differentNameRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
                 ' Id = \'' + APP_ID + '\'');
@@ -105,8 +84,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, differentNameRequests);
             Map<String, Object> differentNameResult = ExternalClientAppManagerController.execute(differentNameInput);
             differentNameRequests.assertConsumed();
-            Assert.areEqual('notStarted', differentNameResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(differentNameResult).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', differentNameResult.get('state'));
+            Assert.isFalse(JSON.serialize(differentNameResult).contains('PRIVATE'));
             Test.stopTest();
         }
     }
@@ -118,7 +97,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute3() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue changedIdRequests = stageQueue(stageBody(null));
             changedIdRequests.add('POST', STAGE_PATH, response(200, stageBody('active')));
@@ -132,11 +111,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('generate', 'active')
             );
             changedIdRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                changedIdResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, changedIdResult);
 
             RequestQueue missingGenerationRequests = stageQueue(stageBody(null));
             missingGenerationRequests.add('POST', STAGE_PATH, response(200, '{}'));
@@ -145,11 +120,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('generate', 'active')
             );
             missingGenerationRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                missingGenerationResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, missingGenerationResult);
 
             Test.stopTest();
         }
@@ -162,7 +133,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute4() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue unexpectedStateRequests = stageQueue(stageBody('active'));
             unexpectedStateRequests.add('PATCH', STAGE_PATH + '/' + STAGE_ID, response(200, '{"state":"active"}'));
@@ -171,11 +142,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('apply', 'active')
             );
             unexpectedStateRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                unexpectedStateResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, unexpectedStateResult);
 
             RequestQueue unchangedStageRequests = stageQueue(stageBody('active'));
             unchangedStageRequests.add('PATCH', STAGE_PATH + '/' + STAGE_ID, response(200, '{"state":"rotated"}'));
@@ -185,11 +152,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('apply', 'active')
             );
             unchangedStageRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                unchangedStageResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, unchangedStageResult);
 
             RequestQueue missingStageRequests = stageQueue(stageBody('active'));
             missingStageRequests.add('PATCH', STAGE_PATH + '/' + STAGE_ID, response(200, '{"state":"rotated"}'));
@@ -199,11 +162,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('apply', 'active')
             );
             missingStageRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                missingStageResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, missingStageResult);
 
             Test.stopTest();
         }
@@ -216,7 +175,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute5() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue remainingStageRequests = stageQueue(stageBody('rotated'));
             remainingStageRequests.add('DELETE', STAGE_PATH + '/' + STAGE_ID, response(200, ''));
@@ -226,11 +185,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('deleteStage', 'rotated')
             );
             remainingStageRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                remainingStageResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, remainingStageResult);
             Test.stopTest();
         }
     }
@@ -242,7 +197,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute6() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             RequestQueue generationReadRequests = stageQueue(stageBody(null));
@@ -251,11 +206,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, generationReadRequests);
             Map<String, Object> generationReadResult = ExternalClientAppManagerController.execute(input('generate'));
             generationReadRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                generationReadResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, generationReadResult);
 
             RequestQueue applicationReadRequests = stageQueue(stageBody('active'));
             applicationReadRequests.add('PATCH', STAGE_PATH + '/' + STAGE_ID, response(200, '{"state":"rotated"}'));
@@ -263,11 +214,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, applicationReadRequests);
             Map<String, Object> applicationReadResult = ExternalClientAppManagerController.execute(input('apply'));
             applicationReadRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                applicationReadResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, applicationReadResult);
 
             RequestQueue deletionReadRequests = stageQueue(stageBody('rotated'));
             deletionReadRequests.add('DELETE', STAGE_PATH + '/' + STAGE_ID, response(200, ''));
@@ -277,11 +224,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('deleteStage', 'rotated')
             );
             deletionReadRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                deletionReadResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, deletionReadResult);
             Test.stopTest();
         }
     }
@@ -293,7 +236,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute7() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             RequestQueue generationFailureRequests = stageQueue(stageBody(null));
@@ -301,22 +244,14 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, generationFailureRequests);
             Map<String, Object> generationFailureResult = ExternalClientAppManagerController.execute(input('generate'));
             generationFailureRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                generationFailureResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, generationFailureResult);
 
             RequestQueue applicationFailureRequests = stageQueue(stageBody('active'));
             applicationFailureRequests.add('PATCH', STAGE_PATH + '/' + STAGE_ID, response(503, 'PRIVATE'));
             Test.setMock(HttpCalloutMock.class, applicationFailureRequests);
             Map<String, Object> applicationFailureResult = ExternalClientAppManagerController.execute(input('apply'));
             applicationFailureRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                applicationFailureResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, applicationFailureResult);
 
             RequestQueue deletionFailureRequests = stageQueue(stageBody('rotated'));
             deletionFailureRequests.add('DELETE', STAGE_PATH + '/' + STAGE_ID, response(503, 'PRIVATE'));
@@ -325,11 +260,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 stageInput('deleteStage', 'rotated')
             );
             deletionFailureRequests.assertConsumed();
-            Assert.areEqual(
-                new Map<String, Object>{ 'state' => 'unconfirmed' },
-                deletionFailureResult,
-                '未確認では日時や秘密を返さない'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'state' => 'unconfirmed' }, deletionFailureResult);
             Test.stopTest();
         }
     }
@@ -341,15 +272,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute8() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             RequestQueue activeStageRequests = stageQueue(stageBody('active'));
             Test.setMock(HttpCalloutMock.class, activeStageRequests);
             Map<String, Object> activeStageResult = ExternalClientAppManagerController.execute(input('generate'));
             activeStageRequests.assertConsumed();
-            Assert.areEqual('notStarted', activeStageResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(activeStageResult).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', activeStageResult.get('state'));
+            Assert.isFalse(JSON.serialize(activeStageResult).contains('PRIVATE'));
 
             Test.stopTest();
         }
@@ -362,7 +293,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute9() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             RequestQueue generationRequests = stageQueue(stageBody(null));
@@ -371,9 +302,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, generationRequests);
             Map<String, Object> generationResult = ExternalClientAppManagerController.execute(input('generate'));
             generationRequests.assertConsumed();
-            Assert.areEqual('complete', generationResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(generationResult).contains('PRIVATE'), '内部情報は非公開');
-            Assert.isNotNull(generationResult.get('confirmedAt'), '再取得の確認日時');
+            Assert.areEqual('complete', generationResult.get('state'));
+            Assert.isFalse(JSON.serialize(generationResult).contains('PRIVATE'));
+            Assert.isNotNull(generationResult.get('confirmedAt'));
 
             RequestQueue applicationRequests = stageQueue(stageBody('active'));
             applicationRequests.add(
@@ -388,10 +319,10 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, applicationRequests);
             Map<String, Object> applicationResult = ExternalClientAppManagerController.execute(input('apply'));
             applicationRequests.assertConsumed();
-            Assert.areEqual('complete', applicationResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(applicationResult).contains('PRIVATE'), '内部情報は非公開');
-            Assert.isNotNull(applicationResult.get('confirmedAt'), '再取得の確認日時');
-            Assert.areEqual(2, ((List<Object>) applicationResult.get('stages')).size(), '今回と既存の旧資格情報を保持');
+            Assert.areEqual('complete', applicationResult.get('state'));
+            Assert.isFalse(JSON.serialize(applicationResult).contains('PRIVATE'));
+            Assert.isNotNull(applicationResult.get('confirmedAt'));
+            Assert.areEqual(2, ((List<Object>) applicationResult.get('stages')).size());
 
             RequestQueue deletionRequests = stageQueue(stageBody('active'));
             deletionRequests.add('DELETE', STAGE_PATH + '/' + STAGE_ID, response(204, ''));
@@ -399,9 +330,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.setMock(HttpCalloutMock.class, deletionRequests);
             Map<String, Object> deletionResult = ExternalClientAppManagerController.execute(input('deleteStage'));
             deletionRequests.assertConsumed();
-            Assert.areEqual('complete', deletionResult.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(deletionResult).contains('PRIVATE'), '内部情報は非公開');
-            Assert.isNotNull(deletionResult.get('confirmedAt'), '再取得の確認日時');
+            Assert.areEqual('complete', deletionResult.get('state'));
+            Assert.isFalse(JSON.serialize(deletionResult).contains('PRIVATE'));
+            Assert.isNotNull(deletionResult.get('confirmedAt'));
             Test.stopTest();
         }
     }
@@ -413,7 +344,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute10() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = applicationQueue(APPLICATION_QUERY);
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
@@ -422,8 +353,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             );
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual(1, ((List<Object>) result.get('applications')).size(), '候補だけを公開');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '秘密を非公開');
+            Assert.areEqual(1, ((List<Object>) result.get('applications')).size());
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
         }
     }
 
@@ -434,7 +365,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute11() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = applicationQueue(
                 APPLICATION_QUERY + ' AND' +
                     ' (MasterLabel LIKE \'%Target%\' ' +
@@ -448,7 +379,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             );
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual(1, ((List<Object>) result.get('applications')).size(), 'サーバー検索の結果を公開');
+            Assert.areEqual(1, ((List<Object>) result.get('applications')).size());
         }
     }
 
@@ -459,15 +390,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute12() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('rotated'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Map<String, Object> result = ExternalClientAppManagerController.execute(stageInput('apply', 'rotated'));
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual('notStarted', result.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', result.get('state'));
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
         }
     }
 
@@ -478,15 +409,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute13() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('rotated'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Map<String, Object> result = ExternalClientAppManagerController.execute(input('deleteStage'));
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual('notStarted', result.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', result.get('state'));
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
         }
     }
 
@@ -497,7 +428,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute14() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = consumerQueue();
             mock.add('GET', STAGE_PATH, response(403, 'PRIVATE'));
             Test.setMock(HttpCalloutMock.class, mock);
@@ -505,9 +436,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Map<String, Object> result = ExternalClientAppManagerController.execute(input('generate'));
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual('notStarted', result.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '内部情報は非公開');
-            Assert.isTrue(((String) result.get('message')).contains('コンシューマーの秘密'), '設定案内');
+            Assert.areEqual('notStarted', result.get('state'));
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
+            Assert.isTrue(((String) result.get('message')).contains('コンシューマーの秘密'));
         }
     }
 
@@ -518,7 +449,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute15() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(200, '{}'));
             mock.add(
@@ -531,8 +462,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Map<String, Object> result = ExternalClientAppManagerController.execute(input('generate'));
             Test.stopTest();
             mock.assertConsumed();
-            Assert.areEqual('notStarted', result.get('state'), '操作結果を確認');
-            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'), '内部情報は非公開');
+            Assert.areEqual('notStarted', result.get('state'));
+            Assert.isFalse(JSON.serialize(result).contains('PRIVATE'));
         }
     }
 
@@ -543,16 +474,16 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute16() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = consumerQueue();
             mock.add('GET', STAGE_PATH, response(500, 'PRIVATE'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             try {
                 ExternalClientAppManagerController.execute(input('stages'));
-                Assert.fail('参照失敗を通知');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'), '本文を公開しない');
+                Assert.isFalse(error.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -566,15 +497,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute17() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             try {
                 ExternalClientAppManagerController.execute(input('replace'));
-                Assert.fail('非公開操作を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('操作'), '入力エラーを案内');
+                Assert.isTrue(error.getMessage().contains('操作'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -588,15 +519,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testGetAuthentication1() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(401, 'PRIVATE'));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Map<String, Object> result = ExternalClientAppManagerController.getAuthentication();
             Test.stopTest();
-            Assert.areEqual('REQUIRED', result.get('status'), '未認証の接続状態を返す');
-            Assert.isFalse(result.containsKey('url'), '接続状態とURL取得を分離');
+            Assert.areEqual('REQUIRED', result.get('status'));
+            Assert.isFalse(result.containsKey('url'));
         }
     }
 
@@ -607,12 +538,12 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testGetAuthenticationUrl1() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(false);
             Test.startTest();
             String authenticationUrl = ExternalClientAppManagerController.getAuthenticationUrl();
             Test.stopTest();
-            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', authenticationUrl, '接続確認と独立して標準URLを使用');
+            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', authenticationUrl);
         }
     }
 
@@ -623,7 +554,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testGetAuthentication2() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(403, 'PRIVATE'));
@@ -631,11 +562,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Test.startTest();
             Map<String, Object> result = ExternalClientAppManagerController.getAuthentication();
             Test.stopTest();
-            Assert.areEqual(
-                new Map<String, Object>{ 'status' => 'UNAVAILABLE' },
-                result,
-                '秘密を含まない状態だけを公開'
-            );
+            Assert.areEqual(new Map<String, Object>{ 'status' => 'UNAVAILABLE' }, result);
         }
     }
 
@@ -646,13 +573,13 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testRevokeAuthentication1() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock(false);
             ExternalClientAppManagerApiClient.credentialAccess = mock;
             Test.startTest();
             ExternalClientAppManagerController.revokeAuthentication();
             Test.stopTest();
-            Assert.isTrue(mock.revoked, '本人の標準認証解除だけを呼ぶ');
+            Assert.isTrue(mock.revoked);
         }
     }
 
@@ -663,14 +590,14 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testRevokeAuthentication2() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             Test.startTest();
             try {
                 ExternalClientAppManagerController.revokeAuthentication();
-                Assert.fail('解除失敗を通知');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'), '内部例外を公開しない');
+                Assert.isFalse(error.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -683,15 +610,15 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testGetAuthenticationUrl2() {
         grantFeatureAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             Test.startTest();
             try {
                 ExternalClientAppManagerController.getAuthenticationUrl();
-                Assert.fail('URL取得失敗を通知');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('認証を開始できません'), '公開案内を表示');
-                Assert.isFalse(error.getMessage().contains('PRIVATE'), '内部情報を公開しない');
+                Assert.isTrue(error.getMessage().contains('認証を開始できません'));
+                Assert.isFalse(error.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -742,57 +669,70 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * APIモック応答の生成
-     * @param status HTTPステータスコード
-     * @param body HTTP応答本文
-     * @return APIモック応答
+     * 外部クライアントアプリ認証管理画面
      */
-    private static HttpResponse response(Integer status, String body) {
-        HttpResponse result = new HttpResponse();
-        result.setStatusCode(status);
-        result.setBody(body);
-        return result;
-    }
-
-    /**
-     * 操作を指定したテスト入力
-     * @param action 実行する操作
-     * @return 操作を指定したテスト入力
-     */
-    private static Map<String, String> input(String action) {
-        return stageInput(action, 'active');
-    }
-
-    /**
-     * 認証情報を準備するテスト入力
-     * @param action 実行する操作
-     * @param state 入力する状態
-     * @return 認証情報を準備するテスト入力
-     */
-    private static Map<String, String> stageInput(String action, String state) {
-        return new Map<String, String>{
-            'action' => action,
-            'appId' => APP_ID,
-            'confirmation' => 'Target',
-            'confirmationId' => APP_ID,
-            'stageId' => STAGE_ID,
-            'stageState' => state
-        };
-    }
-
-    /**
-     * 認証情報の準備要求の本文
-     * @param state 入力する状態
-     * @return 認証情報の準備要求の本文
-     */
-    private static String stageBody(String state) {
-        List<Object> rows = new List<Object>();
-        if (state != null) {
-            rows.add(
-                new Map<String, Object>{ 'id' => STAGE_ID, 'state' => state, 'key' => 'PRIVATE', 'secret' => 'PRIVATE' }
-            );
+    private class ExpectedRequest {
+        private String method;
+        private String path;
+        private HttpResponse response;
+        /**
+         * 検証する要求と返す応答を設定
+         * @param method HTTPメソッド
+         * @param path 組織内パス
+         * @param response 模擬応答
+         */
+        private ExpectedRequest(String method, String path, HttpResponse response) {
+            this.method = method;
+            this.path = path;
+            this.response = response;
         }
-        return JSON.serialize(new Map<String, Object>{ 'stagedCredentials' => rows });
+    }
+
+    /**
+     * 外部クライアントアプリ認証管理画面
+     */
+    private class RequestQueue implements HttpCalloutMock {
+        private List<ExpectedRequest> expected = new List<ExpectedRequest>();
+        private Integer consumed = 0;
+
+        /**
+         * 想定するHTTP要求と応答を順番に登録
+         * @param method HTTPメソッド
+         * @param path APIのリクエストパス
+         * @param response 処理に使用する応答
+         */
+        private void add(String method, String path, HttpResponse response) {
+            expected.add(new ExpectedRequest(method, path, response));
+        }
+
+        /**
+         * 想定したHTTP要求がすべて実行されたことの確認
+         */
+        private void assertConsumed() {
+            Assert.areEqual(expected.size(), consumed);
+        }
+
+        /**
+         * 接続先・本文・送信順の照合と模擬応答
+         * @param request 実行されたHTTP要求
+         * @return 次の模擬応答
+         */
+        public HttpResponse respond(HttpRequest request) {
+            Assert.isTrue(consumed < expected.size());
+            ExpectedRequest step = expected[consumed++];
+            Assert.areEqual(step.method, request.getMethod());
+            Assert.areEqual('callout:ExternalClientAppManager' + step.path, request.getEndpoint());
+            Assert.areEqual('application/json', request.getHeader('Accept'));
+            Assert.areEqual('application/json', request.getHeader('Content-Type'));
+            if (step.method == 'POST') {
+                Assert.areEqual('{}', request.getBody());
+            } else if (step.method == 'PATCH') {
+                Assert.areEqual('{"command":"rotate"}', request.getBody());
+            } else {
+                Assert.isTrue(String.isBlank(request.getBody()));
+            }
+            return step.response;
+        }
     }
 
     /**
@@ -880,69 +820,85 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 外部クライアントアプリ認証管理画面
+     * 既存の権限セット名へ依存せず機能利用権限を準備
      */
-    private class ExpectedRequest {
-        private String method;
-        private String path;
-        private HttpResponse response;
-        /**
-         * 検証する要求と返す応答を設定
-         * @param method HTTPメソッド
-         * @param path 組織内パス
-         * @param response 模擬応答
-         */
-        private ExpectedRequest(String method, String path, HttpResponse response) {
-            this.method = method;
-            this.path = path;
-            this.response = response;
+    private static void grantFeatureAccess() {
+        if (FeatureManagement.checkPermission('ManageExternalClientAppCredentials')) {
+            return;
         }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'ManageExternalClientAppCredentials'
+        ];
+        PermissionSet access = new PermissionSet();
+        access.Name = 'ExternalClientManagerTestAccess';
+        access.Label = '外部クライアント管理テスト';
+        insert access;
+        SetupEntityAccess entityAccess = new SetupEntityAccess();
+        entityAccess.ParentId = access.Id;
+        entityAccess.SetupEntityId = permissions[0].Id;
+        insert entityAccess;
+        PermissionSetAssignment assignment = new PermissionSetAssignment();
+        assignment.AssigneeId = testAdminUser.Id;
+        assignment.PermissionSetId = access.Id;
+        insert assignment;
     }
 
     /**
-     * 外部クライアントアプリ認証管理画面
+     * APIモック応答の生成
+     * @param status HTTPステータスコード
+     * @param body HTTP応答本文
+     * @return APIモック応答
      */
-    private class RequestQueue implements HttpCalloutMock {
-        private List<ExpectedRequest> expected = new List<ExpectedRequest>();
-        private Integer consumed = 0;
+    private static HttpResponse response(Integer status, String body) {
+        HttpResponse result = new HttpResponse();
+        result.setStatusCode(status);
+        result.setBody(body);
+        return result;
+    }
 
-        /**
-         * 想定するHTTP要求と応答を順番に登録
-         * @param method HTTPメソッド
-         * @param path APIのリクエストパス
-         * @param response 処理に使用する応答
-         */
-        private void add(String method, String path, HttpResponse response) {
-            expected.add(new ExpectedRequest(method, path, response));
-        }
+    /**
+     * 操作を指定したテスト入力
+     * @param action 実行する操作
+     * @return 操作を指定したテスト入力
+     */
+    private static Map<String, String> input(String action) {
+        return stageInput(action, 'active');
+    }
 
-        /**
-         * 想定したHTTP要求がすべて実行されたことの確認
-         */
-        private void assertConsumed() {
-            Assert.areEqual(expected.size(), consumed, '予定した要求だけを順番に実行');
-        }
+    /**
+     * 認証情報を準備するテスト入力
+     * @param action 実行する操作
+     * @param state 入力する状態
+     * @return 認証情報を準備するテスト入力
+     */
+    private static Map<String, String> stageInput(String action, String state) {
+        return new Map<String, String>{
+            'action' => action,
+            'appId' => APP_ID,
+            'confirmation' => 'Target',
+            'confirmationId' => APP_ID,
+            'stageId' => STAGE_ID,
+            'stageState' => state
+        };
+    }
 
-        /**
-         * 接続先・本文・送信順の照合と模擬応答
-         * @param request 実行されたHTTP要求
-         * @return 次の模擬応答
-         */
-        public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(consumed < expected.size(), '予定外の要求や再送を拒否');
-            ExpectedRequest step = expected[consumed++];
-            Assert.areEqual(step.method, request.getMethod(), '要求の順序とメソッド');
-            Assert.areEqual('callout:ExternalClientAppManager' + step.path, request.getEndpoint(), '対象パス');
-            Assert.areEqual('application/json', request.getHeader('Accept'), 'JSONを要求');
-            Assert.areEqual('application/json', request.getHeader('Content-Type'), 'JSON本文');
-            if (step.method == 'POST') {
-                Assert.areEqual('{}', request.getBody(), '生成本文');
-            } else if (step.method == 'PATCH') {
-                Assert.areEqual('{"command":"rotate"}', request.getBody(), '適用本文');
-            } else {
-                Assert.isTrue(String.isBlank(request.getBody()), '不要な本文や秘密を送らない');
-            }
-            return step.response;
+    /**
+     * 認証情報の準備要求の本文
+     * @param state 入力する状態
+     * @return 認証情報の準備要求の本文
+     */
+    private static String stageBody(String state) {
+        List<Object> rows = new List<Object>();
+        if (state != null) {
+            rows.add(
+                new Map<String, Object>{ 'id' => STAGE_ID, 'state' => state, 'key' => 'PRIVATE', 'secret' => 'PRIVATE' }
+            );
         }
+        return JSON.serialize(new Map<String, Object>{ 'stagedCredentials' => rows });
     }
 }

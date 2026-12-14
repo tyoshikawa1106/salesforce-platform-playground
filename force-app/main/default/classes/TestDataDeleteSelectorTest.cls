@@ -6,19 +6,18 @@ private with sharing class TestDataDeleteSelectorTest {
 
     private static TestDataDeleteSelector selector = new TestDataDeleteSelector();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * ジョブ ID 未指定時の最新ジョブ照会の省略
      */
     @IsTest
     static void testGetJobs1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Integer beforeQueries = Limits.getQueries();
-            Assert.isTrue(selector.getJobs(null).isEmpty(), '未指定で履歴を取得しない');
-            Assert.areEqual(beforeQueries, Limits.getQueries(), '不要な検索をしない');
+            Assert.isTrue(selector.getJobs(null).isEmpty());
+            Assert.areEqual(beforeQueries, Limits.getQueries());
             Test.stopTest();
         }
     }
@@ -28,12 +27,12 @@ private with sharing class TestDataDeleteSelectorTest {
      */
     @IsTest
     static void testGetRemaining() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '手作業相当');
             Test.startTest();
             Integer remaining = selector.getRemaining('Account');
             Test.stopTest();
-            Assert.areEqual(1, remaining, '名称で絞らない');
+            Assert.areEqual(1, remaining);
         }
     }
 
@@ -42,12 +41,12 @@ private with sharing class TestDataDeleteSelectorTest {
      */
     @IsTest
     static void testGetPermissions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '手作業相当');
             Test.startTest();
             List<UserPermissionAccess> permissions = selector.getPermissions();
             Test.stopTest();
-            Assert.areEqual(1, permissions.size(), '実効権限を取得');
+            Assert.areEqual(1, permissions.size());
         }
     }
 
@@ -56,12 +55,12 @@ private with sharing class TestDataDeleteSelectorTest {
      */
     @IsTest
     static void testGetActiveJobs() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '手作業相当');
             Test.startTest();
             List<AsyncApexJob> active = selector.getActiveJobs();
             Test.stopTest();
-            Assert.isTrue(active.isEmpty(), '未起動');
+            Assert.isTrue(active.isEmpty());
         }
     }
 
@@ -70,11 +69,11 @@ private with sharing class TestDataDeleteSelectorTest {
      */
     @IsTest
     static void testGetOrganizations() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(new TestDataDeleteBatchWrapper()), 200);
             List<Organization> organizations = selector.getOrganizations();
-            Assert.areEqual(1, organizations.size(), '現在組織の判定情報を取得');
+            Assert.areEqual(1, organizations.size());
             System.abortJob(jobId);
             Test.stopTest();
         }
@@ -85,10 +84,10 @@ private with sharing class TestDataDeleteSelectorTest {
      */
     @IsTest
     static void testGetJobs2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(new TestDataDeleteBatchWrapper()), 200);
-            Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id, '指定された同機能ジョブだけを取得');
+            Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id);
             System.abortJob(jobId);
             Test.stopTest();
         }

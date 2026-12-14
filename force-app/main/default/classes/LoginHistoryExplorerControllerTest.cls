@@ -3,19 +3,19 @@
  */
 @IsTest
 private class LoginHistoryExplorerControllerTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 一覧と件数の基準時刻の一致
      */
     @IsTest
     static void testLoad1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
             String request = JSON.serialize(new Map<String, Object>{'monthStart' => '2000-01-01', 'cutoff' => initial.cutoff});
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
-            Assert.areEqual(initial.cutoff, page.cutoff, '過去月も検索開始時刻を維持する。');
+            Assert.areEqual(initial.cutoff, page.cutoff);
             Test.stopTest();
         }
     }
@@ -25,10 +25,10 @@ private class LoginHistoryExplorerControllerTest {
      */
     @IsTest
     static void testInitialize() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
-            Assert.areEqual(LoginHistory.Status.getDescribe().getLabel(), initial.labels.get('Status'), '実行ユーザーの項目ラベルを返す。');
+            Assert.areEqual(LoginHistory.Status.getDescribe().getLabel(), initial.labels.get('Status'));
             Test.stopTest();
         }
     }
@@ -38,13 +38,13 @@ private class LoginHistoryExplorerControllerTest {
      */
     @IsTest
     static void testCountMatches() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
             String request = JSON.serialize(new Map<String, Object>{'monthStart' => '2000-01-01', 'cutoff' => initial.cutoff});
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
             Integer count = LoginHistoryExplorerController.countMatches(request);
-            Assert.areEqual(count, page.records.size(), '保持期間外の月で件数と一覧が一致する。');
+            Assert.areEqual(count, page.records.size());
             Test.stopTest();
         }
     }
@@ -54,13 +54,13 @@ private class LoginHistoryExplorerControllerTest {
      */
     @IsTest
     static void testLoad2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 LoginHistoryExplorerController.load('{');
-                Assert.fail('不正な入力を拒否する。');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.areEqual(1, Limits.getQueries(), '履歴の照会前に拒否する。');
+                Assert.areEqual(1, Limits.getQueries());
             }
             Test.stopTest();
         }

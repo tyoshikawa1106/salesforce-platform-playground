@@ -6,7 +6,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
 
     private static ObjectMetricsOverviewService service = new ObjectMetricsOverviewService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * メトリクス定義順でサマリーを作成
@@ -19,7 +19,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         // 実行
         ObjectMetricsOverviewSummaryWrapper summary;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // カタログ順の画面表示用サマリへ集計値を変換
@@ -29,54 +29,16 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            ObjectMetricCatalog.getDefinitions().size(),
-            summary.metrics.size(),
-            'Service は設定済みメトリクス項目をすべて返す必要あり'
-        );
-        Assert.areEqual(
-            'accounts',
-            summary.metrics[0].key,
-            'Account メトリクスは先頭にする必要あり'
-        );
-        Assert.areEqual(
-            50000,
-            summary.metrics[0].value,
-            '上限到達した Account 値は維持する必要あり'
-        );
-        Assert.areEqual(
-            'standard:account',
-            summary.metrics[0].iconName,
-            'Account メトリクスは catalog のカードアイコンを持つ必要あり'
-        );
-        Assert.isTrue(
-            summary.metrics[0].capped,
-            '上限到達した Account 値は上限到達フラグを持つ必要あり'
-        );
-        Assert.areEqual(
-            'contacts',
-            summary.metrics[1].key,
-            'Contact メトリクスは 2 番目にする必要あり'
-        );
-        Assert.areEqual(
-            34,
-            summary.metrics[1].value,
-            'Contact 値は指定されたメトリクス値を使う必要あり'
-        );
-        Assert.isFalse(
-            summary.metrics[1].capped,
-            '正確な Contact 値は上限到達フラグを持たない必要あり'
-        );
-        Assert.areEqual(
-            'leads',
-            summary.metrics[2].key,
-            'Lead メトリクスは 3 番目にする必要あり'
-        );
-        Assert.areEqual(
-            'users',
-            summary.metrics[26].key,
-            'User メトリクスは最後にする必要あり'
-        );
+        Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
+        Assert.areEqual('accounts', summary.metrics[0].key);
+        Assert.areEqual(50000, summary.metrics[0].value);
+        Assert.areEqual('standard:account', summary.metrics[0].iconName);
+        Assert.isTrue(summary.metrics[0].capped);
+        Assert.areEqual('contacts', summary.metrics[1].key);
+        Assert.areEqual(34, summary.metrics[1].value);
+        Assert.isFalse(summary.metrics[1].capped);
+        Assert.areEqual('leads', summary.metrics[2].key);
+        Assert.areEqual('users', summary.metrics[26].key);
     }
 
     /**
@@ -87,7 +49,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         // 実行
         ObjectMetricsOverviewSummaryWrapper summary;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 集計値がない場合のゼロ埋めサマリを生成
@@ -97,20 +59,9 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            ObjectMetricCatalog.getDefinitions().size(),
-            summary.metrics.size(),
-            'Service は設定済みメトリクス項目をすべて返す必要あり'
-        );
-        Assert.areEqual(
-            0,
-            summary.metrics[0].value,
-            '不足しているメトリクス値は 0 にする必要あり'
-        );
-        Assert.isFalse(
-            summary.metrics[0].capped,
-            '不足しているメトリクス値は上限到達扱いにしない必要あり'
-        );
+        Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
+        Assert.areEqual(0, summary.metrics[0].value);
+        Assert.isFalse(summary.metrics[0].capped);
     }
 
     /**
@@ -126,7 +77,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         };
         List<ObjectMetricsOverviewService.CountQuery> countQueries;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             countQueries = service.createCountQueries(definitions);
@@ -140,10 +91,10 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             ' Account');
         Boolean usesUserMode = query.contains('WITH USER_MODE');
         Boolean hasDisplayLimit = query.contains('LIMIT 50000');
-        Assert.areEqual(1, countQueryCount, 'Account の取得計画を 1 件作成する必要あり');
-        Assert.isTrue(targetsAccount, 'Account を件数取得対象にする必要あり');
-        Assert.isTrue(usesUserMode, '利用者権限の件数 SOQL にする必要あり');
-        Assert.isTrue(hasDisplayLimit, '件数取得を表示上限で制限する必要あり');
+        Assert.areEqual(1, countQueryCount);
+        Assert.isTrue(targetsAccount);
+        Assert.isTrue(usesUserMode);
+        Assert.isTrue(hasDisplayLimit);
     }
 
     /**
@@ -153,7 +104,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
     static void testCreateCountQueries2() {
         List<ObjectMetricsOverviewService.CountQuery> countQueries;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             countQueries = service.createCountQueries(
@@ -163,8 +114,8 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual('', countQueries[0].metricKey, 'null の定義は空のメトリクスキーへ変換する必要あり');
-        Assert.areEqual('', countQueries[0].query, 'null の定義は空の SOQL へ変換する必要あり');
+        Assert.areEqual('', countQueries[0].metricKey);
+        Assert.areEqual('', countQueries[0].query);
     }
 
     /**
@@ -174,7 +125,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
     static void testCreateCountQueries3() {
         List<ObjectMetricsOverviewService.CountQuery> countQueries;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             countQueries = service.createCountQueries(null);
@@ -182,7 +133,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(countQueries.isEmpty(), 'null の定義一覧は空の取得計画へ変換する必要あり');
+        Assert.isTrue(countQueries.isEmpty());
     }
 
     /**
@@ -199,7 +150,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         Map<String, ObjectMetricsOverviewService.ObjectMetricCount> emptyValues;
         Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             emptyValues = service.createMetricValues(null, null);
@@ -208,11 +159,11 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(emptyValues.isEmpty(), 'null の取得計画は空の集計結果へ変換する必要あり');
-        Assert.areEqual(1, metricValues.size(), '空のメトリクスキーは集計対象から除外する必要あり');
-        Assert.areEqual(0, metricValues.get('accounts').value, '不足した件数結果はゼロへ変換する必要あり');
-        Assert.isFalse(metricValues.get('accounts').available, '未取得を正常なゼロ件と区別する必要あり');
-        Assert.isFalse(metricValues.get('accounts').capped, '不足した件数結果は上限到達扱いにしない必要あり');
+        Assert.isTrue(emptyValues.isEmpty());
+        Assert.areEqual(1, metricValues.size());
+        Assert.areEqual(0, metricValues.get('accounts').value);
+        Assert.isFalse(metricValues.get('accounts').available);
+        Assert.isFalse(metricValues.get('accounts').capped);
     }
 
     /**
@@ -229,7 +180,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
         Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             metricValues = service.createMetricValues(countQueries, new List<ObjectMetricsOverviewService.ObjectMetricCount>{ new ObjectMetricsOverviewService.ObjectMetricCount(50000) });
@@ -238,8 +189,8 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         }
 
         ObjectMetricsOverviewService.ObjectMetricCount accountMetric = metricValues.get('accounts');
-        Assert.areEqual(50000, accountMetric.value, '表示上限値を維持する必要あり');
-        Assert.isTrue(accountMetric.capped, '表示上限到達状態を保持する必要あり');
+        Assert.areEqual(50000, accountMetric.value);
+        Assert.isTrue(accountMetric.capped);
     }
 
     /**
@@ -254,17 +205,32 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         );
         definitions.addAll(new List<ObjectMetricCatalog.MetricDefinition>{ accountDefinition, accountDefinition });
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual(2, service.createCountQueries(definitions).size(), '上限ちょうどは受付');
+            Assert.areEqual(2, service.createCountQueries(definitions).size());
             definitions.add(accountDefinition);
             try {
                 service.createCountQueries(definitions);
-                Assert.fail('明示上限を超える件数取得計画は拒否する必要あり');
+                Assert.fail();
             } catch (IllegalArgumentException e) {
                 String errorMessage = e.getMessage();
-                Assert.isNotNull(errorMessage, '計画数超過の理由を返す必要あり');
+                Assert.isNotNull(errorMessage);
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * メタデータの存在と権限を別々に検証
+     */
+    @IsTest
+    static void testCreateCountQuery() {
+        System.runAs(testAdminUser) {
+            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+            Test.startTest();
+            Assert.areEqual('', service.createCountQuery(definition, false, true));
+            Assert.areEqual('', service.createCountQuery(definition, true, false));
+            Assert.isTrue(service.createCountQuery(definition, true, true).contains('WITH USER_MODE'));
             Test.stopTest();
         }
     }
@@ -292,20 +258,4 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         );
         return metricValues;
     }
-
-    /**
-     * メタデータの存在と権限を別々に検証
-     */
-    @IsTest
-    static void testCreateCountQuery() {
-        System.runAs(testUser) {
-            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
-            Test.startTest();
-            Assert.areEqual('', service.createCountQuery(definition, false, true), '未有効オブジェクトを照会しない');
-            Assert.areEqual('', service.createCountQuery(definition, true, false), '参照できないオブジェクトを照会しない');
-            Assert.isTrue(service.createCountQuery(definition, true, true).contains('WITH USER_MODE'), '許可時も利用者権限を強制');
-            Test.stopTest();
-        }
-    }
-
 }

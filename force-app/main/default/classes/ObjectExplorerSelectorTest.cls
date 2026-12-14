@@ -5,16 +5,16 @@
 private with sharing class ObjectExplorerSelectorTest {
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 必須条件の欠落時の照会省略
      */
     @IsTest
     static void testSelectUsers1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.isTrue(selector.selectUsers(null).isEmpty(), '未入力ではユーザーを検索しない');
+            Assert.isTrue(selector.selectUsers(null).isEmpty());
             Test.stopTest();
         }
     }
@@ -24,62 +24,71 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectGroups1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.isTrue(selector.selectGroups('  ').isEmpty(), '空白ではグループを検索しない');
+            Assert.isTrue(selector.selectGroups('  ').isEmpty());
             Test.stopTest();
         }
     }
 
+    /**
+     * 対象がある場合だけ項目の分類を照会
+     */
     @IsTest
     static void testSelectFields() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 必須条件の欠落時の照会省略
-            Assert.isTrue(selector.selectFields(null).isEmpty(), '対象なしは分類を取得しない');
+            Assert.isTrue(selector.selectFields(null).isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
-            Assert.isFalse(selector.selectFields('Account').isEmpty(), '分類を取得');
+            Assert.isFalse(selector.selectFields('Account').isEmpty());
             Test.stopTest();
         }
     }
 
+    /**
+     * 対象がある場合だけ項目の型を照会
+     */
     @IsTest
     static void testSelectFieldTypes() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 必須条件の欠落時の照会省略
-            Assert.isTrue(selector.selectFieldTypes('').isEmpty(), '対象なしは型を取得しない');
+            Assert.isTrue(selector.selectFieldTypes('').isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
-            Assert.isFalse(selector.selectFieldTypes('Account').isEmpty(), '型を取得');
+            Assert.isFalse(selector.selectFieldTypes('Account').isEmpty());
             Test.stopTest();
         }
     }
 
+    /**
+     * 空白の対象を除外し、項目の監査情報に必要な識別子を取得
+     */
     @IsTest
     static void testSelectFieldAuditTargets() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 必須条件の欠落時の照会省略
-            Assert.isTrue(selector.selectFieldAuditTargets(' ').isEmpty(), '空白は日時対象を取得しない');
+            Assert.isTrue(selector.selectFieldAuditTargets(' ').isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
-            Assert.isFalse(selector.selectFieldAuditTargets('Account').isEmpty(), '項目識別情報を取得');
+            Assert.isFalse(selector.selectFieldAuditTargets('Account').isEmpty());
             Test.stopTest();
         }
     }
 
+    /**
+     * 指定した項目の完全識別子だけを取得
+     */
     @IsTest
     static void testSelectFieldsByNames() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 必須条件の欠落時の照会省略
-            Assert.isTrue(selector.selectFieldsByNames('Account', new Set<String>()).isEmpty(), '項目なしは取得しない');
-            Assert.isTrue(
-                selector.selectFieldsByNames(null, new Set<String>{ 'Name' }).isEmpty(),
-                '対象なしは取得しない'
-            );
+            Assert.isTrue(selector.selectFieldsByNames('Account', new Set<String>()).isEmpty());
+            Assert.isTrue(selector.selectFieldsByNames(null, new Set<String>{ 'Name' }).isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
             List<FieldDefinition> records = selector.selectFieldsByNames(
@@ -89,26 +98,29 @@ private with sharing class ObjectExplorerSelectorTest {
             Set<String> names = new Set<String>();
             for (FieldDefinition record : records) {
                 names.add(record.QualifiedApiName);
-                Assert.isTrue(String.isNotBlank(record.DurableId), '同じ照会で完全識別子を取得');
+                Assert.isTrue(String.isNotBlank(record.DurableId));
                 record.get('ComplianceGroup');
                 record.get('SecurityClassification');
                 record.get('BusinessStatus');
                 record.get('BusinessOwnerId');
             }
-            Assert.areEqual(new Set<String>{ 'Name', 'AccountNumber' }, names, '要求した定義だけを取得');
+            Assert.areEqual(new Set<String>{ 'Name', 'AccountNumber' }, names);
             Test.stopTest();
         }
     }
 
+    /**
+     * 指定した所有者IDに一致するユーザーだけを取得
+     */
     @IsTest
     static void testSelectOwnerUsers() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 必須条件の欠落時の照会省略
-            Assert.isTrue(selector.selectOwnerUsers(null).isEmpty(), '所有者未指定はユーザー取得しない');
+            Assert.isTrue(selector.selectOwnerUsers(null).isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
-            Assert.areEqual(1, selector.selectOwnerUsers(new Set<Id>{ testUser.Id }).size(), '同じIDの所有者だけ取得');
+            Assert.areEqual(1, selector.selectOwnerUsers(new Set<Id>{ testAdminUser.Id }).size());
             Test.stopTest();
         }
     }
@@ -118,9 +130,9 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectOwnerGroups1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.isTrue(selector.selectOwnerGroups(new Set<Id>()).isEmpty(), '所有者未指定はグループ取得しない');
+            Assert.isTrue(selector.selectOwnerGroups(new Set<Id>()).isEmpty());
             Test.stopTest();
         }
     }
@@ -130,11 +142,11 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectAuditUsers1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Integer beforeQueries = Limits.getQueries();
-            Assert.isTrue(selector.selectAuditUsers(new Set<Id>()).isEmpty(), '日時ユーザー未指定は取得しない');
-            Assert.areEqual(beforeQueries, Limits.getQueries(), '必須条件なしでSOQLを実行しない');
+            Assert.isTrue(selector.selectAuditUsers(new Set<Id>()).isEmpty());
+            Assert.areEqual(beforeQueries, Limits.getQueries());
             Test.stopTest();
         }
     }
@@ -144,9 +156,9 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectAuditUsers2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual(1, selector.selectAuditUsers(new Set<Id>{ testUser.Id }).size(), '指定ユーザーだけ取得');
+            Assert.areEqual(1, selector.selectAuditUsers(new Set<Id>{ testAdminUser.Id }).size());
             Test.stopTest();
         }
     }
@@ -156,9 +168,9 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectCurrentPermissions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual(1, selector.selectCurrentPermissions().size(), '実効権限を取得');
+            Assert.areEqual(1, selector.selectCurrentPermissions().size());
             Test.stopTest();
         }
     }
@@ -168,7 +180,7 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectOwnerGroups2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Group groupRecord = new Group(
                 Name = 'Explorer Public Group',
@@ -178,8 +190,8 @@ private with sharing class ObjectExplorerSelectorTest {
             Group queue = new Group(Name = 'Explorer Queue', DeveloperName = 'ExplorerQueue', Type = 'Queue');
             insert new List<Group>{ groupRecord, queue };
             List<Group> groups = selector.selectOwnerGroups(new Set<Id>{ groupRecord.Id, queue.Id });
-            Assert.areEqual(1, groups.size(), '公開グループだけを取得');
-            Assert.areEqual(groupRecord.Id, groups[0].Id, 'キューを所有者候補へ含めない');
+            Assert.areEqual(1, groups.size());
+            Assert.areEqual(groupRecord.Id, groups[0].Id);
             Test.stopTest();
         }
     }
@@ -189,7 +201,7 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectGroups2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Group groupRecord = new Group(
                 Name = 'Explorer Public Group',
@@ -198,8 +210,8 @@ private with sharing class ObjectExplorerSelectorTest {
             );
             Group queue = new Group(Name = 'Explorer Queue', DeveloperName = 'ExplorerQueue', Type = 'Queue');
             insert new List<Group>{ groupRecord, queue };
-            Assert.areEqual(1, selector.selectGroups('Explorer Public').size(), '名前で公開グループを前方一致検索');
-            Assert.isTrue(selector.selectGroups('Public Group').isEmpty(), '途中一致の公開グループを除外');
+            Assert.areEqual(1, selector.selectGroups('Explorer Public').size());
+            Assert.isTrue(selector.selectGroups('Public Group').isEmpty());
             Test.stopTest();
         }
     }
@@ -209,7 +221,7 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectUsers2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Group groupRecord = new Group(
                 Name = 'Explorer Public Group',
@@ -218,7 +230,7 @@ private with sharing class ObjectExplorerSelectorTest {
             );
             Group queue = new Group(Name = 'Explorer Queue', DeveloperName = 'ExplorerQueue', Type = 'Queue');
             insert new List<Group>{ groupRecord, queue };
-            Assert.isTrue(selector.selectUsers('NoSuchExplorerUserXYZ').isEmpty(), '未一致のユーザーは空');
+            Assert.isTrue(selector.selectUsers('NoSuchExplorerUserXYZ').isEmpty());
             Test.stopTest();
         }
     }
@@ -230,14 +242,14 @@ private with sharing class ObjectExplorerSelectorTest {
     static void testSelectUsers3() {
         User owner = new User(Id = UserInfo.getUserId(), FirstName = null, LastName = 'ExplorerPrefixUser', Email = 'explorer.prefix@example.com');
         update owner;
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.isTrue(new Map<Id, User>(selector.selectUsers('ExplorerPrefix')).containsKey(owner.Id), '氏名の前方一致');
-            Assert.isTrue(new Map<Id, User>(selector.selectUsers('explorer.prefix@')).containsKey(owner.Id), 'メールの前方一致');
-            Assert.isFalse(new Map<Id, User>(selector.selectUsers('PrefixUser')).containsKey(owner.Id), '氏名の途中一致を除外');
-            Assert.isFalse(new Map<Id, User>(selector.selectUsers('prefix@example')).containsKey(owner.Id), 'メールの途中一致を除外');
-            Assert.isTrue(selector.selectUsers('%').isEmpty(), 'パーセントを全件検索として解釈しない');
-            Assert.isTrue(selector.selectUsers('_').isEmpty(), 'アンダースコアを任意文字として解釈しない');
+            Assert.isTrue(new Map<Id, User>(selector.selectUsers('ExplorerPrefix')).containsKey(owner.Id));
+            Assert.isTrue(new Map<Id, User>(selector.selectUsers('explorer.prefix@')).containsKey(owner.Id));
+            Assert.isFalse(new Map<Id, User>(selector.selectUsers('PrefixUser')).containsKey(owner.Id));
+            Assert.isFalse(new Map<Id, User>(selector.selectUsers('prefix@example')).containsKey(owner.Id));
+            Assert.isTrue(selector.selectUsers('%').isEmpty());
+            Assert.isTrue(selector.selectUsers('_').isEmpty());
             Test.stopTest();
         }
     }

@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class UserCreateAssistantControllerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * コピー元の選択から参照項目を取得
@@ -13,7 +13,7 @@ private with sharing class UserCreateAssistantControllerTest {
     static void testGetSourceProfileIds() {
         User source = buildUser('参照元');
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             Test.startTest();
             UserCreateAssistantWrapper form = UserCreateAssistantController.getForm(source.Id);
@@ -25,11 +25,10 @@ private with sharing class UserCreateAssistantControllerTest {
                     lastName = field;
                 }
             }
-            Assert.isNotNull(lastName, '参照元の姓をフォームに含める');
-            Assert.isTrue(profileIds.contains(source.ProfileId), '社内ユーザーをピッカーから検索できる');
-            Assert.areEqual(source.LastName, lastName.get('value'), '選択したレコードを表示する');
+            Assert.isNotNull(lastName);
+            Assert.isTrue(profileIds.contains(source.ProfileId));
+            Assert.areEqual(source.LastName, lastName.get('value'));
         }
-
     }
 
     /**
@@ -37,18 +36,16 @@ private with sharing class UserCreateAssistantControllerTest {
      */
     @IsTest
     static void testGetForm() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 UserCreateAssistantController.getForm(null);
-                Assert.fail('コピー元が未指定なら取得失敗を返す');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(), 'ユーザー選び直しを案内');
+                Assert.isNotNull(e.getMessage());
             }
             Test.stopTest();
         }
-
     }
 
     /**
@@ -59,7 +56,7 @@ private with sharing class UserCreateAssistantControllerTest {
         User source = buildUser('変更しない元');
         Map<String, Object> target = buildTarget('別の新規');
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole role = new UserRole(Name = 'ユーザー作成試験');
             insert role;
             source.UserRoleId = role.Id;
@@ -93,13 +90,13 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
-            Assert.areEqual(target.get('Username'), created.Username, '入力されたユーザー名で新規作成');
-            Assert.areEqual(target.get('LastName'), created.LastName, '新規側の氏名を使用');
-            Assert.isTrue(created.IsActive, '新規ユーザーは有効で作成');
-            Assert.areEqual(role.Id, created.UserRoleId, '元のロールを引き継ぐ');
-            Assert.areEqual(source.ProfileId, created.ProfileId, '元のライセンスに対応する同じプロファイルを使う');
-            Assert.isTrue(original.IsActive, '通常の作成ではコピー元を有効のままにする');
-            Assert.areEqual(source.LastName, original.LastName, '通常の作成では元の氏名を維持');
+            Assert.areEqual(target.get('Username'), created.Username);
+            Assert.areEqual(target.get('LastName'), created.LastName);
+            Assert.isTrue(created.IsActive);
+            Assert.areEqual(role.Id, created.UserRoleId);
+            Assert.areEqual(source.ProfileId, created.ProfileId);
+            Assert.isTrue(original.IsActive);
+            Assert.areEqual(source.LastName, original.LastName);
             Integer assignmentCount = [
                 SELECT
                      COUNT()
@@ -110,9 +107,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 AND
                     PermissionSetId =: direct.Id
             ];
-            Assert.areEqual(0, assignmentCount, 'チェックを外した権限セットは付与しない');
+            Assert.areEqual(0, assignmentCount);
         }
-
     }
 
     /**
@@ -120,7 +116,7 @@ private with sharing class UserCreateAssistantControllerTest {
      */
     @IsTest
     static void testSaveUser2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             User source = buildUser('無効な元');
             source.IsActive = false;
             insert source;
@@ -130,9 +126,9 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             try {
                 UserCreateAssistantController.saveUser(request);
-                Assert.fail('無効な新規ユーザーは作成できない');
+                Assert.fail();
             } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected.getMessage(), '有効状態のエラーを返す');
+                Assert.isNotNull(expected.getMessage());
             }
             target.put('IsActive', true);
             request.targetValuesJson = JSON.serialize(target);
@@ -146,7 +142,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: createdId
             ];
-            Assert.isTrue(queriedUser.IsActive, '無効なコピー元からも有効なユーザーを作成');
+            Assert.isTrue(queriedUser.IsActive);
             User sourceUserAfterSave = [
                 SELECT
                      IsActive
@@ -155,7 +151,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
-            Assert.isFalse(sourceUserAfterSave.IsActive, 'コピー元は無効なまま');
+            Assert.isFalse(sourceUserAfterSave.IsActive);
         }
     }
 
@@ -167,7 +163,7 @@ private with sharing class UserCreateAssistantControllerTest {
         User source = buildUser('引継元');
         Map<String, Object> target = buildTarget('引継先');
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             PermissionSet direct = new PermissionSet(Name = 'UserCreateDirect', Label = '直接割り当て');
             PermissionSet member = new PermissionSet(Name = 'UserCreateMember', Label = 'グループ経由');
@@ -194,8 +190,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
-            Assert.isFalse(original.IsActive, 'チェック時だけ元の利用者を無効化');
-            Assert.areEqual('退任済', original.LastName, '入力された元の氏名を保存');
+            Assert.isFalse(original.IsActive);
+            Assert.areEqual('退任済', original.LastName);
             Integer assignmentCount = [
                 SELECT
                      COUNT()
@@ -206,7 +202,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 AND
                     PermissionSetId =: direct.Id
             ];
-            Assert.areEqual(1, assignmentCount, '直接の割り当てを複製');
+            Assert.areEqual(1, assignmentCount);
             Integer groupAssignmentCount = [
                 SELECT
                      COUNT()
@@ -217,7 +213,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 AND
                     PermissionSetGroupId =: groupRecord.Id
             ];
-            Assert.areEqual(1, groupAssignmentCount, 'グループ単位で複製');
+            Assert.areEqual(1, groupAssignmentCount);
             Integer groupMemberAssignmentCount = [
                 SELECT
                      COUNT()
@@ -230,9 +226,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 AND
                     PermissionSetGroupId = null
             ];
-            Assert.areEqual(0, groupMemberAssignmentCount, 'グループ内の権限セットは個別に付与しない');
+            Assert.areEqual(0, groupMemberAssignmentCount);
         }
-
     }
 
     /**
@@ -244,7 +239,7 @@ private with sharing class UserCreateAssistantControllerTest {
         Map<String, Object> target = buildTarget('失敗する新規');
         target.put('Username', source.Username);
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             UserCreateAssistantWrapper request = buildRequest(source, target);
             request.deactivateSource = true;
@@ -252,9 +247,9 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             try {
                 UserCreateAssistantController.saveUser(request);
-                Assert.fail('同じユーザー名で新規作成できない');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue((e.getMessage().contains('DUPLICATE_USERNAME') || e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」')), '重複時は新規側で変更する項目を通知');
+                Assert.isTrue((e.getMessage().contains('DUPLICATE_USERNAME') || e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」')));
             }
             Test.stopTest();
             User original = [
@@ -266,10 +261,9 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
-            Assert.isTrue(original.IsActive, '新規ユーザーを保存できない場合は元の利用者を有効に戻す');
-            Assert.areEqual(source.LastName, original.LastName, '途中で行った氏名変更も取り消す');
+            Assert.isTrue(original.IsActive);
+            Assert.areEqual(source.LastName, original.LastName);
         }
-
     }
 
     /**
@@ -280,15 +274,15 @@ private with sharing class UserCreateAssistantControllerTest {
         User source = buildUser('コピー元');
         Map<String, Object> target = buildTarget('入力確認');
         target.put('Alias', 'overlong-alias');
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             Test.startTest();
             try {
                 UserCreateAssistantController.saveUser(buildRequest(source, target));
-                Assert.fail('桁数を超えた別名で作成できない');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('STRING_TOO_LONG'), '入力を修正できる理由を表示');
-                Assert.isTrue(e.getMessage().contains('overlong-alias'), 'Salesforce が本文で示した値を保持');
+                Assert.isTrue(e.getMessage().contains('STRING_TOO_LONG'));
+                Assert.isTrue(e.getMessage().contains('overlong-alias'));
             }
             Test.stopTest();
         }
@@ -300,23 +294,25 @@ private with sharing class UserCreateAssistantControllerTest {
     @IsTest
     static void testCheckUserResult() {
         User source = buildUser('使用中');
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             // 組織の残り枠に依存せず、同じユーザーへの複数エラー応答を再現
             Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
-                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"no licenses left"},{"statusCode":"STRING_TOO_LONG","message":"alias is too long","fields":["Alias"]}]}',
+                '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED",' +
+                    '"message":"no licenses left"},{"statusCode":"STRING_TOO_LONG","message":"alias is too long",' +
+                    '"fields":["Alias"]}]}',
                 Database.SaveResult.class
             );
             Test.startTest();
             try {
                 UserCreateAssistantController.checkUserResult(rejected, 'target', source);
-                Assert.fail('複数エラーで保存を拒否する');
+                Assert.fail();
             } catch (AuraHandledException e) {
                 List<String> reasons = e.getMessage().split('\n');
-                Assert.areEqual(3, reasons.size(), 'DML の2件と実在する重複の理由を通知');
-                Assert.isTrue(reasons[0].contains('no licenses left'), '最初の DML エラー');
-                Assert.isTrue(reasons[1].contains('alias is too long'), '2件目の DML エラー');
-                Assert.isTrue(reasons[2].contains('ユーザー名'), '照合で確認した重複');
+                Assert.areEqual(3, reasons.size());
+                Assert.isTrue(reasons[0].contains('no licenses left'));
+                Assert.isTrue(reasons[1].contains('alias is too long'));
+                Assert.isTrue(reasons[2].contains('ユーザー名'));
             }
             Test.stopTest();
         }
@@ -331,7 +327,7 @@ private with sharing class UserCreateAssistantControllerTest {
         Map<String, Object> target = buildTarget('再試行先');
         String targetUsername = (String)target.get('Username');
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert source;
             PermissionSet initial = new PermissionSet(Name = 'UserCreateGroupInitial', Label = '変更前');
             PermissionSet additional = new PermissionSet(Name = 'UserCreateGroupAdditional', Label = '追加分');
@@ -346,9 +342,9 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             try {
                 UserCreateAssistantController.saveUser(request);
-                Assert.fail('再計算前のグループを新規ユーザーに付与できない');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(), '割り当ての失敗を画面に通知');
+                Assert.isNotNull(e.getMessage());
             }
             Integer userCount = [
                 SELECT
@@ -358,7 +354,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Username =: targetUsername
             ];
-            Assert.areEqual(0, userCount, '割り当て失敗時に新規ユーザーを取り消す');
+            Assert.areEqual(0, userCount);
             User queriedUser = [
                 SELECT
                      IsActive
@@ -367,7 +363,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
-            Assert.isTrue(queriedUser.IsActive, '元ユーザーの無効化も取り消す');
+            Assert.isTrue(queriedUser.IsActive);
             request.copyPermissionSetGroups = false;
             Id targetId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
@@ -379,7 +375,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: targetId
             ];
-            Assert.areEqual(targetUsername, queriedUserAfterRetry.Username, '同じ入力のままグループを外して保存');
+            Assert.areEqual(targetUsername, queriedUserAfterRetry.Username);
             Integer assignmentCount = [
                 SELECT
                      COUNT()
@@ -390,9 +386,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 AND
                     PermissionSetGroupId =: groupRecord.Id
             ];
-            Assert.areEqual(0, assignmentCount, '再試行ではグループを付与しない');
+            Assert.areEqual(0, assignmentCount);
         }
-
     }
 
     /**
@@ -402,7 +397,9 @@ private with sharing class UserCreateAssistantControllerTest {
      * @return 権限を計算済みのグループ
      */
     private static PermissionSetGroup createAssignableGroup(Id memberId, String developerName) {
-        PermissionSetGroup groupRecord = new PermissionSetGroup(DeveloperName = developerName, MasterLabel = developerName);
+        PermissionSetGroup groupRecord = new PermissionSetGroup();
+        groupRecord.DeveloperName = developerName;
+        groupRecord.MasterLabel = developerName;
         insert groupRecord;
         insert new PermissionSetGroupComponent(PermissionSetId = memberId, PermissionSetGroupId = groupRecord.Id);
         Test.calculatePermissionSetGroup(groupRecord.Id);
@@ -433,13 +430,19 @@ private with sharing class UserCreateAssistantControllerTest {
      */
     private static User buildUser(String lastName) {
         String uniqueKey = EncodingUtil.convertToHex(Crypto.generateAesKey(128));
-        return new User(
-            LastName = lastName, ProfileId = UserInfo.getProfileId(), IsActive = true,
-            Alias = 'ucatest', Email = 'user-create-test@example.com',
-            Username = uniqueKey + '@example.com', CommunityNickname = uniqueKey,
-            TimeZoneSidKey = 'Asia/Tokyo', LocaleSidKey = UserInfo.getLocale(),
-            LanguageLocaleKey = UserInfo.getLanguage(), EmailEncodingKey = 'UTF-8'
-        );
+        User userRecord = new User();
+        userRecord.LastName = lastName;
+        userRecord.ProfileId = UserInfo.getProfileId();
+        userRecord.IsActive = true;
+        userRecord.Alias = 'ucatest';
+        userRecord.Email = 'user-create-test@example.com';
+        userRecord.Username = uniqueKey + '@example.com';
+        userRecord.CommunityNickname = uniqueKey;
+        userRecord.TimeZoneSidKey = 'Asia/Tokyo';
+        userRecord.LocaleSidKey = UserInfo.getLocale();
+        userRecord.LanguageLocaleKey = UserInfo.getLanguage();
+        userRecord.EmailEncodingKey = 'UTF-8';
+        return userRecord;
     }
 
     /**

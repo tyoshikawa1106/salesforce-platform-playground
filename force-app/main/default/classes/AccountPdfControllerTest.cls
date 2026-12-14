@@ -3,7 +3,7 @@
  */
 @IsTest
 private with sharing class AccountPdfControllerTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * URL の取引先情報を PDF 表示モデルへ変換
@@ -21,7 +21,7 @@ private with sharing class AccountPdfControllerTest {
         setCurrentPage(String.valueOf(accountRecord.Id));
         AccountPdfController result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = new AccountPdfController();
@@ -29,15 +29,11 @@ private with sharing class AccountPdfControllerTest {
             Test.stopTest();
         }
 
-        Assert.isFalse(result.hasError, '正常な取引先ではエラーにしない必要あり');
-        Assert.areEqual('', result.errorMessage, '正常時はエラーメッセージを空にする必要あり');
-        Assert.areEqual('株式会社 PDF Controller テスト', result.accountData.accountName, '取引先名を表示する必要あり');
-        Assert.areEqual(
-            '100-0001\n東京都千代田区\n千代田1-1\n日本',
-            result.accountData.billingAddress,
-            '請求先住所を複数行で表示する必要あり'
-        );
-        Assert.areEqual('1行目\n2行目 & <確認>', result.accountData.description, '説明の改行と特殊文字を保持する必要あり');
+        Assert.isFalse(result.hasError);
+        Assert.areEqual('', result.errorMessage);
+        Assert.areEqual('株式会社 PDF Controller テスト', result.accountData.accountName);
+        Assert.areEqual('100-0001\n東京都千代田区\n千代田1-1\n日本', result.accountData.billingAddress);
+        Assert.areEqual('1行目\n2行目 & <確認>', result.accountData.description);
     }
 
     /**
@@ -48,7 +44,7 @@ private with sharing class AccountPdfControllerTest {
         setCurrentPage(null);
         AccountPdfController result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = new AccountPdfController();
@@ -56,8 +52,8 @@ private with sharing class AccountPdfControllerTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(result.hasError, '取引先 ID 未指定はエラーにする必要あり');
-        Assert.isTrue(result.errorMessage.contains('取引先を確認できませんでした'), '安全な入力エラーを表示する必要あり');
+        Assert.isTrue(result.hasError);
+        Assert.isTrue(result.errorMessage.contains('取引先を確認できませんでした'));
     }
 
     /**
@@ -69,7 +65,7 @@ private with sharing class AccountPdfControllerTest {
         setCurrentPage(String.valueOf(missingAccountId));
         AccountPdfController result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = new AccountPdfController();
@@ -77,8 +73,8 @@ private with sharing class AccountPdfControllerTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(result.hasError, '存在しない取引先はエラーにする必要あり');
-        Assert.isTrue(result.errorMessage.contains('参照権限'), '不存在と権限外を区別しない案内にする必要あり');
+        Assert.isTrue(result.hasError);
+        Assert.isTrue(result.errorMessage.contains('参照権限'));
     }
 
     /**

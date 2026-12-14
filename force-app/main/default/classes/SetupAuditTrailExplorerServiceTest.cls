@@ -3,45 +3,33 @@
  */
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 専用権限の不足・取得失敗時の参照拒否
      */
     @IsTest
     static void testRequireAccess() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsViewSetup":true,"PermissionsViewSetupAuditTrail":false}', UserPermissionAccess.class);
             UserPermissionAccess allowed = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsViewSetup":false,"PermissionsViewSetupAuditTrail":true}', UserPermissionAccess.class);
             Test.startTest();
             Assert.areEqual('利用権限の確認：「設定変更履歴の参照」権限が必要です。システム管理者にお問い合わせください。',
-                accessError(new List<UserPermissionAccess>{ denied }), '専用権限の不足を通知');
-            Assert.areEqual('利用権限の確認：権限を確認できませんでした。もう一度お試しください。',
-                accessError(new List<UserPermissionAccess>()), '確認不能時は利用を停止');
-            Assert.isNull(accessError(new List<UserPermissionAccess>{ allowed }), '専用権限があれば利用可能');
+                accessError(new List<UserPermissionAccess>{ denied }));
+            Assert.areEqual('利用権限の確認：権限を確認できませんでした。もう一度お試しください。', accessError(new List<UserPermissionAccess>()));
+            Assert.isNull(accessError(new List<UserPermissionAccess>{ allowed }));
             Test.stopTest();
         }
     }
 
     /**
-     * 監査履歴へのアクセス拒否理由
-     * @param permissions 実行ユーザーの権限情報
-     * @return 監査履歴へのアクセス拒否理由
+     * 設定変更履歴の選択肢から空欄と重複を除く
      */
-    private static String accessError(List<UserPermissionAccess> permissions) {
-        try {
-            SetupAuditTrailExplorerService.requireAccess(permissions);
-            return null;
-        } catch (AuraHandledException error) {
-            return error.getMessage();
-        }
-    }
-
     @IsTest
     static void testSummarizeOptions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 重複を除いたセクション候補の生成
             SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize('{"Section":"Apex クラス"}', SetupAuditTrail.class);
@@ -50,7 +38,7 @@ private class SetupAuditTrailExplorerServiceTest {
                 new List<SetupAuditTrail>{row, row, new SetupAuditTrail()}, 3
             );
 
-            Assert.areEqual(new List<String>{'Apex クラス'}, result.options.get('section'), '空欄と重複を候補から除きます。');
+            Assert.areEqual(new List<String>{'Apex クラス'}, result.options.get('section'));
 
             // ログイン名がない作成者の氏名・ID による候補表示
             String userId = String.valueOf(UserInfo.getUserId());
@@ -61,8 +49,8 @@ private class SetupAuditTrailExplorerServiceTest {
 
             result = SetupAuditTrailExplorerService.summarizeOptions(new List<SetupAuditTrail>{ row }, 1);
 
-            Assert.areEqual('監査担当', result.userNames.get(userId), 'ログイン名が空でも氏名を返します。');
-            Assert.isFalse(result.userOptions.containsKey(userId), '取得できないログイン名は返しません。');
+            Assert.areEqual('監査担当', result.userNames.get(userId));
+            Assert.isFalse(result.userOptions.containsKey(userId));
             Test.stopTest();
         }
     }
@@ -72,13 +60,15 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testCheckPeriod() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
+            Test.startTest();
             try {
                 SetupAuditTrailExplorerService.checkPeriod(Date.newInstance(2026, 11, 1), Date.newInstance(2026, 12, 1));
-                Assert.fail('対象月と一致しない日付を拒否する必要があります。');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isNotNull(error, '入力エラーを返します。');
+                Assert.isNotNull(error);
             }
+            Test.stopTest();
         }
     }
 
@@ -87,13 +77,15 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testCheckCursor() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
+            Test.startTest();
             try {
                 SetupAuditTrailExplorerService.checkCursor(null, System.now());
-                Assert.fail('日時だけのページ条件を拒否する必要があります。');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isNotNull(error, '取得条件のエラーを返します。');
+                Assert.isNotNull(error);
             }
+            Test.stopTest();
         }
     }
 
@@ -102,12 +94,12 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testMidnight() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SetupAuditTrailExplorerService.checkCursor(null, null);
             Test.startTest();
             Datetime midnight = SetupAuditTrailExplorerService.midnight(Date.newInstance(2026, 11, 1));
             Test.stopTest();
-            Assert.isNotNull(midnight, '日付を検索境界に変換します。');
+            Assert.isNotNull(midnight);
         }
     }
 
@@ -116,7 +108,7 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testSummarizeChart() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize(
                 '{"CreatedDate":"2026-11-01T00:00:00.000Z","Action":"suOrgAdminLogin","CreatedById":"005000000000001"}', SetupAuditTrail.class
             );
@@ -125,9 +117,9 @@ private class SetupAuditTrailExplorerServiceTest {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeChart(rows, 2);
             Test.stopTest();
-            Assert.areEqual(row.CreatedDate, result.nextTime, '次のページの境界を返します。');
-            Assert.areEqual(1, result.buckets.size(), '同じ操作を一つに集計します。');
-            Assert.areEqual(2, result.buckets[0].count, '次ページの行を集計から除きます。');
+            Assert.areEqual(row.CreatedDate, result.nextTime);
+            Assert.areEqual(1, result.buckets.size());
+            Assert.areEqual(2, result.buckets[0].count);
         }
     }
 
@@ -136,7 +128,7 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testSummarizeDetails() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize(
                 '{"CreatedDate":"2026-11-01T00:00:00.000Z","Action":"suOrgAdminLogin","CreatedById":"005000000000001"}', SetupAuditTrail.class
             );
@@ -144,7 +136,7 @@ private class SetupAuditTrailExplorerServiceTest {
             Test.startTest();
             SetupAuditTrailExplorerWrapper detail = SetupAuditTrailExplorerService.summarizeDetails(rows, 3);
             Test.stopTest();
-            Assert.areEqual(2, detail.records.size(), '一覧用の明細を返します。');
+            Assert.areEqual(2, detail.records.size());
         }
     }
 
@@ -153,7 +145,7 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testSummarizeMatches() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SetupAuditTrail other = (SetupAuditTrail) JSON.deserialize(
                 '{"Id":"0Ym000000000001","CreatedDate":"2026-11-01T00:00:00.000Z","Section":"Apps"}', SetupAuditTrail.class
             );
@@ -162,11 +154,11 @@ private class SetupAuditTrailExplorerServiceTest {
             SetupAuditTrailExplorerWrapper first = SetupAuditTrailExplorerService.summarizeMatches(new List<SetupAuditTrail>{other, match}, 1, 'Apex');
             SetupAuditTrailExplorerWrapper last = SetupAuditTrailExplorerService.summarizeMatches(new List<SetupAuditTrail>{match}, 1, 'Apex');
             Test.stopTest();
-            Assert.isTrue(first.records.isEmpty(), '一致しない行と先読み行を送信しません。');
-            Assert.areEqual(other.Id, first.nextId, '取得元のページ境界から再開します。');
-            Assert.areEqual(other.CreatedDate, first.nextTime, '境界日時を保持します。');
-            Assert.areEqual(new List<SetupAuditTrail>{match}, last.records, '次のページで一致行を取得します。');
-            Assert.isNull(last.nextId, '最終ページに続きはありません。');
+            Assert.isTrue(first.records.isEmpty());
+            Assert.areEqual(other.Id, first.nextId);
+            Assert.areEqual(other.CreatedDate, first.nextTime);
+            Assert.areEqual(new List<SetupAuditTrail>{match}, last.records);
+            Assert.isNull(last.nextId);
         }
     }
 
@@ -175,7 +167,7 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testAppend1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<SetupAuditTrail> rows = (List<SetupAuditTrail>) JSON.deserialize(
                 '[{"Id":"0Ym000000000003","CreatedDate":"2026-11-01T00:02:00.000Z","Action":"A","Display":"更"},' +
                 '{"Id":"0Ym000000000002","CreatedDate":"2026-11-01T00:01:00.000Z","Section":"設定"},' +
@@ -199,13 +191,13 @@ private class SetupAuditTrailExplorerServiceTest {
             SetupAuditTrailExplorerWrapper result = textPage.result;
             SetupAuditTrailExplorerWrapper oversized = smallPage.result;
             SetupAuditTrailExplorerWrapper counted = countPage.result;
-            Assert.areEqual(1, oversized.records.size(), '先頭行だけで文字数を超えた場合も出力を進めます。');
-            Assert.areEqual(rows[0].Id, oversized.nextId, '超過した先頭行の次から再開します。');
-            Assert.areEqual(2, counted.records.size(), '文字数に余裕があっても件数上限で区切ります。');
-            Assert.areEqual(boundary.Id, counted.nextId, '件数で区切った場合も次の行を失いません。');
-            Assert.areEqual(2, result.records.size(), '4文字に収まる2行までを返します。');
-            Assert.areEqual(boundary.Id, result.nextId, '最後に出力した行のIDから再開します。');
-            Assert.areEqual(boundary.CreatedDate, result.nextTime, '最後に出力した行の日時から再開します。');
+            Assert.areEqual(1, oversized.records.size());
+            Assert.areEqual(rows[0].Id, oversized.nextId);
+            Assert.areEqual(2, counted.records.size());
+            Assert.areEqual(boundary.Id, counted.nextId);
+            Assert.areEqual(2, result.records.size());
+            Assert.areEqual(boundary.Id, result.nextId);
+            Assert.areEqual(boundary.CreatedDate, result.nextTime);
         }
     }
 
@@ -214,13 +206,29 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     @IsTest
     static void testAppend2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<SetupAuditTrail> rows = new List<SetupAuditTrail>{new SetupAuditTrail(), new SetupAuditTrail()};
             SetupAuditTrailExplorerService.CsvPage complete = new SetupAuditTrailExplorerService.CsvPage(2);
+            Test.startTest();
             Assert.isTrue(complete.append(rows));
+            Test.stopTest();
             SetupAuditTrailExplorerWrapper page = complete.result;
-            Assert.areEqual(2, page.records.size(), '件数上限ちょうどの全行を出力します。');
-            Assert.isNull(page.nextTime, '続きがなければカーソルを返しません。');
+            Assert.areEqual(2, page.records.size());
+            Assert.isNull(page.nextTime);
+        }
+    }
+
+    /**
+     * 監査履歴へのアクセス拒否理由
+     * @param permissions 実行ユーザーの権限情報
+     * @return 監査履歴へのアクセス拒否理由
+     */
+    private static String accessError(List<UserPermissionAccess> permissions) {
+        try {
+            SetupAuditTrailExplorerService.requireAccess(permissions);
+            return null;
+        } catch (AuraHandledException error) {
+            return error.getMessage();
         }
     }
 }

@@ -4,20 +4,20 @@
 @IsTest
 private with sharing class AccountDeleteWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 未受付時の応答
      */
     @IsTest
     static void testAccountDeleteWrapper() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper result = new AccountDeleteWrapper();
             Test.stopTest();
-            Assert.areEqual('', result.jobId, '未受付');
-            Assert.areEqual('', result.blockMessage, '未判定');
-            Assert.isNull(result.latestJob.Id, 'ジョブなし');
+            Assert.areEqual('', result.jobId);
+            Assert.areEqual('', result.blockMessage);
+            Assert.isNull(result.latestJob.Id);
         }
     }
 }

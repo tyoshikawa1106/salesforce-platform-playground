@@ -3,18 +3,19 @@
  */
 @IsTest
 private with sharing class OAuthTokenIssuanceControllerTest {
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * 現在の組織の接続元を返却
      */
     @IsTest
     static void testGetAuthorizationOrigin() {
-        User currentUser = new User(Id = UserInfo.getUserId());
-
-        System.runAs(currentUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             String origin = OAuthTokenIssuanceController.getAuthorizationOrigin();
             Test.stopTest();
-            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm(), origin, 'この組織以外へ認可しない');
+            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm(), origin);
         }
     }
 
@@ -23,13 +24,13 @@ private with sharing class OAuthTokenIssuanceControllerTest {
      */
     @IsTest
     static void testExchangeCode() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             OAuthTokenIssuanceResult result = OAuthTokenIssuanceController.exchangeCode(null);
             Integer callouts = Limits.getCallouts();
             Test.stopTest();
-            Assert.areEqual(0, callouts, '認可情報のない要求を外部へ送らない');
-            Assert.isNotNull(result.errorMessage, '画面が表示できる形で失敗理由を返す');
+            Assert.areEqual(0, callouts);
+            Assert.isNotNull(result.errorMessage);
         }
     }
 }

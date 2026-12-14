@@ -6,36 +6,18 @@ private with sharing class AccountDeleteBatchServiceTest {
 
     private static AccountDeleteBatchService service = new AccountDeleteBatchService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 取引先削除のテスト用権限の割り当て
+     * 開発環境と権限の組み合わせに応じて削除可否と拒否理由を返す
      */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet(Name = 'AccountDeleteTestAccess', Label = '取引先削除テスト用');
-        insert access;
-        insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
-        insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
-    }
-
     @IsTest
     static void testGetBlockMessageForConditions1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 実行可能時に前回の拒否理由を解除
             String message = service.getBlockMessageForConditions(true, true, true);
-            Assert.areEqual('', message, '開発環境かつ必要な権限があれば実行を許可');
+            Assert.areEqual('', message);
 
             // 権限判定値だけで拒否理由と判定の優先順位を確認
             String noFeature = service.getBlockMessageForConditions(true, false, true);
@@ -43,10 +25,10 @@ private with sharing class AccountDeleteBatchServiceTest {
             String environmentFirst = service.getBlockMessageForConditions(false, false, false);
             String featureFirst = service.getBlockMessageForConditions(true, false, false);
 
-            Assert.areEqual('取引先一括削除の利用権限がありません。', noFeature, 'カスタム権限がなければ拒否');
-            Assert.areEqual('取引先の参照・削除権限が必要です。', noCrud, '参照・削除の両方を持たなければ拒否');
-            Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', environmentFirst, '環境による拒否を最優先');
-            Assert.areEqual(noFeature, featureFirst, 'CRUDよりカスタム権限の拒否を優先');
+            Assert.areEqual('取引先一括削除の利用権限がありません。', noFeature);
+            Assert.areEqual('取引先の参照・削除権限が必要です。', noCrud);
+            Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', environmentFirst);
+            Assert.areEqual(noFeature, featureFirst);
             Test.stopTest();
         }
     }
@@ -56,14 +38,14 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testApplyStartConditions1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             current.failureCount = 2;
             current.errorMessage = '以前のエラー';
             Test.startTest();
             String message = service.getBlockMessageForConditions(true, true, true);
             AccountDeleteBatchWrapper started = service.applyStartConditions(current, message);
-            Assert.areEqual('', started.errorMessage, '開始時の判定も最新の条件を使う');
+            Assert.areEqual('', started.errorMessage);
             Test.stopTest();
         }
     }
@@ -73,7 +55,7 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testApplyExecutionConditions1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             current.failureCount = 2;
             current.errorMessage = '以前のエラー';
@@ -81,9 +63,9 @@ private with sharing class AccountDeleteBatchServiceTest {
             String message = service.getBlockMessageForConditions(true, true, true);
             AccountDeleteBatchWrapper wrapper = service.applyExecutionConditions(current, new List<Account>(), message);
             Test.stopTest();
-            Assert.areEqual('', wrapper.errorMessage, '現在の条件を満たせばエラーを解消');
-            Assert.areEqual(2, wrapper.failureCount, '実行可能な対象を失敗に加算しない');
-            Assert.areEqual('以前のエラー', current.errorMessage, '入力の状態を変更しない');
+            Assert.areEqual('', wrapper.errorMessage);
+            Assert.areEqual(2, wrapper.failureCount);
+            Assert.areEqual('以前のエラー', current.errorMessage);
         }
     }
 
@@ -94,13 +76,13 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testGetBlockMessage() {
         setupDeleteAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             Test.startTest();
             String message = service.getBlockMessage();
             Test.stopTest();
-            Assert.areEqual(expectedMessage, message, '公開入口は実際の組織環境で判定');
+            Assert.areEqual(expectedMessage, message);
         }
     }
 
@@ -111,17 +93,17 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testCheckStartConditions() {
         setupDeleteAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
             AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>());
             AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() });
-            Assert.areEqual(developmentEnvironment ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage, '他のジョブがあれば開始拒否');
+            Assert.areEqual(developmentEnvironment ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage);
             Test.stopTest();
-            Assert.areEqual(expectedMessage, started.errorMessage, '開始時も実際の環境制限を適用');
-            Assert.areEqual(0, started.failureCount, '開始時に対象件数を推測しない');
+            Assert.areEqual(expectedMessage, started.errorMessage);
+            Assert.areEqual(0, started.failureCount);
         }
     }
 
@@ -132,15 +114,15 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testCheckExecutionConditions() {
         setupDeleteAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
             AccountDeleteBatchWrapper executed = service.checkExecutionConditions(current, new List<Account>());
             Test.stopTest();
-            Assert.areEqual(expectedMessage, executed.errorMessage, '削除直前も実際の環境制限を適用');
-            Assert.areEqual(0, executed.failureCount, '空スコープの失敗件数を増やさない');
+            Assert.areEqual(expectedMessage, executed.errorMessage);
+            Assert.areEqual(0, executed.failureCount);
         }
     }
 
@@ -149,27 +131,26 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testAggregateDeleteResults1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<Account> accounts = createMixedAccounts();
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
             List<Database.DeleteResult> results = deleteForResults(accounts);
             AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, current);
             Test.stopTest();
-            Assert.areEqual(1, wrapper.successCount, '成功したAccountだけを加算');
-            Assert.areEqual(1, wrapper.failureCount, '削除済みAccountは失敗一件');
-            Assert.areEqual(1, wrapper.errorCounts.get('ENTITY_IS_DELETED'), '失敗したレコードのコードを集計');
-            Assert.areEqual(0, current.successCount, '引数の成功件数を変更しない');
-            Assert.areEqual(0, current.failureCount, '引数の失敗件数を変更しない');
-            Assert.isTrue(current.errorCounts.isEmpty(), '引数の集計を変更しない');
+            Assert.areEqual(1, wrapper.successCount);
+            Assert.areEqual(1, wrapper.failureCount);
+            Assert.areEqual(1, wrapper.errorCounts.get('ENTITY_IS_DELETED'));
+            Assert.areEqual(0, current.successCount);
+            Assert.areEqual(0, current.failureCount);
+            Assert.isTrue(current.errorCounts.isEmpty());
             Integer accountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(0, accountCount, '正常レコードの削除を維持');
+            Assert.areEqual(0, accountCount);
         }
     }
 
@@ -178,8 +159,7 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testAggregateDeleteResults2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account first = new Account(Name = '前半');
             insert first;
             Account second = new Account(Name = '後半');
@@ -192,16 +172,19 @@ private with sharing class AccountDeleteBatchServiceTest {
             AccountDeleteBatchWrapper secondWrapper = service.aggregateDeleteResults(secondResults, firstWrapper);
             AccountDeleteBatchWrapper independent = service.aggregateDeleteResults(secondResults, initial);
             Test.stopTest();
-            Assert.areEqual(2, secondWrapper.successCount, '引数で渡した件数を累積');
-            Assert.areEqual(1, firstWrapper.successCount, '以前の戻り値を変更しない');
-            Assert.areEqual(1, independent.successCount, 'Service内に以前の件数を保持しない');
-            Assert.areEqual(0, initial.successCount, '最初の入力値を変更しない');
+            Assert.areEqual(2, secondWrapper.successCount);
+            Assert.areEqual(1, firstWrapper.successCount);
+            Assert.areEqual(1, independent.successCount);
+            Assert.areEqual(0, initial.successCount);
         }
     }
 
+    /**
+     * 削除件数がゼロの場合や失敗がない場合の通知本文を確認
+     */
     @IsTest
     static void testBuildBody1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 対象なしの完了結果を通知
             AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":0}', AsyncApexJob.class);
@@ -209,14 +192,14 @@ private with sharing class AccountDeleteBatchServiceTest {
 
             String body = service.buildBody(job, wrapper);
 
-            Assert.isTrue(body.contains('削除成功件数（確定済み）: 0'), '0件を表示');
-            Assert.isTrue(body.endsWith('なし'), '失敗がないことを明記');
-            Assert.isFalse(body.contains('JOB_NOT_FULLY_PROCESSED'), 'Processingを失敗としない');
-            Assert.isTrue(body.contains('実行可能な環境: Scratch Org・Developer Edition・Sandbox'), '実行できる環境を通知');
-            Assert.isTrue(body.contains('必要な権限: 取引先一括削除の利用権限、および取引先の参照・削除権限'), '必要な権限を通知');
-            Assert.isTrue(body.contains('バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）'), '削除対象の範囲を通知');
-            Assert.isTrue(body.contains('実行ユーザーのレコード削除権限を適用'), 'レコード単位の権限適用を通知');
-            Assert.isTrue(body.contains('通常削除（ごみ箱の完全削除は行わない）'), '削除方式を通知');
+            Assert.isTrue(body.contains('削除成功件数（確定済み）: 0'));
+            Assert.isTrue(body.endsWith('なし'));
+            Assert.isFalse(body.contains('JOB_NOT_FULLY_PROCESSED'));
+            Assert.isTrue(body.contains('実行可能な環境: Scratch Org・Developer Edition・Sandbox'));
+            Assert.isTrue(body.contains('必要な権限: 取引先一括削除の利用権限、および取引先の参照・削除権限'));
+            Assert.isTrue(body.contains('バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）'));
+            Assert.isTrue(body.contains('実行ユーザーのレコード削除権限を適用'));
+            Assert.isTrue(body.contains('通常削除（ごみ箱の完全削除は行わない）'));
 
             // 未処理レコード件数を推測せず障害を通知
             job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":1}', AsyncApexJob.class);
@@ -226,10 +209,10 @@ private with sharing class AccountDeleteBatchServiceTest {
 
             body = service.buildBody(job, wrapper);
 
-            Assert.isTrue(body.contains('削除失敗件数（確定済み）: 1'), 'ジョブのエラー数をレコード件数として加算しない');
-            Assert.isTrue(body.contains('削除成功件数（確定済み）: 2'), '渡された成功件数を通知');
-            Assert.isTrue(body.contains('JOB_NOT_FULLY_PROCESSED'), 'ジョブの処理エラーを理由として通知');
-            Assert.isTrue(wrapper.errorCounts.isEmpty(), '通知用の追加情報で引数を変更しない');
+            Assert.isTrue(body.contains('削除失敗件数（確定済み）: 1'));
+            Assert.isTrue(body.contains('削除成功件数（確定済み）: 2'));
+            Assert.isTrue(body.contains('JOB_NOT_FULLY_PROCESSED'));
+            Assert.isTrue(wrapper.errorCounts.isEmpty());
             Test.stopTest();
         }
     }
@@ -239,14 +222,14 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testFinishRun1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":0}', AsyncApexJob.class);
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             Test.startTest();
             Boolean sent = service.finishRun(new List<AsyncApexJob>{ job }, wrapper);
-            Assert.areEqual(1, Limits.getEmailInvocations(), '0件でも通知');
+            Assert.areEqual(1, Limits.getEmailInvocations());
             Test.stopTest();
-            Assert.isTrue(sent, 'Serviceは送信受付結果を返す');
+            Assert.isTrue(sent);
         }
     }
 
@@ -255,14 +238,13 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testFinishRun2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             Test.startTest();
             Boolean sent = service.finishRun(null, wrapper);
-            Assert.areEqual(0, Limits.getEmailInvocations(), 'ジョブ情報なしではメール送信しない');
+            Assert.areEqual(0, Limits.getEmailInvocations());
             Test.stopTest();
-            Assert.isFalse(sent, 'nullのリストは通知不可として返す');
+            Assert.isFalse(sent);
         }
     }
 
@@ -271,14 +253,13 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testFinishRun3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             Test.startTest();
             Boolean sent = service.finishRun(new List<AsyncApexJob>(), wrapper);
-            Assert.areEqual(0, Limits.getEmailInvocations(), 'ジョブ情報なしではメール送信しない');
+            Assert.areEqual(0, Limits.getEmailInvocations());
             Test.stopTest();
-            Assert.isFalse(sent, '空のリストは通知不可として返す');
+            Assert.isFalse(sent);
         }
     }
 
@@ -287,7 +268,7 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testFinishRun4() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":1}', AsyncApexJob.class);
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             wrapper.successCount = 2;
@@ -295,7 +276,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             Test.startTest();
             Boolean sent = service.finishRun(new List<AsyncApexJob>{ job }, wrapper);
             Test.stopTest();
-            Assert.isTrue(sent, '処理障害があっても通知を受け付ける');
+            Assert.isTrue(sent);
         }
     }
 
@@ -306,13 +287,13 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testGetBlockMessageForConditions2() {
         AccountDeleteBatchService blockedService = new AccountDeleteBatchService();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             String expectedMessage = 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             Test.startTest();
             String message = blockedService.getBlockMessageForConditions(false, true, true);
-            Assert.areEqual(expectedMessage, blockedService.getBlockMessageForConditions(null, true, true), '判定不能な環境も拒否');
+            Assert.areEqual(expectedMessage, blockedService.getBlockMessageForConditions(null, true, true));
             Test.stopTest();
-            Assert.areEqual(expectedMessage, message, '本番相当の環境は権限にかかわらず拒否');
+            Assert.areEqual(expectedMessage, message);
         }
     }
 
@@ -323,7 +304,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testApplyStartConditions2() {
         AccountDeleteBatchService blockedService = new AccountDeleteBatchService();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             current.successCount = 2;
             current.failureCount = 1;
@@ -332,9 +313,9 @@ private with sharing class AccountDeleteBatchServiceTest {
             String message = blockedService.getBlockMessageForConditions(false, true, true);
             AccountDeleteBatchWrapper started = blockedService.applyStartConditions(current, message);
             Test.stopTest();
-            Assert.areEqual(expectedMessage, started.errorMessage, '開始時に環境の拒否理由を保持');
-            Assert.areEqual(1, started.failureCount, '開始時は対象件数を推測して加算しない');
-            Assert.areEqual(0, started.errorCounts.get('START_BLOCKED'), '件数不明の開始拒否を記録');
+            Assert.areEqual(expectedMessage, started.errorMessage);
+            Assert.areEqual(1, started.failureCount);
+            Assert.areEqual(0, started.errorCounts.get('START_BLOCKED'));
         }
     }
 
@@ -345,7 +326,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testApplyExecutionConditions2() {
         AccountDeleteBatchService blockedService = new AccountDeleteBatchService();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             current.successCount = 2;
             current.failureCount = 1;
@@ -360,13 +341,13 @@ private with sharing class AccountDeleteBatchServiceTest {
             String message = blockedService.getBlockMessageForConditions(false, true, true);
             AccountDeleteBatchWrapper wrapper = blockedService.applyExecutionConditions(current, accounts, message);
             Test.stopTest();
-            Assert.areEqual(expectedMessage, wrapper.errorMessage, '削除直前にも環境の拒否理由を保持');
-            Assert.areEqual(4, wrapper.failureCount, '削除できなかったスコープ全件を失敗に加算');
-            Assert.areEqual(2, wrapper.successCount, '以前の成功件数は維持');
-            Assert.areEqual(3, wrapper.errorCounts.get('EXECUTION_BLOCKED'), '拒否された全件を集計');
-            Assert.areEqual(1, current.failureCount, '入力値を変更しない');
-            Assert.areEqual('', current.errorMessage, '入力のエラーメッセージを変更しない');
-            Assert.isTrue(current.errorCounts.isEmpty(), '入力の集計を変更しない');
+            Assert.areEqual(expectedMessage, wrapper.errorMessage);
+            Assert.areEqual(4, wrapper.failureCount);
+            Assert.areEqual(2, wrapper.successCount);
+            Assert.areEqual(3, wrapper.errorCounts.get('EXECUTION_BLOCKED'));
+            Assert.areEqual(1, current.failureCount);
+            Assert.areEqual('', current.errorMessage);
+            Assert.isTrue(current.errorCounts.isEmpty());
         }
     }
 
@@ -377,7 +358,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testAggregateDeleteResults3() {
         AccountDeleteBatchService boundedService = new AccountDeleteBatchService();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<Account> accounts = createDeletedAccounts();
             AccountDeleteBatchWrapper initial = new AccountDeleteBatchWrapper();
             Test.startTest();
@@ -392,10 +373,10 @@ private with sharing class AccountDeleteBatchServiceTest {
                 new List<Database.DeleteResult>{ results[2] }, exact
             );
             Test.stopTest();
-            Assert.isTrue(initial.errorCounts.isEmpty(), '入力状態を変更しない');
-            Assert.areEqual(1, first.errorCounts.get('ENTITY_IS_DELETED'), '最初の集計は独立');
-            Assert.areEqual(3, overflow.errorCounts.get('ENTITY_IS_DELETED'), '全スコープの件数を加算');
-            Assert.areEqual(3, overflow.failureCount, '全失敗件数を保持');
+            Assert.isTrue(initial.errorCounts.isEmpty());
+            Assert.areEqual(1, first.errorCounts.get('ENTITY_IS_DELETED'));
+            Assert.areEqual(3, overflow.errorCounts.get('ENTITY_IS_DELETED'));
+            Assert.areEqual(3, overflow.failureCount);
         }
     }
 
@@ -406,7 +387,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testBuildBody2() {
         AccountDeleteBatchService boundedService = new AccountDeleteBatchService();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper overflow = new AccountDeleteBatchWrapper();
             overflow.failureCount = 3;
             overflow.errorCounts.put('EXECUTION_BLOCKED', 2);
@@ -416,9 +397,9 @@ private with sharing class AccountDeleteBatchServiceTest {
             AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Id":"707000000000001","NumberOfErrors":0}', AsyncApexJob.class);
             String body = boundedService.buildBody(job, overflow);
             Test.stopTest();
-            Assert.isTrue(body.contains('ジョブID: ' + job.Id), 'ジョブを特定できる');
-            Assert.isTrue(body.endsWith('DELETE_FAILED: 1件\nEXECUTION_BLOCKED: 2件'), 'コード順に件数だけ表示');
-            Assert.isFalse(body.contains(overflow.errorMessage), 'メッセージは通知しない');
+            Assert.isTrue(body.contains('ジョブID: ' + job.Id));
+            Assert.isTrue(body.endsWith('DELETE_FAILED: 1件\nEXECUTION_BLOCKED: 2件'));
+            Assert.isFalse(body.contains(overflow.errorMessage));
         }
     }
 
@@ -427,14 +408,13 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testAggregateDeleteResults4() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean enabled = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
                 .fields.getMap()
                 .containsKey('IsPersonAccount');
             if (!enabled) {
                 Test.startTest();
-                Assert.isFalse(enabled, '個人取引先無効環境では専用項目へ依存しない');
+                Assert.isFalse(enabled);
                 Test.stopTest();
                 return;
             }
@@ -449,7 +429,7 @@ private with sharing class AccountDeleteBatchServiceTest {
                 ' IsPersonType = true ' +
                 'LIMIT 1'
             );
-            Assert.isFalse(recordTypes.isEmpty(), '有効環境には個人取引先レコードタイプが必要');
+            Assert.isFalse(recordTypes.isEmpty());
             Account person = new Account();
             person.put('RecordTypeId', recordTypes[0].get('Id'));
             person.put('LastName', '削除確認用');
@@ -473,8 +453,8 @@ private with sharing class AccountDeleteBatchServiceTest {
             List<Database.DeleteResult> results = deleteForResults(new List<Account>{ person, business });
             AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
             Test.stopTest();
-            Assert.areEqual(2, wrapper.successCount, '関連Contact分は加算しない');
-            Assert.areEqual(0, wrapper.failureCount, '混在しても正常削除');
+            Assert.areEqual(2, wrapper.successCount);
+            Assert.areEqual(0, wrapper.failureCount);
             List<Contact> contacts = [
                 SELECT
                      IsDeleted
@@ -484,8 +464,32 @@ private with sharing class AccountDeleteBatchServiceTest {
                     Id =: contactId
                 ALL ROWS
             ];
-            Assert.areEqual(1, contacts.size(), '対応Contactの削除状態を確認');
-            Assert.isTrue(contacts[0].IsDeleted, '対応Contactも連動削除');
+            Assert.areEqual(1, contacts.size());
+            Assert.isTrue(contacts[0].IsDeleted);
+        }
+    }
+
+    /**
+     * 部分成功時にも取引先と失敗理由を通知しない
+     */
+    @IsTest
+    static void testBuildBody3() {
+        System.runAs(testAdminUser) {
+            List<Account> accounts = createMixedAccounts();
+            List<Database.DeleteResult> results = deleteForResults(accounts);
+            AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
+            Test.startTest();
+            String expectedMessage = results[1].getErrors()[0].getMessage();
+            AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"NumberOfErrors":0}', AsyncApexJob.class);
+            String body = service.buildBody(job, wrapper);
+            Test.stopTest();
+            Assert.isFalse(body.contains(expectedMessage));
+            Assert.isTrue(body.contains('ENTITY_IS_DELETED: 1件'));
+            for (Account account : accounts) {
+                Assert.isFalse(body.contains(String.valueOf(account.Id).left(15)));
+                Assert.isFalse(body.contains(account.Name));
+            }
+            Assert.isTrue(body.contains('・削除対象:'));
         }
     }
 
@@ -500,12 +504,41 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
+     * 取引先削除のテスト用権限の割り当て
+     */
+    private static void setupDeleteAccess() {
+        if (FeatureManagement.checkPermission('RunAccountDelete')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'RunAccountDelete'
+        ];
+        PermissionSet access = new PermissionSet();
+        access.Name = 'AccountDeleteTestAccess';
+        access.Label = '取引先削除テスト用';
+        insert access;
+        SetupEntityAccess entityAccess = new SetupEntityAccess();
+        entityAccess.ParentId = access.Id;
+        entityAccess.SetupEntityId = permissions[0].Id;
+        insert entityAccess;
+        PermissionSetAssignment assignment = new PermissionSetAssignment();
+        assignment.AssigneeId = testAdminUser.Id;
+        assignment.PermissionSetId = access.Id;
+        insert assignment;
+    }
+
+    /**
      * 再削除で失敗する取引先3件の作成
      * @return 再削除で失敗する取引先3件の作成
      */
     private static List<Account> createDeletedAccounts() {
         List<Account> accounts = new List<Account>{
-            new Account(Name = '失敗A'), new Account(Name = '失敗B'), new Account(Name = '失敗C')
+            createAccount('失敗A'), createAccount('失敗B'), createAccount('失敗C')
         };
         insert accounts;
         delete accounts;
@@ -517,35 +550,22 @@ private with sharing class AccountDeleteBatchServiceTest {
      * @return 成功と失敗を一件ずつ返す削除対象
      */
     private static List<Account> createMixedAccounts() {
-        Account good = new Account(Name = '非公開テスト成功先');
+        Account good = createAccount('非公開テスト成功先');
         insert good;
-        Account gone = new Account(Name = '削除済み');
+        Account gone = createAccount('削除済み');
         insert gone;
         delete gone;
         return new List<Account>{ good, gone };
     }
 
     /**
-     * 部分成功時にも取引先と失敗理由を通知しない
+     * 削除結果を確認するための未保存の取引先
+     * @param accountName 取引先名
+     * @return 未保存の取引先
      */
-    @IsTest
-    static void testBuildBody3() {
-        System.runAs(testUser) {
-            List<Account> accounts = createMixedAccounts();
-            List<Database.DeleteResult> results = deleteForResults(accounts);
-            AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
-            Test.startTest();
-            String expectedMessage = results[1].getErrors()[0].getMessage();
-            AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"NumberOfErrors":0}', AsyncApexJob.class);
-            String body = service.buildBody(job, wrapper);
-            Test.stopTest();
-            Assert.isFalse(body.contains(expectedMessage), 'DMLの詳細は通知しない');
-            Assert.isTrue(body.contains('ENTITY_IS_DELETED: 1件'), 'エラーコードを集計');
-            for (Account account : accounts) {
-                Assert.isFalse(body.contains(String.valueOf(account.Id).left(15)), '取引先IDは通知しない');
-                Assert.isFalse(body.contains(account.Name), '取引先名は通知しない');
-            }
-            Assert.isTrue(body.contains('・削除対象:'), '条件は箇条書き');
-        }
+    private static Account createAccount(String accountName) {
+        Account accountRecord = new Account();
+        accountRecord.Name = accountName;
+        return accountRecord;
     }
 }

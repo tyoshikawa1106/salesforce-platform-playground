@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class AccountPdfSelectorTest {
     private static final AccountPdfSelector SELECTOR = new AccountPdfSelector();
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * PDF 出力対象項目を利用者権限で取得
@@ -20,7 +20,7 @@ private with sharing class AccountPdfSelectorTest {
         insert accountRecord;
         List<Account> results;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             results = SELECTOR.getById(accountRecord.Id);
@@ -28,15 +28,15 @@ private with sharing class AccountPdfSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(1, results.size(), '指定した取引先だけを返す必要あり');
+        Assert.areEqual(1, results.size());
         Account result = results[0];
-        Assert.areEqual(accountRecord.Id, result.Id, '指定した取引先を返す必要あり');
-        Assert.areEqual('PDF Selector テスト', result.Name, '取引先名を取得する必要あり');
-        Assert.areEqual('SELECTOR-001', result.AccountNumber, '取引先番号を取得する必要あり');
-        Assert.areEqual('03-0000-0000', result.Phone, '電話を取得する必要あり');
-        Assert.areEqual('https://example.com', result.Website, 'Web サイトを取得する必要あり');
-        Assert.areEqual('千代田1-1', result.BillingStreet, '請求先住所を取得する必要あり');
-        Assert.areEqual('Selector 説明', result.Description, '説明を取得する必要あり');
+        Assert.areEqual(accountRecord.Id, result.Id);
+        Assert.areEqual('PDF Selector テスト', result.Name);
+        Assert.areEqual('SELECTOR-001', result.AccountNumber);
+        Assert.areEqual('03-0000-0000', result.Phone);
+        Assert.areEqual('https://example.com', result.Website);
+        Assert.areEqual('千代田1-1', result.BillingStreet);
+        Assert.areEqual('Selector 説明', result.Description);
     }
 
     /**
@@ -46,7 +46,7 @@ private with sharing class AccountPdfSelectorTest {
     static void testGetById2() {
         List<Account> results;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             results = SELECTOR.getById(null);
@@ -54,7 +54,7 @@ private with sharing class AccountPdfSelectorTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(results.isEmpty(), '取引先 ID が null の場合は空の List を返す必要あり');
+        Assert.isTrue(results.isEmpty());
     }
 
     /**
@@ -65,7 +65,7 @@ private with sharing class AccountPdfSelectorTest {
         Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
         List<Account> results;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             results = SELECTOR.getById(missingAccountId);
@@ -73,6 +73,6 @@ private with sharing class AccountPdfSelectorTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(results.isEmpty(), '存在しない取引先は空の List を返す必要あり');
+        Assert.isTrue(results.isEmpty());
     }
 }

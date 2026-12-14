@@ -3,15 +3,20 @@
  */
 @IsTest
 private class SetupAuditTrailExplorerWrapperTest {
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * 初期状態の空コレクション
      */
     @IsTest
     static void testSetupAuditTrailExplorerWrapper() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
+            Test.startTest();
             SetupAuditTrailExplorerWrapper result = new SetupAuditTrailExplorerWrapper();
-            Assert.areEqual(0, result.records.size(), '一覧を空で初期化します。');
-            Assert.areEqual(0, result.buckets.size(), '集計を空で初期化します。');
+            Test.stopTest();
+            Assert.areEqual(0, result.records.size());
+            Assert.areEqual(0, result.buckets.size());
         }
     }
 }

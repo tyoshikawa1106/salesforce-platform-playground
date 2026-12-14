@@ -4,14 +4,14 @@
 @IsTest
 private with sharing class OrgExplorerAccessPolicyTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 参照できない任意項目を除外
      */
     @IsTest
     static void testGetUserFields1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.usersEnabled = true;
             access.managerEnabled = false;
@@ -24,13 +24,16 @@ private with sharing class OrgExplorerAccessPolicyTest {
             Test.startTest();
             List<String> fields = access.getUserFields('MANAGER_MEMBERS');
             Test.stopTest();
-            Assert.areEqual(new List<String>{ 'Id', 'Name', 'IsActive' }, fields, '非参照の任意項目を照会へ含めない');
+            Assert.areEqual(new List<String>{ 'Id', 'Name', 'IsActive' }, fields);
         }
     }
 
+    /**
+     * 参照権限に従ってメンバー一覧の列と表示順を決定
+     */
     @IsTest
     static void testGetMemberColumns1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 参照できない任意項目を除外
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -45,7 +48,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             List<String> columns = access.getMemberColumns('ROLE_MEMBERS');
 
-            Assert.areEqual(new List<String>{ 'label', 'isActive' }, columns, '参照可能な必須列だけを公開');
+            Assert.areEqual(new List<String>{ 'label', 'isActive' }, columns);
 
             // 範囲に必要な項目とロール列だけを選択
             access = new OrgExplorerAccessPolicy();
@@ -60,9 +63,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
             access.rolesEnabled = false;
             List<String> deniedColumns = access.getMemberColumns('MANAGER_MEMBERS');
 
-            Assert.areEqual(columns.indexOf('employeeNumber') + 1, columns.indexOf('profileName'), '従業員番号の直後にプロファイルを表示する');
-            Assert.areEqual(columns.indexOf('profileName') + 1, columns.indexOf('roleName'), 'プロファイルの右隣へロールを追加する');
-            Assert.isFalse(deniedColumns.contains('roleName'), '関連ロールの権限がなければ列を公開しない');
+            Assert.areEqual(columns.indexOf('employeeNumber') + 1, columns.indexOf('profileName'));
+            Assert.areEqual(columns.indexOf('profileName') + 1, columns.indexOf('roleName'));
+            Assert.isFalse(deniedColumns.contains('roleName'));
             Test.stopTest();
         }
     }
@@ -72,7 +75,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testGetCardFieldLabels1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.usersEnabled = true;
             access.managerEnabled = false;
@@ -85,13 +88,16 @@ private with sharing class OrgExplorerAccessPolicyTest {
             Test.startTest();
             Map<String, String> cardLabels = access.getCardFieldLabels();
             Test.stopTest();
-            Assert.isTrue(cardLabels.isEmpty(), '非参照のカード項目ラベルも公開しない');
+            Assert.isTrue(cardLabels.isEmpty());
         }
     }
 
+    /**
+     * 参照できない項目を見出しから除外し、ロール列の重複を防ぐ
+     */
     @IsTest
     static void testGetMemberColumnLabels1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 参照できない任意項目を除外
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -106,7 +112,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             Map<String, String> columnLabels = access.getMemberColumnLabels('ROLE_MEMBERS');
 
-            Assert.areEqual(new Set<String>{ 'label', 'isActive' }, columnLabels.keySet(), '一覧のラベルも非参照項目を除く');
+            Assert.areEqual(new Set<String>{ 'label', 'isActive' }, columnLabels.keySet());
 
             // 範囲に必要な項目とロール列だけを選択
             access = new OrgExplorerAccessPolicy();
@@ -121,15 +127,18 @@ private with sharing class OrgExplorerAccessPolicyTest {
             access.rolesEnabled = false;
             Map<String, String> deniedLabels = access.getMemberColumnLabels('MANAGER_MEMBERS');
 
-            Assert.isFalse(labels.containsKey('roleName'), '固定見出しのロール列へ項目ラベルを重複して返さない');
-            Assert.isFalse(deniedLabels.containsKey('roleName'), '非参照列のラベルも公開しない');
+            Assert.isFalse(labels.containsKey('roleName'));
+            Assert.isFalse(deniedLabels.containsKey('roleName'));
             Test.stopTest();
         }
     }
 
+    /**
+     * メンバー一覧とカードに同じ項目ラベルを表示
+     */
     @IsTest
     static void testGetMemberColumnLabels2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 非公開の連絡先項目をノード検索から除外
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -145,11 +154,11 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             Map<String, String> columnLabels = access.getMemberColumnLabels('ROLE_MEMBERS');
 
-            Assert.areEqual(User.Department.getDescribe().getLabel(), columnLabels.get('department'), '一覧とカードの部署ラベルが一致する');
-            Assert.areEqual(User.Title.getDescribe().getLabel(), columnLabels.get('title'), '一覧とカードの役職ラベルが一致する');
-            Assert.areEqual(User.EmployeeNumber.getDescribe().getLabel(), columnLabels.get('employeeNumber'), '従業員番号のラベルも項目定義に従う');
-            Assert.isFalse(columnLabels.containsKey('role'), '一覧にないロール列を追加しない');
-            Assert.isFalse(columnLabels.containsKey('managerName'), 'マネージャーの固定見出しを項目ラベルで上書きしない');
+            Assert.areEqual(User.Department.getDescribe().getLabel(), columnLabels.get('department'));
+            Assert.areEqual(User.Title.getDescribe().getLabel(), columnLabels.get('title'));
+            Assert.areEqual(User.EmployeeNumber.getDescribe().getLabel(), columnLabels.get('employeeNumber'));
+            Assert.isFalse(columnLabels.containsKey('role'));
+            Assert.isFalse(columnLabels.containsKey('managerName'));
 
             // ユーザーを参照できない場合の空の表示列
             access = new OrgExplorerAccessPolicy();
@@ -157,7 +166,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             Map<String, String> labels = access.getMemberColumnLabels('ROLE_MEMBERS');
 
-            Assert.isTrue(labels.isEmpty(), 'ユーザーを参照できなければ一覧ラベルも公開しない');
+            Assert.isTrue(labels.isEmpty());
             Test.stopTest();
         }
     }
@@ -167,7 +176,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testGetCardFieldLabels2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.usersEnabled = true;
             access.managerEnabled = true;
@@ -187,8 +196,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
                     'title' => User.Title.getDescribe().getLabel(),
                     'role' => User.UserRoleId.getDescribe().getLabel()
                 },
-                cardLabels,
-                'カードのラベルを項目定義から取得する'
+                cardLabels
             );
         }
     }
@@ -198,7 +206,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testGetUserFields2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.usersEnabled = true;
             access.managerEnabled = true;
@@ -215,8 +223,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
             Test.stopTest();
             Assert.areEqual(
                 new List<String>{ 'Id', 'Name', 'IsActive', 'ManagerId', 'UserRoleId', 'Title', 'Department' },
-                nodeFields,
-                '図と候補へメール・プロファイルを取得しない'
+                nodeFields
             );
             Assert.areEqual(
                 new List<String>{
@@ -231,15 +238,17 @@ private with sharing class OrgExplorerAccessPolicyTest {
                     'EmployeeNumber',
                     'ProfileId'
                 },
-                memberFields,
-                '一覧では許可済み項目だけを追加'
+                memberFields
             );
         }
     }
 
+    /**
+     * 必須項目の参照権限がない場合は列を公開しない
+     */
     @IsTest
     static void testGetMemberColumns2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 非公開の連絡先項目をノード検索から除外
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -257,8 +266,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             Assert.areEqual(
                 new List<String>{ 'label', 'email', 'department', 'title', 'managerName', 'employeeNumber', 'profileName', 'isActive' },
-                columns,
-                '参照可能な列を表示順で提供'
+                columns
             );
 
             // ユーザーを参照できない場合の空の表示列
@@ -267,7 +275,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
 
             columns = access.getMemberColumns('ROLE_MEMBERS');
 
-            Assert.isTrue(columns.isEmpty(), 'ユーザーの必須項目を参照できなければ列を公開しない');
+            Assert.isTrue(columns.isEmpty());
             Test.stopTest();
         }
     }
@@ -277,7 +285,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testGetUserFields3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.usersEnabled = true;
             access.managerEnabled = true;
@@ -292,46 +300,41 @@ private with sharing class OrgExplorerAccessPolicyTest {
             access.rolesEnabled = false;
             List<String> deniedFields = access.getUserFields('MANAGER_MEMBERS');
             Test.stopTest();
-            Assert.isFalse(candidateFields.contains('ManagerId'), '候補では上司IDを取得しない');
-            Assert.isFalse(candidateFields.contains('UserRoleId'), '候補では所属ロールIDを取得しない');
-            Assert.isFalse(candidateFields.contains('EmployeeNumber'), '候補へ従業員番号を取得しない');
-            Assert.isTrue(roleFields.contains('EmployeeNumber'), 'ロール一覧で従業員番号を取得する');
-            Assert.isTrue(managerFields.contains('EmployeeNumber'), '上司一覧で従業員番号を取得する');
-            Assert.isFalse(roleFields.contains('UserRoleId'), 'ロール側一覧に不要な所属IDを取得しない');
-            Assert.isTrue(managerFields.contains('UserRoleId'), '上司側一覧のロール名取得に必要なIDを取得する');
-            Assert.isFalse(deniedFields.contains('UserRoleId'), '関連ロールを参照できなければ所属IDも取得しない');
+            Assert.isFalse(candidateFields.contains('ManagerId'));
+            Assert.isFalse(candidateFields.contains('UserRoleId'));
+            Assert.isFalse(candidateFields.contains('EmployeeNumber'));
+            Assert.isTrue(roleFields.contains('EmployeeNumber'));
+            Assert.isTrue(managerFields.contains('EmployeeNumber'));
+            Assert.isFalse(roleFields.contains('UserRoleId'));
+            Assert.isTrue(managerFields.contains('UserRoleId'));
+            Assert.isFalse(deniedFields.contains('UserRoleId'));
         }
     }
 
+    /**
+     * 画面に公開する例外の文言を限定
+     */
     @IsTest
     static void testCreateException() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 内部失敗を固定の公開エラーへ変換
             OrgExplorerAccessPolicy.requireValidRequest(null);
             OrgExplorerAccessPolicy.requireValidRequest('');
             AuraHandledException error = OrgExplorerAccessPolicy.createException('SERVER_ERROR');
 
-            Assert.areEqual(
-                '取得できませんでした。時間をおいて再試行してください。',
-                error.getMessage(),
-                '固定文言だけを返す'
-            );
+            Assert.areEqual('取得できませんでした。時間をおいて再試行してください。', error.getMessage());
 
             // 参照拒否を内部の照会情報なしで通知
             error = OrgExplorerAccessPolicy.createException('ACCESS_DENIED');
 
-            Assert.areEqual(
-                '必要な参照権限がありません。管理者へ確認してください。',
-                error.getMessage(),
-                '固定文言だけを返す'
-            );
+            Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', error.getMessage());
 
             // 内部例外を固定メッセージへ変換し、公開済み例外を保持
             AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
             AuraHandledException fallback = OrgExplorerAccessPolicy.createException('UNKNOWN');
 
-            Assert.areEqual(unknown.getMessage(), fallback.getMessage(), '未知のコードも一般エラーに統一');
+            Assert.areEqual(unknown.getMessage(), fallback.getMessage());
             Test.stopTest();
         }
     }
@@ -341,13 +344,13 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testRequireValidRequest() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 OrgExplorerAccessPolicy.requireValidRequest('INVALID_REQUEST');
-                Assert.fail('不正要求を拒否する');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.areEqual('入力内容を確認してください。', error.getMessage(), '検証失敗は固定の公開メッセージで通知');
+                Assert.areEqual('入力内容を確認してください。', error.getMessage());
             }
             Test.stopTest();
         }
@@ -358,7 +361,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
      */
     @IsTest
     static void testToPublicException() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AuraHandledException published = OrgExplorerAccessPolicy.createException('NOT_FOUND_OR_UNAVAILABLE');
             Test.startTest();
             AuraHandledException retained = OrgExplorerAccessPolicy.toPublicException(published);
@@ -366,10 +369,10 @@ private with sharing class OrgExplorerAccessPolicyTest {
             AuraHandledException cursorFailure = OrgExplorerAccessPolicy.toPublicException(new System.FatalCursorException('非公開の継続位置'));
             AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
             Test.stopTest();
-            Assert.areEqual(published, retained, '公開済み例外を一般エラーで上書きしない');
-            Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', queryFailure.getMessage(), '照会の内部情報を公開しない');
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', cursorFailure.getMessage(), '標準カーソル失効を固定文で通知');
-            Assert.areEqual('取得できませんでした。時間をおいて再試行してください。', unknown.getMessage(), '内部例外は固定文に限定');
+            Assert.areEqual(published, retained);
+            Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', queryFailure.getMessage());
+            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', cursorFailure.getMessage());
+            Assert.areEqual('取得できませんでした。時間をおいて再試行してください。', unknown.getMessage());
         }
     }
 

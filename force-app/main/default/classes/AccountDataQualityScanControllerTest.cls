@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class AccountDataQualityScanControllerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * スキャン履歴がない場合の応答
@@ -13,7 +13,7 @@ private with sharing class AccountDataQualityScanControllerTest {
     static void testGetLatestScan1() {
         AccountDataQualityScanWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = AccountDataQualityScanController.getLatestScan();
@@ -21,7 +21,7 @@ private with sharing class AccountDataQualityScanControllerTest {
             Test.stopTest();
         }
 
-        Assert.isNull(result, 'スキャン履歴がない場合はnullを返す必要あり');
+        Assert.isNull(result);
     }
 
     /**
@@ -33,7 +33,7 @@ private with sharing class AccountDataQualityScanControllerTest {
         AccountDataQualityScanWrapper startResult;
         DataQualityScan__c savedScan;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             startResult = AccountDataQualityScanController.startScan();
@@ -52,10 +52,10 @@ private with sharing class AccountDataQualityScanControllerTest {
             ];
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, startResult.status, '画面には非同期登録直後の待機状態を返す必要あり');
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, savedScan.Status__c, '非同期処理後は完了状態を保存する必要あり');
-        Assert.areEqual(1, savedScan.Total_Count__c, 'Cursor作成時の対象総件数を保存する必要あり');
-        Assert.areEqual(testUser.Id, savedScan.Requested_By__c, '開始利用者を保存する必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, startResult.status);
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, savedScan.Status__c);
+        Assert.areEqual(1, savedScan.Total_Count__c);
+        Assert.areEqual(testAdminUser.Id, savedScan.Requested_By__c);
     }
 
     /**
@@ -63,8 +63,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      */
     @IsTest
     static void testStartScan2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new DataQualityScan__c(
                 Status__c = AccountDataQualityScanService.STATUS_RUNNING,
                 Target_Object__c = 'Account',
@@ -82,9 +81,9 @@ private with sharing class AccountDataQualityScanControllerTest {
             Test.startTest();
             try {
                 AccountDataQualityScanController.startScan();
-                Assert.fail('実行中スキャンがある場合は開始を拒否する必要あり');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('実行中'), '利用者へ実行中であることを案内する必要あり');
+                Assert.isTrue(e.getMessage().contains('実行中'));
             }
             Test.stopTest();
         }
@@ -95,21 +94,21 @@ private with sharing class AccountDataQualityScanControllerTest {
      */
     @IsTest
     static void testInsertScanRecord() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDataQualityScanService service = new AccountDataQualityScanService();
-            DataQualityScan__c first = service.createPendingScan(0, testUser.Id);
-            DataQualityScan__c concurrent = service.createPendingScan(0, testUser.Id);
+            DataQualityScan__c first = service.createPendingScan(0, testAdminUser.Id);
+            DataQualityScan__c concurrent = service.createPendingScan(0, testAdminUser.Id);
             insert first;
             Database.SaveResult rejected = Database.insert(concurrent, false, AccessLevel.USER_MODE);
             Test.startTest();
             try {
                 AccountDataQualityScanController.insertScanRecord(concurrent);
-                Assert.fail('後から届いた開始要求を拒否する');
+                Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains(rejected.getErrors()[0].getMessage()), '同時実行キーの DML 原文を返す');
+                Assert.isTrue(e.getMessage().contains(rejected.getErrors()[0].getMessage()));
             }
             Test.stopTest();
-            Assert.isNull(concurrent.Id, '同じ対象の受付レコードを重複作成しない');
+            Assert.isNull(concurrent.Id);
         }
     }
 
@@ -121,7 +120,7 @@ private with sharing class AccountDataQualityScanControllerTest {
         DataQualityScan__c scanRecord;
         AccountDataQualityScanWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
                 Target_Object__c = 'Account', Processed_Count__c = 0, Missing_Phone_Count__c = 0,
                 Missing_Industry_Count__c = 0, Missing_Address_Count__c = 0, Missing_Website_Count__c = 0,
@@ -142,9 +141,9 @@ private with sharing class AccountDataQualityScanControllerTest {
             Test.stopTest();
         }
 
-        Assert.areEqual('', result.accessErrorMessage, '通常応答には権限不足の案内を含めない必要あり');
-        Assert.areEqual(scanRecord.Id, result.scanId, '直近スキャンのIDを返す必要あり');
-        Assert.areEqual(100, result.progressPercent, '完了済みスキャンは進捗100パーセントにする必要あり');
+        Assert.areEqual('', result.accessErrorMessage);
+        Assert.areEqual(scanRecord.Id, result.scanId);
+        Assert.areEqual(100, result.progressPercent);
     }
 
     /**
@@ -152,13 +151,13 @@ private with sharing class AccountDataQualityScanControllerTest {
      */
     @IsTest
     static void testGetLatestScanForAccess() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.getLatestScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage, '参照権限の不足を通知');
-            Assert.areEqual(0, Limits.getQueries(), '拒否後に履歴を取得しない');
-            Assert.areEqual(0, Limits.getDmlStatements(), '拒否後に保存しない');
-            Assert.areEqual(0, Limits.getQueueableJobs(), '拒否後にスキャンを登録しない');
+            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage);
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
+            Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
     }
@@ -168,13 +167,13 @@ private with sharing class AccountDataQualityScanControllerTest {
      */
     @IsTest
     static void testStartScanForAccess() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage, '参照権限の不足を通知');
-            Assert.areEqual(0, Limits.getQueries(), '拒否後に履歴を取得しない');
-            Assert.areEqual(0, Limits.getDmlStatements(), '拒否後に保存しない');
-            Assert.areEqual(0, Limits.getQueueableJobs(), '拒否後にスキャンを登録しない');
+            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage);
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
+            Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
     }

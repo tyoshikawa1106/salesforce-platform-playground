@@ -142,7 +142,7 @@ Map を渡す場合はキーと値の意味を、引数に結果を書き込む�
 - バッチサイズや表示上限など、コード・設定で管理する調整値をコメントへ重複記載しない。値が変わっても目的が変わらない処理は、その目的を書く。
 - `// accountRecord を準備` や `// normalizeNames を実行` のように、変数名やメソッド名を言い換えるだけのコメントを書かない。
 - テストクラスの `System.runAs`、`Test.startTest()`、`Test.stopTest()` にはコメントを付けず、必要に応じて空白行で実行範囲を見やすく区切る。
-- テストの assertion / fail メッセージは日本語で書く。API 名、項目名、クラス名などの識別子は必要に応じてそのまま使う。
+- アサーションに失敗時のメッセージ引数を指定しない。例外メッセージが検証対象の場合は、期待値や検証条件として残す。
 - 同じ意図を ApexDoc と通常コメントで重複させない。
 - 日本語コメントは ApexDoc と同じく、機能ラベル調にし、文末の `です` / `ます` / `。` を使わない。
 
@@ -487,7 +487,7 @@ UI、Flow、API、非同期処理、静的解析抑止に関わるアノテー�
 - 同名テストは本体と同じリポジトリに恒久的に保存し、本体の組織反映時にテストも反映する。一時ファイルやdry-runだけのテストを、この対応テストの代替にしない。検証後に対応テストを除去した状態を完了としない。
 - テストメソッドは検証対象のメソッドごとに分け、名前は `test` に対象メソッド名を大文字始まりで続ける。同じメソッドで引数と期待値だけが異なるケースは、一つのテスト内でまとめて確認する。権限、非同期処理、モックなどの実行条件を分けるために複数のテストを設ける場合は、すべての末尾に `1` からの連番を付ける。コンストラクターを検証する場合はクラス名を使い、条件と期待結果はコメントとアサーションに記載する。
 - Batchable のバッチ本体は、開始時の対象選択、スコープの処理、終了時の通知や後続ジョブを一連の実行として `testExecute` で検証する。実行条件を分ける場合は `testExecute1`、`testExecute2` のように連番を付ける。
-- テストメソッドの `@IsTest` の上には、確認できる振る舞いを短い ApexDoc コメントで書く。テストメソッドの `@IsTest` の付与は PMD の `ApexUnitTestMethodShouldHaveIsTestAnnotation` でチェックされる。
+- すべてのテストメソッドで `@IsTest` の直前に、確認する振る舞いを短い ApexDoc コメントで書く。テストメソッドの `@IsTest` の付与は PMD の `ApexUnitTestMethodShouldHaveIsTestAnnotation` でチェックされる。
 - テストデータはテスト内で作成し、組織内の既存データに依存しない。
 
 ### テスト対象インスタンス
@@ -499,19 +499,20 @@ UI、Flow、API、非同期処理、静的解析抑止に関わるアノテー�
 ```apex
 private static ObjectRecordSearchService service = new ObjectRecordSearchService();
 
-private static User testUser = new User(Id = UserInfo.getUserId());
+private static User testAdminUser = new User(Id = UserInfo.getUserId());
 ```
 
 ### テストデータの準備
 
-- `@TestSetup`は原則使用しない。各テストメソッドで必要な準備だけを明示的に行い、データを使わないケースへ一律のINSERTを持ち込まない。
-- テストデータは各テストクラス内で作成し、保存が必要な場面だけ明示的にDMLを実行する。1テストメソッドで使用するINSERT件数は、`@TestSetup`を含めて1オブジェクトあたり20件以内にする。超過が必要な場合は理由を説明し、許可を得てから作成する。
-- 同じクラス内で繰り返す複雑な準備は、そのテストクラスのprivate helperへまとめてよい。別の共通ファクトリへ移さない。
+- 当面、`TestDataFactory` を呼び出すのは専用テストの `TestDataFactoryTest` に限定する。他の機能では、ログインユーザーの取得とテストデータの準備を各テストクラス内で行う。
+- `@TestSetup` の使用を禁止する。各テストメソッドで必要な準備だけを明示的に行い、データを使わないケースへ一律のINSERTを持ち込まない。
+- テストデータは各テストクラス内で作成し、保存が必要な場面だけ明示的にDMLを実行する。1テストメソッドで使用するINSERT件数は、1オブジェクトあたり20件以内にする。超過が必要な場合は理由を説明し、許可を得てから作成する。
+- テストデータ作成メソッドは各テストクラスの末尾にまとめる。`TestDataFactory` の作り方を参考に、レコードの生成、項目設定、必要な場合の保存を順に記述する。複数のテストで使う準備処理も同じクラス内に置く。
 - 設定オブジェクトと業務レコードを同じtransactionで保存する場合は、`System.runAs`でMixed DMLを避ける。
 
 ### 実行ブロック
 
-- `System.runAs(...)` に渡す `User` は現在のログインユーザーとし、原則としてテストクラス先頭の `private static User testUser = new User(Id = UserInfo.getUserId());` で一度取得し、各テストメソッド内で毎回 User query や user 取得 helper を呼ばない。
+- `System.runAs(...)` に渡す `User` は現在のログインユーザーとし、原則としてテストクラス先頭の `private static User testAdminUser = new User(Id = UserInfo.getUserId());` で一度取得し、各テストメソッド内で毎回 User query や user 取得 helper を呼ばない。
 - 実行者は標準システム管理者とし、プロファイル名や既存権限セット名に依存する権限差異テストは行わない。拒否条件は取得済みの判定値を内部引数へ渡して確認する。公開入口は実際の環境・権限を取得し、テストでも同じ判定処理を使う。所有者や組織階層そのものを確認するための追加ユーザーは、権限差異テストとは区別する。
 - 各テストメソッドの中で必ず `System.runAs(...)` を宣言し、テスト対象の処理をその中で実行する。
 - 各テストメソッドの `System.runAs(...)` 内では、`Test.startTest()` と `Test.stopTest()` を必ず宣言する。
@@ -521,7 +522,7 @@ private static User testUser = new User(Id = UserInfo.getUserId());
 ### 検証観点
 
 - 正常系だけでなく、権限、入力不足、例外、bulk 件数、変更なし record など変更範囲に関係する境界も確認する。
-- 検証には `System.assert`、`System.assertEquals`、`System.assertNotEquals` ではなく `Assert` クラスの関数を使う。例: `Assert.areEqual(expectedCount, actualCount, '対象件数が一致する必要あり');`。テストデータから期待値を定め、実際の戻り値や更新結果と比較する。PMD の `ApexUnitTestClassShouldHaveAsserts` は assertion の有無をチェックする。`Assert` クラスへの統一や検証内容の妥当性はレビューで確認する。
+- 検証には `System.assert`、`System.assertEquals`、`System.assertNotEquals` ではなく `Assert` クラスの関数を使う。例: `Assert.areEqual(expectedCount, actualCount);`。テストデータから期待値を定め、実際の戻り値や更新結果と比較する。PMD の `ApexUnitTestClassShouldHaveAsserts` は assertion の有無をチェックする。`Assert` クラスへの統一や検証内容の妥当性はレビューで確認する。
 - 原則として `@IsTest` に `SeeAllData=true` を指定せず、テスト内で用意したデータを使う。既存データが必要な理由を説明できる場合だけ `SeeAllData=true` を使う。PMD の `ApexUnitTestShouldNotUseSeeAllDataTrue` の指摘対象になるため、理由の記載だけで解消済みとは扱わない。
 - 実装詳細に強く依存するテストを追加しない。
 

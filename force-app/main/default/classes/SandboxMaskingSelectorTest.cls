@@ -3,15 +3,20 @@
  */
 @IsTest
 private class SandboxMaskingSelectorTest {
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * マスキング設定の取得結果
      */
     @IsTest
     static void testCountRecords() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Account account = new Account(Name = 'テスト');
             insert as user account;
+            Test.startTest();
             Assert.areEqual(1, new SandboxMaskingSelector().countRecords('Account', ''));
+            Test.stopTest();
         }
     }
 
@@ -20,7 +25,7 @@ private class SandboxMaskingSelectorTest {
      */
     @IsTest
     static void testWritableFields() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             SandboxMaskingSelector selector = new SandboxMaskingSelector();
             Test.startTest();
             List<EntityParticle> fields = selector.writableFields('ContentVersion', new Set<String>{'Title', 'FileExtension', 'Unknown__c'});
