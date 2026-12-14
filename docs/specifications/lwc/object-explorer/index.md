@@ -90,7 +90,7 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 | [ObjectExplorerApiClient](../../../../force-app/main/default/classes/ObjectExplorerApiClient.cls)             | 項目監査のTooling照会・分類のREST照会とMetadata定義読取・更新                                                                  | [ObjectExplorerApiClientTest](../../../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)             |
 | [ObjectExplorerApiProtocol](../../../../force-app/main/default/classes/ObjectExplorerApiProtocol.cls)         | 分類応答・カスタム項目XMLの保持・保存状態の変換                                                                                | [ObjectExplorerApiProtocolTest](../../../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)         |
 
-テストでは現在の実行ユーザーを直接取得し、共通の`TestDataFactory`には依存しません。
+テストでは現在の実行ユーザーを直接取得します。
 
 ### 設定・権限
 
@@ -143,12 +143,6 @@ ControllerはAPI通信と保存の順序を管理し、SOAPのXML生成・応答
 ### 関連コンポーネント
 
 組織エクスプローラーの画面構成を参考にした独立したLWCです。
-
-### 対応するApexテスト
-
-| テスト対象のApexクラス | テストクラス                                                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `TestDataFactory`      | [TestDataFactoryTest](../../../../force-app/main/default/classes/TestDataFactoryTest.cls) |
 
 ## アクセスするデータ・項目
 

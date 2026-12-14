@@ -253,42 +253,5 @@ public with sharing class SalesforceApiProtocol {
             }
             return (List<Object>)parsed;
         }
-
-        /**
-         * API の単一取得結果の照合
-         * @param response クエリ応答
-         * @param idField 照合する識別子の属性名
-         * @param expectedId 呼び出し元で確定した対象識別子
-         * @return 対象の一致を確認した一件
-         */
-        public Map<String, Object> requireQueryRecord(Map<String, Object> response, String idField, String expectedId) {
-            // 必須の比較条件を省略した照合は受け付けない
-            if (String.isBlank(idField) || String.isBlank(expectedId)) {
-                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
-            }
-            Map<String, Object> record = readSingleRecord(response);
-            Boolean identified = hasRequiredText(record, new Set<String>{ idField });
-            if (!identified || (String)record.get(idField) != expectedId) {
-                throw new SalesforceApiClient.IntegrationException('[OE-API-ID-MISMATCH] API応答の識別子が確認対象と一致しません。');
-            }
-            return record;
-        }
-        /**
-         * API 応答の行・件数・型の検証
-         * @param response 未検証のクエリ応答
-         * @return 非nullの一件の行
-         */
-        private Map<String, Object> readSingleRecord(Map<String, Object> response) {
-            if (!(response?.get('records') instanceof List<Object>)) {
-                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
-            }
-            List<Object> records = (List<Object>)response.get('records');
-            if (records.size() != 1 || !(records[0] instanceof Map<String, Object>)) {
-                throw new SalesforceApiClient.IntegrationException('APIの確認対象を一意に取得できません。');
-            }
-            return (Map<String, Object>)records[0];
-        }
-
     }
-
 }

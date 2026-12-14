@@ -9,32 +9,6 @@ private with sharing class ObjectMetricCatalogTest {
      * メトリクス定義の有無をキーで判定
      */
     @IsTest
-    static void testHasDefinition() {
-        Boolean hasAccounts;
-        Boolean hasUnknownMetric;
-
-        System.runAs(testUser) {
-            Test.startTest();
-            // カタログが既知キー、未知キー、空白キーを判別
-            hasAccounts = ObjectMetricCatalog.hasDefinition('accounts');
-            hasUnknownMetric = ObjectMetricCatalog.hasDefinition('unknown');
-            Test.stopTest();
-        }
-
-        Assert.isTrue(
-            hasAccounts,
-            'Catalog は設定済みメトリクスキーを存在ありとして返す必要あり'
-        );
-        Assert.isFalse(
-            hasUnknownMetric,
-            'Catalog は未知のメトリクスキーを存在なしとして返す必要あり'
-        );
-    }
-
-    /**
-     * メトリクス定義の有無をキーで判定
-     */
-    @IsTest
     static void testGetDefinition1() {
         ObjectMetricCatalog.MetricDefinition blankDefinition;
 

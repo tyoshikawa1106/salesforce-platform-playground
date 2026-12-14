@@ -29,8 +29,17 @@ private with sharing class TaskCleanupBatchTest {
             ORDER BY Name
             LIMIT 1
         ];
-        User runner = TestDataFactory.createUser('ToDo実行者', TestDataFactory.SaveMode.DO_NOT_INSERT);
-        runner.ProfileId = limitedProfile.Id;
+        User runner = new User(
+            ProfileId = limitedProfile.Id,
+            Alias = 'testuser',
+            LastName = 'ToDo実行者',
+            Email = 'test-user@example.com',
+            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
+            TimeZoneSidKey = 'Asia/Tokyo',
+            LocaleSidKey = 'ja_JP',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'ja'
+        );
         insert runner;
 
         Task ownTask = new Task(Subject = '実行者所有', OwnerId = runner.Id);

@@ -132,8 +132,6 @@
         <members>TestDataDeleteServiceTest</members>
         <members>TestDataDeleteWrapper</members>
         <members>TestDataDeleteWrapperTest</members>
-        <members>TestDataFactory</members>
-        <members>TestDataFactoryTest</members>
         <members>OrgExplorerAccessPolicy</members>
         <members>OrgExplorerAccessPolicyTest</members>
         <members>OrgExplorerCapabilitiesResponse</members>
@@ -1360,7 +1358,6 @@
     <types>
         <members>RunAccountDelete</members>
         <members>RunSandboxMasking</members>
-        <members>ManageObjectFieldClassification</members>
         <members>ManageExternalClientAppCredentials</members>
         <name>CustomPermission</name>
     </types>

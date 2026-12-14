@@ -146,35 +146,6 @@ private with sharing class SalesforceApiProtocolTest {
     }
 
     /**
-     * 接続先の件数と識別子を検証
-     */
-    @IsTest
-    static void testRequireQueryRecord1() {
-        System.runAs(testUser) {
-            Test.startTest();
-            try {
-                reader.requireQueryRecord(new Map<String, Object>{ 'records' => new List<Object>() }, 'Id', 'expected');
-                Assert.fail('対象なしを拒否');
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一意'), '件数不正を通知');
-            }
-            try {
-                reader.requireQueryRecord(
-                    new Map<String, Object>{
-                        'records' => new List<Object>{ new Map<String, Object>{ 'Id' => 'other' } }
-                    },
-                    'Id',
-                    'expected'
-                );
-                Assert.fail('別対象を拒否');
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'), '対象不一致を通知');
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 既知のタイムアウトの分類と API 本文の非公開
      */
     @IsTest
@@ -188,77 +159,6 @@ private with sharing class SalesforceApiProtocolTest {
             Test.stopTest();
             Assert.isTrue(code.contains('HTTP 400'), 'HTTP状態を保持');
             Assert.isFalse(code.contains('PRIVATE'), 'コードのない自由文を公開しない');
-        }
-    }
-
-    /**
-     * 対象が一致する単一レコードの取得
-     */
-    @IsTest
-    static void testRequireQueryRecord2() {
-
-        System.runAs(testUser) {
-            Map<String, Object> record = new Map<String, Object>{ 'Id' => 'confirmed', 'Name' => '対象' };
-            Test.startTest();
-            Map<String, Object> result = reader.requireQueryRecord(new Map<String, Object>{ 'records' => new List<Object>{ record } }, 'Id', 'confirmed');
-            Test.stopTest();
-            Assert.areEqual(record, result, '照合できたレコードをそのまま返す');
-        }
-    }
-
-    /**
-     * 応答・配列・行の欠落を照合前に拒否
-     */
-    @IsTest
-    static void testRequireQueryRecord3() {
-        System.runAs(testUser) {
-            Test.startTest();
-            for (Map<String, Object> response : new List<Map<String, Object>>{
-                null, new Map<String, Object>(), new Map<String, Object>{ 'records' => null },
-                new Map<String, Object>{ 'records' => new List<Object>{ null } }
-            }) {
-                try {
-                    reader.requireQueryRecord(response, 'Id', 'expected');
-                    Assert.fail('必須値の欠落を拒否');
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('一意'), '欠落を明示したエラーで拒否');
-                }
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 空白の照合属性・期待値・応答 ID の拒否
-     */
-    @IsTest
-    static void testRequireQueryRecord4() {
-        System.runAs(testUser) {
-            Test.startTest();
-            Map<String, Object> row = new Map<String, Object>{ 'Id' => 'expected' };
-            Map<String, Object> response = new Map<String, Object>{ 'records' => new List<Object>{ row } };
-            for (String value : new List<String>{ null, '', '   ' }) {
-                try {
-                    reader.requireQueryRecord(response, value, 'expected');
-                    Assert.fail('必須値の欠落を拒否');
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('一意'), '欠落を明示したエラーで拒否');
-                }
-                try {
-                    reader.requireQueryRecord(response, 'Id', value);
-                    Assert.fail('必須値の欠落を拒否');
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('一意'), '欠落を明示したエラーで拒否');
-                }
-                row.put('Id', value);
-                try {
-                    reader.requireQueryRecord(response, 'Id', 'expected');
-                    Assert.fail('必須値の欠落を拒否');
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('ID-MISMATCH'), '欠落を明示したエラーで拒否');
-                }
-            }
-            Test.stopTest();
         }
     }
 
