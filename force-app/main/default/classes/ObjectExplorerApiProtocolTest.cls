@@ -43,49 +43,27 @@ private with sharing class ObjectExplorerApiProtocolTest {
                 'done' => false,
                 'records' => new List<Object>{ row }
             };
-            try {
-                reader.readClassifyData(response, new Set<String>{ 'Name' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不足'));
-            }
+            Set<String> requested = new Set<String>{ 'Name' };
+            assertInvalidClassification(response, requested, '不足');
+
             response.put('done', true);
             row.remove('BusinessOwnerId');
-            try {
-                reader.readClassifyData(response, new Set<String>{ 'Name' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('属性'));
-            }
+            assertInvalidClassification(response, requested, '属性');
+
             response.put('records', new List<Object>{ classifyRow(), classifyRow() });
-            try {
-                reader.readClassifyData(response, new Set<String>{ 'Name', 'Phone' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
-            }
+            assertInvalidClassification(response, new Set<String>{ 'Name', 'Phone' }, '一致');
+
             for (Map<String, Object> invalid : new List<Map<String, Object>>{
                 null, new Map<String, Object>{ 'done' => true, 'records' => null },
                 new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } }
             }) {
-                try {
-                    reader.readClassifyData(invalid, new Set<String>{ 'Name' });
-                    Assert.fail();
-                }
-                catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('分類'));
-                }
+                assertInvalidClassification(invalid, requested, '分類');
             }
             for (String missing : new List<String>{ null, '', '   ' }) {
                 Map<String, Object> invalidRow = classifyRow();
                 invalidRow.put('DurableId', missing);
-                try {
-                    reader.readClassifyData(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ invalidRow } }, new Set<String>{ 'Name' });
-                    Assert.fail();
-                }
-                catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('属性'));
-                }
+                response.put('records', new List<Object>{ invalidRow });
+                assertInvalidClassification(response, requested, '属性');
             }
 
             Map<String, Object> record = classifyRow();
@@ -379,6 +357,21 @@ private with sharing class ObjectExplorerApiProtocolTest {
             state.rejected = true;
             Assert.isTrue(ObjectExplorerApiProtocol.saveStage(state).startsWith('[OE-SAVE-REJECTED]'));
             Test.stopTest();
+        }
+    }
+
+    /**
+     * 分類情報の不正な応答を理由ごとに拒否することを確認
+     * @param response 検証するAPI応答
+     * @param requested 要求した項目名
+     * @param reason 例外本文に含まれる拒否理由
+     */
+    private static void assertInvalidClassification(Map<String, Object> response, Set<String> requested, String reason) {
+        try {
+            reader.readClassifyData(response, requested);
+            Assert.fail();
+        } catch (SalesforceApiClient.IntegrationException error) {
+            Assert.isTrue(error.getMessage().contains(reason));
         }
     }
 

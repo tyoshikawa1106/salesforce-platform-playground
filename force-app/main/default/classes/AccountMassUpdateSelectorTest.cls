@@ -184,22 +184,20 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 個人取引先を混在させた ID 指定でも法人だけをロック
+     * 法人をロックし、個人取引先を利用できる場合は同時指定した個人を除外
      */
     @IsTest
     static void testLockAccounts2() {
         System.runAs(testAdminUser) {
             List<RecordType> types = personAccountTypes();
-            if (types.isEmpty()) {
-                return;
-            }
-            List<Account> records = createPersonAndBusiness(types[0].Id);
+            Id personTypeId = types.isEmpty() ? null : types[0].Id;
+            List<Account> records = createPersonAndBusiness(personTypeId);
             AccountMassUpdateWrapper query = service.prepareSearch(new AccountMassUpdateWrapper());
             Test.startTest();
             List<Account> locked = selector.lockAccounts(new Map<Id, Account>(records).keySet(), query);
             Test.stopTest();
             Assert.areEqual(1, locked.size());
-            Assert.areEqual(records[1].Id, locked[0].Id);
+            Assert.areEqual(records[records.size() - 1].Id, locked[0].Id);
         }
     }
 
@@ -224,18 +222,23 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 個人・法人を一件ずつ登録
-     * @param recordTypeId 個人取引先のレコードタイプID
-     * @return 個人・法人の順に並べた登録済み取引先
+     * 法人と、利用可能な場合は個人取引先を登録
+     * @param recordTypeId 個人取引先のレコードタイプID。利用できない場合はnull
+     * @return 法人を末尾に置いた登録済み取引先
      */
     private static List<Account> createPersonAndBusiness(Id recordTypeId) {
-        Account person = new Account();
-        person.put('RecordTypeId', recordTypeId);
-        person.put('LastName', '個人除外テスト');
-        insert person;
+        List<Account> records = new List<Account>();
+        if (recordTypeId != null) {
+            Account person = new Account();
+            person.put('RecordTypeId', recordTypeId);
+            person.put('LastName', '個人除外テスト');
+            insert person;
+            records.add(person);
+        }
         Account business = new Account();
         business.Name = '法人対象';
         insert business;
-        return new List<Account>{person, business};
+        records.add(business);
+        return records;
     }
 }

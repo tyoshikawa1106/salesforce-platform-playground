@@ -264,23 +264,22 @@ private class SandboxMaskingControllerTest {
         SandboxMaskingServiceTest.useSandbox();
         System.runAs(testAdminUser) {
             SObject product = products.newEditableProduct();
-            if (product == null) {
-                return;
-            }
-            product.put('Name', 'マスキング検証');
-            product.put('Description', '商品説明');
-            product.put('IsActive', true);
-            insert as user product;
+            Account accountRecord = new Account(Name = '手動設定の確認', Description = '会社説明', NumberOfEmployees = 12);
+            insert as user accountRecord;
+            Map<String, String> inputs = new Map<String, String>{ 'Account' => 'Description, NumberOfEmployees' };
+            products.insertForMasking(product, inputs);
             Test.startTest();
-            SandboxMaskingController.startRunWithFields(new Map<String, String>{
-                'Product2' => 'Name, Description, IsActive'
-            });
+            SandboxMaskingController.startRunWithFields(inputs);
             Test.stopTest();
-            SObject saved = Database.queryWithBinds('SELECT Name, Description, IsActive FROM Product2 WHERE Id = :productId',
-                new Map<String, Object>{'productId' => product.Id}, AccessLevel.USER_MODE)[0];
-            Assert.areEqual('********', saved.get('Name'));
-            Assert.areEqual('********', saved.get('Description'));
-            Assert.areEqual(true, saved.get('IsActive'));
+            Account savedAccount = [
+                SELECT Description, NumberOfEmployees
+                FROM Account
+                WHERE Id = :accountRecord.Id
+                WITH USER_MODE
+            ];
+            Assert.areEqual('********', savedAccount.Description);
+            Assert.areEqual(12, savedAccount.NumberOfEmployees);
+            products.assertMasked(product);
         }
     }
 
@@ -317,46 +316,14 @@ private class SandboxMaskingControllerTest {
                 WITH USER_MODE
             ];
             Assert.areEqual('テスト' + company.Id, savedCompany.Name);
-            List<AsyncApexJob> nextJobs = [
-                SELECT
-                     Id
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'SandboxMaskingBatch'
-                AND
-                    JobType = 'BatchApex'
-                AND
-                    Id !=: firstJob
-                WITH USER_MODE
-            ];
-            Assert.areEqual(4, nextJobs.size());
+            assertFollowingJobs(firstJob);
             Task savedTask = [SELECT Subject, Description FROM Task WHERE Id = :todo.Id WITH USER_MODE];
             Event savedEvent = [SELECT Subject, Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE];
             Assert.areEqual('********', savedTask.Description);
             Assert.areEqual(todo.Subject, savedTask.Subject);
             Assert.areEqual('********', savedEvent.Description);
             Assert.areEqual(meeting.Subject, savedEvent.Subject);
-            Contact queriedContact = [
-                SELECT
-                     LastName
-                FROM
-                    Contact
-                WHERE
-                    Id=: contact.Id
-                WITH USER_MODE
-            ];
-            Assert.areEqual(String.valueOf(contact.Id), queriedContact.LastName);
-            Lead queriedLead = [
-                SELECT
-                     LastName
-                FROM
-                    Lead
-                WHERE
-                    Id=: lead.Id
-                WITH USER_MODE
-            ];
-            Assert.areEqual(String.valueOf(lead.Id), queriedLead.LastName);
+            assertMaskedNames(contact.Id, lead.Id);
         }
     }
 
@@ -451,9 +418,66 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
+     * 取引先に続く4件のマスキングジョブの登録を確認
+     * @param firstJob 最初の取引先マスキングジョブID
+     */
+    private static void assertFollowingJobs(Id firstJob) {
+        Integer jobCount = [
+            SELECT COUNT()
+            FROM AsyncApexJob
+            WHERE ApexClass.Name = 'SandboxMaskingBatch'
+            AND JobType = 'BatchApex'
+            AND Id != :firstJob
+            WITH USER_MODE
+        ];
+        Assert.areEqual(4, jobCount);
+    }
+
+    /**
+     * 取引先責任者とリードの姓がそれぞれのIDに置き換わったことを確認
+     * @param contactId 取引先責任者ID
+     * @param leadId リードID
+     */
+    private static void assertMaskedNames(Id contactId, Id leadId) {
+        Contact savedContact = [SELECT LastName FROM Contact WHERE Id = :contactId WITH USER_MODE];
+        Lead savedLead = [SELECT LastName FROM Lead WHERE Id = :leadId WITH USER_MODE];
+        Assert.areEqual(String.valueOf(contactId), savedContact.LastName);
+        Assert.areEqual(String.valueOf(leadId), savedLead.LastName);
+    }
+
+    /**
      * Sandboxマスキング画面
      */
     private class ProductData {
+
+        /**
+         * 利用可能な場合に商品を登録してマスキング対象に追加
+         * @param product 未保存の商品。利用できない場合は null
+         * @param inputs オブジェクトごとの対象項目
+         */
+        private void insertForMasking(SObject product, Map<String, String> inputs) {
+            if (product != null) {
+                product.put('Name', 'マスキング検証');
+                product.put('Description', '商品説明');
+                product.put('IsActive', true);
+                insert as user product;
+                inputs.put('Product2', 'Name, Description, IsActive');
+            }
+        }
+
+        /**
+         * 商品を登録した場合にテキスト項目だけが更新されたことを確認
+         * @param product 検証用の商品。利用できない場合は null
+         */
+        private void assertMasked(SObject product) {
+            if (product != null) {
+                SObject saved = Database.queryWithBinds('SELECT Name, Description, IsActive FROM Product2 WHERE Id = :productId',
+                    new Map<String, Object>{'productId' => product.Id}, AccessLevel.USER_MODE)[0];
+                Assert.areEqual('********', saved.get('Name'));
+                Assert.areEqual('********', saved.get('Description'));
+                Assert.areEqual(true, saved.get('IsActive'));
+            }
+        }
 
         /**
          * 商品の検証データに使う項目の有無と権限を照合する

@@ -55,16 +55,20 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testGetView1() {
         System.runAs(testAdminUser) {
-            if (String.isNotEmpty(environmentError)) {
-                Assert.areEqual(environmentError, TestDataDeleteController.getView(null).errorMessage);
-                return;
+            Id jobId;
+            if (String.isEmpty(environmentError)) {
+                TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
+                jobId = accepted.jobId;
             }
-            TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
             Test.startTest();
-            TestDataDeleteWrapper view = TestDataDeleteController.getView(accepted.jobId);
-            Assert.areEqual('RUNNING', view.executionState);
-            Assert.areEqual(accepted.jobId, String.valueOf(view.jobs[0].Id));
-            System.abortJob(accepted.jobId);
+            TestDataDeleteWrapper view = TestDataDeleteController.getView(jobId);
+            if (String.isNotEmpty(environmentError)) {
+                Assert.areEqual(environmentError, view.errorMessage);
+            } else {
+                Assert.areEqual('RUNNING', view.executionState);
+                Assert.areEqual(jobId, view.jobs[0].Id);
+                System.abortJob(jobId);
+            }
             Test.stopTest();
         }
     }

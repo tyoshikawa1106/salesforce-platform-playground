@@ -192,41 +192,9 @@ private with sharing class UserCreateAssistantControllerTest {
             ];
             Assert.isFalse(original.IsActive);
             Assert.areEqual('退任済', original.LastName);
-            Integer assignmentCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    PermissionSetAssignment
-                WHERE
-                    AssigneeId =: createdId
-                AND
-                    PermissionSetId =: direct.Id
-            ];
-            Assert.areEqual(1, assignmentCount);
-            Integer groupAssignmentCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    PermissionSetAssignment
-                WHERE
-                    AssigneeId =: createdId
-                AND
-                    PermissionSetGroupId =: groupRecord.Id
-            ];
-            Assert.areEqual(1, groupAssignmentCount);
-            Integer groupMemberAssignmentCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    PermissionSetAssignment
-                WHERE
-                    AssigneeId =: createdId
-                AND
-                    PermissionSetId =: member.Id
-                AND
-                    PermissionSetGroupId = null
-            ];
-            Assert.areEqual(0, groupMemberAssignmentCount);
+            Integer directCount = [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id];
+            Assert.areEqual(1, directCount);
+            assertCopiedGroup(createdId, groupRecord.Id, member.Id);
         }
     }
 
@@ -346,24 +314,7 @@ private with sharing class UserCreateAssistantControllerTest {
             } catch (AuraHandledException e) {
                 Assert.isNotNull(e.getMessage());
             }
-            Integer userCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    User
-                WHERE
-                    Username =: targetUsername
-            ];
-            Assert.areEqual(0, userCount);
-            User queriedUser = [
-                SELECT
-                     IsActive
-                FROM
-                    User
-                WHERE
-                    Id =: source.Id
-            ];
-            Assert.isTrue(queriedUser.IsActive);
+            assertRolledBack(source.Id, targetUsername);
             request.copyPermissionSetGroups = false;
             Id targetId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
@@ -388,6 +339,37 @@ private with sharing class UserCreateAssistantControllerTest {
             ];
             Assert.areEqual(0, assignmentCount);
         }
+    }
+
+    /**
+     * グループの引き継ぎを確認し、グループ内の権限セットの二重付与を検出
+     * @param userId 作成したユーザーID
+     * @param groupId 引き継ぐグループID
+     * @param memberId グループ内の権限セットID
+     */
+    private static void assertCopiedGroup(Id userId, Id groupId, Id memberId) {
+        Integer groupCount = [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :userId AND PermissionSetGroupId = :groupId];
+        Integer duplicateCount = [
+            SELECT COUNT()
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :userId
+            AND PermissionSetId = :memberId
+            AND PermissionSetGroupId = null
+        ];
+        Assert.areEqual(1, groupCount);
+        Assert.areEqual(0, duplicateCount);
+    }
+
+    /**
+     * 割り当て失敗後に新規ユーザーが残らずコピー元が有効なことを確認
+     * @param sourceId コピー元ユーザーID
+     * @param targetUsername 作成を試みたユーザー名
+     */
+    private static void assertRolledBack(Id sourceId, String targetUsername) {
+        Integer userCount = [SELECT COUNT() FROM User WHERE Username = :targetUsername];
+        User original = [SELECT IsActive FROM User WHERE Id = :sourceId];
+        Assert.areEqual(0, userCount);
+        Assert.isTrue(original.IsActive);
     }
 
     /**

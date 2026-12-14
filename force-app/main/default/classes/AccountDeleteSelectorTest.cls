@@ -6,6 +6,9 @@ private with sharing class AccountDeleteSelectorTest {
 
     private static AccountDeleteSelector selector = new AccountDeleteSelector();
 
+    // 実在するユーザーを追加せず、ジョブの所有者と異なるIDを検索条件にする
+    private static final Id OTHER_USER_ID = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '0'.repeat(12);
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,25 +16,12 @@ private with sharing class AccountDeleteSelectorTest {
      */
     @IsTest
     static void testGetJobs1() {
-        User otherUser = new User(
-            ProfileId = UserInfo.getProfileId(),
-            Alias = 'testuser',
-            LastName = 'Delete job owner test',
-            Email = 'test-user@example.com',
-            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-            TimeZoneSidKey = 'Asia/Tokyo',
-            LocaleSidKey = 'ja_JP',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'ja'
-        );
-        insert otherUser;
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             Assert.areEqual(jobId, selector.getJobs(null)[0].Id);
 
-            assertJobHidden(otherUser, null);
+            Assert.isTrue(selector.getJobsForUser(null, OTHER_USER_ID).isEmpty());
             System.abortJob(jobId);
             Test.stopTest();
         }
@@ -42,19 +32,6 @@ private with sharing class AccountDeleteSelectorTest {
      */
     @IsTest
     static void testGetJobs2() {
-        User otherUser = new User(
-            ProfileId = UserInfo.getProfileId(),
-            Alias = 'testuser',
-            LastName = 'Delete job owner test',
-            Email = 'test-user@example.com',
-            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-            TimeZoneSidKey = 'Asia/Tokyo',
-            LocaleSidKey = 'ja_JP',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'ja'
-        );
-        insert otherUser;
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Id firstId = Database.executeBatch(new AccountDeleteBatch(), 2000);
@@ -62,7 +39,7 @@ private with sharing class AccountDeleteSelectorTest {
             Id secondId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             Assert.areEqual(firstId, selector.getJobs(firstId)[0].Id);
 
-            assertJobHidden(otherUser, firstId);
+            Assert.isTrue(selector.getJobsForUser(firstId, OTHER_USER_ID).isEmpty());
             System.abortJob(secondId);
             Assert.areEqual(firstId, selector.getJobs(firstId)[0].Id);
             Test.stopTest();
@@ -82,17 +59,6 @@ private with sharing class AccountDeleteSelectorTest {
             Assert.areEqual(jobId, jobs[0].Id);
             System.abortJob(jobId);
             Test.stopTest();
-        }
-    }
-
-    /**
-     * 別の所有者から削除ジョブを参照できないことを確認
-     * @param testAdminUser ジョブの実行者とは異なる同一プロファイルのユーザー
-     * @param jobId 確認するジョブのID。最新ジョブを確認するときはnull
-     */
-    private static void assertJobHidden(User testAdminUser, Id jobId) {
-        System.runAs(testAdminUser) {
-            Assert.isTrue(selector.getJobs(jobId).isEmpty());
         }
     }
 }

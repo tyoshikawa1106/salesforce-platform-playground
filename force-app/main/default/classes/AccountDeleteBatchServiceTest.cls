@@ -409,63 +409,26 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testAggregateDeleteResults4() {
         System.runAs(testAdminUser) {
-            Boolean enabled = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
-                .fields.getMap()
-                .containsKey('IsPersonAccount');
-            if (!enabled) {
-                Test.startTest();
-                Assert.isFalse(enabled);
-                Test.stopTest();
-                return;
-            }
-            List<SObject> recordTypes = Database.query(
-                'SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' RecordType ' +
-                'WHERE' +
-                ' SObjectType = \'Account\' ' +
-                'AND' +
-                ' IsPersonType = true ' +
-                'LIMIT 1'
-            );
-            Assert.isFalse(recordTypes.isEmpty());
-            Account person = new Account();
-            person.put('RecordTypeId', recordTypes[0].get('Id'));
-            person.put('LastName', '削除確認用');
-            insert person;
-            Id personId = person.Id;
-            List<SObject> people = Database.queryWithBinds(
-                'SELECT' +
-                ' PersonContactId ' +
-                'FROM' +
-                ' Account ' +
-                'WHERE' +
-                ' Id = :personId',
-                new Map<String, Object>{ 'personId' => personId },
-                AccessLevel.USER_MODE
-            );
-            Id contactId = (Id) people[0].get('PersonContactId');
-            Account business = new Account(Name = '法人混在');
+            Account business = createAccount('法人混在');
             insert business;
-
+            List<Account> targets = new List<Account>{ business };
+            Id contactId;
+            if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
+                Account person = createPersonAccount();
+                targets.add(person);
+                contactId = getPersonContactId(person.Id);
+            }
             Test.startTest();
-            List<Database.DeleteResult> results = deleteForResults(new List<Account>{ person, business });
+            List<Database.DeleteResult> results = deleteForResults(targets);
             AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
             Test.stopTest();
-            Assert.areEqual(2, wrapper.successCount);
+            Assert.areEqual(targets.size(), wrapper.successCount);
             Assert.areEqual(0, wrapper.failureCount);
-            List<Contact> contacts = [
-                SELECT
-                     IsDeleted
-                FROM
-                    Contact
-                WHERE
-                    Id =: contactId
-                ALL ROWS
-            ];
-            Assert.areEqual(1, contacts.size());
-            Assert.isTrue(contacts[0].IsDeleted);
+            if (contactId != null) {
+                List<Contact> contacts = [SELECT IsDeleted FROM Contact WHERE Id = :contactId ALL ROWS];
+                Assert.areEqual(1, contacts.size());
+                Assert.isTrue(contacts[0].IsDeleted);
+            }
         }
     }
 
@@ -567,5 +530,45 @@ private with sharing class AccountDeleteBatchServiceTest {
         Account accountRecord = new Account();
         accountRecord.Name = accountName;
         return accountRecord;
+    }
+
+    /**
+     * 個人取引先に対応する取引先責任者のIDを取得
+     * @param personId 個人取引先ID
+     * @return 連動削除の確認対象となる取引先責任者ID
+     */
+    private static Id getPersonContactId(Id personId) {
+        SObject person = Database.queryWithBinds(
+            'SELECT PersonContactId FROM Account WHERE Id = :personId',
+            new Map<String, Object>{ 'personId' => personId },
+            AccessLevel.USER_MODE
+        )[0];
+        Id contactId = (Id)person.get('PersonContactId');
+        Assert.isNotNull(contactId);
+        return contactId;
+    }
+
+    /**
+     * 連動削除の検証に使う個人取引先を登録
+     * @return 登録済みの個人取引先
+     */
+    private static Account createPersonAccount() {
+        List<SObject> recordTypes = Database.query(
+            'SELECT' +
+            ' Id ' +
+            'FROM' +
+            ' RecordType ' +
+            'WHERE' +
+            ' SObjectType = \'Account\' ' +
+            'AND' +
+            ' IsPersonType = true ' +
+            'LIMIT 1'
+        );
+        Assert.isFalse(recordTypes.isEmpty());
+        Account person = new Account();
+        person.put('RecordTypeId', recordTypes[0].get('Id'));
+        person.put('LastName', '削除確認用');
+        insert person;
+        return person;
     }
 }
