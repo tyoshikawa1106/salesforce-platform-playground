@@ -6,7 +6,7 @@
 
 ### 権限・実行条件
 
-- [LwcOAuthTokenIssuance 権限セット](../../../../force-app/main/default/permissionsets/LwcOAuthTokenIssuance.permissionset-meta.xml) はタブの表示と `OAuthTokenIssuanceController` の実行を許可します。画面からの Apex 呼び出しには Salesforce 標準の Apex クラスアクセスが適用されます。
+- [OAuthTokenIssuanceAccess 権限セット](../../../../force-app/main/default/permissionsets/OAuthTokenIssuanceAccess.permissionset-meta.xml) はタブの表示と `OAuthTokenIssuanceController` の実行を許可します。画面からの Apex 呼び出しには Salesforce 標準の Apex クラスアクセスが適用されます。
 - 対象アプリの利用権限、スコープ、IP 制限など、組織とアプリの OAuth ポリシーが適用されます。リフレッシュトークンを発行するには `refresh_token`（`offline_access`）が必要です。
 - Apex から My Domain への通信が許可されている必要があります。Remote Site Setting の要否は反映先で確認します。
 

@@ -14,8 +14,8 @@
 - `UserPermissionAccess.PermissionsModifyAllData`が有効であること。プロファイル名や単独の権限セット割当から推測しない。
 - `PermissionsQueryAllFiles`は実行条件に含めない。ファイルの削除と残件数確認は実行ユーザーが照会できる範囲に限られ、照会できないファイルの削除完了は保証しない。
 - 存在する対象オブジェクトの参照・クエリ・削除権限が必要。
-- Salesforceアプリと`TestDataDelete`タブへのアクセスが必要。`SalesforceApplicationUser`でアプリを、`LwcTestDataDelete`でタブを表示する。
-- LWCから呼ぶ[TestDataDeleteController](../../../../force-app/main/default/classes/TestDataDeleteController.cls)へのアクセスが必要。`LwcTestDataDelete`でControllerの実行権限を付与する。`Modify All Data`は付与しないため、プロファイルなどで実効権限を別途満たす。
+- Salesforceアプリと`TestDataDelete`タブへのアクセスが必要。`SalesforceApplication`でアプリを、`TestDataDeleteAccess`でタブを表示する。
+- LWCから呼ぶ[TestDataDeleteController](../../../../force-app/main/default/classes/TestDataDeleteController.cls)へのアクセスが必要。`TestDataDeleteAccess`でControllerの実行権限を付与する。`Modify All Data`は付与しないため、プロファイルなどで実効権限を別途満たす。
 - 残件数が未確認、全件ゼロ、権限不足、処理中、受付不明の場合は開始できない。
 
 ## 対象メタデータ
@@ -49,10 +49,10 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別       | 実装・設定                                       | 役割                                                                               |
-| ---------- | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| 設定       | `TestDataDelete`                                 | CustomTab、「Salesforce」CustomApplication: 画面を開くためのタブとナビゲーション。 |
-| 権限セット | LWC：テストデータ一括削除（`LwcTestDataDelete`） | PermissionSet: 削除タブの表示とControllerの実行権限。                              |
+| 種別       | 実装・設定                                             | 役割                                                                               |
+| ---------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| 設定       | `TestDataDelete`                                       | CustomTab、「Salesforce」CustomApplication: 画面を開くためのタブとナビゲーション。 |
+| 権限セット | テストデータ一括削除アクセス（`TestDataDeleteAccess`） | PermissionSet: 削除タブの表示とControllerの実行権限。                              |
 
 ### 関連コンポーネント
 

@@ -8,7 +8,7 @@
 
 ### 権限・実行条件
 
-`LwcAccountDataQualityScan` Permission Setが必要です。
+`AccountDataQualityScanAccess` Permission Setが必要です。
 
 - Accountの参照権限と検査対象項目のFLS
 - Contactの参照権限（個人取引先が有効な組織でAccount参照権限の依存条件を満たすため）
@@ -49,29 +49,29 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別                   | 実装・設定                                                   | 役割                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FlexiPage              | `HomeFlexiPage`                                              | ホームのメイン領域でデータボードの直下に同じ幅で配置                                                                                                                   |
-| CustomObject・関連設定 | `DataQualityScan__c`                                         | スキャン状態、進捗、集計結果、最終エラーを保持                                                                                                                         |
-| CustomField            | `DataQualityScan__c.Active_Key__c`                           | Accountスキャンの同時実行を防ぐ一意キー                                                                                                                                |
-| CustomField            | `DataQualityScan__c.Status__c`                               | `Pending`、`Running`、`Completed`、`Failed`を保持                                                                                                                      |
-| CustomField            | `DataQualityScan__c.Target_Object__c`                        | MVPでは`Account`を保持                                                                                                                                                 |
-| CustomField            | `DataQualityScan__c.Total_Count__c`                          | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Processed_Count__c`                      | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Missing_Phone_Count__c`                  | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Missing_Industry_Count__c`               | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Missing_Address_Count__c`                | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Missing_Website_Count__c`                | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Missing_Account_Number_Count__c`         | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Started_At__c`                           | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Completed_At__c`                         | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Error_Message__c`                        | スキャン管理項目                                                                                                                                                       |
-| CustomField            | `DataQualityScan__c.Requested_By__c`                         | スキャン管理項目                                                                                                                                                       |
-| Layout                 | `DataQualityScan__c-データ品質スキャンレイアウト`            | Name、Owner、監査項目を表示する標準レイアウト                                                                                                                          |
-| 設定                   | `DataQualityScan__c-en_US`                                   | 英語ロケールでオブジェクト名を表示する翻訳                                                                                                                             |
-| CustomObject・関連設定 | `DataQualityScan__c`                                         | Sharing Rules: 共有ルールなし                                                                                                                                          |
-| CustomObject・関連設定 | `DataQualityScan__c`                                         | Topics for Objects: トピック無効                                                                                                                                       |
-| 権限セット             | LWC：取引先データ品質スキャン（`LwcAccountDataQualityScan`） | PermissionSet（表示ラベル: 「LWC：取引先データ品質スキャン」）: Account・Contact参照、スキャン対象項目の参照、スキャン管理データの読み書き、関連Apexクラスへのアクセス |
+| 種別                   | 実装・設定                                                         | 役割                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FlexiPage              | `HomeFlexiPage`                                                    | ホームのメイン領域でデータボードの直下に同じ幅で配置                                                                                                                      |
+| CustomObject・関連設定 | `DataQualityScan__c`                                               | スキャン状態、進捗、集計結果、最終エラーを保持                                                                                                                            |
+| CustomField            | `DataQualityScan__c.Active_Key__c`                                 | Accountスキャンの同時実行を防ぐ一意キー                                                                                                                                   |
+| CustomField            | `DataQualityScan__c.Status__c`                                     | `Pending`、`Running`、`Completed`、`Failed`を保持                                                                                                                         |
+| CustomField            | `DataQualityScan__c.Target_Object__c`                              | MVPでは`Account`を保持                                                                                                                                                    |
+| CustomField            | `DataQualityScan__c.Total_Count__c`                                | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Processed_Count__c`                            | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Missing_Phone_Count__c`                        | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Missing_Industry_Count__c`                     | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Missing_Address_Count__c`                      | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Missing_Website_Count__c`                      | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Missing_Account_Number_Count__c`               | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Started_At__c`                                 | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Completed_At__c`                               | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Error_Message__c`                              | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.Requested_By__c`                               | スキャン管理項目                                                                                                                                                          |
+| Layout                 | `DataQualityScan__c-データ品質スキャンレイアウト`                  | Name、Owner、監査項目を表示する標準レイアウト                                                                                                                             |
+| 設定                   | `DataQualityScan__c-en_US`                                         | 英語ロケールでオブジェクト名を表示する翻訳                                                                                                                                |
+| CustomObject・関連設定 | `DataQualityScan__c`                                               | Sharing Rules: 共有ルールなし                                                                                                                                             |
+| CustomObject・関連設定 | `DataQualityScan__c`                                               | Topics for Objects: トピック無効                                                                                                                                          |
+| 権限セット             | 取引先データ品質スキャンアクセス（`AccountDataQualityScanAccess`） | PermissionSet（表示ラベル: 「取引先データ品質スキャンアクセス」）: Account・Contact参照、スキャン対象項目の参照、スキャン管理データの読み書き、関連Apexクラスへのアクセス |
 
 ### 構成上の補足
 

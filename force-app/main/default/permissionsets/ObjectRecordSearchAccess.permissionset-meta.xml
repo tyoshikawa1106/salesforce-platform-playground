@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>ObjectRecordSearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>オブジェクトレコード検索機能にアクセスするための権限セット</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>オブジェクトレコード検索アクセス</label>
+</PermissionSet>

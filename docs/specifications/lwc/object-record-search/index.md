@@ -9,7 +9,7 @@
 ### 権限・実行条件
 
 - 親の `objectMetricsOverview` から有効な `metricKey` が渡されることを前提とします。
-- `LwcObjectRecordSearch` Permission Setで、LWCから直接呼び出す[ObjectRecordSearchController](../../../../force-app/main/default/classes/ObjectRecordSearchController.cls)のApexクラス実行権限を付与します。Controllerから呼び出す内部クラスへ個別のApexクラス実行権限を付与する必要はありません。
+- `ObjectRecordSearchAccess` Permission Setで、LWCから直接呼び出す[ObjectRecordSearchController](../../../../force-app/main/default/classes/ObjectRecordSearchController.cls)のApexクラス実行権限を付与します。Controllerから呼び出す内部クラスへ個別のApexクラス実行権限を付与する必要はありません。
 - 対象オブジェクトが参照可能かつクエリ可能で、`Name` 相当項目を参照できる必要があります。
 - 一覧取得と削除は `with sharing`、`AccessLevel.USER_MODE` で利用者の権限を適用します。
 - 検索語は任意フィルターとして扱い、空の場合も許可済みオブジェクトと項目、決定的なソート、[検索・ページング仕様](#検索ソートページング)の取得上限で初期一覧を取得します。
@@ -75,9 +75,9 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別       | 実装・設定                                               | 役割                                                                                                                            |
-| ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 権限セット | LWC：オブジェクトレコード検索（`LwcObjectRecordSearch`） | [ObjectRecordSearchController](../../../../force-app/main/default/classes/ObjectRecordSearchController.cls)のApexクラス実行権限 |
+| 種別       | 実装・設定                                                     | 役割                                                                                                                            |
+| ---------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 権限セット | オブジェクトレコード検索アクセス（`ObjectRecordSearchAccess`） | [ObjectRecordSearchController](../../../../force-app/main/default/classes/ObjectRecordSearchController.cls)のApexクラス実行権限 |
 
 ### 関連コンポーネント
 

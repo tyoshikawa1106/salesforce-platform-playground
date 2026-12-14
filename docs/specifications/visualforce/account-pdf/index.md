@@ -11,8 +11,8 @@ Lightning Experienceの取引先レコードページから、取引先の主要
 ### 権限・実行条件
 
 - Lightning Experienceの取引先レコードページで実行する。
-- `LwcAccountPdfExport`によるVisualforce PageとApex Controllerへのアクセスが必要。
-- `LwcAccountPdfExport` は取引先と出力対象項目の参照権限を付与する。対象レコードへの参照アクセスには共有設定が適用される。
+- `AccountPdfExportAccess`によるVisualforce PageとApex Controllerへのアクセスが必要。
+- `AccountPdfExportAccess` は取引先と出力対象項目の参照権限を付与する。対象レコードへの参照アクセスには共有設定が適用される。
 - [AccountPdfController](../../../../force-app/main/default/classes/AccountPdfController.cls)と[AccountPdfSelector](../../../../force-app/main/default/classes/AccountPdfSelector.cls)は`with sharing`で実行する。
 - SOQLは`WITH USER_MODE`を使用し、共有、CRUD、FLSを利用者権限で適用する。
 - Business Accountを対象とする。Person Account固有の項目とラベルは扱わない。
@@ -43,15 +43,15 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別               | 実装・設定                                  | 役割                                                                                                                  |
-| ------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| クイックアクション | PDF出力（`Account.PdfExport`）              | 「PDF出力」取引先クイックアクション                                                                                   |
-| Visualforceページ  | 取引先情報PDF（`AccountPdf`）               | 取引先情報をPDFとしてレンダリングするVisualforce Page                                                                 |
-| Layout             | `Account-Account Layout`                    | 「PDF出力」アクションを表示する標準取引先レイアウト                                                                   |
-| Layout             | `Account-Account (Marketing) Layout`        | 「PDF出力」アクションを表示するマーケティング用取引先レイアウト                                                       |
-| Layout             | `Account-Account (Sales) Layout`            | 「PDF出力」アクションを表示する営業用取引先レイアウト                                                                 |
-| Layout             | `Account-Account (Support) Layout`          | 「PDF出力」アクションを表示するサポート用取引先レイアウト                                                             |
-| 権限セット         | LWC：取引先PDF出力（`LwcAccountPdfExport`） | [AccountPdfController](../../../../force-app/main/default/classes/AccountPdfController.cls)と`AccountPdf`へのアクセス |
+| 種別               | 実装・設定                                        | 役割                                                                                                                  |
+| ------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| クイックアクション | PDF出力（`Account.PdfExport`）                    | 「PDF出力」取引先クイックアクション                                                                                   |
+| Visualforceページ  | 取引先情報PDF（`AccountPdf`）                     | 取引先情報をPDFとしてレンダリングするVisualforce Page                                                                 |
+| Layout             | `Account-Account Layout`                          | 「PDF出力」アクションを表示する標準取引先レイアウト                                                                   |
+| Layout             | `Account-Account (Marketing) Layout`              | 「PDF出力」アクションを表示するマーケティング用取引先レイアウト                                                       |
+| Layout             | `Account-Account (Sales) Layout`                  | 「PDF出力」アクションを表示する営業用取引先レイアウト                                                                 |
+| Layout             | `Account-Account (Support) Layout`                | 「PDF出力」アクションを表示するサポート用取引先レイアウト                                                             |
+| 権限セット         | 取引先PDF出力アクセス（`AccountPdfExportAccess`） | [AccountPdfController](../../../../force-app/main/default/classes/AccountPdfController.cls)と`AccountPdf`へのアクセス |
 
 ### 関連コンポーネント
 

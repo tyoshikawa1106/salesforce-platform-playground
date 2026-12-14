@@ -1,5 +1,5 @@
 /**
- * Apex バッチ エクスプローラー画面
+ * Apexバッチエクスプローラー画面
  */
 public with sharing class ApexBatchExplorerWrapper {
     @AuraEnabled public List<Map<String, Object>> rows { get; set; }

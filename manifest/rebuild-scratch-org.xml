@@ -1072,22 +1072,24 @@
         <name>ListView</name>
     </types>
     <types>
-        <members>LwcAccountDataQualityScan</members>
-        <members>LwcAccountDelete</members>
-        <members>LwcAccountMassUpdate</members>
-        <members>LwcAccountPdfExport</members>
-        <members>LwcApexBatchExplorer</members>
-        <members>LwcCaseEmailMessageList</members>
-        <members>LwcOAuthTokenIssuance</members>
-        <members>LwcObjectMetricsOverview</members>
-        <members>LwcObjectRecordSearch</members>
-        <members>LwcOrgExplorer</members>
-        <members>LwcSandboxMasking</members>
-        <members>LwcSetupAuditTrailExplorer</members>
-        <members>LwcTestDataDelete</members>
-        <members>LwcUserCreateAssistant</members>
-        <members>LwcUserLocaleSettings</members>
-        <members>SalesforceApplicationUser</members>
+        <members>AccountDataQualityScanAccess</members>
+        <members>AccountDeleteAccess</members>
+        <members>AccountMassUpdateAccess</members>
+        <members>AccountPdfExportAccess</members>
+        <members>AdminToolkitApplication</members>
+        <members>ApexBatchExplorerAccess</members>
+        <members>CaseEmailMessageListAccess</members>
+        <members>LoginHistoryExplorerAccess</members>
+        <members>OAuthTokenIssuanceAccess</members>
+        <members>ObjectMetricsOverviewAccess</members>
+        <members>ObjectRecordSearchAccess</members>
+        <members>OrgExplorerAccess</members>
+        <members>SandboxMaskingAccess</members>
+        <members>SetupAuditTrailExplorerAccess</members>
+        <members>TestDataDeleteAccess</members>
+        <members>UserCreateAssistantAccess</members>
+        <members>UserLocaleSettingsAccess</members>
+        <members>SalesforceApplication</members>
         <members>ScratchOrgMetadataDeployer</members>
         <members>sfdcInternalInt__sfdc_scrt2</members>
         <name>PermissionSet</name>

@@ -11,7 +11,7 @@
 ### 権限・実行条件
 
 - `caseEmailMessageList` は Case の Lightning レコードページだけに配置できます。
-- `LwcCaseEmailMessageList` 権限セットで [CaseEmailMessageController](../../../../force-app/main/default/classes/CaseEmailMessageController.cls) の実行権限と、ケースの参照権限を付与します。
+- `CaseEmailMessageListAccess` 権限セットで [CaseEmailMessageController](../../../../force-app/main/default/classes/CaseEmailMessageController.cls) の実行権限と、ケースの参照権限を付与します。
 - 一覧取得は `with sharing` と `WITH USER_MODE` で利用者の共有ルール、オブジェクト権限、項目権限を適用します。
 
 ## 対象メタデータ
@@ -43,17 +43,17 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別       | 実装・設定                                         | 役割                                         |
-| ---------- | -------------------------------------------------- | -------------------------------------------- |
-| 権限セット | LWC：ケースメール一覧（`LwcCaseEmailMessageList`） | Apex Controller の実行権限とケースの参照権限 |
-| FlexiPage  | `CaseFlexiPage`                                    | Case レコードページのメールログタブへの配置  |
+| 種別       | 実装・設定                                               | 役割                                         |
+| ---------- | -------------------------------------------------------- | -------------------------------------------- |
+| 権限セット | ケースメール一覧アクセス（`CaseEmailMessageListAccess`） | Apex Controller の実行権限とケースの参照権限 |
+| FlexiPage  | `CaseFlexiPage`                                          | Case レコードページのメールログタブへの配置  |
 
 ### 関連コンポーネント
 
 - Case標準オブジェクト
 - EmailMessage標準オブジェクト
 - Case Lightningレコードページ
-- `LwcCaseEmailMessageList` 権限セット
+- `CaseEmailMessageListAccess` 権限セット
 
 ## アクセスするデータ・項目
 

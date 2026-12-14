@@ -8,7 +8,7 @@ Lightningホームページで、主要データの件数を俯瞰し、確認�
 
 ### 権限・実行条件
 
-- `LwcObjectMetricsOverview` Permission Setで、LWCから直接呼び出す[ObjectMetricsOverviewController](../../../../force-app/main/default/classes/ObjectMetricsOverviewController.cls)のApexクラス実行権限を付与します。Controllerから呼び出す内部クラスへ個別のApexクラス実行権限を付与する必要はありません。
+- `ObjectMetricsOverviewAccess` Permission Setで、LWCから直接呼び出す[ObjectMetricsOverviewController](../../../../force-app/main/default/classes/ObjectMetricsOverviewController.cls)のApexクラス実行権限を付与します。Controllerから呼び出す内部クラスへ個別のApexクラス実行権限を付与する必要はありません。
 - 対象オブジェクトの参照権限が必要です。参照できないオブジェクトは件数を取得不能として扱います。
 - `with sharing` と `WITH USER_MODE` により、利用者の共有設定と参照権限を適用します。
 - LWCは `lightning__HomePage` に公開されています。
@@ -46,9 +46,9 @@ Apex本体と対応するテストクラス、補助LWC、共通部品の対応�
 
 ### 設定・権限
 
-| 種別       | 実装・設定                                                  | 役割                                                                                                                                  |
-| ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 権限セット | LWC：オブジェクト件数サマリー（`LwcObjectMetricsOverview`） | [ObjectMetricsOverviewController](../../../../force-app/main/default/classes/ObjectMetricsOverviewController.cls)のApexクラス実行権限 |
+| 種別       | 実装・設定                                                        | 役割                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 権限セット | オブジェクト件数サマリーアクセス（`ObjectMetricsOverviewAccess`） | [ObjectMetricsOverviewController](../../../../force-app/main/default/classes/ObjectMetricsOverviewController.cls)のApexクラス実行権限 |
 
 ### 関連コンポーネント
 

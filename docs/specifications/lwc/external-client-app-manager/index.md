@@ -7,22 +7,22 @@
 ### 利用条件
 
 - 利用者には、カスタム権限「外部クライアントアプリ認証管理」 と、Apexクラス `ExternalClientAppManagerController` を実行する権限が必要です。
-- 権限セット「LWC：外部クライアントアプリ認証管理」は管理用APIに接続するユーザーに `External Client App Developer` と `View Client Secret` に加え、これらの前提となる `ExternalClientAppAdmin` と `ExternalClientAppViewer` を付与します。
+- 権限セット「外部クライアントアプリ認証管理アクセス」は管理用APIに接続するユーザーに `External Client App Developer` と `View Client Secret` に加え、これらの前提となる `ExternalClientAppAdmin` と `ExternalClientAppViewer` を付与します。
 - 外部クライアントアプリケーション設定の「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」を管理者が事前に有効にします。
 - 検索・更新の対象は、管理用接続に使用するアプリを除くローカルアプリです。
 
 ## 対象メタデータ
 
-| 種別             | 表示ラベル                          | API名                                | 役割                                                                                      |
-| ---------------- | ----------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| LWC              | 外部クライアントアプリ認証管理      | `externalClientAppManager`           | 認証、アプリの選択、資格情報の更新・削除を行う画面を提供する                              |
-| Apex             | —                                   | `ExternalClientAppManagerController` | 画面からの要求を受け、操作に応じてAPIを呼び出し、結果やエラーを返す                       |
-| Apex             | —                                   | `ExternalClientAppManagerService`    | 利用権限・対象アプリ・ステージの状態を検証し、API応答から必要な項目を取り出す             |
-| Apex             | —                                   | `ExternalClientAppManagerApiClient`  | 管理用接続を通じてREST APIを呼び出し、Salesforceの標準APIで認証状態の確認や認証解除を行う |
-| カスタム権限     | 外部クライアントアプリ認証管理      | `ManageExternalClientAppCredentials` | Apexが認証・検索・資格情報の操作を受け付ける際に確認する権限                              |
-| 権限セット       | LWC：外部クライアントアプリ認証管理 | `LwcExternalClientAppManager`        | Apexクラスの実行、タブの表示、管理用接続の利用に必要な権限を付与する                      |
-| タブ             | 外部クライアントアプリ認証管理      | `ExternalClientAppManager`           | 管理画面を開くタブ                                                                        |
-| アプリケーション | Salesforce                          | `Salesforce`                         | ナビゲーションに管理画面のタブを表示する                                                  |
+| 種別             | 表示ラベル                             | API名                                | 役割                                                                                      |
+| ---------------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| LWC              | 外部クライアントアプリ認証管理         | `externalClientAppManager`           | 認証、アプリの選択、資格情報の更新・削除を行う画面を提供する                              |
+| Apex             | —                                      | `ExternalClientAppManagerController` | 画面からの要求を受け、操作に応じてAPIを呼び出し、結果やエラーを返す                       |
+| Apex             | —                                      | `ExternalClientAppManagerService`    | 利用権限・対象アプリ・ステージの状態を検証し、API応答から必要な項目を取り出す             |
+| Apex             | —                                      | `ExternalClientAppManagerApiClient`  | 管理用接続を通じてREST APIを呼び出し、Salesforceの標準APIで認証状態の確認や認証解除を行う |
+| カスタム権限     | 外部クライアントアプリ認証管理         | `ManageExternalClientAppCredentials` | Apexが認証・検索・資格情報の操作を受け付ける際に確認する権限                              |
+| 権限セット       | 外部クライアントアプリ認証管理アクセス | `ExternalClientAppManagerAccess`     | Apexクラスの実行、タブの表示、管理用接続の利用に必要な権限を付与する                      |
+| タブ             | 外部クライアントアプリ認証管理         | `ExternalClientAppManager`           | 管理画面を開くタブ                                                                        |
+| アプリケーション | Salesforce                             | `Salesforce`                         | ナビゲーションに管理画面のタブを表示する                                                  |
 
 | 画面のJavaScriptファイル           | 役割                                                         |
 | ---------------------------------- | ------------------------------------------------------------ |
@@ -50,7 +50,7 @@
 
 管理用アプリには `api`、`refresh_token`、`openid` の各スコープと、外部認証IDプロバイダーのコールバックURLを登録します。鍵と秘密は外部認証IDプロバイダーに設定します。
 
-権限セット「LWC：外部クライアントアプリ認証管理」は、外部ログイン情報のプリンシパルを使用する権限を付与します。スクラッチ組織では、この権限セットと接続定義を同じ段階でデプロイします。利用者が画面から認証すると、Apexはユーザー情報APIが返す組織IDとユーザーIDを、現在の組織と実行ユーザーのIDと照合します。
+権限セット「外部クライアントアプリ認証管理アクセス」は、外部ログイン情報のプリンシパルを使用する権限を付与します。スクラッチ組織では、この権限セットと接続定義を同じ段階でデプロイします。利用者が画面から認証すると、Apexはユーザー情報APIが返す組織IDとユーザーIDを、現在の組織と実行ユーザーのIDと照合します。
 
 ## アクセスするデータ・項目
 

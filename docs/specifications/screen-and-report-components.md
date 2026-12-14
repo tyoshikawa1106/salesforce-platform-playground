@@ -25,7 +25,7 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)      | `apexBatchExplorer`                                     |
 | [ログイン履歴エクスプローラー](lwc/login-history-explorer/index.md) | `loginHistoryExplorer`                                  |
 | [取引先情報PDF](visualforce/account-pdf/index.md)                   | `Account.PdfExport` → `accountPdfExport` → `AccountPdf` |
-| [言語・地域](lwc/user-locale-settings/index.md)                     | `userLocaleSettings`                                    |
+| [ユーザーロケール更新](lwc/user-locale-settings/index.md)           | `userLocaleSettings`                                    |
 | [ユーザー作成アシスタント](lwc/user-create-assistant/index.md)      | `userCreateAssistant`                                   |
 
 ## 機能別の構成
@@ -44,9 +44,9 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | [UserCreateAssistantSaveErrors](../../force-app/main/default/classes/UserCreateAssistantSaveErrors.cls)     | ユーザー作成の保存案内と、各画面の DML エラーの集約 | [UserCreateAssistantSaveErrorsTest](../../force-app/main/default/classes/UserCreateAssistantSaveErrorsTest.cls)     |
 | [UserCreateAssistantWrapper](../../force-app/main/default/classes/UserCreateAssistantWrapper.cls)           | フォームと保存要求                                  | [UserCreateAssistantWrapperTest](../../force-app/main/default/classes/UserCreateAssistantWrapperTest.cls)           |
 
-### 言語・地域
+### ユーザーロケール更新
 
-仕様・配置・権限: [言語・地域](lwc/user-locale-settings/index.md)。
+仕様・配置・権限: [ユーザーロケール更新](lwc/user-locale-settings/index.md)。
 
 | LWC                                                                                             | 同Bundleの補助JavaScript                                                                                     |
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |

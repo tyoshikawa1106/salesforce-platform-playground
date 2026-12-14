@@ -10,7 +10,7 @@ const parser = new XMLParser({ ignoreAttributes: false, parseTagValue: false, ig
 // 変更は scratch への送信用ファイルだけに書き戻す。
 const builder = new XMLBuilder({ ignoreAttributes: false, format: true });
 // 通常は OAuth と同時に反映する画面の権限セット。
-const appSets = ['LwcExternalClientAppManager', 'LwcObjectExplorer'];
+const appSets = ['ExternalClientAppManagerAccess', 'ObjectExplorerAccess'];
 
 // 作成時の設定ファイルではなく、実際の割り当て先組織で個人取引先を判定する。
 function hasPersonAccounts(username, runSfQuery) {
@@ -51,6 +51,8 @@ function addAppSets(manifest, destination) {
     const sets = document.Package.types.find((type) => type.name === 'PermissionSet');
     // 同一権限セットを二重登録しない。
     sets.members = [...new Set([sets.members, appSets].flat())];
+    // 外部認証の反映を省く場合も、構成権限セットと同時にグループを反映する。
+    document.Package.types.push({ members: 'AdminToolkitAccess', name: 'PermissionSetGroup' });
     // Salesforce CLI はこの一時 manifest を変換対象として使用する。
     fs.writeFileSync(destination, builder.build(document));
 }

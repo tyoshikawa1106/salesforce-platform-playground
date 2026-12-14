@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>OAuthTokenIssuanceController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>OAuth トークン発行機能にアクセスするための権限セット</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>OAuth トークン発行アクセス</label>
+    <tabSettings>
+        <tab>OAuthTokenIssuance</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

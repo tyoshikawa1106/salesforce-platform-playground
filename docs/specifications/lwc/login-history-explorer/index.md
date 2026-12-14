@@ -6,7 +6,7 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 
 ### 権限
 
-標準の「ログイン履歴の監視」または「ユーザーの管理」が必要です。Apex は一覧・件数・分析・CSV の各要求で実効権限を確認し、ユーザーモードで照会します。Salesforce Application User 権限セットはタブとコントローラーへのアクセスを提供します。履歴の保持期間と必要なシステム権限は [Salesforce ヘルプ](https://help.salesforce.com/s/articleView?id=users_login_history.htm&type=5) を参照してください。
+`LoginHistoryExplorerAccess` はタブ、Apex コントローラー、「ログイン履歴の監視」を付与します。標準の「ログイン履歴の監視」または「ユーザーの管理」が必要です。Apex は一覧・件数・分析・CSV の各要求で実効権限を確認し、ユーザーモードで照会します。Salesforce アプリケーション 権限セットはタブとコントローラーへのアクセスを提供します。履歴の保持期間と必要なシステム権限は [Salesforce ヘルプ](https://help.salesforce.com/s/articleView?id=users_login_history.htm&type=5) を参照してください。
 
 ## 対象メタデータ
 

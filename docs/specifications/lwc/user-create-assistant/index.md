@@ -10,7 +10,7 @@ Salesforce アプリと Admin Toolkit の［ユーザー作成アシスタント
 
 ### 権限・実行条件
 
-[SalesforceApplicationUser](../../../../force-app/main/default/permissionsets/SalesforceApplicationUser.permissionset-meta.xml) がタブ表示を、[LwcUserCreateAssistant](../../../../force-app/main/default/permissionsets/LwcUserCreateAssistant.permissionset-meta.xml) がタブ表示と Apex の入口へのアクセスを付与します。画面を開くとき、コピー元を読み込むとき、保存するときに、Apex は実行者の実効権限を取得し、「設定・定義を参照」→「ユーザーの管理」→ User オブジェクトの参照 → 作成 → 編集の順に確認します。権限が不足するとフォームを閉じ、最初に不足した権限名を表示します。実効権限の取得に失敗した場合や結果が 0 件の場合は「実行ユーザーのシステム権限を取得できませんでした。」と表示します。権限セットとグループの割り当てには、実行者が組織ですでに持つ割り当て権限を使用します。サーバーでも固定項目と書き込み可能な項目を検証します。
+[SalesforceApplication](../../../../force-app/main/default/permissionsets/SalesforceApplication.permissionset-meta.xml) がタブ表示を、[UserCreateAssistantAccess](../../../../force-app/main/default/permissionsets/UserCreateAssistantAccess.permissionset-meta.xml) がタブ表示と Apex の入口へのアクセスを付与します。画面を開くとき、コピー元を読み込むとき、保存するときに、Apex は実行者の実効権限を取得し、「設定・定義を参照」→「ユーザーの管理」→ User オブジェクトの参照 → 作成 → 編集の順に確認します。権限が不足するとフォームを閉じ、最初に不足した権限名を表示します。実効権限の取得に失敗した場合や結果が 0 件の場合は「実行ユーザーのシステム権限を取得できませんでした。」と表示します。権限セットとグループの割り当てには、実行者が組織ですでに持つ割り当て権限を使用します。サーバーでも固定項目と書き込み可能な項目を検証します。
 
 ## 対象メタデータ
 

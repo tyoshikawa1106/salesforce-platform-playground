@@ -160,21 +160,21 @@ sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --targ
 
 Scratch Org の作成ユーザーには、次のPermission Setを割り当てます。
 
-- `SalesforceApplicationUser`: ユーザー作成アプリへのアクセス
-- `LwcAccountDataQualityScan`: 取引先データ品質スキャンの状態取得と実行
-- `LwcAccountDelete`: 取引先一括削除の専用カスタム権限 `RunAccountDelete`
-- `LwcAccountMassUpdate`: 取引先一括更新タブの表示とApex入口の実行
-- `LwcAccountPdfExport`: 取引先PDF出力のApex入口とVisualforceページ
-- `LwcCaseEmailMessageList`: ケースメール一覧のApex入口
-- `LwcExternalClientAppManager`: 外部クライアントアプリ認証管理のApex入口・カスタム権限・タブ（API管理権限と認証設定は別途管理）
-- `LwcObjectExplorer`: 構造参照・分類参照編集のApex入口とタブ
-- `LwcObjectMetricsOverview`: 件数サマリーと配下のレコード検索のApex入口
-- `LwcObjectRecordSearch`: レコード検索のApex入口
-- `LwcOrgExplorer`: 組織エクスプローラーのApex入口とタブ
-- `LwcOAuthTokenIssuance`: OAuthトークン発行のApex入口とタブ
-- `LwcTestDataDelete`: テストデータ一括削除のApex入口とタブ
-- `LwcUserCreateAssistant`: ユーザー作成アシスタントのApex入口とタブ
-- `LwcUserLocaleSettings`: 言語・地域のApex入口と項目権限
+- `SalesforceApplication`: Salesforce アプリとタブの表示、標準オブジェクトの参照、Apex クラスの実行
+- `AccountDataQualityScanAccess`: 取引先データ品質スキャンの状態取得と実行
+- `AccountDeleteAccess`: 取引先一括削除の専用カスタム権限 `RunAccountDelete`
+- `AccountMassUpdateAccess`: 取引先一括更新タブの表示とApex入口の実行
+- `AccountPdfExportAccess`: 取引先PDF出力のApex入口とVisualforceページ
+- `CaseEmailMessageListAccess`: ケースメール一覧のApex入口
+- `ExternalClientAppManagerAccess`: 外部クライアントアプリ認証管理のApex入口・カスタム権限・タブ（API管理権限と認証設定は別途管理）
+- `ObjectExplorerAccess`: 構造参照・分類参照編集のApex入口とタブ
+- `ObjectMetricsOverviewAccess`: 件数サマリーと配下のレコード検索のApex入口
+- `ObjectRecordSearchAccess`: レコード検索のApex入口
+- `OrgExplorerAccess`: 組織エクスプローラーのApex入口とタブ
+- `OAuthTokenIssuanceAccess`: OAuthトークン発行のApex入口とタブ
+- `TestDataDeleteAccess`: テストデータ一括削除のApex入口とタブ
+- `UserCreateAssistantAccess`: ユーザー作成アシスタントのApex入口とタブ
+- `UserLocaleSettingsAccess`: 「ユーザーロケール更新」の Apex クラス実行権限
 
 自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトは metadata deploy 後に有効な直接割り当てを照合し、不足分だけを割り当てます。一部でも失敗した場合は後続のテストデータ投入へ進みません。手動で個別実行する場合も同じ権限セットを割り当てます。
 

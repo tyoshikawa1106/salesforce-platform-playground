@@ -10,7 +10,7 @@ Salesforce の設定変更履歴（`SetupAuditTrail`）を月単位で検索・�
 
 ### 権限・実行条件
 
-タブと Apex コントローラーを利用でき、実行ユーザーが設定変更履歴を参照できることが必要です。`SalesforceApplicationUser` はタブを表示します。利用者にはプロファイルまたは権限セットで `SetupAuditTrailExplorerController` のクラスアクセスも付与します。画面を開くと、最初に実行ユーザーの「設定変更履歴の参照」（`UserPermissionAccess.PermissionsViewSetupAuditTrail`）を確認します。権限がない場合や確認に失敗した場合はエラーメッセージのみを表示し、履歴、検索候補、件数、分析、CSV出力を利用できません。権限を確認できると履歴の読み込みを開始します。
+`SetupAuditTrailExplorerAccess` はタブ、Apex コントローラー、設定変更履歴の参照権限を付与します。タブと Apex コントローラーを利用でき、実行ユーザーが設定変更履歴を参照できることが必要です。`SalesforceApplication` はタブを表示します。利用者にはプロファイルまたは権限セットで `SetupAuditTrailExplorerController` のクラスアクセスも付与します。画面を開くと、最初に実行ユーザーの「設定変更履歴の参照」（`UserPermissionAccess.PermissionsViewSetupAuditTrail`）を確認します。権限がない場合や確認に失敗した場合はエラーメッセージのみを表示し、履歴、検索候補、件数、分析、CSV出力を利用できません。権限を確認できると履歴の読み込みを開始します。
 
 各Apex公開メソッドでも検索条件やページ境界の検証前に同じ実効権限を確認し、履歴はユーザーモードで照会します。利用中の要求で権限不足が判明した場合は画面の操作を閉じ、進行中のCSV出力も中断します。
 
