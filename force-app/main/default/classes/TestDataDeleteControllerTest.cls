@@ -6,7 +6,7 @@ private with sharing class TestDataDeleteControllerTest {
 
     private static TestDataDeleteService service = new TestDataDeleteService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static List<Organization> organizations = [
         SELECT
@@ -20,21 +20,21 @@ private with sharing class TestDataDeleteControllerTest {
     private static String environmentError = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT ? '' : '開発組織でのみ実行できます。';
 
     /**
-     * 確認済み要求だけを受け付け同じジョブを追跡
+     * 一括削除の確認後に環境を判定し、受付後の重複起動を防止
      */
     @IsTest
     static void testStartRun1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
-            Assert.areEqual(environmentError, accepted.errorMessage, '実環境の受付条件を適用');
+            Assert.areEqual(environmentError, accepted.errorMessage);
             if (String.isEmpty(environmentError)) {
-                Assert.isTrue(String.isNotBlank(accepted.jobId), '受付したジョブIDを返す');
+                Assert.isTrue(String.isNotBlank(accepted.jobId));
                 TestDataDeleteWrapper duplicate = TestDataDeleteController.startRun('DELETE_ALL');
-                Assert.areEqual('', duplicate.jobId, '実行中の再受付を拒否');
+                Assert.areEqual('', duplicate.jobId);
                 System.abortJob(accepted.jobId);
             } else {
-                Assert.areEqual('', accepted.jobId, '許可外の環境ではジョブを作成しない');
+                Assert.areEqual('', accepted.jobId);
                 Integer batchJobCount = [
                     SELECT
                          COUNT()
@@ -43,28 +43,32 @@ private with sharing class TestDataDeleteControllerTest {
                     WHERE
                         ApexClass.Name = 'TestDataDeleteBatch'
                 ];
-                Assert.areEqual(0, batchJobCount, '開始拒否時に非同期処理を登録しない');
+                Assert.areEqual(0, batchJobCount);
             }
             Test.stopTest();
         }
     }
 
     /**
-     * 確認済み要求だけを受け付け同じジョブを追跡
+     * 指定した削除ジョブの実行状態または環境による制限理由を返す
      */
     @IsTest
     static void testGetView1() {
-        System.runAs(testUser) {
-            if (String.isNotEmpty(environmentError)) {
-                Assert.areEqual(environmentError, TestDataDeleteController.getView(null).errorMessage, '許可外の環境で開始不可');
-                return;
+        System.runAs(testAdminUser) {
+            Id jobId;
+            if (String.isEmpty(environmentError)) {
+                TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
+                jobId = accepted.jobId;
             }
-            TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
             Test.startTest();
-            TestDataDeleteWrapper view = TestDataDeleteController.getView(accepted.jobId);
-            Assert.areEqual('RUNNING', view.executionState, '実行中を検知');
-            Assert.areEqual(accepted.jobId, String.valueOf(view.jobs[0].Id), '同じジョブを追跡');
-            System.abortJob(accepted.jobId);
+            TestDataDeleteWrapper view = TestDataDeleteController.getView(jobId);
+            if (String.isNotEmpty(environmentError)) {
+                Assert.areEqual(environmentError, view.errorMessage);
+            } else {
+                Assert.areEqual('RUNNING', view.executionState);
+                Assert.areEqual(jobId, view.jobs[0].Id);
+                System.abortJob(jobId);
+            }
             Test.stopTest();
         }
     }
@@ -74,14 +78,13 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetRemaining1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '任意の名称');
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('Account');
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage, '実環境に応じて件数取得を許可または拒否');
-            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining, '許可された環境でだけ全件数を取得');
+            Assert.areEqual(environmentError, response.errorMessage);
+            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining);
         }
     }
 
@@ -90,13 +93,12 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testStartRun2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.startRun('');
             Test.stopTest();
-            Assert.areEqual('', response.jobId, '確認なしに起動しない');
-            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('確認') : response.errorMessage == environmentError, '未確認または環境拒否の理由を区別');
+            Assert.areEqual('', response.jobId);
+            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('確認') : response.errorMessage == environmentError);
         }
     }
 
@@ -105,12 +107,11 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetRemaining2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('User');
             Test.stopTest();
-            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('対象では') : response.errorMessage == environmentError, '対象外または環境拒否の理由を区別');
+            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('対象では') : response.errorMessage == environmentError);
         }
     }
 
@@ -119,13 +120,12 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetView2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getView(null);
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage, '初期画面にも実環境の判定を適用');
-            Assert.isTrue(response.jobs.isEmpty(), '未指定のジョブを推測しない');
+            Assert.areEqual(environmentError, response.errorMessage);
+            Assert.isTrue(response.jobs.isEmpty());
         }
     }
 
@@ -134,8 +134,7 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetRemaining3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Product2 product = new Product2(Name = '通常の価格', IsActive = true);
             insert product;
             update new Pricebook2(Id = Test.getStandardPricebookId(), IsActive = true);
@@ -143,10 +142,9 @@ private with sharing class TestDataDeleteControllerTest {
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('PricebookEntry');
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage, '価格件数にも実環境の判定を適用');
-            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining, '許可時だけ通常の価格表エントリを集計');
+            Assert.areEqual(environmentError, response.errorMessage);
+            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining);
         }
-
     }
 
     /**
@@ -154,14 +152,14 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetViewForConditions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(null, new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage, '実効権限がなければ拒否');
-            Assert.areEqual('', result.jobId, '拒否時にジョブを受け付けない');
-            Assert.areEqual(0, Limits.getQueries(), '拒否後にデータやジョブを照会しない');
-            Assert.areEqual(0, Limits.getDmlStatements(), '拒否後にデータ変更やジョブ登録をしない');
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('', result.jobId);
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
             Test.stopTest();
         }
     }
@@ -171,14 +169,14 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testGetRemainingForConditions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions('Account', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage, '実効権限がなければ拒否');
-            Assert.areEqual('', result.jobId, '拒否時にジョブを受け付けない');
-            Assert.areEqual(0, Limits.getQueries(), '拒否後にデータやジョブを照会しない');
-            Assert.areEqual(0, Limits.getDmlStatements(), '拒否後にデータ変更やジョブ登録をしない');
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('', result.jobId);
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
             Test.stopTest();
         }
     }
@@ -188,14 +186,14 @@ private with sharing class TestDataDeleteControllerTest {
      */
     @IsTest
     static void testStartRunForConditions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions('DELETE_ALL', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage, '実効権限がなければ拒否');
-            Assert.areEqual('', result.jobId, '拒否時にジョブを受け付けない');
-            Assert.areEqual(0, Limits.getQueries(), '拒否後にデータやジョブを照会しない');
-            Assert.areEqual(0, Limits.getDmlStatements(), '拒否後にデータ変更やジョブ登録をしない');
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('', result.jobId);
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
             Test.stopTest();
         }
     }

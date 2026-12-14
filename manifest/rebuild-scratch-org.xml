@@ -1360,7 +1360,6 @@
     <types>
         <members>RunAccountDelete</members>
         <members>RunSandboxMasking</members>
-        <members>ManageObjectFieldClassification</members>
         <members>ManageExternalClientAppCredentials</members>
         <name>CustomPermission</name>
     </types>

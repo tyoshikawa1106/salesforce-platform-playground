@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class AccountTriggerHandlerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 新規取引先の法人格略称を正式名称へ補正
@@ -19,7 +19,7 @@ private with sharing class AccountTriggerHandlerTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 挿入時トリガーで法人格略称を正式名称へ補正
@@ -30,8 +30,8 @@ private with sharing class AccountTriggerHandlerTest {
 
         // 検証
         Map<Id, Account> accountsById = getAccountsById(accounts);
-        Assert.areEqual('株式会社テスト', accountsById.get(accounts[0].Id).Name, '挿入時に株式会社の略称を補正');
-        Assert.areEqual('有限会社テスト', accountsById.get(accounts[1].Id).Name, '挿入した複数レコードへ補正を適用');
+        Assert.areEqual('株式会社テスト', accountsById.get(accounts[0].Id).Name);
+        Assert.areEqual('有限会社テスト', accountsById.get(accounts[1].Id).Name);
     }
 
     /**
@@ -46,7 +46,7 @@ private with sharing class AccountTriggerHandlerTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 更新時トリガーで変更後の法人格略称を補正
@@ -57,11 +57,7 @@ private with sharing class AccountTriggerHandlerTest {
 
         // 検証
         Account updatedAccount = getAccount(accountRecord);
-        Assert.areEqual(
-            'テスト株式会社',
-            updatedAccount.Name,
-            '更新後の取引先名は正式名称へ補正する必要あり'
-        );
+        Assert.areEqual('テスト株式会社', updatedAccount.Name);
     }
 
     /**

@@ -4,14 +4,14 @@
 @IsTest
 private with sharing class SandboxApexSchedulerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * Sandboxで繰り返し実行しても未完了ToDo削除を一件だけ登録
      */
     @IsTest
     static void testScheduleForSandbox1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
@@ -25,9 +25,9 @@ private with sharing class SandboxApexSchedulerTest {
                 WHERE
                     CronJobDetail.Name = 'Sandbox daily cleanup test'
             ];
-            Assert.areEqual(1, jobs.size(), '再実行しても登録は一件');
-            Assert.areEqual('0 0 3 * * ?', jobs[0].CronExpression, '毎日午前3時に実行');
-            Assert.areEqual(UserInfo.getTimeZone().getID(), jobs[0].TimeZoneSidKey, '登録ユーザーのタイムゾーンを適用');
+            Assert.areEqual(1, jobs.size());
+            Assert.areEqual('0 0 3 * * ?', jobs[0].CronExpression);
+            Assert.areEqual(UserInfo.getTimeZone().getID(), jobs[0].TimeZoneSidKey);
             Test.stopTest();
 
             Integer batchCount = [
@@ -40,7 +40,7 @@ private with sharing class SandboxApexSchedulerTest {
                 AND
                     JobType = 'BatchApex'
             ];
-            Assert.areEqual(1, batchCount, '発火時に未完了ToDo削除バッチを一件起動');
+            Assert.areEqual(1, batchCount);
         }
     }
 
@@ -49,7 +49,7 @@ private with sharing class SandboxApexSchedulerTest {
      */
     @IsTest
     static void testScheduleForSandbox2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Id existingId = System.schedule('Sandbox existing cleanup test JST', '0 0 3 * * ?', new TaskCleanupBatchScheduler());
             Test.startTest();
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox existing cleanup test');
@@ -65,8 +65,8 @@ private with sharing class SandboxApexSchedulerTest {
             ];
             Test.stopTest();
 
-            Assert.areEqual(1, jobs.size(), '管理対象ジョブを追加しない');
-            Assert.areEqual(existingId, jobs[0].Id, '元のジョブを維持');
+            Assert.areEqual(1, jobs.size());
+            Assert.areEqual(existingId, jobs[0].Id);
         }
     }
 
@@ -75,7 +75,7 @@ private with sharing class SandboxApexSchedulerTest {
      */
     @IsTest
     static void testScheduleAll() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean sandbox = OrgEnvironment.isSandbox();
             Set<String> jobNames = new Set<String>{ 'TaskCleanupBatch - Daily 03', 'TaskCleanupBatch - Daily 03 JST' };
             Integer existing = countActiveJobs(jobNames);
@@ -86,8 +86,8 @@ private with sharing class SandboxApexSchedulerTest {
             Integer registered = countActiveJobs(jobNames);
             Test.stopTest();
 
-            Assert.areEqual(0, excluded, 'Sandbox以外では登録しない');
-            Assert.areEqual(sandbox && existing == 0 ? 1 : existing, registered, '実際の組織区分と登録状況を適用');
+            Assert.areEqual(0, excluded);
+            Assert.areEqual(sandbox && existing == 0 ? 1 : existing, registered);
         }
     }
 

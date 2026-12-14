@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchRequestWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 検索リクエストの未指定項目を既定値で初期化
@@ -13,7 +13,7 @@ private with sharing class ObjectRecordSearchRequestWrapperTest {
     static void testObjectRecordSearchRequestWrapper() {
         ObjectRecordSearchRequestWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchRequestWrapper();
@@ -21,12 +21,12 @@ private with sharing class ObjectRecordSearchRequestWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual('', wrapper.metricKey, 'Request wrapper は空のメトリクスキーで初期化する必要あり');
-        Assert.areEqual('', wrapper.searchTerm, 'Request wrapper は空の検索語で初期化する必要あり');
-        Assert.areEqual(0, wrapper.startIndex, 'Request wrapper は先頭の取得位置で初期化する必要あり');
-        Assert.isNull(wrapper.paginationCursor, '初回表示ではカーソル未取得');
-        Assert.areEqual('', wrapper.sortBy, 'Request wrapper は空のソート項目で初期化する必要あり');
-        Assert.areEqual('asc', wrapper.sortDirection, 'Request wrapper は昇順で初期化する必要あり');
-        Assert.areEqual(1, wrapper.pageNumber, 'Request wrapper は 1 ページ目で初期化する必要あり');
+        Assert.areEqual('', wrapper.metricKey);
+        Assert.areEqual('', wrapper.searchTerm);
+        Assert.areEqual(0, wrapper.startIndex);
+        Assert.isNull(wrapper.paginationCursor);
+        Assert.areEqual('', wrapper.sortBy);
+        Assert.areEqual('asc', wrapper.sortDirection);
+        Assert.areEqual(1, wrapper.pageNumber);
     }
 }

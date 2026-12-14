@@ -7,7 +7,7 @@ private with sharing class CaseEmailMessageSelectorTest {
     private static CaseEmailMessageSelector selector = new CaseEmailMessageSelector();
     private static CaseEmailMessageService service = new CaseEmailMessageService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * ケースに紐づくメールメッセージ件数を返却
@@ -19,7 +19,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         insert createEmailMessages(caseRecord.Id, 2, System.now());
         Integer result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = selector.getCountByCaseId(caseRecord.Id);
@@ -27,7 +27,7 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(2, result, 'ケースに紐づくメールメッセージ件数を返す必要あり');
+        Assert.areEqual(2, result);
     }
 
     /**
@@ -37,7 +37,7 @@ private with sharing class CaseEmailMessageSelectorTest {
     static void testGetCountByCaseId2() {
         Integer result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = selector.getCountByCaseId(null);
@@ -45,7 +45,7 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(0, result, 'ケース ID が null の場合は 0 件を返す必要あり');
+        Assert.areEqual(0, result);
     }
 
     /**
@@ -56,7 +56,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         Case caseRecord = createCaseWithEmailMessages(1);
         CaseEmailMessageWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = getInitialPage(caseRecord.Id, 2);
@@ -64,8 +64,8 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(1, result.emailMessages.size(), '1 件を 1 ページで返す必要あり');
-        Assert.isFalse(result.hasNextPage, '1 件では次ページなしにする必要あり');
+        Assert.areEqual(1, result.emailMessages.size());
+        Assert.isFalse(result.hasNextPage);
     }
 
     /**
@@ -76,7 +76,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         Case caseRecord = createCaseWithEmailMessages(2);
         CaseEmailMessageWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = getInitialPage(caseRecord.Id, 2);
@@ -84,9 +84,9 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(2, result.emailMessages.size(), '2 件を 1 ページで返す必要あり');
-        Assert.isFalse(result.hasNextPage, '2 件ちょうどでは次ページなしにする必要あり');
-        Assert.areEqual(0, result.nextIndex, '最終ページの次の取得位置は 0 にする必要あり');
+        Assert.areEqual(2, result.emailMessages.size());
+        Assert.isFalse(result.hasNextPage);
+        Assert.areEqual(0, result.nextIndex);
     }
 
     /**
@@ -98,7 +98,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         CaseEmailMessageWrapper firstPage;
         CaseEmailMessageWrapper nextPage;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             firstPage = getInitialPage(caseRecord.Id, 2);
@@ -107,21 +107,13 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(2, firstPage.emailMessages.size(), '初回ページは最大 2 件にする必要あり');
-        Assert.isTrue(firstPage.hasNextPage, '3 件では初回ページに次ページを返す必要あり');
-        Assert.areEqual(1, nextPage.emailMessages.size(), '2 ページ目に残り 1 件を返す必要あり');
-        Assert.isFalse(nextPage.hasNextPage, '2 ページ目を最終ページにする必要あり');
-        Assert.areNotEqual(
-            firstPage.emailMessages[1].Id,
-            nextPage.emailMessages[0].Id,
-            'ページ境界で同じメールを重複して返さない必要あり'
-        );
-        Assert.areEqual(
-            'メール 2',
-            firstPage.emailMessages[0].Subject,
-            '最も古いメールを初回ページの先頭にする必要あり'
-        );
-        Assert.areEqual('メール 0', nextPage.emailMessages[0].Subject, '最も新しいメールを最終ページにする必要あり');
+        Assert.areEqual(2, firstPage.emailMessages.size());
+        Assert.isTrue(firstPage.hasNextPage);
+        Assert.areEqual(1, nextPage.emailMessages.size());
+        Assert.isFalse(nextPage.hasNextPage);
+        Assert.areNotEqual(firstPage.emailMessages[1].Id, nextPage.emailMessages[0].Id);
+        Assert.areEqual('メール 2', firstPage.emailMessages[0].Subject);
+        Assert.areEqual('メール 0', nextPage.emailMessages[0].Subject);
     }
 
     /**
@@ -141,7 +133,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         CaseEmailMessageWrapper firstPage;
         CaseEmailMessageWrapper nextPage;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             firstPage = getInitialPage(caseRecord.Id, 1);
@@ -150,16 +142,8 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            '古い日時なしメール',
-            firstPage.emailMessages[0].Subject,
-            '送信日時なしの先頭は作成日時の古いメールにする必要あり'
-        );
-        Assert.areEqual(
-            '新しい日時なしメール',
-            nextPage.emailMessages[0].Subject,
-            '日時なしの次ページは作成日時の新しいメールにする必要あり'
-        );
+        Assert.areEqual('古い日時なしメール', firstPage.emailMessages[0].Subject);
+        Assert.areEqual('新しい日時なしメール', nextPage.emailMessages[0].Subject);
     }
 
     /**
@@ -178,7 +162,7 @@ private with sharing class CaseEmailMessageSelectorTest {
         CaseEmailMessageWrapper firstPage;
         CaseEmailMessageWrapper nextPage;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             firstPage = getInitialPage(caseRecord.Id, 1);
@@ -188,13 +172,9 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(1, nextPage.emailMessages.size(), '削除済み行を除いた残りのメールだけを返す必要あり');
-        Assert.areEqual(
-            emailMessages[0].Id,
-            nextPage.emailMessages[0].Id,
-            '削除行の後にある新しいメールを返す必要あり'
-        );
-        Assert.isFalse(nextPage.hasNextPage, '削除行を飛ばした後は最終ページにする必要あり');
+        Assert.areEqual(1, nextPage.emailMessages.size());
+        Assert.areEqual(emailMessages[0].Id, nextPage.emailMessages[0].Id);
+        Assert.isFalse(nextPage.hasNextPage);
     }
 
     /**
@@ -204,7 +184,7 @@ private with sharing class CaseEmailMessageSelectorTest {
     static void testGetByCaseId6() {
         CaseEmailMessageWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = getInitialPage(null, 2);
@@ -212,74 +192,7 @@ private with sharing class CaseEmailMessageSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(0, result.emailMessages.size(), 'ケース ID が null の場合は空のページを返す必要あり');
-    }
-
-    /**
-     * ケースと関連メールの準備
-     * @param count 準備するレコードの件数
-     * @return ケースと関連メール
-     */
-    private static Case createCaseWithEmailMessages(Integer count) {
-        Case caseRecord = new Case(Subject = 'ページ境界 Selector テスト ' + count);
-        insert caseRecord;
-        insert createEmailMessages(caseRecord.Id, count, Datetime.newInstance(2026, 7, 16, 12, 0, 0));
-        return caseRecord;
-    }
-
-    /**
-     * ケースに関連する複数メールの準備
-     * @param caseId 対象のケースID
-     * @param count 準備するレコードの件数
-     * @param latestMessageDate 最新メールに設定する日時
-     * @return ケースに関連する複数メール
-     */
-    private static List<EmailMessage> createEmailMessages(Id caseId, Integer count, Datetime latestMessageDate) {
-        List<EmailMessage> emailMessages = new List<EmailMessage>();
-        for (Integer index = 0; index < count; index++) {
-            emailMessages.add(createEmailMessage(caseId, index, latestMessageDate));
-        }
-        return emailMessages;
-    }
-
-    /**
-     * ケースに関連するテストメールの準備
-     * @param caseId 対象のケースID
-     * @param index 対象レコードの位置
-     * @param latestMessageDate 最新メールに設定する日時
-     * @return ケースに関連するテストメール
-     */
-    private static EmailMessage createEmailMessage(Id caseId, Integer index, Datetime latestMessageDate) {
-        return new EmailMessage(
-            ParentId = caseId,
-            RelatedToId = caseId,
-            Subject = 'メール ' + index,
-            FromAddress = 'sender@example.com',
-            ToAddress = 'recipient@example.com',
-            MessageDate = latestMessageDate.addMinutes(-index),
-            Incoming = Math.mod(index, 2) == 0,
-            Status = Math.mod(index, 2) == 0 ? '0' : '3',
-            TextBody = 'テスト用メール本文'
-        );
-    }
-
-    /**
-     * 日時未設定のテストメールの準備
-     * @param caseId 対象のケースID
-     * @param subject 対象の件名
-     * @return 日時未設定のテストメール
-     */
-    private static EmailMessage createUndatedEmailMessage(Id caseId, String subject) {
-        return new EmailMessage(
-            ParentId = caseId,
-            RelatedToId = caseId,
-            Subject = subject,
-            FromAddress = 'sender@example.com',
-            ToAddress = 'recipient@example.com',
-            Incoming = true,
-            Status = '0',
-            TextBody = 'テスト用メール本文'
-        );
+        Assert.areEqual(0, result.emailMessages.size());
     }
 
     /**
@@ -330,5 +243,73 @@ private with sharing class CaseEmailMessageSelectorTest {
         pageQuery = service.preparePageFetch(pageQuery, paginationCursor);
         Database.CursorFetchResult cursorFetchResult = selector.getByCaseId(pageQuery);
         return service.createPage(pageQuery.paginationCursor, cursorFetchResult);
+    }
+
+    /**
+     * ケースと関連メールの準備
+     * @param count 準備するレコードの件数
+     * @return ケースと関連メール
+     */
+    private static Case createCaseWithEmailMessages(Integer count) {
+        Case caseRecord = new Case();
+        caseRecord.Subject = 'ページ境界 Selector テスト ' + count;
+        insert caseRecord;
+        insert createEmailMessages(caseRecord.Id, count, Datetime.newInstance(2026, 7, 16, 12, 0, 0));
+        return caseRecord;
+    }
+
+    /**
+     * ケースに関連する複数メールの準備
+     * @param caseId 対象のケースID
+     * @param count 準備するレコードの件数
+     * @param latestMessageDate 最新メールに設定する日時
+     * @return ケースに関連する複数メール
+     */
+    private static List<EmailMessage> createEmailMessages(Id caseId, Integer count, Datetime latestMessageDate) {
+        List<EmailMessage> emailMessages = new List<EmailMessage>();
+        for (Integer index = 0; index < count; index++) {
+            emailMessages.add(createEmailMessage(caseId, index, latestMessageDate));
+        }
+        return emailMessages;
+    }
+
+    /**
+     * ケースに関連するテストメールの準備
+     * @param caseId 対象のケースID
+     * @param index 対象レコードの位置
+     * @param latestMessageDate 最新メールに設定する日時
+     * @return ケースに関連するテストメール
+     */
+    private static EmailMessage createEmailMessage(Id caseId, Integer index, Datetime latestMessageDate) {
+        EmailMessage emailMessageRecord = new EmailMessage();
+        emailMessageRecord.ParentId = caseId;
+        emailMessageRecord.RelatedToId = caseId;
+        emailMessageRecord.Subject = 'メール ' + index;
+        emailMessageRecord.FromAddress = 'sender@example.com';
+        emailMessageRecord.ToAddress = 'recipient@example.com';
+        emailMessageRecord.MessageDate = latestMessageDate.addMinutes(-index);
+        emailMessageRecord.Incoming = Math.mod(index, 2) == 0;
+        emailMessageRecord.Status = Math.mod(index, 2) == 0 ? '0' : '3';
+        emailMessageRecord.TextBody = 'テスト用メール本文';
+        return emailMessageRecord;
+    }
+
+    /**
+     * 日時未設定のテストメールの準備
+     * @param caseId 対象のケースID
+     * @param subject 対象の件名
+     * @return 日時未設定のテストメール
+     */
+    private static EmailMessage createUndatedEmailMessage(Id caseId, String subject) {
+        EmailMessage emailMessageRecord = new EmailMessage();
+        emailMessageRecord.ParentId = caseId;
+        emailMessageRecord.RelatedToId = caseId;
+        emailMessageRecord.Subject = subject;
+        emailMessageRecord.FromAddress = 'sender@example.com';
+        emailMessageRecord.ToAddress = 'recipient@example.com';
+        emailMessageRecord.Incoming = true;
+        emailMessageRecord.Status = '0';
+        emailMessageRecord.TextBody = 'テスト用メール本文';
+        return emailMessageRecord;
     }
 }

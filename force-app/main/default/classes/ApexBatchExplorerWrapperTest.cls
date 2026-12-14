@@ -3,11 +3,14 @@
  */
 @IsTest
 private class ApexBatchExplorerWrapperTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    @IsTest static void testApexBatchExplorerWrapper() {
-
-        System.runAs(testUser) {
+    /**
+     * 初期状態の一覧とカーソルは空で、基準日時は未設定
+     */
+    @IsTest
+    static void testApexBatchExplorerWrapper() {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ApexBatchExplorerWrapper wrapper = new ApexBatchExplorerWrapper();
             Assert.isTrue(wrapper.rows.isEmpty());
@@ -15,6 +18,5 @@ private class ApexBatchExplorerWrapperTest {
             Assert.isNull(wrapper.cutoff);
             Test.stopTest();
         }
-
     }
 }

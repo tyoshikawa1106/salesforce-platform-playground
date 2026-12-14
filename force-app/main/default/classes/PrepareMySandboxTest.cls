@@ -4,14 +4,14 @@
 @IsTest
 private with sharing class PrepareMySandboxTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * コピー完了時の入口を自動プロセスユーザーとして実行
      */
     @IsTest
     static void testRunApexClass() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean sandbox = OrgEnvironment.isSandbox();
             Integer beforeCopy = countCleanupSchedules();
             Id orgId = UserInfo.getOrganizationId();
@@ -22,7 +22,7 @@ private with sharing class PrepareMySandboxTest {
             Test.stopTest();
 
             Integer expected = sandbox && beforeCopy == 0 ? 1 : beforeCopy;
-            Assert.areEqual(expected, afterCopy, 'Sandbox区分と既存ジョブに応じて未完了ToDo削除を登録');
+            Assert.areEqual(expected, afterCopy);
         }
     }
 

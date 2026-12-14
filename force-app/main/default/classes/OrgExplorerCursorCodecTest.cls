@@ -5,18 +5,21 @@
 private with sharing class OrgExplorerCursorCodecTest {
 
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    /**
+     * 期限と用途が一致する継続位置だけを受け入れる
+     */
     @IsTest
     static void testMatches1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 継続値の期限・利用者・目的を毎回照合
             OrgExplorerCursorCodec.Cursor expected = new OrgExplorerCursorCodec.Cursor();
             expected.purpose = 'PAGE';
             OrgExplorerCursorCodec.Cursor actual = new OrgExplorerCursorCodec.Cursor();
             actual.purpose = 'PAGE';
-            actual.viewerId = testUser.Id;
+            actual.viewerId = testAdminUser.Id;
 
             Boolean valid = codec.matches(codec.decode(codec.encode(actual)), expected);
             actual.expiresAt = System.now().addMinutes(-1);
@@ -25,34 +28,37 @@ private with sharing class OrgExplorerCursorCodecTest {
             actual.purpose = 'SEARCH';
             Boolean crossPurpose = codec.matches(actual, expected);
 
-            Assert.isTrue(valid, '条件が同じ有効な位置情報を受け入れる');
-            Assert.isFalse(expired, '期限切れは自動的に初回へ戻さない');
-            Assert.isFalse(crossPurpose, '用途の違う継続値を拒否');
+            Assert.isTrue(valid);
+            Assert.isFalse(expired);
+            Assert.isFalse(crossPurpose);
 
             // 十分以内を超える有効期間の改変を拒否
             actual = new OrgExplorerCursorCodec.Cursor();
-            actual.viewerId = testUser.Id;
+            actual.viewerId = testAdminUser.Id;
             actual.expiresAt = actual.issuedAt.addMinutes(11);
 
             valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid, '有効期間を延長したカーソルを拒否');
+            Assert.isFalse(valid);
 
             actual = new OrgExplorerCursorCodec.Cursor();
-            actual.viewerId = testUser.Id;
+            actual.viewerId = testAdminUser.Id;
             actual.issuedAt = System.now().addMinutes(1);
             actual.expiresAt = actual.issuedAt.addMinutes(1);
 
             valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid, '将来の発行時刻を許可しない');
+            Assert.isFalse(valid);
             Test.stopTest();
         }
     }
 
+    /**
+     * 別の閲覧者のカーソルと未発行の継続値を拒否
+     */
     @IsTest
     static void testMatches2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 発行先が異なる継続情報を拒否
             OrgExplorerCursorCodec.Cursor actual = new OrgExplorerCursorCodec.Cursor();
@@ -60,19 +66,22 @@ private with sharing class OrgExplorerCursorCodecTest {
 
             Boolean valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid, '現在の閲覧者と一致しないカーソルを拒否');
+            Assert.isFalse(valid);
 
             // 未発行の継続カーソルの拒否
             valid = codec.matches(null, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid, '未発行の継続値を拒否');
+            Assert.isFalse(valid);
             Test.stopTest();
         }
     }
 
+    /**
+     * 一覧の種類と一致しない境界IDを拒否
+     */
     @IsTest
     static void testIsPagePositionValid() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 異種IDへ改変したページ境界を照会前に拒否
             OrgExplorerPageRequest request = new OrgExplorerPageRequest();
@@ -80,12 +89,12 @@ private with sharing class OrgExplorerCursorCodecTest {
             request.mode = 'ROLE';
             request.scope = 'ROLE_STRUCTURE';
             OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
-            cursor.lastId = testUser.Id;
+            cursor.lastId = testAdminUser.Id;
             request.cursor = codec.encode(cursor);
 
             Boolean valid = codec.isPagePositionValid(request.cursor, cursor, UserRole.SObjectType);
 
-            Assert.isFalse(valid, 'ロール一覧へUserの境界を流用しない');
+            Assert.isFalse(valid);
 
             // 構造カーソルの閲覧者・期限・用途・対象型の変更を拒否
             request = managerStructureRequest();
@@ -98,7 +107,7 @@ private with sharing class OrgExplorerCursorCodecTest {
             request.cursor = codec.encode(cursor);
             Boolean wrongType = codec.isPagePositionValid(request.cursor, cursor, User.SObjectType);
 
-            Assert.isFalse(wrongType, '異種IDの境界を拒否');
+            Assert.isFalse(wrongType);
             Test.stopTest();
         }
     }
@@ -108,8 +117,7 @@ private with sharing class OrgExplorerCursorCodecTest {
      */
     @IsTest
     static void testDecodeMatching1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerPageRequest request = new OrgExplorerPageRequest();
             request.requestId = 'cursor-unknown';
             request.mode = 'ROLE';
@@ -122,9 +130,8 @@ private with sharing class OrgExplorerCursorCodecTest {
             Test.startTest();
             OrgExplorerCursorCodec.Cursor decoded = codec.decodeMatching(request.cursor, cursor);
             Test.stopTest();
-            Assert.isNull(decoded, '未知の項目がある継続値を拒否');
+            Assert.isNull(decoded);
         }
-
     }
 
     /**
@@ -132,7 +139,7 @@ private with sharing class OrgExplorerCursorCodecTest {
      */
     @IsTest
     static void testDecodeMatching2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             OrgExplorerPageRequest request = managerStructureRequest();
             OrgExplorerService service = new OrgExplorerService();
             OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
@@ -160,9 +167,9 @@ private with sharing class OrgExplorerCursorCodecTest {
             request.cursor = codec.encode(cursor);
             OrgExplorerCursorCodec.Cursor wrongScope = codec.decodeMatching(request.cursor, service.createPageCursor(request));
             Test.stopTest();
-            Assert.isNull(otherViewer, '別の閲覧者のカーソルを拒否');
-            Assert.isNull(expired, '期限切れのカーソルを拒否');
-            Assert.isNull(wrongScope, '別用途のカーソルを拒否');
+            Assert.isNull(otherViewer);
+            Assert.isNull(expired);
+            Assert.isNull(wrongScope);
         }
     }
 
@@ -171,8 +178,7 @@ private with sharing class OrgExplorerCursorCodecTest {
      */
     @IsTest
     static void testEncode() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             String legacyJson = '{"v":1,"purpose":"PAGE","viewerId":null,"mode":"ROLE",' +
                 '"scope":"ROLE_STRUCTURE","parentId":null,"includeInactive":true,"lastId":null,' +
                 '"issuedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2026-01-01T00:10:00.000Z"}';
@@ -180,30 +186,33 @@ private with sharing class OrgExplorerCursorCodecTest {
             OrgExplorerCursorCodec.Cursor value = codec.decode(EncodingUtil.base64Encode(Blob.valueOf(legacyJson)));
             String actualJson = EncodingUtil.base64Decode(codec.encode(value)).toString();
             Test.stopTest();
-            Assert.areEqual(JSON.deserializeUntyped(legacyJson), JSON.deserializeUntyped(actualJson), '内部クラス化で継続情報の項目名・型・値を変えない');
+            Assert.areEqual(JSON.deserializeUntyped(legacyJson), JSON.deserializeUntyped(actualJson));
         }
     }
 
+    /**
+     * カーソルのバージョン、用途、閲覧者の初期値を確認
+     */
     @IsTest
     static void testCursor() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 未発行の継続位置を初期化
             OrgExplorerCursorCodec.Cursor value = new OrgExplorerCursorCodec.Cursor();
 
-            Assert.areEqual(1, value.v, 'vの初期契約を維持');
-            Assert.areEqual('', value.purpose, 'purposeの初期契約を維持');
-            Assert.isNull(value.viewerId, 'viewerIdを未設定として扱う');
-            Assert.areEqual('', value.mode, 'modeの初期契約を維持');
-            Assert.areEqual('', value.scope, 'scopeの初期契約を維持');
-            Assert.isNull(value.parentId, 'parentIdを未設定として扱う');
-            Assert.areEqual(false, value.includeInactive, 'includeInactiveの初期契約を維持');
-            Assert.isNull(value.lastId, 'lastIdを未設定として扱う');
+            Assert.areEqual(1, value.v);
+            Assert.areEqual('', value.purpose);
+            Assert.isNull(value.viewerId);
+            Assert.areEqual('', value.mode);
+            Assert.areEqual('', value.scope);
+            Assert.isNull(value.parentId);
+            Assert.areEqual(false, value.includeInactive);
+            Assert.isNull(value.lastId);
 
             // 継続値の期限を発行時刻から正確に設定
             OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec.Cursor();
 
-            Assert.areEqual(cursor.issuedAt.addMinutes(10), cursor.expiresAt, '時刻取得の差で許容期間を超えない');
+            Assert.areEqual(cursor.issuedAt.addMinutes(10), cursor.expiresAt);
             Test.stopTest();
         }
     }

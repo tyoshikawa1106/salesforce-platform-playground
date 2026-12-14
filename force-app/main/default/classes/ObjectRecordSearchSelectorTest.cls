@@ -7,30 +7,14 @@ private with sharing class ObjectRecordSearchSelectorTest {
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
-
-    /**
-     * 検索語ごとの確認に共通する標準検索要求を生成
-     * @param searchTerm 各テストが確認する検索語
-     * @return 対象・ソート条件を解決済みの要求
-     */
-    private static ObjectRecordSearchQueryPlan.SearchQueryRequest createSearchRequest(String searchTerm) {
-        ObjectRecordSearchRequestWrapper input = new ObjectRecordSearchRequestWrapper();
-        input.metricKey = 'accounts';
-        input.searchTerm = searchTerm;
-        ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context.context, input);
-        ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
-        return prepared.searchQueryRequest;
-    }
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 名称条件をbindして標準カーソルから取得
      */
     @IsTest
     static void testSearchRecords1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new List<Account>{new Account(Name = 'Selector Alpha'), new Account(Name = 'Selector Beta')};
             Test.startTest();
             ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest(' Selector Alpha ');
@@ -38,11 +22,11 @@ private with sharing class ObjectRecordSearchSelectorTest {
             request.paginationCursor = cursor;
             Database.CursorFetchResult fetched = selector.searchRecords(request);
             ObjectRecordSearchResultWrapper page = service.createSearchResult(request, fetched);
-            Assert.areEqual(cursor, request.paginationCursor, 'ページ取得は入力のカーソルを置換しない必要あり');
+            Assert.areEqual(cursor, request.paginationCursor);
             Test.stopTest();
-            Assert.areEqual(1, page.records.size(), '名称検索が標準カーソルにも適用される必要あり');
-            Assert.areEqual('Selector Alpha', page.records[0].name, '前後空白を正規化する必要あり');
-            Assert.isFalse(page.hasNextPage, '最終ページの次へを無効化する必要あり');
+            Assert.areEqual(1, page.records.size());
+            Assert.areEqual('Selector Alpha', page.records[0].name);
+            Assert.isFalse(page.hasNextPage);
         }
     }
 
@@ -51,8 +35,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testSearchRecords2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '検索に一致しない取引先');
             Test.startTest();
             ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest('No matching records');
@@ -60,8 +43,8 @@ private with sharing class ObjectRecordSearchSelectorTest {
             Database.CursorFetchResult fetched = selector.searchRecords(request);
             ObjectRecordSearchResultWrapper page = service.createSearchResult(request, fetched);
             Test.stopTest();
-            Assert.areEqual(0, page.records.size(), '対象なしは空一覧となる必要あり');
-            Assert.isFalse(page.hasNextPage, '対象なしで次ページを作らない必要あり');
+            Assert.areEqual(0, page.records.size());
+            Assert.isFalse(page.hasNextPage);
         }
     }
 
@@ -73,7 +56,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
         Account target = new Account(Name = '取得対象');
         List<SObject> records;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new List<Account>{ target, new Account(Name = '取得対象外') };
             Test.startTest();
 
@@ -85,16 +68,8 @@ private with sharing class ObjectRecordSearchSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            1,
-            records.size(),
-            'Selector は指定 ID に一致するレコードだけを返す必要あり'
-        );
-        Assert.areEqual(
-            target.Id,
-            (Id) records[0].get('Id'),
-            'Selector は bind したレコード ID を保つ必要あり'
-        );
+        Assert.areEqual(1, records.size());
+        Assert.areEqual(target.Id, (Id) records[0].get('Id'));
     }
 
     /**
@@ -104,7 +79,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
     static void testGetRecordsById2() {
         List<SObject> records;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             records = selector.getRecordsById('Account', null);
@@ -112,11 +87,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            0,
-            records.size(),
-            'null ID は SOQL を実行せず空結果を返す必要あり'
-        );
+        Assert.areEqual(0, records.size());
     }
 
     /**
@@ -126,7 +97,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
     static void testGetRecordsById3() {
         List<SObject> records;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             records = selector.getRecordsById('Account', new Set<Id>());
@@ -134,11 +105,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            0,
-            records.size(),
-            '空 ID は SOQL を実行せず空結果を返す必要あり'
-        );
+        Assert.areEqual(0, records.size());
     }
 
     /**
@@ -149,7 +116,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
         Id nonAccountId = UserInfo.getUserId();
         List<SObject> records;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '対象外IDでは取得しない取引先');
             Test.startTest();
 
@@ -161,11 +128,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            0,
-            records.size(),
-            'Account検索ではUser IDを取得対象にしない必要あり'
-        );
+        Assert.areEqual(0, records.size());
     }
 
     /**
@@ -173,8 +136,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testGetRecordsById5() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             try {
@@ -182,12 +144,9 @@ private with sharing class ObjectRecordSearchSelectorTest {
                     'UnknownObject__c',
                     new Set<Id>()
                 );
-                Assert.fail('未対応オブジェクトは ID 未指定でも拒否する必要あり');
+                Assert.fail();
             } catch (IllegalArgumentException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('許可されていない'),
-                    '未対応オブジェクトは内部契約違反として拒否する必要あり'
-                );
+                Assert.isTrue(e.getMessage().contains('許可されていない'));
             }
 
             Test.stopTest();
@@ -199,8 +158,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testSearchRecords3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchRequestWrapper input = new ObjectRecordSearchRequestWrapper();
             input.metricKey = 'accounts';
@@ -209,9 +167,9 @@ private with sharing class ObjectRecordSearchSelectorTest {
             ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
             try {
                 selector.searchRecords(prepared.searchQueryRequest);
-                Assert.fail('カーソルなしの取得要求は拒否する必要あり');
+                Assert.fail();
             } catch (IllegalArgumentException e) {
-                Assert.isTrue(e.getMessage().contains('カーソル'), '不足している取得条件を示す必要あり');
+                Assert.isTrue(e.getMessage().contains('カーソル'));
             }
             Test.stopTest();
         }
@@ -222,8 +180,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testSearchRecords4() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new List<Opportunity>{
                 new Opportunity(Name = '順序A', StageName = 'Prospecting', CloseDate = Date.today()),
                 new Opportunity(Name = '順序B', StageName = 'Needs Analysis', CloseDate = Date.today()),
@@ -244,8 +201,8 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 ORDER BY StageName DESC NULLS LAST, Id ASC
             ];
             Test.startTest();
-            Assert.areEqual(recordIds(ascending), readSortedIds('opportunities', 'StageName', 'asc'), '選択値の昇順を維持');
-            Assert.areEqual(recordIds(descending), readSortedIds('opportunities', 'StageName', 'desc'), '選択値の降順を維持');
+            Assert.areEqual(recordIds(ascending), readSortedIds('opportunities', 'StageName', 'asc'));
+            Assert.areEqual(recordIds(descending), readSortedIds('opportunities', 'StageName', 'desc'));
             Test.stopTest();
         }
     }
@@ -255,8 +212,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testSearchRecords5() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new List<Product2>{
                 new Product2(Name = '有効A', IsActive = true),
                 new Product2(Name = '無効', IsActive = false),
@@ -277,8 +233,8 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 ORDER BY IsActive DESC NULLS LAST, Id ASC
             ];
             Test.startTest();
-            Assert.areEqual(recordIds(ascending), readSortedIds('products', 'IsActive', 'asc'), 'Booleanの昇順を維持');
-            Assert.areEqual(recordIds(descending), readSortedIds('products', 'IsActive', 'desc'), 'Booleanの降順を維持');
+            Assert.areEqual(recordIds(ascending), readSortedIds('products', 'IsActive', 'asc'));
+            Assert.areEqual(recordIds(descending), readSortedIds('products', 'IsActive', 'desc'));
             Test.stopTest();
         }
     }
@@ -288,8 +244,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
      */
     @IsTest
     static void testSearchRecords6() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new List<Account>{
                 new Account(Name = '設定済みA', Industry = 'Retail'),
                 new Account(Name = '設定済みB', Industry = 'Retail'),
@@ -304,7 +259,24 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 ORDER BY Industry ASC NULLS LAST, Id ASC
             ];
             Test.startTest();
-            Assert.areEqual(recordIds(expected), readSortedIds('accounts', 'Industry', 'asc'), 'nullを末尾へ配置');
+            Assert.areEqual(recordIds(expected), readSortedIds('accounts', 'Industry', 'asc'));
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 標準カーソルの新規作成と継続取得
+     */
+    @IsTest
+    static void testCreatePaginationCursor() {
+        System.runAs(testAdminUser) {
+            ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest('Selector Alpha');
+            Test.startTest();
+            Database.PaginationCursor cursor = selector.createPaginationCursor(request);
+            Assert.isNull(request.paginationCursor);
+            request.paginationCursor = cursor;
+            Database.PaginationCursor reused = selector.createPaginationCursor(request);
+            Assert.areEqual(cursor, reused);
             Test.stopTest();
         }
     }
@@ -344,19 +316,17 @@ private with sharing class ObjectRecordSearchSelectorTest {
     }
 
     /**
-     * 標準カーソルの新規作成と継続取得
+     * 検索語ごとの確認に共通する標準検索要求を生成
+     * @param searchTerm 各テストが確認する検索語
+     * @return 対象・ソート条件を解決済みの要求
      */
-    @IsTest
-    static void testCreatePaginationCursor() {
-        System.runAs(testUser) {
-            ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest('Selector Alpha');
-            Test.startTest();
-            Database.PaginationCursor cursor = selector.createPaginationCursor(request);
-            Assert.isNull(request.paginationCursor, 'カーソル作成は入力を書き換えない必要あり');
-            request.paginationCursor = cursor;
-            Database.PaginationCursor reused = selector.createPaginationCursor(request);
-            Assert.areEqual(cursor, reused, '継続取得では同じ結果集合を再利用する必要あり');
-            Test.stopTest();
-        }
+    private static ObjectRecordSearchQueryPlan.SearchQueryRequest createSearchRequest(String searchTerm) {
+        ObjectRecordSearchRequestWrapper input = new ObjectRecordSearchRequestWrapper();
+        input.metricKey = 'accounts';
+        input.searchTerm = searchTerm;
+        ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context.context, input);
+        ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
+        return prepared.searchQueryRequest;
     }
 }

@@ -3,7 +3,7 @@
  */
 @IsTest
 private with sharing class AccountPdfViewModelTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 全項目を共通の空値表示で初期化
@@ -12,7 +12,7 @@ private with sharing class AccountPdfViewModelTest {
     static void testAccountPdfViewModel() {
         AccountPdfViewModel result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = new AccountPdfViewModel();
@@ -20,14 +20,14 @@ private with sharing class AccountPdfViewModelTest {
             Test.stopTest();
         }
 
-        Assert.areEqual('―', result.accountName, '取引先名を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.accountNumber, '取引先番号を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.accountType, '種別を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.industry, '業種を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.phone, '電話を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.website, 'Web サイトを空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.billingAddress, '請求先住所を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.shippingAddress, '納入先住所を空値表示で初期化する必要あり');
-        Assert.areEqual('―', result.description, '説明を空値表示で初期化する必要あり');
+        Assert.areEqual('―', result.accountName);
+        Assert.areEqual('―', result.accountNumber);
+        Assert.areEqual('―', result.accountType);
+        Assert.areEqual('―', result.industry);
+        Assert.areEqual('―', result.phone);
+        Assert.areEqual('―', result.website);
+        Assert.areEqual('―', result.billingAddress);
+        Assert.areEqual('―', result.shippingAddress);
+        Assert.areEqual('―', result.description);
     }
 }

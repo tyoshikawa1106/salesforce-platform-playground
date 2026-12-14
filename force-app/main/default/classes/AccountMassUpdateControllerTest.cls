@@ -4,15 +4,14 @@
 @IsTest
 private with sharing class AccountMassUpdateControllerTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 異なる変更値を一括保存
      */
     @IsTest
     static void testSaveAccounts1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<Account> records = new List<Account>{
                 new Account(Name = '一括更新A'), new Account(Name = '一括更新B')
             };
@@ -35,9 +34,9 @@ private with sharing class AccountMassUpdateControllerTest {
             Test.startTest();
             AccountMassUpdateWrapper result = AccountMassUpdateController.saveAccounts(changes, versions);
             Test.stopTest();
-            Assert.areEqual('', result.errorMessage, '正当な要求は拒否しない');
-            Assert.areEqual(2, result.successIds.size(), '異なる変更値を両方保存');
-            Assert.areEqual(0, result.errors.size(), '有効な値は全行成功');
+            Assert.areEqual('', result.errorMessage);
+            Assert.areEqual(2, result.successIds.size());
+            Assert.areEqual(0, result.errors.size());
             List<Account> saved = [
                 SELECT
                      Id
@@ -47,7 +46,7 @@ private with sharing class AccountMassUpdateControllerTest {
             ];
             Map<Id, Account> savedMap = new Map<Id, Account>(saved);
             for (Account change : changes) {
-                Assert.areEqual(change.Rating, savedMap.get(change.Id).Rating, '行別の値を保存');
+                Assert.areEqual(change.Rating, savedMap.get(change.Id).Rating);
             }
         }
     }
@@ -57,8 +56,7 @@ private with sharing class AccountMassUpdateControllerTest {
      */
     @IsTest
     static void testSaveAccounts2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account first = new Account(Name = '成功対象');
             first.Rating = 'Hot';
             Account second = new Account(Name = '失敗対象');
@@ -83,8 +81,8 @@ private with sharing class AccountMassUpdateControllerTest {
                 versions
             );
             Test.stopTest();
-            Assert.isTrue(result.successIds.contains(first.Id), 'クリアを保存');
-            Assert.isTrue(result.errors.containsKey(second.Id), '所有者クリアは行別エラー');
+            Assert.isTrue(result.successIds.contains(first.Id));
+            Assert.isTrue(result.errors.containsKey(second.Id));
             List<Account> saved = [
                 SELECT
                      Rating
@@ -93,7 +91,7 @@ private with sharing class AccountMassUpdateControllerTest {
                 WHERE
                     Id =: first.Id
             ];
-            Assert.isNull(saved[0].Rating, 'nullを変更なしと扱わない');
+            Assert.isNull(saved[0].Rating);
         }
     }
 
@@ -102,8 +100,7 @@ private with sharing class AccountMassUpdateControllerTest {
      */
     @IsTest
     static void testSaveAccounts3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account record = new Account(Name = '変更禁止');
             insert record;
             Test.startTest();
@@ -116,9 +113,9 @@ private with sharing class AccountMassUpdateControllerTest {
                 new Map<Id, Datetime>{ record.Id => System.now() }
             );
             Test.stopTest();
-            Assert.isTrue(stale.errors.containsKey(record.Id), '古い値による更新を拒否');
-            Assert.isNotNull(forbidden.errorMessage, '拒否理由を返す');
-            Assert.areNotEqual('', forbidden.errorMessage, '許可項目以外を拒否');
+            Assert.isTrue(stale.errors.containsKey(record.Id));
+            Assert.isNotNull(forbidden.errorMessage);
+            Assert.areNotEqual('', forbidden.errorMessage);
             List<Account> saved = [
                 SELECT
                      Name
@@ -128,8 +125,8 @@ private with sharing class AccountMassUpdateControllerTest {
                 WHERE
                     Id =: record.Id
             ];
-            Assert.areEqual('変更禁止', saved[0].Name, '不許可の変更を保存しない');
-            Assert.isNull(saved[0].Rating, '競合した変更を保存しない');
+            Assert.areEqual('変更禁止', saved[0].Name);
+            Assert.isNull(saved[0].Rating);
         }
     }
 
@@ -138,8 +135,7 @@ private with sharing class AccountMassUpdateControllerTest {
      */
     @IsTest
     static void testSearchAccounts() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '検索テスト');
             Test.startTest();
             AccountMassUpdateWrapper searchRequest1 = new AccountMassUpdateWrapper();
@@ -157,9 +153,9 @@ private with sharing class AccountMassUpdateControllerTest {
             searchRequest2.afterId = null;
             AccountMassUpdateWrapper rejected = AccountMassUpdateController.searchAccounts(searchRequest2);
             Test.stopTest();
-            Assert.areEqual(1, result.records.size(), '名前で絞り込み');
-            Assert.isFalse(result.hasNext, '一行に次ページはない');
-            Assert.areNotEqual('', rejected.errorMessage, '逆転した日付を拒否');
+            Assert.areEqual(1, result.records.size());
+            Assert.isFalse(result.hasNext);
+            Assert.areNotEqual('', rejected.errorMessage);
         }
     }
 
@@ -168,7 +164,7 @@ private with sharing class AccountMassUpdateControllerTest {
      */
     @IsTest
     static void testRollbackSave() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Account record = new Account(Name = '更新前');
             insert record;
             Test.startTest();
@@ -177,10 +173,10 @@ private with sharing class AccountMassUpdateControllerTest {
             update record;
             try {
                 insert as user new Account();
-                Assert.fail('必須項目のない保存を拒否する');
+                Assert.fail();
             } catch (DmlException e) {
                 String reason = AccountMassUpdateController.rollbackSave(beforeSave, e).getMessage();
-                Assert.isTrue(reason.contains(e.getDmlMessage(0)), 'DML の公開可能な修正方法を返す');
+                Assert.isTrue(reason.contains(e.getDmlMessage(0)));
             }
             Account restored = [
                 SELECT
@@ -191,11 +187,11 @@ private with sharing class AccountMassUpdateControllerTest {
                     Id =: record.Id
                 WITH USER_MODE
             ];
-            Assert.areEqual('更新前', restored.Name, '失敗前に成功した変更も取り消す');
+            Assert.areEqual('更新前', restored.Name);
             Savepoint beforeRetry = Database.setSavepoint();
             String unexpected = AccountMassUpdateController.rollbackSave(beforeRetry, new IllegalArgumentException('private')).getMessage();
             Test.stopTest();
-            Assert.areEqual('保存できませんでした。時間をおいて再実行してください。', unexpected, '内部例外には安全な案内を返す');
+            Assert.areEqual('保存できませんでした。時間をおいて再実行してください。', unexpected);
         }
     }
 }

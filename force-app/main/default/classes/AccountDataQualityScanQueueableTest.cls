@@ -9,7 +9,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         Missing_Account_Number_Count__c = 0
     );
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 1区間で全取引先を集計して完了
@@ -21,7 +21,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         Database.Cursor accountCursor;
         DataQualityScan__c result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
             scanRecord.Total_Count__c = 1;
@@ -38,10 +38,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             result = getScan(scanRecord.Id);
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c, '1区間で全件処理したスキャンは完了する必要あり');
-        Assert.areEqual(1, result.Processed_Count__c, '取引先1件を処理済みにする必要あり');
-        Assert.areEqual(1, result.Missing_Phone_Count__c, '電話番号がない取引先を集計する必要あり');
-        Assert.isNull(result.Active_Key__c, '完了したスキャンは再実行できる必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
+        Assert.areEqual(1, result.Processed_Count__c);
+        Assert.areEqual(1, result.Missing_Phone_Count__c);
+        Assert.isNull(result.Active_Key__c);
     }
 
     /**
@@ -53,7 +53,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         Database.Cursor accountCursor;
         DataQualityScan__c result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
             scanRecord.Total_Count__c = 0;
@@ -70,8 +70,8 @@ private with sharing class AccountDataQualityScanQueueableTest {
             result = getScan(scanRecord.Id);
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c, '対象0件でも完了にする必要あり');
-        Assert.areEqual(0, result.Processed_Count__c, '対象0件では処理済み件数をゼロにする必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
+        Assert.areEqual(0, result.Processed_Count__c);
     }
 
     /**
@@ -89,7 +89,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         insert accounts;
         DataQualityScan__c result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
             Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
@@ -103,12 +103,12 @@ private with sharing class AccountDataQualityScanQueueableTest {
             result = getScan(scanRecord.Id);
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c, '端数区間まで実行して完了する必要あり');
-        Assert.areEqual(5, result.Processed_Count__c, '連鎖した全区間の取引先を処理する必要あり');
-        Assert.areEqual(3, result.Missing_Phone_Count__c, '電話未設定の3件を重複なく集計する必要あり');
-        Assert.areEqual(1, result.Missing_Website_Count__c, 'Webサイト未設定の1件を重複なく集計する必要あり');
-        Assert.isNull(result.Active_Key__c, '最終区間の完了後に重複防止キーを解放する必要あり');
-        Assert.isNotNull(result.Completed_At__c, '最終区間の完了日時を保存する必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
+        Assert.areEqual(5, result.Processed_Count__c);
+        Assert.areEqual(3, result.Missing_Phone_Count__c);
+        Assert.areEqual(1, result.Missing_Website_Count__c);
+        Assert.isNull(result.Active_Key__c);
+        Assert.isNotNull(result.Completed_At__c);
     }
 
     /**
@@ -123,7 +123,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
         insert accounts;
         DataQualityScan__c result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
             Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
@@ -137,10 +137,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             result = getScan(scanRecord.Id);
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c, '既定の5段を超えても全区間を完了する必要あり');
-        Assert.areEqual(6, result.Processed_Count__c, '6段目までの取引先を処理する必要あり');
-        Assert.areEqual(6, result.Missing_Phone_Count__c, '6段分の不足項目を累積する必要あり');
-        Assert.isNull(result.Active_Key__c, '6段目の完了後に再実行を許可する必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
+        Assert.areEqual(6, result.Processed_Count__c);
+        Assert.areEqual(6, result.Missing_Phone_Count__c);
+        Assert.isNull(result.Active_Key__c);
     }
 
     /**
@@ -150,7 +150,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
     static void testExecute1() {
         DataQualityScan__c result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
             scanRecord.Total_Count__c = 10;
@@ -167,10 +167,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             result = getScan(scanRecord.Id);
         }
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_FAILED, result.Status__c, '非同期失敗を保存する必要あり');
-        Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.Error_Message__c, '内部例外を公開しない文言で保存する必要あり');
-        Assert.isNull(result.Active_Key__c, '失敗後に再実行を許可する必要あり');
-        Assert.isNotNull(result.Completed_At__c, '失敗を確定した時刻を保存する必要あり');
+        Assert.areEqual(AccountDataQualityScanService.STATUS_FAILED, result.Status__c);
+        Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.Error_Message__c);
+        Assert.isNull(result.Active_Key__c);
+        Assert.isNotNull(result.Completed_At__c);
     }
 
     /**
@@ -178,22 +178,24 @@ private with sharing class AccountDataQualityScanQueueableTest {
      */
     @IsTest
     static void testExecute2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             AccountDataQualityScanService service = new AccountDataQualityScanService();
-            DataQualityScan__c scan = service.createPendingScan(0, testUser.Id);
+            DataQualityScan__c scan = service.createPendingScan(0, testAdminUser.Id);
             insert scan;
+            Test.startTest();
             try {
                 update as user new DataQualityScan__c();
-                Assert.fail('ID のない進捗更新は失敗する');
+                Assert.fail();
             } catch (DmlException e) {
                 FailedFinalizerContext context = new FailedFinalizerContext();
                 context.failure = AccountDataQualityScanService.jobFailure('スキャン進捗の保存', e);
-                Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)), 'ジョブに DML 原文を残す');
+                Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)));
                 new AccountDataQualityScanQueueable(null, 0, scan.Id).execute(context);
                 DataQualityScan__c failed = getScan(scan.Id);
-                Assert.isTrue(failed.Error_Message__c.contains(e.getDmlMessage(0)), '画面で参照する最終エラーにも原文を保存');
-                Assert.isNull(failed.Active_Key__c, 'DML 失敗でも再実行を可能にする');
+                Assert.isTrue(failed.Error_Message__c.contains(e.getDmlMessage(0)));
+                Assert.isNull(failed.Active_Key__c);
             }
+            Test.stopTest();
         }
     }
 
@@ -202,18 +204,17 @@ private with sharing class AccountDataQualityScanQueueableTest {
      */
     @IsTest
     static void testEnqueueInitialJob5() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Id scanId = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
             AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(null, 0, scanId);
             Test.startTest();
             try {
                 job.enqueueInitialJob();
-                Assert.fail('Cursorがないジョブは登録を拒否する必要あり');
+                Assert.fail();
             } catch (AccountDataQualityScanService.ScanException e) {
-                Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage(), '初期状態の不足を明示する必要あり');
+                Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage());
             }
-            Assert.areEqual(0, Limits.getQueueableJobs(), '無効な初期状態ではジョブを登録しない必要あり');
+            Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
     }
@@ -223,18 +224,17 @@ private with sharing class AccountDataQualityScanQueueableTest {
      */
     @IsTest
     static void testEnqueueInitialJob6() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
             AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, null);
             Test.startTest();
             try {
                 job.enqueueInitialJob();
-                Assert.fail('スキャンIDがないジョブは登録を拒否する必要あり');
+                Assert.fail();
             } catch (AccountDataQualityScanService.ScanException e) {
-                Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage(), '初期状態の不足を明示する必要あり');
+                Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage());
             }
-            Assert.areEqual(0, Limits.getQueueableJobs(), '無効な初期状態ではジョブを登録しない必要あり');
+            Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
     }
@@ -279,6 +279,25 @@ private with sharing class AccountDataQualityScanQueueableTest {
     }
 
     /**
+     * 継続カーソル消失時の集計停止
+     */
+    @IsTest
+    static void testExecute3() {
+        System.runAs(testAdminUser) {
+            DataQualityScan__c scan = createPendingScan(0);
+            insert scan;
+            Test.startTest();
+            System.enqueueJob(new AccountDataQualityScanQueueable(null, 0, scan.Id));
+            try {
+                Test.stopTest();
+                Assert.fail();
+            } catch (AccountDataQualityScanService.ScanException e) {
+                Assert.isTrue(e.getMessage().contains('継続するための状態'));
+            }
+        }
+    }
+
+    /**
      * テスト対象スキャンの再取得
      * @param scanId 対象スキャンのID
      * @return テスト対象スキャン
@@ -314,25 +333,4 @@ private with sharing class AccountDataQualityScanQueueableTest {
         scan.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
         return scan;
     }
-
-    /**
-     * 継続カーソル消失時の集計停止
-     */
-    @IsTest
-    static void testExecute3() {
-
-        System.runAs(testUser) {
-            DataQualityScan__c scan = createPendingScan(0);
-            insert scan;
-            Test.startTest();
-            System.enqueueJob(new AccountDataQualityScanQueueable(null, 0, scan.Id));
-            try {
-                Test.stopTest();
-                Assert.fail('Cursorのない継続処理を拒否');
-            } catch (AccountDataQualityScanService.ScanException e) {
-                Assert.isTrue(e.getMessage().contains('継続するための状態'), '失われた状態を通知');
-            }
-        }
-    }
-
 }

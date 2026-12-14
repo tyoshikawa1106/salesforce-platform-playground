@@ -7,31 +7,31 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     private static ObjectExplorerOwnerService service = new ObjectExplorerOwnerService();
     private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * ユーザーとグループの所有者索引を作成
      */
     @IsTest
     static void testCreateOwnerIndex() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
             List<User> users = new List<User>{ owner };
             List<Group> groups = new List<Group>{ groupRecord };
             Map<Id, SObject> index = service.createOwnerIndex(users, groups);
-            Assert.areEqual(2, index.size(), 'ユーザーとグループをIDで保持');
+            Assert.areEqual(2, index.size());
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者の指定が空ならキャッシュから候補を返さない
      */
     @IsTest
     static void testSelectCachedOwner() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
@@ -39,57 +39,52 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             List<Group> groups = new List<Group>{ groupRecord };
             Map<Id, SObject> index = service.createOwnerIndex(users, groups);
             Assert.areEqual(
-                testUser.Id,
-                service.selectCachedOwner(String.valueOf(testUser.Id), index)[0].Id,
-                '同じIDを選択'
+                testAdminUser.Id,
+                service.selectCachedOwner(String.valueOf(testAdminUser.Id), index)[0].Id
             );
-            Assert.isTrue(service.selectCachedOwner('', index).isEmpty(), '未設定を補完しない');
+            Assert.isTrue(service.selectCachedOwner('', index).isEmpty());
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * ユーザーとグループを所有者の選択候補に変換
      */
     @IsTest
     static void testCreateOwnerChoices() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
             List<User> users = new List<User>{ owner };
             List<Group> groups = new List<Group>{ groupRecord };
-            Assert.areEqual(2, service.createOwnerChoices(users, groups).size(), '両種の候補を生成');
+            Assert.areEqual(2, service.createOwnerChoices(users, groups).size());
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * グループIDに対応する所有者表示名を設定
      */
     @IsTest
     static void testCreateOwnerLabels() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
             List<User> users = new List<User>{ owner };
             List<Group> groups = new List<Group>{ groupRecord };
-            Assert.areEqual(
-                'Owner Group',
-                service.createOwnerLabels(users, groups).get(groupRecord.Id),
-                'グループ名を同じIDに対応'
-            );
+            Assert.areEqual('Owner Group', service.createOwnerLabels(users, groups).get(groupRecord.Id));
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者グループのAPI参照名を設定し、未指定時のユーザー名は空にする
      */
     @IsTest
     static void testCreateMetadataDraft() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
@@ -100,104 +95,93 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             };
             Assert.areEqual(
                 'owner@example.com',
-                service.createMetadataDraft(values, new List<SObject>{ owner }).get('businessOwnerUser'),
-                'ユーザー識別子を採用'
+                service.createMetadataDraft(values, new List<SObject>{ owner }).get('businessOwnerUser')
             );
             Assert.areEqual(
                 'OwnerGroup',
-                service.createMetadataDraft(values, new List<SObject>{ groupRecord }).get('businessOwnerGroup'),
-                'グループ識別子を採用'
+                service.createMetadataDraft(values, new List<SObject>{ groupRecord }).get('businessOwnerGroup')
             );
-            Assert.areEqual(
-                '',
-                service.createMetadataDraft(values, new List<SObject>()).get('businessOwnerUser'),
-                '明示解除を保持'
-            );
+            Assert.areEqual('', service.createMetadataDraft(values, new List<SObject>()).get('businessOwnerUser'));
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * 所有者レコードがない場合は選択値を空にする
      */
     @IsTest
     static void testCreateOwnerChoice() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual('', service.createOwnerChoice(new List<SObject>()).get('value'), '未設定は空ID');
+            Assert.areEqual('', service.createOwnerChoice(new List<SObject>()).get('value'));
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * CSV照合用の候補にユーザーとグループを含める
      */
     @IsTest
     static void testCreateChoices() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             User owner = createOwnerUser();
             Group groupRecord = createOwnerGroup();
             List<User> users = new List<User>{ owner };
             List<Group> groups = new List<Group>{ groupRecord };
-            Assert.areEqual(2, csv.createChoices(users, groups).size(), 'CSVも同じIDの候補');
+            Assert.areEqual(2, csv.createChoices(users, groups).size());
             Test.stopTest();
         }
     }
 
     /**
-     * 候補・API参照値を同じ所有者IDへ対応
+     * JSON配列から所有者のユーザーIDを抽出
      */
     @IsTest
     static void testParseIds1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual(
-                new Set<Id>{ testUser.Id },
-                csv.parseIds(JSON.serialize(new List<Id>{ testUser.Id, testUser.Id })),
-                'IDを重複排除'
+                new Set<Id>{ testAdminUser.Id },
+                csv.parseIds(JSON.serialize(new List<Id>{ testAdminUser.Id, testAdminUser.Id }))
             );
             Test.stopTest();
         }
     }
 
     /**
-     * 所有者集約と無効な現在値の保持
+     * 要求に含まれる所有者IDを集約
      */
     @IsTest
     static void testCollectRequestedOwnerIds() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Map<String, Object>> rows = new Map<String, Map<String, Object>>{
-                'Name' => new Map<String, Object>{ 'BusinessOwnerId' => String.valueOf(testUser.Id) }
+                'Name' => new Map<String, Object>{ 'BusinessOwnerId' => String.valueOf(testAdminUser.Id) }
             };
             List<Object> changes = new List<Object>{
                 new Map<String, Object>{ 'draft' => new Map<String, Object>{ 'ownerId' => '' } }
             };
-            Assert.areEqual(
-                new Set<Id>{ testUser.Id },
-                service.collectRequestedOwnerIds(rows, changes),
-                '現在値と明示解除を区別'
-            );
+            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, service.collectRequestedOwnerIds(rows, changes));
             Test.stopTest();
         }
     }
 
     /**
-     * 所有者集約と無効な現在値の保持
+     * 既存の所有者を変更しない場合は無効なユーザーでも許可
      */
     @IsTest
     static void testValidateSelectedOwner1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             service.validateOwnerReference('', new List<SObject>());
-            User owner = new User(Id = testUser.Id, Username = 'owner@example.com', IsActive = false);
+            User owner = new User(Id = testAdminUser.Id, Username = 'owner@example.com', IsActive = false);
             service.validateSelectedOwner(
-                String.valueOf(testUser.Id),
+                String.valueOf(testAdminUser.Id),
                 new List<SObject>{ owner },
-                String.valueOf(testUser.Id)
+                String.valueOf(testAdminUser.Id)
             );
-            Assert.areEqual(testUser.Id, owner.Id, '現在の無効所有者は保持可能');
+            Assert.areEqual(testAdminUser.Id, owner.Id);
             Test.stopTest();
         }
     }
@@ -207,12 +191,11 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testValidateOwnerReference1() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 service.validateOwnerReference(
-                    String.valueOf(testUser.Id),
+                    String.valueOf(testAdminUser.Id),
                     new List<SObject>{
                         new User(
                             Id = Id.valueOf(
@@ -223,9 +206,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
                         )
                     }
                 );
-                Assert.fail('別IDを拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('特定'), 'ID不一致を通知');
+                Assert.isTrue(error.getMessage().contains('特定'));
             }
             Test.stopTest();
         }
@@ -236,20 +219,19 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testValidateSelectedOwner2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 service.validateSelectedOwner(
-                    String.valueOf(testUser.Id),
+                    String.valueOf(testAdminUser.Id),
                     new List<SObject>{
-                        new User(Id = testUser.Id, Username = 'owner@example.com', IsActive = false)
+                        new User(Id = testAdminUser.Id, Username = 'owner@example.com', IsActive = false)
                     },
                     ''
                 );
-                Assert.fail('新規の無効ユーザーを拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('無効'), '無効を通知');
+                Assert.isTrue(error.getMessage().contains('無効'));
             }
             Test.stopTest();
         }
@@ -260,17 +242,16 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testValidateOwnerReference2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 service.validateOwnerReference(
-                    String.valueOf(testUser.Id),
-                    new List<SObject>{ new User(Id = testUser.Id) }
+                    String.valueOf(testAdminUser.Id),
+                    new List<SObject>{ new User(Id = testAdminUser.Id) }
                 );
-                Assert.fail('識別子なしを拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('識別子'), '識別子不足を通知');
+                Assert.isTrue(error.getMessage().contains('識別子'));
             }
             Test.stopTest();
         }
@@ -281,14 +262,13 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testValidateOwnerReference3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
-                service.validateOwnerReference('', new List<SObject>{ new User(Id = testUser.Id) });
-                Assert.fail('解除に別レコードを対応させない');
+                service.validateOwnerReference('', new List<SObject>{ new User(Id = testAdminUser.Id) });
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('未設定'), '不整合を通知');
+                Assert.isTrue(error.getMessage().contains('未設定'));
             }
             Test.stopTest();
         }
@@ -299,14 +279,13 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testParseIds2() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 csv.parseIds('["001000000000001AAA"]');
-                Assert.fail('ユーザー以外のIDを拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('18桁'), '種別を検証');
+                Assert.isTrue(error.getMessage().contains('18桁'));
             }
             Test.stopTest();
         }
@@ -317,35 +296,37 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      */
     @IsTest
     static void testParseIds3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectExplorerOwnerService.CsvOwners limited = new ObjectExplorerOwnerService.CsvOwners(2);
-            String ownerId = String.valueOf(testUser.Id);
-            Assert.areEqual(new Set<Id>{ testUser.Id }, limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId })), '上限ちょうどを受け付け重複排除');
+            String ownerId = String.valueOf(testAdminUser.Id);
+            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId })));
             try {
                 limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId, ownerId }));
-                Assert.fail('件数上限を検証');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('2件'), '上限を通知');
+                Assert.isTrue(error.getMessage().contains('2件'));
             }
             Test.stopTest();
         }
     }
 
+    /**
+     * 所有者の検索語の前後空白を除き、未指定は空文字にする
+     */
     @IsTest
     static void testNormalizeSearchTerm() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 所有者候補の検索語の前後空白を除去
             String term = service.normalizeSearchTerm('  候補  ');
 
-            Assert.areEqual('候補', term, '検索語の意味を保ち前後空白だけを除く');
+            Assert.areEqual('候補', term);
 
             // nullの所有者検索語を空文字へ変換
             term = service.normalizeSearchTerm(null);
 
-            Assert.areEqual('', term, '未指定を空文字へ統一');
+            Assert.areEqual('', term);
             Test.stopTest();
         }
     }
@@ -355,12 +336,11 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      * @return 有効な所有者ユーザー
      */
     private static User createOwnerUser() {
-        User owner = new User(
-            Id = testUser.Id,
-            LastName = 'Owner',
-            Username = 'owner@example.com',
-            IsActive = true
-        );
+        User owner = new User();
+        owner.Id = testAdminUser.Id;
+        owner.LastName = 'Owner';
+        owner.Username = 'owner@example.com';
+        owner.IsActive = true;
         return owner;
     }
 
@@ -369,13 +349,12 @@ private with sharing class ObjectExplorerOwnerServiceTest {
      * @return 所有者の候補となるグループ
      */
     private static Group createOwnerGroup() {
-        Group groupRecord = new Group(
-            Id = Id.valueOf(
+        Group groupRecord = new Group();
+        groupRecord.Id = Id.valueOf(
                 Group.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
-            ),
-            Name = 'Owner Group',
-            DeveloperName = 'OwnerGroup'
-        );
+            );
+        groupRecord.Name = 'Owner Group';
+        groupRecord.DeveloperName = 'OwnerGroup';
         return groupRecord;
     }
 }

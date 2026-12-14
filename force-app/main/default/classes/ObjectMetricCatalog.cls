@@ -35,16 +35,6 @@ public with sharing class ObjectMetricCatalog {
     }
 
     /**
-     * 表示キーの登録判定
-     * @param metricKey LWC から渡される表示キー
-     * @return 対応定義が存在する場合 true
-     */
-    public static Boolean hasDefinition(String metricKey) {
-        MetricDefinition definition = getDefinition(metricKey);
-        return definition != null;
-    }
-
-    /**
      * 対象オブジェクトの登録判定
      * @param objectApiName 対象オブジェクト API 参照名
      * @return 定義済みオブジェクトの場合 true

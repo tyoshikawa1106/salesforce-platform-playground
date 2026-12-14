@@ -7,7 +7,7 @@ private with sharing class ObjectRecordSearchServiceTest {
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 取得レコードから検索結果を作成
@@ -26,7 +26,7 @@ private with sharing class ObjectRecordSearchServiceTest {
 
         ObjectRecordSearchResultWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             searchQueryRequest.paginationCursor = selector.createPaginationCursor(searchQueryRequest);
@@ -35,21 +35,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            2,
-            result.records.size(),
-            'Service は取得レコードを row wrapper に変換する必要あり'
-        );
-        Assert.areEqual(
-            'Service Alpha',
-            result.records[0].name,
-            'Service は取得レコード名を保つ必要あり'
-        );
-        Assert.areEqual(
-            'Technology',
-            result.records[0].fieldValues.get('Industry'),
-            'Service は設定済み表示項目値を公開する必要あり'
-        );
+        Assert.areEqual(2, result.records.size());
+        Assert.areEqual('Service Alpha', result.records[0].name);
+        Assert.areEqual('Technology', result.records[0].fieldValues.get('Industry'));
     }
 
     /**
@@ -68,7 +56,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         );
         ObjectRecordSearchService.SearchQueryRequestResult requestResult;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             requestResult = service.createSearchQueryRequest(
@@ -80,20 +68,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'Service Alpha',
-            requestResult.searchQueryRequest.normalizedSearchTerm,
-            'Service は検索語の前後空白を除去する必要あり'
-        );
-        Assert.areEqual(
-            '  Service Alpha  ',
-            requestResult.searchQueryRequest.searchRequest.searchTerm,
-            '画面から受け取ったリクエスト値は変更しない必要あり'
-        );
-        Assert.isTrue(
-            requestResult.isSuccess(),
-            '有効な検索条件は成功結果として返す必要あり'
-        );
+        Assert.areEqual('Service Alpha', requestResult.searchQueryRequest.normalizedSearchTerm);
+        Assert.areEqual('  Service Alpha  ', requestResult.searchQueryRequest.searchRequest.searchTerm);
+        Assert.isTrue(requestResult.isSuccess());
     }
 
     /**
@@ -113,7 +90,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         );
         ObjectRecordSearchService.SearchQueryRequestResult result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = service.createSearchQueryRequest(
@@ -125,16 +102,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.isFalse(result.isSuccess(), '不正なページ取得位置は検索条件を返さない必要あり');
-        Assert.areEqual(
-            ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION,
-            result.errorCode,
-            '不正なページ取得位置を原因コードで通知する必要あり'
-        );
-        Assert.isNull(
-            result.searchQueryRequest,
-            '不正なページ取得位置から問い合わせ条件を作成しない必要あり'
-        );
+        Assert.isFalse(result.isSuccess());
+        Assert.areEqual(ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION, result.errorCode);
+        Assert.isNull(result.searchQueryRequest);
     }
 
     /**
@@ -155,7 +125,7 @@ private with sharing class ObjectRecordSearchServiceTest {
 
         ObjectRecordSearchResultWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             searchQueryRequest.paginationCursor = selector.createPaginationCursor(searchQueryRequest);
@@ -164,25 +134,11 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            1,
-            result.records.size(),
-            '取得済みの一行だけを返す必要あり'
-        );
-        Assert.isTrue(
-            result.hasNextPage,
-            '複数ページ分を取得した場合は次ページ状態を作成する必要あり'
-        );
-        Assert.isNotNull(
-            result.paginationCursor,
-            '次ページ状態は標準カーソルを含む必要あり'
-        );
-        Assert.areEqual(1, result.nextIndex, '標準APIの次ページ位置を保持する必要あり');
-        Assert.areEqual(
-            1,
-            result.pageNumber,
-            '不正なページ番号は 1 ページ目へ補正する必要あり'
-        );
+        Assert.areEqual(1, result.records.size());
+        Assert.isTrue(result.hasNextPage);
+        Assert.isNotNull(result.paginationCursor);
+        Assert.areEqual(1, result.nextIndex);
+        Assert.areEqual(1, result.pageNumber);
     }
 
     /**
@@ -200,7 +156,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         );
         ObjectRecordSearchDeleteWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = service.createDeleteResult(recordIds, deleteResults);
@@ -208,21 +164,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            1,
-            result.requestedCount,
-            '削除結果は依頼件数を保つ必要あり'
-        );
-        Assert.areEqual(
-            1,
-            result.deletedCount,
-            '削除結果は成功した DML 行数を数える必要あり'
-        );
-        Assert.areEqual(
-            0,
-            result.errors.size(),
-            '成功した削除結果はエラーを公開しない必要あり'
-        );
+        Assert.areEqual(1, result.requestedCount);
+        Assert.areEqual(1, result.deletedCount);
+        Assert.areEqual(0, result.errors.size());
     }
 
     /**
@@ -233,7 +177,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         Account target = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
         ObjectRecordSearchDeleteWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = service.createDeleteResult(
@@ -244,21 +188,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            1,
-            result.requestedCount,
-            '未処理の削除要求も依頼件数に含める必要あり'
-        );
-        Assert.areEqual(
-            0,
-            result.deletedCount,
-            'DMLへ到達しなかった要求を削除成功にしない必要あり'
-        );
-        Assert.areEqual(
-            1,
-            result.errors.size(),
-            'DMLへ到達しなかった要求ごとにエラーを返す必要あり'
-        );
+        Assert.areEqual(1, result.requestedCount);
+        Assert.areEqual(0, result.deletedCount);
+        Assert.areEqual(1, result.errors.size());
     }
 
     /**
@@ -268,7 +200,7 @@ private with sharing class ObjectRecordSearchServiceTest {
     static void testResolveSearchContext1() {
         ObjectRecordSearchService.SearchContextResult result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = service.resolveSearchContext('unknown');
@@ -276,15 +208,8 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.isFalse(
-            result.isSuccess(),
-            '未対応のメトリクスキーは検索状態を返さない必要あり'
-        );
-        Assert.areEqual(
-            ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY,
-            result.errorCode,
-            '未対応のメトリクスキーを原因コードで通知する必要あり'
-        );
+        Assert.isFalse(result.isSuccess());
+        Assert.areEqual(ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY, result.errorCode);
     }
 
     /**
@@ -298,7 +223,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             .config;
         Boolean canDelete;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             canDelete = service.canDeleteRecords(config, new List<Id>());
@@ -306,10 +231,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.isFalse(
-            canDelete,
-            '空の削除リクエストは DML を不要にする必要あり'
-        );
+        Assert.isFalse(canDelete);
     }
 
     /**
@@ -319,7 +241,7 @@ private with sharing class ObjectRecordSearchServiceTest {
     static void testCanDeleteRecords2() {
         Boolean canDelete;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             canDelete = service.canDeleteRecords(
@@ -330,10 +252,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.isFalse(
-            canDelete,
-            'config 未指定では削除 DML を許可しない必要あり'
-        );
+        Assert.isFalse(canDelete);
     }
 
     /**
@@ -343,7 +262,7 @@ private with sharing class ObjectRecordSearchServiceTest {
     static void testResolveSearchContext2() {
         ObjectRecordSearchService.SearchContextResult result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = service.resolveSearchContext('accounts');
@@ -351,17 +270,9 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(result.isSuccess(), '参照可能な検索状態を返す必要あり');
-        Assert.areEqual(
-            'Account',
-            result.context.config.objectApiName,
-            'Account の検索設定を内部状態に含める必要あり'
-        );
-        Assert.areEqual(
-            'Name',
-            result.context.config.nameFieldApiName,
-            'Name 相当項目を検索設定に含める必要あり'
-        );
+        Assert.isTrue(result.isSuccess());
+        Assert.areEqual('Account', result.context.config.objectApiName);
+        Assert.areEqual('Name', result.context.config.nameFieldApiName);
     }
 
     /**
@@ -374,7 +285,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         delete target;
         ObjectRecordSearchDeleteWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             List<Database.DeleteResult> deleteResults = Database.delete(new List<SObject>{ target }, false, AccessLevel.USER_MODE);
@@ -383,12 +294,32 @@ private with sharing class ObjectRecordSearchServiceTest {
                 deleteResults
             );
 
-            Assert.isTrue(result.errors[0].contains(deleteResults[0].getErrors()[0].getMessage()), '削除拒否の原文を保持');
+            Assert.isTrue(result.errors[0].contains(deleteResults[0].getErrors()[0].getMessage()));
             Test.stopTest();
         }
 
-        Assert.areEqual(0, result.deletedCount, 'DML 失敗行を削除成功として数えない必要あり');
-        Assert.areEqual(1, result.errors.size(), 'DML 失敗行ごとに利用者向けエラーを返す必要あり');
+        Assert.areEqual(0, result.deletedCount);
+        Assert.areEqual(1, result.errors.size());
+    }
+
+    /**
+     * 取得済みメタデータの欠落と権限不足を区別
+     */
+    @IsTest
+    static void testResolveContextFromMetadata() {
+        System.runAs(testAdminUser) {
+            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+            ObjectRecordSearchService.ContextMetadata metadata = new ObjectRecordSearchService.ContextMetadata();
+            Test.startTest();
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            metadata.objectAvailable = true;
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            metadata.objectAccessible = true;
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            metadata.nameField = Account.Name.getDescribe();
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            Test.stopTest();
+        }
     }
 
     /**
@@ -400,7 +331,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         ObjectRecordSearchContext context = createAccountContext(service);
         ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context, request);
         ObjectRecordSearchService.SearchQueryRequestResult result = service.createSearchQueryRequest(context, request, sortSpec);
-        Assert.isTrue(result.isSuccess(), '結果変換のテストには有効な検索条件が必要');
+        Assert.isTrue(result.isSuccess());
         return result.searchQueryRequest;
     }
 
@@ -445,26 +376,4 @@ private with sharing class ObjectRecordSearchServiceTest {
         request.searchTerm = searchTerm;
         return request;
     }
-
-    /**
-     * 取得済みメタデータの欠落と権限不足を区別
-     */
-    @IsTest
-    static void testResolveContextFromMetadata() {
-
-        System.runAs(testUser) {
-            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
-            ObjectRecordSearchService.ContextMetadata metadata = new ObjectRecordSearchService.ContextMetadata();
-            Test.startTest();
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode, '対象が未有効');
-            metadata.objectAvailable = true;
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode, '対象の参照を拒否');
-            metadata.objectAccessible = true;
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode, 'Name相当項目がない');
-            metadata.nameField = Account.Name.getDescribe();
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode, 'Name相当項目の参照を拒否');
-            Test.stopTest();
-        }
-    }
-
 }

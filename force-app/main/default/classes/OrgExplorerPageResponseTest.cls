@@ -4,20 +4,23 @@
 @IsTest
 private with sharing class OrgExplorerPageResponseTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    /**
+     * ページ応答の継続有無、カーソル、人数の初期値を確認
+     */
     @IsTest
     static void testOrgExplorerPageResponse() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 未設定のページ応答を初期化
             OrgExplorerPageResponse value = new OrgExplorerPageResponse();
 
-            Assert.areEqual(false, value.hasMore, 'hasMoreの初期契約を維持');
-            Assert.isNull(value.paginationCursor, 'paginationCursorを未設定として扱う');
-            Assert.isNull(value.memberTotalCount, 'memberTotalCountを未設定として扱う');
-            Assert.areEqual(0, value.nextIndex, 'nextIndexの初期契約を維持');
-            Assert.areEqual('', value.memberNotice, 'memberNoticeの初期契約を維持');
+            Assert.areEqual(false, value.hasMore);
+            Assert.isNull(value.paginationCursor);
+            Assert.isNull(value.memberTotalCount);
+            Assert.areEqual(0, value.nextIndex);
+            Assert.areEqual('', value.memberNotice);
 
             // 応答ごとのコレクションの独立性
             OrgExplorerPageResponse first = new OrgExplorerPageResponse();
@@ -29,11 +32,11 @@ private with sharing class OrgExplorerPageResponseTest {
             first.cardRoles.put(UserInfo.getUserId(), new Map<String, String>{ 'name' => '試験ロール' });
             OrgExplorerPageResponse second = new OrgExplorerPageResponse();
 
-            Assert.isTrue(second.nodes.isEmpty(), '前の応答のユーザーを引き継がない');
-            Assert.isTrue(second.memberColumns.isEmpty(), '前の応答の列権限を引き継がない');
-            Assert.isTrue(second.memberColumnLabels.isEmpty(), '前の応答の列ラベルを引き継がない');
-            Assert.isTrue(second.memberCounts.isEmpty(), '前の応答の人数を引き継がない');
-            Assert.isTrue(second.cardRoles.isEmpty(), '前の応答の所属情報を引き継がない');
+            Assert.isTrue(second.nodes.isEmpty());
+            Assert.isTrue(second.memberColumns.isEmpty());
+            Assert.isTrue(second.memberColumnLabels.isEmpty());
+            Assert.isTrue(second.memberCounts.isEmpty());
+            Assert.isTrue(second.cardRoles.isEmpty());
             Test.stopTest();
         }
     }
@@ -43,24 +46,23 @@ private with sharing class OrgExplorerPageResponseTest {
      */
     @IsTest
     static void testNode() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             OrgExplorerPageResponse.Node value = new OrgExplorerPageResponse.Node();
             Test.stopTest();
-            Assert.areEqual('', value.key, 'keyの初期契約を維持');
-            Assert.areEqual('', value.kind, 'kindの初期契約を維持');
-            Assert.isNull(value.recordId, 'recordIdを未設定として扱う');
-            Assert.areEqual('', value.parentKey, 'parentKeyの初期契約を維持');
-            Assert.areEqual(false, value.isActive, 'isActiveの初期契約を維持');
-            Assert.areEqual('NOT_APPLICABLE', value.titleState, 'titleStateの初期契約を維持');
-            Assert.areEqual('NOT_APPLICABLE', value.departmentState, 'departmentStateの初期契約を維持');
-            Assert.areEqual('', value.email, 'emailの初期契約を維持');
-            Assert.isNull(value.managerId, 'managerIdを未設定として扱う');
-            Assert.areEqual('', value.managerName, 'managerNameの初期契約を維持');
-            Assert.areEqual('', value.employeeNumber, '従業員番号を空欄で初期化');
-            Assert.areEqual('', value.profileName, 'profileNameの初期契約を維持');
-            Assert.areEqual('', value.roleName, 'roleNameの初期契約を維持');
+            Assert.areEqual('', value.key);
+            Assert.areEqual('', value.kind);
+            Assert.isNull(value.recordId);
+            Assert.areEqual('', value.parentKey);
+            Assert.areEqual(false, value.isActive);
+            Assert.areEqual('NOT_APPLICABLE', value.titleState);
+            Assert.areEqual('NOT_APPLICABLE', value.departmentState);
+            Assert.areEqual('', value.email);
+            Assert.isNull(value.managerId);
+            Assert.areEqual('', value.managerName);
+            Assert.areEqual('', value.employeeNumber);
+            Assert.areEqual('', value.profileName);
+            Assert.areEqual('', value.roleName);
         }
     }
 }

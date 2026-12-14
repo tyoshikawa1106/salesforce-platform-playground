@@ -3,12 +3,15 @@
  */
 @IsTest
 private class SandboxMaskingBatchServiceTest {
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * 手動ルールの置換値と空欄・置換済みの保持
      */
     @IsTest
     static void testBuildUpdates1() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Account> scope = new List<Account>{
                 new Account(Name='入力済み', Description='検証値'),
@@ -16,7 +19,9 @@ private class SandboxMaskingBatchServiceTest {
                 new Account(Name='空欄')
             };
             insert as user scope;
+            Test.startTest();
             List<SObject> updates = service.buildUpdates(scope, new Map<String,String>{'Description' => 'MANUAL'}, Account.SObjectType);
+            Test.stopTest();
             Assert.areEqual(1, updates.size());
             Assert.areEqual(scope[0].Id, updates[0].Id);
             Assert.areEqual('********', updates[0].get('Description'));
@@ -24,11 +29,11 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 置換値の文字数境界と手動項目の保存・再実行
+     * 項目の最大長に合わせてマスク文字列を短縮
      */
     @IsTest
     static void testMaskForLength() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual('****', SandboxMaskingBatchService.maskForLength(4));
             Assert.areEqual('********', SandboxMaskingBatchService.maskForLength(8));
@@ -37,11 +42,11 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 置換値の文字数境界と手動項目の保存・再実行
+     * 置換済みの取引先説明は再実行時の更新対象から除外
      */
     @IsTest
     static void testBuildUpdates2() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Account source = new Account(Name='文字数の検証', Description='検証');
             insert as user source;
             SandboxMaskingService definition = new SandboxMaskingService();
@@ -50,8 +55,10 @@ private class SandboxMaskingBatchServiceTest {
             );
             Map<String, String> rules = definition.rulesFor(definition.getObject('Account'), selection.get('Account'));
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            Test.startTest();
             List<SObject> updates = service.buildUpdates(new List<Account>{source}, rules, Account.SObjectType);
             update as user updates;
+            Test.stopTest();
             Account saved = [
                 SELECT Description
                 FROM Account
@@ -68,7 +75,7 @@ private class SandboxMaskingBatchServiceTest {
      */
     @IsTest
     static void testBuildUpdates3() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Task sample = new Task(Subject='確認対象');
             insert as user sample;
             List<SObject> scope = new List<SObject>{
@@ -78,13 +85,15 @@ private class SandboxMaskingBatchServiceTest {
             };
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Map<String, String> rules = new Map<String, String>{'Description'=>'DESCRIPTION'};
+            Test.startTest();
             List<SObject> updates = service.buildUpdates(scope, rules, Task.SObjectType);
+            Test.stopTest();
             Assert.areEqual(1, updates.size());
             Assert.areEqual(sample.Id, updates[0].Id);
             Assert.areEqual('********', updates[0].get('Description'));
             try {
                 service.buildUpdates(scope, rules, Event.SObjectType);
-                Assert.fail('異なる活動の ID を拒否');
+                Assert.fail();
             } catch (SandboxMaskingService.MaskingException expected) {
                 Assert.isTrue(expected.getMessage().contains('対象外'));
             }
@@ -96,21 +105,23 @@ private class SandboxMaskingBatchServiceTest {
      */
     @IsTest
     static void testBuildUpdates4() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Contact sample = new Contact(LastName='確認対象', Phone='元の番号');
             insert as user sample;
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             service.nextSequence = 9999999;
             Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE'};
             List<SObject> scope = new List<SObject>{sample};
+            Test.startTest();
             List<SObject> updates = service.buildUpdates(scope, rules, Contact.SObjectType);
             Assert.areEqual('0009999999', updates[0].get('Phone'));
             try {
                 service.buildUpdates(scope, rules, Contact.SObjectType);
-                Assert.fail('番号を使い切ったら新しい番号を発行しない');
+                Assert.fail();
             } catch (SandboxMaskingService.MaskingException expected) {
                 Assert.isTrue(expected.getMessage().contains('使い切り'));
             }
+            Test.stopTest();
         }
     }
 
@@ -119,7 +130,7 @@ private class SandboxMaskingBatchServiceTest {
      */
     @IsTest
     static void testBuildUpdates5() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Account company = new Account(Name='確認', Phone='入力済み');
             insert as user company;
             Contact person = new Contact(LastName='確認', Fax='入力済み');
@@ -135,11 +146,11 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * 取引先責任者の役職をID付き文字列に置換し、不明な置換方法を拒否
      */
     @IsTest
     static void testBuildUpdates6() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Contact source = new Contact(LastName = 'テスト', Title='元の役職', Email='sample@example.com', Phone='1234567');
             insert as user source;
@@ -171,7 +182,7 @@ private class SandboxMaskingBatchServiceTest {
             Assert.isNull(masked.Description);
             try {
                 service.buildUpdates(new List<SObject>{source}, new Map<String, String>{'Email' => 'UNKNOWN'}, Contact.SObjectType);
-                Assert.fail('未対応の置換方法は更新データに変換しない');
+                Assert.fail();
             } catch (SandboxMaskingService.MaskingException expected) {
                 Assert.isTrue(expected.getMessage().contains('置換方法'));
             }
@@ -180,11 +191,11 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * マスキング結果の成功件数・失敗件数とエラー別件数を集計
      */
     @IsTest
     static void testSummarize() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
@@ -197,11 +208,11 @@ private class SandboxMaskingBatchServiceTest {
     }
 
     /**
-     * 項目の置換値とバッチ結果の集計
+     * マスキング実行結果に失敗レコード数とエラー種別を表示
      */
     @IsTest
     static void testDescribeRun1() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
             SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);
@@ -222,7 +233,7 @@ private class SandboxMaskingBatchServiceTest {
      */
     @IsTest
     static void testDescribeRun2() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             String summary = new SandboxMaskingBatchService().describeRun(
                 new Map<String,SandboxMaskingBatchWrapper>{'Opportunity' => new SandboxMaskingBatchWrapper()});

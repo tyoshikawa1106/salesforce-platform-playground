@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ExternalClientAppManagerApiClientTest {
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
     private static final String STAGE_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID
         + '/888' + '0'.repeat(11) + '1/staged/0ug' + '0'.repeat(11) + '1';
@@ -14,7 +14,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testListApplications1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[],"done":true}');
             mock.expectedQuery = 'SELECT' +
                 ' Id' +
@@ -36,7 +36,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             client.listApplications(' O\'Brien%_\\Name ', null);
-            Assert.areEqual(1, Limits.getCallouts(), '候補検索だけを行う');
+            Assert.areEqual(1, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -46,7 +46,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testListApplications2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[]}');
             mock.expectedQuery = 'SELECT' +
                 ' Id' +
@@ -69,8 +69,8 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                     'LIMIT 200';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
-            Assert.isNotNull(client.listApplications('..', null).get('records'), '空の検索結果も正常応答として返す');
-            Assert.areEqual(1, Limits.getCallouts(), '検索要求を一度送信する');
+            Assert.isNotNull(client.listApplications('..', null).get('records'));
+            Assert.areEqual(1, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -80,7 +80,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock(201, '{"stagedCredentials":[]}'));
             Map<String, Object> result = client.request(
@@ -89,7 +89,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 '{}'
             );
             Test.stopTest();
-            Assert.isTrue(result.containsKey('stagedCredentials'), 'JSON応答を返却');
+            Assert.isTrue(result.containsKey('stagedCredentials'));
         }
     }
 
@@ -98,12 +98,12 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock(204, ''));
             Map<String, Object> result = client.request(STAGE_PATH, 'DELETE', null);
             Test.stopTest();
-            Assert.isTrue(result.isEmpty(), '空本文を空Mapとして返却');
+            Assert.isTrue(result.isEmpty());
         }
     }
 
@@ -112,11 +112,11 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock(403, 'PRIVATE_SECRET'));
             CalloutException error = requestFailure('/services/data/v68.0/', 'GET', null);
-            Assert.areEqual('HTTP 403', error.getMessage(), 'HTTP番号以外を返さない');
+            Assert.areEqual('HTTP 403', error.getMessage());
             Test.stopTest();
         }
     }
@@ -126,7 +126,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testVerifyIdentity1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(
                 HttpCalloutMock.class,
@@ -141,7 +141,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 )
             );
             client.verifyIdentity();
-            Assert.areEqual(2, Limits.getCallouts(), 'REST接続確認後に本人を照合');
+            Assert.areEqual(2, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -151,14 +151,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testVerifyIdentity2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock(200, '{"organization_id":"other","user_id":"other"}'));
             try {
                 client.verifyIdentity();
-                Assert.fail('別の認証主体を許可しない');
+                Assert.fail();
             } catch (CalloutException e) {
-                Assert.isTrue(e.getMessage().contains('一致しません'), '本人不一致を拒否');
+                Assert.isTrue(e.getMessage().contains('一致しません'));
             }
             Test.stopTest();
         }
@@ -169,7 +169,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest4() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (
                 String path : new List<String>{
@@ -187,9 +187,9 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 }
             ) {
                 CalloutException error = requestFailure(path, 'GET', null);
-                Assert.isTrue(error.getMessage().contains('パス'), '不正パスを識別');
+                Assert.isTrue(error.getMessage().contains('パス'));
             }
-            Assert.areEqual(0, Limits.getCallouts(), '不正パスは送信前に拒否');
+            Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -199,10 +199,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest5() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             CalloutException error = requestFailure('/services/data/v68.0/', 'PUT', null);
-            Assert.isTrue(error.getMessage().contains('操作'), '未対応操作を識別');
+            Assert.isTrue(error.getMessage().contains('操作'));
             Test.stopTest();
         }
     }
@@ -212,13 +212,13 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new TransportFailure());
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('missing');
-            Assert.areEqual('REQUIRED', client.getAuthenticationStatus(), '未設定は認証が必要');
+            Assert.areEqual('REQUIRED', client.getAuthenticationStatus());
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('unknown');
-            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus(), '不明は確認不能');
+            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus());
             Test.stopTest();
         }
     }
@@ -228,7 +228,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Test.setMock(
                 HttpCalloutMock.class,
@@ -243,7 +243,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 )
             );
             Test.startTest();
-            Assert.areEqual('AUTHENTICATED', client.getAuthenticationStatus(), '接続の本人確認まで成功');
+            Assert.areEqual('AUTHENTICATED', client.getAuthenticationStatus());
             Test.stopTest();
         }
     }
@@ -253,13 +253,13 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Test.setMock(HttpCalloutMock.class, new ResponseMock(401, 'PRIVATE'));
-            Assert.areEqual('REQUIRED', client.getAuthenticationStatus(), '認証拒否は再認証');
+            Assert.areEqual('REQUIRED', client.getAuthenticationStatus());
             Test.setMock(HttpCalloutMock.class, new ResponseMock(403, 'PRIVATE'));
-            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus(), '権限不足は確認不能');
+            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus());
             Test.stopTest();
         }
     }
@@ -269,49 +269,40 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testAccessFailureMessage1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Assert.isTrue(
                 ExternalClientAppManagerApiClient.accessFailureMessage(new CalloutException('HTTP 403'))
-                    .contains('コンシューマーの秘密へのアクセスを許可'),
-                '設定名を案内'
+                    .contains('コンシューマーの秘密へのアクセスを許可')
             );
             Test.stopTest();
         }
     }
 
     /**
-     * 現在組織の標準認証URLだけを許可
+     * 組織ドメインを使った外部クライアントアプリの認証URLを取得
      */
     @IsTest
     static void testGetAuthenticationUrl1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Test.startTest();
-            Assert.areEqual(
-                Url.getOrgDomainUrl().toExternalForm() + '/auth',
-                client.getAuthenticationUrl(),
-                '標準URLを保持'
-            );
+            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', client.getAuthenticationUrl());
             Test.stopTest();
         }
     }
 
     /**
-     * 現在組織の標準認証URLだけを許可
+     * 外部ログイン情報の認証解除を依頼
      */
     @IsTest
     static void testRevokeAuthentication() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Test.startTest();
             client.revokeAuthentication();
             Test.stopTest();
-            Assert.areEqual(
-                true,
-                ((CredentialMock) ExternalClientAppManagerApiClient.credentialAccess).revoked,
-                '本人の解除APIを呼ぶ'
-            );
+            Assert.areEqual(true, ((CredentialMock) ExternalClientAppManagerApiClient.credentialAccess).revoked);
         }
     }
 
@@ -320,7 +311,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationUrl2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             CredentialMock mock = new CredentialMock('configured');
             ExternalClientAppManagerApiClient.credentialAccess = mock;
@@ -328,13 +319,13 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 mock.authenticationUrl = value;
                 try {
                     client.getAuthenticationUrl();
-                    Assert.fail('不正値を拒否');
+                    Assert.fail();
                 }
                 catch (CalloutException e) {
-                    Assert.isTrue(e.getMessage().contains('開始URL'), '欠落・不正値の理由を通知');
+                    Assert.isTrue(e.getMessage().contains('開始URL'));
                 }
             }
-            Assert.areEqual(0, Limits.getCallouts(), '不正URLで通信しない');
+            Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -344,14 +335,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testAccessFailureMessage2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             String message = ExternalClientAppManagerApiClient.accessFailureMessage(new CalloutException('PRIVATE'));
-            Assert.isFalse(message.contains('PRIVATE'), '内部情報を含まない');
-            Assert.isTrue(message.contains('管理用API認証'), '確認先を案内');
+            Assert.isFalse(message.contains('PRIVATE'));
+            Assert.isTrue(message.contains('管理用API認証'));
             Test.setMock(HttpCalloutMock.class, new TransportFailure());
             CalloutException transportError = requestFailure(STAGE_PATH.substringBeforeLast('/'), 'POST', '{}');
-            Assert.isFalse(ExternalClientAppManagerApiClient.accessFailureMessage(transportError).contains('PRIVATE'), '公開案内に内部例外を含めない');
+            Assert.isFalse(ExternalClientAppManagerApiClient.accessFailureMessage(transportError).contains('PRIVATE'));
             Test.stopTest();
         }
     }
@@ -361,7 +352,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus4() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Map<String, String> expected = new Map<String, String>{
@@ -371,7 +362,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             };
             for (String reason : expected.keySet()) {
                 Test.setMock(HttpCalloutMock.class, new IdentityResponseMock(403, reason));
-                Assert.areEqual(expected.get(reason), client.getAuthenticationStatus(), '本人確認の拒否理由 ' + reason);
+                Assert.areEqual(expected.get(reason), client.getAuthenticationStatus());
             }
             Test.stopTest();
         }
@@ -382,14 +373,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testReadConsumers() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.setMock(HttpCalloutMock.class, new ResponseMock(403, 'Bad_OAuth_Token'));
             Test.startTest();
             try {
                 client.readConsumers('0xI' + '0'.repeat(11) + '1');
-                Assert.fail('資格情報参照の拒否を維持');
+                Assert.fail();
             } catch (CalloutException e) {
-                Assert.areEqual('HTTP 403', e.getMessage(), 'UserInfo以外は通常のアクセス拒否');
+                Assert.areEqual('HTTP 403', e.getMessage());
             }
             Test.stopTest();
         }
@@ -400,14 +391,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest6() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (String body : new List<String>{ '{"PRIVATE":', '[]', 'null', '"PRIVATE"', '123', 'true' }) {
                 Test.setMock(HttpCalloutMock.class, new ResponseMock(200, body));
                 CalloutException error = requestFailure('/services/data/v68.0/', 'GET', null);
-                Assert.areEqual('API応答の形式を確認できません。', error.getMessage(), '本文を含まない固定案内');
+                Assert.areEqual('API応答の形式を確認できません。', error.getMessage());
             }
-            Assert.areEqual(6, Limits.getCallouts(), '各応答を再送しない');
+            Assert.areEqual(6, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -417,12 +408,12 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testRequest7() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.setMock(HttpCalloutMock.class, new TransportFailure());
             Test.startTest();
             CalloutException error = requestFailure(STAGE_PATH.substringBeforeLast('/'), 'POST', '{}');
-            Assert.isNotNull(error, '通信失敗を呼び出し元に返す');
-            Assert.areEqual(1, Limits.getCallouts(), '変更要求を再送しない');
+            Assert.isNotNull(error);
+            Assert.areEqual(1, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -432,12 +423,12 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus5() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock('configured');
             Test.setMock(HttpCalloutMock.class, new ResponseMock(200, 'null'));
             Test.startTest();
-            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus(), '形式不正を再認証と推測しない');
-            Assert.areEqual(1, Limits.getCallouts(), '本人確認を再送しない');
+            Assert.areEqual('UNAVAILABLE', client.getAuthenticationStatus());
+            Assert.areEqual(1, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -447,14 +438,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testVerifyIdentity3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.setMock(HttpCalloutMock.class, new ResponseMock(200, '{}'));
             Test.startTest();
             try {
                 client.verifyIdentity();
-                Assert.fail('本人情報がなければ拒否');
+                Assert.fail();
             } catch (CalloutException error) {
-                Assert.isTrue(error.getMessage().contains('一致しません'), '本人確認の失敗を通知');
+                Assert.isTrue(error.getMessage().contains('一致しません'));
             }
             Test.stopTest();
         }
@@ -465,7 +456,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus6() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock credentials = new CredentialMock('unknown');
             ExternalClientAppManagerApiClient.credentialAccess = credentials;
             IdentityResponseMock mock = new IdentityResponseMock(200, JSON.serialize(new Map<String, Object>{
@@ -473,9 +464,9 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             }));
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
-            Assert.areEqual('AUTHENTICATED', client.getAuthenticationStatus(), '実接続成功なら再認証不要');
-            Assert.areEqual(0, credentials.statusCalls, '保存状態の事前判定を呼ばない');
-            Assert.areEqual(2, mock.calls, 'GETで接続確認後に本人確認だけを実行');
+            Assert.areEqual('AUTHENTICATED', client.getAuthenticationStatus());
+            Assert.areEqual(0, credentials.statusCalls);
+            Assert.areEqual(2, mock.calls);
             Test.stopTest();
         }
     }
@@ -502,10 +493,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
          * @return 確認工程に対応する応答
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.areEqual('GET', request.getMethod(), '更新操作を再送しない');
-            Assert.isTrue(calls < 2, '確認要求を繰り返さない');
+            Assert.areEqual('GET', request.getMethod());
+            Assert.isTrue(calls < 2);
             String path = calls == 0 ? '/services/data/v68.0/' : '/services/oauth2/userinfo';
-            Assert.areEqual('callout:ExternalClientAppManager' + path, request.getEndpoint(), '自動更新経路を先行');
+            Assert.areEqual('callout:ExternalClientAppManager' + path, request.getEndpoint());
             HttpResponse response = new HttpResponse();
             response.setStatusCode(calls == 0 ? 200 : statusCode);
             response.setBody(calls == 0 ? '{}' : body);
@@ -595,18 +586,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
          */
         public HttpResponse respond(HttpRequest request) {
             if (expectedQuery != null) {
-                Assert.areEqual('GET', request.getMethod(), '検索は参照だけ');
+                Assert.areEqual('GET', request.getMethod());
                 Assert.areEqual(
                     expectedQuery,
-                    EncodingUtil.urlDecode(request.getEndpoint().substringAfter('?q='), 'UTF-8'),
-                    '対象条件・入力のエスケープ・候補上限を確認'
+                    EncodingUtil.urlDecode(request.getEndpoint().substringAfter('?q='), 'UTF-8')
                 );
             }
-            Assert.isTrue(
-                request.getEndpoint().startsWith('callout:ExternalClientAppManager/services/'),
-                '管理専用接続へ固定'
-            );
-            Assert.areEqual('application/json', request.getHeader('Accept'), 'JSONを要求');
+            Assert.isTrue(request.getEndpoint().startsWith('callout:ExternalClientAppManager/services/'));
+            Assert.areEqual('application/json', request.getHeader('Accept'));
             HttpResponse response = new HttpResponse();
             response.setStatusCode(statusCode);
             response.setBody(body);
@@ -619,8 +606,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      */
     @IsTest
     static void testListApplications3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[],"done":true}');
             mock.expectedQuery = 'SELECT' +
                 ' Id' +
@@ -642,7 +628,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             Test.startTest();
             Map<String, Object> response = client.listApplications('無視する検索語', APP_ID);
             Test.stopTest();
-            Assert.areEqual(0, ((List<Object>) response.get('records')).size(), '指定IDの取得結果を返す');
+            Assert.areEqual(0, ((List<Object>) response.get('records')).size());
         }
     }
 
@@ -656,7 +642,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     private static CalloutException requestFailure(String path, String method, String body) {
         try {
             client.request(path, method, body);
-            Assert.fail('不正な要求または応答を拒否');
+            Assert.fail();
         } catch (CalloutException error) {
             return error;
         }

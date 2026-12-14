@@ -3,7 +3,7 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageWrapperTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 引数なしで空ページを初期化
@@ -12,7 +12,7 @@ private with sharing class CaseEmailMessageWrapperTest {
     static void testCaseEmailMessageWrapper1() {
         CaseEmailMessageWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = new CaseEmailMessageWrapper();
@@ -20,10 +20,10 @@ private with sharing class CaseEmailMessageWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(0, result.emailMessages.size(), '引数なしで空のメールリストを初期化する必要あり');
-        Assert.isFalse(result.hasNextPage, '引数なしで次ページなしと初期化する必要あり');
-        Assert.isNull(result.paginationCursor, '引数なしでPaginationCursorをnullにする必要あり');
-        Assert.areEqual(0, result.nextIndex, '引数なしで次ページ位置を0にする必要あり');
+        Assert.areEqual(0, result.emailMessages.size());
+        Assert.isFalse(result.hasNextPage);
+        Assert.isNull(result.paginationCursor);
+        Assert.areEqual(0, result.nextIndex);
     }
 
     /**
@@ -43,7 +43,7 @@ private with sharing class CaseEmailMessageWrapperTest {
         Database.PaginationCursor paginationCursor;
         CaseEmailMessageWrapper result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             paginationCursor = Database.getPaginationCursorWithBinds(
@@ -62,13 +62,9 @@ private with sharing class CaseEmailMessageWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(1, result.emailMessages.size(), 'コンストラクターで受け取ったメールを保持する必要あり');
-        Assert.isTrue(result.hasNextPage, '次の取得位置と総件数から次ページありと判定する必要あり');
-        Assert.areEqual(
-            paginationCursor.getNumRecords(),
-            result.paginationCursor.getNumRecords(),
-            'コンストラクターで受け取ったPaginationCursorを保持する必要あり'
-        );
-        Assert.areEqual(1, result.nextIndex, 'コンストラクターで受け取った次ページ位置を保持する必要あり');
+        Assert.areEqual(1, result.emailMessages.size());
+        Assert.isTrue(result.hasNextPage);
+        Assert.areEqual(paginationCursor.getNumRecords(), result.paginationCursor.getNumRecords());
+        Assert.areEqual(1, result.nextIndex);
     }
 }

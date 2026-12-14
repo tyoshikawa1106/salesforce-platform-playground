@@ -5,7 +5,7 @@
 private with sharing class TaskCleanupBatchSelectorTest {
 
     private static TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 対象最終日と翌日・完了状態・処理単位の識別
@@ -28,7 +28,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
         Test.setCreatedDate(tasks[3].Id, previousDay);
         List<Task> scope = new List<Task>{tasks[0], tasks[1], tasks[2]};
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);
             Database.QueryLocatorIterator candidates = locator.iterator();
@@ -43,13 +43,13 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Integer emptyScopeQueries = Limits.getQueries() - queriesBeforeEmptyScope;
             Test.stopTest();
 
-            Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids, '対象最終日の23時59分59秒を含み翌日0時を除外');
+            Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids);
             Map<Id, Task> lockedById = new Map<Id, Task>(locked);
             Set<Id> lockedIds = lockedById.keySet();
-            Assert.areEqual(new Set<Id>{tasks[0].Id}, lockedIds, '指定した処理単位内で再判定');
+            Assert.areEqual(new Set<Id>{tasks[0].Id}, lockedIds);
             Boolean emptyScopeHasNoTasks = empty.isEmpty();
-            Assert.isTrue(emptyScopeHasNoTasks, '空の処理単位には対象がない');
-            Assert.areEqual(0, emptyScopeQueries, '空の処理単位は照会を省略');
+            Assert.isTrue(emptyScopeHasNoTasks);
+            Assert.areEqual(0, emptyScopeQueries);
         }
     }
 
@@ -69,7 +69,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
         Datetime cutoff = Datetime.newInstance(lastEligibleDate.addDays(1), Time.newInstance(0, 0, 0, 0));
         Test.setCreatedDate(series.Id, cutoff.addSeconds(-1));
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);
             Database.QueryLocatorIterator candidates = locator.iterator();
@@ -77,9 +77,9 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Test.stopTest();
 
             Boolean hasCandidate = candidates.hasNext();
-            Assert.isFalse(hasCandidate, '古いシリーズ親を開始時の候補から除外');
+            Assert.isFalse(hasCandidate);
             Boolean hasNoLockedTasks = locked.isEmpty();
-            Assert.isTrue(hasNoLockedTasks, 'シリーズ親を指定しても削除対象から除外');
+            Assert.isTrue(hasNoLockedTasks);
         }
     }
 }

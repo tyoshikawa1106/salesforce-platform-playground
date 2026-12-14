@@ -4,28 +4,7 @@
 @IsTest
 private with sharing class AccountDeleteBatchTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
-
-    /**
-     * 取引先削除のテスト用権限の割り当て
-     */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet(Name = 'AccountDeleteBatchTestAccess', Label = '取引先削除バッチテスト用');
-        insert access;
-        insert new SetupEntityAccess(ParentId = access.Id, SetupEntityId = permissions[0].Id);
-        insert new PermissionSetAssignment(AssigneeId = testUser.Id, PermissionSetId = access.Id);
-    }
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 実際の環境に応じて削除または開始拒否を適用
@@ -34,7 +13,7 @@ private with sharing class AccountDeleteBatchTest {
     static void testExecute1() {
         setupDeleteAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account account = new Account(Name = '削除対象');
             insert account;
@@ -44,11 +23,11 @@ private with sharing class AccountDeleteBatchTest {
             Database.QueryLocator allowed = batch.createStartQuery('');
             Database.QueryLocatorIterator blockedRecords = blocked.iterator();
             Database.QueryLocatorIterator allowedRecords = allowed.iterator();
-            Assert.isFalse(blockedRecords.hasNext(), '拒否時は取引先が存在しても対象なし');
-            Assert.isTrue(allowedRecords.hasNext(), '許可時は取引先を対象に含める');
-            Assert.areEqual(account.Id, allowedRecords.next().Id, '許可時の対象を確認');
-            Assert.isFalse(allowedRecords.hasNext(), '準備した一件だけを取得');
-            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :account.Id], '対象取得では削除を実行しない');
+            Assert.isFalse(blockedRecords.hasNext());
+            Assert.isTrue(allowedRecords.hasNext());
+            Assert.areEqual(account.Id, allowedRecords.next().Id);
+            Assert.isFalse(allowedRecords.hasNext());
+            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :account.Id]);
             Id jobId = Database.executeBatch(batch, 2000);
             Test.stopTest();
             Integer accountCount = [
@@ -57,7 +36,7 @@ private with sharing class AccountDeleteBatchTest {
                 FROM
                     Account
             ];
-            Assert.areEqual(developmentEnvironment ? 0 : 1, accountCount, '許可環境だけで削除し、本番では対象を保持');
+            Assert.areEqual(developmentEnvironment ? 0 : 1, accountCount);
             AsyncApexJob job = [
                 SELECT
                      Status
@@ -67,8 +46,8 @@ private with sharing class AccountDeleteBatchTest {
                 WHERE
                     Id =: jobId
             ];
-            Assert.areEqual('Completed', job.Status, 'finishまで正常終了');
-            Assert.areEqual(0, job.NumberOfErrors, '非同期処理エラーなし');
+            Assert.areEqual('Completed', job.Status);
+            Assert.areEqual(0, job.NumberOfErrors);
         }
     }
 
@@ -79,7 +58,7 @@ private with sharing class AccountDeleteBatchTest {
     static void testExecute2() {
         setupDeleteAccess();
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account first = new Account(Name = '前半');
             insert first;
@@ -97,19 +76,47 @@ private with sharing class AccountDeleteBatchTest {
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Test.stopTest();
             Map<String, Object> wrapper = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(developmentEnvironment ? 2 : 0, (Integer) wrapper.get('successCount'), '実際に削除した成功件数を累積');
-            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) wrapper.get('failureCount'), '削除失敗または環境による拒否件数を累積');
+            Assert.areEqual(developmentEnvironment ? 2 : 0, (Integer) wrapper.get('successCount'));
+            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) wrapper.get('failureCount'));
             Map<String, Object> details = (Map<String, Object>) wrapper.get('errorCounts');
             String expectedCode = developmentEnvironment ? 'ENTITY_IS_DELETED' : 'EXECUTION_BLOCKED';
-            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) details.get(expectedCode), 'スコープ間でコード別の件数を引き継ぐ');
+            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) details.get(expectedCode));
             Integer accountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(developmentEnvironment ? 0 : 2, accountCount, '削除結果または環境拒否による保持を確認');
+            Assert.areEqual(developmentEnvironment ? 0 : 2, accountCount);
         }
     }
 
+    /**
+     * 取引先削除のテスト用権限の割り当て
+     */
+    private static void setupDeleteAccess() {
+        if (FeatureManagement.checkPermission('RunAccountDelete')) {
+            return;
+        }
+        List<CustomPermission> permissions = [
+            SELECT
+                 Id
+            FROM
+                CustomPermission
+            WHERE
+                DeveloperName = 'RunAccountDelete'
+        ];
+        PermissionSet access = new PermissionSet();
+        access.Name = 'AccountDeleteBatchTestAccess';
+        access.Label = '取引先削除バッチテスト用';
+        insert access;
+        SetupEntityAccess entityAccess = new SetupEntityAccess();
+        entityAccess.ParentId = access.Id;
+        entityAccess.SetupEntityId = permissions[0].Id;
+        insert entityAccess;
+        PermissionSetAssignment assignment = new PermissionSetAssignment();
+        assignment.AssigneeId = testAdminUser.Id;
+        assignment.PermissionSetId = access.Id;
+        insert assignment;
+    }
 }

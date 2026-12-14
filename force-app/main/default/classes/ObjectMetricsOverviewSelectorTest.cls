@@ -6,7 +6,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
 
     private static ObjectMetricsOverviewSelector selector = new ObjectMetricsOverviewSelector();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 作成済みの件数 SOQL を利用者権限で実行
@@ -25,7 +25,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
         String query = countQueries[0].query;
         Integer result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = selector.countVisibleRecords(query);
@@ -33,7 +33,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(1, result, '作成済み取引先の参照可能件数を返す必要あり');
+        Assert.areEqual(1, result);
     }
 
     /**
@@ -43,7 +43,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
     static void testCountVisibleRecords2() {
         Integer result;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             result = selector.countVisibleRecords(' ');
@@ -51,7 +51,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(0, result, '空白クエリは 0 件を返す必要あり');
+        Assert.areEqual(0, result);
     }
 
     /**
@@ -59,8 +59,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
      */
     @IsTest
     static void testCountVisibleRecords3() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             try {
@@ -70,13 +69,12 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
                     ' UnknownObject__c ' +
                     'WITH USER_MODE ' +
                     'LIMIT 50000');
-                Assert.fail('失敗した問い合わせをゼロ件へ変換しない');
+                Assert.fail();
             } catch (QueryException e) {
-                Assert.isNotNull(e, '取得失敗を呼び出し元へ伝播');
+                Assert.isNotNull(e);
             }
 
             Test.stopTest();
         }
-
     }
 }

@@ -4,32 +4,29 @@
 @IsTest
 private with sharing class TestDataDeleteBatchWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    /**
+     * 関連レコードを親より先に削除する順序を確認
+     */
     @IsTest
     static void testTestDataDeleteBatchWrapper() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 子から親の削除順序を維持
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             List<String> names = plan.objectNames;
-            Assert.isTrue(names.indexOf('WorkOrderLineItem') < names.indexOf('WorkOrder'), '作業指示明細を先に削除');
-            Assert.isTrue(names.indexOf('WorkOrder') < names.indexOf('Case'), 'ケースを参照する作業指示を先に削除');
-            Assert.isTrue(names.indexOf('Case') < names.indexOf('Entitlement'), '権利を参照するケースを先に削除');
-            Assert.isTrue(
-                names.indexOf('Entitlement') < names.indexOf('ContractLineItem'),
-                '契約明細を参照する権利を先に削除'
-            );
-            Assert.isTrue(names.indexOf('OrderItem') < names.indexOf('Order'), '注文明細を先に削除');
-            Assert.isTrue(names.indexOf('Order') < names.indexOf('Contract'), '注文の後に契約を削除');
-            Assert.isTrue(
-                names.indexOf('OpportunityLineItem') < names.indexOf('PricebookEntry'),
-                '商談商品を価格表エントリより先に削除'
-            );
-            Assert.areEqual('Account', names[names.size() - 1], '取引先は最後');
-            Assert.isFalse(names.contains('User'), 'ユーザーを削除しない');
-            Assert.isFalse(names.contains('PermissionSet'), '権限セットを削除しない');
-            Assert.isFalse(names.contains('Pricebook2'), '標準価格表を削除しない');
+            Assert.isTrue(names.indexOf('WorkOrderLineItem') < names.indexOf('WorkOrder'));
+            Assert.isTrue(names.indexOf('WorkOrder') < names.indexOf('Case'));
+            Assert.isTrue(names.indexOf('Case') < names.indexOf('Entitlement'));
+            Assert.isTrue(names.indexOf('Entitlement') < names.indexOf('ContractLineItem'));
+            Assert.isTrue(names.indexOf('OrderItem') < names.indexOf('Order'));
+            Assert.isTrue(names.indexOf('Order') < names.indexOf('Contract'));
+            Assert.isTrue(names.indexOf('OpportunityLineItem') < names.indexOf('PricebookEntry'));
+            Assert.areEqual('Account', names[names.size() - 1]);
+            Assert.isFalse(names.contains('User'));
+            Assert.isFalse(names.contains('PermissionSet'));
+            Assert.isFalse(names.contains('Pricebook2'));
 
             // コピー元と複製後の集計状態の独立性
             TestDataDeleteBatchWrapper first = new TestDataDeleteBatchWrapper();
@@ -37,8 +34,8 @@ private with sharing class TestDataDeleteBatchWrapperTest {
             TestDataDeleteBatchWrapper second = new TestDataDeleteBatchWrapper(first);
             second.errorCodes.clear();
             second.objectNames.clear();
-            Assert.areEqual(1, first.errorCodes.size(), 'エラー一覧を複製');
-            Assert.isFalse(first.objectNames.isEmpty(), '削除計画を複製');
+            Assert.areEqual(1, first.errorCodes.size());
+            Assert.isFalse(first.objectNames.isEmpty());
             Test.stopTest();
         }
     }

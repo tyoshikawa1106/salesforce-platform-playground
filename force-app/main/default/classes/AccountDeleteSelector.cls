@@ -9,8 +9,19 @@ public with sharing class AccountDeleteSelector {
      * @return 条件に一致する自身のジョブ、最大一件
      */
     public List<AsyncApexJob> getJobs(Id jobId) {
+        return getJobsForUser(jobId, UserInfo.getUserId());
+    }
+
+    /**
+     * 実行者と追跡対象を指定した取引先削除ジョブの検索
+     * @param jobId 追跡対象のジョブID。未指定時は最新ジョブ
+     * @param requestedBy ジョブの実行者ID
+     * @return 指定した実行者のジョブ、最大一件
+     */
+    @TestVisible
+    private List<AsyncApexJob> getJobsForUser(Id jobId, Id requestedBy) {
         // 指定IDの有無にかかわらず実行者とバッチ種別を限定
-        Map<String, Object> binds = new Map<String, Object>{ 'requestedBy' => UserInfo.getUserId() };
+        Map<String, Object> binds = new Map<String, Object>{ 'requestedBy' => requestedBy };
         String query = 'SELECT' +
             ' Id' +
             ', Status' +

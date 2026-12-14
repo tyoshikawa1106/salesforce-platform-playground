@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchRowWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * レコード行の表示値を公開
@@ -15,7 +15,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
         accountRecord.Industry = 'Technology';
         ObjectRecordSearchRowWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchRowWrapper(
@@ -33,25 +33,10 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            accountRecord.Id,
-            wrapper.id,
-            'Row wrapper はレコード ID を公開する必要あり'
-        );
-        Assert.areEqual(
-            'Wrapper Row Account',
-            wrapper.name,
-            'Row wrapper は名前項目値を公開する必要あり'
-        );
-        Assert.isTrue(
-            wrapper.recordUrl.contains('/lightning/r/Account/'),
-            'Row wrapper は標準レコード URL を公開する必要あり'
-        );
-        Assert.areEqual(
-            'Technology',
-            wrapper.fieldValues.get('Industry'),
-            'Row wrapper は設定済み項目値を公開する必要あり'
-        );
+        Assert.areEqual(accountRecord.Id, wrapper.id);
+        Assert.areEqual('Wrapper Row Account', wrapper.name);
+        Assert.isTrue(wrapper.recordUrl.contains('/lightning/r/Account/'));
+        Assert.areEqual('Technology', wrapper.fieldValues.get('Industry'));
     }
 
     /**
@@ -62,7 +47,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
         Account accountRecord = new Account(Name = 'Wrapper Empty Field Account');
         ObjectRecordSearchRowWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchRowWrapper(
@@ -74,6 +59,6 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(wrapper.fieldValues.isEmpty(), 'null の表示項目一覧は空の Map へ変換する必要あり');
+        Assert.isTrue(wrapper.fieldValues.isEmpty());
     }
 }

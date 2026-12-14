@@ -4,49 +4,49 @@
 @IsTest
 private with sharing class AccountDeleteBatchSelectorTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 削除対象の取引先をバッチの候補に含める
      */
     @IsTest
     static void testGetAccounts() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
             AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
-            Assert.isTrue(selector.getAccounts().iterator().hasNext(), '参照可能な取引先');
+            Assert.isTrue(selector.getAccounts().iterator().hasNext());
             Test.stopTest();
         }
     }
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 取引先が存在しても受付拒否時のカーソルは空にする
      */
     @IsTest
     static void testGetNoAccounts() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
             AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
-            Assert.isFalse(selector.getNoAccounts().iterator().hasNext(), '拒否時の空結果');
+            Assert.isFalse(selector.getNoAccounts().iterator().hasNext());
             Test.stopTest();
         }
     }
 
     /**
-     * 削除対象と標準ジョブを取得
+     * 指定ジョブを取得し、自分自身を他の実行中ジョブから除外
      */
     @IsTest
     static void testGetJobs() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
             AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
-            Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id, '対応ジョブ');
-            Assert.isTrue(selector.getOtherActiveJobs(jobId).isEmpty(), '自身は除外');
-            Assert.areEqual(jobId, selector.getOtherActiveJobs(null)[0].Id, '他のジョブを検出');
+            Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id);
+            Assert.isTrue(selector.getOtherActiveJobs(jobId).isEmpty());
+            Assert.areEqual(jobId, selector.getOtherActiveJobs(null)[0].Id);
             System.abortJob(jobId);
             Test.stopTest();
         }

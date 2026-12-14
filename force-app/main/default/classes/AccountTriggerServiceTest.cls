@@ -6,7 +6,7 @@ private with sharing class AccountTriggerServiceTest {
 
     private static AccountTriggerService service = new AccountTriggerService();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static final Id ACCOUNT_ID = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
 
@@ -27,7 +27,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 新規レコード一覧の法人格略称を正式名称へ補正
@@ -37,36 +37,12 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '株式会社テスト',
-            accounts[0].Name,
-            '㈱ は正式名称へ補正する必要あり'
-        );
-        Assert.areEqual(
-            '株式会社テスト',
-            accounts[1].Name,
-            '（株）は正式名称へ補正する必要あり'
-        );
-        Assert.areEqual(
-            '株式会社テスト',
-            accounts[2].Name,
-            '(株) は正式名称へ補正する必要あり'
-        );
-        Assert.areEqual(
-            '有限会社テスト',
-            accounts[3].Name,
-            '㈲ は正式名称へ補正する必要あり'
-        );
-        Assert.areEqual(
-            '有限会社テスト',
-            accounts[4].Name,
-            '（有）は正式名称へ補正する必要あり'
-        );
-        Assert.areEqual(
-            '有限会社テスト',
-            accounts[5].Name,
-            '(有) は正式名称へ補正する必要あり'
-        );
+        Assert.areEqual('株式会社テスト', accounts[0].Name);
+        Assert.areEqual('株式会社テスト', accounts[1].Name);
+        Assert.areEqual('株式会社テスト', accounts[2].Name);
+        Assert.areEqual('有限会社テスト', accounts[3].Name);
+        Assert.areEqual('有限会社テスト', accounts[4].Name);
+        Assert.areEqual('有限会社テスト', accounts[5].Name);
     }
 
     /**
@@ -88,7 +64,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 変更された名称だけを補正対象にする更新処理を検証
@@ -98,11 +74,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            'テスト株式会社',
-            updatedAccount.Name,
-            'Update service は変更された取引先名を補正する必要あり'
-        );
+        Assert.areEqual('テスト株式会社', updatedAccount.Name);
     }
 
     /**
@@ -126,7 +98,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             service.normalizeChangedAccountNamesForUpdate(new List<Account>{ accountRecord }, oldAccountMap);
@@ -135,11 +107,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '㈱テスト',
-            accountRecord.Name,
-            '未変更の取引先名は更新処理で補正しない必要あり'
-        );
+        Assert.areEqual('㈱テスト', accountRecord.Name);
     }
 
     /**
@@ -152,7 +120,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             service.normalizeAccountNamesForInsert(accounts);
 
@@ -160,7 +128,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(0, accounts.size(), '空の入力は空のままにする必要あり');
+        Assert.areEqual(0, accounts.size());
     }
 
     /**
@@ -177,7 +145,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             service.normalizeAccountNamesForInsert(accounts);
 
@@ -185,17 +153,9 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.isNull(accounts[0], 'null のリスト要素は null のままにする必要あり');
-        Assert.areEqual(
-            ' ',
-            accounts[1].Name,
-            '空白の取引先名は補正しない必要あり'
-        );
-        Assert.areEqual(
-            '株式会社テスト',
-            accounts[2].Name,
-            '空白でない取引先名は補正する必要あり'
-        );
+        Assert.isNull(accounts[0]);
+        Assert.areEqual(' ', accounts[1].Name);
+        Assert.areEqual('株式会社テスト', accounts[2].Name);
     }
 
     /**
@@ -212,7 +172,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             service.normalizeChangedAccountNamesForUpdate(new List<Account>{ updatedAccount }, new Map<Id, Account>());
@@ -221,11 +181,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '株式会社テスト',
-            updatedAccount.Name,
-            '変更前レコードがない取引先は変更ありとして扱う必要あり'
-        );
+        Assert.areEqual('株式会社テスト', updatedAccount.Name);
     }
 
     /**
@@ -242,7 +198,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             service.normalizeChangedAccountNamesForUpdate(new List<Account>{ updatedAccount }, new Map<Id, Account>{ savedAccount.Id => null });
@@ -251,11 +207,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '有限会社テスト',
-            updatedAccount.Name,
-            '変更前レコードが null の取引先は変更ありとして扱う必要あり'
-        );
+        Assert.areEqual('有限会社テスト', updatedAccount.Name);
     }
 
     /**
@@ -271,7 +223,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 法人格略称の位置を保ったまま新規名称補正を適用
@@ -281,16 +233,8 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            'テスト株式会社',
-            accounts[0].Name,
-            '株式会社の法人格位置は維持する必要あり'
-        );
-        Assert.areEqual(
-            'テスト有限会社',
-            accounts[1].Name,
-            '有限会社の法人格位置は維持する必要あり'
-        );
+        Assert.areEqual('テスト株式会社', accounts[0].Name);
+        Assert.areEqual('テスト有限会社', accounts[1].Name);
     }
 
     /**
@@ -303,7 +247,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 一つの名称に含まれる複数の略称をまとめて補正
@@ -313,11 +257,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '株式会社テスト有限会社支店',
-            accountRecord.Name,
-            '取引先名に含まれる法人格略称はすべて補正する必要あり'
-        );
+        Assert.areEqual('株式会社テスト有限会社支店', accountRecord.Name);
     }
 
     /**
@@ -330,7 +270,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 既に正式名称の取引先名を変更対象から除外
@@ -340,11 +280,7 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '株式会社テスト',
-            accountRecord.Name,
-            '正式名称の取引先名は変更しない必要あり'
-        );
+        Assert.areEqual('株式会社テスト', accountRecord.Name);
     }
 
     /**
@@ -362,7 +298,7 @@ private with sharing class AccountTriggerServiceTest {
 
         // 実行
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             // 不完全な略称を補正対象にしない変換処理を検証
@@ -372,25 +308,9 @@ private with sharing class AccountTriggerServiceTest {
         }
 
         // 検証
-        Assert.areEqual(
-            '株）テスト',
-            accounts[0].Name,
-            '不完全な株式会社略称は変更しない必要あり'
-        );
-        Assert.areEqual(
-            '（株テスト',
-            accounts[1].Name,
-            '不完全な株式会社略称は変更しない必要あり'
-        );
-        Assert.areEqual(
-            '有)テスト',
-            accounts[2].Name,
-            '不完全な有限会社略称は変更しない必要あり'
-        );
-        Assert.areEqual(
-            '(有テスト',
-            accounts[3].Name,
-            '不完全な有限会社略称は変更しない必要あり'
-        );
+        Assert.areEqual('株）テスト', accounts[0].Name);
+        Assert.areEqual('（株テスト', accounts[1].Name);
+        Assert.areEqual('有)テスト', accounts[2].Name);
+        Assert.areEqual('(有テスト', accounts[3].Name);
     }
 }

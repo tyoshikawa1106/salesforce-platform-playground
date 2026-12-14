@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchConfigWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 検索設定のメトリクス定義と操作可否を公開
@@ -23,7 +23,7 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
         };
         ObjectRecordSearchConfigWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchConfigWrapper(
@@ -36,30 +36,10 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'accounts',
-            wrapper.metricKey,
-            'Config wrapper はメトリクスキーを公開する必要あり'
-        );
-        Assert.areEqual(
-            'Account',
-            wrapper.objectApiName,
-            'Config wrapper はオブジェクト API 名を公開する必要あり'
-        );
-        Assert.areEqual(
-            nameFieldDescribe.getName(),
-            wrapper.nameFieldApiName,
-            'Config wrapper は名前項目 API 名を公開する必要あり'
-        );
-        Assert.areEqual(
-            objectDescribe.isCreateable(),
-            wrapper.createable,
-            'Config wrapper はアクセス可否を引き継ぐ必要あり'
-        );
-        Assert.areEqual(
-            'Industry',
-            wrapper.displayFields[0].apiName,
-            'Config wrapper は表示項目を公開する必要あり'
-        );
+        Assert.areEqual('accounts', wrapper.metricKey);
+        Assert.areEqual('Account', wrapper.objectApiName);
+        Assert.areEqual(nameFieldDescribe.getName(), wrapper.nameFieldApiName);
+        Assert.areEqual(objectDescribe.isCreateable(), wrapper.createable);
+        Assert.areEqual('Industry', wrapper.displayFields[0].apiName);
     }
 }

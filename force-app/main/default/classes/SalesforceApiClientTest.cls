@@ -5,23 +5,23 @@
 private with sharing class SalesforceApiClientTest {
     private static SalesforceApiClient client = new SalesforceApiClient();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 標準APIの失敗を固定案内へ変換
      */
     @IsTest
     static void testGetAuthenticationUrl1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             mock.fail = true;
             SalesforceApiClient.credentialAccess = mock;
             Test.startTest();
             try {
                 client.getAuthenticationUrl();
-                Assert.fail('標準APIの失敗を成功として返さない');
+                Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.areEqual('API認証を開始できませんでした。接続設定と権限を管理者に確認してください。', error.getMessage(), '標準APIの内部情報を公開しない');
+                Assert.areEqual('API認証を開始できませんでした。接続設定と権限を管理者に確認してください。', error.getMessage());
             }
             Test.stopTest();
         }
@@ -32,7 +32,7 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, DiagnosticMock> failures = new Map<String, DiagnosticMock>{
                 '[OE-API-TIMEOUT]' => new DiagnosticMock(200, '', 'Read timed out PRIVATE_VALUE'),
@@ -43,10 +43,10 @@ private with sharing class SalesforceApiClientTest {
                 Test.setMock(HttpCalloutMock.class, failures.get(code));
                 try {
                     client.request('query/', 'GET', null);
-                    Assert.fail('失敗を成功として返さない');
+                    Assert.fail();
                 } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains(code), '失敗の種類を固定コードで識別 ' + code);
-                    Assert.isFalse(error.getMessage().contains('PRIVATE'), '例外本文と未知コードを公開しない');
+                    Assert.isTrue(error.getMessage().contains(code));
+                    Assert.isFalse(error.getMessage().contains('PRIVATE'));
                 }
             }
             Test.stopTest();
@@ -58,15 +58,15 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(403, 'PRIVATE_VALUE', null));
             try {
                 client.request('query/', 'PATCH', '{}');
-                Assert.fail('更新拒否を成功にしない');
+                Assert.fail();
             } catch (SalesforceApiClient.RejectedUpdateException error) {
-                Assert.isTrue(error.getMessage().contains('HTTP 403'), '更新の明示拒否として通知');
-                Assert.isFalse(error.getMessage().contains('PRIVATE'), 'API本文を公開しない');
+                Assert.isTrue(error.getMessage().contains('HTTP 403'));
+                Assert.isFalse(error.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -77,15 +77,15 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(503, 'PRIVATE_VALUE', null));
             try {
                 client.request('query/', 'PATCH', '{}');
-                Assert.fail('更新結果を正常と扱わない');
+                Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('HTTP 503'), '明示拒否と異なる連携エラーで返す');
-                Assert.isFalse(error.getMessage().contains('PRIVATE'), 'API本文を公開しない');
+                Assert.isTrue(error.getMessage().contains('HTTP 503'));
+                Assert.isFalse(error.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -96,13 +96,10 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest4() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new JsonBodyMock());
-            Assert.isTrue(
-                client.request('query/', 'PATCH', '{"value":"{!input}"}').isEmpty(),
-                '本文なし成功を空応答として扱う'
-            );
+            Assert.isTrue(client.request('query/', 'PATCH', '{"value":"{!input}"}').isEmpty());
             Test.stopTest();
         }
     }
@@ -112,23 +109,23 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest5() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (String path : new List<String>{null, '', 'https://example.com', '/query/', '../query/', 'tooling/query/../sobjects', 'query/extra', 'other/?q=..'}) {
                 try {
                     client.request(path, 'GET', null);
-                    Assert.fail('固定接続先以外を拒否');
+                    Assert.fail();
                 } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains('要求形式'), '通信前に拒否');
+                    Assert.isTrue(error.getMessage().contains('要求形式'));
                 }
             }
             try {
                 client.request('query/', 'DELETE', null);
-                Assert.fail('削除操作を許可しない');
+                Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('要求形式'), '未対応操作を拒否');
+                Assert.isTrue(error.getMessage().contains('要求形式'));
             }
-            Assert.areEqual(0, Limits.getCallouts(), '不正要求では通信しない');
+            Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -138,16 +135,16 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest6() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (String resourcePath : new List<String>{'query/', 'tooling/query/'}) {
                 String path = resourcePath + '?q=SELECT+Id+FROM+Account+WHERE+Name=\'A..B:C\'';
                 DiagnosticMock mock = new DiagnosticMock(200, '{"records":[]}', null);
                 mock.expectedEndpoint = 'callout:InternalSalesforceApi/services/data/v68.0/' + path;
                 Test.setMock(HttpCalloutMock.class, mock);
-                Assert.isNotNull(client.request(path, 'GET', null).get('records'), '検索条件の記号を拒否しない');
+                Assert.isNotNull(client.request(path, 'GET', null).get('records'));
             }
-            Assert.areEqual(2, Limits.getCallouts(), '通常の照会とTooling照会を一度ずつ送信');
+            Assert.areEqual(2, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -180,7 +177,7 @@ private with sharing class SalesforceApiClientTest {
          */
         public HttpResponse respond(HttpRequest request) {
             if (this.expectedEndpoint != null) {
-                Assert.areEqual(this.expectedEndpoint, request.getEndpoint(), '検索条件を変更せず固定接続先へ送信');
+                Assert.areEqual(this.expectedEndpoint, request.getEndpoint());
             }
             if (this.exceptionMessage != null) {
                 throw new CalloutException(this.exceptionMessage);
@@ -197,7 +194,7 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testVerifyIdentity() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             String orgId = UserInfo.getOrganizationId();
             String userId = UserInfo.getUserId();
             Test.startTest();
@@ -209,13 +206,13 @@ private with sharing class SalesforceApiClientTest {
                 Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, body, null));
                 try {
                     client.verifyIdentity();
-                    Assert.fail('本人確認できない接続は拒否');
+                    Assert.fail();
                 } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().startsWith(body == 'PRIVATE_RESPONSE' ? '[OE-API-RESPONSE]' : '[OE-IDENTITY-MISMATCH]'), '固定の診断コードだけを返す');
-                    Assert.isFalse(error.getMessage().contains(body), '本人確認の応答を公開しない');
+                    Assert.isTrue(error.getMessage().startsWith(body == 'PRIVATE_RESPONSE' ? '[OE-API-RESPONSE]' : '[OE-IDENTITY-MISMATCH]'));
+                    Assert.isFalse(error.getMessage().contains(body));
                 }
             }
-            Assert.areEqual(8, Limits.getCallouts(), '各処理で更新確認と本人確認を一度ずつ実行');
+            Assert.areEqual(8, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -230,9 +227,9 @@ private with sharing class SalesforceApiClientTest {
          * @return 本文なし成功
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/'), '指定ログイン情報を使用');
-            Assert.isFalse(request.getBody().contains('{!'), '入力の数式差し込みを無効化');
-            Assert.areEqual('{!input}', ((Map<String,Object>)JSON.deserializeUntyped(request.getBody())).get('value'), '元の文字列は維持');
+            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/'));
+            Assert.isFalse(request.getBody().contains('{!'));
+            Assert.areEqual('{!input}', ((Map<String,Object>)JSON.deserializeUntyped(request.getBody())).get('value'));
             HttpResponse response = new HttpResponse();
             response.setStatusCode(204);
             response.setBody('');
@@ -245,15 +242,14 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testSendMetadataUpdate() {
-
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             DiagnosticMock mock = new DiagnosticMock(200, '<result/>', null);
             mock.expectedEndpoint = 'callout:InternalSalesforceApi/services/Soap/m/68.0';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             HttpResponse response = client.sendMetadataUpdate('<request/>');
             Test.stopTest();
-            Assert.areEqual('<result/>', response.getBody(), '同じ要求のSOAP応答を返す');
+            Assert.areEqual('<result/>', response.getBody());
         }
     }
 
@@ -262,15 +258,15 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SalesforceApiClient.credentialAccess = new CredentialMock();
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, JSON.serialize(new Map<String, Object>{
                 'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
             }), null));
             Test.startTest();
             ConnectApi.CredentialAuthenticationStatus status = client.getAuthenticationStatus();
-            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, status, '同一組織を確認して認証済みを返す');
-            Assert.areEqual(2, Limits.getCallouts(), '認証済みでも本人確認を省略しない');
+            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, status);
+            Assert.areEqual(2, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -280,13 +276,13 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             mock.status = ConnectApi.CredentialAuthenticationStatus.NotConfigured;
             SalesforceApiClient.credentialAccess = mock;
             Test.startTest();
-            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.NotConfigured, client.getAuthenticationStatus(), '未設定を認証済みへ変えない');
-            Assert.areEqual(0, Limits.getCallouts(), '未設定の接続で照会しない');
+            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.NotConfigured, client.getAuthenticationStatus());
+            Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -296,10 +292,10 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationUrl2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             SalesforceApiClient.credentialAccess = new CredentialMock();
             Test.startTest();
-            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', client.getAuthenticationUrl(), '標準APIのURLを保持');
+            Assert.areEqual(Url.getOrgDomainUrl().toExternalForm() + '/auth', client.getAuthenticationUrl());
             Test.stopTest();
         }
     }
@@ -309,13 +305,13 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRevokeAuthentication1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             SalesforceApiClient.credentialAccess = mock;
             Test.startTest();
             client.revokeAuthentication();
             Test.stopTest();
-            Assert.areEqual(1, mock.revocations, '解除を一度だけ呼び出す');
+            Assert.areEqual(1, mock.revocations);
         }
     }
 
@@ -324,16 +320,16 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRevokeAuthentication2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             mock.fail = true;
             SalesforceApiClient.credentialAccess = mock;
             Test.startTest();
             try {
                 client.revokeAuthentication();
-                Assert.fail('解除結果を確認できない場合は成功を返さない');
+                Assert.fail();
             } catch (SalesforceApiClient.IntegrationException e) {
-                Assert.areEqual('API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。', e.getMessage(), '内部情報を含めず固定案内を返す');
+                Assert.areEqual('API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -386,14 +382,14 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest7() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, 'null', null));
                 try {
                     client.request('query/', 'GET', null);
-                    Assert.fail('必須値の欠落を拒否');
+                    Assert.fail();
                 } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('OE-API-RESPONSE'), '欠落を明示したエラーで拒否');
+                    Assert.isTrue(e.getMessage().contains('OE-API-RESPONSE'));
                 }
             Test.stopTest();
         }
@@ -404,7 +400,7 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationStatus3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             mock.status = null;
             SalesforceApiClient.credentialAccess = mock;
@@ -413,17 +409,17 @@ private with sharing class SalesforceApiClientTest {
             });
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(200, response, null));
             Test.startTest();
-            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, client.getAuthenticationStatus(), '状態欠落時も同じ組織への実接続を確認');
+            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, client.getAuthenticationStatus());
             mock.fail = true;
-            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, client.getAuthenticationStatus(), '状態取得例外でも実接続を確認');
+            Assert.areEqual(ConnectApi.CredentialAuthenticationStatus.Configured, client.getAuthenticationStatus());
             Test.setMock(HttpCalloutMock.class, new DiagnosticMock(403, 'PRIVATE_API', null));
             try {
                 client.getAuthenticationStatus();
-                Assert.fail('実接続の拒否は保存状態で上書きしない');
+                Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().startsWith('[OE-API-HTTP-403]'), '接続先の拒否を伝える');
+                Assert.isTrue(error.getMessage().startsWith('[OE-API-HTTP-403]'));
             }
-            Assert.areEqual(5, Limits.getCallouts(), '毎回接続先を確認');
+            Assert.areEqual(5, Limits.getCallouts());
             Test.stopTest();
         }
     }
@@ -433,7 +429,7 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testGetAuthenticationUrl3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock();
             SalesforceApiClient.credentialAccess = mock;
             Test.startTest();
@@ -441,9 +437,9 @@ private with sharing class SalesforceApiClientTest {
                 mock.authenticationUrl = value;
                 try {
                     client.getAuthenticationUrl();
-                    Assert.fail('必須値の欠落を拒否');
+                    Assert.fail();
                 } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('開始'), '欠落を明示したエラーで拒否');
+                    Assert.isTrue(e.getMessage().contains('開始'));
                 }
             }
             Test.stopTest();
@@ -455,7 +451,7 @@ private with sharing class SalesforceApiClientTest {
      */
     @IsTest
     static void testRequest8() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<Integer, String> bodies = new Map<Integer, String>{
                 401 => '[{"errorCode":"INVALID_SESSION_ID","message":"PRIVATE_VALUE"}]',
@@ -467,12 +463,12 @@ private with sharing class SalesforceApiClientTest {
                 Test.setMock(HttpCalloutMock.class, new DiagnosticMock(status, bodies.get(status), null));
                 try {
                     client.request('query/', 'GET', null);
-                    Assert.fail('HTTP失敗を拒否');
+                    Assert.fail();
                 }
                 catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains(codes.get(status)), 'HTTP状態に対応する診断コード');
-                    Assert.isFalse(e.getMessage().contains('PRIVATE'), '自由文と未知コードを公開しない');
-                    Assert.areEqual(status == 401, e.getMessage().contains('Salesforceコード：INVALID_SESSION_ID'), '許可済みコードだけを表示');
+                    Assert.isTrue(e.getMessage().contains(codes.get(status)));
+                    Assert.isFalse(e.getMessage().contains('PRIVATE'));
+                    Assert.areEqual(status == 401, e.getMessage().contains('Salesforceコード：INVALID_SESSION_ID'));
                 }
             }
             Test.stopTest();

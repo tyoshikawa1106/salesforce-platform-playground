@@ -6,21 +6,24 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     private static ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
     private static ObjectExplorerAccessPolicy.RequestValidator validator = new ObjectExplorerAccessPolicy.RequestValidator();
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    /**
+     * 内部情報を伏せて公開可能な診断だけを選ぶ
+     */
     @IsTest
     static void testErrorPublication() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 想定外の例外本文の非公開
             SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.errorPublication(new QueryException('PRIVATE_VALUE'));
 
-            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result, '内部のSQL等を公開しない');
+            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result);
 
             // 許可した API 診断のみの公開
             result = ObjectExplorerAccessPolicy.errorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
 
-            Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result, '固定診断の公開可否を区別');
+            Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result);
             Test.stopTest();
         }
     }
@@ -30,14 +33,14 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testReadJsonArray1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (String value : new List<String>{ '{', 'null', '{}', '[1,2,3]' }) {
                 try {
                     access.readJsonArray(value, 5, '入力形式エラー');
-                    Assert.fail('不正な配列を拒否');
+                    Assert.fail();
                 } catch (AuraHandledException error) {
-                    Assert.areEqual('入力形式エラー', error.getMessage(), '内部解析内容を公開しない');
+                    Assert.areEqual('入力形式エラー', error.getMessage());
                 }
             }
             Test.stopTest();
@@ -49,7 +52,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testCreateValidationOptions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> options = access.createValidationOptions(
                 new Map<String, Object>{ 'complianceGroup' => 'LegacyA;LegacyB' }
@@ -58,84 +61,80 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             for (Map<String, String> choice : (List<Map<String, String>>) options.get('ComplianceGroup')) {
                 values.add(choice.get('value'));
             }
-            Assert.isTrue(values.containsAll(new Set<String>{ 'LegacyA', 'LegacyB' }), '既存の分類値を保持可能にする');
+            Assert.isTrue(values.containsAll(new Set<String>{ 'LegacyA', 'LegacyB' }));
             Test.stopTest();
         }
     }
 
+    /**
+     * 既存の分類値がない場合も通常の選択肢を返す
+     */
     @IsTest
     static void testGetOptions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             // 無効になった既存分類を維持する候補
-            Assert.areEqual(
-                access.getOptions(),
-                access.createValidationOptions(new Map<String, Object>()),
-                '既存値なしなら通常の候補を保持'
-            );
+            Assert.areEqual(access.getOptions(), access.createValidationOptions(new Map<String, Object>()));
 
             Assert.areEqual(
                 new Set<String>{ 'ComplianceGroup', 'SecurityClassification', 'BusinessStatus' },
-                access.getOptions().keySet(),
-                '分類の候補を取得'
+                access.getOptions().keySet()
             );
             Test.stopTest();
         }
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先のAPI名をオブジェクト定義に解決
      */
     @IsTest
     static void testRequireObject1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual(Account.SObjectType, access.requireObject('Account'), '実在する対象を返す');
+            Assert.areEqual(Account.SObjectType, access.requireObject('Account'));
             Test.stopTest();
         }
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先名を有効な項目として受け付ける
      */
     @IsTest
     static void testValidateField1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual(
                 'Name',
                 access.validateField(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name)
-                    .getName(),
-                '同じ項目を検証'
+                    .getName()
             );
             Test.stopTest();
         }
     }
 
     /**
-     * 対象と標準権限を確認
+     * 取引先名が編集可能な項目であることを確認
      */
     @IsTest
     static void testIsEditable1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Assert.isTrue(
                 ObjectExplorerAccessPolicy.isEditable(
                     Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
                     Account.Name.getDescribe()
-                ),
-                '標準項目も分類の編集対象'
+                )
             );
             Test.stopTest();
         }
     }
 
     /**
-     * 対象と標準権限を確認
+     * 空のJSON配列を0件の入力として受け付ける
      */
     @IsTest
     static void testReadJsonArray2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             access.requireClassificationEditAccess(
                 (List<UserPermissionAccess>) JSON.deserialize(
@@ -143,7 +142,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                     List<UserPermissionAccess>.class
                 )
             );
-            Assert.areEqual(0, access.readJsonArray('[]', 10, '不正').size(), '空配列は形式上有効');
+            Assert.areEqual(0, access.readJsonArray('[]', 10, '不正').size());
             Test.stopTest();
         }
     }
@@ -153,24 +152,24 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testIsEditable2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             for (Schema.SObjectType objectType : new List<Schema.SObjectType>{Account.SObjectType, Contact.SObjectType, Lead.SObjectType}) {
                 Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
                 for (String name : new List<String>{'Id', 'IsDeleted', 'SystemModstamp', 'CreatedById', 'LastModifiedById', 'MasterRecordId'}) {
                     Schema.SObjectField token = info.fields.getMap().get(name);
-                    Assert.isFalse(ObjectExplorerAccessPolicy.isEditable(info, token.getDescribe()), '分類非対応の標準項目を編集対象にしない：' + name);
+                    Assert.isFalse(ObjectExplorerAccessPolicy.isEditable(info, token.getDescribe()));
                     try {
                         access.validateField(info, token);
-                        Assert.fail('保存入口でも分類非対応項目を拒否');
+                        Assert.fail();
                     } catch (AuraHandledException error) {
-                        Assert.isTrue(error.getMessage().contains('対象外'), 'API更新前に拒否');
+                        Assert.isTrue(error.getMessage().contains('対象外'));
                     }
                 }
-                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('CreatedDate').getDescribe()), '分類更新できる作成日は除外しない');
-                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('LastModifiedDate').getDescribe()), '分類更新できる最終更新日は除外しない');
+                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('CreatedDate').getDescribe()));
+                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('LastModifiedDate').getDescribe()));
             }
-            Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name.getDescribe()), 'レコード値の権限から分類更新不可を推定しない');
+            Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name.getDescribe()));
             Test.stopTest();
         }
     }
@@ -180,14 +179,14 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testRequireClassificationEditAccess1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             List<UserPermissionAccess> permissions = (List<UserPermissionAccess>) JSON.deserialize(
                 '[{"PermissionsModifyDataClassification":true,"PermissionsCustomizeApplication":false}]',
                 List<UserPermissionAccess>.class
             );
             access.requireClassificationEditAccess(permissions);
-            Assert.isTrue(permissions[0].PermissionsModifyDataClassification, '分類変更権限のみで正常終了');
+            Assert.isTrue(permissions[0].PermissionsModifyDataClassification);
             Test.stopTest();
         }
     }
@@ -197,7 +196,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testRequireClassificationEditAccess2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             List<UserPermissionAccess> permissions = (List<UserPermissionAccess>) JSON.deserialize(
                 '[{"PermissionsModifyDataClassification":false,"PermissionsCustomizeApplication":false}]',
@@ -205,9 +204,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             );
             try {
                 access.requireClassificationEditAccess(permissions);
-                Assert.fail('標準権限なしでの変更を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('データ分類の変更'), '標準権限を案内');
+                Assert.isTrue(error.getMessage().contains('データ分類の変更'));
             }
             Test.stopTest();
         }
@@ -218,13 +217,13 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testRequireObject2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 access.requireObject('NoSuchExplorerObject');
-                Assert.fail('対象不明を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('参照できません'), '対象不明を通知');
+                Assert.isTrue(error.getMessage().contains('参照できません'));
             }
             Test.stopTest();
         }
@@ -235,13 +234,13 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testValidateField2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 access.validateField(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), null);
-                Assert.fail('項目なしを拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('参照できません'), '未取得を通知');
+                Assert.isTrue(error.getMessage().contains('参照できません'));
             }
             Test.stopTest();
         }
@@ -252,24 +251,24 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testRequireClassificationEditAccess3() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 access.requireClassificationEditAccess(new List<UserPermissionAccess>());
-                Assert.fail('権限未取得を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('カスタマイズ'), '必要権限を通知');
+                Assert.isTrue(error.getMessage().contains('カスタマイズ'));
             }
             Test.stopTest();
         }
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 項目名と対応する定義を項目ごとの処理情報に格納
      */
     @IsTest
     static void testCreateFieldContexts1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> values = draft();
             List<Object> changes = validator.parseChanges(
@@ -283,18 +282,18 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
                 changes
             );
-            Assert.areEqual('Name', contexts[0].fieldName, '正式API名へ統一');
-            Assert.isNull(contexts[0].definition, '入力を変更しない');
+            Assert.areEqual('Name', contexts[0].fieldName);
+            Assert.isNull(contexts[0].definition);
             Test.stopTest();
         }
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 取引先名に対応する項目定義を永続IDで関連付ける
      */
     @IsTest
     static void testBindDefinitions() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> values = draft();
             List<Object> changes = validator.parseChanges(
@@ -316,23 +315,22 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 contexts,
                 new List<FieldDefinition>{ definition }
             );
-            Assert.areEqual('Account.Name', bound[0].definition.DurableId, '完全IDを対応付け');
+            Assert.areEqual('Account.Name', bound[0].definition.DurableId);
             Test.stopTest();
         }
     }
 
     /**
-     * 要求の形と項目の正式名を照合
+     * 未指定の所有者IDを空文字に正規化
      */
     @IsTest
     static void testNormalizeOwnerId() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual('', validator.normalizeOwnerId(''), '明示解除を保持');
+            Assert.areEqual('', validator.normalizeOwnerId(''));
             Assert.areEqual(
-                String.valueOf(testUser.Id),
-                validator.normalizeOwnerId(String.valueOf(testUser.Id).substring(0, 15)),
-                'ID表記を正規化'
+                String.valueOf(testAdminUser.Id),
+                validator.normalizeOwnerId(String.valueOf(testAdminUser.Id).substring(0, 15))
             );
             Test.stopTest();
         }
@@ -343,7 +341,7 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testCreateFieldContexts2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> item = new Map<String, Object>{
                 'apiName' => 'Name',
@@ -355,9 +353,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                     Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
                     new List<Object>{ item, item }
                 );
-                Assert.fail('同じ項目を二重更新しない');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('重複'), '重複を通知');
+                Assert.isTrue(error.getMessage().contains('重複'));
             }
             Test.stopTest();
         }
@@ -368,13 +366,13 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testValidateOption() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 access.validateOption('securityClassification', 'INVALID', access.getOptions());
-                Assert.fail('未知の選択肢を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('選択肢'), '候補不一致を通知');
+                Assert.isTrue(error.getMessage().contains('選択肢'));
             }
             Test.stopTest();
         }
@@ -385,15 +383,34 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      */
     @IsTest
     static void testValidateOwnerDraft() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String, Object> values = draft();
             values.put('ownerLabel', '推測名');
             try {
                 validator.validateOwnerDraft(values);
-                Assert.fail('名前による所有者指定を拒否');
+                Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('不正'), '過剰な属性を拒否');
+                Assert.isTrue(error.getMessage().contains('不正'));
+            }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * null・空・空白入力をJSON解析前に拒否
+     */
+    @IsTest
+    static void testReadJsonArray3() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            for (String value : new List<String>{ null, '', '   ' }) {
+                try {
+                    access.readJsonArray(value, 100, '入力形式エラー');
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('入力形式エラー'));
+                }
             }
             Test.stopTest();
         }
@@ -411,24 +428,4 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             'ownerId' => ''
         };
     }
-
-    /**
-     * null・空・空白入力をJSON解析前に拒否
-     */
-    @IsTest
-    static void testReadJsonArray3() {
-        System.runAs(testUser) {
-            Test.startTest();
-            for (String value : new List<String>{ null, '', '   ' }) {
-                try {
-                    access.readJsonArray(value, 100, '入力形式エラー');
-                    Assert.fail('必須値の欠落を拒否');
-                } catch (AuraHandledException e) {
-                    Assert.isTrue(e.getMessage().contains('入力形式エラー'), '欠落を明示したエラーで拒否');
-                }
-            }
-            Test.stopTest();
-        }
-    }
-
 }

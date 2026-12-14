@@ -4,21 +4,17 @@
 @IsTest
 private with sharing class ObjectRecordSearchContextTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * コンストラクタに渡した検索設定を公開
      */
     @IsTest
     static void testObjectRecordSearchContext() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchContext context = createContext();
-            Assert.areEqual(
-                'accounts',
-                context.config.metricKey,
-                'Context は LWC config wrapper を公開する必要あり'
-            );
+            Assert.areEqual('accounts', context.config.metricKey);
             Test.stopTest();
         }
     }
@@ -28,11 +24,11 @@ private with sharing class ObjectRecordSearchContextTest {
      */
     @IsTest
     static void testGetQueryFieldApiNames() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchContext context = createContext();
-            Assert.isTrue(context.getQueryFieldApiNames().contains('Industry'), '設定済みの実在項目を検索へ含める');
-            Assert.isFalse(context.getQueryFieldApiNames().contains('MissingField__c'), '存在しない表示項目を検索から除外');
+            Assert.isTrue(context.getQueryFieldApiNames().contains('Industry'));
+            Assert.isFalse(context.getQueryFieldApiNames().contains('MissingField__c'));
             Test.stopTest();
         }
     }
@@ -42,13 +38,10 @@ private with sharing class ObjectRecordSearchContextTest {
      */
     @IsTest
     static void testGetAllowedFieldApiNames() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchContext context = createContext();
-            Assert.isTrue(
-                context.getAllowedFieldApiNames().contains('Industry'),
-                'Context は設定済み表示項目のソートを許可する必要あり'
-            );
+            Assert.isTrue(context.getAllowedFieldApiNames().contains('Industry'));
             Test.stopTest();
         }
     }
@@ -58,14 +51,10 @@ private with sharing class ObjectRecordSearchContextTest {
      */
     @IsTest
     static void testGetAllowedFieldDescribe() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
             ObjectRecordSearchContext context = createContext();
-            Assert.areEqual(
-                Schema.DisplayType.PICKLIST,
-                context.getAllowedFieldDescribe('Industry').getType(),
-                'Context はカーソル解析用の項目 describe を保つ必要あり'
-            );
+            Assert.areEqual(Schema.DisplayType.PICKLIST, context.getAllowedFieldDescribe('Industry').getType());
             Test.stopTest();
         }
     }

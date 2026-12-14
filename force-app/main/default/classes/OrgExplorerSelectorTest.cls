@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class OrgExplorerSelectorTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
 
     /**
@@ -12,18 +12,15 @@ private with sharing class OrgExplorerSelectorTest {
      */
     @IsTest
     static void testSelectManagers1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             List<String> fields = new OrgExplorerAccessPolicy().getUserFields('MANAGER_STRUCTURE');
             Test.startTest();
             List<User> nullResult = selector.selectManagers(null, fields, 'ALL');
             List<User> emptyResult = selector.selectManagers(new Set<Id>(), fields, 'ALL');
             Integer queryCount = Limits.getQueries();
             Test.stopTest();
-            Assert.isTrue(
-                nullResult.isEmpty() && emptyResult.isEmpty(),
-                '未指定は空の結果にする'
-            );
-            Assert.areEqual(0, queryCount, '対象集合がない問い合わせを実行しない');
+            Assert.isTrue(nullResult.isEmpty() && emptyResult.isEmpty());
+            Assert.areEqual(0, queryCount);
         }
     }
 
@@ -32,28 +29,24 @@ private with sharing class OrgExplorerSelectorTest {
      */
     @IsTest
     static void testSelectManagerParentUser1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
-            List<User> records = selector.selectManagerParentUser(testUser.Id);
+            List<User> records = selector.selectManagerParentUser(testAdminUser.Id);
             Integer queryCount = Limits.getQueries();
             Test.stopTest();
-            Assert.areEqual(1, records.size(), '参照可能な起点を取得できる');
-            Assert.areEqual(testUser.Id, records[0].Id, '指定したユーザーだけを取得する');
-            Assert.areEqual(
-                new Set<String>{ 'Id' },
-                records[0].getPopulatedFieldsAsMap().keySet(),
-                '表示項目を余分に取得しない'
-            );
-            Assert.areEqual(1, queryCount, '可視性を一回の照会で確認する');
+            Assert.areEqual(1, records.size());
+            Assert.areEqual(testAdminUser.Id, records[0].Id);
+            Assert.areEqual(new Set<String>{ 'Id' }, records[0].getPopulatedFieldsAsMap().keySet());
+            Assert.areEqual(1, queryCount);
         }
     }
 
     /**
-     * 親の参照確認はIDだけに限定し、表示用のロール名と分離
+     * ロールID未指定時は照会せず、指定時は必要な項目だけを取得
      */
     @IsTest
     static void testSelectRoles1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole role = new UserRole(Name = '参照確認ロール');
             insert role;
             Test.startTest();
@@ -63,25 +56,25 @@ private with sharing class OrgExplorerSelectorTest {
             List<UserRole> references = selector.selectRoles(new Set<Id>{ role.Id }, new List<String>{ 'Id' });
             List<UserRole> namedRoles = selector.selectRoles(new Set<Id>{ role.Id }, new List<String>{ 'Id', 'Name' });
             Test.stopTest();
-            Assert.isTrue(noIds.isEmpty() && empty.isEmpty(), '未指定は全件取得へ変換しない');
-            Assert.areEqual(0, skippedQueries, '空の親確認では照会しない');
-            Assert.areEqual(new Set<String>{ 'Id' }, references[0].getPopulatedFieldsAsMap().keySet(), '親ロールに名称や関係項目を取得しない');
-            Assert.areEqual(new Set<String>{ 'Id', 'Name' }, namedRoles[0].getPopulatedFieldsAsMap().keySet(), 'ロール表示には名称だけを補足する');
+            Assert.isTrue(noIds.isEmpty() && empty.isEmpty());
+            Assert.areEqual(0, skippedQueries);
+            Assert.areEqual(new Set<String>{ 'Id' }, references[0].getPopulatedFieldsAsMap().keySet());
+            Assert.areEqual(new Set<String>{ 'Id', 'Name' }, namedRoles[0].getPopulatedFieldsAsMap().keySet());
         }
     }
 
     /**
-     * 親の参照確認はIDだけに限定し、表示用のロール名と分離
+     * 親となる上司の参照確認ではIDだけを取得
      */
     @IsTest
     static void testSelectManagers2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole role = new UserRole(Name = '参照確認ロール');
             insert role;
             Test.startTest();
-            List<User> parents = selector.selectManagers(new Set<Id>{ testUser.Id }, new List<String>{ 'Id' }, 'ALL');
+            List<User> parents = selector.selectManagers(new Set<Id>{ testAdminUser.Id }, new List<String>{ 'Id' }, 'ALL');
             Test.stopTest();
-            Assert.areEqual(new Set<String>{ 'Id' }, parents[0].getPopulatedFieldsAsMap().keySet(), '親上司の表示項目を取得しない');
+            Assert.areEqual(new Set<String>{ 'Id' }, parents[0].getPopulatedFieldsAsMap().keySet());
         }
     }
 
@@ -90,7 +83,7 @@ private with sharing class OrgExplorerSelectorTest {
      */
     @IsTest
     static void testSelectRoles2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole role = new UserRole(Name = '一括試験ロール');
             insert role;
             User root = createUser('一括試験最上位');
@@ -113,21 +106,21 @@ private with sharing class OrgExplorerSelectorTest {
             List<UserRole> roles = selector.selectRoles(new Set<Id>{ role.Id }, new List<String>{ 'Id', 'Name' });
             Integer queryCount = Limits.getQueries();
             Test.stopTest();
-            Assert.areEqual(3, queryCount, '集計・上司・所属ロールを固定回数で照会');
+            Assert.areEqual(3, queryCount);
             Map<Id, User> nodes = new Map<Id, User>(records);
             Map<Id, Integer> counts = new Map<Id, Integer>();
             for (AggregateResult groupRecord : groups) {
                 counts.put((Id) groupRecord.get('managerId'), (Integer) groupRecord.get('memberCount'));
             }
-            Assert.areEqual(role.Id, roles[0].Id, '共通ロールを一括取得');
+            Assert.areEqual(role.Id, roles[0].Id);
             for (User manager : managers) {
-                Assert.isTrue(nodes.containsKey(manager.Id), '一括取得した上司を欠落させない');
-                Assert.areEqual(root.Id, nodes.get(manager.Id).ManagerId, '上位ユーザーの関連IDを保持');
-                Assert.areEqual(1, counts.get(manager.Id), '直属部下だけを集計');
-                Assert.areEqual(role.Id, nodes.get(manager.Id).UserRoleId, '所属ロールの関連IDを保持');
+                Assert.isTrue(nodes.containsKey(manager.Id));
+                Assert.areEqual(root.Id, nodes.get(manager.Id).ManagerId);
+                Assert.areEqual(1, counts.get(manager.Id));
+                Assert.areEqual(role.Id, nodes.get(manager.Id).UserRoleId);
             }
             for (User member : members) {
-                Assert.isFalse(nodes.containsKey(member.Id), '一般メンバーを上司の照会へ混ぜない');
+                Assert.isFalse(nodes.containsKey(member.Id));
             }
         }
     }
@@ -137,7 +130,7 @@ private with sharing class OrgExplorerSelectorTest {
      */
     @IsTest
     static void testCountRoleMembers1() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole root = new UserRole(Name = '集計会社', DeveloperName = 'CountCompany');
             insert root;
             List<UserRole> roles = new List<UserRole>{
@@ -146,8 +139,8 @@ private with sharing class OrgExplorerSelectorTest {
                 new UserRole(Name = '別会社', DeveloperName = 'CountOther')
             };
             insert roles;
-            testUser.UserRoleId = root.Id;
-            update testUser;
+            testAdminUser.UserRoleId = root.Id;
+            update testAdminUser;
             List<User> users = new List<User>();
             for (Integer index = 0; index < 3; index++) {
                 User record = createUser('人数集計' + index);
@@ -169,41 +162,28 @@ private with sharing class OrgExplorerSelectorTest {
             Integer beforeRows = Limits.getQueryRows();
             Integer beforeQueries = Limits.getQueries();
             List<AggregateResult> grouped = selector.countRoleMembers(new Set<Id>{ root.Id, roles[0].Id }, request);
-            Assert.areEqual(1, Limits.getQueries() - beforeQueries, '対象ロールを一括で集計');
-            Assert.areEqual(grouped.size(), Limits.getQueryRows() - beforeRows, '人数ではなくグループ数を消費');
+            Assert.areEqual(1, Limits.getQueries() - beforeQueries);
+            Assert.areEqual(grouped.size(), Limits.getQueryRows() - beforeRows);
             Integer emptyQueries = Limits.getQueries();
-            Assert.isTrue(selector.countRoleMembers(new Set<Id>(), request).isEmpty(), '空範囲は集計しない');
-            Assert.areEqual(emptyQueries, Limits.getQueries(), '空範囲ではSOQLなし');
+            Assert.isTrue(selector.countRoleMembers(new Set<Id>(), request).isEmpty());
+            Assert.areEqual(emptyQueries, Limits.getQueries());
             Test.stopTest();
             Map<Id, Integer> activeCounts = countMap(active);
             Map<Id, Integer> allCounts = countMap(allUsers);
-            Assert.areEqual(1, activeCounts.get(root.Id), '親の直接所属人数も返す');
-            Assert.isFalse(activeCounts.containsKey(roles[0].Id), '無効を除外');
-            Assert.areEqual(2, allCounts.get(roles[0].Id), '直接所属の無効ユーザーを含む');
-            Assert.isFalse(allCounts.containsKey(roles[1].Id), 'ゼロ件ロールの集計行を捏造しない');
-            Assert.areEqual(1, allCounts.get(roles[2].Id), '別の枝も一括集計');
+            Assert.areEqual(1, activeCounts.get(root.Id));
+            Assert.isFalse(activeCounts.containsKey(roles[0].Id));
+            Assert.areEqual(2, allCounts.get(roles[0].Id));
+            Assert.isFalse(allCounts.containsKey(roles[1].Id));
+            Assert.areEqual(1, allCounts.get(roles[2].Id));
         }
     }
 
     /**
-     * 集計結果からメンバー件数を取得
-     * @param groups グループ別の入力データ
-     * @return 集計結果からメンバー件数を取得
-     */
-    private static Map<Id, Integer> countMap(List<AggregateResult> groups) {
-        Map<Id, Integer> result = new Map<Id, Integer>();
-        for (AggregateResult groupRecord : groups) {
-            result.put((Id) groupRecord.get('targetId'), (Integer) groupRecord.get('memberCount'));
-        }
-        return result;
-    }
-
-    /**
-     * 親と複数の子ロールを固定回数で取得し、境界から継続
+     * ロール階層の初回取得ではルートを含め、次ページでは除外
      */
     @IsTest
     static void testSelectRoleStructurePage() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole root = new UserRole(Name = '構造試験会社', DeveloperName = 'StructureCompany');
             insert root;
             List<UserRole> roles = new List<UserRole>{
@@ -234,23 +214,23 @@ private with sharing class OrgExplorerSelectorTest {
             Integer queryCost = Limits.getQueries() - beforeQueries;
             List<UserRole> next = selector.selectRoleStructurePage(root.Id);
             Test.stopTest();
-            Assert.areEqual(1, queryCost, 'ロール構造を一括照会');
+            Assert.areEqual(1, queryCost);
             Set<Id> children = new Map<Id, UserRole>(roles).keySet();
-            Assert.isTrue(ids.containsAll(children), '複数の子を一度に取得');
+            Assert.isTrue(ids.containsAll(children));
             Set<Id> nextIds = new Map<Id, UserRole>(next).keySet();
-            Assert.isTrue(nextIds.containsAll(children), '子ロールを次ページで取得');
-            Assert.isFalse(nextIds.contains(root.Id), '取得済みの境界を除外');
-            Assert.isTrue(ids.contains(root.Id), '起点も同じ構造取得に含む');
-            Assert.isTrue(ids.containsAll(new Map<Id, UserRole>(roles).keySet()), '末端を個別照会せず全件取得');
+            Assert.isTrue(nextIds.containsAll(children));
+            Assert.isFalse(nextIds.contains(root.Id));
+            Assert.isTrue(ids.contains(root.Id));
+            Assert.isTrue(ids.containsAll(new Map<Id, UserRole>(roles).keySet()));
         }
     }
 
     /**
-     * 親と複数の子ロールを固定回数で取得し、境界から継続
+     * 1回の照会でロールごとのメンバー数を集計
      */
     @IsTest
     static void testCountRoleMembers2() {
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             UserRole root = new UserRole(Name = '構造試験会社', DeveloperName = 'StructureCompany');
             insert root;
             List<UserRole> roles = new List<UserRole>{
@@ -270,13 +250,191 @@ private with sharing class OrgExplorerSelectorTest {
             roleIds.add(root.Id);
             Integer beforeCount = Limits.getQueries();
             List<AggregateResult> counts = selector.countRoleMembers(roleIds, request);
-            Assert.areEqual(1, Limits.getQueries() - beforeCount, 'ロールごとの人数を一括照会');
+            Assert.areEqual(1, Limits.getQueries() - beforeCount);
             request.includeInactive = false;
             List<AggregateResult> activeOnly = selector.countRoleMembers(roleIds, request);
             Test.stopTest();
-            Assert.areEqual(1, countMap(counts).get(roles[0].Id), '直接所属の無効ユーザーを集計');
-            Assert.isFalse(countMap(activeOnly).containsKey(roles[0].Id), '有効条件で除外');
+            Assert.areEqual(1, countMap(counts).get(roles[0].Id));
+            Assert.isFalse(countMap(activeOnly).containsKey(roles[0].Id));
         }
+    }
+
+    /**
+     * ユーザーIDが未指定の場合は空の一覧を返す
+     */
+    @IsTest
+    static void testSelectUsers() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            User member = createCandidateMember(role);
+            Test.startTest();
+            Assert.isTrue(selector.selectUsers(null, new List<String>{ 'Id' }).isEmpty());
+            Assert.areEqual(member.Id, selector.selectUsers(new Set<Id>{ member.Id }, new List<String>{ 'Id' })[0].Id);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * ロール検索で候補名に一致するロールを取得
+     */
+    @IsTest
+    static void testSearchRoles() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            Test.startTest();
+            Assert.areEqual(role.Id, selector.searchRoles('', 'UnitCandidate')[0].Id);
+            Assert.areEqual(role.Id, selector.searchRoles('単体', '')[0].Id);
+            Assert.isFalse(selector.searchRoles('', '').isEmpty());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * メンバー一覧の要求に対応するユーザーレコードを取得
+     */
+    @IsTest
+    static void testSelectMemberRecords() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            User member = createCandidateMember(role);
+            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+            request.mode = 'ROLE';
+            request.parentId = role.Id;
+            request.includeInactive = true;
+            Test.startTest();
+            Set<Id> ids = new Set<Id>{ member.Id };
+            Assert.areEqual(member.Id, selector.selectMemberRecords(request, new List<String>{ 'Id' }, ids)[0].Id);
+            Assert.isTrue(selector.selectMemberRecords(request, new List<String>{ 'Id' }, new Set<Id>()).isEmpty());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 取得件数が0件なら読み取りを省略し、1件ならカーソルから取得
+     */
+    @IsTest
+    static void testFetchMemberPage() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            createCandidateMember(role);
+            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+            request.mode = 'ROLE';
+            request.parentId = role.Id;
+            request.includeInactive = true;
+            Test.startTest();
+            Database.PaginationCursor cursor = selector.createMemberCursor(request);
+            Database.CursorFetchResult fetched = selector.fetchMemberPage(cursor, 0, 1);
+            Assert.isNull(selector.fetchMemberPage(cursor, 0, 0));
+            Assert.areEqual(1, fetched.getRecords().size());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * プロファイルIDが空なら一覧を空にし、指定時は対象のみ取得
+     */
+    @IsTest
+    static void testSelectProfiles() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            User member = createCandidateMember(role);
+            Test.startTest();
+            Assert.isTrue(selector.selectProfiles(new Set<Id>()).isEmpty());
+            Assert.areEqual(member.ProfileId, selector.selectProfiles(new Set<Id>{ member.ProfileId })[0].Id);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 無効ユーザーを含む指定でロール配下の上司グループを取得
+     */
+    @IsTest
+    static void testSelectManagerGroups() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            createCandidateMember(role);
+            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+            request.mode = 'ROLE';
+            request.parentId = role.Id;
+            request.includeInactive = true;
+            Test.startTest();
+            Assert.isFalse(selector.selectManagerGroups(request, (Id) (User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000')).isEmpty());
+            request.includeInactive = false;
+            selector.selectManagerGroups(request, null);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 有効ユーザーに限定した上司グループ検索で対象外の候補を除外
+     */
+    @IsTest
+    static void testSearchManagerGroups() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            createCandidateMember(role);
+            OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
+            search.term = '単体';
+            search.activityFilter = 'ALL';
+            Test.startTest();
+            selector.searchManagerGroups(search);
+            search.activityFilter = 'ACTIVE';
+            Assert.isTrue(selector.searchManagerGroups(search).isEmpty());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 有効な上司の検索で対象外のユーザーを除外
+     */
+    @IsTest
+    static void testSelectManagers3() {
+        System.runAs(testAdminUser) {
+            UserRole role = createCandidateRole();
+            User member = createCandidateMember(role);
+            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+            request.mode = 'ROLE';
+            request.parentId = role.Id;
+            request.includeInactive = true;
+            OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
+            search.term = '単体';
+            search.activityFilter = 'ALL';
+            Test.startTest();
+            Set<Id> ids = new Set<Id>{ member.Id };
+            request.includeInactive = false;
+            selector.selectManagerGroups(request, null);
+            selector.searchManagerGroups(search);
+            Assert.isTrue(selector.selectManagers(ids, new List<String>{ 'Id' }, 'ACTIVE').isEmpty());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 上司IDが未指定なら照会を省略
+     */
+    @IsTest
+    static void testSelectManagerParentUser2() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            List<User> records = selector.selectManagerParentUser(null);
+            Integer queries = Limits.getQueries();
+            Test.stopTest();
+            Assert.isTrue(records.isEmpty());
+            Assert.areEqual(0, queries);
+        }
+    }
+
+    /**
+     * 集計結果からメンバー件数を取得
+     * @param groups グループ別の入力データ
+     * @return 集計結果からメンバー件数を取得
+     */
+    private static Map<Id, Integer> countMap(List<AggregateResult> groups) {
+        Map<Id, Integer> result = new Map<Id, Integer>();
+        for (AggregateResult groupRecord : groups) {
+            result.put((Id) groupRecord.get('targetId'), (Integer) groupRecord.get('memberCount'));
+        }
+        return result;
     }
 
     /**
@@ -307,172 +465,22 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSelectUsers() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            User member = createCandidateMember(role);
-            Test.startTest();
-            Assert.isTrue(selector.selectUsers(null, new List<String>{ 'Id' }).isEmpty(), '未指定は照会しない');
-            Assert.areEqual(member.Id, selector.selectUsers(new Set<Id>{ member.Id }, new List<String>{ 'Id' })[0].Id, '指定ユーザーを取得');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSearchRoles() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            Test.startTest();
-            Assert.areEqual(role.Id, selector.searchRoles('', 'UnitCandidate')[0].Id, 'API名で候補を取得');
-            Assert.areEqual(role.Id, selector.searchRoles('単体', '')[0].Id, '前方一致で候補を取得');
-            Assert.isFalse(selector.searchRoles('', '').isEmpty(), '未入力で最上位候補を取得');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSelectMemberRecords() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            User member = createCandidateMember(role);
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.mode = 'ROLE';
-            request.parentId = role.Id;
-            request.includeInactive = true;
-            Test.startTest();
-            Set<Id> ids = new Set<Id>{ member.Id };
-            Assert.areEqual(member.Id, selector.selectMemberRecords(request, new List<String>{ 'Id' }, ids)[0].Id, 'ページ内のユーザーを再確認');
-            Assert.isTrue(selector.selectMemberRecords(request, new List<String>{ 'Id' }, new Set<Id>()).isEmpty(), '空ページを照会しない');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testFetchMemberPage() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            createCandidateMember(role);
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.mode = 'ROLE';
-            request.parentId = role.Id;
-            request.includeInactive = true;
-            Test.startTest();
-            Database.PaginationCursor cursor = selector.createMemberCursor(request);
-            Database.CursorFetchResult fetched = selector.fetchMemberPage(cursor, 0, 1);
-            Assert.isNull(selector.fetchMemberPage(cursor, 0, 0), '空集合で取得しない');
-            Assert.areEqual(1, fetched.getRecords().size(), '一件ずつ取得');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSelectProfiles() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            User member = createCandidateMember(role);
-            Test.startTest();
-            Assert.isTrue(selector.selectProfiles(new Set<Id>()).isEmpty(), '関連先なしで照会しない');
-            Assert.areEqual(member.ProfileId, selector.selectProfiles(new Set<Id>{ member.ProfileId })[0].Id, '指定プロファイルを取得');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSelectManagerGroups() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            createCandidateMember(role);
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.mode = 'ROLE';
-            request.parentId = role.Id;
-            request.includeInactive = true;
-            Test.startTest();
-            Assert.isFalse(selector.selectManagerGroups(request, (Id) (User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000')).isEmpty(), '境界以降の上司を照会');
-            request.includeInactive = false;
-            selector.selectManagerGroups(request, null);
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSearchManagerGroups() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            createCandidateMember(role);
-            OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
-            search.term = '単体';
-            search.activityFilter = 'ALL';
-            Test.startTest();
-            selector.searchManagerGroups(search);
-            search.activityFilter = 'ACTIVE';
-            Assert.isTrue(selector.searchManagerGroups(search).isEmpty(), '無効メンバーを候補から除外');
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 一ロール・一メンバーで候補と標準ページングを直接確認
-     */
-    @IsTest
-    static void testSelectManagers3() {
-        System.runAs(testUser) {
-            UserRole role = createCandidateRole();
-            User member = createCandidateMember(role);
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.mode = 'ROLE';
-            request.parentId = role.Id;
-            request.includeInactive = true;
-            OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
-            search.term = '単体';
-            search.activityFilter = 'ALL';
-            Test.startTest();
-            Set<Id> ids = new Set<Id>{ member.Id };
-            request.includeInactive = false;
-            selector.selectManagerGroups(request, null);
-            selector.searchManagerGroups(search);
-            Assert.isTrue(selector.selectManagers(ids, new List<String>{ 'Id' }, 'ACTIVE').isEmpty(), '無効ユーザーを取得しない');
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 階層テスト用の未保存ユーザー
      * @param lastName テストユーザーの姓
      * @return 階層テスト用の未保存ユーザー
      */
     private static User createUser(String lastName) {
-        return new User(
-            ProfileId = UserInfo.getProfileId(),
-            Alias = 'testuser',
-            LastName = lastName,
-            Email = 'test-user@example.com',
-            Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-            TimeZoneSidKey = 'Asia/Tokyo',
-            LocaleSidKey = 'ja_JP',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'ja'
-        );
+        User userRecord = new User();
+        userRecord.ProfileId = UserInfo.getProfileId();
+        userRecord.Alias = 'testuser';
+        userRecord.LastName = lastName;
+        userRecord.Email = 'test-user@example.com';
+        userRecord.Username = 'test-user.' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com';
+        userRecord.TimeZoneSidKey = 'Asia/Tokyo';
+        userRecord.LocaleSidKey = 'ja_JP';
+        userRecord.EmailEncodingKey = 'UTF-8';
+        userRecord.LanguageLocaleKey = 'ja';
+        return userRecord;
     }
 
     /**
@@ -480,7 +488,9 @@ private with sharing class OrgExplorerSelectorTest {
      * @return 検索対象のロールの登録
      */
     private static UserRole createCandidateRole() {
-        UserRole role = new UserRole(Name = '単体候補', DeveloperName = 'UnitCandidate');
+        UserRole role = new UserRole();
+        role.Name = '単体候補';
+        role.DeveloperName = 'UnitCandidate';
         insert role;
         return role;
     }
@@ -494,23 +504,8 @@ private with sharing class OrgExplorerSelectorTest {
         User member = createUser('単体メンバー');
         member.IsActive = false;
         member.UserRoleId = role.Id;
-        member.ManagerId = testUser.Id;
+        member.ManagerId = testAdminUser.Id;
         insert member;
         return member;
-    }
-
-    /**
-     * 上司IDが未指定なら照会を省略
-     */
-    @IsTest
-    static void testSelectManagerParentUser2() {
-        System.runAs(testUser) {
-            Test.startTest();
-            List<User> records = selector.selectManagerParentUser(null);
-            Integer queries = Limits.getQueries();
-            Test.stopTest();
-            Assert.isTrue(records.isEmpty(), '未指定は空の結果にする');
-            Assert.areEqual(0, queries, '起点のない問い合わせを実行しない');
-        }
     }
 }

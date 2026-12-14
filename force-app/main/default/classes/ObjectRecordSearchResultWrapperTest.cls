@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class ObjectRecordSearchResultWrapperTest {
 
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 検索結果と次ページ有無を公開
@@ -14,7 +14,7 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
         ObjectRecordSearchConfigWrapper config = createConfigWrapper();
         ObjectRecordSearchResultWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchResultWrapper(
@@ -26,35 +26,12 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'accounts',
-            wrapper.config.metricKey,
-            'Result wrapper は config wrapper を公開する必要あり'
-        );
-        Assert.areEqual(
-            0,
-            wrapper.records.size(),
-            'Result wrapper はレコード行を公開する必要あり'
-        );
-        Assert.areEqual(
-            50,
-            wrapper.pageSize,
-            'Result wrapper はページサイズを公開する必要あり'
-        );
-        Assert.areEqual(
-            2,
-            wrapper.pageNumber,
-            'Result wrapper はページ番号を公開する必要あり'
-        );
-        Assert.areEqual(
-            50,
-            wrapper.nextIndex,
-            'Result wrapper は次ページの取得位置を公開する必要あり'
-        );
-        Assert.isFalse(
-            wrapper.hasNextPage,
-            'Result wrapper はカーソルがない場合は次ページなしとして扱う必要あり'
-        );
+        Assert.areEqual('accounts', wrapper.config.metricKey);
+        Assert.areEqual(0, wrapper.records.size());
+        Assert.areEqual(50, wrapper.pageSize);
+        Assert.areEqual(2, wrapper.pageNumber);
+        Assert.areEqual(50, wrapper.nextIndex);
+        Assert.isFalse(wrapper.hasNextPage);
     }
 
     /**
@@ -64,7 +41,7 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
     static void testWithPageState2() {
         ObjectRecordSearchResultWrapper wrapper;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             wrapper = new ObjectRecordSearchResultWrapper(
@@ -76,11 +53,11 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
             Test.stopTest();
         }
 
-        Assert.isTrue(wrapper.records.isEmpty(), 'null のレコード一覧は空の一覧へ変換する必要あり');
-        Assert.areEqual(50, wrapper.pageSize, 'ページサイズは50件固定である必要あり');
-        Assert.areEqual(1, wrapper.pageNumber, 'null のページ番号は 1 へ変換する必要あり');
-        Assert.areEqual(0, wrapper.nextIndex, 'null の取得位置は0へ変換する必要あり');
-        Assert.isFalse(wrapper.hasNextPage, 'カーソルなしの状態は次ページなしとして扱う必要あり');
+        Assert.isTrue(wrapper.records.isEmpty());
+        Assert.areEqual(50, wrapper.pageSize);
+        Assert.areEqual(1, wrapper.pageNumber);
+        Assert.areEqual(0, wrapper.nextIndex);
+        Assert.isFalse(wrapper.hasNextPage);
     }
 
     /**

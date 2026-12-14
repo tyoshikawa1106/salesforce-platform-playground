@@ -3,7 +3,7 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchSortSupportTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * ソート指定なしの場合は既定ソート条件を作成
@@ -13,7 +13,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         ObjectRecordSearchContext context = createAccountContext();
         ObjectRecordSearchSortSupport.SortSpec sortSpec;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
@@ -24,16 +24,8 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'Name',
-            sortSpec.fieldApiName,
-            'ソート指定がない場合は名前項目を使う必要あり'
-        );
-        Assert.areEqual(
-            'asc',
-            sortSpec.direction,
-            'ソート方向がない場合は昇順を使う必要あり'
-        );
+        Assert.areEqual('Name', sortSpec.fieldApiName);
+        Assert.areEqual('asc', sortSpec.direction);
     }
 
     /**
@@ -47,7 +39,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         request.sortDirection = 'desc';
         ObjectRecordSearchSortSupport.SortSpec sortSpec;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
@@ -58,16 +50,8 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'Industry',
-            sortSpec.fieldApiName,
-            '許可されたソート項目は維持する必要あり'
-        );
-        Assert.areEqual(
-            'desc',
-            sortSpec.direction,
-            '降順指定は維持する必要あり'
-        );
+        Assert.areEqual('Industry', sortSpec.fieldApiName);
+        Assert.areEqual('desc', sortSpec.direction);
     }
 
     /**
@@ -80,7 +64,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
         request.sortBy = 'Description';
         ObjectRecordSearchSortSupport.SortSpec sortSpec;
 
-        System.runAs(testUser) {
+        System.runAs(testAdminUser) {
             Test.startTest();
 
             sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
@@ -91,11 +75,24 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             Test.stopTest();
         }
 
-        Assert.areEqual(
-            'Name',
-            sortSpec.fieldApiName,
-            'ソート不可の表示項目は名前項目へフォールバックする必要あり'
-        );
+        Assert.areEqual('Name', sortSpec.fieldApiName);
+    }
+
+    /**
+     * 内部状態のないソート要求は検索前に拒否
+     */
+    @IsTest
+    static void testCreateSortSpec4() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            try {
+                ObjectRecordSearchSortSupport.createSortSpec(null, null);
+                Assert.fail();
+            } catch (IllegalArgumentException e) {
+                Assert.isTrue(e.getMessage().contains('検索状態'));
+            }
+            Test.stopTest();
+        }
     }
 
     /**
@@ -163,23 +160,4 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             objectDescribe
         );
     }
-
-    /**
-     * 内部状態のないソート要求は検索前に拒否
-     */
-    @IsTest
-    static void testCreateSortSpec4() {
-
-        System.runAs(testUser) {
-            Test.startTest();
-            try {
-                ObjectRecordSearchSortSupport.createSortSpec(null, null);
-                Assert.fail('未準備の検索状態を拒否');
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(e.getMessage().contains('検索状態'), '不足している状態を通知');
-            }
-            Test.stopTest();
-        }
-    }
-
 }

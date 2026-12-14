@@ -3,20 +3,23 @@
  */
 @IsTest
 private class ApexBatchExplorerControllerTest {
-    private static User testUser = new User(Id = UserInfo.getUserId());
-    @IsTest static void testLoadPage1() {
-
-        System.runAs(testUser) {
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+    /**
+     * タブごとの表示列と予約情報の見出しを確認
+     */
+    @IsTest
+    static void testLoadPage1() {
+        System.runAs(testAdminUser) {
             Test.startTest();
             Map<String,Integer> expectedSizes = new Map<String,Integer>{'schedule'=>13,'history'=>10,'batch'=>11,'scheduler'=>9};
             for (String tab : new List<String>{'schedule','batch','scheduler','history'}) {
                 ApexBatchExplorerWrapper page = ApexBatchExplorerController.loadPage(JSON.serialize(new Map<String,Object>{'tab'=>tab}));
-                Assert.isNotNull(page.rows,tab);
-                Assert.areEqual(expectedSizes.get(tab),page.columns.size(),tab);
+                Assert.isNotNull(page.rows);
+                Assert.areEqual(expectedSizes.get(tab),page.columns.size());
                 List<String> fields = new List<String>();
                 for (Map<String,String> column : page.columns) {
                     fields.add(column.get('fieldName'));
-                    Assert.isFalse(column.get('label').endsWith('ID'),tab);
+                    Assert.isFalse(column.get('label').endsWith('ID'));
                 }
                 if (tab == 'batch' || tab == 'scheduler') {
                     Integer firstAudit = fields.size() - 4;
@@ -38,22 +41,24 @@ private class ApexBatchExplorerControllerTest {
                     Assert.areEqual('errors',page.columns[page.columns.size()-2].get('fieldName'));
                     Assert.areEqual(AsyncApexJob.CompletedDate.getDescribe().getLabel(),page.columns[4].get('label'));
                 }
-                Assert.isNotNull(page.cutoff,tab);
+                Assert.isNotNull(page.cutoff);
             }
             Test.stopTest();
         }
-
     }
-    @IsTest static void testLoadPage2() {
 
-        System.runAs(testUser) {
+    /**
+     * 未対応のタブを拒否
+     */
+    @IsTest
+    static void testLoadPage2() {
+        System.runAs(testAdminUser) {
             Test.startTest();
             try {
                 ApexBatchExplorerController.loadPage('{"tab":"unknown"}');
-                Assert.fail('未対応タブ');
+                Assert.fail();
             } catch (AuraHandledException expected) { Assert.isNotNull(expected); }
             Test.stopTest();
         }
-
     }
 }
