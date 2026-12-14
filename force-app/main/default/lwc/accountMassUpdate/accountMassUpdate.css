@@ -1,9 +1,20 @@
 /* 最終行の選択肢を開くための下余白 */
-.c-table-scroll[data-empty="false"] {
+.c-table-scroll {
     padding-block-end: var(--slds-g-sizing-16, 30rem);
 }
 
 .c-row-changed > th,
 .c-row-changed > td {
     background-color: var(--slds-g-color-warning-container-1, #fff7d6);
+}
+
+.c-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: end;
+}
+
+.c-filters,
+.c-actions {
+    gap: var(--slds-g-spacing-3, 0.75rem);
 }

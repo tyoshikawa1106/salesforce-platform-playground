@@ -1,6 +1,6 @@
 import { getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
-import SetupAuditTrailExportModal from 'c/setupAuditTrailExportModal';
+import CsvExportModal from 'c/csvExportModal';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 import getColumnLabels from '@salesforce/apex/SetupAuditTrailExplorerController.getColumnLabels';
 import countMatches from '@salesforce/apex/SetupAuditTrailExplorerController.countMatches';
@@ -343,11 +343,6 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 検索結果のページ表示
      */
     get pageSummary() {
-        // 最初のページが空なら総ページ数もゼロとする。
-        if (this.emptyList && this.page === 1) {
-            // 履歴がないことをページ数に反映
-            return '0 / 0ページ';
-        }
         // 読み込んだ最終ページは、別の時点で取得した月別件数より優先する。
         if (this.listReady && this.records.length && !this.probeCursor && !this.hasNextPage) {
             // 最終ページの位置から総ページ数を確定
@@ -423,19 +418,28 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     }
 
     /**
-     * 検索結果の空判定
+     * 選択中のタブで取得が完了した場合の0件案内
      */
-    get emptyList() {
-        // 明細取得が完了した場合だけ空表示にする。
-        return this.listReady && !this.records.length;
+    get emptyMessage() {
+        if (!this.accessGranted || this.accessError || this.downloadError || this.visibleListError || this.visibleAnalysisError)
+            return '';
+        if (this.tab === 'chart')
+            return !this.analysisLoading && this.analysis && !this.showChart ? 'この月の設定変更履歴はありません。対象月を変更してください。' : '';
+        return !this.loading && this.listReady && !this.records.length ? '条件に一致する設定変更履歴はありません。対象月または検索条件を変更してください。' : '';
     }
 
     /**
-     * 分析結果の空判定
+     * 履歴一覧の表示判定
      */
-    get chartEmpty() {
-        // 集計完了後に結果がない場合だけ空表示にする。
-        return this.analysis && !this.analysis.buckets.length;
+    get showRecords() {
+        return this.listReady && this.records.length > 0;
+    }
+
+    /**
+     * 分析グラフの表示判定
+     */
+    get showChart() {
+        return this.analysis && this.analysis.buckets.length > 0;
     }
 
     /**
@@ -1504,7 +1508,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         // 閉じる・Esc・キャンセルの場合は保存前に終了
         try {
             // 検索結果の確定とページ取得を、各モーダルの有効期間に限定する。
-            const completed = await SetupAuditTrailExportModal.open({
+            const completed = await CsvExportModal.open({
                 size: 'small', label: 'CSV出力', period, month, filters, ownerSignal: signal,
                 prepareSelection: isCurrent => this.prepareResultExport(isCurrent),
                 buildFile: async (selection, isCurrent, progress) => {

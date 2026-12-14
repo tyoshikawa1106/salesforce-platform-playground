@@ -5,9 +5,7 @@
             <slot name="actions"></slot>
         </div>
         <template lwc:if={targetLabel}>
-            <c-status-notice lwc:if={loading} role="status" class="slds-assistive-text" loading>
-                <span>所属ユーザーを読み込み中…</span>
-            </c-status-notice>
+            <div lwc:if={loading} role="status" class="slds-assistive-text"><span>所属ユーザーを読み込み中…</span></div>
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
@@ -32,7 +30,10 @@
                     hide-checkbox-column
                 ></c-org-explorer-datatable>
             </template>
-            <template lwc:else><p>{emptyMessage}</p></template>
+            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
+                <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+                <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
+            </div>
         </template>
         <template lwc:else><p>{selectionMessage}</p></template>
     </section>

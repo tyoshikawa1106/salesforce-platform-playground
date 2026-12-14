@@ -76,8 +76,6 @@ export default class AccountMassUpdate extends LightningElement {
     nextAnchor = null;
     // 未検索時には次ページへ進ませない
     hasNext = false;
-    // 未検索と検索結果ゼロ件を区別
-    searched = false;
     // 最後に取得に成功したページが0件だった場合だけ案内する
     pageConfirmedEmpty = false;
     // 検索・保存・確認中の重複操作を防止
@@ -196,10 +194,28 @@ export default class AccountMassUpdate extends LightningElement {
     }
 
     /**
+     * ページ送りの表示判定
+     */
+    get showPagination() {
+        // 保存や削除で現在のページが空になっても移動先があれば操作を残す
+        return this.records.length > 0 || this.pageIndex > 0 || this.hasNext;
+    }
+
+    /**
+     * 保存結果のエラー表示判定
+     */
+    get hasSaveFailures() {
+        return Object.values(this.errors).some(Boolean);
+    }
+
+    /**
      * 検索結果が空の場合の案内
      */
     get emptyMessage() {
         // 途中ページの空結果を検索範囲全体の0件と区別
+        if (this.pageIndex === 0 && this.hasNext) {
+            return 'このページに表示できる法人取引先はありません。次のページへ進めます。';
+        }
         return this.pageIndex > 0 ? 'このページに表示できる法人取引先はありません。前のページへ戻れます。' : '条件に一致する法人取引先はありません。';
     }
 
@@ -208,7 +224,7 @@ export default class AccountMassUpdate extends LightningElement {
      */
     get emptyResult() {
         // 正常に0件と確認し、保存に失敗して保持した行もない場合だけ案内
-        return this.pageConfirmedEmpty && !this.busy && this.records.length === 0;
+        return this.pageConfirmedEmpty && !this.errorMessage && !this.busy && this.records.length === 0;
     }
 
     /**
@@ -425,8 +441,13 @@ export default class AccountMassUpdate extends LightningElement {
                 this.changes = retainFailedChanges(this.changes, result.successIds);
                 // 失敗した行へ保存結果を対応
                 this.errors = result.errors || {};
-                // 成功件数と失敗件数を区別して案内
-                this.message = `${result.successIds.length}件を保存しました。${Object.keys(this.errors).length}件は保存できませんでした。`;
+                // 成功と失敗は該当する件数だけを案内
+                const savedCount = result.successIds.length;
+                const failedCount = Object.keys(this.errors).length;
+                this.message = savedCount ? `${savedCount}件を保存しました。` : '';
+                if (failedCount) {
+                    this.message += `${failedCount}件を保存できませんでした。一覧の「状態」を確認してください。`;
+                }
                 // 保存と再取得の失敗を区別して案内
                 await this.refreshAfterSave(result.successIds);
             } catch (error) {
@@ -538,8 +559,6 @@ export default class AccountMassUpdate extends LightningElement {
         this.errorMessage = '';
         // 前の保存結果の案内を解除
         this.message = '';
-        // 検索結果の表示を有効化
-        this.searched = true;
         // 正常応答の件数を表示判定に使う
         this.pageConfirmedEmpty = result.records.length === 0;
         // 検索成功後だけ失敗した選択肢の再取得を許可

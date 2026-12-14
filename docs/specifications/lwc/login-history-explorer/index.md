@@ -20,9 +20,7 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 
 | 補助 LWC                                                                                              | 役割                                                                    |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [lookupSearchIcon](../../../../force-app/main/default/lwc/lookupSearchIcon/lookupSearchIcon.js)       | ルックアップの検索アイコン。呼び出し側が代替テキストを指定              |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
-| [statusNotice](../../../../force-app/main/default/lwc/statusNotice/statusNotice.js)                   | 処理中・完了・失敗の通知を表示                                          |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
 | 対象資材                                                                                                  |
@@ -30,7 +28,7 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 | `LoginHistoryExplorer` タブから `loginHistoryExplorer.js` を開く。                                        |
 | 画面操作とページ取得はこのファイル、日時・CSV・分析の変換は `loginHistoryExplorerLogic.js` が担当します。 |
 | ログイン履歴専用の `loginHistoryChart.js` は仮想スクロールでグラフを描き、棒に対応する条件を返します。    |
-| CSV の確認・進捗・キャンセルは設定変更履歴と共通の `setupAuditTrailExportModal.js` を使います。           |
+| CSV の確認・進捗・キャンセルは設定変更履歴と共通の `csvExportModal.js` を使います。                       |
 | ログイン履歴側で出力条件と件数を確定し、CSV を生成・保存します。                                          |
 | 月変更・画面離脱・権限失効時には進行中の出力を中断し、確認モーダルを閉じます。                            |
 

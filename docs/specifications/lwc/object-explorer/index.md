@@ -89,7 +89,6 @@
 | 補助 LWC                                                                                              | 役割                                                                    |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
-| [statusNotice](../../../../force-app/main/default/lwc/statusNotice/statusNotice.js)                   | 処理中・完了・失敗の通知を表示                                          |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
 | 担当・参照先                                                                              | 役割                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -102,11 +101,11 @@
 
 ### 画面・JavaScript
 
-| 種別 | 実装・設定                                                                                                                    | 役割                                                               |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| LWC  | [objectExplorer](../../../../force-app/main/default/lwc/objectExplorer/objectExplorer.js)                                     | LWCと同BundleのLogic・CSV・分類入力・項目整形モジュール、HTML・CSS |
-| LWC  | [objectExplorerLookup](../../../../force-app/main/default/lwc/objectExplorerLookup/objectExplorerLookup.js)                   | LWC（対象候補の表示と値だけの操作通知）                            |
-| LWC  | [setupAuditTrailExportModal](../../../../force-app/main/default/lwc/setupAuditTrailExportModal/setupAuditTrailExportModal.js) | 設定変更履歴と共通のCSV出力確認・進捗・再試行                      |
+| 種別 | 実装・設定                                                                                                  | 役割                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| LWC  | [objectExplorer](../../../../force-app/main/default/lwc/objectExplorer/objectExplorer.js)                   | LWCと同BundleのLogic・CSV・分類入力・項目整形モジュール、HTML・CSS |
+| LWC  | [objectExplorerLookup](../../../../force-app/main/default/lwc/objectExplorerLookup/objectExplorerLookup.js) | LWC（対象候補の表示と値だけの操作通知）                            |
+| LWC  | [csvExportModal](../../../../force-app/main/default/lwc/csvExportModal/csvExportModal.js)                   | 設定変更履歴と共通のCSV出力確認・進捗・再試行                      |
 
 ### Apexコードと対応テスト
 

@@ -831,9 +831,8 @@ it.each([true, false])('応答が遅れたときは再送を防ぎ、後から�
     document.body.appendChild(el);
     await flush();
     expect(root.querySelector('[role="alert"]')).toBeNull();
-    const progress = root.querySelector('c-status-notice[role="status"]');
+    const progress = root.querySelector('.slds-assistive-text[role="status"]');
     expect(progress.textContent).toContain('ユーザーを保存中です。');
-    expect(progress.loading).toBe(true);
     expect(progress.querySelector('strong')).toBeNull();
     const lockedNote = root.querySelector('.c-target lightning-textarea');
     expect(lockedNote.disabled).toBe(true);

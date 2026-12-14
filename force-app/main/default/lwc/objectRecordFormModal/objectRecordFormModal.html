@@ -6,10 +6,10 @@
     </lightning-modal-header>
     <lightning-modal-body>
         <div lwc:ref="bodyStart" aria-hidden="true"></div>
-        <c-status-notice lwc:if={isSaving} role="status" class="slds-assistive-text" loading>
+        <div lwc:if={isSaving} role="status" class="slds-assistive-text">
             <span>レコードを保存中です。</span>
             <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
-        </c-status-notice>
+        </div>
         <template lwc:if={clientError}>
             <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

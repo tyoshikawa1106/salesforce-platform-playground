@@ -2,7 +2,7 @@
 .c-heading, .c-toolbar, .c-pagination,
 .c-csv-tools, .c-authentication, .c-page-header-row { gap: var(--slds-g-spacing-3, .75rem); }
 h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font-weight-7, 700); }
-.c-filters { gap: var(--slds-g-spacing-2, .5rem); }
+.c-filters { gap: var(--slds-g-spacing-3, 0.75rem); }
 .c-lookup { width: min(100%, 38rem); }
 .c-hint, .c-api { color: var(--slds-g-color-on-surface-2, #444); }
 .c-node.c-selected { background: var(--slds-g-color-info-container-1, #d8e6fe); color: var(--slds-g-color-on-info-1, #0b5cab); }
@@ -50,7 +50,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-table-scroll[data-classify="true"] { min-height: min(var(--slds-g-sizing-15, 20rem), 60vh); }
 
 /* 絞り込み欄と CSV 操作の配置 */
-.c-filter-toolbar { gap: var(--slds-g-spacing-4, 1rem); }
+.c-filter-toolbar { gap: var(--slds-g-spacing-3, 0.75rem); }
 .c-filters > * { flex: 1 1 12rem; min-width: 0; }
 .c-filter-toolbar .c-filters { flex: 0 1 32rem; min-width: 0; }
 .c-csv-label { gap: var(--slds-g-spacing-1, .25rem); }

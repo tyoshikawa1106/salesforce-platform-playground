@@ -1,7 +1,7 @@
 <template>
     <main class="slds-p-around_medium">
         <header class="slds-page-header slds-m-bottom_medium">
-            <div class="slds-page-header__row slds-grid_vertical-align-center slds-wrap">
+            <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col">
                     <div class="slds-media__figure">
                         <lightning-icon icon-name="standard:record_update" size="medium" alternative-text=""></lightning-icon>
@@ -13,7 +13,7 @@
                         <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
                     </div>
                 </div>
-                <div lwc:if={accessGranted} class="slds-page-header__col-actions slds-m-left_small">
+                <div lwc:if={accessGranted} class="slds-page-header__col-actions">
                     <lightning-button-group>
                         <lightning-button label="CSV出力" title="対象月をCSV出力" data-monthly-export onclick={openMonthlyExport}></lightning-button>
                         <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right"
@@ -24,6 +24,10 @@
                 </div>
             </div>
         </header>
+        <div lwc:if={emptyMessage} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
+        </div>
 
         <div lwc:if={accessError} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -97,7 +101,7 @@
                     <lightning-tabset active-tab-value={tab}>
                         <lightning-tab label="設定変更履歴" value="list" onactive={activateTab}>
                             <section class="slds-box slds-box_small slds-m-bottom_small" aria-label="検索条件">
-                                <div class="c-filters">
+                                <div class="c-filters slds-m-bottom_medium">
                                     <lightning-combobox label="日付" data-field="day" value={selectedDay}
                                         options={dateOptions} onchange={changeFilter}></lightning-combobox>
                                     <template for:each={filterFields} for:item="field">
@@ -127,7 +131,9 @@
                                                                 data-field={field.key} onclick={clearLookupSelection}>
                                                                 <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
                                                             </button>
-                                                            <c-lookup-search-icon lwc:else aria-hidden="true"></c-lookup-search-icon>
+                                                            <span lwc:else class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
+                                                                <lightning-icon aria-hidden="true" alternative-text="" icon-name="utility:search" size="x-small"></lightning-icon>
+                                                            </span>
                                                         </div>
                                                         <template lwc:if={field.open}>
                                                             <div class="slds-dropdown slds-dropdown_fluid">
@@ -169,11 +175,10 @@
                                         </div>
                                     </template>
                                 </div>
-                                <lightning-button class="slds-m-top_small slds-show_inline-block" label="検索" variant="brand" onclick={search}></lightning-button>
+                                <lightning-button label="検索" variant="brand" onclick={search}></lightning-button>
                             </section>
                             <div class="c-tab-results">
-                                <template lwc:if={emptyList}><p>条件に一致する設定変更履歴はありません。</p></template>
-                                <template lwc:elseif={listReady}>
+                                <template lwc:if={showRecords}>
                                     <div class="c-history-viewport">
                                         <lightning-datatable class="c-history-table" key-field="Id" data={visibleRecords} columns={columns}
                                             enable-infinite-loading={hasMoreRows} load-more-offset="800" onloadmore={showMoreRows}
@@ -183,7 +188,7 @@
                                 <template lwc:elseif={loading}>
                                     <div class="c-history-viewport" aria-hidden="true"></div>
                                 </template>
-                                <div class="c-history-footer slds-m-top_small">
+                                <div lwc:if={records.length} class="c-history-footer slds-m-top_small">
                                     <nav class="c-pagination slds-grid slds-grid_vertical-align-center slds-grid_align-center" aria-label="履歴のページ送り">
                                         <lightning-button lwc:if={hasPreviousPage} label="前へ" disabled={loading} onclick={previousPage}></lightning-button>
                                         <div class="c-page-summary slds-grid slds-grid_vertical-align-center">
@@ -200,15 +205,12 @@
                         </lightning-tab>
                         <lightning-tab label="分析" value="chart" onactive={activateTab}>
                             <div class="c-tab-results">
-                                <c-status-notice lwc:if={analysisLoading} role="status" loading>
-                                    <span>{analysisProgressLabel}</span>
-                                </c-status-notice>
+                                <div lwc:if={analysisLoading} role="status" class="slds-m-vertical_medium"><span>{analysisProgressLabel}</span></div>
                                 <p lwc:if={analysis} class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
                                     月全体・<lightning-formatted-date-time value={analysis.cutoff} year="numeric" month="2-digit" day="2-digit"
                                         hour="2-digit" minute="2-digit" time-zone={timeZone}></lightning-formatted-date-time> 時点
                                 </p>
-                                <template lwc:if={chartEmpty}><p>この月の設定変更履歴はありません。</p></template>
-                                <template lwc:elseif={analysis}>
+                                <template lwc:if={showChart}>
                                     <c-setup-audit-trail-chart buckets={analysis.buckets} onselectfilter={selectBucket}></c-setup-audit-trail-chart>
                                 </template>
                             </div>
@@ -217,6 +219,6 @@
                 </div>
             </div>
         </template>
-        <c-status-notice lwc:else role="status" class="slds-assistive-text" loading><span>利用権限を確認しています。</span></c-status-notice>
+        <div lwc:else role="status" class="slds-assistive-text"><span>利用権限を確認しています。</span></div>
     </main>
 </template>

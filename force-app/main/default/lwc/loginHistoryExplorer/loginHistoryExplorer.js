@@ -2,7 +2,7 @@ import { LightningElement } from 'lwc';
 import initialize from '@salesforce/apex/LoginHistoryExplorerController.initialize';
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
-import ExportModal from 'c/setupAuditTrailExportModal';
+import ExportModal from 'c/csvExportModal';
 import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyLabels, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
@@ -83,6 +83,20 @@ export default class LoginHistoryExplorer extends LightningElement {
      */
     get visibleError() {
         return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error || this.countError || this.optionsError);
+    }
+
+    /**
+     * 一覧取得の再試行ボタンの表示判定
+     */
+    get showListRetry() {
+        return !this.downloadError && this.tab === 'list' && this.error && !this.busy;
+    }
+
+    /**
+     * 分析再取得ボタンの表示判定
+     */
+    get showAnalysisRetry() {
+        return !this.downloadError && this.tab === 'analysis' && this.chartError && !this.analyzing;
     }
 
     /**
@@ -259,6 +273,17 @@ export default class LoginHistoryExplorer extends LightningElement {
     get latestMonth() {
         // 未来の月への移動を止める。
         return this.month >= localTime(new Date()).slice(0, 7);
+    }
+
+    /**
+     * 選択中のタブで取得が完了した場合の0件案内
+     */
+    get emptyMessage() {
+        if (!this.filterLabels || this.checkingAccess || this.visibleError)
+            return '';
+        if (this.tab === 'analysis')
+            return !this.analyzing && this.charts && !this.analysisCount ? 'この月のログイン履歴はありません。対象月を変更してください。' : '';
+        return !this.busy && this.noRows ? '該当するログイン履歴はありません。対象月または検索条件を変更してください。' : '';
     }
 
     /**

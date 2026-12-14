@@ -22,9 +22,9 @@
         <p lwc:if={exporting}>{range}</p>
         <p lwc:else>{confirmation}<br />表計算ソフトで開く場合は、各列を文字列として取り込んでください。</p>
         <p lwc:if={filters} class="slds-m-top_small">{filters}</p>
-        <c-status-notice lwc:if={exporting} role="status" loading>
+        <div lwc:if={exporting} role="status" class="slds-m-vertical_medium slds-hyphenate">
             <span>CSVを作成中（{rows}件取得済み）</span>
-        </c-status-notice>
+        </div>
     </lightning-modal-body>
     <lightning-modal-footer>
         <lightning-button label="キャンセル" onclick={handleCancel}></lightning-button>

@@ -71,7 +71,9 @@
                                     onkeydown={handleKeyDown}
                                     placeholder={lookupPlaceholder}
                                 />
-                                <c-lookup-search-icon alternative-text={searchLabel}></c-lookup-search-icon>
+                                <span class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
+                                    <lightning-icon alternative-text={searchLabel} icon-name="utility:search" size="x-small"></lightning-icon>
+                                </span>
                             </div>
                         </template>
                         <template lwc:if={loading}>

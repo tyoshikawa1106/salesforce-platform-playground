@@ -15,9 +15,9 @@
                 </div>
             </div>
         </header>
-        <c-status-notice lwc:if={progressMessage} role="status" class="slds-assistive-text" loading>
+        <div lwc:if={progressMessage} role="status" class="slds-assistive-text">
             <span>{progressMessage}</span>
-        </c-status-notice>
+        </div>
         <div lwc:if={createdUrl} role="status" tabindex="-1" lwc:ref="created"
             class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
             <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" aria-hidden="true"></lightning-icon>

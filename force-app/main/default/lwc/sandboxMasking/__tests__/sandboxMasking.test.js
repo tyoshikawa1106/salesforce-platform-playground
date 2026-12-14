@@ -113,7 +113,7 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(startRun).toHaveBeenCalledTimes(1);
         expect(startRun).toHaveBeenCalledWith({ fieldsByObject: {} });
-        expect(root.querySelector('c-status-notice[role="status"]').textContent).toContain('Chatterフィード');
+        expect(root.querySelector('.slds-theme_success[role="status"]').textContent).toContain('Chatterフィード');
         expect(run.disabled).toBe(true);
         await expect(element).toBeAccessible();
     });
@@ -188,6 +188,9 @@ describe('Sandboxマスキング', () => {
         clickLabel('オブジェクトを追加');
         await flush();
         const search = root.querySelector('[role="combobox"]');
+        const searchIcon = search.parentElement.querySelector('span.slds-input__icon_right lightning-icon');
+        expect(searchIcon.iconName).toBe('utility:search');
+        expect(searchIcon.parentElement.style.pointerEvents).toBe('none');
         search.value = 'oppor';
         search.dispatchEvent(new CustomEvent('input'));
         await flush();

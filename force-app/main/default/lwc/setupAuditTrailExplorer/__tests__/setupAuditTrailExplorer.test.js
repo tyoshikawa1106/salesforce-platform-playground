@@ -1,5 +1,5 @@
 import { createElement } from 'lwc';
-import ExportModal from 'c/setupAuditTrailExportModal';
+import ExportModal from 'c/csvExportModal';
 import Explorer from 'c/setupAuditTrailExplorer';
 import * as historyLogic from '../setupAuditTrailExplorerLogic';
 import getColumnLabels from '@salesforce/apex/SetupAuditTrailExplorerController.getColumnLabels';
@@ -47,7 +47,7 @@ beforeEach(() => {
     startSearch.mockReset().mockResolvedValue(cutoff);
     // 標準オーバーレイの開閉を模擬し、CSV 確認画面には実コンポーネントを使用
     jest.spyOn(ExportModal, 'open').mockImplementation(({ size, ...options }) => new Promise(resolve => {
-        const modal = createElement('c-setup-audit-trail-export-modal', { is: ExportModal });
+        const modal = createElement('c-csv-export-modal', { is: ExportModal });
         expect(size).toBe('small');
         Object.assign(modal, options);
         activeModal = modal;
@@ -529,7 +529,7 @@ it('retries only the failed CSV page after a temporary connection error', async 
     expect(load.request.mock.calls[3][0].input).toEqual(expect.objectContaining({ nextId: 'cursor', nextTime: 'time' }));
     expect(currentDialog().querySelector('[role="status"]').textContent)
         .toBe('CSVを作成中（1件取得済み）');
-    expect(currentDialog().querySelector('c-status-notice').loading).toBe(true);
+    expect(currentDialog().querySelector('[role="status"]').textContent).toContain('CSVを作成中');
 });
 
 it('shows a CSV permission error without retrying', async () => {
@@ -545,7 +545,7 @@ it('shows a CSV permission error without retrying', async () => {
     expect(load.request).toHaveBeenCalledTimes(2);
     expect(currentDialog().querySelector('[role="alert"]').textContent)
         .toContain('アクセス権限がありません。');
-    expect(currentDialog().querySelector('c-status-notice')).toBeNull();
+    expect(currentDialog().querySelector('[role="status"]')).toBeNull();
 });
 
 it('retries from the same modal after an export error and downloads only the completed file', async () => {
@@ -701,7 +701,10 @@ it('moves through adjacent pages and resets the cursor only after search', async
     expect(root.textContent).toContain('2 / 3ページ');
     await search(component);
     expect(load.request.mock.calls.at(-1)[0].input).not.toHaveProperty('nextId');
-    expect(root.textContent).toContain('0 / 0ページ');
+    expect(root.querySelector('.c-pagination')).toBeNull();
+    expect(root.querySelector('[data-result-export]')).toBeNull();
+    expect(root.textContent).not.toContain('0 / 0ページ');
+    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('条件に一致する設定変更履歴はありません。');
 });
 
 it.each([1, 1000])('shows 1 / 1 without adjacent pages for a monthly total of %i', async total => {
@@ -828,7 +831,7 @@ it('finishes monthly analysis in the background without replacing a newer histor
 });
 
 it.each([
-    { records: [], summary: '0 / 0ページ' },
+    { records: [], summary: '条件に一致する設定変更履歴はありません。' },
     { records: [{ Id: 'only' }], summary: '1 / 1ページ' }
 ])('shows $summary for a complete filtered page without a count query', async ({ records, summary }) => {
     load.request.mockResolvedValue({ records });
@@ -1533,7 +1536,11 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
     notification.querySelector('lightning-button').click();
     await flush();
     expect(root.querySelector('main > [role="alert"]')).toBeNull();
-    expect(chart.textContent).toContain('この月の設定変更履歴はありません。');
+    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('この月の設定変更履歴はありません。');
+    expect(chart.textContent).not.toContain('この月の設定変更履歴はありません。');
+    history.dispatchEvent(new CustomEvent('active'));
+    await flush();
+    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]')).toBeNull();
 });
 
 it('closes the unfinished lookup on reconnect and uses fresh candidates when reopened', async () => {

@@ -26,9 +26,7 @@
 
 | 補助 LWC                                                                                              | 役割                                                                    |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [lookupSearchIcon](../../../../force-app/main/default/lwc/lookupSearchIcon/lookupSearchIcon.js)       | ルックアップの検索アイコン。呼び出し側が代替テキストを指定              |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
-| [statusNotice](../../../../force-app/main/default/lwc/statusNotice/statusNotice.js)                   | 処理中・完了・失敗の通知を表示                                          |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
 | 項目         | 内容                                                                                                                                                                                                                                                                                     |
@@ -36,7 +34,7 @@
 | カスタムタブ | カスタムタブ `SetupAuditTrailExplorer` が画面の入口です。                                                                                                                                                                                                                                |
 | 一覧         | `setupAuditTrailExplorer.js` が取得と画面操作を制御し、`setupAuditTrailExplorerLogic.js` が表示値と CSV 明細を組み立てます。                                                                                                                                                             |
 | 集計         | `setupAuditTrailChart.js` が設定変更履歴専用の集計結果を表示。                                                                                                                                                                                                                           |
-| CSV出力      | `setupAuditTrailExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`setupAuditTrailExportModalLogic.js` が対象範囲と件数の確認文を組み立てます。                                                                                                                       |
+| CSV出力      | `csvExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`csvExportModalLogic.js` が対象範囲と件数の確認文を組み立てます。                                                                                                                                               |
 | 権限セット   | `SetupAuditTrailExplorerController` が一覧・集計・候補・CSV の要求を受け付け、`SetupAuditTrailExplorerSelector` が履歴を取得。<br>`SetupAuditTrailExplorerService` が期間・ページ境界の検証と結果の整形を行い、`SetupAuditTrailExplorerWrapper` が明細・集計・次ページの境界を返します。 |
 
 ### 関連コンポーネント

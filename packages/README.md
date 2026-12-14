@@ -17,18 +17,18 @@
 | 6    | [Sandbox](#sandbox-へのデプロイ) または [本番](#本番リリース) にデプロイし、[アクセスを付与](#導入時のアクセス付与)                                                                              |
 
 ```sh
-unzip packages/admin-toolkit.zip -x 'cleanup/*' -d packages/admin-toolkit
+unzip packages/admin-toolkit.zip -x 'cleanup/*' 'README.md' -d packages/admin-toolkit
 ```
 
 ---
 
 ## 旧メタデータの削除
 
-| 項目     | 内容                                                                                           |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| 新規導入 | 削除作業は不要                                                                                 |
-| 更新     | 通常のデプロイ先と分け、新しい `packages/cleanup/` に展開。`packages/cleanup/README.md` に従う |
-| 対象外   | 新グループと Admin Toolkit 以外の機能。削除用 XML は通常のリリース対象資材に含めない           |
+| 項目     | 内容                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| 新規導入 | 削除作業は不要                                                                                               |
+| 更新     | 通常のデプロイ先と分け、新しい `packages/cleanup/` に展開。ZIP 直下の `README.md` の「削除の詳細手順」に従う |
+| 対象外   | 新グループと Admin Toolkit 以外の機能。削除用 XML は通常のリリース対象資材に含めない                         |
 
 ```sh
 unzip packages/admin-toolkit.zip 'cleanup/*' -d packages
@@ -379,7 +379,6 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | —                              | `loginHistoryChart`                | LightningComponentBundle | ログイン履歴エクスプローラー   | 集計グラフ               |
 | ログイン履歴エクスプローラー   | `loginHistoryExplorer`             | LightningComponentBundle | ログイン履歴エクスプローラー   | タブの画面               |
 | —                              | `lookupObjectIcon`                 | LightningComponentBundle | 共通                           | オブジェクトアイコン     |
-| —                              | `lookupSearchIcon`                 | LightningComponentBundle | 共通                           | 検索アイコン             |
 | —                              | `lwcLoggerUtils`                   | LightningComponentBundle | 共通                           | ログ出力                 |
 | OAuthトークン発行              | `oauthTokenIssuance`               | LightningComponentBundle | OAuthトークン発行              | タブの画面               |
 | オブジェクトエクスプローラー   | `objectExplorer`                   | LightningComponentBundle | オブジェクトエクスプローラー   | タブの画面               |
@@ -395,8 +394,7 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | Sandboxマスキング              | `sandboxMasking`                   | LightningComponentBundle | Sandboxマスキング              | タブの画面               |
 | —                              | `setupAuditTrailChart`             | LightningComponentBundle | 設定変更履歴エクスプローラー   | 集計グラフ               |
 | 設定変更履歴エクスプローラー   | `setupAuditTrailExplorer`          | LightningComponentBundle | 設定変更履歴エクスプローラー   | タブの画面               |
-| —                              | `setupAuditTrailExportModal`       | LightningComponentBundle | 設定変更履歴エクスプローラー   | エクスポート設定         |
-| —                              | `statusNotice`                     | LightningComponentBundle | 共通                           | 状態の通知               |
+| —                              | `csvExportModal`                   | LightningComponentBundle | 共通                           | CSV出力の確認・進捗      |
 | ユーザー作成アシスタント       | `userCreateAssistant`              | LightningComponentBundle | ユーザー作成アシスタント       | タブの画面               |
 
 ### Apex クラス
