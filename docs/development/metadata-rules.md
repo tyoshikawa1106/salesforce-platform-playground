@@ -50,7 +50,7 @@
 | 翻訳             | `Translations` は同じretrieve要求に含めた関連メタデータの翻訳だけが返るため、`retrieve-translations.xml` 内で関連メタデータと同時に取得する。                                                         |
 | 対象の確認       | 対象 metadata type や名前が指定されている場合は、`manifest/package.xml`、作業対象 manifest、または `--metadata` で必要な範囲に絞って取得する。                                                        |
 | 既存の定義       | 既存 manifest に含まれない metadata が必要な場合は、`--metadata`、一時 manifest、または org から生成した manifest で追加取得する。                                                                    |
-| 取得後           | retrieve 前に、対象 Salesforce 組織の alias、取得方法、既存ファイルへの上書き影響、権限系メタデータへの影響を確認する。                                                                               |
+| 取得前           | retrieve 前に、対象 Salesforce 組織の alias、取得方法、既存ファイルへの上書き影響、権限系メタデータへの影響を確認する。                                                                               |
 | 一括取得時の注意 | 一括取得では、スクリプトが表示するdefault target orgのユーザー名、URL、種別を確認してから続行する。                                                                                                   |
 
 ---
