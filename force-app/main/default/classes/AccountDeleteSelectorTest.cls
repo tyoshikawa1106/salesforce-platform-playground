@@ -18,8 +18,12 @@ private with sharing class AccountDeleteSelectorTest {
     static void testGetJobs1() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            Id previousId = Database.executeBatch(new AccountDeleteBatch(), 2000);
+            System.abortJob(previousId);
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
-            Assert.areEqual(jobId, selector.getJobs(null)[0].Id);
+            List<AsyncApexJob> latest = selector.getJobs(null);
+            Assert.areEqual(1, latest.size());
+            Assert.areEqual(jobId, latest[0].Id);
 
             Assert.isTrue(selector.getJobsForUser(null, OTHER_USER_ID).isEmpty());
             System.abortJob(jobId);

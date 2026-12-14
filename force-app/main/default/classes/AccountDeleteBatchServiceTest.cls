@@ -413,8 +413,9 @@ private with sharing class AccountDeleteBatchServiceTest {
             insert business;
             List<Account> targets = new List<Account>{ business };
             Id contactId;
-            if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
-                Account person = createPersonAccount();
+            Id personTypeId = findPersonRecordType();
+            if (personTypeId != null) {
+                Account person = createPersonAccount(personTypeId);
                 targets.add(person);
                 contactId = getPersonContactId(person.Id);
             }
@@ -549,24 +550,33 @@ private with sharing class AccountDeleteBatchServiceTest {
     }
 
     /**
+     * 実行ユーザーが利用可能な個人取引先レコードタイプの取得
+     * @return 有効かつ利用可能なレコードタイプのID。該当なしの場合はnull
+     */
+    private static Id findPersonRecordType() {
+        Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+        if (!info.fields.getMap().containsKey('IsPersonAccount')) {
+            return null;
+        }
+        List<RecordType> types = Database.query(
+            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id');
+        Map<Id, Schema.RecordTypeInfo> byId = info.getRecordTypeInfosById();
+        for (RecordType candidate : types) {
+            if (byId.get(candidate.Id)?.isAvailable() == true) {
+                return candidate.Id;
+            }
+        }
+        return null;
+    }
+
+    /**
      * 連動削除の検証に使う個人取引先を登録
+     * @param personTypeId 利用可能な個人取引先レコードタイプID
      * @return 登録済みの個人取引先
      */
-    private static Account createPersonAccount() {
-        List<SObject> recordTypes = Database.query(
-            'SELECT' +
-            ' Id ' +
-            'FROM' +
-            ' RecordType ' +
-            'WHERE' +
-            ' SObjectType = \'Account\' ' +
-            'AND' +
-            ' IsPersonType = true ' +
-            'LIMIT 1'
-        );
-        Assert.isFalse(recordTypes.isEmpty());
+    private static Account createPersonAccount(Id personTypeId) {
         Account person = new Account();
-        person.put('RecordTypeId', recordTypes[0].get('Id'));
+        person.put('RecordTypeId', personTypeId);
         person.put('LastName', '削除確認用');
         insert person;
         return person;

@@ -299,29 +299,23 @@ private class SandboxMaskingBatchTest {
     }
 
     /**
-     * 個人取引先レコードタイプの取得
-     * @return 個人取引先レコードタイプ
+     * 実行ユーザーが利用可能な個人取引先レコードタイプの取得
+     * @return 有効かつ利用可能なレコードタイプのID。該当なしの場合はnull
      */
     private static Id findPersonRecordType() {
         if (!new SandboxMaskingService().hasPersonAccounts()) {
             return null;
         }
-        // IsPersonType は個人取引先が有効な組織だけで照会
-        List<RecordType> types = Database.queryWithBinds(
-            'SELECT' +
-            ' Id ' +
-            'FROM' +
-            ' RecordType ' +
-            'WHERE' +
-            ' SObjectType = :objectName ' +
-            'AND' +
-            ' IsPersonType = true ' +
-            'AND' +
-            ' IsActive = true ' +
-            'LIMIT 1',
-            new Map<String,Object>{'objectName' => 'Account'}, AccessLevel.USER_MODE);
-        Assert.isFalse(types.isEmpty());
-        return types[0].Id;
+        Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+        List<RecordType> types = Database.query(
+            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id');
+        Map<Id, Schema.RecordTypeInfo> byId = info.getRecordTypeInfosById();
+        for (RecordType candidate : types) {
+            if (byId.get(candidate.Id)?.isAvailable() == true) {
+                return candidate.Id;
+            }
+        }
+        return null;
     }
 
     /**

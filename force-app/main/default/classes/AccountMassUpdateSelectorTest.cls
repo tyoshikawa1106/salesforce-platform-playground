@@ -114,39 +114,20 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 個人取引先を検索とロックから除外
+     * 法人を検索し、利用可能な場合は個人取引先を検索から除外
      */
     @IsTest
     static void testSearchAccounts3() {
         System.runAs(testAdminUser) {
-            List<RecordType> personTypes = personAccountTypes();
-            // 個人取引先未有効の組織では法人検索の分岐を確認
-            if (personTypes.isEmpty()) {
-                Test.startTest();
-                AccountMassUpdateWrapper searchRequest4 = new AccountMassUpdateWrapper();
-                searchRequest4.searchTerm = '';
-                searchRequest4.startDate = null;
-                searchRequest4.endDate = null;
-                searchRequest4.afterCreated = null;
-                searchRequest4.afterId = null;
-                AccountMassUpdateWrapper query = service.prepareSearch(searchRequest4);
-                List<Account> result = selector.searchAccounts(query);
-                Test.stopTest();
-                Assert.isTrue(result.isEmpty());
-                return;
-            }
-            createPersonAndBusiness(personTypes[0].Id);
-            AccountMassUpdateWrapper searchRequest5 = new AccountMassUpdateWrapper();
-            searchRequest5.searchTerm = '';
-            searchRequest5.startDate = null;
-            searchRequest5.endDate = null;
-            searchRequest5.afterCreated = null;
-            searchRequest5.afterId = null;
-            AccountMassUpdateWrapper query = service.prepareSearch(searchRequest5);
+            List<Account> records = createPersonAndBusiness(findPersonRecordType());
+            AccountMassUpdateWrapper request = new AccountMassUpdateWrapper();
+            request.searchTerm = '';
+            AccountMassUpdateWrapper query = service.prepareSearch(request);
             Test.startTest();
             List<Account> result = selector.searchAccounts(query);
             Test.stopTest();
             Assert.areEqual(1, result.size());
+            Assert.areEqual(records[records.size() - 1].Id, result[0].Id);
         }
     }
 
@@ -189,9 +170,7 @@ private with sharing class AccountMassUpdateSelectorTest {
     @IsTest
     static void testLockAccounts2() {
         System.runAs(testAdminUser) {
-            List<RecordType> types = personAccountTypes();
-            Id personTypeId = types.isEmpty() ? null : types[0].Id;
-            List<Account> records = createPersonAndBusiness(personTypeId);
+            List<Account> records = createPersonAndBusiness(findPersonRecordType());
             AccountMassUpdateWrapper query = service.prepareSearch(new AccountMassUpdateWrapper());
             Test.startTest();
             List<Account> locked = selector.lockAccounts(new Map<Id, Account>(records).keySet(), query);
@@ -202,23 +181,24 @@ private with sharing class AccountMassUpdateSelectorTest {
     }
 
     /**
-     * 個人取引先の利用可否を確認
-     * @return 個人取引先の登録に使用できるレコードタイプ
+     * 実行ユーザーが利用可能な個人取引先レコードタイプの取得
+     * @return 有効かつ利用可能なレコードタイプのID。該当なしの場合はnull
      */
-    private static List<RecordType> personAccountTypes() {
-        List<RecordType> personTypes = new List<RecordType>();
-        if (Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount')) {
-            personTypes = Database.query('SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' RecordType ' +
-                'WHERE' +
-                ' SObjectType = \'Account\' ' +
-                'AND' +
-                ' IsPersonType = true ' +
-                'LIMIT 1');
+    private static Id findPersonRecordType() {
+        Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+        if (!info.fields.getMap().containsKey('IsPersonAccount')) {
+            return null;
         }
-        return personTypes;
+        Set<Id> availableIds = new Set<Id>();
+        for (Schema.RecordTypeInfo candidate : info.getRecordTypeInfos()) {
+            if (candidate.isActive() && candidate.isAvailable()) {
+                availableIds.add(candidate.getRecordTypeId());
+            }
+        }
+        List<RecordType> types = Database.queryWithBinds(
+            'SELECT Id FROM RecordType WHERE Id IN :ids AND SObjectType = \'Account\' AND IsPersonType = true ORDER BY Id LIMIT 1',
+            new Map<String, Object>{ 'ids' => availableIds }, AccessLevel.USER_MODE);
+        return types.isEmpty() ? null : types[0].Id;
     }
 
     /**
