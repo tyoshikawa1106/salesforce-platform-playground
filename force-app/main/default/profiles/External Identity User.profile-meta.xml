@@ -3916,6 +3916,10 @@
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
+        <tab>standard-LightningQuickText</tab>
+        <visibility>DefaultOn</visibility>
+    </tabVisibilities>
+    <tabVisibilities>
         <tab>SandboxMasking</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
