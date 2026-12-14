@@ -25,16 +25,18 @@ private with sharing class TaskCleanupBatchServiceTest {
     }
 
     /**
-     * 未保存の ToDo を削除できない場合の理由とステータスを確認
+     * 削除済みの ToDo を再度削除できない場合の理由とステータスを確認
      */
     @IsTest
     static void testDescribeFailure() {
         System.runAs(testUser) {
-            Task unsaved = new Task(Subject = '未保存のToDo');
+            Task removed = new Task(Subject = '削除済みのToDo');
+            insert as user removed;
+            delete as user removed;
             Test.startTest();
             try {
-                delete as user unsaved;
-                Assert.fail('IDがないToDoの削除は失敗する');
+                delete as user removed;
+                Assert.fail('削除済みのToDoの再削除は失敗する');
             } catch (DmlException e) {
                 String reason = TaskCleanupBatchService.describeFailure(e);
                 Assert.areEqual(e.getDmlMessage(0) + '（' + e.getDmlType(0) + '）', reason, '削除失敗の本文とステータスを保持');
