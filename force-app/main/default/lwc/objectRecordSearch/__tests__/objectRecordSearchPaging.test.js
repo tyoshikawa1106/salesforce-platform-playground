@@ -67,7 +67,7 @@ describe('c-object-record-search paging and sorting', () => {
         await flushPromises();
 
         expect(findButton(element, '次へ').disabled).toBe(false);
-        expect(element.shadowRoot.querySelector('lightning-datatable').isLoading).toBe(false);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
         findButton(element, '次へ').click();
         await flushPromises();
         expect(searchRecords.getLastConfig().request).toMatchObject({ pageNumber: 2, paginationCursor: 'standard-cursor', startIndex: 50 });
@@ -102,13 +102,13 @@ describe('c-object-record-search paging and sorting', () => {
         const input = element.shadowRoot.querySelector('lightning-input');
         input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
         await flushPromises();
-        expect(element.shadowRoot.querySelector('lightning-datatable').isLoading).toBe(false);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
 
         input.value = 'Acme';
         input.dispatchEvent(new CustomEvent('change'));
         input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
         await flushPromises();
-        expect(element.shadowRoot.querySelector('lightning-datatable').isLoading).toBe(true);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
         searchRecords.error({ message: '検索に失敗しました' });
         await flushPromises();
 
@@ -119,7 +119,7 @@ describe('c-object-record-search paging and sorting', () => {
         expect(searchRecords.getLastConfig().request.searchTerm).toBe('Other');
         searchRecords.emit(searchResponse);
         await flushPromises();
-        expect(element.shadowRoot.querySelector('lightning-datatable').isLoading).toBe(false);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
     });
 
     afterEach(() => {

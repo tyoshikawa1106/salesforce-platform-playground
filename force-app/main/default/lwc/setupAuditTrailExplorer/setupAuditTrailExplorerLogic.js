@@ -40,7 +40,7 @@ export function historyColumnDefinitions(labels) {
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         if (settings) {
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: true,
-                cellAttributes: { class: 'slds-text-body_small slds-border_right' } });
+                cellAttributes: { class: 'slds-text-body_small' } });
         }
     }
     return { columns, csvHeader: header.join(',') + '\n' };

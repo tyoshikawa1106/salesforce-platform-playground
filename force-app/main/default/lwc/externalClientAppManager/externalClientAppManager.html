@@ -13,6 +13,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">外部クライアントアプリ認証管理</h1>
                     </div>
+                    <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
                     <template lwc:if={authenticationReady}>
@@ -58,8 +61,7 @@
                     >認証</a
                 >
             </div>
-            <div lwc:elseif={busy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
-                <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
+            <div lwc:elseif={busy} role="status" class="slds-assistive-text">
                 <span class="slds-media__body slds-hyphenate">{authenticationProgress}</span>
             </div>
         </template>
@@ -69,13 +71,12 @@
                 生成した値は、Salesforceの標準設定画面で確認してください。
             </p>
             <section
-                class="slds-box slds-theme_default slds-is-relative"
+                class="slds-box slds-theme_default"
                 aria-label="コンシューマ鍵と秘密の更新"
                 aria-busy={busy}
             >
                 <h2 class="c-card-title slds-m-bottom_small">コンシューマ鍵と秘密の更新</h2>
-                <div lwc:if={busy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
-                    <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
+                <div lwc:if={busy} role="status" class="slds-assistive-text">
                     <span class="slds-media__body slds-hyphenate">処理中です。</span>
                 </div>
                 <div class="slds-form-element" onfocusout={handleLookupBlur}>
@@ -189,7 +190,6 @@
                                             </template>
                                         </ul>
                                         <div lwc:if={candidatesBusy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
-                                            <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
                                             <span class="slds-media__body slds-hyphenate">候補を検索中…</span>
                                         </div>
                                         <template lwc:if={noCandidates}>
@@ -238,15 +238,15 @@
                         </p>
                         <div class="slds-scrollable_x">
                             <table
-                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small"
+                                class="c-stage-table slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small"
                                 aria-label="ステージ資格情報"
                             >
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="slds-cell-wrap">ステージID</th>
-                                        <th scope="col" class="slds-cell-wrap">状態</th>
+                                        <th scope="col" class="slds-border_right slds-cell-wrap">ステージID</th>
+                                        <th scope="col" class="slds-border_right slds-cell-wrap">状態</th>
 
-                                        <th scope="col" class="slds-cell-wrap">有効期限</th>
+                                        <th scope="col" class="slds-border_right slds-cell-wrap">有効期限</th>
                                         <th scope="col" class="slds-cell-wrap"><span class="slds-assistive-text">操作</span></th>
                                     </tr>
                                 </thead>

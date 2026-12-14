@@ -1,32 +1,22 @@
 # AI エージェントスキル
 
-この手順では、Salesforce 関連の参考情報として参照する AI エージェントスキルの配置と扱いを定義します。
-プロジェクト固有の判断や運用ルールは `AGENTS.md` と `docs/` を優先します。
-
 ## forcedotcom/sf-skills
 
-`forcedotcom/sf-skills` は、Apex、Flow、メタデータ、SOQL、Apex テストなどを扱う Salesforce 関連の AI エージェントスキル集です。
+| 項目       | 内容                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| 配布元     | [forcedotcom/sf-skills](https://github.com/forcedotcom/sf-skills)                           |
+| 用途       | Apex、Apex テスト、Flow、SOQL、オブジェクト、項目、権限セット、入力規則、デプロイの参考情報 |
+| 導入       | Git 管理済み。リポジトリ取得後の追加インストールは不要                                      |
+| 本体       | `.agents/skills/` から作業に対応する `SKILL.md` を参照。配布元の原本を維持                  |
+| 取得記録   | `skills-lock.json` は取得時の生成内容を維持                                                 |
+| 更新・削除 | [Salesforce Agent Skills のメンテナンス](../development/agent-skills-maintenance.md)        |
 
-### 配置
-
-`.agents/skills/` と `skills-lock.json` は Git 管理されているため、リポジトリを取得した環境で追加導入せずに参照できます。
-
-Skills 本体は `forcedotcom/sf-skills` の取得元にあるオリジナル状態を正とし、lock file は取得操作が生成した状態を正とします。いずれも外部取得物として扱い、リポジトリのフォーマット処理や文書検証では変更しません。
-
-### 更新
-
-スキルの更新と取得元で削除されたスキルの扱いは、[Salesforce Agent Skills のメンテナンス](../development/agent-skills-maintenance.md)を参照してください。
+---
 
 ## 参照時の扱い
 
-- Salesforce 関連作業では、`.agents/skills/` から作業に対応する `SKILL.md` を参照する。
-- プロジェクト固有の判断、承認境界、検証条件は `AGENTS.md` と `docs/` を優先する。
-- Skills に deploy、retrieve、データ変更、認証操作などの手順が含まれていても、それ自体を実行承認として扱わない。
-
-## 参照できる作業
-
-AI エージェントが Apex、Apex テスト、Custom Object、Custom Field、Permission Set、Validation Rule、Flow、SOQL、デプロイ関連の作業で Salesforce 関連の参考情報を参照できる。
-
-## 外部リンク
-
-- https://github.com/forcedotcom/sf-skills
+| 項目       | ルール                                                                     |
+| ---------- | -------------------------------------------------------------------------- |
+| 優先順位   | プロジェクト固有の判断・承認範囲・検証条件は `AGENTS.md` と `docs/` を優先 |
+| 実行権限   | deploy、retrieve、データ変更、認証操作などの手順は実行承認に含めない       |
+| 外部取得物 | スキル本体と取得記録は整形・文書検証で変更しない                           |

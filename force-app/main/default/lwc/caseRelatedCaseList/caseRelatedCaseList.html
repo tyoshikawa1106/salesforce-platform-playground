@@ -1,5 +1,8 @@
 <template>
     <lightning-card title="最近の問い合わせ" icon-name="standard:case">
+        <div lwc:if={showSpinner} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium">
+            <lightning-spinner alternative-text="関連する問い合わせを読み込み中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        </div>
         <template lwc:if={clientError}>
             <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -17,12 +20,7 @@
             </div>
         </template>
         <template lwc:if={isLoadingCase}>
-            <div class="slds-is-relative slds-p-around_medium">
-                <lightning-spinner
-                    alternative-text="関連する問い合わせを読み込み中"
-                    size="small"
-                ></lightning-spinner>
-            </div>
+            <span class="slds-assistive-text">読み込み中</span>
         </template>
 
         <template lwc:elseif={caseErrorMessage}>
@@ -68,14 +66,7 @@
                 >
                     <lightning-tab label="顧客" value="contact" onactive={handleActiveTab}>
                         <template lwc:if={isLoadingContactCases}>
-                            <div
-                                class="slds-is-relative slds-p-vertical_medium"
-                            >
-                                <lightning-spinner
-                                    alternative-text="顧客の問い合わせを読み込み中"
-                                    size="small"
-                                ></lightning-spinner>
-                            </div>
+                            <span class="slds-assistive-text">読み込み中</span>
                         </template>
                         <template lwc:elseif={hasContactCases}>
                             <ul class="slds-p-vertical_small">
@@ -223,14 +214,7 @@
 
                     <lightning-tab label="会社" value="account" onactive={handleActiveTab}>
                         <template lwc:if={isLoadingAccountCases}>
-                            <div
-                                class="slds-is-relative slds-p-vertical_medium"
-                            >
-                                <lightning-spinner
-                                    alternative-text="会社の問い合わせを読み込み中"
-                                    size="small"
-                                ></lightning-spinner>
-                            </div>
+                            <span class="slds-assistive-text">読み込み中</span>
                         </template>
                         <template lwc:elseif={hasAccountCases}>
                             <ul class="slds-p-vertical_small">

@@ -17,9 +17,11 @@ Node.js / npm はプロジェクトごとに要求バージョンが変わりや
 | Python 3.10 以降 | Salesforce Code Analyzer の Flow engine で利用                       | Homebrew |
 | Heroku CLI       | Heroku アプリケーション管理                                          | 任意     |
 
+---
+
 ## 1. Homebrew のインストール
 
-Homebrew が未インストールの場合は、[Homebrew公式サイト](https://brew.sh/)のインストールスクリプトを実行します。
+Homebrew が未インストールの場合は、[Homebrew公式サイト](https://brew.sh/)のインストールスクリプトを実行。
 
 ```sh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -35,13 +37,15 @@ homebrewShellenvLine='eval "$(/opt/homebrew/bin/brew shellenv)"'
 grep -Fqx "$homebrewShellenvLine" ~/.zprofile 2>/dev/null || printf '\n%s\n' "$homebrewShellenvLine" >> ~/.zprofile
 ```
 
-同じ行がある場合は追記しません。この設定は現在のユーザーのzsh login shellへ永続的に適用されます。設定を戻す場合は、`.zprofile`からこの `eval` 行だけを削除し、新しいshellを開きます。
+同じ行がある場合は追記しません。この設定は現在のユーザーのzsh login shellへ永続的に適用されます。設定を戻す場合は、`.zprofile`からこの `eval` 行だけを削除し、新しいshellを開く。
+
+---
 
 ## 2. 基本ツールのインストール
 
 Git:
 
-[Homebrewのgit formula](https://formulae.brew.sh/formula/git)を使用します。
+[Homebrewのgit formula](https://formulae.brew.sh/formula/git)を使用。
 
 ```sh
 brew install git
@@ -49,7 +53,7 @@ brew install git
 
 GitHub CLI:
 
-[Homebrewのgh formula](https://formulae.brew.sh/formula/gh)を使用します。
+[Homebrewのgh formula](https://formulae.brew.sh/formula/gh)を使用。
 
 ```sh
 brew install gh
@@ -63,28 +67,31 @@ gh auth login
 
 Salesforce CLI:
 
-[Homebrewのsf formula](https://formulae.brew.sh/formula/sf)を使用します。
+[Homebrewのsf formula](https://formulae.brew.sh/formula/sf)を使用。
 
 ```sh
 brew install sf
 ```
+
+---
 
 ## 3. Java JDK
 
 Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要です。
 
 この手順では Homebrew の OpenJDK 25 を使います。
-[Homebrewのopenjdk@25 formula](https://formulae.brew.sh/formula/openjdk@25)を使用します。
+
+[Homebrewのopenjdk@25 formula](https://formulae.brew.sh/formula/openjdk@25)を使用。
 
 ```sh
 brew install openjdk@25
 ```
 
-macOS の Java ランチャーから使えるように登録します。
-
-この手順の対象であるApple Silicon MacのHomebrew標準配置を使用します。
-
-既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成します。
+| 項目     | 内容                                                              |
+| -------- | ----------------------------------------------------------------- |
+| macOS    | macOS の Java ランチャーから使えるように登録します。              |
+| 対象     | この手順の対象であるApple Silicon MacのHomebrew標準配置を使用。   |
+| 登録済み | 既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成します。 |
 
 ```sh
 javaTarget="/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk"
@@ -97,24 +104,26 @@ else
 fi
 ```
 
-既存の登録先が表示された場合は、自動で置き換えず、期待するJDKを指しているか確認します。新しく作成した登録を戻す場合も、対象がこの手順で作成したsymlinkであることを確認してから、そのsymlinkだけを削除します。
+既存の登録先が表示された場合は、自動で置き換えず、期待するJDKを指しているか確認します。
 
-登録後に新しいターミナルを開き、Homebrew OpenJDK 25がmacOSのJavaランチャーから認識されることを確認します。
+新しく作成した登録を戻す場合も、対象がこの手順で作成したsymlinkであることを確認してから、そのsymlinkだけを削除。
+
+登録後に新しいターミナルを開き、Homebrew OpenJDK 25がmacOSのJavaランチャーから認識されることを確認。
 
 ```sh
 java --version
 /usr/libexec/java_home -V
 ```
 
+---
+
 ## 4. Node.js / npm
 
-このリポジトリの npm scripts と CI は Node.js 24 を前提にします。
-
-Node.js は Salesforce CLI の付属物ではなく、開発環境の前提として明示的に管理します。
-Homebrew の `node` には統一せず、Node.js / npm は Volta で管理します。
-
-Volta を Homebrew でインストールします。
-[Homebrewのvolta formula](https://formulae.brew.sh/formula/volta)と[Volta公式手順](https://docs.volta.sh/guide/getting-started)を参照します。
+| 項目           | 内容                                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24 を前提にします。                                                                                                                         |
+| Node.js        | Node.js は Salesforce CLI の付属物ではなく、開発環境の前提として明示的に管理します。<br>Homebrew の `node` には統一せず、Node.js / npm は Volta で管理します。                            |
+| Volta          | Volta を Homebrew でインストールします。<br>[Homebrewのvolta formula](https://formulae.brew.sh/formula/volta)と[Volta公式手順](https://docs.volta.sh/guide/getting-started)を参照します。 |
 
 ```sh
 brew install volta
@@ -129,7 +138,11 @@ export VOLTA_HOME="$HOME/.volta"
 export PATH="$VOLTA_HOME/bin:$PATH"
 ```
 
-同じ行がある場合は追記しません。この設定は現在のユーザーのzsh login shellへ永続的に適用されます。設定を戻す場合は、`.zprofile`から上記2行だけを削除し、新しいshellを開きます。
+同じ行がある場合は追記しません。
+
+この設定は現在のユーザーのzsh login shellへ永続的に適用されます。
+
+設定を戻す場合は、`.zprofile`から上記2行だけを削除し、新しいshellを開く。
 
 Node.js 24 をインストールします。
 
@@ -147,7 +160,9 @@ npm --version
 volta list
 ```
 
-`node --version` は `v24.x` であることを確認します。
+`node --version` は `v24.x` であることを確認。
+
+---
 
 ## 5. Python 3.13
 
@@ -156,7 +171,7 @@ Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とし�
 ### インストール
 
 Homebrew で Python 3.13 を入れます。
-[Homebrewのpython@3.13 formula](https://formulae.brew.sh/formula/python@3.13)を使用します。
+[Homebrewのpython@3.13 formula](https://formulae.brew.sh/formula/python@3.13)を使用。
 
 ```sh
 brew install python@3.13
@@ -204,9 +219,12 @@ grep -Fqx "$pythonPathLine" ~/.zprofile 2>/dev/null || printf '\n%s\n' "$pythonP
 export PATH="/opt/homebrew/opt/python@3.13/libexec/bin:$PATH"
 ```
 
-同じ行がある場合は追記しません。この設定は現在のユーザーのzsh login shellへ永続的に適用されます。設定を戻す場合は、`.zprofile`からこの `export PATH` 行だけを削除し、新しいshellを開きます。
-
-以前の手順で同じ `export` 行を `.zshrc` に追加している場合は、新しいlogin shellで各ツールの確認が完了してから、該当する行だけを `.zshrc` から削除します。
+| 項目         | 内容                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 重複確認     | 同じ行がある場合は追記しません。                                                                                                                          |
+| 適用範囲     | この設定は現在のユーザーのzsh login shellへ永続的に適用されます。                                                                                         |
+| 元に戻す場合 | 設定を戻す場合は、`.zprofile`からこの `export PATH` 行だけを削除し、新しいshellを開く。                                                                   |
+| 旧設定       | 以前の手順で同じ `export` 行を `.zshrc` に追加している場合は、新しいlogin shellで各ツールの確認が完了してから、該当する行だけを `.zshrc` から削除します。 |
 
 ### 確認
 
@@ -219,10 +237,12 @@ python3 --version
 
 `python3 --version` が `Python 3.10.x` 以上であれば、Code Analyzer の Flow engine も Python を検出できます。
 
+---
+
 ## 6. Heroku CLI（任意）
 
 このリポジトリでは Heroku CLI は不要です。Heroku アプリケーションを扱う場合だけインストールします。
-[Heroku CLI公式手順](https://devcenter.heroku.com/articles/heroku-cli)で案内されているHomebrew formulaを使用します。
+[Heroku CLI公式手順](https://devcenter.heroku.com/articles/heroku-cli)で案内されているHomebrew formulaを使用。
 
 ```sh
 brew install heroku/brew/heroku
@@ -236,9 +256,11 @@ Heroku にログインする場合:
 heroku login
 ```
 
+---
+
 ## 7. Salesforce Code Analyzer plugin
 
-Salesforce CLI に Code Analyzer plugin が入っていることを確認します。
+Salesforce CLI に Code Analyzer plugin が入っていることを確認。
 
 ```sh
 sf plugins --core
@@ -255,11 +277,13 @@ sf code-analyzer rules
 
 Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで自動導入することもできます。前提と手動導入方法はSalesforceの[Code Analyzer公式手順](https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/analyze.html)を参照します。
 
+---
+
 ## 8. インストール確認
 
 ### Homebrew パッケージ
 
-Homebrew で直接管理しているトップレベルパッケージを確認します。
+Homebrew で直接管理しているトップレベルパッケージを確認。
 
 ```sh
 brew leaves
@@ -284,7 +308,7 @@ heroku/brew/heroku
 
 ### バージョン
 
-各ツールのバージョンを確認します。
+各ツールのバージョンを確認。
 
 ```sh
 git --version
@@ -300,7 +324,7 @@ volta --version
 
 ### コマンド参照先
 
-コマンドの参照先を確認します。
+コマンドの参照先を確認。
 
 ```sh
 which git
@@ -316,18 +340,23 @@ which volta
 
 ### Salesforce CLI plugin
 
-Salesforce CLI の plugin を確認します。
+Salesforce CLI の plugin を確認。
 
 ```sh
 sf plugins --core
 ```
 
+---
+
 ## 9. プロジェクト依存のセットアップ
 
-[プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行します。
+[プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。
+
 `npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現します。
 
 Python の初期化エラーが出る場合は、`python3 --version` と `which python3` を再確認します。
+
+---
 
 ## 10. 定期メンテナンス
 
@@ -370,7 +399,9 @@ brew autoremove --dry-run
 brew cleanup --dry-run
 ```
 
-表示された対象を確認した場合だけ、`--dry-run`を外して実行します。引数なしの`brew upgrade`はHomebrew管理対象全体を更新するため、標準手順にはしません。
+表示された対象を確認した場合だけ、`--dry-run`を外して実行します。
+
+引数なしの`brew upgrade`はHomebrew管理対象全体を更新するため、標準手順にはしません。
 
 Homebrew 管理対象の確認:
 

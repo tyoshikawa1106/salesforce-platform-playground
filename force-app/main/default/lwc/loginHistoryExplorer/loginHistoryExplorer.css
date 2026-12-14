@@ -60,8 +60,16 @@
 }
 
 
+:host {
+    --c-history-min-height: 18.75rem;
+}
+
+.c-access {
+    min-height: var(--c-history-min-height);
+}
+
 .c-table {
-    height: max(6.625rem, calc(100dvh - var(--c-history-page-inset, 0px) - 9.875rem));
+    height: max(var(--c-history-min-height), calc(100dvh - var(--c-history-page-inset, 0px) - 9.875rem));
 }
 
 

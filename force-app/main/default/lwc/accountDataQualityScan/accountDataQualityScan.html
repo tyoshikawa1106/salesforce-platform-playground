@@ -3,6 +3,9 @@
         icon-name="standard:account"
         title="取引先データ品質スキャン"
     >
+        <div lwc:if={isRefreshDisabled} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
+            <lightning-spinner alternative-text="スキャン状態を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        </div>
         <template lwc:if={clientError}>
             <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -37,12 +40,7 @@
         </div>
 
         <template lwc:if={isLoading}>
-            <div class="slds-is-relative slds-p-around_large">
-                <lightning-spinner
-                    alternative-text="スキャン状態を読み込んでいます"
-                    size="small"
-                ></lightning-spinner>
-            </div>
+            <span class="slds-assistive-text">読み込み中</span>
         </template>
         <template lwc:elseif={errorMessage}>
             <div class="slds-m-around_medium">

@@ -1,38 +1,47 @@
 # 画面・帳票の構成一覧
 
-Salesforce上で使う画面・帳票について、機能別の入口、LWC、補助JavaScript、Apex本体と同名Testの対応をまとめます。実装の正本はリンク先のソースです。入力、権限、エラー、非同期処理の詳細は各機能の仕様書を参照してください。
-
-機能内の子LWCやLogicは独立した利用機能として数えません。Apexの内部クラスは所属する本体クラスの同名Testで扱い、独立したテストクラスへ分けません。
+| 項目          | 内容                                                                               |
+| ------------- | ---------------------------------------------------------------------------------- |
+| 確認先        | 実装の正本はリンク先のソース。入力・権限・エラー・非同期処理は各機能の仕様書を参照 |
+| 機能の単位    | 子 LWC と Logic は親機能に含める                                                   |
+| Apex のテスト | 内部クラスは所属する本体の同名 Test で検証。独立したテストクラスには分けない       |
 
 ## 機能の入口
 
-外部クライアントアプリ認証管理は[機能仕様](lwc/external-client-app-manager/index.md)に、LWC `externalClientAppManager`、Logic、`ExternalClientAppManagerController`・`ExternalClientAppManagerService`・`ExternalClientAppManagerApiClient`と各同名Testの対応を記載しています。
+| 機能・仕様書                                                               | 入口                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [取引先データ品質スキャン](lwc/account-data-quality-scan/index.md)         | `accountDataQualityScan`                                |
+| [データボード](lwc/object-metrics-overview/index.md)                       | `objectMetricsOverview`                                 |
+| [汎用レコード検索](lwc/object-record-search/index.md)                      | `objectRecordSearch`                                    |
+| [ケース取引先責任者プロフィール](lwc/case-contact-profile/index.md)        | `caseContactProfile`                                    |
+| [最近の問い合わせ](lwc/case-related-case-list/index.md)                    | `caseRelatedCaseList`                                   |
+| [ケースメールメッセージ一覧](lwc/case-email-message-list/index.md)         | `caseEmailMessageList`                                  |
+| [取引先一括削除](lwc/account-delete/index.md)                              | `accountDelete`                                         |
+| [テストデータ一括削除](lwc/test-data-delete/index.md)                      | `testDataDelete`                                        |
+| [Sandboxマスキング](lwc/sandbox-masking/index.md)                          | `sandboxMasking`                                        |
+| [取引先一括更新](lwc/account-mass-update/index.md)                         | `accountMassUpdate`                                     |
+| [組織エクスプローラー](lwc/org-explorer/index.md)                          | `orgExplorer`                                           |
+| [オブジェクトエクスプローラー](lwc/object-explorer/index.md)               | `objectExplorer`                                        |
+| [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)             | `apexBatchExplorer`                                     |
+| [ログイン履歴エクスプローラー](lwc/login-history-explorer/index.md)        | `loginHistoryExplorer`                                  |
+| [設定変更履歴エクスプローラー](lwc/setup-audit-trail-explorer/index.md)    | `setupAuditTrailExplorer`                               |
+| [OAuthトークン発行](lwc/oauth-token-issuance/index.md)                     | `oauthTokenIssuance`                                    |
+| [取引先情報PDF](visualforce/account-pdf/index.md)                          | `Account.PdfExport` → `accountPdfExport` → `AccountPdf` |
+| [ユーザーロケール更新](lwc/user-locale-settings/index.md)                  | `userLocaleSettings`                                    |
+| [ユーザー作成アシスタント](lwc/user-create-assistant/index.md)             | `userCreateAssistant`                                   |
+| [外部クライアントアプリ認証管理](lwc/external-client-app-manager/index.md) | `externalClientAppManager`                              |
 
-| 機能・仕様書                                                        | 入口                                                    |
-| ------------------------------------------------------------------- | ------------------------------------------------------- |
-| [取引先データ品質スキャン](lwc/account-data-quality-scan/index.md)  | `accountDataQualityScan`                                |
-| [データボード](lwc/object-metrics-overview/index.md)                | `objectMetricsOverview`                                 |
-| [汎用レコード検索](lwc/object-record-search/index.md)               | `objectRecordSearch`                                    |
-| [ケース取引先責任者プロフィール](lwc/case-contact-profile/index.md) | `caseContactProfile`                                    |
-| [最近の問い合わせ](lwc/case-related-case-list/index.md)             | `caseRelatedCaseList`                                   |
-| [ケースメールメッセージ一覧](lwc/case-email-message-list/index.md)  | `caseEmailMessageList`                                  |
-| [取引先一括削除](lwc/account-delete/index.md)                       | `accountDelete`                                         |
-| [テストデータ一括削除](lwc/test-data-delete/index.md)               | `testDataDelete`                                        |
-| [Sandboxマスキング](lwc/sandbox-masking/index.md)                   | `sandboxMasking`                                        |
-| [取引先一括更新](lwc/account-mass-update/index.md)                  | `accountMassUpdate`                                     |
-| [組織エクスプローラー](lwc/org-explorer/index.md)                   | `orgExplorer`                                           |
-| [オブジェクトエクスプローラー](lwc/object-explorer/index.md)        | `objectExplorer`                                        |
-| [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)      | `apexBatchExplorer`                                     |
-| [ログイン履歴エクスプローラー](lwc/login-history-explorer/index.md) | `loginHistoryExplorer`                                  |
-| [取引先情報PDF](visualforce/account-pdf/index.md)                   | `Account.PdfExport` → `accountPdfExport` → `AccountPdf` |
-| [ユーザーロケール更新](lwc/user-locale-settings/index.md)           | `userLocaleSettings`                                    |
-| [ユーザー作成アシスタント](lwc/user-create-assistant/index.md)      | `userCreateAssistant`                                   |
+---
 
 ## 機能別の構成
 
 ### ユーザー作成アシスタント
 
-画面の構成と実行条件は[ユーザー作成アシスタント](lwc/user-create-assistant/index.md)を参照してください。
+画面の構成と実行条件は[ユーザー作成アシスタント](lwc/user-create-assistant/index.md)を参照。
+
+| LWC                                                                                                | 補助 JavaScript                                                                                                 |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [userCreateAssistant](../../force-app/main/default/lwc/userCreateAssistant/userCreateAssistant.js) | [userCreateAssistantLogic.js](../../force-app/main/default/lwc/userCreateAssistant/userCreateAssistantLogic.js) |
 
 | Apex                                                                                                        | 役割                               | テスト                                                                                                              |
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -217,14 +226,15 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 
 仕様・配置・権限: [組織エクスプローラー](lwc/org-explorer/index.md)。
 
-| LWC                                                                                                   | 同Bundleの補助JavaScript                                                                                  |
-| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [orgExplorer](../../force-app/main/default/lwc/orgExplorer/orgExplorer.js)                            | [orgExplorerLogic.js](../../force-app/main/default/lwc/orgExplorer/orgExplorerLogic.js)                   |
-| [orgExplorerCanvas](../../force-app/main/default/lwc/orgExplorerCanvas/orgExplorerCanvas.js)          | [orgExplorerCanvasLogic.js](../../force-app/main/default/lwc/orgExplorerCanvas/orgExplorerCanvasLogic.js) |
-| [orgExplorerCard](../../force-app/main/default/lwc/orgExplorerCard/orgExplorerCard.js)                | なし（メインJavaScriptに実装）                                                                            |
-| [orgExplorerDetails](../../force-app/main/default/lwc/orgExplorerDetails/orgExplorerDetails.js)       | なし（メインJavaScriptに実装）                                                                            |
-| [orgExplorerSearch](../../force-app/main/default/lwc/orgExplorerSearch/orgExplorerSearch.js)          | なし（メインJavaScriptに実装）                                                                            |
-| [orgExplorerDatatable](../../force-app/main/default/lwc/orgExplorerDatatable/orgExplorerDatatable.js) | なし（メインJavaScriptに実装）                                                                            |
+| LWC                                                                                                                  | 同Bundleの補助JavaScript                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [orgExplorer](../../force-app/main/default/lwc/orgExplorer/orgExplorer.js)                                           | [orgExplorerLogic.js](../../force-app/main/default/lwc/orgExplorer/orgExplorerLogic.js)                   |
+| [orgExplorerCanvas](../../force-app/main/default/lwc/orgExplorerCanvas/orgExplorerCanvas.js)                         | [orgExplorerCanvasLogic.js](../../force-app/main/default/lwc/orgExplorerCanvas/orgExplorerCanvasLogic.js) |
+| [orgExplorerCard](../../force-app/main/default/lwc/orgExplorerCard/orgExplorerCard.js)                               | なし（メインJavaScriptに実装）                                                                            |
+| [orgExplorerDetails](../../force-app/main/default/lwc/orgExplorerDetails/orgExplorerDetails.js)                      | なし（メインJavaScriptに実装）                                                                            |
+| [orgExplorerSearch](../../force-app/main/default/lwc/orgExplorerSearch/orgExplorerSearch.js)                         | なし（メインJavaScriptに実装）                                                                            |
+| [orgExplorerHierarchyModal](../../force-app/main/default/lwc/orgExplorerHierarchyModal/orgExplorerHierarchyModal.js) | なし（メインJavaScriptに実装）                                                                            |
+| [orgExplorerDatatable](../../force-app/main/default/lwc/orgExplorerDatatable/orgExplorerDatatable.js)                | なし（メインJavaScriptに実装）                                                                            |
 
 | Apex本体                                                                                                    | 役割                                                 | 同名Test                                                                                                            |
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -254,6 +264,8 @@ Salesforce上で使う画面・帳票について、機能別の入口、LWC、�
 | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | [ObjectExplorerAuthenticationService](../../force-app/main/default/classes/ObjectExplorerAuthenticationService.cls) | API認証状態の表示変換と標準認証URLの検証                 | [ObjectExplorerAuthenticationServiceTest](../../force-app/main/default/classes/ObjectExplorerAuthenticationServiceTest.cls) |
 | [ObjectExplorerAccessPolicy](../../force-app/main/default/classes/ObjectExplorerAccessPolicy.cls)                   | データ分類操作の権限と参照対象を検証                     | [ObjectExplorerAccessPolicyTest](../../force-app/main/default/classes/ObjectExplorerAccessPolicyTest.cls)                   |
+| [ObjectExplorerApiClient](../../force-app/main/default/classes/ObjectExplorerApiClient.cls)                         | オブジェクトエクスプローラー固有の API 操作              | [ObjectExplorerApiClientTest](../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)                         |
+| [ObjectExplorerApiProtocol](../../force-app/main/default/classes/ObjectExplorerApiProtocol.cls)                     | API 応答の変換                                           | [ObjectExplorerApiProtocolTest](../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)                     |
 | [ObjectExplorerClassifyService](../../force-app/main/default/classes/ObjectExplorerClassifyService.cls)             | 分類編集の権限・入力・競合と表示モデルの生成             | [ObjectExplorerClassifyServiceTest](../../force-app/main/default/classes/ObjectExplorerClassifyServiceTest.cls)             |
 | [ObjectExplorerController](../../force-app/main/default/classes/ObjectExplorerController.cls)                       | オブジェクト構造探索と項目分類の参照・保存の入口         | [ObjectExplorerControllerTest](../../force-app/main/default/classes/ObjectExplorerControllerTest.cls)                       |
 | [ObjectExplorerFieldService](../../force-app/main/default/classes/ObjectExplorerFieldService.cls)                   | 項目定義の型・分類・作成更新情報の可視表示モデル         | [ObjectExplorerFieldServiceTest](../../force-app/main/default/classes/ObjectExplorerFieldServiceTest.cls)                   |
@@ -282,20 +294,113 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 
 例外捕捉・例外種別の判定・画面固有の診断表示は各LWC内で完結します。API応答のメッセージ抽出とログ記録は、次の共通部品で責務を分けて共有します。
 
+### [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)
+
+| LWC                                                                                          | 補助 JavaScript                                                                                           |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [apexBatchExplorer](../../force-app/main/default/lwc/apexBatchExplorer/apexBatchExplorer.js) | [apexBatchExplorerLogic.js](../../force-app/main/default/lwc/apexBatchExplorer/apexBatchExplorerLogic.js) |
+
+| Apex 本体                                                                                           | 対応テスト                                                                                                  |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [ApexBatchExplorerController](../../force-app/main/default/classes/ApexBatchExplorerController.cls) | [ApexBatchExplorerControllerTest](../../force-app/main/default/classes/ApexBatchExplorerControllerTest.cls) |
+| [ApexBatchExplorerSelector](../../force-app/main/default/classes/ApexBatchExplorerSelector.cls)     | [ApexBatchExplorerSelectorTest](../../force-app/main/default/classes/ApexBatchExplorerSelectorTest.cls)     |
+| [ApexBatchExplorerService](../../force-app/main/default/classes/ApexBatchExplorerService.cls)       | [ApexBatchExplorerServiceTest](../../force-app/main/default/classes/ApexBatchExplorerServiceTest.cls)       |
+| [ApexBatchExplorerWrapper](../../force-app/main/default/classes/ApexBatchExplorerWrapper.cls)       | [ApexBatchExplorerWrapperTest](../../force-app/main/default/classes/ApexBatchExplorerWrapperTest.cls)       |
+
+### [外部クライアントアプリ認証管理](lwc/external-client-app-manager/index.md)
+
+| LWC                                                                                                                                       | 補助 JavaScript                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [externalClientAppManager](../../force-app/main/default/lwc/externalClientAppManager/externalClientAppManager.js)                         | [externalClientAppManagerLogic.js](../../force-app/main/default/lwc/externalClientAppManager/externalClientAppManagerLogic.js)                         |
+| [externalClientAppCredentialModal](../../force-app/main/default/lwc/externalClientAppCredentialModal/externalClientAppCredentialModal.js) | [externalClientAppCredentialModalLogic.js](../../force-app/main/default/lwc/externalClientAppCredentialModal/externalClientAppCredentialModalLogic.js) |
+
+| Apex 本体                                                                                                         | 対応テスト                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [ExternalClientAppManagerApiClient](../../force-app/main/default/classes/ExternalClientAppManagerApiClient.cls)   | [ExternalClientAppManagerApiClientTest](../../force-app/main/default/classes/ExternalClientAppManagerApiClientTest.cls)   |
+| [ExternalClientAppManagerController](../../force-app/main/default/classes/ExternalClientAppManagerController.cls) | [ExternalClientAppManagerControllerTest](../../force-app/main/default/classes/ExternalClientAppManagerControllerTest.cls) |
+| [ExternalClientAppManagerService](../../force-app/main/default/classes/ExternalClientAppManagerService.cls)       | [ExternalClientAppManagerServiceTest](../../force-app/main/default/classes/ExternalClientAppManagerServiceTest.cls)       |
+
+### [ログイン履歴エクスプローラー](lwc/login-history-explorer/index.md)
+
+| LWC                                                                                                   | 補助 JavaScript                                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [loginHistoryExplorer](../../force-app/main/default/lwc/loginHistoryExplorer/loginHistoryExplorer.js) | [loginHistoryExplorerLogic.js](../../force-app/main/default/lwc/loginHistoryExplorer/loginHistoryExplorerLogic.js) |
+| [loginHistoryChart](../../force-app/main/default/lwc/loginHistoryChart/loginHistoryChart.js)          | なし（メイン JavaScript に実装）                                                                                   |
+
+| Apex 本体                                                                                                 | 対応テスト                                                                                                        |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [LoginHistoryExplorerController](../../force-app/main/default/classes/LoginHistoryExplorerController.cls) | [LoginHistoryExplorerControllerTest](../../force-app/main/default/classes/LoginHistoryExplorerControllerTest.cls) |
+| [LoginHistoryExplorerSelector](../../force-app/main/default/classes/LoginHistoryExplorerSelector.cls)     | [LoginHistoryExplorerSelectorTest](../../force-app/main/default/classes/LoginHistoryExplorerSelectorTest.cls)     |
+| [LoginHistoryExplorerService](../../force-app/main/default/classes/LoginHistoryExplorerService.cls)       | [LoginHistoryExplorerServiceTest](../../force-app/main/default/classes/LoginHistoryExplorerServiceTest.cls)       |
+| [LoginHistoryExplorerWrapper](../../force-app/main/default/classes/LoginHistoryExplorerWrapper.cls)       | [LoginHistoryExplorerWrapperTest](../../force-app/main/default/classes/LoginHistoryExplorerWrapperTest.cls)       |
+
+### [OAuthトークン発行](lwc/oauth-token-issuance/index.md)
+
+| LWC                                                                                             | 補助 JavaScript                                                                                              |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [oauthTokenIssuance](../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuance.js) | [oauthTokenIssuanceLogic.js](../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuanceLogic.js) |
+
+| Apex 本体                                                                                             | 対応テスト                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [OAuthTokenIssuanceController](../../force-app/main/default/classes/OAuthTokenIssuanceController.cls) | [OAuthTokenIssuanceControllerTest](../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)                                                                                                          |
+| [OAuthTokenIssuanceResult](../../force-app/main/default/classes/OAuthTokenIssuanceResult.cls)         | [OAuthTokenIssuanceControllerTest](../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)、[OAuthTokenIssuanceServiceTest](../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls) |
+| [OAuthTokenIssuanceService](../../force-app/main/default/classes/OAuthTokenIssuanceService.cls)       | [OAuthTokenIssuanceServiceTest](../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                                                                                                                |
+
+### [Sandboxマスキング](lwc/sandbox-masking/index.md)
+
+| LWC                                                                                 | 補助 JavaScript                                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [sandboxMasking](../../force-app/main/default/lwc/sandboxMasking/sandboxMasking.js) | [sandboxMaskingLogic.js](../../force-app/main/default/lwc/sandboxMasking/sandboxMaskingLogic.js) |
+
+| Apex 本体                                                                                                     | 対応テスト                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [SandboxMaskingBatch](../../force-app/main/default/classes/SandboxMaskingBatch.cls)                           | [SandboxMaskingBatchTest](../../force-app/main/default/classes/SandboxMaskingBatchTest.cls)                 |
+| [SandboxMaskingBatchSelector](../../force-app/main/default/classes/SandboxMaskingBatchSelector.cls)           | [SandboxMaskingBatchSelectorTest](../../force-app/main/default/classes/SandboxMaskingBatchSelectorTest.cls) |
+| [SandboxMaskingBatchService](../../force-app/main/default/classes/SandboxMaskingBatchService.cls)             | [SandboxMaskingBatchServiceTest](../../force-app/main/default/classes/SandboxMaskingBatchServiceTest.cls)   |
+| [SandboxMaskingBatchWrapper](../../force-app/main/default/classes/SandboxMaskingBatchWrapper.cls)             | [SandboxMaskingBatchWrapperTest](../../force-app/main/default/classes/SandboxMaskingBatchWrapperTest.cls)   |
+| [SandboxMaskingController](../../force-app/main/default/classes/SandboxMaskingController.cls)                 | [SandboxMaskingControllerTest](../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)       |
+| [SandboxMaskingManualFieldService](../../force-app/main/default/classes/SandboxMaskingManualFieldService.cls) | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
+| [SandboxMaskingObjectService](../../force-app/main/default/classes/SandboxMaskingObjectService.cls)           | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
+| [SandboxMaskingPreviewWrapper](../../force-app/main/default/classes/SandboxMaskingPreviewWrapper.cls)         | [SandboxMaskingControllerTest](../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)       |
+| [SandboxMaskingSelector](../../force-app/main/default/classes/SandboxMaskingSelector.cls)                     | [SandboxMaskingSelectorTest](../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)           |
+| [SandboxMaskingService](../../force-app/main/default/classes/SandboxMaskingService.cls)                       | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
+| [SandboxMaskingStandardRules](../../force-app/main/default/classes/SandboxMaskingStandardRules.cls)           | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
+| [SandboxMaskingWrapper](../../force-app/main/default/classes/SandboxMaskingWrapper.cls)                       | [SandboxMaskingWrapperTest](../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)             |
+
+### [設定変更履歴エクスプローラー](lwc/setup-audit-trail-explorer/index.md)
+
+| LWC                                                                                                                     | 補助 JavaScript                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [setupAuditTrailExplorer](../../force-app/main/default/lwc/setupAuditTrailExplorer/setupAuditTrailExplorer.js)          | [setupAuditTrailExplorerLogic.js](../../force-app/main/default/lwc/setupAuditTrailExplorer/setupAuditTrailExplorerLogic.js)          |
+| [setupAuditTrailChart](../../force-app/main/default/lwc/setupAuditTrailChart/setupAuditTrailChart.js)                   | なし（メイン JavaScript に実装）                                                                                                     |
+| [setupAuditTrailExportModal](../../force-app/main/default/lwc/setupAuditTrailExportModal/setupAuditTrailExportModal.js) | [setupAuditTrailExportModalLogic.js](../../force-app/main/default/lwc/setupAuditTrailExportModal/setupAuditTrailExportModalLogic.js) |
+
+| Apex 本体                                                                                                       | 対応テスト                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [SetupAuditTrailExplorerController](../../force-app/main/default/classes/SetupAuditTrailExplorerController.cls) | [SetupAuditTrailExplorerControllerTest](../../force-app/main/default/classes/SetupAuditTrailExplorerControllerTest.cls) |
+| [SetupAuditTrailExplorerSelector](../../force-app/main/default/classes/SetupAuditTrailExplorerSelector.cls)     | [SetupAuditTrailExplorerSelectorTest](../../force-app/main/default/classes/SetupAuditTrailExplorerSelectorTest.cls)     |
+| [SetupAuditTrailExplorerService](../../force-app/main/default/classes/SetupAuditTrailExplorerService.cls)       | [SetupAuditTrailExplorerServiceTest](../../force-app/main/default/classes/SetupAuditTrailExplorerServiceTest.cls)       |
+| [SetupAuditTrailExplorerWrapper](../../force-app/main/default/classes/SetupAuditTrailExplorerWrapper.cls)       | [SetupAuditTrailExplorerWrapperTest](../../force-app/main/default/classes/SetupAuditTrailExplorerWrapperTest.cls)       |
+
+---
+
 ## 共通部品と共有範囲
 
 名前が汎用的でも、対象機能間で共有されているとは限りません。実際の参照元と機能内の責務共有を分けて記載します。
 
-| 部品                                                                                            | 利用元・範囲                                                               | 共有する責務                                                                                                   |
-| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [lwcLoggerUtils](../../force-app/main/default/lwc/lwcLoggerUtils/lwcLoggerUtils.js)             | 画面・帳票の各LWCと組織図Canvas                                            | 診断位置の整形・機密情報除去・重複した状態更新の抑止。コンソール出力は行わない。例外判定と表示状態は共有しない |
-| [salesforceApiUtils](../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | 取引先データ品質スキャン、ケースメール一覧、データボード、汎用レコード検索 | Apex・UI API応答から表示メッセージを抽出し、複数メッセージを連結する内部APIモジュール                          |
-| `ObjectMetricCatalog`                                                                           | データボード、汎用レコード検索                                             | 表示キー・オブジェクト対応と問い合わせ対象の許可リスト                                                         |
-| `OrgEnvironment`                                                                                | 取引先一括削除の画面Service・バッチService、Sandboxの定期ジョブ一括登録    | 開発環境の判定。テストデータ一括削除の環境判定には使用しない                                                   |
-| `SalesforceApiClient`、`SalesforceApiProtocol`、`MetadataApiSoapCodec`                          | 現行の利用機能はオブジェクトエクスプローラー                               | Named Credential経由のHTTP通信と、SOAPの生成・応答検証                                                         |
-| `TestDataDeleteService`                                                                         | テストデータ一括削除の画面・バッチ                                         | 固定の削除順序と環境判定。通常Sandboxを許可する`OrgEnvironment`とは条件が異なる                                |
-| `OrgExplorerPageResponse`等の要求・応答型                                                       | 組織エクスプローラーのロール階層・上司階層・候補・メンバー取得             | 同じ要求・応答の契約を機能内で共有                                                                             |
-| `objectRecordSearch`                                                                            | データボードに組み込む汎用レコード検索機能                                 | 検索・フォーム・削除の画面を再利用。専用Apexの所属は汎用レコード検索                                           |
+| 部品                                                                                            | 利用元・範囲                                                                                                                                                                                                | 共有する責務                                                                                                   |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [lwcLoggerUtils](../../force-app/main/default/lwc/lwcLoggerUtils/lwcLoggerUtils.js)             | 画面・帳票の各LWCと組織図Canvas                                                                                                                                                                             | 診断位置の整形・機密情報除去・重複した状態更新の抑止。コンソール出力は行わない。例外判定と表示状態は共有しない |
+| [salesforceApiUtils](../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | 各画面の Controller・Logic                                                                                                                                                                                  | API 応答や入力エラーを画面の通知用に整形                                                                       |
+| [statusNotice](../../force-app/main/default/lwc/statusNotice/statusNotice.js)                   | accountDelete、accountMassUpdate、loginHistoryExplorer、objectExplorer、objectRecordFormModal、orgExplorerDetails、sandboxMasking、setupAuditTrailExplorer、setupAuditTrailExportModal、userCreateAssistant | 処理中・完了・失敗の通知を表示                                                                                 |
+| [lookupObjectIcon](../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | externalClientAppManager、loginHistoryExplorer、objectExplorer、objectExplorerLookup、orgExplorerSearch、sandboxMasking、setupAuditTrailExplorer                                                            | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用                                        |
+| [lookupSearchIcon](../../force-app/main/default/lwc/lookupSearchIcon/lookupSearchIcon.js)       | externalClientAppManager、loginHistoryExplorer、orgExplorerSearch、sandboxMasking、setupAuditTrailExplorer                                                                                                  | ルックアップの検索アイコンを表示。代替テキストは呼び出し側で指定                                               |
+| `ObjectMetricCatalog`                                                                           | データボード、汎用レコード検索                                                                                                                                                                              | 表示キー・オブジェクト対応と問い合わせ対象の許可リスト                                                         |
+| `OrgEnvironment`                                                                                | 取引先一括削除の画面とバッチ、Sandbox の定期ジョブ一括登録、Sandbox マスキング                                                                                                                              | 開発環境の判定。テストデータ一括削除の環境判定には使用しない                                                   |
+| `SalesforceApiClient`、`SalesforceApiProtocol`、`MetadataApiSoapCodec`                          | 現行の利用機能はオブジェクトエクスプローラー                                                                                                                                                                | Named Credential経由のHTTP通信と、SOAPの生成・応答検証                                                         |
+| `TestDataDeleteService`                                                                         | テストデータ一括削除の画面・バッチ                                                                                                                                                                          | 固定の削除順序と環境判定。通常Sandboxを許可する`OrgEnvironment`とは条件が異なる                                |
+| `OrgExplorerPageResponse`等の要求・応答型                                                       | 組織エクスプローラーのロール階層・上司階層・候補・メンバー取得                                                                                                                                              | 同じ要求・応答の契約を機能内で共有                                                                             |
+| `objectRecordSearch`                                                                            | データボードに組み込む汎用レコード検索機能                                                                                                                                                                  | 検索・フォーム・削除の画面を再利用。専用Apexの所属は汎用レコード検索                                           |
 
 | Apex本体                                                                                | 役割                                                 | 同名Test                                                                                        |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -320,13 +425,20 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | [AccountTriggerHandler](../../force-app/main/default/classes/AccountTriggerHandler.cls) | 取引先トリガーハンドラークラス                 | [AccountTriggerHandlerTest](../../force-app/main/default/classes/AccountTriggerHandlerTest.cls) |
 | [AccountTriggerService](../../force-app/main/default/classes/AccountTriggerService.cls) | 取引先トリガーから呼び出されるユースケース調整 | [AccountTriggerServiceTest](../../force-app/main/default/classes/AccountTriggerServiceTest.cls) |
 
-- `AccountTriggerHandler`と`AccountTriggerService`は[取引先トリガー](apex/triggers/account-trigger/index.md)の構成です。取引先の作成・名称変更に伴って動作し、画面専用のControllerではありません。
+`AccountTriggerHandler`と`AccountTriggerService`は[取引先トリガー](apex/triggers/account-trigger/index.md)の構成です。取引先の作成・名称変更に伴って動作し、画面専用のControllerではありません。
+
+---
 
 ## 一覧の確認方法
 
-- Apex本体を追加・削除・改名した場合は、所属機能と同名Testのリンクを合わせて更新します。内部クラスを別ファイルの本体として重複掲載しません。
-- LWCの`@salesforce/apex` import、子LWC、JavaScript import、Apexの参照先と照合します。テスト専用参照は機能の実行時依存へ含めません。
-- 一つの機能が別の機能を組み込む場合は、構成を複製せず所属先へ案内します。共通クラスは利用元・共有範囲も合わせて更新します。
-- 組織への反映・削除の成否やテスト実測値はこの一覧では保証しません。実行ログと対象組織の確認結果を別に参照します。
+| 確認項目                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apex本体を追加・削除・改名した場合は、所属機能と同名Testのリンクを合わせて更新します。内部クラスを別ファイルの本体として重複掲載しません。 |
+| LWCの`@salesforce/apex` import、子LWC、JavaScript import、Apexの参照先と照合します。<br>テスト専用参照は機能の実行時依存へ含めません。     |
+| 一つの機能が別の機能を組み込む場合は、構成を複製せず所属先へ案内します。共通クラスは利用元・共有範囲も合わせて更新します。                 |
+| 組織への反映・削除の成否やテスト実測値はこの一覧では保証しません。実行ログと対象組織の確認結果を別に参照します。                           |
 
-Object Explorer固有のAPI操作と応答変換は`ObjectExplorerApiClient`・`ObjectExplorerApiProtocol`が担当し、各同名Testで検証します。`SalesforceApiClient`・`SalesforceApiProtocol`は組織内LWCのApex入口で共用する同一組織向け通信と固定診断を担当し、直接公開しません。
+| 確認項目                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------- |
+| Object Explorer固有のAPI操作と応答変換は`ObjectExplorerApiClient`・`ObjectExplorerApiProtocol`が担当し、各同名Testで検証します。    |
+| `SalesforceApiClient`・`SalesforceApiProtocol`は組織内LWCのApex入口で共用する同一組織向け通信と固定診断を担当し、直接公開しません。 |

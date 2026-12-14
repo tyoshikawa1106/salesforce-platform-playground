@@ -9,10 +9,13 @@
                     <div class="slds-media__body">
                     <h1 lwc:ref="pageTitle" tabindex="-1" class="slds-page-header__title">ユーザー作成アシスタント</h1>
                     </div>
+                    <div lwc:if={progressMessage} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
             </div>
         </header>
-        <c-status-notice lwc:if={progressMessage} role="status" loading>
+        <c-status-notice lwc:if={progressMessage} role="status" class="slds-assistive-text" loading>
             <span>{progressMessage}</span>
         </c-status-notice>
         <div lwc:if={createdUrl} role="status" tabindex="-1" lwc:ref="created"

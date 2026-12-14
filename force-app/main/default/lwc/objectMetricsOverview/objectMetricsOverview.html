@@ -25,6 +25,9 @@
     </template>
     <template lwc:else>
         <lightning-card title="データボード" icon-name="utility:trailhead">
+            <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
+                <lightning-spinner alternative-text="件数を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+            </div>
             <template lwc:if={clientError}>
                 <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
@@ -103,14 +106,9 @@
                                     </span>
                                 </h2>
                                 <div
-                                    class="c-count-card-content slds-is-relative slds-col slds-tile__detail slds-grid_vertical-align-center slds-grid slds-grid_align-center"
+                                    class="c-count-card-content slds-col slds-tile__detail slds-grid_vertical-align-center slds-grid slds-grid_align-center"
                                 >
-                                    <template lwc:if={card.loading}>
-                                        <lightning-spinner
-                                            alternative-text={card.loadingLabel}
-                                            size="small"
-                                        ></lightning-spinner>
-                                    </template>
+                                    <template lwc:if={card.loading}><span class="slds-assistive-text">読み込み中</span></template>
                                     <template lwc:else>
                                         <p
                                             class="slds-text-heading_medium slds-text-align_center"

@@ -1,10 +1,9 @@
 # Scratch Org definition feature ルール
 
-この文書は、AI エージェントが Scratch Org definition の features と settings を扱うときの判断ルールを定義します。
-
-Salesforce DX の Scratch Org は、作成時の definition file で edition、features、settings を指定します。
-標準オブジェクトや製品機能の一部は、作成後に Settings メタデータを deploy するだけでは追加されません。
-そのため、再現したい機能がある場合は、Scratch Org 作成時点で `features` に指定できるかを先に確認します。
+| 項目     | 内容                                                                                                                                                                                                                                                                                                                    |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 目的     | この文書は、AI エージェントが Scratch Org definition の features と settings を扱うときの判断ルールを定義します。                                                                                                                                                                                                       |
+| 適用範囲 | Salesforce DX の Scratch Org は、作成時の definition file で edition、features、settings を指定。<br>標準オブジェクトや製品機能の一部は、作成後に Settings メタデータを deploy するだけでは追加されません。<br>そのため、再現したい機能がある場合は、Scratch Org 作成時点で `features` に指定できるかを先に確認します。 |
 
 ## 基本ルール
 
@@ -20,14 +19,20 @@ Scratch Org definition の主な項目:
 `features` は Dev Hub 側で許可されているものだけが使えます。
 Salesforce CLI の候補に出る feature でも、利用中の Dev Hub や edition で作成できない場合があります。
 
+---
+
 ## 現在の設定
 
 通常時の Scratch Org 再構築に使用する edition、features、settings は[Scratch Org definition](../../config/project-scratch-def.json)を正とします。
 主要な標準オブジェクトや製品機能の再現性を検証する場合は、後述の feature 候補を一時的に追加して、Scratch Org 作成が通るか確認します。
 
+---
+
 ## feature 候補の位置づけ
 
 次の一覧は、目的別に検討する feature の候補です。通常設定に採用済みのものも含むため、追加前に Scratch Org definition と照合します。一覧全体を一括で追加する前提にはしません。
+
+---
 
 ## feature 候補の分類
 
@@ -43,9 +48,13 @@ Salesforce CLI の候補に出る feature でも、利用中の Dev Hub や edit
 | 自動化 / イベント        | `Workflow`, `ProcessBuilder`, `WorkflowFlowActionFeature`, `ChangeDataCapture`, `StreamingAPI`, `GenericStreaming`                | Flow、Workflow、CDC、Streaming API 周辺の検証前提を作る。                |
 | その他の標準機能         | `SharedActivities`, `ContactsToMultipleAccounts`, `StateAndCountryPicklist`, `Macros`, `ObjectLinking`                            | 標準 object や UI 機能の差分を減らす。                                   |
 
+---
+
 ## feature 別の注意点
 
-この節の数量や利用可否は、確認時点の Dev Hub、edition、Salesforce release、CLI schema に依存します。definition file または Dev Hub を変更するときは、記載値を固定仕様として流用せず、対象環境で Scratch Org 作成を再確認します。
+この節の数量や利用可否は、確認時点の Dev Hub、edition、Salesforce release、CLI schema に依存します。
+
+definition file または Dev Hub を変更するときは、記載値を固定仕様として流用せず、対象環境で Scratch Org 作成を再確認します。
 
 | feature                                      | 注意点                                                                                                                                                                                            |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,21 +63,29 @@ Salesforce CLI の候補に出る feature でも、利用中の Dev Hub や edit
 | `WorkPlan` / `WorkPlanTemplate` / `WorkStep` | Field Service feature に依存する。`FieldService.settings` の `enableWorkOrders=true` を deploy するだけでは既存 Scratch Org に追加されないため、作成時に `FieldService:<ライセンス数>` を指定する |
 | `SharedActivities` など                      | 作成後に Metadata API で有効化、無効化、更新できない設定は、Settings メタデータを別 source として deploy せず、Scratch Org definition の `features` で扱う                                        |
 
+---
+
 ## settings の扱い
 
 `settings` には、Scratch Org 作成時に適用できる設定だけを置きます。
+
 現在指定している値は[Scratch Org definition の settings](../../config/project-scratch-def.json)で確認します。
 
 Salesforce 組織から retrieve した `force-app/main/default/settings` を、Scratch Org 用にそのまま deploy する方針は避けます。
+
 Settings には、未有効化機能、証明書、メール、認証、Data Cloud、Territory など、org 固有または契約依存の値が混ざりやすいためです。
+
+---
 
 ## 判断手順
 
 Scratch Org の再現性を上げるときは、次の順で確認します。
 
-1. 標準オブジェクトや機能が Scratch Org 作成時 feature に依存するか確認する。
-2. 依存する場合は `features` に追加して、Scratch Org 作成が通るか確認する。
-3. 作成後に `describe` や metadata deploy dry-run で対象オブジェクトと metadata が存在するか確認する。
-4. Settings メタデータで後から有効化しようとせず、作成時 feature、個別 manifest、または手順 docs に分ける。
+| 順番 | 内容                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------- |
+| 1    | 標準オブジェクトや機能が Scratch Org 作成時 feature に依存するか確認する。                               |
+| 2    | 依存する場合は `features` に追加して、Scratch Org 作成が通るか確認する。                                 |
+| 3    | 作成後に `describe` や metadata deploy dry-run で対象オブジェクトと metadata が存在するか確認する。      |
+| 4    | Settings メタデータで後から有効化しようとせず、作成時 feature、個別 manifest、または手順 docs に分ける。 |
 
 この整理は、Scratch Org を Salesforce 組織と完全一致させるためではなく、主要な開発・検証対象を再現できる最小限の作成条件を明確にするためのものです。

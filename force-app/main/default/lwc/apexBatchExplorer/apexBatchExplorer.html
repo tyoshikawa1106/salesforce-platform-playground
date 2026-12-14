@@ -9,8 +9,11 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">Apexバッチエクスプローラー</h1>
                     </div>
+                    <div lwc:if={loading} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="一覧を取得中です。" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
-                <div class="slds-page-header__col-actions">
+                <div class="slds-page-header__col-actions slds-m-left_small">
                     <lightning-button label="更新" icon-name="utility:refresh" disabled={loading} onclick={refresh}></lightning-button>
                 </div>
             </div>
@@ -29,9 +32,7 @@
                                 <p lwc:if={hasRows} role="status" class="slds-text-body_small slds-text-color_weak">{records.length} 件</p>
                                 <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
                             </div>
-                            <div lwc:if={loading} class="slds-is-relative slds-p-around_large">
-                                <lightning-spinner size="small" alternative-text="一覧を取得中です。"></lightning-spinner>
-                            </div>
+                            <div lwc:if={loading} class="c-table" aria-hidden="true"></div>
                             <div lwc:elseif={empty} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large">
                                 <p class="slds-text-heading_small slds-m-top_small">表示するデータはありません。</p>
                             </div>

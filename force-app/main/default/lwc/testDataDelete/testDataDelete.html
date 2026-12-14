@@ -9,6 +9,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">テストデータ一括削除</h1>
                     </div>
+                    <div lwc:if={isBusy} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="実行条件・件数を確認中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
             </div>
         </header>
@@ -61,7 +64,7 @@
                 </div>
             </div>
         </template>
-        <div class="slds-box slds-theme_default slds-is-relative">
+        <div class="slds-box slds-theme_default">
             <p>一覧のオブジェクトの全レコードを、表示順に削除します。手動作成したデータも対象です。</p>
             <p>
                 実行ユーザーが照会できるファイルを、全バージョンまとめて削除します。標準価格表・ユーザー・権限セットなどの設定は削除しません。
@@ -80,9 +83,6 @@
                     disabled={isBusy}
                 ></lightning-button>
             </div>
-            <template lwc:if={isBusy}>
-                <lightning-spinner alternative-text="実行条件・件数を確認中" size="small"></lightning-spinner>
-            </template>
             <div aria-live="polite" class="slds-m-bottom_medium">
                 <p class="slds-m-bottom_x-small"><span class="slds-text-title">現在の状態: </span><span class="slds-badge">{view.status}</span></p>
                 <template lwc:if={acceptedJobId}>
@@ -92,15 +92,15 @@
                 </template>
             </div>
             <div class="slds-scrollable_x">
-                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered slds-text-body_small">
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small">
                     <caption class="slds-p-bottom_small">
                         削除順序と残件数（各行の照会時点。自動更新なし）
                     </caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="slds-cell-wrap">順序</th>
-                            <th scope="col" class="slds-cell-wrap">オブジェクト</th>
-                            <th scope="col" class="slds-cell-wrap">API名</th>
+                            <th scope="col" class="slds-border_right slds-cell-wrap">順序</th>
+                            <th scope="col" class="slds-border_right slds-cell-wrap">オブジェクト</th>
+                            <th scope="col" class="slds-border_right slds-cell-wrap">API名</th>
                             <th scope="col" class="slds-cell-wrap">残件数</th>
                         </tr>
                     </thead>

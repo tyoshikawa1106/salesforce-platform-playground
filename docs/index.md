@@ -1,7 +1,5 @@
 # ドキュメント
 
-Salesforce DX 開発のセットアップ、運用ルール、組織操作、機能仕様、ナレッジ、検討記録をまとめています。
-
 ## ドキュメント構成
 
 | カテゴリ                                 | 内容                                                      |
@@ -13,4 +11,4 @@ Salesforce DX 開発のセットアップ、運用ルール、組織操作、機
 | [ナレッジ](knowledge/index.md)           | 作成時点の技術調査や解説の記録                            |
 | [ディスカッション](discussions/index.md) | 作成時点の設計、運用の比較と判断過程                      |
 
-リポジトリ: [GitHub へアクセス](https://github.com/tyoshikawa1106/salesforce-platform-playground)
+[GitHub リポジトリ](https://github.com/tyoshikawa1106/salesforce-platform-playground)

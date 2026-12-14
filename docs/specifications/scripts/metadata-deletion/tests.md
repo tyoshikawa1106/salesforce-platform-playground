@@ -6,7 +6,7 @@
 
 ### 削除フロー
 
-次のコマンドで、manifest検査、接続先と組織種別の承認、dry-runと実削除の順序、CLI引数、完了メッセージを確認します。
+次のコマンドで、manifest検査、接続先と組織種別の承認、dry-runと実削除の順序、CLI引数、完了メッセージを確認。
 
 ```sh
 node --test scripts/metadata/destructive/test/destructive.node.js
@@ -16,7 +16,7 @@ Sandboxと本番の全承認後、dry-run開始前に入力受付を閉じるこ
 
 ### deployの実行と監視
 
-次のコマンドで、非同期開始、5秒間隔のreport、CLI呼び出し上限、開始状況不明、監視エラー、開始・照会・poll待機中のCtrl+C、実削除移行前の中断、dry-run／実削除の成功判定を確認します。
+次のコマンドで、非同期開始、5秒間隔のreport、CLI呼び出し上限、開始状況不明、監視エラー、開始・照会・poll待機中のCtrl+C、実削除移行前の中断、dry-run／実削除の成功判定を確認。
 
 ```sh
 node --test scripts/metadata/destructive/test/deploy-runner.node.js
@@ -29,6 +29,8 @@ npm run test:scripts
 ```
 
 テストはSalesforce CLI応答、確認入力、時間待機をモックし、Salesforce組織へ接続しません。
+
+---
 
 ## テストファイルと代表的なケース
 

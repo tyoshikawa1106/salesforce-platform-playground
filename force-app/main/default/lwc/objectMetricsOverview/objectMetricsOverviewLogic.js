@@ -82,8 +82,6 @@ export function createCountCards(metricItems = [], loading = false) {
             formattedValue,
             // 初回取得と再取得中はカード操作を抑止
             loading,
-            // カードごとの読込中ラベルを生成
-            loadingLabel: `${label}の件数を読み込んでいます`,
             // 遷移操作の目的が分かるタイトルを生成
             openTitle: `${label}一覧を開く`
         };

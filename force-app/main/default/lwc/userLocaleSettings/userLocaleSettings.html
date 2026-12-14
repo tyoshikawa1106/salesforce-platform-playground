@@ -1,15 +1,15 @@
 <template>
     <lightning-card title="言語・地域" icon-name="utility:world">
+        <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
+            <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        </div>
         <template lwc:if={isEditing}>
             <lightning-button slot="actions" label="キャンセル" onclick={handleCancel} disabled={isBusy}></lightning-button>
         </template>
         <template lwc:else>
             <lightning-button slot="actions" label="編集" onclick={handleEdit} disabled={editDisabled}></lightning-button>
         </template>
-        <div class="slds-p-horizontal_medium slds-p-bottom_small slds-is-relative" aria-busy={isBusy}>
-            <template lwc:if={isBusy}>
-                <lightning-spinner alternative-text="処理中" size="small"></lightning-spinner>
-            </template>
+        <div class="slds-p-horizontal_medium slds-p-bottom_small" aria-busy={isBusy}>
             <template lwc:if={errorMessage}>
                 <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                     <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>

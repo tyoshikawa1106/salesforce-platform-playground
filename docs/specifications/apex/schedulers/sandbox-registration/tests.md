@@ -4,11 +4,15 @@
 
 ## Sandbox コピー完了時の呼び出し
 
-[PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls) は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出します。Sandbox で有効な対象ジョブがない場合だけ登録件数が 1 件増え、それ以外では元の件数が維持されることを確認します。
+[PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls) は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出します。
+
+Sandbox で有効な対象ジョブがない場合だけ登録件数が 1 件増え、それ以外では元の件数が維持されることを確認。
+
+---
 
 ## 登録条件と重複防止
 
-[SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) は、次の条件で日次ジョブの登録結果を確認します。
+[SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) は、次の条件で日次ジョブの登録結果を確認。
 
 | テストメソッド            | 条件と確認内容                                                                                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

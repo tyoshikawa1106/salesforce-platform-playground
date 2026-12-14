@@ -889,4 +889,10 @@ export default class ExternalClientAppManager extends LightningElement {
                 this.busy = false;
         }
     }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return this.busy || this.candidatesBusy;
+    }
 }

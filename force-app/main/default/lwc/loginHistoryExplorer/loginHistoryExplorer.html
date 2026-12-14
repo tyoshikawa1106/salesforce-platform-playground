@@ -9,8 +9,11 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">ログイン履歴エクスプローラー</h1>
                     </div>
+                    <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
-                <div lwc:if={labels} class="slds-page-header__col-actions">
+                <div lwc:if={labels} class="slds-page-header__col-actions slds-m-left_small">
                     <lightning-button-group>
                         <lightning-button label="CSV出力" title="対象月をCSV出力" data-period="month" onclick={openExport}></lightning-button>
                         <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right"
@@ -36,7 +39,7 @@
             </div>
         </div>
         <lightning-button lwc:if={accessError} label="再読み込み" onclick={startMonth}></lightning-button>
-        <div lwc:elseif={labels} class="slds-box slds-theme_default">
+        <div lwc:elseif={filterLabels} class="slds-box slds-theme_default">
             <div class="c-month-navigation slds-m-bottom_medium slds-p-bottom_small slds-border_bottom">
                 <lightning-button label="前月" icon-name="utility:chevronleft" data-step="-1" onclick={moveMonth}></lightning-button>
                 <h2 class="slds-text-heading_small" aria-live="polite">{monthHeading}</h2>
@@ -47,7 +50,7 @@
                 <lightning-tab label="ログイン履歴" value="list" onactive={activateTab}>
                     <section aria-label="検索条件" class="slds-box slds-box_small slds-m-bottom_small">
                         <div class="c-filters">
-                            <lightning-combobox label="日付" data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
+                            <lightning-combobox label="日付" disabled={checkingAccess} data-field="day" value={selectedDay} options={dateOptions} onchange={changeFilter}></lightning-combobox>
                             <template for:each={filterFields} for:item="field">
                                 <div key={field.key} class="c-search-lookup slds-form-element slds-no-space" onfocusout={leaveLookup}>
                                     <label class="slds-form-element__label" for={field.key}>{field.label}</label>
@@ -90,7 +93,6 @@
                                                         <li role="presentation" aria-hidden="true" style={afterOptions}></li>
                                                     </ul>
                                                     <div lwc:if={optionsLoading} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
-                                                        <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="処理中"></lightning-spinner></span>
                                                         <span class="slds-media__body slds-hyphenate">候補を読み込み中…</span>
                                                     </div>
                                                     <p lwc:elseif={lookupEmpty} role="status" class="slds-p-horizontal_small">候補がありません。</p>
@@ -102,11 +104,9 @@
                             </template>
                         </div>
                         <lightning-button lwc:if={optionsError} label="候補を再取得" onclick={readOptions}></lightning-button>
-                        <lightning-button variant="brand" label="検索" class="slds-m-top_small slds-show_inline-block" onclick={search}></lightning-button>
+                        <lightning-button variant="brand" label="検索" disabled={checkingAccess} class="slds-m-top_small slds-show_inline-block" onclick={search}></lightning-button>
                     </section>
-                    <div lwc:if={busy} class="c-table slds-is-relative">
-                        <lightning-spinner alternative-text="履歴を取得中です。" size="small"></lightning-spinner>
-                    </div>
+                    <div lwc:if={busy} class="c-table" aria-hidden="true"></div>
                     <lightning-button lwc:elseif={error} label="再試行" onclick={retryPage}></lightning-button>
                     <div lwc:elseif={noRows} role="status" class="slds-box slds-theme_shade slds-text-align_center slds-p-vertical_x-large">
                         <lightning-icon icon-name="utility:search" size="small" alternative-text=""></lightning-icon>
@@ -127,7 +127,8 @@
                     </div>
                 </lightning-tab>
                 <lightning-tab label="分析" value="analysis" onactive={activateTab}>
-                    <c-status-notice lwc:if={analyzing} role="status" loading>
+                    <div lwc:if={checkingAccess} class="c-access" aria-hidden="true"></div>
+                    <c-status-notice lwc:elseif={analyzing} role="status" loading>
                         <span>分析中（{analysisCount}件集計済み）</span>
                     </c-status-notice>
                     <lightning-button lwc:elseif={chartError} label="分析を再取得" onclick={readAnalysis}></lightning-button>
@@ -139,8 +140,6 @@
                 </lightning-tab>
             </lightning-tabset>
         </div>
-        <div lwc:else class="slds-is-relative slds-p-around_large">
-            <lightning-spinner alternative-text="ログイン履歴の参照権限を確認中です。" size="small"></lightning-spinner>
-        </div>
+        <div lwc:else class="c-access" aria-hidden="true"></div>
     </main>
 </template>

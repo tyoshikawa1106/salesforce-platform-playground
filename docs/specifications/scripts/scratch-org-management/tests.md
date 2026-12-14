@@ -4,11 +4,19 @@
 
 ## 確認する振る舞い
 
-`scripts/scratch-org/test/*.node.js`で、alias、help、例外、step順序、失敗時停止、Salesforce CLI引数、設定参照、反映権限の範囲、権限準備からmanifest反映までの順序と各段階の失敗時停止、再構築manifestとGit管理sourceの整合を確認します。
+| 項目       | 内容                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| 単体テスト | `scripts/scratch-org/test/*.node.js`                                 |
+| 入力       | alias、help、Salesforce CLI 引数、設定参照                           |
+| 実行       | ステップ順、例外、失敗時の停止                                       |
+| 反映       | 権限の範囲、権限準備から manifest 反映までの順序と各段階の失敗時停止 |
+| 整合性     | 再構築 manifest と Git 管理ソースを照合                              |
 
 ```sh
 node --test scripts/scratch-org/test/*.node.js
 ```
+
+---
 
 ## テストファイルと代表的なケース
 

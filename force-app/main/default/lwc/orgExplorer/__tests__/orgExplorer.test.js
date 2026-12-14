@@ -273,10 +273,8 @@ it('表示条件変更前の遅延応答を反映しない', async () => {
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
-    expect(element.shadowRoot.querySelector('.c-loading').parentElement).toBe(
-        element.shadowRoot.querySelector('.c-chart')
-    );
-    expect(element.shadowRoot.querySelector('.c-loading lightning-spinner').alternativeText).toBe('読み込み中…');
+    expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
+    expect(element.shadowRoot.querySelector('header lightning-spinner').alternativeText).toBe('読み込み中…');
     changeInactive(element);
     await flush();
     expect(rolePages).toHaveBeenLastCalledWith({
@@ -348,10 +346,10 @@ it('取得中はスピナーを表示し、取得完了で消す', async () => {
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
-    expect(element.shadowRoot.querySelector('.c-loading lightning-spinner')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('header lightning-spinner')).not.toBeNull();
     resolvePage({ nodes: [], hasMore: false });
     await flush();
-    expect(element.shadowRoot.querySelector('.c-loading lightning-spinner')).toBeNull();
+    expect(element.shadowRoot.querySelector('header lightning-spinner')).toBeNull();
 });
 it('初期表示は全ロールだけを展開し、選択ロールのユーザーを前後ページで取得する', async () => {
     const root = { key: 'ROLE:root', recordId: 'root', kind: 'ROLE', label: '本部', parentKey: '' };
@@ -421,7 +419,7 @@ it('初期表示は全ロールだけを展開し、選択ロールのユーザ�
     });
     expect(element.shadowRoot.querySelector('c-org-explorer-canvas').model.rows).toHaveLength(2);
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rowNumberOffset).toBe(0);
-    expect(element.shadowRoot.querySelector('.c-loading lightning-spinner')).toBeNull();
+    expect(element.shadowRoot.querySelector('header lightning-spinner')).toBeNull();
     element.shadowRoot
         .querySelector('c-org-explorer-canvas')
         .dispatchEvent(new CustomEvent('nodeselect', { detail: { key: root.key } }));

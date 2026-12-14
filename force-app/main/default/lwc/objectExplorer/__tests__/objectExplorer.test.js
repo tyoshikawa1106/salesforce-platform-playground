@@ -772,9 +772,11 @@ it('未認証の場合は対象未選択でも共通のAPI認証を表示する'
     expect(element.shadowRoot.querySelector('.c-authentication lightning-button')).toBeNull();
     expect(link.target).toBe('_self');
     expect(getApiAuthenticationUrl).toHaveBeenCalledTimes(1);
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
-    expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
-    expect(element.shadowRoot.querySelector('section.slds-box')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(true);
+    expect(element.shadowRoot.querySelector('c-object-explorer-lookup').shadowRoot.querySelector('input').disabled).toBe(true);
+    expect(element.shadowRoot.querySelector('.c-viewport')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+    expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
 });
 it('権限不足の案内を維持して認証をやり直す導線を表示する', async () => {
     getApiAuthentication.mockResolvedValueOnce({ status: 'NO_ACCESS', message: '管理者に確認してください。' });
@@ -806,14 +808,25 @@ it('同じタブの認証から戻って画面が再生成されたら認証状�
     expect(after.shadowRoot.querySelector('.c-mode')).not.toBeNull();
     expect(after.shadowRoot.querySelector('c-object-explorer-lookup')).not.toBeNull();
 });
-it('認証状態の初期確認中は操作領域を表示しない', async () => {
-    getApiAuthentication.mockImplementationOnce(() => new Promise(() => {}));
+it('初回の認証確認中は検索条件を無効表示し、認証成功後に有効化する', async () => {
+    let finish;
+    getApiAuthentication.mockImplementationOnce(() => new Promise(resolve => {
+        finish = resolve;
+    }));
     const element = createComponent();
     await flush();
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
-    expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
-    expect(element.shadowRoot.textContent).toContain('認証状態を確認しています');
-    expect(element.shadowRoot.querySelector('c-status-notice').loading).toBe(true);
+    const screen = element.shadowRoot;
+    const controls = () => Array.from(screen.querySelectorAll('lightning-radio-group, c-object-explorer-lookup')).map(control => control.disabled);
+    expect(controls()).toEqual([true, true, true]);
+    expect(screen.querySelector('c-object-explorer-lookup').shadowRoot.querySelector('input').disabled).toBe(true);
+    expect(screen.querySelector('.c-viewport')).not.toBeNull();
+    expect(screen.textContent).not.toContain('対象オブジェクトを選択してください');
+    expect(screen.textContent).toContain('認証状態を確認しています');
+    expect(screen.querySelector('c-status-notice').loading).toBe(true);
+    finish({ status: 'AUTHENTICATED' });
+    await flush();
+    expect(controls()).toEqual([false, false, false]);
+    expect(screen.textContent).toContain('対象オブジェクトを選択してください');
 });
 
 it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
@@ -991,7 +1004,7 @@ it('認証解除をキャンセルした場合は資格情報と未保存入力�
 });
 it('認証解除を確認した場合だけ解除して認証案内に戻る', async () => {
     const element = createComponent();
-    await flush();
+    await editClassify(element);
     const page = element.shadowRoot.querySelector('main');
     page.scrollIntoView = jest.fn();
     let confirm;
@@ -1008,7 +1021,11 @@ it('認証解除を確認した場合だけ解除して認証案内に戻る', a
     expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(revokeApiAuthentication).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(true);
+    expect(element.shadowRoot.querySelector('.c-mode').value).toBe('reference');
+    expect(element.shadowRoot.querySelector('c-object-explorer-lookup').selected).toBeFalsy();
+    expect(element.shadowRoot.querySelector('[data-property="businessStatus"]')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-viewport')).not.toBeNull();
     expect(element.shadowRoot.querySelector('.c-authentication a').textContent).toBe('認証');
 });
 it('認証解除の結果が不明なら内部例外を出さず操作を止める', async () => {
@@ -1059,7 +1076,7 @@ it('確認後の保存中だけヘッダー直下の進捗通知を表示し、�
     const progress = element.shadowRoot.querySelector('[data-save-progress]');
     expect(start.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(progress.textContent).toContain('保存しています…');
-    expect(progress.previousElementSibling.tagName).toBe('HEADER');
+    expect(progress.previousElementSibling.querySelector('lightning-spinner')).not.toBeNull();
     expect(progress.loading).toBe(true);
     expect(progress.textContent).toContain('0 / 1項目');
     expect(element.shadowRoot.textContent).not.toContain('分類を変更すると行がハイライト');

@@ -30,12 +30,8 @@ h2 {
     white-space: nowrap;
 }
 
-.c-loading {
-    inset-block-start: var(--slds-g-spacing-4, 1rem);
-    inset-inline-end: var(--slds-g-spacing-4, 1rem);
-    width: var(--slds-g-sizing-9, 2rem);
-    height: var(--slds-g-sizing-9, 2rem);
-    pointer-events: none;
+.c-canvas {
+    min-block-size: 0;
 }
 
 /* 幅が狭いときはヘッダーの操作ボタンを折り返す */

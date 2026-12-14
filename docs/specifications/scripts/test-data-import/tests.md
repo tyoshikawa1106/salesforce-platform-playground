@@ -4,11 +4,13 @@
 
 ## 確認する振る舞い
 
-`scripts/setup/test/*.node.js`で、引数、リポジトリ外パス拒否、planとApex構成、dry-run、対象組織、承認、本番禁止、CLI失敗、一時ファイル削除を確認します。
+`scripts/setup/test/*.node.js`で、引数、リポジトリ外パス拒否、planとApex構成、dry-run、対象組織、承認、本番禁止、CLI失敗、一時ファイル削除を確認。
 
 ```sh
 node --test scripts/setup/test/*.node.js
 ```
+
+---
 
 ## テストファイルと代表的なケース
 

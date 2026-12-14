@@ -1,6 +1,6 @@
 # Scripts 機能仕様
 
-Node.jsスクリプトで実装したリポジトリ運用自動化の仕様書一覧です。
+## Node.js
 
 | 機能                           | 実行入口                                                                                                    | 仕様書                                                               |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -14,3 +14,14 @@ Node.jsスクリプトで実装したリポジトリ運用自動化の仕様書�
 | 組織テスト実行スクリプト       | `npm run sf:test:apex`、`npm run sf:test:flow`                                                              | [組織テスト実行スクリプト](org-tests/index.md)                       |
 | 最新レコードエクスポート       | `npm run sf:export:record-fields-preview` / `npm run sf:export:records`                                     | [最新レコードエクスポートスクリプト](record-export/index.md)         |
 | 組織エクスプローラーデモデータ | `npm run setup:org-explorer`                                                                                | [デモデータ作成スクリプト](org-explorer-demo/index.md)               |
+
+---
+
+## 匿名 Apex
+
+Sandbox・スクラッチ組織の開発者コンソールで、必要なファイルの内容だけを匿名実行します。
+
+| 用途                     | 実行ファイル                                                                         | 仕様                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 未完了 ToDo の削除を開始 | [batch-execute.apex](../../../scripts/apex/batch/batch-execute.apex)                 | [削除対象と実行条件](../apex/batches/task-cleanup/index.md)    |
+| 毎日 3 時の削除を予約    | [batch-scheduler-setup.apex](../../../scripts/apex/batch/batch-scheduler-setup.apex) | [予約条件と重複確認](../apex/schedulers/task-cleanup/index.md) |

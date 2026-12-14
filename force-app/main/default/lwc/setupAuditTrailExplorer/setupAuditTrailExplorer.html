@@ -9,8 +9,11 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">設定変更履歴エクスプローラー</h1>
                     </div>
+                    <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
-                <div lwc:if={accessGranted} class="slds-page-header__col-actions">
+                <div lwc:if={accessGranted} class="slds-page-header__col-actions slds-m-left_small">
                     <lightning-button-group>
                         <lightning-button label="CSV出力" title="対象月をCSV出力" data-monthly-export onclick={openMonthlyExport}></lightning-button>
                         <lightning-button-menu alternative-text="CSV出力メニュー" menu-alignment="right"
@@ -79,11 +82,6 @@
                         disabled={previousMonthDisabled} onclick={moveMonth}></lightning-button>
                     <div class="slds-grid slds-grid_vertical-align-center">
                         <h2 class="slds-text-heading_small" aria-live="polite">{monthHeading}</h2>
-                        <template lwc:if={showMonthCountStatus}>
-                            <span lwc:if={monthTotalLoading} class="c-inline-spinner slds-is-relative slds-no-flex slds-m-left_x-small">
-                                <lightning-spinner size="small" alternative-text="月の総件数を取得中"></lightning-spinner>
-                            </span>
-                        </template>
                     </div>
                     <lightning-button label="次月" icon-name="utility:chevronright" icon-position="right" data-step="1"
                         disabled={nextMonthDisabled} onclick={moveMonth}></lightning-button>
@@ -153,7 +151,6 @@
                                                                     <li role="presentation" aria-hidden="true" style={field.bottomStyle}></li>
                                                                 </ul>
                                                                 <div lwc:if={optionsLoading} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
-                                                                    <span aria-hidden="true" class="slds-media__figure slds-is-relative slds-icon_container slds-icon_small"><lightning-spinner size="x-small" variant="brand" alternative-text="絞り込み候補を取得中"></lightning-spinner></span>
                                                                     <span class="slds-media__body slds-hyphenate">候補を読み込み中…</span>
                                                                 </div>
                                                                 <div lwc:elseif={optionsError} class="slds-p-horizontal_small slds-p-vertical_x-small">
@@ -174,8 +171,7 @@
                                 </div>
                                 <lightning-button class="slds-m-top_small slds-show_inline-block" label="検索" variant="brand" onclick={search}></lightning-button>
                             </section>
-                            <div class="c-tab-results slds-is-relative">
-                                <template lwc:if={loading}><lightning-spinner size="small" alternative-text="設定変更履歴を取得中"></lightning-spinner></template>
+                            <div class="c-tab-results">
                                 <template lwc:if={emptyList}><p>条件に一致する設定変更履歴はありません。</p></template>
                                 <template lwc:elseif={listReady}>
                                     <div class="c-history-viewport">
@@ -185,7 +181,7 @@
                                     </div>
                                 </template>
                                 <template lwc:elseif={loading}>
-                                    <div lwc:if={records.length} class="c-history-viewport" aria-hidden="true"></div>
+                                    <div class="c-history-viewport" aria-hidden="true"></div>
                                 </template>
                                 <div class="c-history-footer slds-m-top_small">
                                     <nav class="c-pagination slds-grid slds-grid_vertical-align-center slds-grid_align-center" aria-label="履歴のページ送り">
@@ -194,9 +190,6 @@
                                             <span aria-live="polite">{pageSummary}</span>
                                             <lightning-button lwc:if={matchCountError} class="slds-m-left_x-small" label="絞り込み件数を再取得" disabled={loading} onclick={readMatchCount}></lightning-button>
                                             <span lwc:if={probingNextPage} class="slds-m-left_x-small" role="status">次の一致を確認中…</span>
-                                            <span lwc:if={matchLoading} class="c-inline-spinner slds-is-relative slds-no-flex slds-m-left_x-small">
-                                                <lightning-spinner size="small" alternative-text="絞り込み件数を取得中"></lightning-spinner>
-                                            </span>
                                         </div>
                                         <lightning-button lwc:if={hasNextPage} label="次へ" disabled={loading} onclick={nextPage}></lightning-button>
                                     </nav>
@@ -206,7 +199,7 @@
                             </div>
                         </lightning-tab>
                         <lightning-tab label="分析" value="chart" onactive={activateTab}>
-                            <div class="c-tab-results slds-is-relative">
+                            <div class="c-tab-results">
                                 <c-status-notice lwc:if={analysisLoading} role="status" loading>
                                     <span>{analysisProgressLabel}</span>
                                 </c-status-notice>
@@ -224,6 +217,6 @@
                 </div>
             </div>
         </template>
-        <c-status-notice lwc:else role="status" loading><span>利用権限を確認しています。</span></c-status-notice>
+        <c-status-notice lwc:else role="status" class="slds-assistive-text" loading><span>利用権限を確認しています。</span></c-status-notice>
     </main>
 </template>

@@ -38,6 +38,8 @@
 | `sfdx-project.json`   | ファイル | Salesforce DXのpackage directory、API version、login URLを定義する。    |
 | `skills-lock.json`    | ファイル | 外部AIエージェントSkillsの取得元と内容の識別情報を管理する。            |
 
+---
+
 ## AIエージェント・エディタ
 
 | パス                                       | 種別     | 用途                                                          |
@@ -52,20 +54,26 @@
 | `.vscode/launch.json`                      | ファイル | Apex Replay Debuggerなどのdebug設定を定義する。               |
 | `.vscode/settings.json`                    | ファイル | VS Codeのworkspace設定を定義する。                            |
 
+---
+
 ## GitHub
 
-| パス                                        | 種別     | 用途                                                        |
-| ------------------------------------------- | -------- | ----------------------------------------------------------- |
-| `.github/ISSUE_TEMPLATE/`                   | フォルダ | IssueフォームとIssue作成画面の設定を格納する。              |
-| `.github/ISSUE_TEMPLATE/01_improvement.yml` | ファイル | 改善Issueの入力項目と初期ラベルを定義する。                 |
-| `.github/ISSUE_TEMPLATE/02_bug_report.yml`  | ファイル | 不具合Issueの入力項目と初期ラベルを定義する。               |
-| `.github/ISSUE_TEMPLATE/config.yml`         | ファイル | Issueテンプレート全体の挙動を定義する。                     |
-| `.github/workflows/`                        | フォルダ | GitHub Actions workflowを格納する。                         |
-| `.github/workflows/ci.yml`                  | ファイル | 定期・手動品質チェックと障害検知Issue管理を定義する。       |
-| `.github/copilot-instructions.md`           | ファイル | GitHub Copilotにリポジトリルールの参照順を示す。            |
-| `.github/dependabot.yml`                    | ファイル | npm依存とGitHub Actionsの定期更新を定義する。               |
-| `.github/pull_request_template.md`          | ファイル | PR本文のIssue、変更内容、確認結果、レビュー観点を定義する。 |
-| `.github/release.yml`                       | ファイル | GitHub Releaseの自動生成カテゴリを定義する。                |
+| パス                                        | 種別     | 用途                                                                                                         |
+| ------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `.github/ISSUE_TEMPLATE/`                   | フォルダ | IssueフォームとIssue作成画面の設定を格納する。                                                               |
+| `.github/ISSUE_TEMPLATE/01_improvement.yml` | ファイル | 改善Issueの入力項目と初期ラベルを定義する。                                                                  |
+| `.github/ISSUE_TEMPLATE/02_bug_report.yml`  | ファイル | 不具合Issueの入力項目と初期ラベルを定義する。                                                                |
+| `.github/ISSUE_TEMPLATE/config.yml`         | ファイル | Issueテンプレート全体の挙動を定義する。                                                                      |
+| `.github/workflows/`                        | フォルダ | GitHub Actions workflowを格納する。                                                                          |
+| `.github/workflows/ci.yml`                  | ファイル | 定期・手動品質チェックと障害検知Issue管理を定義する。                                                        |
+| `.github/workflows/code-analyzer.yml`       | ファイル | main 向け PR で Salesforce Code Analyzer を実行                                                              |
+| `.github/workflows/agent-skills.yml`        | ファイル | [Agent Skills の更新確認](../development/agent-skills-maintenance.md)。差分があれば Issue と下書き PR を作成 |
+| `.github/copilot-instructions.md`           | ファイル | GitHub Copilotにリポジトリルールの参照順を示す。                                                             |
+| `.github/dependabot.yml`                    | ファイル | npm依存とGitHub Actionsの定期更新を定義する。                                                                |
+| `.github/pull_request_template.md`          | ファイル | PR本文のIssue、変更内容、確認結果、レビュー観点を定義する。                                                  |
+| `.github/release.yml`                       | ファイル | GitHub Releaseの自動生成カテゴリを定義する。                                                                 |
+
+---
 
 ## config
 
@@ -74,6 +82,8 @@
 | `config/code-analyzer/`                | フォルダ | Code Analyzerの追加設定を格納する。                        |
 | `config/code-analyzer/pmd-ruleset.xml` | ファイル | ApexDocとTrigger構造を検査するカスタムPMD ruleを定義する。 |
 | `config/project-scratch-def.json`      | ファイル | Scratch Orgのedition、feature、settingを定義する。         |
+
+---
 
 ## docs
 
@@ -89,6 +99,8 @@
 | `docs/index.md`        | ファイル   | docs全体のカテゴリ索引を提供する。                                            |
 | `docs/*/index.md`      | ファイル群 | 各docsカテゴリの索引を提供する。                                              |
 
+---
+
 ## ローカル出力先
 
 | パス                                           | 種別     | 用途                                      |
@@ -100,6 +112,8 @@
 | `logs/code-analyzer/code-analyzer-guide.md`    | ファイル | Code Analyzer結果の出力方法を示す。       |
 | `logs/data-bulk-results/`                      | フォルダ | Bulk API 2.0 ingest結果のローカル出力先。 |
 | `logs/data-bulk-results/bulk-results-guide.md` | ファイル | Bulk API結果の出力方法を示す。            |
+
+---
 
 ## force-app
 
@@ -175,6 +189,8 @@
 | `force-app/test/jest-utils/objectRecordSearch/`     | フォルダ   | `objectRecordSearch`向けのmockとtest helperを格納する。 |
 | `force-app/test/jest-utils/objectRecordSearch/*.js` | ファイル群 | Apex mockとtest helperを提供する。                      |
 
+---
+
 ## manifest
 
 | パス                               | 種別       | 用途                                                                             |
@@ -185,11 +201,14 @@
 | `manifest/rebuild-scratch-org.xml` | ファイル   | Scratch Org作成後に初期反映するmetadataを定義する。                              |
 | `manifest/retrieve-*.xml`          | ファイル群 | 取得対象metadata typeの全体catalogと、責務別に分割したretrieve scopeを定義する。 |
 
+---
+
 ## scripts
 
 | パス                                                        | 種別       | 用途                                                                        |
 | ----------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | `scripts/apex/`                                             | フォルダ   | ローカルから実行するanonymous Apexを格納する。                              |
+| `scripts/apex/batch/`                                       | フォルダ   | Sandbox・スクラッチ組織での未完了 ToDo 削除バッチの手動実行と日次登録       |
 | `scripts/apex/test-data/`                                   | フォルダ   | 合成テストデータの作成処理を格納する。                                      |
 | `scripts/apex/test-data/seed-standard-preamble.apexpart`    | ファイル   | 標準Object seedに実行時合成する共通変数と関数の断片を定義する。             |
 | `scripts/apex/test-data/seed-standard-*.apexpart`           | ファイル群 | 標準Object seedに実行時合成するobject固有処理の断片を定義する。             |

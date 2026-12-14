@@ -9,6 +9,9 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">組織エクスプローラー</h1>
                     </div>
+                    <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                        <lightning-spinner alternative-text="読み込み中…" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
                     <div class="c-controls slds-grid slds-grid_vertical-align-center slds-wrap" role="group" aria-label="表示条件">
@@ -78,11 +81,6 @@
         <div class="c-layout">
             <section class="c-panel slds-no-space slds-box slds-theme_default c-chart slds-is-relative slds-grid slds-grid_vertical" aria-label="組織図">
                 <h2 class="slds-no-flex slds-m-bottom_small">組織図</h2>
-                <template lwc:if={busy}>
-                    <div class="c-loading slds-is-absolute">
-                        <lightning-spinner alternative-text="読み込み中…" size="small" variant="brand"></lightning-spinner>
-                    </div>
-                </template>
                 <div class="c-toolbar slds-no-flex slds-m-bottom_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread">
                     <div class="c-controls c-zoom slds-no-flex slds-grid slds-grid_vertical-align-center" role="group" aria-label="組織図の表示操作">
                         <lightning-button-icon data-action="out" icon-name="utility:zoomout" alternative-text="縮小" title="縮小" onclick={handleViewport}></lightning-button-icon>
@@ -118,7 +116,9 @@
                         </div>
                     </section>
                 </div>
-                <c-org-explorer-canvas class="slds-col" model={model} onnodeselect={handleSelect} onclienterror={handleCanvasError}></c-org-explorer-canvas>
+                <div class="c-canvas slds-col slds-grid slds-grid_vertical" aria-busy={busy}>
+                    <c-org-explorer-canvas class="slds-col" model={model} onnodeselect={handleSelect} onclienterror={handleCanvasError}></c-org-explorer-canvas>
+                </div>
             </section>
             <section class="c-panel slds-no-space slds-box slds-theme_default" aria-label={memberListLabel}>
                 <c-org-explorer-details

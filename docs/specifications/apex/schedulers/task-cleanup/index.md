@@ -4,23 +4,47 @@
 
 [保管期限を過ぎた未完了ToDoの削除](../../batches/task-cleanup/index.md)を1日1回起動します。
 
+---
+
 ## 対象メタデータ
 
 | Apex本体                                                                                                 | 対応テスト                                                                                                       |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [TaskCleanupBatchScheduler](../../../../../force-app/main/default/classes/TaskCleanupBatchScheduler.cls) | [TaskCleanupBatchSchedulerTest](../../../../../force-app/main/default/classes/TaskCleanupBatchSchedulerTest.cls) |
 
+---
+
 ## アクセスするデータ・項目
 
 スケジューラーはバッチを1件登録します。ToDoの照会と削除はバッチが担当します。
 
+---
+
 ## 起動条件・入力
 
-開発組織 `salesforce-platform-playground` では、`TaskCleanupBatch - Daily 03 JST` が毎日午前3時（日本時間）に起動します。Sandbox作成・更新時に `PrepareMySandbox` を指定した場合は、[Sandbox定期ジョブの一括登録](../sandbox-registration/index.md)が `TaskCleanupBatch - Daily 03` を登録します。自動登録の午前3時は登録ユーザーのタイムゾーンに従います。
+| 入力条件                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 開発組織 `salesforce-platform-playground` では、`TaskCleanupBatch - Daily 03 JST` が毎日午前3時（日本時間）に起動します。                                                 |
+| Sandbox作成・更新時に `PrepareMySandbox` を指定した場合は、[Sandbox定期ジョブの一括登録](../sandbox-registration/index.md)が `TaskCleanupBatch - Daily 03` を登録します。 |
+| 自動登録の午前3時は登録ユーザーのタイムゾーンに従います。                                                                                                                 |
+
+### 権限・実行条件
+
+| 項目     | 内容                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 事前確認 | [登録の確認](#登録の確認)で両方のジョブ名を照合。登録済みの場合は追加しない                                                    |
+| 手動予約 | 開発者コンソールで [batch-scheduler-setup.apex](../../../../../scripts/apex/batch/batch-scheduler-setup.apex) の内容を匿名実行 |
+| 対象     | Sandbox・スクラッチ組織。`Organization.IsSandbox` が false の場合は登録前に停止                                                |
+| ジョブ   | `TaskCleanupBatch - Daily 03`。登録ユーザーのタイムゾーンで毎日 3 時（`0 0 3 * * ?`）                                          |
+| 削除権限 | バッチ実行者の共有範囲・権限で ToDo を照会・削除                                                                               |
 
 ### Salesforce CLIでの登録
 
-開発組織で手動登録するときは、先に下記の「登録の確認」を実行します。どちらかの名前のジョブがあれば登録済みです。両方とも0件の場合に、次の匿名Apexを手元のファイル `schedule-task-cleanup.apex` に保存します。
+| 項目     | 内容                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------- |
+| 登録前   | 開発組織で手動登録するときは、先に下記の「登録の確認」を実行。                                |
+| 登録済み | どちらかの名前のジョブがあれば登録済みです。                                                  |
+| 未登録   | 両方とも0件の場合に、次の匿名Apexを手元のファイル `schedule-task-cleanup.apex` に保存します。 |
 
 ```apex
 System.assertEquals('Asia/Tokyo', UserInfo.getTimeZone().getID());
@@ -39,7 +63,7 @@ System.assertNotEquals(null, scheduleId);
 sf apex run --target-org salesforce-platform-playground --file schedule-task-cleanup.apex
 ```
 
-設定画面から登録する場合は、「Apexクラス」で同じクラス・周期・開始時刻を指定します。
+設定画面から登録する場合は、「Apexクラス」で同じクラス・周期・開始時刻を指定。
 
 ### 登録の確認
 
@@ -62,14 +86,30 @@ AND
     State NOT IN ('DELETED', 'COMPLETE')"
 ```
 
-確認対象がSandboxの場合は、`--target-org` にそのSandboxの別名を指定します。待機中の日次ジョブが1件で、`State` が `WAITING`、`CronExpression` が `0 0 3 * * ?` であることを確認します。`TimesTriggered` は発火回数で、初回の発火前は `0` です。日本時間で運用する場合は `TimeZoneSidKey` が `Asia/Tokyo` であることも確認します。`NextFireTime` がUTC表示なら、前日の18:00が日本時間の翌日03:00に当たります。
+| 確認項目                                                                                              |
+| ----------------------------------------------------------------------------------------------------- |
+| 確認対象がSandboxの場合は、`--target-org` にそのSandboxの別名を指定。                                 |
+| 待機中の日次ジョブが1件で、`State` が `WAITING`、`CronExpression` が `0 0 3 * * ?` であることを確認。 |
+| `TimesTriggered` は発火回数で、初回の発火前は `0` です。                                              |
+| 日本時間で運用する場合は `TimeZoneSidKey` が `Asia/Tokyo` であることも確認します。                    |
+| `NextFireTime` がUTC表示なら、前日の18:00が日本時間の翌日03:00に当たります。                          |
+
+---
 
 ## エラー判定
 
-バッチ登録時の例外はスケジュール実行の失敗として扱います。登録後の進捗と処理エラーは、設定の「Apexジョブ」で `TaskCleanupBatch` を確認します。
+バッチ登録時の例外はスケジュール実行の失敗として扱います。登録後の進捗と処理エラーは、設定の「Apexジョブ」で `TaskCleanupBatch` を確認。
+
+---
 
 ## 処理詳細
 
 スケジュールの発火時に `Database.executeBatch` で削除バッチを起動します。1回の処理単位は最大200件です。
 
 [テストコードと確認内容](tests.md)
+
+### 既知の差異・確認事項
+
+| 要件との比較 | 実装と影響                                                                                | 確認先                               |
+| ------------ | ----------------------------------------------------------------------------------------- | ------------------------------------ |
+| 未確認       | 日次予約の 3 時は登録ユーザーの現地時刻。登録ユーザーによって日本時間での実行時刻が変わる | 運用上の実行時刻と予約のタイムゾーン |

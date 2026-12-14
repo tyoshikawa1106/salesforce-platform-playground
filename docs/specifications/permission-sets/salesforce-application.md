@@ -23,6 +23,7 @@ API 参照名　[SalesforceApplication](../../../force-app/main/default/permissi
 | オブジェクト | 作業指示（参照）（`WorkOrder`）                              |
 | タブ（表示） | 取引先一括削除（`AccountDelete`）                            |
 | タブ（表示） | 取引先一括更新（`AccountMassUpdate`）                        |
+| タブ（表示） | Apexバッチエクスプローラー（`ApexBatchExplorer`）            |
 | タブ（表示） | 外部クライアントアプリ認証管理（`ExternalClientAppManager`） |
 | タブ（表示） | OAuth トークン発行（`OAuthTokenIssuance`）                   |
 | タブ（表示） | オブジェクトエクスプローラー（`ObjectExplorer`）             |
@@ -30,6 +31,7 @@ API 参照名　[SalesforceApplication](../../../force-app/main/default/permissi
 | タブ（表示） | 設定変更履歴エクスプローラー（`SetupAuditTrailExplorer`）    |
 | タブ（表示） | ログイン履歴エクスプローラー（`LoginHistoryExplorer`）       |
 | Apex クラス  | `LoginHistoryExplorerController`                             |
+| Apex クラス  | `ApexBatchExplorerController`                                |
 | タブ（表示） | テストデータ一括削除（`TestDataDelete`）                     |
 | タブ（表示） | ユーザー作成アシスタント（`UserCreateAssistant`）            |
 | タブ（表示） | 取引先（`standard-Account`）                                 |

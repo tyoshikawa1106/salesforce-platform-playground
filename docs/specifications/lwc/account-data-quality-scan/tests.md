@@ -4,14 +4,16 @@
 
 ## 確認する振る舞い
 
-- [AccountDataQualityScanServiceTest](../../../../force-app/main/default/classes/AccountDataQualityScanServiceTest.cls): 各不足条件、累積、完了、失敗、禁止状態遷移
-- [AccountDataQualityScanSelectorTest](../../../../force-app/main/default/classes/AccountDataQualityScanSelectorTest.cls): USER_MODE Cursor、分割取得、管理レコードI/O、一意制約
-- [AccountDataQualityScanQueueableTest](../../../../force-app/main/default/classes/AccountDataQualityScanQueueableTest.cls): 0件、1区間完了、端数区間、複数段の連鎖、入力不足の拒否、Finalizerの失敗記録
-- [AccountDataQualityScanControllerTest](../../../../force-app/main/default/classes/AccountDataQualityScanControllerTest.cls): 初期表示、開始、分割境界をまたぐ完了、重複開始拒否、直近結果、参照拒否応答で取得・保存・非同期登録が行われないこと
-- `accountDataQualityScan.test.js`: 画面状態、開始、手動更新、エラー、権限不足時の結果非表示・開始抑止・回復、アクセシビリティ
-- `accountDataQualityScanLogic.test.js`: 状態ラベル、操作可否、表示値の正規化
+| 項目                                                                                                                        | 内容                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [AccountDataQualityScanServiceTest](../../../../force-app/main/default/classes/AccountDataQualityScanServiceTest.cls)       | 各不足条件、累積、完了、失敗、禁止状態遷移                                                                         |
+| [AccountDataQualityScanSelectorTest](../../../../force-app/main/default/classes/AccountDataQualityScanSelectorTest.cls)     | USER_MODE Cursor、分割取得、管理レコードI/O、一意制約                                                              |
+| [AccountDataQualityScanQueueableTest](../../../../force-app/main/default/classes/AccountDataQualityScanQueueableTest.cls)   | 0件、1区間完了、端数区間、複数段の連鎖、入力不足の拒否、Finalizerの失敗記録                                        |
+| [AccountDataQualityScanControllerTest](../../../../force-app/main/default/classes/AccountDataQualityScanControllerTest.cls) | 初期表示、開始、分割境界をまたぐ完了、重複開始拒否、直近結果、参照拒否応答で取得・保存・非同期登録が行われないこと |
+| `accountDataQualityScan.test.js`                                                                                            | 画面状態、開始、手動更新、エラー、権限不足時の結果非表示・開始抑止・回復、アクセシビリティ                         |
+| `accountDataQualityScanLogic.test.js`                                                                                       | 状態ラベル、操作可否、表示値の正規化                                                                               |
 
-組織上ではCursorのQueueable間シリアライズ、Permission Setを割り当てた利用者権限、Queueable連鎖、Finalizerによる失敗記録を確認します。
+組織上ではCursorのQueueable間シリアライズ、Permission Setを割り当てた利用者権限、Queueable連鎖、Finalizerによる失敗記録を確認。
 
 ### 画面操作を再現するテスト
 

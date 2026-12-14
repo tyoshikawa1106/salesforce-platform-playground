@@ -16,6 +16,8 @@
 | 自動実行 | `Herokuプレイグラウンド連携`             | `HerokuPlaygroundIntegration`        |
 | 本人認証 | `Herokuプレイグラウンド連携（本人認証）` | `HerokuPlaygroundIntegrationPerUser` |
 
+---
+
 ## 認証設定
 
 | 区分                       | 設定方針                                                                                                                                                                                    |

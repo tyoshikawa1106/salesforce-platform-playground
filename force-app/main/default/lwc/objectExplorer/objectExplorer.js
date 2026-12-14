@@ -188,7 +188,7 @@ export default class ObjectExplorer extends LightningElement {
      * 画面エラーの有無
      */
     get hasScreenErrors() {
-        return Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors);
+        return this.apiAuthenticationReady && Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors);
     }
 
     /**
@@ -202,7 +202,7 @@ export default class ObjectExplorer extends LightningElement {
      * 分類設定の通知表示判定
      */
     get showClassifyNotice() {
-        return this.detail && this.isClassify && !this.classifyNoticeIsError && !this.saveInProgress && Boolean(this.classifyNotice);
+        return this.showDetail && this.isClassify && !this.classifyNoticeIsError && !this.saveInProgress && Boolean(this.classifyNotice);
     }
 
     // 認証を画面全体で共有し、秘密やトークンは保持しない
@@ -217,6 +217,43 @@ export default class ObjectExplorer extends LightningElement {
     apiAuthenticationSequence = 0;
     // 初期状態の確認完了前に認証が必要な通信を始めない
     apiAuthenticationPromise;
+    /**
+     * オブジェクト探索画面の表示判定
+     */
+    get showExplorer() {
+        // 初回確認中と未認証時は空の枠を表示し、確認不能時は案内のみにする
+        return this.apiAuthenticationReady || this.apiAuthenticationStatus === 'REQUIRED' || (this.apiAuthenticationSequence === 1 && this.apiAuthenticationPending);
+    }
+    /**
+     * 認証前の初期表示を含む表示モード
+     */
+    get displayMode() {
+        return this.apiAuthenticationReady ? this.mode : 'reference';
+    }
+    /**
+     * オブジェクト構造の表示判定
+     */
+    get showReference() {
+        return this.displayMode === 'reference';
+    }
+    /**
+     * 認証済みの起点オブジェクトの表示判定
+     */
+    get showRoot() {
+        return this.apiAuthenticationReady && this.root;
+    }
+    /**
+     * 認証済みのオブジェクト詳細の表示判定
+     */
+    get showDetail() {
+        return this.apiAuthenticationReady && this.detail;
+    }
+    /**
+     * 表示モードと検索条件の無効判定
+     */
+    get searchControlsDisabled() {
+        return !this.apiAuthenticationReady || this.busy;
+    }
     /**
      * API 認証の要否
      */
@@ -373,6 +410,10 @@ export default class ObjectExplorer extends LightningElement {
             // 分類の古い読取結果も破棄
             this.classifySequence += 1;
             // 解除後は対象と未保存入力を残さず、認証前の画面へ戻す
+            this.closeCandidates();
+            this.objectTerm = '';
+            this.mode = 'reference';
+            this.incomingKind = 'standard';
             this.root = undefined;
             this.detail = undefined;
             this.classifyEdits = {};
@@ -998,7 +1039,7 @@ export default class ObjectExplorer extends LightningElement {
         // オブジェクト検索入力中の例外を捕捉
         try {
             // 入力語を保持し、起点の選択は候補の確定まで変えない
-            if (this.root || this.busy) {
+            if (this.root || this.searchControlsDisabled) {
                 return;
             }
             // 検索語は未選択時の入力だけから受け取る
@@ -1018,7 +1059,7 @@ export default class ObjectExplorer extends LightningElement {
         // 検索候補の展開中の例外を捕捉
         try {
             // 現在の起点を変更せず候補を探せるようにする
-            if (this.root || this.busy || this.candidatesOpen) {
+            if (this.root || this.searchControlsDisabled || this.candidatesOpen) {
                 return;
             }
             // クリックは全候補の表示を明示した操作として扱う
@@ -1036,7 +1077,7 @@ export default class ObjectExplorer extends LightningElement {
         // 検索候補のキー操作中の例外を捕捉
         try {
             // IME変換中や読み込み中の操作で選択を確定しない
-            if (this.root || event.detail.isComposing || this.busy) {
+            if (this.root || event.detail.isComposing || this.searchControlsDisabled) {
                 return;
             }
             // Escapeは候補だけを閉じる
@@ -1459,7 +1500,7 @@ export default class ObjectExplorer extends LightningElement {
     handleIncomingKind(event) {
         // 参照元の種類選択中の例外を捕捉
         try {
-            if (this.busy || event.detail.value === this.incomingKind) {
+            if (this.searchControlsDisabled || event.detail.value === this.incomingKind) {
                 return;
             }
             this.detailSequence += 1;
@@ -1719,7 +1760,7 @@ export default class ObjectExplorer extends LightningElement {
             // キャンセルした場合に選択表示だけ先行させない
             control.value = this.mode;
             // 同じモードの再選択や処理中は状態を変えない
-            if (next === this.mode || this.busy) {
+            if (next === this.mode || this.searchControlsDisabled) {
                 return;
             }
             // 対象の解除と同じ確認・検索状態の破棄を使用
@@ -2579,13 +2620,6 @@ export default class ObjectExplorer extends LightningElement {
     get hasSaveErrors() {
         return this.detail && this.saveErrors.length > 0;
     }
-    /**
-     * 分類設定の処理中表示
-     */
-    get showClassifySpinner() {
-        // 保存とCSV確認はヘッダー下の進捗通知にスピナーを表示する。
-        return this.isClassify && this.busy && !this.saveInProgress && !this.checkingCsv;
-    }
     /** CSV取込内容の確認中判定 */
     get checkingCsv() {
         // 現在の入力操作がCSV取込の間だけ案内を進捗表示にする。
@@ -2595,7 +2629,7 @@ export default class ObjectExplorer extends LightningElement {
      * 表示モード名
      */
     get modeLabel() {
-        return this.modeOptions.find((option) => option.value === this.mode)?.label || '';
+        return this.modeOptions.find((option) => option.value === this.displayMode)?.label || '';
     }
     /**
      * 参照モードの判定
@@ -2626,5 +2660,11 @@ export default class ObjectExplorer extends LightningElement {
      */
     get hasInputErrors() {
         return this.inputErrorCount > 0;
+    }
+
+    /** 画面内の処理中表示 */
+    get showSpinner() {
+        // 同時に動いている処理がすべて終了したら非表示にする。
+        return this.apiAuthenticationPending || this.rootLoading || this.busy || this.candidatesBusy || this.saving || this.checkingCsv;
     }
 }

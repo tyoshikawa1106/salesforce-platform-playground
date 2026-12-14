@@ -65,7 +65,6 @@ describe('objectMetricsOverviewLogic', () => {
                 countTitle: '50,000+ 件',
                 formattedValue: '50,000+',
                 loading: true,
-                loadingLabel: 'recordsの件数を読み込んでいます',
                 openTitle: 'records一覧を開く'
             }
         ]);

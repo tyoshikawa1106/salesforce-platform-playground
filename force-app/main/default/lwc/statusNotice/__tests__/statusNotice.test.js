@@ -22,13 +22,13 @@ it.each([
 });
 
 
-it('処理中は背景のない本文とブランド色のスピナーを表示する', async () => {
+it('処理中は本文だけを表示し画面のスピナーと重複させない', async () => {
     const notice = createElement('c-status-notice', { is: StatusNotice });
     notice.loading = true;
     notice.setAttribute('role', 'status');
     notice.appendChild(document.createTextNode('ユーザーを保存中です。'));
     document.body.appendChild(notice);
     expect(notice.shadowRoot.querySelector('.slds-scoped-notification')).toBeNull();
-    expect(notice.shadowRoot.querySelector('lightning-spinner').variant).toBe('brand');
+    expect(notice.shadowRoot.querySelector('lightning-spinner')).toBeNull();
     await expect(notice).toBeAccessible();
 });

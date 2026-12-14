@@ -14,11 +14,17 @@
 | Prettier       | 4 spaces、single quote、trailing comma なし、120文字、Apex / XML plugin | `.prettierrc`、`package.json`      | `lint-staged`、整形対象、初回整形差分、setup docs  |
 | 参考にした構成 | DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の formatter 関連設定    | `.prettierrc` に採用した現在の設定 | 参考元ではなく、対象プロジェクトで必要な設定を優先 |
 
+---
+
 ## 前提
 
-- Salesforce CLI が使えること
-- Node.js 24 / npm が使えること
-- Salesforce 開発組織へログインできること
+| 項目       | 内容                                    |
+| ---------- | --------------------------------------- |
+| Salesforce | Salesforce CLI が使えること             |
+| Node.js    | Node.js 24 / npm が使えること           |
+| CLI        | Salesforce 開発組織へログインできること |
+
+---
 
 ## 初期セットアップ
 
@@ -28,17 +34,19 @@ npm 依存をインストールします。
 npm ci
 ```
 
-`npm ci` は、`package-lock.json` に固定された npm 依存を再現します。
-Husky、lint-staged、Prettier、ESLint、SLDS Linter、LWC Jest など、コミット前チェックや LWC 開発に必要な依存もここで入ります。
-
-`package-lock.json` は npm 依存の再現性を保つために管理対象とします。
-依存更新時は `npm audit --include=dev` で全重大度を確認し、[npm 依存の脆弱性対応](../development/agent-development-rules.md#npm-依存の脆弱性対応)に従います。
-
-このリポジトリの npm scripts と CI は、上記の Node.js version を前提にします。
+| 項目             | 内容                                                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm依存          | `npm ci` は、`package-lock.json` に固定された npm 依存を再現します。<br>Husky、lint-staged、Prettier、ESLint、SLDS Linter、LWC Jest など、コミット前チェックや LWC 開発に必要な依存もここで入ります。                                  |
+| ロックファイル   | `package-lock.json` は npm 依存の再現性を保つために管理対象とします。<br>依存更新時は `npm audit --include=dev` で全重大度を確認し、[npm 依存の脆弱性対応](../development/agent-development-rules.md#npm-依存の脆弱性対応)に従います。 |
+| プロジェクト設定 | このリポジトリの npm scripts と CI は、上記の Node.js version を前提にします。                                                                                                                                                         |
 
 ### 開発ツールの互換パッチ
 
-`npm ci --include=dev` の `postinstall` で `patch-package` が `patches/` の差分を適用します。適用エラーや対象バージョンの不一致で停止した場合は、上流の変更点とパッチの要否を確認します。`--ignore-scripts` ではパッチが適用されず、SLDS Linter や Jest の一部機能が動きません。
+| 項目             | 内容                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| 適用時           | `npm ci --include=dev` の `postinstall` で `patch-package` が `patches/` の差分を適用。 |
+| エラー           | 適用エラーや対象バージョンの不一致で停止した場合は、上流の変更点とパッチの要否を確認。  |
+| インストール条件 | `--ignore-scripts` ではパッチが適用されず、SLDS Linter や Jest の一部機能が動きません。 |
 
 | npm 公式レジストリの配布元・ライセンス                                                                    | 一時対応と確認箇所                                                                                |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -46,22 +54,36 @@ Husky、lint-staged、Prettier、ESLint、SLDS Linter、LWC Jest など、コミ
 | [jest-runtime](https://www.npmjs.com/package/jest-runtime)（MIT）                                         | `globSync` で拡張子を省略したモジュールの候補を検索します。                                       |
 | [@jest/reporters](https://www.npmjs.com/package/@jest/reporters)（MIT）                                   | `globSync` でカバレッジのしきい値を適用するファイルを検索します。                                 |
 
-`overrides` は、SLDS の `css-what`、Jest の `glob`、LWC ESLint の `minimatch` に修正版を指定します。カバレッジ用の `test-exclude` も新しい検索 API に対応した版へ更新し、配下の `glob` と `minimatch` を固定します。ESLint が使う `minimatch` 3 系は維持します。
-
-Dependabot の更新時に、上流の依存範囲と読み込み方法を確認します。上流が修正版を採用した経路から該当する固定とパッチを外し、再インストール後に監査、ESLint、SLDS Linter、Jest、上表の操作を確認します。監査ではローカルパッチの内容や API の互換性までは検証できません。最後のパッチを撤去するときは `postinstall` と `patch-package` も削除します。
+| 項目           | 内容                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| overrides      | `overrides` は、SLDS の `css-what`、Jest の `glob`、LWC ESLint の `minimatch` に修正版を指定。                                  |
+| カバレッジ     | カバレッジ用の `test-exclude` も新しい検索 API に対応した版へ更新し、配下の `glob` と `minimatch` を固定します。                |
+| ESLint         | ESLint が使う `minimatch` 3 系は維持します。                                                                                    |
+| Dependabot     | Dependabot の更新時に、上流の依存範囲と読み込み方法を確認。                                                                     |
+| 修正版の公開後 | 上流が修正版を採用した経路から該当する固定とパッチを外し、再インストール後に監査、ESLint、SLDS Linter、Jest、上表の操作を確認。 |
+| 監査           | 監査ではローカルパッチの内容や API の互換性までは検証できません。                                                               |
+| 最終確認       | 最後のパッチを撤去するときは `postinstall` と `patch-package` も削除します。                                                    |
 
 ### npm インストール時の非推奨通知とスクリプトの扱い
 
-- LWC のテスト変換では、旧 Babel プラグインの読み込み先を公式後継の `@babel/plugin-transform-dynamic-import` に指定しています。LWC Jest の更新で後継版が直接使われるようになったら、この指定を外します。
-- SLDS Linter が利用する Cheerio の `encoding-sniffer` と、Jest の `jest-environment-jsdom`・`jsdom` を更新し、旧文字コード処理と DOM の依存を置き換えています。上流の対応後は該当する固定を外し、文字コード判定、Shadow DOM 内の通知、画面再読み込みのテストを確認します。再読み込みのテストは jsdom 内部の `_document._location` に依存するため、jsdom 更新時に委譲先も確認します。
-- Salesforce 公式の LWC Jest が依存する `@lwc/engine-server` は、npm のインストール時に通知がなくても配布元の README では非推奨です。LWC Jest の更新時に SSR の依存先を確認します。
-- macOS の `fsevents` は配布済みのバイナリでファイル監視ができるため、`allowScripts` でインストールスクリプトの実行を拒否しています。更新時は `npm install-scripts ls` で未確認のスクリプトを調べ、macOS でファイルの変更通知が届くことを確認します。
+| 項目       | 内容                                                                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Babel      | LWC のテスト変換では、旧 Babel プラグインの読み込み先を公式後継の `@babel/plugin-transform-dynamic-import` に指定しています。<br>LWC Jest の更新で後継版が直接使われるようになったら、この指定を外します。                                        |
+| SLDSの依存 | SLDS Linter が利用する Cheerio の `encoding-sniffer` と、Jest の `jest-environment-jsdom`・`jsdom` を更新し、旧文字コード処理と DOM の依存を置き換えています。                                                                                    |
+| 上流対応後 | 上流の対応後は該当する固定を外し、文字コード判定、Shadow DOM 内の通知、画面再読み込みのテストを確認。                                                                                                                                             |
+| 再読み込み | 再読み込みのテストは jsdom 内部の `_document._location` に依存するため、jsdom 更新時に委譲先も確認します。                                                                                                                                        |
+| LWC Jest   | Salesforce 公式の LWC Jest が依存する `@lwc/engine-server` は、npm のインストール時に通知がなくても配布元の README では非推奨です。<br>LWC Jest の更新時に SSR の依存先を確認。                                                                   |
+| macOS      | macOS の `fsevents` は配布済みのバイナリでファイル監視ができるため、`allowScripts` でインストールスクリプトの実行を拒否しています。<br>更新時は `npm install-scripts ls` で未確認のスクリプトを調べ、macOS でファイルの変更通知が届くことを確認。 |
+
+---
 
 ## Prettier
 
-Salesforce 開発では Apex、metadata、LWC を 4 spaces で扱います。
-
-このプロジェクトの Prettier 設定は、Salesforce のサンプルギャラリーで使われている DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の構成を参考にしています。参考元の設定そのものではなく、`.prettierrc` と `package.json` に採用した現在の設定をこのプロジェクトの基準とします。
+| 項目             | 内容                                                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 参考元           | Salesforce 開発では Apex、metadata、LWC を 4 spaces で扱います。                                                                                            |
+| プロジェクト設定 | このプロジェクトの Prettier 設定は、Salesforce のサンプルギャラリーで使われている DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の構成を参考にしています。 |
+| 適用範囲         | 参考元の設定そのものではなく、`.prettierrc` と `package.json` に採用した現在の設定をこのプロジェクトの基準とします。                                        |
 
 ### Prettier 関連ファイル
 
@@ -75,14 +97,16 @@ Salesforce 開発では Apex、metadata、LWC を 4 spaces で扱います。
 
 ### 導入手順
 
-1. `.prettierrc` に 4 spaces 前提の Prettier 設定を入れる。
-2. `.prettierignore` で整形対象外を確認する。
-3. `package.json` に scripts、`lint-staged`、必要な devDependencies を揃える。
-4. `npm install` で `package-lock.json` を更新する。
-5. `npm run prettier` を実行し、初回整形差分を確認する。
-6. `npm run prettier:verify` を実行する。
-7. Apex を含む場合は、必要に応じて `sf code-analyzer run` と Apex test を実行する。
-8. このドキュメントと同じ粒度で、対象プロジェクトの setup docs に採用内容を残す。
+| 手順 | 操作・確認内容                                                                   |
+| ---- | -------------------------------------------------------------------------------- |
+| 1    | `.prettierrc` に 4 spaces 前提の Prettier 設定を入れる。                         |
+| 2    | `.prettierignore` で整形対象外を確認する。                                       |
+| 3    | `package.json` に scripts、`lint-staged`、必要な devDependencies を揃える。      |
+| 4    | `npm install` で `package-lock.json` を更新する。                                |
+| 5    | `npm run prettier` を実行し、初回整形差分を確認する。                            |
+| 6    | `npm run prettier:verify` を実行する。                                           |
+| 7    | Apex を含む場合は、必要に応じて `sf code-analyzer run` と Apex test を実行する。 |
+| 8    | このドキュメントと同じ粒度で、対象プロジェクトの setup docs に採用内容を残す。   |
 
 ### 確認コマンド
 
@@ -100,15 +124,17 @@ sf code-analyzer run --target force-app
 sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-org <alias>
 ```
 
-- `.prettierrc` で `tabWidth: 4` を明示する。
-- `singleQuote: true` と `trailingComma: none` を使う。
-- `prettier-plugin-apex` と `@prettier/plugin-xml` を使う。
-- `npm run prettier` は手動の整形コマンドとして用意する。
-- `npm run prettier:verify` は整形確認用として使う。
-- `lint-staged` では staged files に対して Prettier の自動 write を実行する。
+| 確認項目                                                                    |
+| --------------------------------------------------------------------------- |
+| `.prettierrc` で `tabWidth: 4` を明示する。                                 |
+| `singleQuote: true` と `trailingComma: none` を使う。                       |
+| `prettier-plugin-apex` と `@prettier/plugin-xml` を使う。                   |
+| `npm run prettier` は手動の整形コマンドとして用意する。                     |
+| `npm run prettier:verify` は整形確認用として使う。                          |
+| `lint-staged` では staged files に対して Prettier の自動 write を実行する。 |
 
-`prettier --write` は対象ファイルを書き換えるため、Apex や Salesforce metadata を含む変更では実行後に `git diff` を確認します。
-コミット時にも staged files が書き換わる可能性があるため、コミット後に `git show` や `git diff HEAD^ HEAD` で実際に入った差分を確認します。
+`prettier --write` は対象ファイルを書き換えるため、Apex や Salesforce metadata を含む変更では実行後に `git diff` を確認。
+コミット時にも staged files が書き換わる可能性があるため、コミット後に `git show` や `git diff HEAD^ HEAD` で実際に入った差分を確認。
 
 ### Prettier が動くタイミング
 
@@ -147,6 +173,8 @@ commit
 編集済みでも `git add` していないファイルは、commit 時の `lint-staged` 対象にはなりません。
 `.prettierignore` に含まれるファイルやディレクトリも対象外です。
 
+---
+
 ## Salesforce CLI
 
 CLI の動作確認:
@@ -161,14 +189,16 @@ Salesforce 開発組織へログインする場合:
 sf org login web --alias <alias> --set-default --browser chrome
 ```
 
-`--set-default`と`--browser`の動作は、Salesforce CLIの[plugin-auth公式リファレンス](https://github.com/salesforcecli/plugin-auth)を参照します。
+| 項目          | 内容                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CLIオプション | `--set-default`と`--browser`の動作は、Salesforce CLIの[plugin-auth公式リファレンス](https://github.com/salesforcecli/plugin-auth)を参照します。                                                                                                 |
+| 組織操作      | 接続済みの Salesforce 組織に対する deploy、delete、retrieve、test などの操作は、実行前に対象と目的を確認。<br>開発タスクで deploy や Apex test を行う場合は、現在接続されている組織だけを対象にし、明示依頼なしに target org を切り替えません。 |
 
-接続済みの Salesforce 組織に対する deploy、delete、retrieve、test などの操作は、実行前に対象と目的を確認します。
-開発タスクで deploy や Apex test を行う場合は、現在接続されている組織だけを対象にし、明示依頼なしに target org を切り替えません。
+---
 
 ## セットアップ確認
 
-主要なローカルチェックを実行します。
+主要なローカルチェックを実行。
 
 ```sh
 npm run prettier:verify
@@ -180,6 +210,9 @@ npm audit --audit-level=high
 npm run code-analyzer:ci
 ```
 
-`npm run lint:slds` が SLDS 違反0件または実際の違反一覧を出力すれば、lockfile に固定された SLDS Linter をローカルで実行できています。
-
-`npm run code-analyzer:ci` が解析結果を出力すれば、Salesforce Code Analyzerは実行できています。指摘がある場合はコマンドが失敗します。実行できたことと品質確認の成功を区別し、停止条件は[AIエージェント開発ルール](../development/agent-development-rules.md#静的解析)に従ってください。
+| 項目     | 内容                                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| コマンド | `npm run lint:slds` が SLDS 違反0件または実際の違反一覧を出力すれば、lockfile に固定された SLDS Linter をローカルで実行できています。              |
+| 実行結果 | `npm run code-analyzer:ci` が解析結果を出力すれば、Salesforce Code Analyzerは実行できています。                                                    |
+| 指摘時   | 指摘がある場合はコマンドが失敗します。                                                                                                             |
+| 確認範囲 | 実行できたことと品質確認の成功を区別し、停止条件は[AIエージェント開発ルール](../development/agent-development-rules.md#静的解析)に従ってください。 |

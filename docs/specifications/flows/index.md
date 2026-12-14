@@ -9,6 +9,8 @@ Flow で実装した機能の仕様書一覧です。
 | 顧客満足度アンケート    | `customer_satisfaction` | [顧客満足度アンケート](customer-satisfaction/index.md) |
 | 推奨度アンケート（NPS） | `net_promoter_score`    | [推奨度アンケート（NPS）](net-promoter-score/index.md) |
 
+---
+
 ## トランザクションセキュリティ（Transaction Security Flow）
 
 | 機能                         | 主なメタデータ                              | 仕様書                                                            |
