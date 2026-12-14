@@ -1,0 +1,161 @@
+name: Salesforce Agent Skills updates
+
+on:
+    schedule:
+        - cron: '17 6 * * *'
+          timezone: Asia/Tokyo
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: salesforce-agent-skills
+    cancel-in-progress: false
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    collect:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        outputs:
+            changed: ${{ steps.compare.outputs.changed }}
+            tree: ${{ steps.compare.outputs.tree }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '>=24.22.1 <25'
+                  package-manager-cache: false
+            - name: Collect all skills in an empty project
+              id: compare
+              run: |
+                  dest="$RUNNER_TEMP/skills"
+                  git init -q "$dest"
+                  cd "$dest"
+                  npx --yes skills@latest --version
+                  npx --yes skills@latest add https://github.com/forcedotcom/sf-skills/tree/main/skills --skill '*' --agent codex --yes
+                  git add -f .agents/skills
+                  tree=$(git write-tree --prefix=.agents/skills/)
+                  echo "tree=$tree" >> "$GITHUB_OUTPUT"
+                  if [[ "$tree" != "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD:.agents/skills)" ]] ||
+                      ! cmp -s skills-lock.json "$GITHUB_WORKSPACE/skills-lock.json"; then
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                  fi
+            - uses: actions/upload-artifact@v7
+              if: steps.compare.outputs.changed == 'true'
+              with:
+                  name: skills-lock
+                  path: ${{ runner.temp }}/skills/skills-lock.json
+                  if-no-files-found: error
+                  retention-days: 1
+
+    propose:
+        needs: collect
+        if: needs.collect.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            issues: write
+            pull-requests: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/download-artifact@v8
+              with:
+                  name: skills-lock
+                  path: ${{ runner.temp }}/record
+            - name: Verify the complete upstream tree and stage only skills
+              env:
+                  TREE: ${{ needs.collect.outputs.tree }}
+              run: |
+                  git fetch --no-tags --depth=1 https://github.com/forcedotcom/sf-skills.git refs/heads/main
+                  sha=$(git rev-parse FETCH_HEAD)
+                  [[ "$TREE" == "$(git rev-parse FETCH_HEAD:skills)" ]] || exit 1
+                  git ls-tree -r FETCH_HEAD:skills | awk '$1 !~ /^100(644|755)$/ {exit 1}'
+                  git ls-tree --name-only FETCH_HEAD:skills | LC_ALL=C sort > "$RUNNER_TEMP/names"
+                  lock="$RUNNER_TEMP/record/skills-lock.json"
+                  jq -e --arg sha "$sha" '
+                      (.skills | length > 0) and
+                      (.skills | to_entries | all(
+                          .value.source == "forcedotcom/sf-skills" and .value.ref == "main" and
+                          .value.commit == $sha and .value.sourceType == "github" and
+                          .value.skillPath == ("skills/" + .key + "/SKILL.md") and
+                          (.value.computedHash | test("^[0-9a-f]{64}$"))
+                      ))' "$lock"
+                  jq -r '.skills | keys[]' "$lock" | diff -u "$RUNNER_TEMP/names" -
+                  cp "$lock" skills-lock.json
+                  git add skills-lock.json
+                  git rm -qr --cached .agents/skills
+                  git read-tree --prefix=.agents/skills/ "$TREE"
+                  git diff --cached --shortstat
+                  echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+            - name: Open one draft without overwriting an existing branch
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  branch="codex/agent-skills-$SOURCE_SHA"
+                  open=$(gh pr list --base main --state open --limit 1000 --json headRefName,isCrossRepository,url \
+                      --jq '.[] | select(.isCrossRepository == false) | select(.headRefName | startswith("codex/agent-skills-")) | .url')
+                  if [[ -n "$open" ]]; then
+                      echo "既存の更新PRを維持します $open"
+                      exit 0
+                  fi
+                  previous=$(gh pr list --base main --state closed --head "$branch" --json url --jq '.[].url')
+                  if [[ -n "$previous" ]]; then
+                      echo "終了した更新PRと同じ版の再提案を省略します $previous"
+                      exit 0
+                  fi
+                  gh auth setup-git
+                  [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]] || exit 1
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  title="Salesforce Agent Skills を ${SOURCE_SHA:0:8} に更新"
+                  git commit -qm "chore: $title"
+                  remote=$(git ls-remote origin "refs/heads/$branch")
+                  if [[ -z "$remote" ]]; then
+                      git push origin "HEAD:refs/heads/$branch"
+                  else
+                      git fetch origin "refs/heads/$branch"
+                      git diff --quiet HEAD FETCH_HEAD
+                  fi
+                  issue=$(gh issue list --state open --search "in:title $SOURCE_SHA" --json number,title \
+                      --jq ".[] | select(.title == \"Salesforce Agent Skills 更新 $SOURCE_SHA\") | .number")
+                  if [[ -z "$issue" ]]; then
+                      url=$(gh issue create --title "Salesforce Agent Skills 更新 $SOURCE_SHA" \
+                          --body "### メモ
+
+                  配布元の変更を確認する。
+
+                  ### 補足
+
+                  https://github.com/forcedotcom/sf-skills/commit/$SOURCE_SHA")
+                      issue=${url##*/}
+                  fi
+                  [[ "$issue" =~ ^[0-9]+$ ]] || exit 1
+                  gh pr create --draft --base main --head "$branch" --title "chore: $title" --body "## Issue
+
+                  Closes #$issue
+
+                  ## 変更内容
+
+                  Salesforce Agent Skills と取得記録を更新。
+                  https://github.com/forcedotcom/sf-skills/commit/$SOURCE_SHA
+
+                  ## 確認結果
+
+                  | 種別 | チェック項目 | 結果 | 備考 |
+                  | ---- | ---- | ---- | ---- |
+                  | 取得 | 配布元のツリーと取得記録 | 一致 | $(jq '.skills | length' skills-lock.json)件 |
+
+                  ## レビュー観点
+
+                  追加・変更・削除と実行スクリプトを確認し、担当者・ラベル・Project を設定する。"
