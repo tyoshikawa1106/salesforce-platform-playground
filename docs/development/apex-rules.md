@@ -453,20 +453,19 @@ if (canDelete) {
 
 handlerが処理順序と必要なDMLを担当し、業務判断・対象レコードの組み立て・集計はservice、SOQLはselectorに配置します。
 
-| 項目           | ルール                                                                                                                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 単位           | 一オブジェクト一Triggerを原則とする。                                                                                                                           |
-| 責務           | Trigger は共有ルールが効く前提にしない。<br>Trigger 起点の処理では、必要な権限確認、共有ルール、CRUD / FLS の考慮を handler / service / selector 側で明示する。 |
-| 初期構成       | 最初から 1 処理 1 クラスに分けすぎず、小さい処理は feature 単位の service に置く。                                                                              |
-| 複雑な処理     | 複雑化した処理だけ専用クラスへ切り出す。                                                                                                                        |
-| 本体           | trigger 外でも使う処理は、trigger 名を含まない service / domain へ昇格する。                                                                                    |
-| 分離           | trigger のために必要な SOQL は、まず feature 単位の selector に置く。                                                                                           |
-| 取得処理の共用 | 同じ取得処理が複数機能で必要になった場合に、共通 selector への切り出しを検討する。                                                                              |
-| 命名           | 命名だけを `Service` / `Selector` / `Domain` に置き換えず、責務が合っているかを確認する。                                                                       |
-| 委譲先         | Trigger 本体には SOQL、DML、業務判断を書かず、Trigger context ごとの handler 呼び出しに留める。                                                                 |
-| Handler        | handler は trigger context を bulk 前提で受け取り、必要に応じて `List<SObject>` / `Map<Id, SObject>` から対象型へ変換する。                                     |
-| 再帰           | recursion 対策は static flag だけに頼らず、変更前後の値比較、処理対象の絞り込み、再更新しない設計を優先する。                                                   |
-| before         | before trigger で設定できる値は before で設定し、不要な self-update DML を避ける。                                                                              |
+| 項目       | ルール                                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 単位       | 一オブジェクト一Triggerを原則とする。                                                                                                                           |
+| 責務       | Trigger は共有ルールが効く前提にしない。<br>Trigger 起点の処理では、必要な権限確認、共有ルール、CRUD / FLS の考慮を handler / service / selector 側で明示する。 |
+| 初期構成   | 最初から 1 処理 1 クラスに分けすぎず、小さい処理は feature 単位の service に置く。                                                                              |
+| 複雑な処理 | 複雑化した処理だけ専用クラスへ切り出す。                                                                                                                        |
+| 本体       | trigger 外でも使う処理は、trigger 名を含まない service / domain へ昇格する。                                                                                    |
+| 分離       | Trigger で必要な SOQL は機能ごとの Selector に置く。                                                                                                            |
+| 命名       | 命名だけを `Service` / `Selector` / `Domain` に置き換えず、責務が合っているかを確認する。                                                                       |
+| 委譲先     | Trigger 本体には SOQL、DML、業務判断を書かず、Trigger context ごとの handler 呼び出しに留める。                                                                 |
+| Handler    | handler は trigger context を bulk 前提で受け取り、必要に応じて `List<SObject>` / `Map<Id, SObject>` から対象型へ変換する。                                     |
+| 再帰       | recursion 対策は static flag だけに頼らず、変更前後の値比較、処理対象の絞り込み、再更新しない設計を優先する。                                                   |
+| before     | before trigger で設定できる値は before で設定し、不要な self-update DML を避ける。                                                                              |
 
 ### Trigger の書き方
 
