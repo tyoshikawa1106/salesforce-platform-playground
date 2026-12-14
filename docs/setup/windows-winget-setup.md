@@ -14,15 +14,14 @@ PowerShell固有の操作が必要な復旧手順では、その箇所に実行�
 
 このリポジトリで使う主なツールは次のとおりです。
 
-| ツール           | 役割                                                                 | 管理方法                   |
-| ---------------- | -------------------------------------------------------------------- | -------------------------- |
-| Git              | ソースコードのバージョン管理                                         | winget                     |
-| GitHub CLI       | GitHub 認証、Issue、Pull Request、CI 状態確認                        | winget                     |
-| Salesforce CLI   | Salesforce 開発、組織操作、メタデータ操作                            | 公式EXE                    |
-| Node.js / npm    | npm scripts、ESLint、SLDS Linter、Prettier、LWC Jest、開発依存の実行 | Volta                      |
-| Java JDK         | Salesforce Code Analyzer の PMD / CPD / SFGE engine で利用           | winget                     |
-| Python 3.10 以降 | Salesforce Code Analyzer の Flow engine で利用                       | winget                     |
-| Heroku CLI       | Heroku アプリケーション管理                                          | 公式インストーラー（任意） |
+| ツール           | 役割                                                                 | 管理方法 |
+| ---------------- | -------------------------------------------------------------------- | -------- |
+| Git              | ソースコードのバージョン管理                                         | winget   |
+| GitHub CLI       | GitHub 認証、Issue、Pull Request、CI 状態確認                        | winget   |
+| Salesforce CLI   | Salesforce 開発、組織操作、メタデータ操作                            | 公式EXE  |
+| Node.js / npm    | npm scripts、ESLint、SLDS Linter、Prettier、LWC Jest、開発依存の実行 | Volta    |
+| Java JDK         | Salesforce Code Analyzer の PMD / CPD / SFGE engine で利用           | winget   |
+| Python 3.10 以降 | Salesforce Code Analyzer の Flow engine で利用                       | winget   |
 
 ---
 
@@ -173,27 +172,7 @@ python --version
 
 ---
 
-## 6. Heroku CLI（任意）
-
-| 項目     | 内容                                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 利用範囲 | このリポジトリでは Heroku CLI は不要です。Heroku アプリケーションを扱う場合だけインストールします。                                                                                               |
-| winget   | wingetの`Heroku.HerokuCLI`は現行版ではないため使用しません。<br>Herokuの[Heroku CLI公式手順](https://devcenter.heroku.com/articles/heroku-cli)から、Windows用インストーラーを選択して実行します。 |
-| 動作確認 | 確認:                                                                                                                                                                                             |
-
-```text
-heroku --version
-```
-
-Heroku にログインする場合:
-
-```text
-heroku login
-```
-
----
-
-## 7. Salesforce Code Analyzer plugin
+## 6. Salesforce Code Analyzer plugin
 
 Salesforce CLI に Code Analyzer plugin が入っていることを確認。
 
@@ -214,7 +193,7 @@ Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで
 
 ---
 
-## 8. インストール確認
+## 7. インストール確認
 
 ### winget パッケージ
 
@@ -234,7 +213,7 @@ Python 3.13
 Volta
 ```
 
-Salesforce CLIと任意のHeroku CLIはwinget管理ではないため、この一覧には含まれません。
+Salesforce CLIはwinget管理ではないため、この一覧には含まれません。
 
 ### バージョン
 
@@ -277,7 +256,7 @@ sf plugins --core
 
 ---
 
-## 9. プロジェクト依存のセットアップ
+## 8. プロジェクト依存のセットアップ
 
 | 項目             | 内容                                                                                                                                                                                           |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -287,7 +266,7 @@ sf plugins --core
 
 ---
 
-## 10. 定期メンテナンス
+## 9. 定期メンテナンス
 
 winget で管理しているツールは、更新対象を確認してから個別に更新します。
 更新コマンドの動作は、Microsoftの[winget upgrade公式手順](https://learn.microsoft.com/windows/package-manager/winget/upgrade)を参照します。
@@ -316,7 +295,7 @@ winget upgrade --id EclipseAdoptium.Temurin.21.JDK -e --source winget
 winget upgrade --id Python.Python.3.13 -e --source winget
 ```
 
-Salesforce CLIとHeroku CLIの更新は、それぞれの公式手順に従います。
+Salesforce CLIの更新は、公式手順に従います。
 
 `winget upgrade --all`はこのリポジトリ以外のアプリケーションも更新するため、標準手順にはしません。
 

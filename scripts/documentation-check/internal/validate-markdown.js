@@ -22,10 +22,6 @@ const unsafeCommandRules = Object.freeze([
         pattern: /^winget\s+install\b.*\bSalesforce\.CLI\b/i
     },
     {
-        message: 'Heroku CLIは公式Windowsインストーラーを案内してください。',
-        pattern: /^winget\s+install\b.*\bHeroku\.HerokuCLI\b/i
-    },
-    {
         message: 'Code Analyzerは公式のplugin名code-analyzerで導入してください。',
         pattern: /^sf\s+plugins\s+install\s+@salesforce\/plugin-code-analyzer(?:\s|$)/i
     },

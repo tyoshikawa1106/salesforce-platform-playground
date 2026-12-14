@@ -15,7 +15,6 @@ Node.js / npm はプロジェクトごとに要求バージョンが変わりや
 | Node.js / npm    | npm scripts、ESLint、SLDS Linter、Prettier、LWC Jest、開発依存の実行 | Volta    |
 | Java JDK         | Salesforce Code Analyzer の PMD / CPD / SFGE engine で利用           | Homebrew |
 | Python 3.10 以降 | Salesforce Code Analyzer の Flow engine で利用                       | Homebrew |
-| Heroku CLI       | Heroku アプリケーション管理                                          | 任意     |
 
 ---
 
@@ -239,26 +238,7 @@ python3 --version
 
 ---
 
-## 6. Heroku CLI（任意）
-
-このリポジトリでは Heroku CLI は不要です。Heroku アプリケーションを扱う場合だけインストールします。
-[Heroku CLI公式手順](https://devcenter.heroku.com/articles/heroku-cli)で案内されているHomebrew formulaを使用。
-
-```sh
-brew install heroku/brew/heroku
-```
-
-formulaを完全修飾名で指定し、`heroku/brew` tap全体への信頼は追加しません。
-
-Heroku にログインする場合:
-
-```sh
-heroku login
-```
-
----
-
-## 7. Salesforce Code Analyzer plugin
+## 6. Salesforce Code Analyzer plugin
 
 Salesforce CLI に Code Analyzer plugin が入っていることを確認。
 
@@ -279,7 +259,7 @@ Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで
 
 ---
 
-## 8. インストール確認
+## 7. インストール確認
 
 ### Homebrew パッケージ
 
@@ -298,12 +278,6 @@ openjdk@25
 python@3.13
 sf
 volta
-```
-
-Heroku CLI を任意で入れている場合は、次も表示されます。
-
-```text
-heroku/brew/heroku
 ```
 
 ### バージョン
@@ -348,7 +322,7 @@ sf plugins --core
 
 ---
 
-## 9. プロジェクト依存のセットアップ
+## 8. プロジェクト依存のセットアップ
 
 [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。
 
@@ -358,7 +332,7 @@ Python の初期化エラーが出る場合は、`python3 --version` と `which 
 
 ---
 
-## 10. 定期メンテナンス
+## 9. 定期メンテナンス
 
 Homebrew で管理しているツールは、更新対象と削除対象を確認してから変更します。
 各コマンドの影響と`--dry-run`は、Homebrewの[公式マニュアル](https://docs.brew.sh/Manpage)を参照します。
@@ -384,12 +358,6 @@ brew outdated
 
 ```sh
 brew upgrade git gh sf openjdk@25 python@3.13 volta
-```
-
-Heroku CLIを導入している場合は、必要に応じて個別に更新します。
-
-```sh
-brew upgrade heroku/brew/heroku
 ```
 
 削除対象の確認:
