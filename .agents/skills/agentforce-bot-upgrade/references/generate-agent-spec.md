@@ -68,6 +68,7 @@ Use this when user provides Einstein Bot artifacts and asks to migrate/upgrade i
    - invocation/action inventory
    - fallback/escalation behavior
 3. **Map Einstein Bot -> Agent Spec components** — Read [Mapping Rules](mapping-rules.md) and produce topic/subagent, action, routing, and state mappings.
+   - **Menu hierarchy decision (required when the bot has menu redirections).** Before mapping subagents, if the dialog graph has menu redirections (including nested menu → sub-menu → next sub-menu chains), ask the user to choose between **1. Flattened menu structure (Recommended)**, where every set of user selections in the menu hierarchy is handled by a subagent (one subagent can handle several sets of selections), and **2. User selection per menu**, which keeps the bot's menu-by-menu behavior. Follow [Menu Hierarchy Strategy Decision](handoff-output-format.md#menu-hierarchy-strategy-decision-required-when-menus-exist). When `--interactive=false`, apply Flattened menu structure without prompting and record it as an auto-applied decision.
 4. **Generate handoff artifacts** — Read [Handoff Output Format](handoff-output-format.md) and write:
    - `<run_project_dir>/<AgentName>-AgentSpec.md`
    - `<run_project_dir>/<AgentName>-einstein-bot-handoff.json`
@@ -95,7 +96,7 @@ Use this when user provides Einstein Bot artifacts and asks to migrate/upgrade i
      It is followed by a "Remaining orchestrator steps" checklist. Fill in this bot's concrete paths, org alias, and agent API name:
      1. **Step 4 — Post-conversion enhancements.** Run the [Post-Conversion Enhancements Reference](post-conversion-enhancements-reference.md) workflow on the generated `.agent` file, editing it in place.
      2. **Step 4 — Compile** (online mode only). Redeploy the bundle and run `sf agent validate authoring-bundle --api-name <AgentApiName> --target-org <org-alias> --json`.
-     3. **Step 4 — Commit** (online mode only, and only when compile succeeds). Run `sf agent publish authoring-bundle --api-name <AgentApiName> --target-org <org-alias> --json`.
+     3. **Step 4 — Commit** (online mode only, and only when compile succeeds). Run `sf agent publish authoring-bundle --api-name <AgentApiName> --source-type Bot --target-org <org-alias> --json`. Drop `--source-type Bot` only when the sf CLI is older than 2.159.7 (`source_type_supported=false`).
         - This commit is pre-authorized by the orchestrator. Do not ask for publish approval, and do not require live preview.
         - Never activate.
         - If publish fails, fix the cause and retry, or record the failure and continue.
