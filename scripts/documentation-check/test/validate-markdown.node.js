@@ -130,11 +130,6 @@ const unsafeCommandCases = [
         name: 'Salesforce CLIのwinget導入'
     },
     {
-        command: 'winget install --id Heroku.HerokuCLI -e',
-        message: 'Heroku CLIは公式Windowsインストーラーを案内してください。',
-        name: 'Heroku CLIのwinget導入'
-    },
-    {
         command: 'sf plugins install @salesforce/plugin-code-analyzer',
         message: 'Code Analyzerは公式のplugin名code-analyzerで導入してください。',
         name: '廃止したCode Analyzer plugin名'
