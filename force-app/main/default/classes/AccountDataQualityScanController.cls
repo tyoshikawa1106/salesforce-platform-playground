@@ -8,7 +8,7 @@ public with sharing class AccountDataQualityScanController {
 
     // 参照権限不足では結果や履歴なし表示に進めず権限確認を案内
     private static final String READ_ACCESS_MESSAGE =
-        '取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。';
+        '取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。';
 
     private static AccountDataQualityScanService service = new AccountDataQualityScanService();
     private static AccountDataQualityScanSelector selector = new AccountDataQualityScanSelector();

@@ -12,8 +12,8 @@ describe('レコードモーダルの操作結果', () => {
     });
 
     it.each([
-        { files: [], message: '0 件のファイルを登録しました。' },
-        { files: [{ name: 'one.pdf' }, { name: 'two.pdf' }], message: '2 件のファイルを登録しました。' }
+        { files: [], message: '0件のファイルを登録しました。' },
+        { files: [{ name: 'one.pdf' }, { name: 'two.pdf' }], message: '2件のファイルを登録しました。' }
     ])('アップロード件数を通知する: $message', ({ files, message }) => {
         expect(createCompletionResult({ files })).toEqual({ title: 'アップロードしました', message });
     });

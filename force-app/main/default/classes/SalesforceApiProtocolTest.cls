@@ -211,7 +211,7 @@ private with sharing class SalesforceApiProtocolTest {
                     reader.readAuditRecords(invalid);
                     Assert.fail();
                 } catch (AuraHandledException e) {
-                    Assert.areEqual('項目の作成・更新情報をすべて取得できませんでした。', e.getMessage());
+                    Assert.areEqual('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。', e.getMessage());
                 }
             }
             for (Object invalidRow : new List<Object>{ null, new Map<String, Object>{ 'Id' => '' } }) {

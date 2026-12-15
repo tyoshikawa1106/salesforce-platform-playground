@@ -77,7 +77,7 @@ export function createCountCards(metricItems = [], loading = false) {
             // 画面上のオブジェクト名を表示
             label,
             // 取得不可のタイトルにも説明文を追加せず表示値を使用
-            countTitle: metricItem.available !== true ? formattedValue : `${formattedValue} 件`,
+            countTitle: metricItem.available !== true ? formattedValue : `${formattedValue}件`,
             // カード本体へ表示する件数文字列を設定
             formattedValue,
             // 初回取得と再取得中はカード操作を抑止

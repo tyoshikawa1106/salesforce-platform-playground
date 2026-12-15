@@ -156,7 +156,7 @@ private with sharing class TestDataDeleteControllerTest {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(null, new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
@@ -173,7 +173,7 @@ private with sharing class TestDataDeleteControllerTest {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions('Account', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
@@ -190,7 +190,7 @@ private with sharing class TestDataDeleteControllerTest {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
             TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions('DELETE_ALL', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。', result.errorMessage);
+            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());

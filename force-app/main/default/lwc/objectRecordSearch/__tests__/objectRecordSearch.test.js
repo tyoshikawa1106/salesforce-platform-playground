@@ -226,7 +226,7 @@ describe('c-object-record-search', () => {
         const element = createComponent();
 
         searchRecords.error(
-            { message: 'insufficient access: 参照権限がありません。' },
+            { message: 'insufficient access: 参照権限が必要です。システム管理者にお問い合わせください。' },
             403
         );
         await flushPromises();
@@ -235,7 +235,7 @@ describe('c-object-record-search', () => {
         expect(alert.textContent).toContain(
             'アクセス権限を確認してください'
         );
-        expect(alert.textContent).toContain('参照権限がありません。');
+        expect(alert.textContent).toContain('参照権限が必要です。システム管理者にお問い合わせください。');
         await expect(element).toBeAccessible();
     });
 
@@ -243,7 +243,7 @@ describe('c-object-record-search', () => {
         const element = createComponent();
 
         searchRecords.error(
-            { message: 'INSUFFICIENT ACCESS: 参照権限がありません。' },
+            { message: 'INSUFFICIENT ACCESS: 参照権限が必要です。システム管理者にお問い合わせください。' },
             500
         );
         await flushPromises();
@@ -270,9 +270,9 @@ describe('c-object-record-search', () => {
         expect(findButton(element, '選択したレコードを削除').disabled).toBe(
             true
         );
-        expect(text).toContain('取引先を作成する権限がありません。');
-        expect(text).toContain('取引先を編集する権限がありません。');
-        expect(text).toContain('取引先を削除する権限がありません。');
+        expect(text).toContain('取引先を作成する権限が必要です。システム管理者にお問い合わせください。');
+        expect(text).toContain('取引先を編集する権限が必要です。システム管理者にお問い合わせください。');
+        expect(text).toContain('取引先を削除する権限が必要です。システム管理者にお問い合わせください。');
         expect(
             element.shadowRoot.querySelector('lightning-datatable').columns
         ).not.toEqual(

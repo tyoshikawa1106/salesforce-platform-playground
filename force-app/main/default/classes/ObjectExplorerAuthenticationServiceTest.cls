@@ -79,7 +79,7 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
                     service.requireAuthenticationUrl(invalid);
                     Assert.fail();
                 } catch (AuraHandledException e) {
-                    Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。', e.getMessage());
+                    Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。', e.getMessage());
                 }
             }
             Test.stopTest();

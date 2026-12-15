@@ -79,7 +79,7 @@ public with sharing class TestDataDeleteService {
         }
         // 個別の権限セット名に依存せずSalesforceの実効権限を使用
         if (permissions.isEmpty() || permissions[0].PermissionsModifyAllData != true) {
-            wrapper.errorMessage = '「すべてのデータの編集」権限が必要です。';
+            wrapper.errorMessage = '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
             return wrapper;
         }
         // 現在の組織メタデータと実行ユーザーの権限を取得
@@ -126,7 +126,7 @@ public with sharing class TestDataDeleteService {
             // 一つでも権限不足なら削除開始前に拒否
             wrapper.labels.put(objectName, description.getLabel());
             if (!allowedObjects.contains(objectName)) {
-                wrapper.errorMessage = objectName + 'の参照・削除権限が必要です。';
+                wrapper.errorMessage = objectName + 'の参照・削除権限が必要です。システム管理者にお問い合わせください。';
             }
         }
         return wrapper;

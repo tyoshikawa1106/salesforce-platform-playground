@@ -26,7 +26,7 @@ public with sharing class ExternalClientAppManagerService {
     private void requireFeatureAccess(Boolean allowed) {
         // API管理権限とは別に画面機能の利用を制限
         if (allowed != true) {
-            throw new ValidationException('資格情報の更新権限がありません。');
+            throw new ValidationException('資格情報の更新権限が必要です。システム管理者にお問い合わせください。');
         }
     }
 

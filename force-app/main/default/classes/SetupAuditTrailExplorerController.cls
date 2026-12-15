@@ -187,7 +187,7 @@ public with sharing class SetupAuditTrailExplorerController {
         List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(criteria, projection, sizeLimit);
         // 先読み済みの続きが空なら、履歴の再取得を案内
         if (criteria.nextId != null && rows.isEmpty()) {
-            throw new AuraHandledException('続きの履歴を取得できませんでした。もう一度取得してください。');
+            throw new AuraHandledException('続きの履歴を取得できませんでした。もう一度お試しください。');
         }
         return rows;
     }

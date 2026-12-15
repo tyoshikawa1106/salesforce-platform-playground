@@ -117,7 +117,7 @@ private with sharing class OrgExplorerServiceTest {
                     );
                 Assert.fail();
             } catch (AuraHandledException error) {
-                Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', error.getMessage());
+                Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', error.getMessage());
             }
             Test.stopTest();
         }

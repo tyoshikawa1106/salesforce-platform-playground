@@ -25,7 +25,7 @@ public with sharing class TestDataDeleteBatchService {
             permissions.isEmpty() ||
             permissions[0].PermissionsModifyAllData != true
         ) {
-            wrapper.errorMessage = '開発組織と「すべてのデータの編集」権限が必要です。';
+            wrapper.errorMessage = '開発組織と「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
             return wrapper;
         }
         // 外部から書き換えられた計画を固定の許可リストと照合
@@ -63,7 +63,7 @@ public with sharing class TestDataDeleteBatchService {
         // 読み取り不能を空データと誤認しない
         Schema.DescribeSObjectResult description = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         if (!description.isAccessible() || !description.isQueryable() || !description.isDeletable()) {
-            return objectName + 'の参照・削除権限が必要です。';
+            return objectName + 'の参照・削除権限が必要です。システム管理者にお問い合わせください。';
         }
         return '';
     }

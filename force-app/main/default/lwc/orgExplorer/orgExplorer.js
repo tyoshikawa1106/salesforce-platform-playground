@@ -343,8 +343,8 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 別のモードへ自動で切り替えて権限不足を隠さない。
                 this.error =
                     this.mode === 'ROLE'
-                        ? 'ロールを表示するための参照権限がありません。'
-                        : '上司階層を表示するための参照権限がありません。';
+                        ? 'ロールを表示するための参照権限が必要です。システム管理者にお問い合わせください。'
+                        : '上司階層を表示するための参照権限が必要です。システム管理者にお問い合わせください。';
                 // 許可のない構造照会を行わない。
                 return;
             }
@@ -522,7 +522,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                     ? this.graph.nodes[key]
                     : null;
             // 権限不足をユーザーなしと誤認させない。
-            this.memberError = this.membersEnabled ? '' : 'ユーザー一覧を参照する権限がありません。';
+            this.memberError = this.membersEnabled ? '' : 'ユーザー一覧を参照する権限が必要です。システム管理者にお問い合わせください。';
             // ユーザー参照が可能な場合だけ所属一覧を照会する。
             if (this.memberTarget && this.membersEnabled)
                 this.loadMemberPage(0, 0);
@@ -632,7 +632,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 生のナビゲーションエラーを公開しない。
                 this.memberError = getApexMessage(error, response
                     ? 'メンバーのリンクを生成できませんでした。対象を選択し直してください。'
-                    : '所属ユーザーを取得できませんでした。通信状態を確認して再試行してください。');
+                    : '所属ユーザーを取得できませんでした。通信状態を確認してから、もう一度お試しください。');
                 // 前のページ境界を再利用しない。
                 this.memberNextIndex = 0;
             }

@@ -56,7 +56,7 @@ it('keeps month controls and filters visible without data or exports during acce
 });
 
 it('keeps history and exports closed until access is confirmed and allows retry', async () => {
-    initialize.mockRejectedValueOnce({ body: { message: 'ログイン履歴の監視権限が必要です。' } });
+    initialize.mockRejectedValueOnce({ body: { message: 'ログイン履歴の監視権限が必要です。システム管理者にお問い合わせください。' } });
     const root = mount().shadowRoot;
     await flush();
     expect(root.querySelector('[role="alert"]').textContent).toContain('監視権限');
@@ -193,7 +193,7 @@ it('drops responses received after disconnect and recovers from temporary list f
     load.mockRejectedValueOnce(new Error('temporary'));
     document.body.appendChild(element);
     await flush();
-    reject({ body: { message: 'ログイン履歴の監視権限が必要です。' } });
+    reject({ body: { message: 'ログイン履歴の監視権限が必要です。システム管理者にお問い合わせください。' } });
     await flush();
     expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('履歴を取得できません');
     button(element.shadowRoot, '検索').click();

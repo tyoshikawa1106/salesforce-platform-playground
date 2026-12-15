@@ -1690,7 +1690,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             // 現在の条件での取得失敗だけを表示
             if (request === this.request) {
                 // 失敗内容を履歴画面で確認できるようにする。
-                this.error = getApexMessage(error, '設定変更履歴を取得できませんでした。');
+                this.error = getApexMessage(error, '設定変更履歴を取得できませんでした。もう一度お試しください。');
             }
         } finally {
             // 新しい要求の待機表示を保護する。
@@ -1765,7 +1765,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         } catch (error) {
             if (isCurrent()) {
                 // 取得失敗は分析タブだけに表示し、部分集計は公開しない。
-                this.analysisError = getApexMessage(error, '月全体の分析を取得できませんでした。');
+                this.analysisError = getApexMessage(error, '月全体の分析を取得できませんでした。もう一度お試しください。');
             }
         } finally {
             if (isCurrent()) {

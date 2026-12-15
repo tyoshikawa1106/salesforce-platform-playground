@@ -16,7 +16,7 @@ public with sharing class UserLocaleSettingsService {
             // 不完全な状態での保存を禁止
             wrapper.canEdit = false;
             // 取得失敗を画面へ通知
-            wrapper.errorMessage = '言語・地域の設定を取得できませんでした。';
+            wrapper.errorMessage = '言語・地域の設定を取得できませんでした。もう一度お試しください。';
             // 不完全な結果として返却
             return wrapper;
         }
@@ -101,7 +101,7 @@ public with sharing class UserLocaleSettingsService {
         // 更新権限がない要求を拒否
         if (!options.canEdit) {
             // 権限不足を利用者へ通知
-            wrapper.errorMessage = '言語・地域を変更する権限がありません。';
+            wrapper.errorMessage = '言語・地域を変更する権限が必要です。システム管理者にお問い合わせください。';
             // 更新対象を生成せず返却
             return wrapper;
         }

@@ -534,7 +534,7 @@ it('retries only the failed CSV page after a temporary connection error', async 
 
 it('shows a CSV permission error without retrying', async () => {
     load.request.mockResolvedValueOnce({ records: [] })
-        .mockRejectedValueOnce({ status: 403, body: { message: 'アクセス権限がありません。' } });
+        .mockRejectedValueOnce({ status: 403, body: { message: 'アクセス権限が必要です。システム管理者にお問い合わせください。' } });
     const component = mount();
     await flush();
     [...component.shadowRoot.querySelectorAll('lightning-button')]
@@ -544,7 +544,7 @@ it('shows a CSV permission error without retrying', async () => {
 
     expect(load.request).toHaveBeenCalledTimes(2);
     expect(currentDialog().querySelector('[role="alert"]').textContent)
-        .toContain('アクセス権限がありません。');
+        .toContain('アクセス権限が必要です。システム管理者にお問い合わせください。');
     expect(currentDialog().querySelector('[role="status"]')).toBeNull();
 });
 
@@ -1531,7 +1531,7 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();
     const notification = root.querySelector('header + [role="alert"]');
-    expect(notification.textContent).toContain('月全体の分析を取得できませんでした。');
+    expect(notification.textContent).toContain('月全体の分析を取得できませんでした。もう一度お試しください。');
     load.request.mockResolvedValueOnce({ buckets: [] });
     notification.querySelector('lightning-button').click();
     await flush();
@@ -1736,7 +1736,7 @@ it('未処理のApex例外を一覧取得の案内に置き換える', async () 
     const component = mount();
     load.request.mockRejectedValueOnce({ body: { exceptionType: 'System.QueryException', message: 'Unexpected query failure' } });
     await flush();
-    expect(component.shadowRoot.textContent).toContain('設定変更履歴を取得できませんでした。');
+    expect(component.shadowRoot.textContent).toContain('設定変更履歴を取得できませんでした。もう一度お試しください。');
     expect(component.shadowRoot.textContent).not.toContain('Unexpected query failure');
 });
 

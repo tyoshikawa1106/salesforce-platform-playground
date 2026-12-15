@@ -56,7 +56,7 @@ it('取得中と失敗をゼロ件として表示しない', async () => {
     expect(element.shadowRoot.querySelector('[role="status"]')).not.toBeNull();
     expect(element.shadowRoot.textContent).not.toContain('メンバーはいません');
     element.loading = false;
-    element.error = '所属ユーザーを取得できませんでした。';
+    element.error = '所属ユーザーを取得できませんでした。もう一度お試しください。';
     await flush();
     expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toBe(element.error);
     expect(element.shadowRoot.textContent).not.toContain('メンバーはいません');

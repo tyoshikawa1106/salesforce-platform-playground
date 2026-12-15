@@ -323,12 +323,12 @@ private with sharing class OrgExplorerAccessPolicyTest {
             OrgExplorerAccessPolicy.requireValidRequest('');
             AuraHandledException error = OrgExplorerAccessPolicy.createException('SERVER_ERROR');
 
-            Assert.areEqual('取得できませんでした。時間をおいて再試行してください。', error.getMessage());
+            Assert.areEqual('取得できませんでした。時間をおいてもう一度お試しください。', error.getMessage());
 
             // 参照拒否を内部の照会情報なしで通知
             error = OrgExplorerAccessPolicy.createException('ACCESS_DENIED');
 
-            Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', error.getMessage());
+            Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', error.getMessage());
 
             // 内部例外を固定メッセージへ変換し、公開済み例外を保持
             AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
@@ -370,9 +370,9 @@ private with sharing class OrgExplorerAccessPolicyTest {
             AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
             Test.stopTest();
             Assert.areEqual(published, retained);
-            Assert.areEqual('必要な参照権限がありません。管理者へ確認してください。', queryFailure.getMessage());
+            Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', queryFailure.getMessage());
             Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', cursorFailure.getMessage());
-            Assert.areEqual('取得できませんでした。時間をおいて再試行してください。', unknown.getMessage());
+            Assert.areEqual('取得できませんでした。時間をおいてもう一度お試しください。', unknown.getMessage());
         }
     }
 

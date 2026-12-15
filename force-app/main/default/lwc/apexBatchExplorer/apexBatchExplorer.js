@@ -71,7 +71,7 @@ export default class ApexBatchExplorer extends LightningElement {
             this.loadedAt = localDateTime(cutoff, this.zone);
         } catch (error) {
             // 別条件の正常表示を古い取得失敗で消さない。
-            if (version === this.requestVersion) this.error = error?.body?.message || '一覧を取得できませんでした。再試行してください。';
+            if (version === this.requestVersion) this.error = error?.body?.message || '一覧を取得できませんでした。もう一度お試しください。';
         } finally {
             if (version === this.requestVersion) this.loading = false;
         }

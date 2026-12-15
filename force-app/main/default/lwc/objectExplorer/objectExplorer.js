@@ -949,7 +949,7 @@ export default class ObjectExplorer extends LightningElement {
             // 取得失敗の処理場所をこの画面内へ表示
             this.reportClientError(error, 'loadRoot', 'object-info');
             // Apexの公開メッセージだけを表示
-            this.error = getApexMessage(error, 'オブジェクト構造を取得できませんでした。');
+            this.error = getApexMessage(error, 'オブジェクト構造を取得できませんでした。もう一度お試しください。');
         } finally {
             // 成功・失敗のどちらでも確定した図の表示へ戻す
             this.rootLoading = false;
@@ -1345,7 +1345,7 @@ export default class ObjectExplorer extends LightningElement {
             // 検索先の失敗を空候補として扱わない
             this.reportClientError(error, 'searchCandidates', 'searchObjects');
             // 空の検索結果と取得失敗を区別
-            this.candidateError = 'オブジェクト候補を取得できませんでした。';
+            this.candidateError = 'オブジェクト候補を取得できませんでした。もう一度お試しください。';
             // 取得失敗を候補0件として表示せず、クリックで再試行可能にする
             this.closeCandidates();
         } finally {
@@ -1494,7 +1494,7 @@ export default class ObjectExplorer extends LightningElement {
                 // 有効な要求の失敗だけを診断表示
                 this.reportClientError(error, 'handleCard', 'object-info');
                 // 表示できない理由を通知
-                this.error = getApexMessage(error, '詳細を取得できませんでした。');
+                this.error = getApexMessage(error, '詳細を取得できませんでした。もう一度お試しください。');
             } finally {
                 // 現在の要求の終了時だけ読み込み表示を解除
                 if (sequence === this.detailSequence) {
@@ -1857,7 +1857,7 @@ export default class ObjectExplorer extends LightningElement {
             // 分類取得と画面モデルの生成失敗を識別
             this.reportClientError(error, 'loadClassifyData', 'classify-data');
             // 取得できなかった情報を未設定値として扱わない
-            this.setClassifyNotice(getApexMessage(error, 'データ分類を取得できませんでした。'), true);
+            this.setClassifyNotice(getApexMessage(error, 'データ分類を取得できませんでした。もう一度お試しください。'), true);
         }
     }
     /**
@@ -2067,7 +2067,7 @@ export default class ObjectExplorer extends LightningElement {
             // 入力と選択値は維持し、失敗した候補の状態だけを解除
             this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, ownerQuery: undefined, ownerLoading: false, ownerOpen: false, ownerActive: -1 } };
             // 検索に失敗した理由を通知
-            this.setClassifyNotice(getApexMessage(error, '所有者候補を取得できませんでした。'), true);
+            this.setClassifyNotice(getApexMessage(error, '所有者候補を取得できませんでした。もう一度お試しください。'), true);
         }
     }
     /**
@@ -2606,7 +2606,7 @@ export default class ObjectExplorer extends LightningElement {
     async saveClassifyRows(objectName, changes, operationVersion) {
         // 内部の保存処理を直接呼ばれた場合も標準権限を必須にする
         if (!this.canEditClassifyData) {
-            throw new Error('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。');
+            throw new Error('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。システム管理者にお問い合わせください。');
         }
         // 本人確認は各保存要求のApex入口に集約し、API上限に合わせて分割
         const batches = classifyBatches(changes);

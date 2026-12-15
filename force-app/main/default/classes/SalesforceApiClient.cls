@@ -90,7 +90,7 @@ public with sharing class SalesforceApiClient {
             return authenticationUrl;
         } catch (Exception error) {
             // 接続設定や資格情報を含めない固定案内だけを返す
-            throw new IntegrationException('API認証を開始できませんでした。接続設定と権限を管理者に確認してください。');
+            throw new IntegrationException('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
     }
 

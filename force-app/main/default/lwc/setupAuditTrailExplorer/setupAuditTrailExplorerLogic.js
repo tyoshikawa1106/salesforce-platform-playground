@@ -36,7 +36,7 @@ export function historyColumnDefinitions(labels) {
     for (const [field, settings] of HISTORY_FIELDS) {
         const label = labels[field];
         if (!label)
-            throw new Error('設定変更履歴の項目ラベルを取得できませんでした。');
+            throw new Error('設定変更履歴の項目ラベルを取得できませんでした。もう一度お試しください。');
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         if (settings) {
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: true,

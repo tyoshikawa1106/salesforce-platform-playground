@@ -25,8 +25,8 @@ private with sharing class AccountDeleteBatchServiceTest {
             String environmentFirst = service.getBlockMessageForConditions(false, false, false);
             String featureFirst = service.getBlockMessageForConditions(true, false, false);
 
-            Assert.areEqual('取引先一括削除の利用権限がありません。', noFeature);
-            Assert.areEqual('取引先の参照・削除権限が必要です。', noCrud);
+            Assert.areEqual('取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。', noFeature);
+            Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', noCrud);
             Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', environmentFirst);
             Assert.areEqual(noFeature, featureFirst);
             Test.stopTest();

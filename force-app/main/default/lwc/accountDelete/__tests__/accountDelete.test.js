@@ -166,11 +166,11 @@ describe('取引先一括削除画面', () => {
     });
 
     it('環境や権限の拒否理由を表示して開始しない', async () => {
-        getView.mockResolvedValue({ blockMessage: '利用権限がありません。' });
+        getView.mockResolvedValue({ blockMessage: '利用権限が必要です。システム管理者にお問い合わせください。' });
         const element = await mount();
         executeButton(element).click();
         await flush();
-        expect(element.shadowRoot.textContent).toContain('利用権限がありません。');
+        expect(element.shadowRoot.textContent).toContain('利用権限が必要です。システム管理者にお問い合わせください。');
         expect(executeButton(element).disabled).toBe(true);
         expect(AccountDeleteConfirm.open).not.toHaveBeenCalled();
         await expect(element).toBeAccessible();

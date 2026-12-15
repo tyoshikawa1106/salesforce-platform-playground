@@ -38,12 +38,12 @@ public with sharing class AccountDeleteBatchService {
         // 専用の利用許可と既存のAccount権限を別々に適用
         if (canUseFeature != true) {
             // 画面経由以外でも機能利用権限を必須にする
-            return '取引先一括削除の利用権限がありません。';
+            return '取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。';
         }
         // オブジェクトの参照権限と削除権限を事前確認
         if (canReadAndDelete != true) {
             // 共有レコードの削除可否は後続のユーザーモードDMLで判定
-            return '取引先の参照・削除権限が必要です。';
+            return '取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。';
         }
         // 許可済みの要求だけを開始処理へ渡す
         return '';

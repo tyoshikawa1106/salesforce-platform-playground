@@ -6,7 +6,7 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 export function createCompletionResult({ recordId, objectLabel, files }) {
     // アップロードは登録されたファイル件数を通知
     if (files) {
-        return { title: 'アップロードしました', message: `${files.length} 件のファイルを登録しました。` };
+        return { title: 'アップロードしました', message: `${files.length}件のファイルを登録しました。` };
     }
     // レコードIDの有無から新規作成と既存更新を区別
     return {

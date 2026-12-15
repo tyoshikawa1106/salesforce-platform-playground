@@ -591,12 +591,12 @@ function accessError(reason) {
 }
 
 it.each([
-    '実行ユーザーのシステム権限を取得できませんでした。',
-    '「設定・定義を参照」権限が必要です。',
-    '「ユーザーの管理」権限が必要です。',
-    'ユーザーオブジェクトの参照権限が必要です。',
-    'ユーザーオブジェクトの作成権限が必要です。',
-    'ユーザーオブジェクトの編集権限が必要です。'
+    '実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。',
+    '「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。',
+    '「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。',
+    'ユーザーオブジェクトの参照権限が必要です。システム管理者にお問い合わせください。',
+    'ユーザーオブジェクトの作成権限が必要です。システム管理者にお問い合わせください。',
+    'ユーザーオブジェクトの編集権限が必要です。システム管理者にお問い合わせください。'
 ])('権限エラー「%s」を共通の通知に表示し、検索を閉じる', async reason => {
     const access = deferred();
     getSourceProfileIds.mockReturnValueOnce(access.promise);
@@ -622,7 +622,7 @@ it('検索条件の取得失敗を表示し、検索を閉じる', async () => {
 });
 
 it('コピー元取得時に権限を失った場合は検索を閉じる', async () => {
-    const reason = '「ユーザーの管理」権限が必要です。';
+    const reason = '「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。';
     getForm.mockRejectedValueOnce(accessError(reason));
     const root = (await mount()).shadowRoot;
     select(root, 'one');
@@ -633,7 +633,7 @@ it('コピー元取得時に権限を失った場合は検索を閉じる', asyn
 
 it('保存時に権限を失った場合は入力と検索を閉じる', async () => {
     getForm.mockResolvedValue({ fields });
-    const reason = 'ユーザーオブジェクトの編集権限が必要です。';
+    const reason = 'ユーザーオブジェクトの編集権限が必要です。システム管理者にお問い合わせください。';
     saveUser.mockRejectedValueOnce(accessError(reason));
     const root = (await mount()).shadowRoot;
     select(root, 'one');
@@ -682,7 +682,7 @@ it('保存と候補取得の失敗を一つの通知に表示する', async () =
     const alerts = root.querySelectorAll('[role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(alerts[0].textContent).toContain('保存失敗');
-    expect(alerts[0].textContent).toContain('連動選択リストの候補を取得できませんでした。');
+    expect(alerts[0].textContent).toContain('連動選択リストの候補を取得できませんでした。もう一度お試しください。');
     expect(alerts[0].querySelector('lightning-button')).toBeNull();
     expect(root.querySelector('.c-target')).toBeNull();
 });
@@ -699,7 +699,7 @@ it('候補取得に失敗すると確認画面を閉じ、エラーを表示し�
     getPicklistValuesByRecordType.error();
     await flush();
     expect(modal(root)).toBeNull();
-    expect(root.querySelector('[role="alert"]').textContent).toContain('連動選択リストの候補を取得できませんでした。');
+    expect(root.querySelector('[role="alert"]').textContent).toContain('連動選択リストの候補を取得できませんでした。もう一度お試しください。');
     expect(root.querySelector('.c-target')).toBeNull();
     expect(saveUser).not.toHaveBeenCalled();
 });

@@ -133,7 +133,7 @@ export function createAccessMessages({
         addMessage(
             messages,
             'createable',
-            `${objectLabel}を作成する権限がありません。`
+            `${objectLabel}を作成する権限が必要です。システム管理者にお問い合わせください。`
         );
     }
 
@@ -143,7 +143,7 @@ export function createAccessMessages({
         addMessage(
             messages,
             'updateable',
-            `${objectLabel}を編集する権限がありません。`
+            `${objectLabel}を編集する権限が必要です。システム管理者にお問い合わせください。`
         );
     }
 
@@ -153,7 +153,7 @@ export function createAccessMessages({
         addMessage(
             messages,
             'deletable',
-            `${objectLabel}を削除する権限がありません。`
+            `${objectLabel}を削除する権限が必要です。システム管理者にお問い合わせください。`
         );
     }
 

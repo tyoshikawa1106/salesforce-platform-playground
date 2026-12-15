@@ -80,7 +80,7 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         expect([...root.querySelectorAll('main section h2')].map((h) => h.textContent)).toEqual([
-            '取引先 - Account（4 件）', '取引先責任者 - Contact（6 件）', 'リード - Lead（1 件）', 'ToDo - Task（2 件）', '行動 - Event（3 件）'
+            '取引先 - Account（4件）', '取引先責任者 - Contact（6件）', 'リード - Lead（1件）', 'ToDo - Task（2件）', '行動 - Event（3件）'
         ]);
         const boxes = root.querySelectorAll('section.slds-box');
         expect(boxes).toHaveLength(5);
@@ -108,7 +108,7 @@ describe('Sandboxマスキング', () => {
         run.click();
         run.click();
         expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
-        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('16 件') }));
+        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('16件') }));
         expect(startRun).not.toHaveBeenCalled();
         await flush();
         expect(startRun).toHaveBeenCalledTimes(1);
@@ -520,7 +520,7 @@ describe('Sandboxマスキング', () => {
     });
 
     it('一方の対象が取得できなければ実行しない', async () => {
-        getPreview.mockRejectedValue({body:{message:'参照・更新権限が必要です。'}});
+        getPreview.mockRejectedValue({body:{message:'参照・更新権限が必要です。システム管理者にお問い合わせください。'}});
         const element = await mount();
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('権限');
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
@@ -542,6 +542,6 @@ describe('Sandboxマスキング', () => {
         document.body.appendChild(element);
         resolveOld({Account:99, Contact:99});
         await flush();
-        expect(element.shadowRoot.textContent).not.toContain('99 件');
+        expect(element.shadowRoot.textContent).not.toContain('99件');
     });
 });

@@ -109,7 +109,7 @@ public with sharing class ObjectExplorerAccessPolicy {
     public void requireClassificationEditAccess(List<UserPermissionAccess> records) {
         // 権限の取得不足と権限なしはどちらも更新させない
         if (records?.size() != 1 || (records[0].PermissionsModifyDataClassification != true && records[0].PermissionsCustomizeApplication != true)) {
-            throw createException('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。');
+            throw createException('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。システム管理者にお問い合わせください。');
         }
     }
     /**

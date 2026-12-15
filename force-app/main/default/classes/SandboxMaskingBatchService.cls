@@ -166,13 +166,13 @@ public with sharing class SandboxMaskingBatchService {
     public String describeResult(String objectName, SandboxMaskingBatchWrapper wrapper) {
         List<String> lines = new List<String>{
             '対象オブジェクト: ' + objectName,
-            '成功: ' + wrapper.succeeded + ' 件', 'エラー件数（レコード）: ' + wrapper.failed + ' 件'
+            '成功: ' + wrapper.succeeded + '件', 'エラー件数（レコード）: ' + wrapper.failed + '件'
         };
         if (wrapper.scopeErrors > 0) {
             lines.add('未集計のバッチ処理エラー: ' + wrapper.scopeErrors + ' ブロック。上記の件数は確定分です。');
         }
         for (String code : wrapper.errorCounts.keySet()) {
-            lines.add(code + ': ' + wrapper.errorCounts.get(code) + ' 件');
+            lines.add(code + ': ' + wrapper.errorCounts.get(code) + '件');
         }
         return String.join(lines, '\n');
     }

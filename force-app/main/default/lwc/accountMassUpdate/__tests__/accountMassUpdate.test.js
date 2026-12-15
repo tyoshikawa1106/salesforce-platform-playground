@@ -324,10 +324,10 @@ describe('取引先一括更新画面', () => {
 
     it('検索の権限拒否とゼロ件を区別して表示する', async () => {
         const element = await createComponent();
-        searchAccounts.mockResolvedValueOnce({ errorMessage: '参照権限がありません。' });
+        searchAccounts.mockResolvedValueOnce({ errorMessage: '参照権限が必要です。システム管理者にお問い合わせください。' });
         button(element, '検索').click();
         await flush();
-        expect(element.shadowRoot.textContent).toContain('参照権限がありません');
+        expect(element.shadowRoot.textContent).toContain('参照権限が必要です');
         expect(element.shadowRoot.textContent).not.toContain('条件に一致する法人取引先はありません');
         searchAccounts.mockResolvedValueOnce({ ...response, records: [] });
         button(element, '検索').click();

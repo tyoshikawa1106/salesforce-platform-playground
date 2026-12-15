@@ -73,9 +73,9 @@ describe('objectRecordSearchState', () => {
                 key: 'searchable',
                 message: '取引先の検索対象項目を参照できないため、検索条件を使えません。'
             },
-            { key: 'createable', message: '取引先を作成する権限がありません。' },
-            { key: 'updateable', message: '取引先を編集する権限がありません。' },
-            { key: 'deletable', message: '取引先を削除する権限がありません。' },
+            { key: 'createable', message: '取引先を作成する権限が必要です。システム管理者にお問い合わせください。' },
+            { key: 'updateable', message: '取引先を編集する権限が必要です。システム管理者にお問い合わせください。' },
+            { key: 'deletable', message: '取引先を削除する権限が必要です。システム管理者にお問い合わせください。' },
             {
                 key: 'form-fields',
                 message: '取引先の作成・編集に使える標準項目がありません。'

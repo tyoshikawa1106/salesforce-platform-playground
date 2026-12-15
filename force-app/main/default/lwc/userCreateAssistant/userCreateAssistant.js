@@ -10,7 +10,7 @@ import { buildConfirmationSections, buildErrorNotice, buildFieldLines, buildPane
 
 const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 const ACCESS_ERROR_PREFIX = '利用権限の確認：';
-const DEPENDENCY_ERROR = '連動選択リストの候補を取得できませんでした。';
+const DEPENDENCY_ERROR = '連動選択リストの候補を取得できませんでした。もう一度お試しください。';
 const UNKNOWN_SAVE_RESULT = '作成結果を確認できません。再実行する前に、設定の［ユーザー］で入力したユーザー名を確認してください。';
 
 /**
@@ -68,7 +68,7 @@ export default class UserCreateAssistant extends LightningElement {
             if (request !== this.profileRequest)
                 return;
             if (!this.handleAccessDenial(error))
-                this.profileError = 'コピー元の検索条件を取得できませんでした。';
+                this.profileError = 'コピー元の検索条件を取得できませんでした。もう一度お試しください。';
         }
     }
 

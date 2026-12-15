@@ -549,7 +549,7 @@ export default class SandboxMasking extends LightningElement {
             // 元に戻せない更新の対象件数を確認
             const confirmed = await LightningConfirm.open({
                 label: 'マスキングの実行確認',
-                message: `一覧の${this.targets.length}オブジェクトの対象項目を置き換えます（現在 ${this.total} 件）。元の値には戻せません。マスキングを実行しますか？`,
+                message: `一覧の${this.targets.length}オブジェクトの対象項目を置き換えます（現在 ${this.total}件）。元の値には戻せません。マスキングを実行しますか？`,
                 theme: 'warning'
             });
             // 取消・切断後の確認からはジョブを開始しない

@@ -393,7 +393,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             }
         } catch (error) {
             if (current())
-                this.fail(error, '履歴の件数を取得できませんでした。', 'countError');
+                this.fail(error, '履歴の件数を取得できませんでした。もう一度お試しください。', 'countError');
         } finally {
             // 以前の検索の応答で新しい検索の表示を解除しない。
             if (current())
@@ -460,7 +460,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             }
         } catch (error) {
             if (current())
-                this.fail(error, '対象月の検索候補を取得できませんでした。', 'optionsError');
+                this.fail(error, '対象月の検索候補を取得できませんでした。もう一度お試しください。', 'optionsError');
         } finally {
             if (current())
                 this.optionsLoading = false;
@@ -756,7 +756,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             if (current()) {
                 // 次ページの取得失敗時も同じ境界で再開する。
                 this.failedPage = number;
-                this.fail(error, '履歴を取得できませんでした。再試行してください。', 'error');
+                this.fail(error, '履歴を取得できませんでした。もう一度お試しください。', 'error');
             }
         } finally {
             // 新しい検索のロックを解除しない。
@@ -858,7 +858,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         } catch (error) {
             // 分析が失敗した場合に再試行操作を表示
             if (current())
-                this.fail(error, '分析を取得できませんでした。', 'chartError');
+                this.fail(error, '分析を取得できませんでした。もう一度お試しください。', 'chartError');
         } finally {
             // 以前の取得完了で再試行中の表示を消さない。
             if (current())
