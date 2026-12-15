@@ -13,4 +13,5 @@ API 参照名　[ObjectExplorerAccess](../../../force-app/main/default/permissio
 | オブジェクト                   | ユーザー外部ログイン情報（参照・作成・編集・削除）（`UserExternalCredential`） |
 | タブ（表示）                   | オブジェクトエクスプローラー（`ObjectExplorer`）                               |
 | システム権限                   | API の有効化（`ApiEnabled`）                                                   |
-| システム権限                   | データ分類を変更（`ModifyDataClassification`）                                 |
+
+「設定・定義を参照」は別途必要。［データ分類設定］は「データ分類の変更」または「アプリケーションのカスタマイズ」を持つ利用者にのみ表示。

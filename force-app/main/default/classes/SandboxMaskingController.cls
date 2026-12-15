@@ -206,7 +206,7 @@ public with sharing class SandboxMaskingController {
             }
             Map<String, List<String>> selection = service.resolveManualFields(fieldsByObject);
             Integer size = service.scopeSize('Account', selection.get('Account'));
-            return Database.executeBatch(new SandboxMaskingBatch(selection), size);
+            return SandboxMaskingBatch.enqueue(selection, size);
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }

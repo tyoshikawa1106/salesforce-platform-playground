@@ -35,6 +35,6 @@
 | [localDiagnostic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/localDiagnostic.test.js)                 | 画面固有の例外分類とログの処理位置を維持する。                                                                           |
 | [objectExplorer.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorer.test.js)                   | 未選択の初期表示では照会せず、候補選択後に同じ対象を表示する。古い検索応答で最新の候補を上書きしない。                   |
 | [objectExplorerLogic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerLogic.test.js)         | 構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける。項目の絞り込みと再利用で入力を変更しない。                    |
-| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)   | 編集権限がない利用者にも保存済み分類を表示し、編集と保存は許可しない。                                                   |
+| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)   | 設定参照権限がなければ認証前に停止。分類編集権限がなければ構造だけを表示し、分類設定への切り替えを拒否。                 |
 | [objectExplorerLookup.test.js](../../../../force-app/main/default/lwc/objectExplorerLookup/__tests__/objectExplorerLookup.test.js) | 検索と候補選択を値だけのイベントで親へ通知する。IME変換中は確定せず、キー移動にはDOMの座標だけを通知する。               |
 | [csvExportModalLogic.test.js](../../../../force-app/main/default/lwc/csvExportModal/__tests__/csvExportModalLogic.test.js)         | distinguishes a pending count from an empty result and formats the confirmed count。                                     |

@@ -13,7 +13,6 @@ private with sharing class AccountDeleteServiceTest {
      */
     @IsTest
     static void testCreateView() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper response = service
@@ -32,7 +31,6 @@ private with sharing class AccountDeleteServiceTest {
      */
     @IsTest
     static void testCreateStartView() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper response = service
@@ -51,8 +49,9 @@ private with sharing class AccountDeleteServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual('', service.getBlockMessageForConditions(true, true, true));
+            Assert.isTrue(service.getBlockMessageForConditions(true, false, true).contains('すべてのデータの編集'));
+            Assert.isTrue(service.getBlockMessageForConditions(true, null, true).contains('すべてのデータの編集'));
             Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', service.getBlockMessageForConditions(false, true, true));
-            Assert.areEqual('取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。', service.getBlockMessageForConditions(true, false, true));
             Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', service.getBlockMessageForConditions(true, true, false));
             Test.stopTest();
         }
@@ -71,34 +70,5 @@ private with sharing class AccountDeleteServiceTest {
             Assert.areEqual(String.valueOf(jobId), response.jobId);
             Assert.areEqual('バッチを受け付けました。処理結果をメールで通知します。', response.message);
         }
-    }
-
-    /**
-     * 取引先削除のテスト用権限の割り当て
-     */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet();
-        access.Name = 'AccountDeleteServiceAccess';
-        access.Label = 'AccountDeleteService テスト';
-        insert access;
-        SetupEntityAccess entityAccess = new SetupEntityAccess();
-        entityAccess.ParentId = access.Id;
-        entityAccess.SetupEntityId = permissions[0].Id;
-        insert entityAccess;
-        PermissionSetAssignment assignment = new PermissionSetAssignment();
-        assignment.AssigneeId = testAdminUser.Id;
-        assignment.PermissionSetId = access.Id;
-        insert assignment;
     }
 }

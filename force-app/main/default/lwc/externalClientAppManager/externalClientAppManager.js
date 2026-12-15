@@ -164,10 +164,6 @@ export default class ExternalClientAppManager extends LightningElement {
             // サーバーで判定した状態だけを使用
             this.authenticationStatus = authentication?.status || 'UNAVAILABLE';
             // 接続確認と独立した標準URLを使って認証をやり直せるようにする
-            if (this.authenticationStatus === 'NO_ACCESS') {
-                this.error = 'この機能を利用するカスタム権限 ManageExternalClientAppCredentials がありません。利用者への権限セット ExternalClientAppManagerAccess の割り当てを確認し、このページを再読み込みしてください。';
-                return;
-            }
             if (!this.authenticationReady) {
                 try {
                     const url = await getAuthenticationUrl();

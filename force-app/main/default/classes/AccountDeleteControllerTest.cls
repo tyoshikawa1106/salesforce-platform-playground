@@ -11,7 +11,6 @@ private with sharing class AccountDeleteControllerTest {
      */
     @IsTest
     static void testStartRun1() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             if (!OrgEnvironment.isDevelopmentEnvironment()) {
@@ -33,7 +32,6 @@ private with sharing class AccountDeleteControllerTest {
      */
     @IsTest
     static void testGetView() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper initial = AccountDeleteController.getView(null);
@@ -58,7 +56,6 @@ private with sharing class AccountDeleteControllerTest {
      */
     @IsTest
     static void testStartRun2() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             insert new Account(Name = '削除受付対象');
             Test.startTest();
@@ -74,34 +71,5 @@ private with sharing class AccountDeleteControllerTest {
             System.abortJob(first.jobId);
             Test.stopTest();
         }
-    }
-
-    /**
-     * 取引先削除のテスト用権限の割り当て
-     */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet();
-        access.Name = 'AccountDeleteControllerAccess';
-        access.Label = 'AccountDeleteController テスト';
-        insert access;
-        SetupEntityAccess entityAccess = new SetupEntityAccess();
-        entityAccess.ParentId = access.Id;
-        entityAccess.SetupEntityId = permissions[0].Id;
-        insert entityAccess;
-        PermissionSetAssignment assignment = new PermissionSetAssignment();
-        assignment.AssigneeId = testAdminUser.Id;
-        assignment.PermissionSetId = access.Id;
-        insert assignment;
     }
 }

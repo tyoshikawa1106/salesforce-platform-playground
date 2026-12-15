@@ -67,7 +67,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetFields() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -87,7 +86,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetObjects2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -101,7 +99,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testPreview1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -115,7 +112,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetPreview2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Contact(LastName='確認対象');
@@ -142,7 +138,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetPreview3() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
@@ -173,7 +168,6 @@ private class SandboxMaskingControllerTest {
     /** データのある追加対象だけを、実際の件数・項目とともに初期選択する */
     @IsTest
     static void testGetPopulatedPreview1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Case(Subject = '初期表示の検証', Status = 'New', Origin = 'Phone');
@@ -192,7 +186,6 @@ private class SandboxMaskingControllerTest {
     /** データのある価格表は、自動対象項目のある組織でだけ初期選択する */
     @IsTest
     static void testGetPopulatedPreview3() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Pricebook2(Name = '初期選択の検証');
@@ -208,7 +201,6 @@ private class SandboxMaskingControllerTest {
     /** 初期選択でも手動追加と同じ対象制限を適用する */
     @IsTest
     static void testGetPopulatedPreview2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -227,7 +219,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testStartRunWithFields1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, Phone'};
@@ -250,7 +241,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testStartRunWithFields2() {
-        grantFeatureAccess();
 
         SandboxMaskingServiceTest.useSandbox();
         System.runAs(testAdminUser) {
@@ -279,7 +269,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testStartRun2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Account company = new Account(Name='一括実行テスト');
@@ -294,7 +283,18 @@ private class SandboxMaskingControllerTest {
             insert as user todo;
             insert as user meeting;
             Test.startTest();
+            SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
+            Assert.isFalse(jobs.hasActiveJob());
             Id firstJob = SandboxMaskingController.startRun();
+            Assert.isTrue(jobs.hasActiveJob());
+            // 別の受付入口からの再実行を拒否し、先行ジョブの後続処理は継続
+            try {
+                SandboxMaskingController.startRunWithFields(new Map<String, String>());
+                Assert.fail('受付済みのマスキングを再登録できません。');
+            } catch (AuraHandledException expected) {
+                Assert.areEqual(1, [SELECT COUNT() FROM AsyncApexJob
+                    WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE]);
+            }
             Test.stopTest();
             Account savedCompany = [
                 SELECT
@@ -322,7 +322,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetAdditionalObjects1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Map<String, String> labelsByName = new Map<String, String>();
@@ -367,7 +366,6 @@ private class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testGetAdditionalCount() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -504,28 +502,6 @@ private class SandboxMaskingControllerTest {
                 return null;
             }
             return productType.newSObject();
-        }
-    }
-
-    /**
-     * 機能に同梱する権限セットをテスト内でのみ割り当て
-     */
-    private static void grantFeatureAccess() {
-        if (!FeatureManagement.checkPermission('RunSandboxMasking')) {
-            PermissionSet permission = [
-                SELECT
-                     Id
-                FROM
-                    PermissionSet
-                WHERE
-                    Name = 'SandboxMaskingAccess'
-                WITH SYSTEM_MODE
-                LIMIT 1
-            ];
-            PermissionSetAssignment assignment = new PermissionSetAssignment();
-            assignment.AssigneeId = UserInfo.getUserId();
-            assignment.PermissionSetId = permission.Id;
-            insert as system assignment;
         }
     }
 }

@@ -40,12 +40,12 @@ public with sharing class SandboxMaskingService {
     public class MaskingException extends Exception {}
 
     /**
-     * 組織種別と実行権限の確認
+     * 実行環境の確認
      */
     public void requireAccess() {
         // 変更前に受付済みのジョブには現在の組織判定を適用する。
         OrganizationContext context = this.organization ?? currentOrganization;
-        checkAccess(context.isSandbox(), FeatureManagement.checkPermission('RunSandboxMasking'));
+        checkAccess(context.isSandbox(), SandboxMaskingSelector.canModifyAllData());
     }
 
     /**
@@ -65,15 +65,15 @@ public with sharing class SandboxMaskingService {
     /**
      * マスキング実行条件の検証
      * @param sandbox Sandboxとして扱うか
-     * @param permitted 必要な権限を満たすか
+     * @param canModifyAllData すべてのデータの編集権限
      */
     @TestVisible
-    private void checkAccess(Boolean sandbox, Boolean permitted) {
+    private void checkAccess(Boolean sandbox, Boolean canModifyAllData) {
         if (sandbox != true) {
             throw new MaskingException('スクラッチ組織または Sandbox でのみ実行できます。');
         }
-        if (permitted != true) {
-            throw new MaskingException('Sandboxマスキングの実行権限が必要です。システム管理者にお問い合わせください。');
+        if (canModifyAllData != true) {
+            throw new MaskingException('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。');
         }
     }
 
