@@ -8,4 +8,3 @@ API 参照名　[SandboxMaskingAccess](../../../force-app/main/default/permissio
 | ------------ | -------------------------- |
 | Apex 実行    | `SandboxMaskingController` |
 | タブ（表示） | `SandboxMasking`           |
-| カスタム権限 | `RunSandboxMasking`        |

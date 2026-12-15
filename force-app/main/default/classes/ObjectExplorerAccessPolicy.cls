@@ -354,4 +354,20 @@ public with sharing class ObjectExplorerAccessPolicy {
         return options;
     }
 
+    /**
+     * 探索画面の利用条件
+     * @param records 実行者の実効権限
+     */
+    public void requireViewSetup(List<UserPermissionAccess> records) {
+        if (records?.size() != 1 || records[0].PermissionsViewSetup != true) {
+            throw createException('「設定・定義を参照」権限が必要です。');
+        }
     }
+
+    /**
+     * 認証・参照操作の前に設定参照権限を確認
+     */
+    public static void requireScreenAccess() {
+        new ObjectExplorerAccessPolicy().requireViewSetup(new ObjectExplorerSelector().selectCurrentPermissions());
+    }
+}

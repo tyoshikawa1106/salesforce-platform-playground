@@ -11,9 +11,29 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
 
     /**
+     * 初回ジョブの重複受付防止。後続ジョブはfinishから直接登録
+     * @param selection 検証済みの手動指定項目
+     * @param size 取引先の処理単位
+     * @return 初回ジョブID
+     */
+    public static Id enqueue(Map<String, List<String>> selection, Integer size) {
+        SandboxMaskingBatch batch = new SandboxMaskingBatch(selection);
+        batch.definition.requireAccess();
+        SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
+        try {
+            if (jobs.hasActiveJob()) {
+                throw new SandboxMaskingService.MaskingException('Sandboxマスキングがすでに実行中です。');
+            }
+        } catch (QueryException e) {
+            throw new SandboxMaskingService.MaskingException('受付状況を確認できません。Apexジョブを確認してください。');
+        }
+        return Database.executeBatch(batch, size);
+    }
+
+    /**
      * 取引先からのマスキング開始
      */
-    public SandboxMaskingBatch() {
+    private SandboxMaskingBatch() {
         this('Account', new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService());
     }
 
@@ -21,7 +41,8 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * 今回の手動設定を持つ取引先バッチの作成
      * @param selection オブジェクト別の検証済み項目
      */
-    public SandboxMaskingBatch(Map<String, List<String>> selection) {
+    @TestVisible
+    private SandboxMaskingBatch(Map<String, List<String>> selection) {
         this();
         this.manualFields = selection.clone();
     }

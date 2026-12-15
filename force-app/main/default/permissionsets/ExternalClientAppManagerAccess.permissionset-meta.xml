@@ -4,10 +4,6 @@
         <apexClass>ExternalClientAppManagerController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <customPermissions>
-        <enabled>true</enabled>
-        <name>ManageExternalClientAppCredentials</name>
-    </customPermissions>
     <description>外部クライアントアプリ認証管理機能にアクセスするための権限セット</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>

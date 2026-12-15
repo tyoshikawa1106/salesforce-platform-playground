@@ -24,7 +24,7 @@ public class SandboxMaskingServiceTest {
     }
 
     /**
-     * Sandbox判定とマスキング実行権限の不足を区別して通知
+     * Sandbox以外と環境不明の場合に実行を拒否
      */
     @IsTest
     static void testCheckAccess() {
@@ -38,12 +38,12 @@ public class SandboxMaskingServiceTest {
                 } catch (SandboxMaskingService.MaskingException e) {
                     Assert.isTrue(e.getMessage().contains('Sandbox'));
                 }
-            }
-            try {
-                service.checkAccess(true, false);
-                Assert.fail();
-            } catch (SandboxMaskingService.MaskingException e) {
-                Assert.isTrue(e.getMessage().contains('権限'));
+                try {
+                    service.checkAccess(true, allowed);
+                    Assert.fail();
+                } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.isTrue(e.getMessage().contains('すべてのデータの編集'));
+                }
             }
             Test.stopTest();
         }

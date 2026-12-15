@@ -31,7 +31,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('active'));
             Test.setMock(HttpCalloutMock.class, mock);
@@ -52,7 +51,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -94,7 +92,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute3() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue changedIdRequests = stageQueue(stageBody(null));
@@ -129,7 +126,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute4() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue unexpectedStateRequests = stageQueue(stageBody('active'));
@@ -170,7 +166,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute5() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
             RequestQueue remainingStageRequests = stageQueue(stageBody('rotated'));
@@ -191,7 +186,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute6() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -229,7 +223,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute7() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -264,7 +257,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute8() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -284,7 +276,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute9() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -334,7 +325,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute10() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = applicationQueue(APPLICATION_QUERY);
             Test.setMock(HttpCalloutMock.class, mock);
@@ -354,7 +344,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute11() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = applicationQueue(
                 APPLICATION_QUERY + ' AND' +
@@ -378,7 +367,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute12() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('rotated'));
             Test.setMock(HttpCalloutMock.class, mock);
@@ -396,7 +384,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute13() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = stageQueue(stageBody('rotated'));
             Test.setMock(HttpCalloutMock.class, mock);
@@ -414,7 +401,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute14() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = consumerQueue();
             mock.add('GET', STAGE_PATH, response(403, 'PRIVATE'));
@@ -434,7 +420,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute15() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(200, '{}'));
@@ -458,7 +443,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute16() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = consumerQueue();
             mock.add('GET', STAGE_PATH, response(500, 'PRIVATE'));
@@ -480,7 +464,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testExecute17() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             Test.setMock(HttpCalloutMock.class, mock);
@@ -501,7 +484,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testGetAuthentication1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             RequestQueue mock = new RequestQueue();
             mock.add('GET', '/services/data/v68.0/', response(401, 'PRIVATE'));
@@ -519,7 +501,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testGetAuthenticationUrl1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(false);
             Test.startTest();
@@ -534,7 +515,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testGetAuthentication2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             RequestQueue mock = new RequestQueue();
@@ -552,7 +532,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testRevokeAuthentication1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             CredentialMock mock = new CredentialMock(false);
             ExternalClientAppManagerApiClient.credentialAccess = mock;
@@ -568,7 +547,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testRevokeAuthentication2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             Test.startTest();
@@ -587,7 +565,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      */
     @IsTest
     static void testGetAuthenticationUrl2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             ExternalClientAppManagerApiClient.credentialAccess = new CredentialMock(true);
             Test.startTest();
@@ -795,35 +772,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
         RequestQueue mock = consumerQueue();
         mock.add('GET', STAGE_PATH, response(200, body));
         return mock;
-    }
-
-    /**
-     * 既存の権限セット名へ依存せず機能利用権限を準備
-     */
-    private static void grantFeatureAccess() {
-        if (FeatureManagement.checkPermission('ManageExternalClientAppCredentials')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'ManageExternalClientAppCredentials'
-        ];
-        PermissionSet access = new PermissionSet();
-        access.Name = 'ExternalClientManagerTestAccess';
-        access.Label = '外部クライアント管理テスト';
-        insert access;
-        SetupEntityAccess entityAccess = new SetupEntityAccess();
-        entityAccess.ParentId = access.Id;
-        entityAccess.SetupEntityId = permissions[0].Id;
-        insert entityAccess;
-        PermissionSetAssignment assignment = new PermissionSetAssignment();
-        assignment.AssigneeId = testAdminUser.Id;
-        assignment.PermissionSetId = access.Id;
-        insert assignment;
     }
 
     /**

@@ -11,7 +11,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute1() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingBatch batch = createBatch('Contact', true);
             Contact person = new Contact(LastName='テスト', FirstName='名前', Phone='03-5555-0001', Email='original@example.com');
@@ -45,7 +44,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute2() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Contact person = new Contact(LastName = 'テスト', Email = 'original@example.com');
             insert as user person;
@@ -81,7 +79,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute3() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             assertPersonAccountColumns();
             Account business = createBusinessAccount();
@@ -137,7 +134,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute4() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Lead sample = new Lead(LastName='元の姓', FirstName='元の名', Company='テスト会社',
                 Street='丸の内1丁目', City='千代田区', PostalCode='1000005', Phone='03-5555-0001', Email='before@example.com');
@@ -189,7 +185,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute5() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             Account company = new Account(Name = '確認用取引先', Description = '確認用の説明');
             insert as user company;
@@ -214,7 +209,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute6() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Account company = new Account(Name = '最初の段階');
@@ -266,7 +260,6 @@ private class SandboxMaskingBatchTest {
      */
     @IsTest
     static void testExecute7() {
-        grantFeatureAccess();
         System.runAs(testAdminUser) {
             List<Contact> records = new List<Contact>{new Contact(LastName='削除'), new Contact(LastName='正常')};
             insert as user records;
@@ -360,28 +353,6 @@ private class SandboxMaskingBatchTest {
             SandboxMaskingServiceTest.useNonSandbox();
         }
         return new SandboxMaskingBatch(objectName, new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService());
-    }
-
-    /**
-     * 機能に同梱する権限セットをテスト内でのみ割り当て
-     */
-    private static void grantFeatureAccess() {
-        if (!FeatureManagement.checkPermission('RunSandboxMasking')) {
-            PermissionSet permission = [
-                SELECT
-                     Id
-                FROM
-                    PermissionSet
-                WHERE
-                    Name = 'SandboxMaskingAccess'
-                WITH SYSTEM_MODE
-                LIMIT 1
-            ];
-            PermissionSetAssignment assignment = new PermissionSetAssignment();
-            assignment.AssigneeId = UserInfo.getUserId();
-            assignment.PermissionSetId = permission.Id;
-            insert as system assignment;
-        }
     }
 
     /**

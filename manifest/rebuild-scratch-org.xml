@@ -1365,12 +1365,6 @@
         <name>Workflow</name>
     </types>
     <types>
-        <members>RunAccountDelete</members>
-        <members>RunSandboxMasking</members>
-        <members>ManageExternalClientAppCredentials</members>
-        <name>CustomPermission</name>
-    </types>
-    <types>
         <members>AccountDelete</members>
         <members>AccountMassUpdate</members>
         <members>ExternalClientAppManager</members>

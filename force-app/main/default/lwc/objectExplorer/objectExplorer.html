@@ -21,7 +21,8 @@
                 </div>
             </div>
         </header>
-        <div lwc:if={saveInProgress} role="status" data-save-progress class="slds-m-vertical_medium slds-hyphenate">
+        <div lwc:if={setupAccessDenied} role="alert" class="slds-scoped-notification slds-theme_error">「設定・定義を参照」権限が必要です。</div>
+        <div lwc:elseif={saveInProgress} role="status" data-save-progress class="slds-m-vertical_medium slds-hyphenate">
             <span>データ分類を保存しています…</span>
             <p>{classifyNotice}</p>
         </div>

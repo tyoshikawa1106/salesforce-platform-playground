@@ -7,6 +7,7 @@ import revokeApiAuthentication from '@salesforce/apex/ObjectExplorerController.r
 import { fieldTableColumns, safeClientDiagnostic } from './objectExplorerLogic';
 import locale from '@salesforce/i18n/locale';
 import timeZone from '@salesforce/i18n/timeZone';
+import hasViewSetup from '@salesforce/userPermission/ViewSetup';
 import hasModifyDataClassification from '@salesforce/userPermission/ModifyDataClassification';
 import hasCustomizeApplication from '@salesforce/userPermission/CustomizeApplication';
 import LightningConfirm from 'lightning/confirm';
@@ -222,6 +223,9 @@ export default class ObjectExplorer extends LightningElement {
      * オブジェクト探索画面の表示判定
      */
     get showExplorer() {
+        if (this.setupAccessDenied) {
+            return false;
+        }
         // 初回確認中と未認証時は空の枠を表示し、確認不能時は案内のみにする
         return this.apiAuthenticationReady || this.apiAuthenticationStatus === 'REQUIRED' || (this.apiAuthenticationSequence === 1 && this.apiAuthenticationPending);
     }
@@ -271,6 +275,9 @@ export default class ObjectExplorer extends LightningElement {
      * API 認証の待機状態
      */
     get apiAuthenticationPending() {
+        if (this.setupAccessDenied) {
+            return false;
+        }
         return this.apiAuthenticationStatus === 'CHECKING' || (this.apiAuthenticationChecking && !this.apiAuthenticationReady);
     }
     /**
@@ -493,6 +500,9 @@ export default class ObjectExplorer extends LightningElement {
      * 探索画面の初期化
      */
     connectedCallback() {
+        if (this.setupAccessDenied) {
+            return;
+        }
         // 画面が有効な間だけ保存確認や非同期応答を受け付ける
         this.componentConnected = true;
         // 初回は認証状態を確認し、未選択のオブジェクトを自動選択しない
@@ -502,7 +512,17 @@ export default class ObjectExplorer extends LightningElement {
     // 初期状態は参照専用
     mode = 'reference';
     // オブジェクト選択を共用する二つの作業モード
-    modeOptions = [{ label: 'オブジェクト構造', value: 'reference' }, { label: 'データ分類設定', value: 'classify' }];
+    get modeOptions() {
+        const options = [{ label: 'オブジェクト構造', value: 'reference' }];
+        if (this.canEditClassifyData) {
+            options.push({ label: 'データ分類設定', value: 'classify' });
+        }
+        return options;
+    }
+    // 設定参照権限がない場合は認証前に画面の利用を停止
+    get setupAccessDenied() {
+        return hasViewSetup !== true;
+    }
     // 編集変更時だけ算出する件数を保持
     changeCount = 0;
     // 確定できない入力がある間は保存を許可しない
@@ -1794,7 +1814,7 @@ export default class ObjectExplorer extends LightningElement {
             // キャンセルした場合に選択表示だけ先行させない
             control.value = this.mode;
             // 同じモードの再選択や処理中は状態を変えない
-            if (next === this.mode || this.searchControlsDisabled) {
+            if (!this.modeOptions.some(option => option.value === next) || next === this.mode || this.searchControlsDisabled) {
                 return;
             }
             // 対象の解除と同じ確認・検索状態の破棄を使用

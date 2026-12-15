@@ -112,7 +112,6 @@ const fileMetadataTypes = [
     ['ApexClass', 'classes', '.cls'],
     ['ApexPage', 'pages', '.page'],
     ['ApexTrigger', 'triggers', '.trigger'],
-    ['CustomPermission', 'customPermissions', '.customPermission-meta.xml'],
     ['CustomTab', 'tabs', '.tab-meta.xml'],
     ['FlexiPage', 'flexipages', '.flexipage-meta.xml'],
     ['Flow', 'flows', '.flow-meta.xml'],
@@ -237,4 +236,9 @@ test('LightningComponentBundleの全ソースが再構築manifestに含まれる
     const manifestMembers = getManifestMembers('LightningComponentBundle').sort();
 
     assert.deepEqual(manifestMembers, sourceNames);
+});
+
+test('機能の利用制御にカスタム権限を追加しない', () => {
+    assert.deepEqual(getSourceNames('customPermissions', '.customPermission-meta.xml'), []);
+    assert.deepEqual(getManifestMembers('CustomPermission'), []);
 });

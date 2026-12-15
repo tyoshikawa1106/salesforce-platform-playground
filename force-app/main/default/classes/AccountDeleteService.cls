@@ -10,32 +10,28 @@ public with sharing class AccountDeleteService {
     public String getBlockMessage() {
         // 公開入口では現在の環境と実効権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-        // カスタム権限はユーザーの割当から判定
-        Boolean canUseFeature = FeatureManagement.checkPermission('RunAccountDelete');
         // 参照と削除の両方の権限を必須にする
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 共通判定へ実際の条件を渡す
-        return getBlockMessageForConditions(developmentEnvironment, canUseFeature, info.isAccessible() && info.isDeletable());
+        return getBlockMessageForConditions(developmentEnvironment, AccountDeleteSelector.canModifyAllData(), info.isAccessible() && info.isDeletable());
     }
 
     /**
      * 環境・権限による開始判定
      * @param developmentEnvironment 開発環境か
-     * @param canUseFeature 機能利用権限があるか
+     * @param canModifyAllData すべてのデータの編集権限
      * @param canReadAndDelete 取引先の参照と削除の両方が許可されているか
      * @return 許可時は空文字、それ以外は拒否理由
      */
     @TestVisible
-    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canUseFeature, Boolean canReadAndDelete) {
+    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canModifyAllData, Boolean canReadAndDelete) {
         // 本番と不明な環境で削除を開始しない
         if (developmentEnvironment != true) {
             return 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
         }
-        // 機能利用権限の不足をCRUDより優先
-        if (canUseFeature != true) {
-            return '取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。';
+        if (canModifyAllData != true) {
+            return '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
         }
-        // 参照か削除のいずれかがなければ拒否
         if (canReadAndDelete != true) {
             return '取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。';
         }

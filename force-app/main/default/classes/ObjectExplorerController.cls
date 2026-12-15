@@ -21,6 +21,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getApiAuthentication() {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // 認証状態の表示契約を通信処理から分離
         ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
         try {
@@ -42,6 +43,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static String getApiAuthenticationUrl() {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // 標準URLの取得順序を公開入口に残す
         String value = new SalesforceApiClient().getAuthenticationUrl();
         // 認証固有の接続先検証を同じServiceに集約
@@ -55,6 +57,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static void revokeApiAuthentication() {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // 固定したPer User資格情報だけを通信境界で削除する
         new SalesforceApiClient().revokeAuthentication();
     }
@@ -66,6 +69,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getClassifyData(String objectName) {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // 公開入口から取得順序を持つ同じControllerへ委譲
         ObjectExplorerController controller = new ObjectExplorerController();
         // 保存と共通のオブジェクト参照条件を適用
@@ -346,6 +350,7 @@ public with sharing class ObjectExplorerController {
         // 現在ユーザーの標準権限を取得してから判定
         List<UserPermissionAccess> permissions = this.selector.selectCurrentPermissions();
         // 不明な権限を許可として扱わない
+        this.access.requireViewSetup(permissions);
         this.access.requireClassificationEditAccess(permissions);
     }
 
@@ -356,6 +361,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static List<Map<String, Object>> searchObjects(String term) {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // 公開入口のstaticを下位の業務処理へ持ち込まない
         ObjectExplorerController controller = new ObjectExplorerController();
         // 検索条件と参照可否を同じServiceで確認
@@ -371,6 +377,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getFieldAudit(String objectName) {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         ObjectExplorerController controller = new ObjectExplorerController();
         Map<Id, String> targets;
         try {
@@ -434,6 +441,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getObjectInfo(String objectName, String mode) {
+        ObjectExplorerAccessPolicy.requireScreenAccess();
         // ServiceとSelectorを同じ要求内で使用
         ObjectExplorerController controller = new ObjectExplorerController();
         // オブジェクトと項目の参照可否をDescribeで検証

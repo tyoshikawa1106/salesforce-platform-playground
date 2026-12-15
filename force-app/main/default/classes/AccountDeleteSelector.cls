@@ -102,4 +102,18 @@ public with sharing class AccountDeleteSelector {
             LIMIT 1
         ];
     }
+
+    /**
+     * 「すべてのデータの編集」の確認
+     * @return 実行者が実効権限を持つ場合のみtrue
+     */
+    public static Boolean canModifyAllData() {
+        List<UserPermissionAccess> permissions = [
+            SELECT PermissionsModifyAllData
+            FROM UserPermissionAccess
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+        return permissions.size() == 1 && permissions[0].PermissionsModifyAllData == true;
+    }
 }

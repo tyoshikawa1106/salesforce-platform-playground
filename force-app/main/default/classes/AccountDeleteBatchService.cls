@@ -10,37 +10,32 @@ public with sharing class AccountDeleteBatchService {
     public String getBlockMessage() {
         // 公開入口では必ず実際の組織環境と実行ユーザーの権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-        // 専用機能の利用権限を取得
-        Boolean canUseFeature = FeatureManagement.checkPermission('RunAccountDelete');
         // 取引先オブジェクトの権限定義を取得
         Schema.DescribeSObjectResult accountDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 参照と削除の両方が許可されているか確認
         Boolean canReadAndDelete = accountDescribe.isAccessible() && accountDescribe.isDeletable();
         // 共通判定から優先される拒否理由を返す
-        return getBlockMessageForConditions(developmentEnvironment, canUseFeature, canReadAndDelete);
+        return getBlockMessageForConditions(developmentEnvironment, AccountDeleteBatchSelector.canModifyAllData(), canReadAndDelete);
     }
 
     /**
      * 環境・権限による開始拒否理由の判定
      * 組織やユーザーの設定を変更せず各拒否条件をテストできるよう公開
      * @param developmentEnvironment 開発環境ならtrue、falseまたはnullの場合は実行不可
-     * @param canUseFeature 機能利用のカスタム権限があるか
+     * @param canModifyAllData すべてのデータの編集権限
      * @param canReadAndDelete 取引先の参照・削除権限の両方があるか
      * @return 実行可能なら空文字、それ以外は公開可能な拒否理由
      */
     @TestVisible
-    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canUseFeature, Boolean canReadAndDelete) {
+    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canModifyAllData, Boolean canReadAndDelete) {
         // 本番と判定不能な組織で削除を拒否
         if (developmentEnvironment != true) {
             // 環境判定に失敗しても許可側へ倒さない
             return 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
         }
-        // 専用の利用許可と既存のAccount権限を別々に適用
-        if (canUseFeature != true) {
-            // 画面経由以外でも機能利用権限を必須にする
-            return '取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。';
+        if (canModifyAllData != true) {
+            return '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
         }
-        // オブジェクトの参照権限と削除権限を事前確認
         if (canReadAndDelete != true) {
             // 共有レコードの削除可否は後続のユーザーモードDMLで判定
             return '取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。';
@@ -223,7 +218,7 @@ public with sharing class AccountDeleteBatchService {
             '\n件数は個人取引先を含むAccount単位です。連動削除された関連レコードは含みません。' +
             '\n\n【実行条件】' +
             '\n・実行可能な環境: Scratch Org・Developer Edition・Sandbox' +
-            '\n・必要な権限: 取引先一括削除の利用権限、および取引先の参照・削除権限' +
+            '\n・必要な権限: すべてのデータの編集、取引先の参照・削除権限' +
             '\n・削除対象: バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）' +
             '\n・削除時の権限: 実行ユーザーのレコード削除権限を適用' +
             '\n・削除方式: 通常削除（ごみ箱の完全削除は行わない）' +

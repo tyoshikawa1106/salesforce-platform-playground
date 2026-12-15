@@ -1126,15 +1126,27 @@
         <apexClass>SandboxMaskingStandardRules</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>OAuthTokenIssuanceResultTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>SandboxMaskingManualFieldServiceTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>SandboxMaskingObjectServiceTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>SandboxMaskingPreviewWrapperTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>SandboxMaskingStandardRulesTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <custom>false</custom>
-    <customPermissions>
-        <enabled>true</enabled>
-        <name>ManageExternalClientAppCredentials</name>
-    </customPermissions>
-    <customPermissions>
-        <enabled>true</enabled>
-        <name>RunAccountDelete</name>
-    </customPermissions>
     <fieldPermissions>
         <editable>true</editable>
         <field>Account.AccountNumber</field>
