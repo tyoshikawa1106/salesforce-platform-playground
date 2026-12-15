@@ -1490,8 +1490,8 @@ it('候補の取得失敗と0件を区別し、再試行後は案内を解除す
     expect(element.shadowRoot.textContent).not.toContain('オブジェクト候補を取得できませんでした。もう一度お試しください。');
 });
 
-it.each([['reference', 1000], ['classify', 400]])('項目一覧の追加表示とページ境界 %s', async (mode, size) => {
-    const fields = Array.from({ length: size + 1 }, (_, i) => ({
+it.each(['reference', 'classify'])('項目一覧の追加表示と1,000件のページ境界 %s', async (mode) => {
+    const fields = Array.from({ length: 1001 }, (_, i) => ({
         ...objectInfo.fields[0], apiName: 'Field' + i, label: '項目' + i
     }));
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields });
