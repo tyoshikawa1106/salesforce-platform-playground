@@ -3,7 +3,7 @@
  */
 public with sharing class SalesforceApiClient {
 
-    private static final String NAMED_CREDENTIAL = 'InternalSalesforceApi';
+    private static final String NAMED_CREDENTIAL = 'SalesforceApi';
     private static final String API_VERSION = '68.0';
     private static final Integer REQUEST_TIMEOUT_MS = 30000;
     private static final Long REQUEST_BUDGET_MS = 100000;
@@ -24,7 +24,7 @@ public with sharing class SalesforceApiClient {
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
             // 本人用Principal以外の資格情報を取得しない
             return ConnectApi.NamedCredentials.getCredential(
-                NAMED_CREDENTIAL, 'InternalSalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal
+                NAMED_CREDENTIAL, 'SalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal
             )?.authenticationStatus;
         }
 
@@ -50,7 +50,7 @@ public with sharing class SalesforceApiClient {
          */
         public virtual void revoke() {
             // 設定本体や他ユーザーのPrincipalへ変更を加えない
-            ConnectApi.NamedCredentials.deleteCredential(NAMED_CREDENTIAL, 'InternalSalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal);
+            ConnectApi.NamedCredentials.deleteCredential(NAMED_CREDENTIAL, 'SalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal);
         }
     }
 

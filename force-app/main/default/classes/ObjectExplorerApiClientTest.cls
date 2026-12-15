@@ -56,7 +56,7 @@ private with sharing class ObjectExplorerApiClientTest {
          * @return 完了済みの模擬応答
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/services/data/v68.0/tooling/query/'));
+            Assert.isTrue(request.getEndpoint().startsWith('callout:SalesforceApi/services/data/v68.0/tooling/query/'));
             String query = EncodingUtil.urlDecode(request.getEndpoint().substringAfter('?q='), 'UTF-8');
             Assert.isTrue(query.contains('FROM' + ' CustomField ' + 'WHERE' + ' Id IN'));
             Assert.isTrue(query.contains('CreatedById' + ', LastModifiedDate' + ', LastModifiedById'));
@@ -352,7 +352,7 @@ private with sharing class ObjectExplorerApiClientTest {
          * @return 模擬応答
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/'));
+            Assert.isTrue(request.getEndpoint().startsWith('callout:SalesforceApi/'));
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             if (new Set<String>{ 'classify', 'customRead' }.contains(scenario)) {

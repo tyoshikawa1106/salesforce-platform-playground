@@ -1,8 +1,8 @@
-# Salesforce API アクセス（組織内）
+# Salesforce API
 
 オブジェクトエクスプローラーなどから、本人の権限で同じ組織の API に接続する。
 
-[手動設定の手順](../../setup/external-client-apps/internal-salesforce-api.md)
+[手動設定の手順](../../setup/external-client-apps/salesforce-api.md)
 
 ## 設定
 
@@ -10,8 +10,8 @@
 
 | 項目                               | 設定値                             |
 | ---------------------------------- | ---------------------------------- |
-| 外部クライアントアプリケーション名 | Salesforce API アクセス（組織内）  |
-| API 参照名                         | `InternalSalesforceApi`            |
+| 外部クライアントアプリケーション名 | Salesforce API                     |
+| API 参照名                         | `SalesforceApi`                    |
 | 取引先責任者 メール                | 導入先の管理連絡先のメールアドレス |
 | 配信状態                           | ローカル                           |
 | 取引先責任者 電話                  | 空欄                               |

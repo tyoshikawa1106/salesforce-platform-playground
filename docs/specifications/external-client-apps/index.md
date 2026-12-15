@@ -7,7 +7,7 @@
 | [外部クライアントアプリ認証管理](external-client-app-manager.md)                     | `ExternalClientAppManager`           | [手動設定](../../setup/external-client-apps/external-client-app-manager.md)            |
 | [Heroku プレイグラウンド連携（自動実行）](heroku-playground-integration.md)          | `HerokuPlaygroundIntegration`        | [手動設定](../../setup/external-client-apps/heroku-playground-integration.md)          |
 | [Heroku プレイグラウンド連携（本人認証）](heroku-playground-integration-per-user.md) | `HerokuPlaygroundIntegrationPerUser` | [手動設定](../../setup/external-client-apps/heroku-playground-integration-per-user.md) |
-| [Salesforce API アクセス（組織内）](internal-salesforce-api.md)                      | `InternalSalesforceApi`              | [手動設定](../../setup/external-client-apps/internal-salesforce-api.md)                |
+| [Salesforce API](salesforce-api.md)                                                  | `SalesforceApi`                      | [手動設定](../../setup/external-client-apps/salesforce-api.md)                         |
 | [サンプル連携（自動実行）](sample-integration.md)                                    | `SampleIntegration`                  | [手動設定](../../setup/external-client-apps/sample-integration.md)                     |
 | [サンプル連携（本人認証）](sample-integration-per-user.md)                           | `SampleIntegrationPerUser`           | [手動設定](../../setup/external-client-apps/sample-integration-per-user.md)            |
 

@@ -7,7 +7,7 @@ API 参照名　[ObjectExplorerAccess](../../../force-app/main/default/permissio
 | 付与内容                       | 対象                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------ |
 | Apex 実行                      | `ObjectExplorerController`                                                     |
-| 外部ログイン情報のプリンシパル | `InternalSalesforceApi-InternalSalesforceApiUserPrincipal`                     |
+| 外部ログイン情報のプリンシパル | `SalesforceApi-SalesforceApiUserPrincipal`                                     |
 | オブジェクト                   | 取引先（参照）（`Account`）                                                    |
 | オブジェクト                   | 取引先責任者（参照）（`Contact`）                                              |
 | オブジェクト                   | ユーザー外部ログイン情報（参照・作成・編集・削除）（`UserExternalCredential`） |

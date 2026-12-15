@@ -25,10 +25,11 @@
     "waitMinutes": 30,
     "externalClientAppManifest": "manifest/rebuild-scratch-org-external-client-apps.xml",
     "externalClientAppLabels": {
+        "SalesforceApi": "Salesforce API",
         "HerokuPlaygroundIntegrationPerUser": "Heroku本人連携"
     },
     "externalClientAppProviders": {
         "ExternalClientAppManager": "ExternalClientAppManager",
-        "InternalSalesforceApi": "InternalSalesforceApi"
+        "SalesforceApi": "SalesforceApi"
     }
 }
