@@ -16,6 +16,13 @@
 | 自動実行 | `Herokuプレイグラウンド連携`             | `HerokuPlaygroundIntegration`        |
 | 本人認証 | `Herokuプレイグラウンド連携（本人認証）` | `HerokuPlaygroundIntegrationPerUser` |
 
+### 外部ログイン情報のプリンシパル
+
+| ID 種別            | パラメーター名                                | 例                          |
+| ------------------ | --------------------------------------------- | --------------------------- |
+| Per User Principal | 外部ログイン情報の API 参照名＋UserPrincipal  | SalesforceApiUserPrincipal  |
+| Named Principal    | 外部ログイン情報の API 参照名＋NamedPrincipal | SalesforceApiNamedPrincipal |
+
 ---
 
 ## 認証設定
