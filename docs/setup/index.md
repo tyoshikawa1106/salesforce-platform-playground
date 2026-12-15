@@ -11,7 +11,7 @@
 
 | タイトル                                                                                                 | 概要                                                                         |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Salesforce API アクセス（組織内）](external-client-apps/internal-salesforce-api.md)                     | オブジェクトエクスプローラーから利用者本人の権限で Salesforce API に接続する |
+| [Salesforce API](external-client-apps/salesforce-api.md)                                                 | オブジェクトエクスプローラーから利用者本人の権限で Salesforce API に接続する |
 | [外部クライアントアプリ認証管理](external-client-apps/external-client-app-manager.md)                    | 利用者本人の権限で外部クライアントアプリのコンシューマー鍵と秘密を管理する   |
 | [Herokuプレイグラウンド連携](external-client-apps/heroku-playground-integration.md)                      | Heroku から専用の連携ユーザーで Salesforce API に接続する                    |
 | [Herokuプレイグラウンド連携（本人認証）](external-client-apps/heroku-playground-integration-per-user.md) | Heroku から利用者本人の認証で Salesforce API に接続する                      |

@@ -27,12 +27,13 @@ const metadataTypes = {
 // ECAの実データを使わず、参照関係と境界条件だけをテスト用に組み立てる。
 const sourceOrigin = 'https://scratch-org.example.com';
 const oauthAppNames = {
+    SalesforceApi_oauth_defaultPolicy: 'SalesforceApi',
     HerokuPlaygroundIntegration_glbloauth: 'HerokuPlaygroundIntegration',
     HerokuPlaygroundPerUser_glbloauth: 'HerokuPlaygroundIntegrationPerUser',
-    InternalSalesforceApi_global: 'InternalSalesforceApi',
+    SalesforceApi_global: 'SalesforceApi',
     HerokuPlaygroundIntegration_oauth: 'HerokuPlaygroundIntegration',
     HerokuPlaygroundPerUser_oauth: 'HerokuPlaygroundIntegrationPerUser',
-    InternalSalesforceApi_oauth: 'InternalSalesforceApi',
+    SalesforceApi_oauth: 'SalesforceApi',
     HerokuPlaygroundPerUser_oauthPlcy: 'HerokuPlaygroundIntegrationPerUser'
 };
 const ecaFixtureTypes = {
@@ -40,7 +41,7 @@ const ecaFixtureTypes = {
     ExtlClntAppGlobalOauthSettings: (app) => ({
         externalClientApplication: app,
         isClientCredentialsFlowEnabled: String(['HerokuPlaygroundIntegration', 'SampleIntegration'].includes(app)),
-        ...(['ExternalClientAppManager', 'InternalSalesforceApi'].includes(app) && {
+        ...(['ExternalClientAppManager', 'SalesforceApi'].includes(app) && {
             callbackUrl: `${sourceOrigin}/services/extidp/callback`
         })
     }),
@@ -256,9 +257,9 @@ function mutateXml(base, file, mutate) {
 
 test('全Client Credentials Flowを管理者へ置換し、ファイル名やアプリ名を固定しない', () =>
     withPackage((base) => {
-        const appFile = 'externalClientApps/InternalSalesforceApi.eca';
-        const globalFile = 'extlClntAppGlobalOauthSets/InternalSalesforceApi_global.ecaGlblOauth';
-        const oauthFile = 'extlClntAppOauthSettings/InternalSalesforceApi_oauth.ecaOauth';
+        const appFile = 'externalClientApps/SalesforceApi.eca';
+        const globalFile = 'extlClntAppGlobalOauthSets/SalesforceApi_global.ecaGlblOauth';
+        const oauthFile = 'extlClntAppOauthSettings/SalesforceApi_oauth.ecaOauth';
         mutateXml(base, appFile, (document) => {
             document.ExternalClientApplication.orgScopedExternalApp = 'source-org-app-id';
         });
@@ -278,6 +279,10 @@ test('全Client Credentials Flowを管理者へ置換し、ファイル名やア
         ]) {
             assert.equal(readFileSync(path.join(base, file), 'utf8').includes(`<${field}>`), false);
         }
+        assert.equal(
+            parser.parse(readFileSync(path.join(base, appFile), 'utf8')).ExternalClientApplication.label,
+            'Salesforce API'
+        );
         const herokuApp = path.join(base, 'externalClientApps/HerokuPlaygroundIntegrationPerUser.eca');
         assert.equal(
             parser.parse(readFileSync(herokuApp, 'utf8')).ExternalClientApplication.label,
@@ -291,15 +296,15 @@ test('全Client Credentials Flowを管理者へ置換し、ファイル名やア
             assert.equal(policy.isClientCredentialsFlowEnabled, 'true');
         }
         const provider = readFileSync(
-            path.join(base, 'externalAuthIdentityProviders/InternalSalesforceApi.externalAuthIdentityProvider'),
+            path.join(base, 'externalAuthIdentityProviders/SalesforceApi.externalAuthIdentityProvider'),
             'utf8'
         );
         assert.ok(provider.includes(`${target.instanceUrl}/services/oauth2/authorize`));
         assert.ok(provider.includes(`${target.instanceUrl}/services/oauth2/token`));
         assert.equal(provider.includes(sourceOrigin), false);
         for (const file of [
-            'namedCredentials/InternalSalesforceApi.namedCredential',
-            'extlClntAppGlobalOauthSets/InternalSalesforceApi_global.ecaGlblOauth'
+            'namedCredentials/SalesforceApi.namedCredential',
+            'extlClntAppGlobalOauthSets/SalesforceApi_global.ecaGlblOauth'
         ]) {
             const content = readFileSync(path.join(base, file), 'utf8');
             assert.ok(content.includes(target.instanceUrl));
@@ -312,14 +317,10 @@ test('対応設定の不足、外部接続先、Flow設定の不一致を反映�
         assert.throws(() => prepareEcaPackage(base, { ...target, providerApps: {} }), /全認証プロバイダー/)
     );
     withPackage((base) => {
-        mutateXml(
-            base,
-            'externalAuthIdentityProviders/InternalSalesforceApi.externalAuthIdentityProvider',
-            (document) => {
-                document.ExternalAuthIdentityProvider.externalAuthIdentityProviderParameters[0].parameterValue =
-                    'https://other.example.com/services/oauth2/authorize';
-            }
-        );
+        mutateXml(base, 'externalAuthIdentityProviders/SalesforceApi.externalAuthIdentityProvider', (document) => {
+            document.ExternalAuthIdentityProvider.externalAuthIdentityProviderParameters[0].parameterValue =
+                'https://other.example.com/services/oauth2/authorize';
+        });
         assert.throws(() => prepareEcaPackage(base, target), /同じScratch Org/);
     });
     withPackage((base) => {
@@ -514,7 +515,7 @@ test('シークレット参照を登録時だけ有効化し、登録失敗時�
 test('本人確認用アプリのスコープを一時成果物で統一する', () =>
     withPackage((base) => {
         prepareEcaPackage(base, target);
-        for (const name of ['InternalSalesforceApi_oauth', 'ExternalClientAppManager']) {
+        for (const name of ['SalesforceApi_oauth', 'ExternalClientAppManager']) {
             const xml = readFileSync(path.join(base, 'extlClntAppOauthSettings', name + '.ecaOauth'), 'utf8');
             assert.equal(
                 parser.parse(xml).ExtlClntAppOauthSettings.commaSeparatedOauthScopes,
@@ -525,7 +526,7 @@ test('本人確認用アプリのスコープを一時成果物で統一する',
 
 test('本人確認用の外部ログイン情報にOpenIDがなければ反映前に停止する', () =>
     withPackage((base) => {
-        mutateXml(base, 'externalCredentials/InternalSalesforceApi.externalCredential', (document) => {
+        mutateXml(base, 'externalCredentials/SalesforceApi.externalCredential', (document) => {
             const parameters = document.ExternalCredential.externalCredentialParameters;
             parameters.find((parameter) => parameter.parameterName === 'Scope').parameterValue = 'api refresh_token';
         });

@@ -141,7 +141,7 @@ private with sharing class SalesforceApiClientTest {
             for (String resourcePath : new List<String>{'query/', 'tooling/query/'}) {
                 String path = resourcePath + '?q=SELECT+Id+FROM+Account+WHERE+Name=\'A..B:C\'';
                 DiagnosticMock mock = new DiagnosticMock(200, '{"records":[]}', null);
-                mock.expectedEndpoint = 'callout:InternalSalesforceApi/services/data/v68.0/' + path;
+                mock.expectedEndpoint = 'callout:SalesforceApi/services/data/v68.0/' + path;
                 Test.setMock(HttpCalloutMock.class, mock);
                 Assert.isNotNull(client.request(path, 'GET', null).get('records'));
             }
@@ -228,7 +228,7 @@ private with sharing class SalesforceApiClientTest {
          * @return 本文なし成功
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/'));
+            Assert.isTrue(request.getEndpoint().startsWith('callout:SalesforceApi/'));
             Assert.isFalse(request.getBody().contains('{!'));
             Assert.areEqual('{!input}', ((Map<String,Object>)JSON.deserializeUntyped(request.getBody())).get('value'));
             HttpResponse response = new HttpResponse();
@@ -245,7 +245,7 @@ private with sharing class SalesforceApiClientTest {
     static void testSendMetadataUpdate() {
         System.runAs(testAdminUser) {
             DiagnosticMock mock = new DiagnosticMock(200, '<result/>', null);
-            mock.expectedEndpoint = 'callout:InternalSalesforceApi/services/Soap/m/68.0';
+            mock.expectedEndpoint = 'callout:SalesforceApi/services/Soap/m/68.0';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             HttpResponse response = client.sendMetadataUpdate('<request/>');

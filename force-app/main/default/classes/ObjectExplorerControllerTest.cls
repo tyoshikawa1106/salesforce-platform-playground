@@ -465,13 +465,13 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 模擬応答
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(request.getEndpoint().startsWith('callout:InternalSalesforceApi/'));
+            Assert.isTrue(request.getEndpoint().startsWith('callout:SalesforceApi/'));
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             String endpoint = request.getEndpoint();
             Map<String, HttpResponse> authentication = new Map<String, HttpResponse>{
-                'callout:InternalSalesforceApi/services/data/v68.0/' => httpResponse(200, '{}'),
-                'callout:InternalSalesforceApi/services/oauth2/userinfo' => identityResponse()
+                'callout:SalesforceApi/services/data/v68.0/' => httpResponse(200, '{}'),
+                'callout:SalesforceApi/services/oauth2/userinfo' => identityResponse()
             };
             // 本人確認の応答は更新や再照会の実行回数に含めない
             return authentication.get(endpoint) ?? respondToSave(request, response);

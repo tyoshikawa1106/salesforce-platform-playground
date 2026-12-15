@@ -3,7 +3,7 @@
 | 指定ログイン情報                                                 | API 参照名                 | 利用する画面                   | 手順                                                                        |
 | ---------------------------------------------------------------- | -------------------------- | ------------------------------ | --------------------------------------------------------------------------- |
 | [外部クライアントアプリ認証管理](external-client-app-manager.md) | `ExternalClientAppManager` | 外部クライアントアプリ認証管理 | [手動設定](../../setup/external-client-apps/external-client-app-manager.md) |
-| [Salesforce API アクセス（組織内）](internal-salesforce-api.md)  | `InternalSalesforceApi`    | オブジェクトエクスプローラー   | [手動設定](../../setup/external-client-apps/internal-salesforce-api.md)     |
+| [Salesforce API](salesforce-api.md)                              | `SalesforceApi`            | オブジェクトエクスプローラー   | [手動設定](../../setup/external-client-apps/salesforce-api.md)              |
 
 ## 設定順序
 

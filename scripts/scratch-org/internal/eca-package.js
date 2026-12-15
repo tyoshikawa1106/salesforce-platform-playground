@@ -132,7 +132,7 @@ function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl,
         // 取得元のリンクを新しい組織に持ち込まない
         delete fields.oauthLink;
         // 本人確認が必要な組織内アプリだけ一時パッケージの許可範囲を統一する。
-        if (['InternalSalesforceApi', 'ExternalClientAppManager'].includes(fields.externalClientApplication)) {
+        if (['SalesforceApi', 'ExternalClientAppManager'].includes(fields.externalClientApplication)) {
             // アプリ側でUserInfoを許可する。
             fields.commaSeparatedOauthScopes = 'Api, RefreshToken, OpenID';
         }
@@ -196,7 +196,7 @@ function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl,
         }
         // 外部ログイン情報側の要求範囲が異なる場合はデプロイ前に中止する。
         if (
-            ['InternalSalesforceApi', 'ExternalClientAppManager'].includes(
+            ['SalesforceApi', 'ExternalClientAppManager'].includes(
                 providerApps[references[0].externalAuthIdentityProvider]
             )
         ) {

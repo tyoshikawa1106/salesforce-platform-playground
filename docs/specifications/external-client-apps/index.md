@@ -7,7 +7,7 @@
 | [外部クライアントアプリ認証管理](external-client-app-manager.md)                     | `ExternalClientAppManager`           | [手動設定](../../setup/external-client-apps/external-client-app-manager.md)            |
 | [Heroku プレイグラウンド連携（自動実行）](heroku-playground-integration.md)          | `HerokuPlaygroundIntegration`        | [手動設定](../../setup/external-client-apps/heroku-playground-integration.md)          |
 | [Heroku プレイグラウンド連携（本人認証）](heroku-playground-integration-per-user.md) | `HerokuPlaygroundIntegrationPerUser` | [手動設定](../../setup/external-client-apps/heroku-playground-integration-per-user.md) |
-| [Salesforce API アクセス（組織内）](internal-salesforce-api.md)                      | `InternalSalesforceApi`              | [手動設定](../../setup/external-client-apps/internal-salesforce-api.md)                |
+| [Salesforce API](salesforce-api.md)                                                  | `SalesforceApi`                      | [手動設定](../../setup/external-client-apps/salesforce-api.md)                         |
 | [サンプル連携（自動実行）](sample-integration.md)                                    | `SampleIntegration`                  | [手動設定](../../setup/external-client-apps/sample-integration.md)                     |
 | [サンプル連携（本人認証）](sample-integration-per-user.md)                           | `SampleIntegrationPerUser`           | [手動設定](../../setup/external-client-apps/sample-integration-per-user.md)            |
 
@@ -29,7 +29,7 @@
 | 情報 URL                           | 利用者に案内するアプリの説明ページがある場合に、その URL を登録する。                                                                                 |
 | ロゴ画像 URL                       | アプリ固有のロゴを表示する場合に、ロゴ画像の URL を登録する。                                                                                         |
 | アイコン URL                       | アプリを識別するアイコンを指定する場合に、アイコン画像の URL を登録する。                                                                             |
-| 説明                               | 管理者が用途を判別できるよう、接続元・対象機能・誰の権限で実行するかを記載する。                                                                      |
+| 説明                               | 用途を簡潔に記載する。同じ用途の指定ログイン情報、外部ログイン情報、外部認証 ID プロバイダーには同じ説明を使用する。                                  |
 
 #### OAuth 設定
 

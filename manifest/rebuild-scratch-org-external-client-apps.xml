@@ -4,7 +4,7 @@
         <members>ExternalClientAppManager</members>
         <members>HerokuPlaygroundIntegration</members>
         <members>HerokuPlaygroundIntegrationPerUser</members>
-        <members>InternalSalesforceApi</members>
+        <members>SalesforceApi</members>
         <members>SampleIntegration</members>
         <members>SampleIntegrationPerUser</members>
         <name>ExternalClientApplication</name>
@@ -13,7 +13,7 @@
         <members>ExternalClientAppManager</members>
         <members>HerokuPlaygroundIntegration_glbloauth</members>
         <members>HerokuPlaygroundPerUser_glbloauth</members>
-        <members>InternalSalesforceApi_global</members>
+        <members>SalesforceApi_global</members>
         <members>SampleIntegration</members>
         <members>SampleIntegrationPerUser</members>
         <name>ExtlClntAppGlobalOauthSettings</name>
@@ -22,7 +22,7 @@
         <members>ExternalClientAppManager</members>
         <members>HerokuPlaygroundIntegration_oauth</members>
         <members>HerokuPlaygroundPerUser_oauth</members>
-        <members>InternalSalesforceApi_oauth</members>
+        <members>SalesforceApi_oauth</members>
         <members>SampleIntegration</members>
         <members>SampleIntegrationPerUser</members>
         <name>ExtlClntAppOauthSettings</name>
@@ -31,24 +31,24 @@
         <members>ExternalClientAppManager_defaultPolicy</members>
         <members>HerokuPlaygroundIntegration_oauthPlcy</members>
         <members>HerokuPlaygroundPerUser_oauthPlcy</members>
-        <members>InternalSalesforceApi_oauthPlcy</members>
+        <members>SalesforceApi_oauth_defaultPolicy</members>
         <members>SampleIntegration_defaultPolicy</members>
         <members>SampleIntegrationPerUser_defaultPolicy</members>
         <name>ExtlClntAppOauthConfigurablePolicies</name>
     </types>
     <types>
         <members>ExternalClientAppManager</members>
-        <members>InternalSalesforceApi</members>
+        <members>SalesforceApi</members>
         <name>ExternalAuthIdentityProvider</name>
     </types>
     <types>
         <members>ExternalClientAppManager</members>
-        <members>InternalSalesforceApi</members>
+        <members>SalesforceApi</members>
         <name>ExternalCredential</name>
     </types>
     <types>
         <members>ExternalClientAppManager</members>
-        <members>InternalSalesforceApi</members>
+        <members>SalesforceApi</members>
         <name>NamedCredential</name>
     </types>
     <types>

@@ -7,7 +7,7 @@
     <description>オブジェクトエクスプローラー機能にアクセスするための権限セット</description>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
-        <externalCredentialPrincipal>InternalSalesforceApi-InternalSalesforceApiUserPrincipal</externalCredentialPrincipal>
+        <externalCredentialPrincipal>SalesforceApi-SalesforceApiUserPrincipal</externalCredentialPrincipal>
     </externalCredentialPrincipalAccesses>
     <hasActivationRequired>false</hasActivationRequired>
     <label>オブジェクトエクスプローラーアクセス</label>

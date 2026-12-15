@@ -18,7 +18,7 @@ force-app/main/default/externalClientApps/*
 force-app/main/default/externalAuthIdentityProviders/
 force-app/main/default/externalCredentials/*
 !force-app/main/default/externalCredentials/ExternalClientAppManager.externalCredential-meta.xml
-!force-app/main/default/externalCredentials/InternalSalesforceApi.externalCredential-meta.xml
+!force-app/main/default/externalCredentials/SalesforceApi.externalCredential-meta.xml
 force-app/main/default/extlClntAppGlobalOauthSets/*
 force-app/main/default/extlClntAppOauthPolicies/*
 force-app/main/default/extlClntAppOauthSecuritySettings/

@@ -68,11 +68,11 @@ Dev Hub が未設定の場合は、利用する Dev Hub を確認してからロ
 | 2    | [External Client App の手順](#external-client-app-の扱い)で枠を作成します。                                                                                                                                                                |
 | 3    | 同じ alias で `assign-permission-set.js`、`run-apex-tests.js`、`import-test-data.js` の各ステップを順に実行します。                                                                                                                        |
 
-| 項目             | 内容                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 一括実行         | 一括実行は ECA の OAuth 設定まで反映する別の経路です。                                                                              |
-| アプリ           | `InternalSalesforceApi` と `ExternalClientAppManager` の一時パッケージでは、本人確認用に `Api, RefreshToken, OpenID` を許可します。 |
-| 外部ログイン情報 | 対応する外部ログイン情報のスコープが `api refresh_token openid` と一致しない場合は反映を中止します。                                |
+| 項目             | 内容                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 一括実行         | 一括実行は ECA の OAuth 設定まで反映する別の経路です。                                                                      |
+| アプリ           | `SalesforceApi` と `ExternalClientAppManager` の一時パッケージでは、本人確認用に `Api, RefreshToken, OpenID` を許可します。 |
+| 外部ログイン情報 | 対応する外部ログイン情報のスコープが `api refresh_token openid` と一致しない場合は反映を中止します。                        |
 
 ---
 

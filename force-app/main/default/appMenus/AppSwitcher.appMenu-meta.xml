@@ -113,10 +113,6 @@
         <type>ExternalClientApplication</type>
     </appMenuItems>
     <appMenuItems>
-        <name>InternalSalesforceApi</name>
-        <type>ExternalClientApplication</type>
-    </appMenuItems>
-    <appMenuItems>
         <name>HerokuPlaygroundIntegration</name>
         <type>ExternalClientApplication</type>
     </appMenuItems>
@@ -130,6 +126,10 @@
     </appMenuItems>
     <appMenuItems>
         <name>SampleIntegrationPerUser</name>
+        <type>ExternalClientApplication</type>
+    </appMenuItems>
+    <appMenuItems>
+        <name>SalesforceApi</name>
         <type>ExternalClientApplication</type>
     </appMenuItems>
 </AppMenu>
