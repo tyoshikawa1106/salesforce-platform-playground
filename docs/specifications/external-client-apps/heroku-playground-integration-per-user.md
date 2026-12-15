@@ -1,6 +1,6 @@
 # Herokuプレイグラウンド連携（本人認証）
 
-Heroku の利用者が認可コードフローで本人認証し、本人の権限で API を利用する。
+Heroku プレイグラウンド連携のための認証設定
 
 [手動設定の手順](../../setup/external-client-apps/heroku-playground-integration-per-user.md)
 
@@ -11,7 +11,7 @@ Heroku の利用者が認可コードフローで本人認証し、本人の権�
 | 項目                               | 設定値                                      |
 | ---------------------------------- | ------------------------------------------- |
 | 外部クライアントアプリケーション名 | Herokuプレイグラウンド連携（本人認証）      |
-| API 参照名                         | `HerokuPlaygroundIntegrationPerUser`        |
+| API 参照名                         | HerokuPlaygroundIntegrationPerUser          |
 | 取引先責任者 メール                | 導入先の管理連絡先のメールアドレス          |
 | 配信状態                           | ローカル                                    |
 | 取引先責任者 電話                  | -                                           |
@@ -25,7 +25,7 @@ Heroku の利用者が認可コードフローで本人認証し、本人の権�
 | 項目                   | 設定値                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | OAuth を有効化         | チェック                                                                                       |
-| コールバック URL       | `HerokuアプリのURL/api/auth/callback`                                                          |
+| コールバック URL       | HerokuアプリのURL/api/auth/callback                                                            |
 | 選択した OAuth 範囲    | API を使用してユーザーデータを管理 (api)<br>いつでも要求を実行 (refresh_token, offline_access) |
 | すべてのトークンを調査 | -                                                                                              |
 | ID トークンを設定      | -                                                                                              |

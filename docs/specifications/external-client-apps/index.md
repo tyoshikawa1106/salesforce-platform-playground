@@ -2,14 +2,14 @@
 
 ## アプリケーション一覧
 
-| アプリケーション                                                                     | API 参照名                           | 手順                                                                                   |
-| ------------------------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------- |
-| [外部クライアントアプリ認証管理](external-client-app-manager.md)                     | `ExternalClientAppManager`           | [手動設定](../../setup/external-client-apps/external-client-app-manager.md)            |
-| [Heroku プレイグラウンド連携（自動実行）](heroku-playground-integration.md)          | `HerokuPlaygroundIntegration`        | [手動設定](../../setup/external-client-apps/heroku-playground-integration.md)          |
-| [Heroku プレイグラウンド連携（本人認証）](heroku-playground-integration-per-user.md) | `HerokuPlaygroundIntegrationPerUser` | [手動設定](../../setup/external-client-apps/heroku-playground-integration-per-user.md) |
-| [Salesforce API](salesforce-api.md)                                                  | `SalesforceApi`                      | [手動設定](../../setup/external-client-apps/salesforce-api.md)                         |
-| [サンプル連携（自動実行）](sample-integration.md)                                    | `SampleIntegration`                  | [手動設定](../../setup/external-client-apps/sample-integration.md)                     |
-| [サンプル連携（本人認証）](sample-integration-per-user.md)                           | `SampleIntegrationPerUser`           | [手動設定](../../setup/external-client-apps/sample-integration-per-user.md)            |
+| アプリケーション                                                                     | API 参照名                         | 手順                                                                                   |
+| ------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------- |
+| [外部クライアントアプリ認証管理](external-client-app-manager.md)                     | ExternalClientAppManager           | [手動設定](../../setup/external-client-apps/external-client-app-manager.md)            |
+| [Heroku プレイグラウンド連携（自動実行）](heroku-playground-integration.md)          | HerokuPlaygroundIntegration        | [手動設定](../../setup/external-client-apps/heroku-playground-integration.md)          |
+| [Heroku プレイグラウンド連携（本人認証）](heroku-playground-integration-per-user.md) | HerokuPlaygroundIntegrationPerUser | [手動設定](../../setup/external-client-apps/heroku-playground-integration-per-user.md) |
+| [Salesforce API](salesforce-api.md)                                                  | SalesforceApi                      | [手動設定](../../setup/external-client-apps/salesforce-api.md)                         |
+| [サンプル連携（自動実行）](sample-integration.md)                                    | SampleIntegration                  | [手動設定](../../setup/external-client-apps/sample-integration.md)                     |
+| [サンプル連携（本人認証）](sample-integration-per-user.md)                           | SampleIntegrationPerUser           | [手動設定](../../setup/external-client-apps/sample-integration-per-user.md)            |
 
 ---
 
@@ -35,13 +35,13 @@
 
 ##### アプリケーション設定
 
-| ラベル                 | 役割                                                                                                                                                                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OAuth を有効化         | OAuth のコールバック URL、範囲、フロー、セキュリティの各設定を表示する。                                                                                                                                                                                                          |
-| コールバック URL       | ブラウザーでの本人認証では、接続元が認可応答を受け取る URL を登録し、認可要求の redirect_uri と一致させる。組織内の外部認証 ID プロバイダーを使う場合は、`https://xxxx.my.salesforce.com/services/extidp/callback` を使う。クライアントログイン情報フローの実行時には使用しない。 |
-| 選択した OAuth 範囲    | Salesforce API の利用には api、本人の再ログインなしでトークンを更新するには refresh_token（offline_access）、OpenID Connect で本人を識別するには openid を選ぶ。自動実行で API を呼ぶだけなら api を選ぶ。                                                                        |
-| すべてのトークンを調査 | 他のアプリに発行されたトークンもイントロスペクションで調査する必要がある場合にオンにする。自分のアプリのトークンだけを調査する場合はオフ。                                                                                                                                        |
-| ID トークンを設定      | OpenID Connect の ID トークンの内容などを個別に設定する場合にオンにする。openid スコープの付与は［選択した OAuth 範囲］で行う。                                                                                                                                                   |
+| ラベル                 | 役割                                                                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OAuth を有効化         | OAuth のコールバック URL、範囲、フロー、セキュリティの各設定を表示する。                                                                                                                                                                                                        |
+| コールバック URL       | ブラウザーでの本人認証では、接続元が認可応答を受け取る URL を登録し、認可要求の redirect_uri と一致させる。組織内の外部認証 ID プロバイダーを使う場合は、https://xxxx.my.salesforce.com/services/extidp/callback を使う。クライアントログイン情報フローの実行時には使用しない。 |
+| 選択した OAuth 範囲    | Salesforce API の利用には api、本人の再ログインなしでトークンを更新するには refresh_token（offline_access）、OpenID Connect で本人を識別するには openid を選ぶ。自動実行で API を呼ぶだけなら api を選ぶ。                                                                      |
+| すべてのトークンを調査 | 他のアプリに発行されたトークンもイントロスペクションで調査する必要がある場合にオンにする。自分のアプリのトークンだけを調査する場合はオフ。                                                                                                                                      |
+| ID トークンを設定      | OpenID Connect の ID トークンの内容などを個別に設定する場合にオンにする。openid スコープの付与は［選択した OAuth 範囲］で行う。                                                                                                                                                 |
 
 ##### フローの有効化
 
@@ -149,13 +149,13 @@
 | 接続元が使う資格情報                       | 本人認証用アプリのクライアント ID で認可を開始し、利用者がブラウザーでログインする。 | サーバーが自動連携用アプリのクライアント ID と秘密で認証する。                                  |
 | API の実行ユーザー                         | ログインして認可した利用者本人。                                                     | ［(ユーザー名) として実行］に指定した連携ユーザー。トークンから処理を起動した人は識別できない。 |
 | ［クライアントログイン情報フローを有効化］ | オフ。ブラウザーでの認可には認可コードフローを使う。                                 | ［設定］と［ポリシー］の両方でオン。この設定だけでブラウザーからの認可が禁止されることはない。  |
-| コールバック URL                           | 接続元が認可応答を受け取る URL。認可要求の `redirect_uri` と一致させる。             | クライアントログイン情報フローでは使用しない。                                                  |
+| コールバック URL                           | 接続元が認可応答を受け取る URL。認可要求の redirect_uri と一致させる。               | クライアントログイン情報フローでは使用しない。                                                  |
 
 ### OAuth 範囲とトークンの更新
 
 | 比較項目                                               | 本人認証用                                                                                         | 自動連携用                                                                                                                         |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| ［選択した OAuth 範囲］                                | API 利用には `api`、OpenID Connect で本人を識別する場合は `openid` を選択する。                    | API 連携には `api` を選択する。                                                                                                    |
+| ［選択した OAuth 範囲］                                | API 利用には api、OpenID Connect で本人を識別する場合は openid を選択する。                        | API 連携には api を選択する。                                                                                                      |
 | ［いつでも要求を実行 (refresh_token, offline_access)］ | 再ログインせずに接続を継続したい場合に選択し、更新トークンの発行を許可する。                       | 選択しない。クライアントログイン情報フローは更新トークンを発行しない。このスコープの有無は、ブラウザーからの認可の可否を決めない。 |
 | ［更新トークンフローの秘密が必要］                     | オンの場合、発行済みの更新トークンを使う際にクライアントシークレットを送る。                       | クライアントログイン情報フローには適用されない。                                                                                   |
 | ［更新トークンポリシー］                               | 発行済みの更新トークンがいつ失効するかを定める。                                                   | クライアントログイン情報フローには適用されない。                                                                                   |
@@ -165,19 +165,19 @@
 
 ## OAuth の認可 URL と curl の実行例
 
-| 項目     | 内容                                                                                                      |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| URL      | 例の `https://app.example.com/oauth/callback` は本人認証用アプリの登録済みコールバック URL に置き換える。 |
-| 認可要求 | 認可 URL の `{…}` には URL エンコードした値を入れる。                                                     |
-| curl     | curl の `$` で始まる変数にはエンコード前の値を設定する。                                                  |
+| 項目     | 内容                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| URL      | 例の https://app.example.com/oauth/callback は本人認証用アプリの登録済みコールバック URL に置き換える。 |
+| 認可要求 | 認可 URL の {…} には URL エンコードした値を入れる。                                                     |
+| curl     | curl の $ で始まる変数にはエンコード前の値を設定する。                                                  |
 
 ### 本人認証用：認可コードを受け取る
 
-| 項目       | 内容                                                                                                             |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- |
-| リクエスト | **リクエスト**　利用者のブラウザーを認可エンドポイントへ誘導する。                                               |
-| 認可コード | 接続元は認可要求ごとにランダムな `state` と `code_verifier` を生成し、利用者のセッションに保持する。             |
-| PKCE       | `code_challenge` には `code_verifier` の SHA-256 ハッシュを Base64URL エンコードした値（パディングなし）を送る。 |
+| 項目       | 内容                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| リクエスト | **リクエスト**　利用者のブラウザーを認可エンドポイントへ誘導する。                                           |
+| 認可コード | 接続元は認可要求ごとにランダムな state と code_verifier を生成し、利用者のセッションに保持する。             |
+| PKCE       | code_challenge には code_verifier の SHA-256 ハッシュを Base64URL エンコードした値（パディングなし）を送る。 |
 
 ```text
 https://xxxx.my.salesforce.com/services/oauth2/authorize?response_type=code&client_id={per_user_client_id}&redirect_uri=https%3A%2F%2Fapp.example.com%2Foauth%2Fcallback&scope=api%20refresh_token&state={state}&code_challenge={code_challenge}&code_challenge_method=S256
@@ -185,7 +185,7 @@ https://xxxx.my.salesforce.com/services/oauth2/authorize?response_type=code&clie
 
 **レスポンス**　利用者のログイン・認可が完了すると、Salesforce は登録済みのコールバック URL にブラウザーを戻す。
 
-接続元は返された `state` がセッションの値と一致することを確認し、`code` を次の交換に一度だけ使う。
+接続元は返された state がセッションの値と一致することを確認し、code を次の交換に一度だけ使う。
 
 ```text
 https://app.example.com/oauth/callback?code={authorization_code}&state={state}
@@ -193,7 +193,7 @@ https://app.example.com/oauth/callback?code={authorization_code}&state={state}
 
 ### 本人認証用：認可コードを交換してリフレッシュトークンを受け取る
 
-**リクエスト**　接続元のサーバーが、受け取った認可コードと認可開始時の `code_verifier` を送る。`redirect_uri` は認可要求と同じ値を使う。
+**リクエスト**　接続元のサーバーが、受け取った認可コードと認可開始時の code_verifier を送る。redirect_uri は認可要求と同じ値を使う。
 
 ```sh
 curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
@@ -205,9 +205,9 @@ curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
   --data-urlencode "code_verifier=$CODE_VERIFIER"
 ```
 
-**レスポンス**　この例では本人認証用アプリで `refresh_token` スコープを許可し、認可時にも要求している。
+**レスポンス**　この例では本人認証用アプリで refresh_token スコープを許可し、認可時にも要求している。
 
-`access_token` は API 呼び出しに使い、`refresh_token` は次回の更新用にサーバー側で利用者の接続ごとに保存する。
+access_token は API 呼び出しに使い、refresh_token は次回の更新用にサーバー側で利用者の接続ごとに保存する。
 
 ```json
 {
@@ -229,7 +229,7 @@ curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
   --data-urlencode "refresh_token=$USER_REFRESH_TOKEN"
 ```
 
-**レスポンス**　更新トークンのローテーションがオンの場合、新しい `refresh_token` も返る。同じ接続の更新要求は直列に実行し、次の要求には保存し直した新しい値を使う。
+**レスポンス**　更新トークンのローテーションがオンの場合、新しい refresh_token も返る。同じ接続の更新要求は直列に実行し、次の要求には保存し直した新しい値を使う。
 
 ```json
 {
@@ -241,7 +241,7 @@ curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
 
 ### 自動連携用：アプリの資格情報でアクセストークンを取得する
 
-**リクエスト**　自動連携用のサーバーからトークンエンドポイントへ直接送る。`grant_type=client_credentials` ではブラウザーでの認可を行わず、認可コードも PKCE の検証値も使用しない。
+**リクエスト**　自動連携用のサーバーからトークンエンドポイントへ直接送る。grant_type=client_credentials ではブラウザーでの認可を行わず、認可コードも PKCE の検証値も使用しない。
 
 ```sh
 curl 'https://xxxx.my.salesforce.com/services/oauth2/token' \
