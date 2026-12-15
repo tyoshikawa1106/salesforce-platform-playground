@@ -93,7 +93,7 @@ function main({
                 // アプリ名やファイル名を固定せず、全定義と関連参照を検証して置換する。
                 const { policyDirectory, hasPolicies } = prepareEcaPackage(packageDirectory, {
                     username: orgInfo.username,
-                    adminProfileName: admin.result.records[0].Profile.Name,
+                    appPermissionSets: scratchOrg.externalClientAppPermissionSets,
                     instanceUrl: orgUrl.origin,
                     providerApps: scratchOrg.externalClientAppProviders,
                     appLabels: scratchOrg.externalClientAppLabels

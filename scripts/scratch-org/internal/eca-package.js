@@ -37,7 +37,7 @@ function readComponents(directory, folder, suffix, type) {
 }
 
 // 関連する全定義を検証した後、組織固有値の設定と段階別パッケージの作成を行う。
-function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl, providerApps, appLabels = {} }) {
+function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl, providerApps, appLabels = {} }) {
     // プロバイダー名とECA名の対応は非機密の設定から取得する。
     if (!providerApps || typeof providerApps !== 'object' || Array.isArray(providerApps)) {
         // 関連を推測した登録を防ぐ。
@@ -235,17 +235,24 @@ function prepareEcaPackage(directory, { username, adminProfileName, instanceUrl,
             // 無効なFlowに取得元ユーザー参照を残さない。
             delete policy.fields.clientCredentialsFlowUser;
         }
-        // 事前承認型のアプリを作成管理者で使用可能にする。
-        if (
-            policy.fields.permittedUsersPolicyType === 'AdminApprovedPreAuthorized' &&
-            (policy.fields.commaSeparatedProfile ||
-                policy.fields.commaSeparatedPermissionSet ||
-                policy.fields.isClientCredentialsFlowEnabled === 'true')
-        ) {
-            // 元組織のプロファイル割り当てを作成管理者へ置き換える。
-            policy.fields.commaSeparatedProfile = adminProfileName;
-            // 元組織の権限セットIDを持ち込まない。
-            delete policy.fields.commaSeparatedPermissionSet;
+        // 組織固有の事前承認を機能別の権限セットに置き換える。
+        const hasAccess =
+            policy.fields.commaSeparatedProfile ||
+            policy.fields.commaSeparatedPermissionSet ||
+            policy.fields.isClientCredentialsFlowEnabled === 'true';
+        delete policy.fields.commaSeparatedProfile;
+        delete policy.fields.commaSeparatedPermissionSet;
+        if (hasAccess && policy.fields.permittedUsersPolicyType === 'AdminApprovedPreAuthorized') {
+            const app = policy.fields.externalClientApplication;
+            const names = appPermissionSets?.[app];
+            if (
+                !Array.isArray(names) ||
+                names.length === 0 ||
+                names.some((name) => typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(name))
+            ) {
+                throw new Error(`事前承認用の権限セットを確認してください: ${app}`);
+            }
+            policy.fields.commaSeparatedPermissionSet = names.join(',');
         }
         // アプリごとに反映用のポリシーを保存する。
         writeFileSync(policy.filepath, builder.build(policy.document));
