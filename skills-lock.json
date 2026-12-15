@@ -1,7 +1,7 @@
 {
   "skills": {
     "afcc-setup-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "906b0f25614c9fc4a3193562f56510f8da8a4b123ab4ac37006e6392b4ad5754",
       "ref": "main",
       "skillPath": "skills/afcc-setup-coordinate/SKILL.md",
@@ -9,7 +9,7 @@
       "sourceType": "github"
     },
     "agentforce-architecture-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "673370c23dc274f74ec4f796ef79e053a074c4458d930a5effe20102f7fbe432",
       "ref": "main",
       "skillPath": "skills/agentforce-architecture-analyze/SKILL.md",
@@ -17,7 +17,7 @@
       "sourceType": "github"
     },
     "agentforce-bot-upgrade": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "53d6c053a2ce1cf5ba29c68a31bace7707168cd35fc81dd6f3d3677deb9fd50d",
       "ref": "main",
       "skillPath": "skills/agentforce-bot-upgrade/SKILL.md",
@@ -25,7 +25,7 @@
       "sourceType": "github"
     },
     "agentforce-d360-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b7a1305ae3852103cf80fe29f6763076177c080013246c19723c84363ebf296c",
       "ref": "main",
       "skillPath": "skills/agentforce-d360-analyze/SKILL.md",
@@ -33,7 +33,7 @@
       "sourceType": "github"
     },
     "agentforce-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d96f83b74b37723c6dfe088152fa8d3ed18a2622bcda7c12febe38ded3c7a97c",
       "ref": "main",
       "skillPath": "skills/agentforce-generate/SKILL.md",
@@ -41,7 +41,7 @@
       "sourceType": "github"
     },
     "agentforce-hyperclassifier-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "237b5b3c0d484220c0072116a7b3fd207883347f166ef74b4fb6d0139ac87d77",
       "ref": "main",
       "skillPath": "skills/agentforce-hyperclassifier-configure/SKILL.md",
@@ -49,7 +49,7 @@
       "sourceType": "github"
     },
     "agentforce-observe": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "22d0f91dfab8d095cc6b4424db2ff517cd0b80454dd640f0a5213411310b434a",
       "ref": "main",
       "skillPath": "skills/agentforce-observe/SKILL.md",
@@ -57,7 +57,7 @@
       "sourceType": "github"
     },
     "agentforce-offline-experimentation-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a961c3c8ced6c5c166d5d21d5461d4068ca5d60543cb1482217c8629b42c3614",
       "ref": "main",
       "skillPath": "skills/agentforce-offline-experimentation-run/SKILL.md",
@@ -65,7 +65,7 @@
       "sourceType": "github"
     },
     "agentforce-persona-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b9781df561a1e5a792b70bdd300c640ec96ca2852cb03cce8fb780d641cdf48c",
       "ref": "main",
       "skillPath": "skills/agentforce-persona-generate/SKILL.md",
@@ -73,7 +73,7 @@
       "sourceType": "github"
     },
     "agentforce-test": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f9e6f2297ea5e1c06a7a50c0751b8026793fdef3bc9bc4e33d6c04e50df0b43b",
       "ref": "main",
       "skillPath": "skills/agentforce-test/SKILL.md",
@@ -81,7 +81,7 @@
       "sourceType": "github"
     },
     "agentforce-voice-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8da408fc9540cfa766678060a873d5dc0def0b987739d3037ffbbff6de4d21b1",
       "ref": "main",
       "skillPath": "skills/agentforce-voice-generate/SKILL.md",
@@ -89,7 +89,7 @@
       "sourceType": "github"
     },
     "agentforce-voice-readiness-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0768385ea2c27452a10266d1ffc286c58d519e23468e240f563f19b1773a7617",
       "ref": "main",
       "skillPath": "skills/agentforce-voice-readiness-analyze/SKILL.md",
@@ -97,7 +97,7 @@
       "sourceType": "github"
     },
     "agentic-mobile-apps-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a04f6e507186074817e2b130b72465423fc611b2585e5a83321f9b06a8744083",
       "ref": "main",
       "skillPath": "skills/agentic-mobile-apps-create/SKILL.md",
@@ -105,7 +105,7 @@
       "sourceType": "github"
     },
     "automation-flow-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "438eb51c2c03436d37376d74a5aa130cad74f0640ee94368a53547b614445716",
       "ref": "main",
       "skillPath": "skills/automation-flow-generate/SKILL.md",
@@ -113,7 +113,7 @@
       "sourceType": "github"
     },
     "automation-sandbox-post-copy-config-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4d35831134de69eb154a236439bd36991d86866ac05797d0b77683ca1d53bdea",
       "ref": "main",
       "skillPath": "skills/automation-sandbox-post-copy-config-generate/SKILL.md",
@@ -121,7 +121,7 @@
       "sourceType": "github"
     },
     "automation-sandbox-post-copy-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9f2048bddf406094421385fb7a462bd683274932d9173380780f80cc66459367",
       "ref": "main",
       "skillPath": "skills/automation-sandbox-post-copy-configure/SKILL.md",
@@ -129,7 +129,7 @@
       "sourceType": "github"
     },
     "commerce-b2b-open-code-components-integrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1799392b8570cea78b3fb6930232e0069a7a65ecac9c81ed6989a4f3d0ec138f",
       "ref": "main",
       "skillPath": "skills/commerce-b2b-open-code-components-integrate/SKILL.md",
@@ -137,7 +137,7 @@
       "sourceType": "github"
     },
     "commerce-b2b-open-code-components-replace": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3ed2defbd18f2bcdfb0da3b872fb14f4ad46528a4558aa6af9659cd233493f12",
       "ref": "main",
       "skillPath": "skills/commerce-b2b-open-code-components-replace/SKILL.md",
@@ -145,7 +145,7 @@
       "sourceType": "github"
     },
     "commerce-b2b-store-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "60c9458bf9dea72637f11131684a22ace88f48601b5cea4a9f97c207f1ebf883",
       "ref": "main",
       "skillPath": "skills/commerce-b2b-store-create/SKILL.md",
@@ -153,7 +153,7 @@
       "sourceType": "github"
     },
     "commerce-react-storefront-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "74804d5c0e902e0a4fe5c3bb4ea4a2dbf99cd48527f989e605b08c6bf50d2639",
       "ref": "main",
       "skillPath": "skills/commerce-react-storefront-create/SKILL.md",
@@ -161,7 +161,7 @@
       "sourceType": "github"
     },
     "consumer-goods-accruals-datakit-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ade82543ed88541927c57b6b0df698cc18a4ea4b5a6cb0daa489e57a7692c7d6",
       "ref": "main",
       "skillPath": "skills/consumer-goods-accruals-datakit-deploy/SKILL.md",
@@ -169,7 +169,7 @@
       "sourceType": "github"
     },
     "consumer-goods-promotion-bo-api-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e1cfc348f142a4a8b8656101dac65473a70439c7615c5ffd38ede2bea50bd5ad",
       "ref": "main",
       "skillPath": "skills/consumer-goods-promotion-bo-api-deploy/SKILL.md",
@@ -177,7 +177,7 @@
       "sourceType": "github"
     },
     "consumer-goods-rtr-datacloud-export-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d24dd9b4abecdf9d3c262d094b1bfcf67717c2367a25a752517c39a5adf3e8a7",
       "ref": "main",
       "skillPath": "skills/consumer-goods-rtr-datacloud-export-configure/SKILL.md",
@@ -185,7 +185,7 @@
       "sourceType": "github"
     },
     "consumer-goods-sync-management-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "99f46318d40884223b9f7f85822a91c8224f7e6d8b5986c3af8b0ba37bab31fb",
       "ref": "main",
       "skillPath": "skills/consumer-goods-sync-management-configure/SKILL.md",
@@ -193,7 +193,7 @@
       "sourceType": "github"
     },
     "consumer-goods-tpe-dashboard-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "340ad3c8063741a824fcfc065c3db6266785f52c899272aeba244fdbe613ab32",
       "ref": "main",
       "skillPath": "skills/consumer-goods-tpe-dashboard-configure/SKILL.md",
@@ -201,7 +201,7 @@
       "sourceType": "github"
     },
     "consumer-goods-tpe-dashboard-custom-kpi-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "dab52c4376a322359842abfb78758c970e31583e4a515dd09bb5c8534d502cb1",
       "ref": "main",
       "skillPath": "skills/consumer-goods-tpe-dashboard-custom-kpi-configure/SKILL.md",
@@ -209,7 +209,7 @@
       "sourceType": "github"
     },
     "consumer-goods-tpe-datakit-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "fadb26bf554c8e2b1e17218c0642a3a8217a42276a00cff7da134d7075ddb8b4",
       "ref": "main",
       "skillPath": "skills/consumer-goods-tpe-datakit-deploy/SKILL.md",
@@ -217,7 +217,7 @@
       "sourceType": "github"
     },
     "crm-analytics-wave-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "39ee8f60eb66724dc49b956f7d50899253b7185f54ee305e48cc393b5775fd03",
       "ref": "main",
       "skillPath": "skills/crm-analytics-wave-generate/SKILL.md",
@@ -225,7 +225,7 @@
       "sourceType": "github"
     },
     "data360-ace-agent-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "cd5007fbac168b7fd73cb5846919bf68123094aae7aed0e53b29e1c2af8cac1d",
       "ref": "main",
       "skillPath": "skills/data360-ace-agent-configure/SKILL.md",
@@ -233,7 +233,7 @@
       "sourceType": "github"
     },
     "data360-ace-telemetry-observe": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3ee0f1163deb52ee346170aa2e8026cac38ac49c81bcb0c194a7cb298ea92b1f",
       "ref": "main",
       "skillPath": "skills/data360-ace-telemetry-observe/SKILL.md",
@@ -241,7 +241,7 @@
       "sourceType": "github"
     },
     "data360-code-extension-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "cf0c2e49f66e60a5b98f70279480208fb648bb8a0ad8f74f7ac9a32de1fb41ee",
       "ref": "main",
       "skillPath": "skills/data360-code-extension-generate/SKILL.md",
@@ -249,7 +249,7 @@
       "sourceType": "github"
     },
     "data360-context-pack-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "503a36f66132c0c8f95a45db120fe396c8d3994ca75685ca077952abc74db6cf",
       "ref": "main",
       "skillPath": "skills/data360-context-pack-generate/SKILL.md",
@@ -257,7 +257,7 @@
       "sourceType": "github"
     },
     "design-systems-slds-apply": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6cec94ddabcd1e98d620598ca52707227fc563a2d9741a8be69c6d6127ee1dd9",
       "ref": "main",
       "skillPath": "skills/design-systems-slds-apply/SKILL.md",
@@ -265,7 +265,7 @@
       "sourceType": "github"
     },
     "design-systems-slds-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "052eeabb4ec01fb8cd0f1ee53cd362b411c5ff1ba8e82aa36d13065f89e0669f",
       "ref": "main",
       "skillPath": "skills/design-systems-slds-validate/SKILL.md",
@@ -273,7 +273,7 @@
       "sourceType": "github"
     },
     "design-systems-slds2-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "52abe2e6b18b11d083d051773f4f7ba2e759a17d1db18995befbf9679e8779eb",
       "ref": "main",
       "skillPath": "skills/design-systems-slds2-migrate/SKILL.md",
@@ -281,7 +281,7 @@
       "sourceType": "github"
     },
     "dx-apexguru-scan": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d231fcc17ac24ae93aee5144136f39be60c61295feb7d2417c2cf43fdd80d753",
       "ref": "main",
       "skillPath": "skills/dx-apexguru-scan/SKILL.md",
@@ -289,7 +289,7 @@
       "sourceType": "github"
     },
     "dx-app-analytics-query": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a8a46e75877a33207f429707c2bac9146fab94f75d508d5577ddec1cb9a0b05e",
       "ref": "main",
       "skillPath": "skills/dx-app-analytics-query/SKILL.md",
@@ -297,7 +297,7 @@
       "sourceType": "github"
     },
     "dx-code-analyzer-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6980c87d12dd8a7a2cdd4f9b904f29b5e65211c26b9d553155af658e9c154a5b",
       "ref": "main",
       "skillPath": "skills/dx-code-analyzer-configure/SKILL.md",
@@ -305,7 +305,7 @@
       "sourceType": "github"
     },
     "dx-code-analyzer-custom-rule-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e36303df8675dd0597f48b045b7d1e0ab8796047f9d871801f872a15dfb9c46c",
       "ref": "main",
       "skillPath": "skills/dx-code-analyzer-custom-rule-create/SKILL.md",
@@ -313,7 +313,7 @@
       "sourceType": "github"
     },
     "dx-code-analyzer-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9639504aefbc22aeb16a19110afa401abec940a30a2e23aea351a1086116492c",
       "ref": "main",
       "skillPath": "skills/dx-code-analyzer-run/SKILL.md",
@@ -321,7 +321,7 @@
       "sourceType": "github"
     },
     "dx-devops-conflict-resolve": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "458606d1fa61934e0bbd57008be6fa0da94d4d66754c9d2be7c184d8b952cb42",
       "ref": "main",
       "skillPath": "skills/dx-devops-conflict-resolve/SKILL.md",
@@ -329,7 +329,7 @@
       "sourceType": "github"
     },
     "dx-devops-pipeline-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ad353b58340aa9141029e946da8ba3124a5eff42fea30832a7db311e4a4e1812",
       "ref": "main",
       "skillPath": "skills/dx-devops-pipeline-manage/SKILL.md",
@@ -337,7 +337,7 @@
       "sourceType": "github"
     },
     "dx-devops-project-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4b9ac8af409867348930b1dab5bf9cf9062c40a918b8516693a21d37deb3d18a",
       "ref": "main",
       "skillPath": "skills/dx-devops-project-manage/SKILL.md",
@@ -345,7 +345,7 @@
       "sourceType": "github"
     },
     "dx-devops-promote": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1280860c8a6c7acdd4a3f1b8f3645236ededf03bda614e435a8776fc9ac41456",
       "ref": "main",
       "skillPath": "skills/dx-devops-promote/SKILL.md",
@@ -353,7 +353,7 @@
       "sourceType": "github"
     },
     "dx-devops-request-status": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "92af6fb9a3827d4199772e8e7e0f270562f2d633b70fe3745e111376e0c78aba",
       "ref": "main",
       "skillPath": "skills/dx-devops-request-status/SKILL.md",
@@ -361,7 +361,7 @@
       "sourceType": "github"
     },
     "dx-devops-test-failures-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "66c9dab68ed025882ab5d90483a5caecd268a71ffcc925e385059d1f80542288",
       "ref": "main",
       "skillPath": "skills/dx-devops-test-failures-analyze/SKILL.md",
@@ -369,7 +369,7 @@
       "sourceType": "github"
     },
     "dx-devops-test-pipeline-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5107bac6fd38644e3ae6f579d136427eacb0eec08189e8629b24daead3f57aca",
       "ref": "main",
       "skillPath": "skills/dx-devops-test-pipeline-configure/SKILL.md",
@@ -377,7 +377,7 @@
       "sourceType": "github"
     },
     "dx-devops-test-suite-assignments-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3991e40b09e2344b720220317ce19cb919ca8df2c334206f44a50117d413d18e",
       "ref": "main",
       "skillPath": "skills/dx-devops-test-suite-assignments-configure/SKILL.md",
@@ -385,7 +385,7 @@
       "sourceType": "github"
     },
     "dx-devops-test-suite-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6179aa15b571441e7aa62e8f17eda5b653d040323a01031fbb31c073297af6c6",
       "ref": "main",
       "skillPath": "skills/dx-devops-test-suite-run/SKILL.md",
@@ -393,7 +393,7 @@
       "sourceType": "github"
     },
     "dx-devops-work-item-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4de4a9a9ec82ad80bfbea85fa9c4ad956fcc857d3dfebed1679c2c25e95b1667",
       "ref": "main",
       "skillPath": "skills/dx-devops-work-item-manage/SKILL.md",
@@ -401,7 +401,7 @@
       "sourceType": "github"
     },
     "dx-lifecycle-center": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a5052f3c0dabf352fd76908664e52fe5752c17047282512764efbc49c456cdaf",
       "ref": "main",
       "skillPath": "skills/dx-lifecycle-center/SKILL.md",
@@ -409,7 +409,7 @@
       "sourceType": "github"
     },
     "dx-org-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4aada9f036b156aff1ab62fabc99a4580c4fc8c24427ab5d1cc4bfb9097a0957",
       "ref": "main",
       "skillPath": "skills/dx-org-analyze/SKILL.md",
@@ -417,7 +417,7 @@
       "sourceType": "github"
     },
     "dx-org-devhub-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "bbb163fd832197e0903c7e2bbf7f12434011d464fa4fd079daaf123e58dce2d9",
       "ref": "main",
       "skillPath": "skills/dx-org-devhub-configure/SKILL.md",
@@ -425,7 +425,7 @@
       "sourceType": "github"
     },
     "dx-org-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8311b91a5ce954ea6f494d3afeffd185bdb609f1bd53e1de0e3846b6db797345",
       "ref": "main",
       "skillPath": "skills/dx-org-manage/SKILL.md",
@@ -433,7 +433,7 @@
       "sourceType": "github"
     },
     "dx-org-permission-set-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6f7d578a59d01bea3a234c423fdc312d791040b99994ab927a7f45f1967a40b6",
       "ref": "main",
       "skillPath": "skills/dx-org-permission-set-assign/SKILL.md",
@@ -441,7 +441,7 @@
       "sourceType": "github"
     },
     "dx-org-shape-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d7461fee22d1483f28e8373af9c5fa1f01e45090fb643a99892bf8917a090988",
       "ref": "main",
       "skillPath": "skills/dx-org-shape-manage/SKILL.md",
@@ -449,7 +449,7 @@
       "sourceType": "github"
     },
     "dx-org-snapshot-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c2e00a6bb11841bd57d14ef19ea409f731402b26a1ba1c0ad62a70e7e5f24cd2",
       "ref": "main",
       "skillPath": "skills/dx-org-snapshot-manage/SKILL.md",
@@ -457,7 +457,7 @@
       "sourceType": "github"
     },
     "dx-org-switch": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f68d8801427fcf5f70e72738dba221a5735987f01c193b0f9e05f3acd12159b8",
       "ref": "main",
       "skillPath": "skills/dx-org-switch/SKILL.md",
@@ -465,7 +465,7 @@
       "sourceType": "github"
     },
     "dx-org-trial-expiration-check": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3f506187ec51a1ea3943a8ffa477b853c845b6d4e834267cdd472305bed4578b",
       "ref": "main",
       "skillPath": "skills/dx-org-trial-expiration-check/SKILL.md",
@@ -473,7 +473,7 @@
       "sourceType": "github"
     },
     "dx-packaging-convert-1gp-to-2gp-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "017527026c68297f4b942808c164df8fe6f444bd9b836f46a3d8346b1c395728",
       "ref": "main",
       "skillPath": "skills/dx-packaging-convert-1gp-to-2gp-create/SKILL.md",
@@ -481,7 +481,7 @@
       "sourceType": "github"
     },
     "dx-packaging-move-to-2gp-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "38925aa166e6117b80e04b4e32a698e561d27a9ad16802344cdc6a3f00aecd17",
       "ref": "main",
       "skillPath": "skills/dx-packaging-move-to-2gp-migrate/SKILL.md",
@@ -489,7 +489,7 @@
       "sourceType": "github"
     },
     "dx-packaging-move-to-2gp-subscriber-migration-plan-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b919ae5a94e54a5340ba8ff45abe2a33f177a905a504a0d20beb7895ecd7950f",
       "ref": "main",
       "skillPath": "skills/dx-packaging-move-to-2gp-subscriber-migration-plan-generate/SKILL.md",
@@ -497,7 +497,7 @@
       "sourceType": "github"
     },
     "dx-packaging-push-upgrade-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "fc24b404abadc06bfa5ffa3898126a15fc6361742a60dfbb08bcb6b3853b12a7",
       "ref": "main",
       "skillPath": "skills/dx-packaging-push-upgrade-configure/SKILL.md",
@@ -505,7 +505,7 @@
       "sourceType": "github"
     },
     "dx-pkg-post-install-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6de29f8d991bc6cdb8fbeabf5d2898b83729747973103f4e6c97771623c0f814",
       "ref": "main",
       "skillPath": "skills/dx-pkg-post-install-configure/SKILL.md",
@@ -513,7 +513,7 @@
       "sourceType": "github"
     },
     "dx-scratch-def-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c633f5c5a160ef1b8be3a3013e5f66c9e6669d21a2b80b40071ee2883d12bfa5",
       "ref": "main",
       "skillPath": "skills/dx-scratch-def-configure/SKILL.md",
@@ -521,7 +521,7 @@
       "sourceType": "github"
     },
     "education-cloud-academic-calendar-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "eaf796e548fe053541b5657543b61f7e0ae82ace6ae809a8af3ed2db1d0ee4aa",
       "ref": "main",
       "skillPath": "skills/education-cloud-academic-calendar-generate/SKILL.md",
@@ -529,7 +529,7 @@
       "sourceType": "github"
     },
     "education-cloud-course-catalog-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b340d5dd54ab3dc36967fc16aa13996cb612d450419e194f316524a96368f19f",
       "ref": "main",
       "skillPath": "skills/education-cloud-course-catalog-migrate/SKILL.md",
@@ -537,7 +537,7 @@
       "sourceType": "github"
     },
     "education-cloud-domain-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c0cc98149af240ca0fe8df9c51007d82989b4f2ec43921d187a79ba12341bb82",
       "ref": "main",
       "skillPath": "skills/education-cloud-domain-configure/SKILL.md",
@@ -545,7 +545,7 @@
       "sourceType": "github"
     },
     "education-cloud-multi-campus-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d087460e2bed4fc9c7724840ff471606d4e9fd139f1f2a3390e850036c560f83",
       "ref": "main",
       "skillPath": "skills/education-cloud-multi-campus-configure/SKILL.md",
@@ -553,7 +553,7 @@
       "sourceType": "github"
     },
     "education-cloud-student-recruitment-agent-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f2f92bf3e389ad81efe26b50bdcedfeafe2a21f857b3d438861290c114682b36",
       "ref": "main",
       "skillPath": "skills/education-cloud-student-recruitment-agent-configure/SKILL.md",
@@ -561,7 +561,7 @@
       "sourceType": "github"
     },
     "experience-accessibility-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9f5e6fa2c1b27b4b88fcc8969bb4d30421f70084c44c4a70be3e469436144ba5",
       "ref": "main",
       "skillPath": "skills/experience-accessibility-validate/SKILL.md",
@@ -569,7 +569,7 @@
       "sourceType": "github"
     },
     "experience-afv-analytics-query": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "510511e163917304f66f27c2f34c39beb03cc25a3f9d470479fc3bd544921255",
       "ref": "main",
       "skillPath": "skills/experience-afv-analytics-query/SKILL.md",
@@ -577,7 +577,7 @@
       "sourceType": "github"
     },
     "experience-app-mcp-delivery-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "963ea7f96e6d80fc79234f94a0a160c361083a701cbcebaefb32baef7562f023",
       "ref": "main",
       "skillPath": "skills/experience-app-mcp-delivery-generate/SKILL.md",
@@ -585,7 +585,7 @@
       "sourceType": "github"
     },
     "experience-app-mcp-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d085347814caa6e2a2200f523ed96e9d987a22f8607fab0e5cdddc75eb73500e",
       "ref": "main",
       "skillPath": "skills/experience-app-mcp-generate/SKILL.md",
@@ -593,7 +593,7 @@
       "sourceType": "github"
     },
     "experience-aura-lwc-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "2960a19f29f4715eee7ce2e8cd0af50341261b0ec803d3161e6823dfa6cdbd8c",
       "ref": "main",
       "skillPath": "skills/experience-aura-lwc-migrate/SKILL.md",
@@ -601,7 +601,7 @@
       "sourceType": "github"
     },
     "experience-cms-brand-apply": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "2d06033a7e8bd4d75cd8226949d9496acb653aabd2cd7b49be54e599e3525d5b",
       "ref": "main",
       "skillPath": "skills/experience-cms-brand-apply/SKILL.md",
@@ -609,7 +609,7 @@
       "sourceType": "github"
     },
     "experience-cms-brand-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "14f7608a1885b3b4d605b637f85b0c6866cf88c633e5f893c71b1dea4ca5b2be",
       "ref": "main",
       "skillPath": "skills/experience-cms-brand-create/SKILL.md",
@@ -617,7 +617,7 @@
       "sourceType": "github"
     },
     "experience-cms-content-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6dfdd19f24368f89559ab97ebe2e7fca033657a7d4dffdab5a5ae1e9d7208c53",
       "ref": "main",
       "skillPath": "skills/experience-cms-content-generate/SKILL.md",
@@ -625,7 +625,7 @@
       "sourceType": "github"
     },
     "experience-cms-content-render": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "90130dc7b73d49818f5b179719febc10f188fc4eb0b1a8cc98a6b49efff8ea1a",
       "ref": "main",
       "skillPath": "skills/experience-cms-content-render/SKILL.md",
@@ -633,7 +633,7 @@
       "sourceType": "github"
     },
     "experience-cms-content-type-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "eacb0894108706172d945a0cb970de22b28e377aeb96594486e1efeb35309299",
       "ref": "main",
       "skillPath": "skills/experience-cms-content-type-generate/SKILL.md",
@@ -641,7 +641,7 @@
       "sourceType": "github"
     },
     "experience-design-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d0f073e22fa2bd4421905db0c19c6f0b16d06b871cab4faefe63596c2664d04e",
       "ref": "main",
       "skillPath": "skills/experience-design-validate/SKILL.md",
@@ -649,7 +649,7 @@
       "sourceType": "github"
     },
     "experience-lds-best-practices-apply": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "06a36596418fb610c0016efc5cd6a29dc25a029784c4cd4739a7a3d2f81625ee",
       "ref": "main",
       "skillPath": "skills/experience-lds-best-practices-apply/SKILL.md",
@@ -657,7 +657,7 @@
       "sourceType": "github"
     },
     "experience-lds-data-requirements-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ca21458c7235738ba21217b43b0bc11e8e238c66444f71d1469dfb4a56b294db",
       "ref": "main",
       "skillPath": "skills/experience-lds-data-requirements-generate/SKILL.md",
@@ -665,7 +665,7 @@
       "sourceType": "github"
     },
     "experience-lds-graphql-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5ae2a9de95092a9c7414eadc5cd62cc25cc23ee2eb4b2dbf128f3b3e25e7439b",
       "ref": "main",
       "skillPath": "skills/experience-lds-graphql-generate/SKILL.md",
@@ -673,7 +673,7 @@
       "sourceType": "github"
     },
     "experience-lwc-accessibility-jest-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "bf9c6e68fb905112403af8a795cc152703cda936f53847ec5f724204448e8698",
       "ref": "main",
       "skillPath": "skills/experience-lwc-accessibility-jest-run/SKILL.md",
@@ -681,7 +681,7 @@
       "sourceType": "github"
     },
     "experience-lwc-base-components-integrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e8decefe36f71bf00ca2fed75140d7ee64f0e55e8ccdea7494f1023704264e24",
       "ref": "main",
       "skillPath": "skills/experience-lwc-base-components-integrate/SKILL.md",
@@ -689,7 +689,7 @@
       "sourceType": "github"
     },
     "experience-lwc-design-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "dba441f494672a4338770af474363c1b675630e3feb33b9d0db9eb876681672a",
       "ref": "main",
       "skillPath": "skills/experience-lwc-design-generate/SKILL.md",
@@ -697,7 +697,7 @@
       "sourceType": "github"
     },
     "experience-lwc-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "adee9ebad95b46b9e4517e9f5ebfc35b9abbcc97497dc07f1ee08e9f267cfcc9",
       "ref": "main",
       "skillPath": "skills/experience-lwc-generate/SKILL.md",
@@ -705,7 +705,7 @@
       "sourceType": "github"
     },
     "experience-lwc-legacy-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c5c2c4a0e6ecabb8a9dbf5394e4ed1d420b2be81cb7e3642bd0f220a75008079",
       "ref": "main",
       "skillPath": "skills/experience-lwc-legacy-migrate/SKILL.md",
@@ -713,7 +713,7 @@
       "sourceType": "github"
     },
     "experience-lwc-rtl-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "60c01e60e08e204c2a8b9cefc791bb0c68506a92158c5fe6fd07b52b3947ee80",
       "ref": "main",
       "skillPath": "skills/experience-lwc-rtl-validate/SKILL.md",
@@ -721,7 +721,7 @@
       "sourceType": "github"
     },
     "experience-lwc-runtime-observe": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "98f43399dcd65eeed2e5a8bd255f16fd33bfd7c21423d82a30bcb7a9ef79e93a",
       "ref": "main",
       "skillPath": "skills/experience-lwc-runtime-observe/SKILL.md",
@@ -729,7 +729,7 @@
       "sourceType": "github"
     },
     "experience-lwc-security-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "53a6fa50148800986088c402fd25de51068146665259002b9123bda58bfa1e87",
       "ref": "main",
       "skillPath": "skills/experience-lwc-security-validate/SKILL.md",
@@ -737,7 +737,7 @@
       "sourceType": "github"
     },
     "experience-lwc-typescript-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3e007a8993879128e70ea8d2aebbc5066acbdc019eba5c7385cd7f3a7d930d88",
       "ref": "main",
       "skillPath": "skills/experience-lwc-typescript-migrate/SKILL.md",
@@ -745,7 +745,7 @@
       "sourceType": "github"
     },
     "experience-lwc-widget-assess": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "732b6b4bd6a39e2fd218fa8a6c92a268257b78f0653593d10c0fc43146de3d9c",
       "ref": "main",
       "skillPath": "skills/experience-lwc-widget-assess/SKILL.md",
@@ -753,7 +753,7 @@
       "sourceType": "github"
     },
     "experience-lwc-widget-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f72db4a214b14e382d2962fde410be4789ec4704e90d8534eb5f4099bd1a9727",
       "ref": "main",
       "skillPath": "skills/experience-lwc-widget-migrate/SKILL.md",
@@ -761,7 +761,7 @@
       "sourceType": "github"
     },
     "experience-lwr-site-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5a2882026cd24b207fa3b91ba95e90bcc7a39b4139fbd784400aa69589c37ccf",
       "ref": "main",
       "skillPath": "skills/experience-lwr-site-generate/SKILL.md",
@@ -769,7 +769,7 @@
       "sourceType": "github"
     },
     "experience-portal-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b45efd41d01542471ea782d04be8efdffe259e4c77a5261d61bd9bc5588c157a",
       "ref": "main",
       "skillPath": "skills/experience-portal-create/SKILL.md",
@@ -777,7 +777,7 @@
       "sourceType": "github"
     },
     "experience-search-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4ff0499d8b5f7285df4b414085c4823a648a8aa53d045ee3500f7db2dbeb9586",
       "ref": "main",
       "skillPath": "skills/experience-search-coordinate/SKILL.md",
@@ -785,7 +785,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-2gp-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0ed3a6b2bb763a0dfcfb625e548e7a8f73d63bb96c6571899749850ccd661c0a",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-2gp-deploy/SKILL.md",
@@ -793,7 +793,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-agentforce-client-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5db60662e153e1a54ba30f769dec1d70cfcc8f6e45d991c4b5b40480c8d0f1b6",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-agentforce-client-generate/SKILL.md",
@@ -801,7 +801,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-app-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "399dda8f36ec3e513ff9a5954aaf0a2bdfa7f9e6bfc529d3bdab9bf2ac823ff8",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-app-coordinate/SKILL.md",
@@ -809,7 +809,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-custom-app-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f5cb6c773433ee58e0f4ad8d6c4f1f3647b16f5bbee138307982a77b87b67dc8",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-custom-app-generate/SKILL.md",
@@ -817,7 +817,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "691ea5ba6452470a945c7035b698f666172f32b9a46bda1c050e70b804be9c19",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-deploy/SKILL.md",
@@ -825,7 +825,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-features-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e8e241fdc08cbf60a4da7b5de08d29dd662472ff0f6712e3fb7f7aae18289945",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-features-generate/SKILL.md",
@@ -833,7 +833,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-file-upload-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f57ca36d088aa958bdfe66d29a36be43180457ed5947fdac82fb2d89c3ada40f",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-file-upload-generate/SKILL.md",
@@ -841,7 +841,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-frontend-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "49c9356271b876a36d10f024666f73f69731168033ec786f8a09b639a7f17643",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-frontend-generate/SKILL.md",
@@ -849,7 +849,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-localize": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f396a876edf6bf01d7207190ed34abfd5081dd3a7cb7f1f9b3ef2c98d97ed723",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-localize/SKILL.md",
@@ -857,7 +857,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-metadata-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "df59e3d8e2117d598b72beb5a388a44b4fd4ef414dead613e89f04d2fc748587",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-metadata-generate/SKILL.md",
@@ -865,7 +865,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-mfa-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "27abf66c96752bb62651cea6992de7b621232f969b7476ef6ef950cbddda2b70",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-mfa-configure/SKILL.md",
@@ -873,7 +873,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-project-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "955aaf961e9aaefed6e2f393c3320dc4f13d31a2ab11ea1127cd46fa473cdde3",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-project-generate/SKILL.md",
@@ -881,7 +881,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-salesforce-data-access": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "93ef5069892c2e82a842a9ef6fef9dd2da69a49610ca0dbc926de11fc4361d79",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-salesforce-data-access/SKILL.md",
@@ -889,7 +889,7 @@
       "sourceType": "github"
     },
     "experience-ui-bundle-site-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "235052ce8f9402693a24a237a6c94bbb3cfc0d8931246f1e9e8af8dc2646e533",
       "ref": "main",
       "skillPath": "skills/experience-ui-bundle-site-generate/SKILL.md",
@@ -897,7 +897,7 @@
       "sourceType": "github"
     },
     "external-diagram-mermaid-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "fca64bc8b68d8fea8c7e7420259926a86fa2fb9be2ef723f42bc52f68be29806",
       "ref": "main",
       "skillPath": "skills/external-diagram-mermaid-generate/SKILL.md",
@@ -905,7 +905,7 @@
       "sourceType": "github"
     },
     "field-service-data-capture-form-deployer-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5fce69e9800efbda2ce7cdd23c595b430c52b2be6f4b246d1e3cdc76897f5c82",
       "ref": "main",
       "skillPath": "skills/field-service-data-capture-form-deployer-configure/SKILL.md",
@@ -913,7 +913,7 @@
       "sourceType": "github"
     },
     "field-service-data-capture-form-designer-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "86c719d5d6992d2ad8b013aaddada5cf50e05bf6ca06b92ab7f9b9d5f4ef4d81",
       "ref": "main",
       "skillPath": "skills/field-service-data-capture-form-designer-configure/SKILL.md",
@@ -921,7 +921,7 @@
       "sourceType": "github"
     },
     "field-service-data-capture-form-editor-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b8eae0dec4ca73dda16360e52c8990106e769d22525ac38735b687b00b5ebd5e",
       "ref": "main",
       "skillPath": "skills/field-service-data-capture-form-editor-configure/SKILL.md",
@@ -929,7 +929,7 @@
       "sourceType": "github"
     },
     "field-service-data-capture-migrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c85b710fc48d321a83990fb7267c0beb70c84ac435ff88dcdac9d0ad8e78a201",
       "ref": "main",
       "skillPath": "skills/field-service-data-capture-migrate/SKILL.md",
@@ -937,7 +937,7 @@
       "sourceType": "github"
     },
     "field-service-data-capture-reference-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a9b792537508d9b88c20334b4c07740d8361b5c68b304bff0f481f10b53434c5",
       "ref": "main",
       "skillPath": "skills/field-service-data-capture-reference-configure/SKILL.md",
@@ -945,7 +945,7 @@
       "sourceType": "github"
     },
     "field-service-foundation-setup-designer-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "303e02a957173bd05ef318c23ae7b80485cbfe8799129454054d5f1077628df7",
       "ref": "main",
       "skillPath": "skills/field-service-foundation-setup-designer-get/SKILL.md",
@@ -953,7 +953,7 @@
       "sourceType": "github"
     },
     "field-service-mobile-branding-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d6ef8a3e25d6561c0ea5fe6e518141d405c6e04d852a27891dcad795ecea15b9",
       "ref": "main",
       "skillPath": "skills/field-service-mobile-branding-configure/SKILL.md",
@@ -961,7 +961,7 @@
       "sourceType": "github"
     },
     "field-service-objective-designer-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1d532f7448fc73ac98962653d3475009c552a72b84a934c823efa229c9670f68",
       "ref": "main",
       "skillPath": "skills/field-service-objective-designer-configure/SKILL.md",
@@ -969,7 +969,7 @@
       "sourceType": "github"
     },
     "field-service-scheduling-policy-designer-query": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a022d9629c4d24bbd8f131a87f42d6902451ad71e386c108de26f497b251e958",
       "ref": "main",
       "skillPath": "skills/field-service-scheduling-policy-designer-query/SKILL.md",
@@ -977,7 +977,7 @@
       "sourceType": "github"
     },
     "field-service-sobject-create-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d1f150c80572d1ed2c8da867d154dfacf8c0b5df6cba06a78aaf46a812110c1b",
       "ref": "main",
       "skillPath": "skills/field-service-sobject-create-configure/SKILL.md",
@@ -985,7 +985,7 @@
       "sourceType": "github"
     },
     "field-service-work-rule-designer-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ae9b3db1c946a0a2a43524c1adbe1152a190334610aadadb13876304b3748d81",
       "ref": "main",
       "skillPath": "skills/field-service-work-rule-designer-configure/SKILL.md",
@@ -993,7 +993,7 @@
       "sourceType": "github"
     },
     "industries-patient-card-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1d7052aca3aab6d6f4e04d1d1c1e74596d0caffe1db97111758b4002d2e5affc",
       "ref": "main",
       "skillPath": "skills/industries-patient-card-generate/SKILL.md",
@@ -1001,7 +1001,7 @@
       "sourceType": "github"
     },
     "insurance-brokerage-agency-billing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "fb6380afdd6bd61d37afe801cc361f2eecca675db58b7391c53f0cda6dc94326",
       "ref": "main",
       "skillPath": "skills/insurance-brokerage-agency-billing-configure/SKILL.md",
@@ -1009,7 +1009,7 @@
       "sourceType": "github"
     },
     "integration-connectivity-connected-app-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d7725f0529730aae5ae7faee5465e223731a14a5438ea9751a972bd2ea83e018",
       "ref": "main",
       "skillPath": "skills/integration-connectivity-connected-app-configure/SKILL.md",
@@ -1017,7 +1017,7 @@
       "sourceType": "github"
     },
     "integration-connectivity-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "eb84ede21ed2168a484b28e3c97a0060601129c5a571fee1699107b135e9921d",
       "ref": "main",
       "skillPath": "skills/integration-connectivity-generate/SKILL.md",
@@ -1025,7 +1025,7 @@
       "sourceType": "github"
     },
     "integration-eventing-cdc-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0047c6196890917661837ca848f8f0f826457b70d2a962d9140b901230dcc029",
       "ref": "main",
       "skillPath": "skills/integration-eventing-cdc-configure/SKILL.md",
@@ -1033,7 +1033,7 @@
       "sourceType": "github"
     },
     "integration-eventing-subscription-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f3699f6fdd7614d1f2a77b094333950c22277d033cfd007c6761f83dad211644",
       "ref": "main",
       "skillPath": "skills/integration-eventing-subscription-configure/SKILL.md",
@@ -1041,7 +1041,7 @@
       "sourceType": "github"
     },
     "life-sciences-fieldsalesrep-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8e2e7b9dbec74e70ce8015a7cdec34f64f925b8f23d6773e1bad8689db078dfb",
       "ref": "main",
       "skillPath": "skills/life-sciences-fieldsalesrep-coordinate/SKILL.md",
@@ -1049,7 +1049,7 @@
       "sourceType": "github"
     },
     "life-sciences-kam-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e62978e57132f460ed78671bf6f8ac2549ce3595fdd3433be3fda6a12268235a",
       "ref": "main",
       "skillPath": "skills/life-sciences-kam-coordinate/SKILL.md",
@@ -1057,7 +1057,7 @@
       "sourceType": "github"
     },
     "life-sciences-ordermanagement-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "34bcaa511f2a61a9b7bea2af5863688cf4c83fe31f54144d88cfcfce1db34940",
       "ref": "main",
       "skillPath": "skills/life-sciences-ordermanagement-configure/SKILL.md",
@@ -1065,7 +1065,7 @@
       "sourceType": "github"
     },
     "life-sciences-prerequisites-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4920525e31906b4b2458c090f876598c863f901d46bbfd80e17548309f65dc8e",
       "ref": "main",
       "skillPath": "skills/life-sciences-prerequisites-validate/SKILL.md",
@@ -1073,7 +1073,7 @@
       "sourceType": "github"
     },
     "life-sciences-territory-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0b9d29f3700680dd5499261eb4fff777e741e1e57ae40faa4e687c2007f63163",
       "ref": "main",
       "skillPath": "skills/life-sciences-territory-configure/SKILL.md",
@@ -1081,7 +1081,7 @@
       "sourceType": "github"
     },
     "marketing-message-test": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "10decb0e091d1ae0cbd58c6748a0a9b5f27ee26b9407040da7a9607de2155d1c",
       "ref": "main",
       "skillPath": "skills/marketing-message-test/SKILL.md",
@@ -1089,7 +1089,7 @@
       "sourceType": "github"
     },
     "mobile-apps-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a4abf29d1dad7ac47f7468296ba6c8396728af9c25cef86334e85eb5191a67cc",
       "ref": "main",
       "skillPath": "skills/mobile-apps-create/SKILL.md",
@@ -1097,7 +1097,7 @@
       "sourceType": "github"
     },
     "mobile-platform-native-capabilities-integrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8f2fae3c96dcf89d6a82ef33ff84ab3e604e5940c9684c343c4c1383a21f88c2",
       "ref": "main",
       "skillPath": "skills/mobile-platform-native-capabilities-integrate/SKILL.md",
@@ -1105,7 +1105,7 @@
       "sourceType": "github"
     },
     "mobile-platform-offline-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9270d1ea8aef63a3fe3bdad6d185eb21f470ae26dcff57dcf8e4b9efbb3e8972",
       "ref": "main",
       "skillPath": "skills/mobile-platform-offline-validate/SKILL.md",
@@ -1113,7 +1113,7 @@
       "sourceType": "github"
     },
     "nonprofit-fundraising-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1cda7533535bf611123341e4ac342794abe0fda9a629c23de4ae41aad953734c",
       "ref": "main",
       "skillPath": "skills/nonprofit-fundraising-configure/SKILL.md",
@@ -1121,7 +1121,7 @@
       "sourceType": "github"
     },
     "nonprofit-volunteer-management-model-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "749ca0eed5e7205e9d0dacfe683f7dc8a971ed8102959b5eb25b8a9e857071da",
       "ref": "main",
       "skillPath": "skills/nonprofit-volunteer-management-model-get/SKILL.md",
@@ -1129,7 +1129,7 @@
       "sourceType": "github"
     },
     "nonprofit-volunteer-management-records-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f995b214e48a54fcb0e4abfb2b40ca4a84dc353c6285daa1641bd57fa956daef",
       "ref": "main",
       "skillPath": "skills/nonprofit-volunteer-management-records-create/SKILL.md",
@@ -1137,7 +1137,7 @@
       "sourceType": "github"
     },
     "nonprofit-volunteer-management-structure-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a57bb50d28c6faef28bf858824f5cc036ae5221130ad3b2b08577a598db99863",
       "ref": "main",
       "skillPath": "skills/nonprofit-volunteer-management-structure-generate/SKILL.md",
@@ -1145,7 +1145,7 @@
       "sourceType": "github"
     },
     "omnistudio-callable-apex-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9dcd06cd27d22285d46104845ef92c6c25bfb6e389eb1791984434e20991a755",
       "ref": "main",
       "skillPath": "skills/omnistudio-callable-apex-generate/SKILL.md",
@@ -1153,7 +1153,7 @@
       "sourceType": "github"
     },
     "omnistudio-datamapper-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c407129d902aff8ea29dfb49b179a6fd933e52adece6db1553d0f90541f156b4",
       "ref": "main",
       "skillPath": "skills/omnistudio-datamapper-generate/SKILL.md",
@@ -1161,7 +1161,7 @@
       "sourceType": "github"
     },
     "omnistudio-datapacks-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e43eb27ac6c549270291ca1f95bb5e2def8dd83d57ffbc665e3bead8f1e2e03a",
       "ref": "main",
       "skillPath": "skills/omnistudio-datapacks-deploy/SKILL.md",
@@ -1169,7 +1169,7 @@
       "sourceType": "github"
     },
     "omnistudio-dependencies-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1fcc868d4161ad2f60c4cad923a818221827dd72570751e9cb0d6796c3813edc",
       "ref": "main",
       "skillPath": "skills/omnistudio-dependencies-analyze/SKILL.md",
@@ -1177,7 +1177,7 @@
       "sourceType": "github"
     },
     "omnistudio-epc-catalog-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "7205b922c361e05fedefab36728254eba1b47c8a4dd04eec93760f668646c462",
       "ref": "main",
       "skillPath": "skills/omnistudio-epc-catalog-generate/SKILL.md",
@@ -1185,7 +1185,7 @@
       "sourceType": "github"
     },
     "omnistudio-flexcard-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "7b00248966c7802279b2dcc1dac201b39be0541bd7d3f0a874feb65bc05fb9c8",
       "ref": "main",
       "skillPath": "skills/omnistudio-flexcard-generate/SKILL.md",
@@ -1193,7 +1193,7 @@
       "sourceType": "github"
     },
     "omnistudio-integration-procedure-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "aac16d1e6905119c71abe48302765bbe272506fd34f87e5e202c4c7776fd8b5e",
       "ref": "main",
       "skillPath": "skills/omnistudio-integration-procedure-generate/SKILL.md",
@@ -1201,7 +1201,7 @@
       "sourceType": "github"
     },
     "omnistudio-omniscript-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9bfc185103e8d917c00327e292a19b8ab219277f9b2fa21e2048aba86ec0b2da",
       "ref": "main",
       "skillPath": "skills/omnistudio-omniscript-generate/SKILL.md",
@@ -1209,7 +1209,7 @@
       "sourceType": "github"
     },
     "platform-agentexchange-partner-offers-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "88aaa69f44a01004b073a872507716f0b53a8bac0bcb16125f5b5726c00dee1c",
       "ref": "main",
       "skillPath": "skills/platform-agentexchange-partner-offers-configure/SKILL.md",
@@ -1217,7 +1217,7 @@
       "sourceType": "github"
     },
     "platform-agenticsetup-categories-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0d2310c825712bfa8dd22e1b1a5d35926506de2efba980becdcad7dafa72270f",
       "ref": "main",
       "skillPath": "skills/platform-agenticsetup-categories-get/SKILL.md",
@@ -1225,7 +1225,7 @@
       "sourceType": "github"
     },
     "platform-apex-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "41a114c15da3d56914862fc3553c6367d8cec51ecada91202c857ad81d13689e",
       "ref": "main",
       "skillPath": "skills/platform-apex-generate/SKILL.md",
@@ -1233,7 +1233,7 @@
       "sourceType": "github"
     },
     "platform-apex-logs-debug": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a5e18b55c5e15b91f931ed1953099ab3e375f1eff153264dee5ee2693f9d0f24",
       "ref": "main",
       "skillPath": "skills/platform-apex-logs-debug/SKILL.md",
@@ -1241,7 +1241,7 @@
       "sourceType": "github"
     },
     "platform-apex-test-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "14e06c0d7effb7c46fe7a52f98bb1e0fe168d6e16767abc9622db51f19bd6b54",
       "ref": "main",
       "skillPath": "skills/platform-apex-test-generate/SKILL.md",
@@ -1249,7 +1249,7 @@
       "sourceType": "github"
     },
     "platform-apex-test-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "7af31f0610a56fdc7396f478aab1f5d5f2957021fb655e27a657dce4997f4240",
       "ref": "main",
       "skillPath": "skills/platform-apex-test-run/SKILL.md",
@@ -1257,7 +1257,7 @@
       "sourceType": "github"
     },
     "platform-custom-application-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c2ca4145693e769a5808fe09210b5285a368584c62ec84ebe24048b4773f0297",
       "ref": "main",
       "skillPath": "skills/platform-custom-application-generate/SKILL.md",
@@ -1265,7 +1265,7 @@
       "sourceType": "github"
     },
     "platform-custom-field-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1825c617b09f9b86ac38c920d824d0eee4a727d1094a294419ffac44a593c780",
       "ref": "main",
       "skillPath": "skills/platform-custom-field-generate/SKILL.md",
@@ -1273,7 +1273,7 @@
       "sourceType": "github"
     },
     "platform-custom-lightning-type-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "63a24499504fb40f6af384581fa9b9c7ea671a0fcf8aba1b4716f604275653c0",
       "ref": "main",
       "skillPath": "skills/platform-custom-lightning-type-generate/SKILL.md",
@@ -1281,7 +1281,7 @@
       "sourceType": "github"
     },
     "platform-custom-metadata-type-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "273b25e92661f46ad8deac3798b5f997862699512a10fa575c73a72d3dc550c3",
       "ref": "main",
       "skillPath": "skills/platform-custom-metadata-type-generate/SKILL.md",
@@ -1289,7 +1289,7 @@
       "sourceType": "github"
     },
     "platform-custom-object-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "bb938ea3c230bd5b7c945a8c3cc5582fc524eb23d4e8b544f8c42c54dd61b7c4",
       "ref": "main",
       "skillPath": "skills/platform-custom-object-generate/SKILL.md",
@@ -1297,7 +1297,7 @@
       "sourceType": "github"
     },
     "platform-custom-report-type-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "376571b46f8b06e9d6ba44f6e51ff493227413b8fec3e92209dd9e7818ddd5ae",
       "ref": "main",
       "skillPath": "skills/platform-custom-report-type-generate/SKILL.md",
@@ -1305,7 +1305,7 @@
       "sourceType": "github"
     },
     "platform-custom-setting-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3d37db40380147d48929f8eb1be67ae093ba7b02d9cc309c1c5e81ebab750e03",
       "ref": "main",
       "skillPath": "skills/platform-custom-setting-generate/SKILL.md",
@@ -1313,7 +1313,7 @@
       "sourceType": "github"
     },
     "platform-custom-tab-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "558e08c251b7ccf03a972981b3dcdaddcfca596fab054af4ca46ad32e3e3c56e",
       "ref": "main",
       "skillPath": "skills/platform-custom-tab-generate/SKILL.md",
@@ -1321,7 +1321,7 @@
       "sourceType": "github"
     },
     "platform-data-and-tooling-api-context-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a8d105d3a3d2d9e163b56bd5651c95668be7873463f2741d979ca64e88d02e45",
       "ref": "main",
       "skillPath": "skills/platform-data-and-tooling-api-context-get/SKILL.md",
@@ -1329,7 +1329,7 @@
       "sourceType": "github"
     },
     "platform-data-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c29f580308c0a130f54259f27e40f3886d4ce5b8f7867c80e984180f33e617d2",
       "ref": "main",
       "skillPath": "skills/platform-data-manage/SKILL.md",
@@ -1337,7 +1337,7 @@
       "sourceType": "github"
     },
     "platform-datamask-run": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ae47b817206c3ffd66b290832ea32058f64d1096fbb736c0dcdc07fa4e84ac0c",
       "ref": "main",
       "skillPath": "skills/platform-datamask-run/SKILL.md",
@@ -1345,7 +1345,7 @@
       "sourceType": "github"
     },
     "platform-dataspace-access-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9d44ddd5d51993a2ad27a1678d6ebac5de2d7d3b3911c81c52301c158074ed46",
       "ref": "main",
       "skillPath": "skills/platform-dataspace-access-configure/SKILL.md",
@@ -1353,7 +1353,7 @@
       "sourceType": "github"
     },
     "platform-docs-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b86794b86dcdc34a153ce04afe45a568ff1dc63e2254785b279394e3e603e93b",
       "ref": "main",
       "skillPath": "skills/platform-docs-get/SKILL.md",
@@ -1361,7 +1361,7 @@
       "sourceType": "github"
     },
     "platform-dsar-policy-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e79aafa984314c81b5c572018114a861dceb3ade0dce5e3bfbdb3e801b0c00ff",
       "ref": "main",
       "skillPath": "skills/platform-dsar-policy-manage/SKILL.md",
@@ -1369,7 +1369,7 @@
       "sourceType": "github"
     },
     "platform-encryption-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "cb0168d57d754a42c04685aef0d46471729fb24a6d22ea3062bb2a139702e522",
       "ref": "main",
       "skillPath": "skills/platform-encryption-configure/SKILL.md",
@@ -1377,7 +1377,7 @@
       "sourceType": "github"
     },
     "platform-flexipage-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a89a5b0eeb8e3bd02258ffde0984f4af04f4daec21d2174ffbc27d9084683713",
       "ref": "main",
       "skillPath": "skills/platform-flexipage-generate/SKILL.md",
@@ -1385,7 +1385,7 @@
       "sourceType": "github"
     },
     "platform-lightning-app-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "76b258ac0a82e60598dd0759cedaf792e1d5790045aea061ff9757e612f9ad07",
       "ref": "main",
       "skillPath": "skills/platform-lightning-app-coordinate/SKILL.md",
@@ -1393,7 +1393,7 @@
       "sourceType": "github"
     },
     "platform-lightning-type-widget-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "43ea6a634fc90f9a72d3923859d72faa04c6b2ca42009d9e16626453b3e29781",
       "ref": "main",
       "skillPath": "skills/platform-lightning-type-widget-coordinate/SKILL.md",
@@ -1401,7 +1401,7 @@
       "sourceType": "github"
     },
     "platform-list-view-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "09488ce4df38957ffc54fe51810789523e1419ce94b59c6c11b66e4cfdd28eb8",
       "ref": "main",
       "skillPath": "skills/platform-list-view-generate/SKILL.md",
@@ -1409,7 +1409,7 @@
       "sourceType": "github"
     },
     "platform-mcp-tool-widget-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3ad41edd7de3dbfc232882dcafb55dc352e98ca59ef782637ad41106bba76e61",
       "ref": "main",
       "skillPath": "skills/platform-mcp-tool-widget-coordinate/SKILL.md",
@@ -1417,7 +1417,7 @@
       "sourceType": "github"
     },
     "platform-metadata-api-context-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3884fee4f5ad4d1000544cd935683c9db5997da28209ca613b8e1727f7128a18",
       "ref": "main",
       "skillPath": "skills/platform-metadata-api-context-get/SKILL.md",
@@ -1425,7 +1425,7 @@
       "sourceType": "github"
     },
     "platform-metadata-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1ff5229efbb496f595ffb6af06d03b3d7d94b3c2ad096b8b5af7d8a7c43496d0",
       "ref": "main",
       "skillPath": "skills/platform-metadata-deploy/SKILL.md",
@@ -1433,7 +1433,7 @@
       "sourceType": "github"
     },
     "platform-metadata-discovery-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a86c24ee3985e44b9267f1a13dcb1312216c0818b93167a6fa82d58754846f31",
       "ref": "main",
       "skillPath": "skills/platform-metadata-discovery-get/SKILL.md",
@@ -1441,7 +1441,7 @@
       "sourceType": "github"
     },
     "platform-metadata-grounding-get": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "96de50907ca2face21eef3151c0093c6b0c021759bc0e5b99c811da61b0323e7",
       "ref": "main",
       "skillPath": "skills/platform-metadata-grounding-get/SKILL.md",
@@ -1449,7 +1449,7 @@
       "sourceType": "github"
     },
     "platform-metadata-retrieve": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "91273a1f38fa2a1be9e666ac4cb7533545214b9ae2e6d3a3c546dc2a3020670f",
       "ref": "main",
       "skillPath": "skills/platform-metadata-retrieve/SKILL.md",
@@ -1457,7 +1457,7 @@
       "sourceType": "github"
     },
     "platform-models-api-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4dc463dbc59f51bcd796ac58c4366dbc7899fe82d4e3915fd7df850c90dd2b46",
       "ref": "main",
       "skillPath": "skills/platform-models-api-configure/SKILL.md",
@@ -1465,7 +1465,7 @@
       "sourceType": "github"
     },
     "platform-permission-set-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "6b37f6037d7ee677e81e74c8aaa7f8e0c7b161ce5b753a87e2485f27e7c0aa2f",
       "ref": "main",
       "skillPath": "skills/platform-permission-set-generate/SKILL.md",
@@ -1473,7 +1473,7 @@
       "sourceType": "github"
     },
     "platform-policy-rule-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5fe414df0e7300ad39c31b91a3420ddea35a3a40889e5ac0f7cef8399eb68dd9",
       "ref": "main",
       "skillPath": "skills/platform-policy-rule-generate/SKILL.md",
@@ -1481,7 +1481,7 @@
       "sourceType": "github"
     },
     "platform-report-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "74fc302b248019d67f90e05b27e9f6d56eb7734f800d149b3a8449be994f570d",
       "ref": "main",
       "skillPath": "skills/platform-report-generate/SKILL.md",
@@ -1489,7 +1489,7 @@
       "sourceType": "github"
     },
     "platform-role-hierarchy-apply": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "dc2d2bdfcb3e53b732f8f8b5930fd7e25a38e98f38f40f99a0cb66f218764d6c",
       "ref": "main",
       "skillPath": "skills/platform-role-hierarchy-apply/SKILL.md",
@@ -1497,7 +1497,7 @@
       "sourceType": "github"
     },
     "platform-salesforce-connect-adapter-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "dd2b09bb52f060868a561d557b15706487a477761e26cd51a076e78afd54b3e0",
       "ref": "main",
       "skillPath": "skills/platform-salesforce-connect-adapter-generate/SKILL.md",
@@ -1505,7 +1505,7 @@
       "sourceType": "github"
     },
     "platform-sandbox-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1f49489f1e718b80c24ee826887839ed5a15e4b3afe084285f635005e1496acf",
       "ref": "main",
       "skillPath": "skills/platform-sandbox-configure/SKILL.md",
@@ -1513,7 +1513,7 @@
       "sourceType": "github"
     },
     "platform-sharing-owd-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "593945d5fc8082a44d79c3cad39fbcdd12777fa5015bdceec1e858e17218cc46",
       "ref": "main",
       "skillPath": "skills/platform-sharing-owd-configure/SKILL.md",
@@ -1521,7 +1521,7 @@
       "sourceType": "github"
     },
     "platform-sharing-rules-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "af034752843ab6d2e69d362d394bcb5083b6cd49903e0e4bdd1689f09784009d",
       "ref": "main",
       "skillPath": "skills/platform-sharing-rules-generate/SKILL.md",
@@ -1529,7 +1529,7 @@
       "sourceType": "github"
     },
     "platform-soql-query": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d761957a0de0151abd8b4c88087862568a5f661a825701f5d0c8acfd8323bdb4",
       "ref": "main",
       "skillPath": "skills/platform-soql-query/SKILL.md",
@@ -1537,7 +1537,7 @@
       "sourceType": "github"
     },
     "platform-tracing-agentforce-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9e6ef83f99172c102f10948426da9f3692b75f827f9d19995c0c56fb0cd3be62",
       "ref": "main",
       "skillPath": "skills/platform-tracing-agentforce-configure/SKILL.md",
@@ -1545,7 +1545,7 @@
       "sourceType": "github"
     },
     "platform-tracing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ecb01916ca25233b9a044d7d2d21dfb886bdced834d59a682ac449d2095a1665",
       "ref": "main",
       "skillPath": "skills/platform-tracing-configure/SKILL.md",
@@ -1553,7 +1553,7 @@
       "sourceType": "github"
     },
     "platform-trial-org-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c8be754723c2e9ae4b125f7f372917fefd463f5bc8ff3e733556c35c4da72353",
       "ref": "main",
       "skillPath": "skills/platform-trial-org-create/SKILL.md",
@@ -1561,7 +1561,7 @@
       "sourceType": "github"
     },
     "platform-trust-archive-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3c01e675e28525c1f5c4d44c1af179d5687d0c7953f44fbc4991185ecb121002",
       "ref": "main",
       "skillPath": "skills/platform-trust-archive-manage/SKILL.md",
@@ -1569,7 +1569,7 @@
       "sourceType": "github"
     },
     "platform-validation-rule-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a783f1d788f2c9c314a82aefe875c241f9ff7947e186a65e28a6596ebf669966",
       "ref": "main",
       "skillPath": "skills/platform-validation-rule-generate/SKILL.md",
@@ -1577,7 +1577,7 @@
       "sourceType": "github"
     },
     "platform-value-set-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8c0e9c605472ff83d9e554f059ebc658289cb15ac71fc8d037f41939e4e3e1a5",
       "ref": "main",
       "skillPath": "skills/platform-value-set-generate/SKILL.md",
@@ -1585,7 +1585,7 @@
       "sourceType": "github"
     },
     "platform-widget-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f45f60082055ad95610af1badbf62563e088b0701a0bf28a382e65a56e19aec1",
       "ref": "main",
       "skillPath": "skills/platform-widget-generate/SKILL.md",
@@ -1593,7 +1593,7 @@
       "sourceType": "github"
     },
     "sales-call-scoring-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4b164a8aef4e8a29124d3e5caadd7d47af1a385597c1d483f21b3e5c58314fdb",
       "ref": "main",
       "skillPath": "skills/sales-call-scoring-configure/SKILL.md",
@@ -1601,7 +1601,7 @@
       "sourceType": "github"
     },
     "sales-partner-enablement-program-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0420704c393f15c20d06f5ca2106cab22fc696f5c75846310e81914cbcb1734a",
       "ref": "main",
       "skillPath": "skills/sales-partner-enablement-program-create/SKILL.md",
@@ -1609,7 +1609,7 @@
       "sourceType": "github"
     },
     "service-add-agents-to-contact-center-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5bbb9272eedfedac244ba93e831cf691163293548d586ce19fb54c14488f3e3c",
       "ref": "main",
       "skillPath": "skills/service-add-agents-to-contact-center-create/SKILL.md",
@@ -1617,7 +1617,7 @@
       "sourceType": "github"
     },
     "service-agentforce-channel-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "0a5b0e4db887ead747cbe46cac2b1fee21bd602f61a279fcb9a5b7195f51f643",
       "ref": "main",
       "skillPath": "skills/service-agentforce-channel-configure/SKILL.md",
@@ -1625,7 +1625,7 @@
       "sourceType": "github"
     },
     "service-agentforce-contact-center-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "075e45437450fec3c0c0a269f7dc3f32dc6875a15b15761fb46bb8d7edebd1fc",
       "ref": "main",
       "skillPath": "skills/service-agentforce-contact-center-coordinate/SKILL.md",
@@ -1633,7 +1633,7 @@
       "sourceType": "github"
     },
     "service-agentforce-human-escalation-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "4a5ab076ae7b008dcc667fb06543263c40b4bcdc43de4f72c97ea0848e0169cb",
       "ref": "main",
       "skillPath": "skills/service-agentforce-human-escalation-configure/SKILL.md",
@@ -1641,7 +1641,7 @@
       "sourceType": "github"
     },
     "service-catalog-template-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f2b749c94624cea123487346989905a964794456a536695314e3eb9be78ac231",
       "ref": "main",
       "skillPath": "skills/service-catalog-template-coordinate/SKILL.md",
@@ -1649,7 +1649,7 @@
       "sourceType": "github"
     },
     "service-concierge-portal-generate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c491b7c76861615ac2fb42c6db6f6a1e8b84ccf2a04f67b6a3e96a6095c919c0",
       "ref": "main",
       "skillPath": "skills/service-concierge-portal-generate/SKILL.md",
@@ -1657,7 +1657,7 @@
       "sourceType": "github"
     },
     "service-de-channel-activate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "771d556a1fc4ec2939a2e0e48337e497cddbb6379b9f36252413142974834096",
       "ref": "main",
       "skillPath": "skills/service-de-channel-activate/SKILL.md",
@@ -1665,7 +1665,7 @@
       "sourceType": "github"
     },
     "service-de-channel-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c0d87d97ab2c8e985789ce07da2c23ea5c70045351a84e5fc0f46dff9fc2ab94",
       "ref": "main",
       "skillPath": "skills/service-de-channel-create/SKILL.md",
@@ -1673,7 +1673,7 @@
       "sourceType": "github"
     },
     "service-de-channel-routing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5803f0dcc6f9325034ad33ee6b292e793ceb76891b5abb21f1937612c8759b74",
       "ref": "main",
       "skillPath": "skills/service-de-channel-routing-configure/SKILL.md",
@@ -1681,7 +1681,7 @@
       "sourceType": "github"
     },
     "service-de-channel-settings-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "21e99e9ce4dab8cd5396cd9d5455c4b22c143b0c53f8fa26eb1023f20d8e6424",
       "ref": "main",
       "skillPath": "skills/service-de-channel-settings-configure/SKILL.md",
@@ -1689,7 +1689,7 @@
       "sourceType": "github"
     },
     "service-de-headless-channel-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "2e04a3106dccd598ba65d18c4a2d636b599a7f140b43cf6c94316779c49508e1",
       "ref": "main",
       "skillPath": "skills/service-de-headless-channel-configure/SKILL.md",
@@ -1697,7 +1697,7 @@
       "sourceType": "github"
     },
     "service-de-waba-integrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "98287c271c0eac0070dd75d5d69f8abcc51124ef6cde3f0ba8203f53633eae7f",
       "ref": "main",
       "skillPath": "skills/service-de-waba-integrate/SKILL.md",
@@ -1705,7 +1705,7 @@
       "sourceType": "github"
     },
     "service-digital-engagement-channel-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "10e5cb8c2e9f157087db469170aa7bd23f024ba797a9ecbe76b856d38fe3a065",
       "ref": "main",
       "skillPath": "skills/service-digital-engagement-channel-configure/SKILL.md",
@@ -1713,7 +1713,7 @@
       "sourceType": "github"
     },
     "service-digital-engagement-deployment-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "067e83013eb252c1ec41494d86feed1beacc117257319f2b23be4ff9641e2296",
       "ref": "main",
       "skillPath": "skills/service-digital-engagement-deployment-configure/SKILL.md",
@@ -1721,7 +1721,7 @@
       "sourceType": "github"
     },
     "service-digital-engagement-messaging-site-integrate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e45ec08253eff95547d8c2e5cb585816d59f49b923049414fc1f092ab4975e25",
       "ref": "main",
       "skillPath": "skills/service-digital-engagement-messaging-site-integrate/SKILL.md",
@@ -1729,7 +1729,7 @@
       "sourceType": "github"
     },
     "service-e911-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "cb0866fafd88b758524daf11420641a63f1e29d507159dfd1fe0a7cdb0f9e12a",
       "ref": "main",
       "skillPath": "skills/service-e911-configure/SKILL.md",
@@ -1737,7 +1737,7 @@
       "sourceType": "github"
     },
     "service-email-to-case-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c318b8184eab2a55ac2dab419986be7120c677dd9cd5d07ae468196aaa44f915",
       "ref": "main",
       "skillPath": "skills/service-email-to-case-configure/SKILL.md",
@@ -1745,7 +1745,7 @@
       "sourceType": "github"
     },
     "service-helpagent-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "7e2f06ef23b8c816d0d740bea85fc07f4e0a0b9ec275dbf1586c323ea6ed663a",
       "ref": "main",
       "skillPath": "skills/service-helpagent-coordinate/SKILL.md",
@@ -1753,7 +1753,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-agent-runtime-access-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ee893bc5eaf1ced7dd533b68a165bde58ff15f8f7e74d4f6e327564a126d654b",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-agent-runtime-access-assign/SKILL.md",
@@ -1761,7 +1761,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-agentforce-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c4df7ce76c6da54b8cd1b35a8355b9c6710169de971ba7370d2e808d544e30be",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-agentforce-coordinate/SKILL.md",
@@ -1769,7 +1769,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-agentforce-studio-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9c6f3c868aeed86e7b37b5cdecd94977cc0041ff6fe1e962ee28e131411959cb",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-agentforce-studio-configure/SKILL.md",
@@ -1777,7 +1777,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-agentforce-studio-validate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9a659cd344d8c5a733f6cb46e995a02a5c7d95e80c6eec197af0aa40ea7e35bf",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-agentforce-studio-validate/SKILL.md",
@@ -1785,7 +1785,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-cmdb-access-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "05eaf879ba873888ce3d8fa48520524eb52e5456dc02d97c1386ef1cab60d74b",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-cmdb-access-assign/SKILL.md",
@@ -1793,7 +1793,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-cmdb-bundle-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "c596faace05b48e96db384323b05c3faf2a3acda2e30bd86ee45d345642f436f",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-cmdb-bundle-deploy/SKILL.md",
@@ -1801,7 +1801,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-cmdb-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5be109ec8700f6fc74e948b93b8f7316abd10998169a63f8d46da37acc62c3a1",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-cmdb-configure/SKILL.md",
@@ -1809,7 +1809,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-cmdb-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "5d889caf7f97b39d5dd30b10fce7cef005b5a1cc26948f78f308c9aabb1235f8",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-cmdb-coordinate/SKILL.md",
@@ -1817,7 +1817,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-cmdb-discovery-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "dedc8f8764047a0156f2caf3599b053848f5cb08ec70b9a30a0a83a125615941",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-cmdb-discovery-configure/SKILL.md",
@@ -1825,7 +1825,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "1e7dc1312c187374985484ae50b64f09ef5d50295d777c0a0ab67bd0cd42e69d",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-configure/SKILL.md",
@@ -1833,7 +1833,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-employee-agent-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e33482af1ce04c055568ba23895eac2f92f230658c9c735a44b1e1b393d886e4",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-employee-agent-configure/SKILL.md",
@@ -1841,7 +1841,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-fulfiller-agent-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8292b89fd0a8b51d69dad608c0f3adfdce52a0d911b2794cc4cd76863681de5f",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-fulfiller-agent-configure/SKILL.md",
@@ -1849,7 +1849,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-incident-management": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8bd05f0b6904adb680bff43be89e5094f24d8f5a3daf896aaa8ee5e7fe58469f",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-incident-management/SKILL.md",
@@ -1857,7 +1857,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-incident-sla-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e4140f0362a09650230d24558e5b962e93d879d5d274dae854e59160a1497030",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-incident-sla-configure/SKILL.md",
@@ -1865,7 +1865,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-itsm-agentforce-permset-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e1bce725ff91ed2732d1e4778807b3e33a3d25c24e28990b750f88484eb1e38b",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-itsm-agentforce-permset-assign/SKILL.md",
@@ -1873,7 +1873,7 @@
       "sourceType": "github"
     },
     "service-itsm-agentic-setup-uel-user-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "05f07de83a0f11a4d5c5ba895b1bf8059cb6948c0f0dfea6ba1379baa4ed6598",
       "ref": "main",
       "skillPath": "skills/service-itsm-agentic-setup-uel-user-create/SKILL.md",
@@ -1881,7 +1881,7 @@
       "sourceType": "github"
     },
     "service-itsm-channels-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9e141dcd2227d18ae7aa0150551fe68017e360f4753f7d0dd1103cb30eefc821",
       "ref": "main",
       "skillPath": "skills/service-itsm-channels-coordinate/SKILL.md",
@@ -1889,7 +1889,7 @@
       "sourceType": "github"
     },
     "service-itsm-coexist-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "290542974f4acdcf3a67002c7044ac47691b4803c5637f88a9ff8d049ea79466",
       "ref": "main",
       "skillPath": "skills/service-itsm-coexist-configure/SKILL.md",
@@ -1897,7 +1897,7 @@
       "sourceType": "github"
     },
     "service-itsm-incident-mgmt-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "2856119c5d30ffc7afe868174328cc5a082b8cbb6338873579639ad1c0196510",
       "ref": "main",
       "skillPath": "skills/service-itsm-incident-mgmt-configure/SKILL.md",
@@ -1905,7 +1905,7 @@
       "sourceType": "github"
     },
     "service-itsm-incident-priority-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "58ea0dc6436a5d51ad85ef14ea11fc02b9d0ac0bd5d0a1777956439952b01dd3",
       "ref": "main",
       "skillPath": "skills/service-itsm-incident-priority-configure/SKILL.md",
@@ -1913,7 +1913,7 @@
       "sourceType": "github"
     },
     "service-itsm-slack-itservice-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e6544f7282bdd822e331ac977f500a3502db36a7fac6f87b62c6a056ac2eccd5",
       "ref": "main",
       "skillPath": "skills/service-itsm-slack-itservice-configure/SKILL.md",
@@ -1921,7 +1921,7 @@
       "sourceType": "github"
     },
     "service-itsm-swarming-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "065fc8ede5dddd7baeebc0ce537d6c58a3075d0791be962b9e29d63aba507c95",
       "ref": "main",
       "skillPath": "skills/service-itsm-swarming-configure/SKILL.md",
@@ -1929,7 +1929,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f16dae41f0db14bedfc54566119395599f02cfab27c0599fb2f02d3df9efec1d",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-configure/SKILL.md",
@@ -1937,7 +1937,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9955b6046a52e00b683e866b15462208458a2db303cd210906caadfb4deac49a",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-coordinate/SKILL.md",
@@ -1945,7 +1945,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-debug": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b1fc8e5503127974aebb354afcd85b0c708a52828fa4cbd46dbfccf1373db570",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-debug/SKILL.md",
@@ -1953,7 +1953,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-employee-agent-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "60eed9a8acd472fdb48d00df23321730d86e44a736e59b4d1fdbfbd7ed60854b",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-employee-agent-configure/SKILL.md",
@@ -1961,7 +1961,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-itdesk-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "b440a74d39c980183b4cf5ef4859e950d2c2e793136bdc3ac90e3091d9fc44b2",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-itdesk-configure/SKILL.md",
@@ -1969,7 +1969,7 @@
       "sourceType": "github"
     },
     "service-itsm-teams-itservice-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3a0a774d8dc3c756fd7b8af060fd778ee24f4c772081f681f6255483672e9541",
       "ref": "main",
       "skillPath": "skills/service-itsm-teams-itservice-configure/SKILL.md",
@@ -1977,7 +1977,7 @@
       "sourceType": "github"
     },
     "service-native-voice-recording-transcription-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "60238396690a9075993170abfc789a81d94cd9f9c51aeab438d1da9989c2601f",
       "ref": "main",
       "skillPath": "skills/service-native-voice-recording-transcription-configure/SKILL.md",
@@ -1985,7 +1985,7 @@
       "sourceType": "github"
     },
     "service-omni-agent-users-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "646609a2d2876bf07ee2cf12e0d9773f62d9893c44128f7b1dcf468d83802fc2",
       "ref": "main",
       "skillPath": "skills/service-omni-agent-users-create/SKILL.md",
@@ -1993,7 +1993,7 @@
       "sourceType": "github"
     },
     "service-omni-agent-work-sharing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ee84e6764ebcbf25e4a947102ada872d923f9ddc989ac3e7268bfd3d5d3d15b1",
       "ref": "main",
       "skillPath": "skills/service-omni-agent-work-sharing-configure/SKILL.md",
@@ -2001,7 +2001,7 @@
       "sourceType": "github"
     },
     "service-omni-attribute-routing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "02b71ef7a38b054f06d3a7ea314405a5a838de2713353c9021d338ff7b52053d",
       "ref": "main",
       "skillPath": "skills/service-omni-attribute-routing-configure/SKILL.md",
@@ -2009,7 +2009,7 @@
       "sourceType": "github"
     },
     "service-omni-base-settings-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "421c00eceee98539d8ae967d1c2a5ff89655d20efbb9de393d1c9f79928c6356",
       "ref": "main",
       "skillPath": "skills/service-omni-base-settings-configure/SKILL.md",
@@ -2017,7 +2017,7 @@
       "sourceType": "github"
     },
     "service-omni-channel-inventory-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a2659e103aa15d3401cbfacb91f966fc244fd0570630d6ce8e6d24a936024a01",
       "ref": "main",
       "skillPath": "skills/service-omni-channel-inventory-analyze/SKILL.md",
@@ -2025,7 +2025,7 @@
       "sourceType": "github"
     },
     "service-omni-channel-limits-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "add61a06ec1c7ccc2b1d43ea9f463fc3a1c47ec015f93d730ada404f9c293ae2",
       "ref": "main",
       "skillPath": "skills/service-omni-channel-limits-analyze/SKILL.md",
@@ -2033,7 +2033,7 @@
       "sourceType": "github"
     },
     "service-omni-channel-setup-coordinate": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9a87ea845f966235100c0a94d2465a7c8297d54fbc09cb1db6d85e32be0d89fc",
       "ref": "main",
       "skillPath": "skills/service-omni-channel-setup-coordinate/SKILL.md",
@@ -2041,7 +2041,7 @@
       "sourceType": "github"
     },
     "service-omni-command-center-analyze": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f4db4664cebd83dc02a4c226e0a0eac7a6e935ab0361ff874f2ed9b307dd2c41",
       "ref": "main",
       "skillPath": "skills/service-omni-command-center-analyze/SKILL.md",
@@ -2049,7 +2049,7 @@
       "sourceType": "github"
     },
     "service-omni-command-center-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "08edc33839bbfcc93cb5ed94f030a8cc617d2281c1f8d1bd246c9d7d23a117b1",
       "ref": "main",
       "skillPath": "skills/service-omni-command-center-configure/SKILL.md",
@@ -2057,7 +2057,7 @@
       "sourceType": "github"
     },
     "service-omni-permission-set-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "8a8392e9d590aa858056e49007d5df93c6d990ecd090af79352208034c8f373a",
       "ref": "main",
       "skillPath": "skills/service-omni-permission-set-assign/SKILL.md",
@@ -2065,7 +2065,7 @@
       "sourceType": "github"
     },
     "service-omni-presence-status-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ad653825c6076191f110a0147679ce29552ef6dfcd0219102c9636f552b55db0",
       "ref": "main",
       "skillPath": "skills/service-omni-presence-status-deploy/SKILL.md",
@@ -2073,7 +2073,7 @@
       "sourceType": "github"
     },
     "service-omni-presence-user-config-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ed51d1ba18b8042b12ce7fe305e6ea2dbbab627b837dc31231e735c89a226268",
       "ref": "main",
       "skillPath": "skills/service-omni-presence-user-config-deploy/SKILL.md",
@@ -2081,7 +2081,7 @@
       "sourceType": "github"
     },
     "service-omni-queue-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "13e01e31787d052ceb7e0163b58389fd9e52542c5bc09cb46d35ae91ca4eb500",
       "ref": "main",
       "skillPath": "skills/service-omni-queue-deploy/SKILL.md",
@@ -2089,7 +2089,7 @@
       "sourceType": "github"
     },
     "service-omni-queue-members-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "066a739cf4993a9c2bbb2830c23040ab5bb36b2d31a343de1df0b8ac02c4e5ec",
       "ref": "main",
       "skillPath": "skills/service-omni-queue-members-assign/SKILL.md",
@@ -2097,7 +2097,7 @@
       "sourceType": "github"
     },
     "service-omni-queue-routing-config-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "d30a1d7da293c61302d7ed92caa1b9a2b28d8a12bd07d831526d357c6c532cd1",
       "ref": "main",
       "skillPath": "skills/service-omni-queue-routing-config-deploy/SKILL.md",
@@ -2105,7 +2105,7 @@
       "sourceType": "github"
     },
     "service-omni-routing-flow-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a25c786eeb6b9aba880fc2a7b31cbc5be9903c9dadc092c3cbda54fe946d7c5c",
       "ref": "main",
       "skillPath": "skills/service-omni-routing-flow-deploy/SKILL.md",
@@ -2113,7 +2113,7 @@
       "sourceType": "github"
     },
     "service-omni-service-channel-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "cf292f18bf525e753c8b3b73dc83b6d552737e8380b73f6fe7305a6fb74c3816",
       "ref": "main",
       "skillPath": "skills/service-omni-service-channel-configure/SKILL.md",
@@ -2121,7 +2121,7 @@
       "sourceType": "github"
     },
     "service-omni-sidebar-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "9dc33fddb2fce644939d8a039048742e6ba9e2ea586c430c8ffb44ffdcd51066",
       "ref": "main",
       "skillPath": "skills/service-omni-sidebar-configure/SKILL.md",
@@ -2129,7 +2129,7 @@
       "sourceType": "github"
     },
     "service-omni-skills-based-routing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "10252ef67ec2dcee19886a879480ceb1fd28ad29860f784c738646bd1bd42773",
       "ref": "main",
       "skillPath": "skills/service-omni-skills-based-routing-configure/SKILL.md",
@@ -2137,7 +2137,7 @@
       "sourceType": "github"
     },
     "service-omni-supervisor-config-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "e9bf4d1fdcb06081bfa2e8696fbc5cd7a3d46b9351cf8471aebaf7bf522e5499",
       "ref": "main",
       "skillPath": "skills/service-omni-supervisor-config-deploy/SKILL.md",
@@ -2145,7 +2145,7 @@
       "sourceType": "github"
     },
     "service-omni-supervisor-permset-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a900084103f2b3f25683b67189f1a343272c614af4b02f6da2eb0eed5713dd14",
       "ref": "main",
       "skillPath": "skills/service-omni-supervisor-permset-assign/SKILL.md",
@@ -2153,7 +2153,7 @@
       "sourceType": "github"
     },
     "service-omni-supervisor-surface-deploy": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ffef7617b59984f452200ac23db78058f84e7380fbe1bc58c07b62f00ea262ec",
       "ref": "main",
       "skillPath": "skills/service-omni-supervisor-surface-deploy/SKILL.md",
@@ -2161,7 +2161,7 @@
       "sourceType": "github"
     },
     "service-omni-supervisor-users-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "ae4f8ec49ceebac43f5c8ad3d79398ab08d116d1ff460f73d39827f60631ed00",
       "ref": "main",
       "skillPath": "skills/service-omni-supervisor-users-create/SKILL.md",
@@ -2169,7 +2169,7 @@
       "sourceType": "github"
     },
     "service-omni-work-skill-routing-configure": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "a56ac99b1415554cbb4a1f176ba6d059e51e20e36fcdef934e69710908862d3e",
       "ref": "main",
       "skillPath": "skills/service-omni-work-skill-routing-configure/SKILL.md",
@@ -2177,7 +2177,7 @@
       "sourceType": "github"
     },
     "service-remove-agents-from-contact-center-assign": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3630e46b83d8cf947e9d1a45365b8e2682252d50ac72859f09abceb7fbf0aef8",
       "ref": "main",
       "skillPath": "skills/service-remove-agents-from-contact-center-assign/SKILL.md",
@@ -2185,7 +2185,7 @@
       "sourceType": "github"
     },
     "service-voice-configuration-manage": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "3260e8700a81f9fa208b67732e93268e69db82a943e0f397a5fba4fa3a401568",
       "ref": "main",
       "skillPath": "skills/service-voice-configuration-manage/SKILL.md",
@@ -2193,7 +2193,7 @@
       "sourceType": "github"
     },
     "tableau-next-asset-create": {
-      "commit": "b7627a930f339a4f613449a5239548538b401e6d",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "computedHash": "f244db418db3458a7dac7dad00c0b8145f36815cff74c24f7d5eeb9be138bd9f",
       "ref": "main",
       "skillPath": "skills/tableau-next-asset-create/SKILL.md",
