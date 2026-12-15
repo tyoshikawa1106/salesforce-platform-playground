@@ -48,57 +48,57 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Active_Key__c</field>
+        <field>DataQualityScan__c.ActiveKey__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Completed_At__c</field>
+        <field>DataQualityScan__c.CompletedAt__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Error_Message__c</field>
+        <field>DataQualityScan__c.ErrorMessage__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Missing_Account_Number_Count__c</field>
+        <field>DataQualityScan__c.MissingAccountNumberCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Missing_Address_Count__c</field>
+        <field>DataQualityScan__c.MissingAddressCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Missing_Industry_Count__c</field>
+        <field>DataQualityScan__c.MissingIndustryCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Missing_Phone_Count__c</field>
+        <field>DataQualityScan__c.MissingPhoneCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Missing_Website_Count__c</field>
+        <field>DataQualityScan__c.MissingWebsiteCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Processed_Count__c</field>
+        <field>DataQualityScan__c.ProcessedCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Requested_By__c</field>
+        <field>DataQualityScan__c.RequestedBy__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Started_At__c</field>
+        <field>DataQualityScan__c.StartedAt__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
@@ -108,12 +108,12 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Target_Object__c</field>
+        <field>DataQualityScan__c.TargetObject__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>DataQualityScan__c.Total_Count__c</field>
+        <field>DataQualityScan__c.TotalCount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>

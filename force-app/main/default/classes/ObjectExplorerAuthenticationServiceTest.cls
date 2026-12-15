@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class ObjectExplorerAuthenticationServiceTest {
+
     private static ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -51,29 +52,19 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
     }
 
     /**
-     * 現在の組織の標準認証 URL の許可
+     * 自組織の認証URLを許可し、未指定や他のホストを拒否
      */
     @IsTest
-    static void testRequireAuthenticationUrl1() {
-        String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
-
+    static void testRequireAuthenticationUrl() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 現在の組織の標準認証 URL の許可
+            String value = Url.getOrgDomainUrl().toExternalForm() + '/services/auth/test?state=opaque';
             String result = service.requireAuthenticationUrl(value);
-            Test.stopTest();
             Assert.areEqual(value, result);
-        }
-    }
 
-    /**
-     * 未指定・別ホスト・類似ホストの認証 URL の拒否
-     */
-    @IsTest
-    static void testRequireAuthenticationUrl2() {
-        String origin = Url.getOrgDomainUrl().toExternalForm();
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 未指定・別ホスト・類似ホストの認証 URL の拒否
+            String origin = Url.getOrgDomainUrl().toExternalForm();
             for (String invalid : new List<String>{null, '', 'javascript:alert(1)', 'https://example.com/auth', origin + '.example.com/auth', origin + '@example.com/auth'}) {
                 try {
                     service.requireAuthenticationUrl(invalid);

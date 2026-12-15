@@ -55,7 +55,6 @@ private with sharing class ObjectRecordSearchSelectorTest {
     static void testGetRecordsById1() {
         Account target = new Account(Name = '取得対象');
         List<SObject> records;
-
         System.runAs(testAdminUser) {
             insert new List<Account>{ target, new Account(Name = '取得対象外') };
             Test.startTest();
@@ -67,55 +66,52 @@ private with sharing class ObjectRecordSearchSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, records.size());
         Assert.areEqual(target.Id, (Id) records[0].get('Id'));
     }
 
     /**
-     * ID が null の場合は空リストを返却
+     * IDの未指定・空集合と未対応オブジェクトの扱いを確認
      */
     @IsTest
     static void testGetRecordsById2() {
-        List<SObject> records;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // ID が null の場合は空リストを返却
+            List<SObject> missingRecords;
 
-            records = selector.getRecordsById('Account', null);
+            missingRecords = selector.getRecordsById('Account', null);
 
+            Assert.areEqual(0, missingRecords.size());
+
+            // ID が空の場合は空リストを返却
+            List<SObject> emptyRecords;
+
+            emptyRecords = selector.getRecordsById('Account', new Set<Id>());
+
+            Assert.areEqual(0, emptyRecords.size());
+
+            // 未対応オブジェクトは ID 未指定でも拒否
+            try {
+                selector.getRecordsById(
+                    'UnknownObject__c',
+                    new Set<Id>()
+                );
+                Assert.fail();
+            } catch (IllegalArgumentException e) {
+                Assert.isTrue(e.getMessage().contains('許可されていない'));
+            }
             Test.stopTest();
         }
-
-        Assert.areEqual(0, records.size());
-    }
-
-    /**
-     * ID が空の場合は空リストを返却
-     */
-    @IsTest
-    static void testGetRecordsById3() {
-        List<SObject> records;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            records = selector.getRecordsById('Account', new Set<Id>());
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(0, records.size());
     }
 
     /**
      * 対象外オブジェクトの ID の除外
      */
     @IsTest
-    static void testGetRecordsById4() {
+    static void testGetRecordsById3() {
         Id nonAccountId = UserInfo.getUserId();
         List<SObject> records;
-
         System.runAs(testAdminUser) {
             insert new Account(Name = '対象外IDでは取得しない取引先');
             Test.startTest();
@@ -127,30 +123,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, records.size());
-    }
-
-    /**
-     * 未対応オブジェクトは ID 未指定でも拒否
-     */
-    @IsTest
-    static void testGetRecordsById5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            try {
-                selector.getRecordsById(
-                    'UnknownObject__c',
-                    new Set<Id>()
-                );
-                Assert.fail();
-            } catch (IllegalArgumentException e) {
-                Assert.isTrue(e.getMessage().contains('許可されていない'));
-            }
-
-            Test.stopTest();
-        }
     }
 
     /**

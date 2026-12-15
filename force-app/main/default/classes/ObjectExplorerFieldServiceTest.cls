@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class ObjectExplorerFieldServiceTest {
+
     private static ObjectExplorerFieldService service = new ObjectExplorerFieldService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -98,12 +99,13 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 監査情報の作成者IDを表示名に変換
+     * 監査日時と作成者の表示情報を作成し、必要な日時の欠落を拒否
      */
     @IsTest
-    static void testCreateAuditView1() {
+    static void testCreateAuditView() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 監査情報の作成者IDを表示名に変換
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
             Map<String, Object> record = createAuditRecord(fieldId);
             List<Map<String, Object>> records = service.readAuditRecords(
@@ -119,6 +121,18 @@ private with sharing class ObjectExplorerFieldServiceTest {
                 users
             );
             Assert.areEqual('作成者', ((Map<String, Object>) view.get('Sample__c')).get('createdByName'));
+
+            // 要求した日時の欠落を拒否
+            try {
+                service.createAuditView(
+                    new Map<Id, String>{ Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0')) => 'Sample__c' },
+                    new List<Map<String, Object>>(),
+                    new List<User>()
+                );
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isNotNull(error);
+            }
             Test.stopTest();
         }
     }
@@ -184,39 +198,33 @@ private with sharing class ObjectExplorerFieldServiceTest {
     }
 
     /**
-     * 未完了の日時応答を拒否
+     * 未完了の監査応答と欠落した日時を拒否
      */
     @IsTest
-    static void testReadAuditRecords1() {
+    static void testReadAuditRecords() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 未完了の日時応答を拒否
             try {
                 service.readAuditRecords(new Map<String, Object>{ 'done' => false, 'records' => new List<Object>() });
                 Assert.fail();
             } catch (AuraHandledException error) {
                 Assert.isNotNull(error);
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 要求した日時の欠落を拒否
-     */
-    @IsTest
-    static void testCreateAuditView2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                service.createAuditView(
-                    new Map<Id, String>{ Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0')) => 'Sample__c' },
-                    new List<Map<String, Object>>(),
-                    new List<User>()
-                );
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            // 日時応答のnull・null要素・必須ID欠落を拒否
+            for (Map<String, Object> response : new List<Map<String, Object>>{
+                null, new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } },
+                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ new Map<String, Object>{ 'Id' => '   ' } } }
+            }) {
+                try {
+                    service.readAuditRecords(response);
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('情報'));
+                }
             }
+            Assert.isTrue(service.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty());
             Test.stopTest();
         }
     }
@@ -246,29 +254,6 @@ private with sharing class ObjectExplorerFieldServiceTest {
                     )
                     .isEmpty()
             );
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 日時応答のnull・null要素・必須ID欠落を拒否
-     */
-    @IsTest
-    static void testReadAuditRecords2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (Map<String, Object> response : new List<Map<String, Object>>{
-                null, new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } },
-                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ new Map<String, Object>{ 'Id' => '   ' } } }
-            }) {
-                try {
-                    service.readAuditRecords(response);
-                    Assert.fail();
-                } catch (AuraHandledException e) {
-                    Assert.isTrue(e.getMessage().contains('情報'));
-                }
-            }
-            Assert.isTrue(service.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty());
             Test.stopTest();
         }
     }

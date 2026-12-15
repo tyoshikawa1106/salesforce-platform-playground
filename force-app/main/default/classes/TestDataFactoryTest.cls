@@ -4,7 +4,7 @@
 @IsTest
 private with sharing class TestDataFactoryTest {
 
-    private static User testAdminUser = TestDataFactory.getAdminTestUser();
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * システム管理者ユーザー取得

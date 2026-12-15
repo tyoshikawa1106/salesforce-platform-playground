@@ -8,168 +8,113 @@ private with sharing class AccountDataQualityScanServiceTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final DataQualityScan__c EMPTY_SCAN = new DataQualityScan__c(
-        Target_Object__c = 'Account', Processed_Count__c = 0, Missing_Phone_Count__c = 0,
-        Missing_Industry_Count__c = 0, Missing_Address_Count__c = 0, Missing_Website_Count__c = 0,
-        Missing_Account_Number_Count__c = 0
+        TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
+        MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+        MissingAccountNumberCount__c = 0
     );
 
     /**
-     * 不足項目を累積して最終区間で完了へ遷移
+     * 不足件数の累積と途中・最終区間の遷移、処理対象外の状態を確認
      */
     @IsTest
-    static void testApplyChunk1() {
-        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
-        scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
-        scanRecord.Total_Count__c = 2;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
-        Account completeAccount = createCompleteAccount('完全な取引先');
-        Account missingAccount = new Account(Name = '不足する取引先');
-        DataQualityScan__c result;
-
+    static void testApplyChunk() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            verifyCompletedChunk();
 
-            result = service.applyChunk(scanRecord, new List<Account>{ completeAccount, missingAccount }, 2);
+            verifyBillingAddress();
 
-            Test.stopTest();
-        }
+            // 途中区間では累積値を保持して処理中を継続
+            DataQualityScan__c partialScanRecord = EMPTY_SCAN.clone();
+            partialScanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
+            partialScanRecord.TotalCount__c = 5;
+            partialScanRecord.StartedAt__c = System.now();
+            partialScanRecord.RequestedBy__c = UserInfo.getUserId();
+            partialScanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+            DataQualityScan__c partialResult;
 
-        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
-        Assert.areEqual(2, result.Processed_Count__c);
-        Assert.areEqual(1, result.Missing_Phone_Count__c);
-        Assert.areEqual(1, result.Missing_Industry_Count__c);
-        Assert.areEqual(1, result.Missing_Address_Count__c);
-        Assert.areEqual(1, result.Missing_Website_Count__c);
-        Assert.areEqual(1, result.Missing_Account_Number_Count__c);
-        Assert.isNull(result.Active_Key__c);
-        Assert.isNotNull(result.Completed_At__c);
-        Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, scanRecord.Status__c);
-        Assert.areEqual(0, scanRecord.Processed_Count__c);
-    }
+            partialResult = service.applyChunk(partialScanRecord, new List<Account>{ new Account(Name = '途中取引先') }, 1);
 
-    /**
-     * 請求先住所の5項目のいずれかが空なら住所不足として集計
-     */
-    @IsTest
-    static void testApplyChunk2() {
-        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
-        scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
-        scanRecord.Total_Count__c = 1;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
-        Account accountRecord = createCompleteAccount('郵便番号なし取引先');
-        accountRecord.BillingPostalCode = null;
-        DataQualityScan__c result;
+            Assert.areEqual(AccountDataQualityScanService.STATUS_RUNNING, partialResult.Status__c);
+            Assert.areEqual(1, partialResult.ProcessedCount__c);
+            Assert.areEqual(AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY, partialResult.ActiveKey__c);
 
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.applyChunk(scanRecord, new List<Account>{ accountRecord }, 1);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(1, result.Missing_Address_Count__c);
-        Assert.areEqual(0, result.Missing_Phone_Count__c);
-    }
-
-    /**
-     * 途中区間では累積値を保持して処理中を継続
-     */
-    @IsTest
-    static void testApplyChunk3() {
-        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
-        scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
-        scanRecord.Total_Count__c = 5;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
-        DataQualityScan__c result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.applyChunk(scanRecord, new List<Account>{ new Account(Name = '途中取引先') }, 1);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(AccountDataQualityScanService.STATUS_RUNNING, result.Status__c);
-        Assert.areEqual(1, result.Processed_Count__c);
-        Assert.areEqual(AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY, result.Active_Key__c);
-    }
-
-    /**
-     * 失敗時は再実行できる状態へ変更
-     */
-    @IsTest
-    static void testMarkFailed1() {
-        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
-        scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
-        scanRecord.Total_Count__c = 1;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
-        DataQualityScan__c result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.markFailed(scanRecord, null);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(AccountDataQualityScanService.STATUS_FAILED, result.Status__c);
-        Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.Error_Message__c);
-        Assert.isNull(result.Active_Key__c);
-        Assert.areEqual(AccountDataQualityScanService.STATUS_RUNNING, scanRecord.Status__c);
-    }
-
-    /**
-     * 終了済みスキャンの再集計を拒否
-     */
-    @IsTest
-    static void testApplyChunk4() {
-        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
-        scanRecord.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
-        scanRecord.Total_Count__c = 1;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = UserInfo.getUserId();
-        scanRecord.Active_Key__c = null;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 終了済みスキャンの再集計を拒否
+            DataQualityScan__c finishedScanRecord = EMPTY_SCAN.clone();
+            finishedScanRecord.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
+            finishedScanRecord.TotalCount__c = 1;
+            finishedScanRecord.StartedAt__c = System.now();
+            finishedScanRecord.RequestedBy__c = UserInfo.getUserId();
+            finishedScanRecord.ActiveKey__c = null;
             try {
-                service.applyChunk(scanRecord, new List<Account>(), 1);
+                service.applyChunk(finishedScanRecord, new List<Account>(), 1);
                 Assert.fail();
             } catch (AccountDataQualityScanService.ScanException e) {
                 Assert.isTrue(e.getMessage().contains('終了済み'));
+            }
+
+            // 管理レコードがない場合は処理単位の集計を拒否
+            try {
+                service.applyChunk(null, new List<Account>(), 0);
+                Assert.fail();
+            } catch (AccountDataQualityScanService.ScanException e) {
+                Assert.isTrue(e.getMessage().contains('ありません'));
             }
             Test.stopTest();
         }
     }
 
     /**
-     * 空の検索結果を非 null のスキャン管理レコードへ変換
+     * スキャンの失敗を記録し、対象がない場合は更新しない
      */
     @IsTest
-    static void testGetFirstScan1() {
-        DataQualityScan__c result;
-
+    static void testMarkFailed() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 失敗時は再実行できる状態へ変更
+            DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
+            scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
+            scanRecord.TotalCount__c = 1;
+            scanRecord.StartedAt__c = System.now();
+            scanRecord.RequestedBy__c = UserInfo.getUserId();
+            scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+            DataQualityScan__c result;
+
+            result = service.markFailed(scanRecord, null);
+
+            Assert.areEqual(AccountDataQualityScanService.STATUS_FAILED, result.Status__c);
+            Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.ErrorMessage__c);
+            Assert.isNull(result.ActiveKey__c);
+            Assert.areEqual(AccountDataQualityScanService.STATUS_RUNNING, scanRecord.Status__c);
+
+            // 管理レコードが存在しない場合の失敗記録はIDを持たない
+            Assert.isNull(service.markFailed(null, '処理失敗').Id);
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 空の一覧と先頭レコードの取得を確認
+     */
+    @IsTest
+    static void testGetFirstScan() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            // 空の検索結果を非 null のスキャン管理レコードへ変換
+            DataQualityScan__c result;
 
             result = service.getFirstScan(new List<DataQualityScan__c>());
 
+            Assert.isNotNull(result);
+            Assert.isNull(result.Id);
+
+            // スキャン一覧の先頭レコードを返す
+            DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
+            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.ProcessedCount__c = 1;
+            Assert.areEqual(scan, service.getFirstScan(new List<DataQualityScan__c>{ scan }));
             Test.stopTest();
         }
-
-        Assert.isNotNull(result);
-        Assert.isNull(result.Id);
     }
 
     /**
@@ -184,7 +129,6 @@ private with sharing class AccountDataQualityScanServiceTest {
         DataQualityScan__c savedScan = new DataQualityScan__c(Id = savedScanId);
         Boolean canStartWithoutActiveScan;
         Boolean canStartWithActiveScan;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -193,7 +137,6 @@ private with sharing class AccountDataQualityScanServiceTest {
 
             Test.stopTest();
         }
-
         Assert.isTrue(canStartWithoutActiveScan);
         Assert.isFalse(canStartWithActiveScan);
     }
@@ -221,9 +164,9 @@ private with sharing class AccountDataQualityScanServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
-            Assert.areEqual(0, service.createPendingScan(null, testAdminUser.Id).Total_Count__c);
+            Assert.areEqual(0, service.createPendingScan(null, testAdminUser.Id).TotalCount__c);
             Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, scan.Status__c);
-            Assert.areEqual(testAdminUser.Id, scan.Requested_By__c);
+            Assert.areEqual(testAdminUser.Id, scan.RequestedBy__c);
             Test.stopTest();
         }
     }
@@ -238,11 +181,11 @@ private with sharing class AccountDataQualityScanServiceTest {
             DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
             Assert.isNull(service.createViewModel(scan));
             scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-            scan.Processed_Count__c = 1;
+            scan.ProcessedCount__c = 1;
             AccountDataQualityScanWrapper halfway = service.createViewModel(scan);
             Assert.areEqual(50, halfway.progressPercent);
             scan.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
-            scan.Total_Count__c = 0;
+            scan.TotalCount__c = 0;
             Assert.areEqual(100, service.createViewModel(scan).progressPercent);
             scan.Status__c = AccountDataQualityScanService.STATUS_PENDING;
             Assert.areEqual(0, service.createViewModel(scan).progressPercent);
@@ -261,7 +204,7 @@ private with sharing class AccountDataQualityScanServiceTest {
             Assert.isFalse(service.isCompleted(null));
             Assert.isFalse(service.isCompleted(scan));
             scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-            scan.Processed_Count__c = 1;
+            scan.ProcessedCount__c = 1;
             scan.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
             Assert.isTrue(service.isCompleted(scan));
             Test.stopTest();
@@ -269,47 +212,52 @@ private with sharing class AccountDataQualityScanServiceTest {
     }
 
     /**
-     * スキャン一覧の先頭レコードを返す
+     * 不足項目を累積して最終区間で完了へ遷移
      */
-    @IsTest
-    static void testGetFirstScan2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
-            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-            scan.Processed_Count__c = 1;
-            Assert.areEqual(scan, service.getFirstScan(new List<DataQualityScan__c>{ scan }));
-            Test.stopTest();
-        }
+    private static void verifyCompletedChunk() {
+        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
+        scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
+        scanRecord.TotalCount__c = 2;
+        scanRecord.StartedAt__c = System.now();
+        scanRecord.RequestedBy__c = UserInfo.getUserId();
+        scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+        Account completeAccount = createCompleteAccount('完全な取引先');
+        Account missingAccount = new Account(Name = '不足する取引先');
+        DataQualityScan__c result;
+
+        result = service.applyChunk(scanRecord, new List<Account>{ completeAccount, missingAccount }, 2);
+
+        Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
+        Assert.areEqual(2, result.ProcessedCount__c);
+        Assert.areEqual(1, result.MissingPhoneCount__c);
+        Assert.areEqual(1, result.MissingIndustryCount__c);
+        Assert.areEqual(1, result.MissingAddressCount__c);
+        Assert.areEqual(1, result.MissingWebsiteCount__c);
+        Assert.areEqual(1, result.MissingAccountNumberCount__c);
+        Assert.isNull(result.ActiveKey__c);
+        Assert.isNotNull(result.CompletedAt__c);
+        Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, scanRecord.Status__c);
+        Assert.areEqual(0, scanRecord.ProcessedCount__c);
     }
 
     /**
-     * 管理レコードが存在しない場合の失敗記録はIDを持たない
+     * 請求先住所の5項目のいずれかが空なら住所不足として集計
      */
-    @IsTest
-    static void testMarkFailed2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Assert.isNull(service.markFailed(null, '処理失敗').Id);
-            Test.stopTest();
-        }
-    }
+    private static void verifyBillingAddress() {
+        DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
+        scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
+        scanRecord.TotalCount__c = 1;
+        scanRecord.StartedAt__c = System.now();
+        scanRecord.RequestedBy__c = UserInfo.getUserId();
+        scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+        Account accountRecord = createCompleteAccount('郵便番号なし取引先');
+        accountRecord.BillingPostalCode = null;
+        DataQualityScan__c result;
 
-    /**
-     * 管理レコードがない場合は処理単位の集計を拒否
-     */
-    @IsTest
-    static void testApplyChunk5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                service.applyChunk(null, new List<Account>(), 0);
-                Assert.fail();
-            } catch (AccountDataQualityScanService.ScanException e) {
-                Assert.isTrue(e.getMessage().contains('ありません'));
-            }
-            Test.stopTest();
-        }
+        result = service.applyChunk(scanRecord, new List<Account>{ accountRecord }, 1);
+
+        Assert.areEqual(1, result.MissingAddressCount__c);
+        Assert.areEqual(0, result.MissingPhoneCount__c);
     }
 
     /**

@@ -7,53 +7,41 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 定義と件数から表示用メトリクス行を作成
+     * 定義と件数の有無に応じた表示情報を確認
      */
     @IsTest
-    static void testObjectMetricsOverviewItemWrapper1() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        ObjectMetricsOverviewItemWrapper wrapper;
-
+    static void testObjectMetricsOverviewItemWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 定義と件数から表示用メトリクス行を作成
+            ObjectMetricCatalog.MetricDefinition countedDefinition = ObjectMetricCatalog.getDefinition(
+                'accounts'
+            );
+            ObjectMetricsOverviewItemWrapper countedWrapper;
 
-            wrapper = new ObjectMetricsOverviewItemWrapper(
-                definition,
+            countedWrapper = new ObjectMetricsOverviewItemWrapper(
+                countedDefinition,
                 new ObjectMetricsOverviewService.ObjectMetricCount(50000)
             );
 
+            Assert.areEqual('accounts', countedWrapper.key);
+            Assert.areEqual('Account', countedWrapper.objectApiName);
+            Assert.areEqual('取引先', countedWrapper.label);
+            Assert.areEqual('standard:account', countedWrapper.iconName);
+            Assert.areEqual(50000, countedWrapper.value);
+            Assert.isTrue(countedWrapper.capped);
+
+            // 件数が未取得のメトリクスは 0 件として表示
+            ObjectMetricCatalog.MetricDefinition missingDefinition = ObjectMetricCatalog.getDefinition(
+                'contacts'
+            );
+            ObjectMetricsOverviewItemWrapper missingWrapper;
+
+            missingWrapper = new ObjectMetricsOverviewItemWrapper(missingDefinition, null);
+
+            Assert.areEqual(0, missingWrapper.value);
+            Assert.isFalse(missingWrapper.capped);
             Test.stopTest();
         }
-
-        Assert.areEqual('accounts', wrapper.key);
-        Assert.areEqual('Account', wrapper.objectApiName);
-        Assert.areEqual('取引先', wrapper.label);
-        Assert.areEqual('standard:account', wrapper.iconName);
-        Assert.areEqual(50000, wrapper.value);
-        Assert.isTrue(wrapper.capped);
-    }
-
-    /**
-     * 件数が未取得のメトリクスは 0 件として表示
-     */
-    @IsTest
-    static void testObjectMetricsOverviewItemWrapper2() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'contacts'
-        );
-        ObjectMetricsOverviewItemWrapper wrapper;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            wrapper = new ObjectMetricsOverviewItemWrapper(definition, null);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(0, wrapper.value);
-        Assert.isFalse(wrapper.capped);
     }
 }

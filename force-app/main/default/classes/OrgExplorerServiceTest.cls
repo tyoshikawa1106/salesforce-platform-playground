@@ -4,7 +4,9 @@
 @IsTest
 private with sharing class OrgExplorerServiceTest {
 
+    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static OrgExplorerService service = new OrgExplorerService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -73,7 +75,7 @@ private with sharing class OrgExplorerServiceTest {
 
             OrgExplorerPageResponse response = new OrgExplorerService(1, 50)
                 .createManagerStructure(wrapper, request, new OrgExplorerAccessPolicy());
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec().decode(response.nextCursor);
+            OrgExplorerCursorCodec.Cursor cursor = cursorCodec.decode(response.nextCursor);
 
             Assert.isTrue(response.hasMore);
             Assert.areEqual(1, response.nodes.size());
@@ -174,30 +176,43 @@ private with sharing class OrgExplorerServiceTest {
     }
 
     /**
-     * 親ロールの参照可否に応じて親キーを設定し、続きの有無を返す
+     * ロールの親の参照可否と上限時のページ情報を確認
      */
     @IsTest
-    static void testCreateRolePage1() {
+    static void testCreateRolePage() {
         System.runAs(testAdminUser) {
-            List<UserRole> records = syntheticRoles(4);
-            Id outsideId = targetId(9);
-            records[0].ParentRoleId = outsideId;
-            records[1].ParentRoleId = records[0].Id;
-            OrgExplorerPageRequest request = structureRequest(outsideId);
-            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
             Test.startTest();
-            OrgExplorerPageResponse response = limitedService.createRolePage(records, new List<UserRole>(), request);
-            OrgExplorerPageResponse visible = limitedService.createRolePage(
-                records,
+            // 親ロールの参照可否に応じて親キーを設定し、続きの有無を返す
+            List<UserRole> parentRecords = syntheticRoles(4);
+            Id outsideId = targetId(9);
+            parentRecords[0].ParentRoleId = outsideId;
+            parentRecords[1].ParentRoleId = parentRecords[0].Id;
+            OrgExplorerPageRequest request = structureRequest(outsideId);
+            OrgExplorerService parentLimitedService = new OrgExplorerService(3, 50);
+            OrgExplorerPageResponse parentResponse = parentLimitedService.createRolePage(parentRecords, new List<UserRole>(), request);
+            OrgExplorerPageResponse visible = parentLimitedService.createRolePage(
+                parentRecords,
                 new List<UserRole>{ new UserRole(Id = outsideId) },
                 request
             );
-            Test.stopTest();
-            Assert.areEqual(3, response.nodes.size());
-            Assert.isTrue(response.hasMore);
-            Assert.areEqual('', response.nodes[0].parentKey);
+            Assert.areEqual(3, parentResponse.nodes.size());
+            Assert.isTrue(parentResponse.hasMore);
+            Assert.areEqual('', parentResponse.nodes[0].parentKey);
             Assert.areEqual('ROLE:' + outsideId, visible.nodes[0].parentKey);
-            Assert.areEqual('ROLE:' + records[0].Id, response.nodes[1].parentKey);
+            Assert.areEqual('ROLE:' + parentRecords[0].Id, parentResponse.nodes[1].parentKey);
+
+            // 取得上限ちょうどの構造の最終ページ判定
+            OrgExplorerService exactLimitedService = new OrgExplorerService(3, 50);
+            List<UserRole> exactRecords = syntheticRoles(3);
+            OrgExplorerPageResponse exactResponse = exactLimitedService.createRolePage(
+                exactRecords,
+                new List<UserRole>(),
+                structureRequest(null)
+            );
+            Assert.areEqual(3, exactResponse.nodes.size());
+            Assert.isFalse(exactResponse.hasMore);
+            Assert.isTrue(String.isBlank(exactResponse.nextCursor));
+            Test.stopTest();
         }
     }
 
@@ -217,7 +232,7 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerService limitedService = new OrgExplorerService(3, 50);
 
             OrgExplorerPageResponse response = limitedService.createRolePage(records, new List<UserRole>(), request);
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerCursorCodec().decode(response.nextCursor);
+            OrgExplorerCursorCodec.Cursor cursor = cursorCodec.decode(response.nextCursor);
             Set<Id> countIds = limitedService.getMemberCountRoleIds(response, new OrgExplorerAccessPolicy());
 
             Assert.areEqual(records[2].Id, cursor.lastId);
@@ -256,27 +271,6 @@ private with sharing class OrgExplorerServiceTest {
             Test.stopTest();
             Assert.areEqual(0, counts.get(visibleId));
             Assert.isFalse(counts.containsKey(hiddenId));
-        }
-    }
-
-    /**
-     * 取得上限ちょうどの構造の最終ページ判定
-     */
-    @IsTest
-    static void testCreateRolePage2() {
-        System.runAs(testAdminUser) {
-            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
-            List<UserRole> records = syntheticRoles(3);
-            Test.startTest();
-            OrgExplorerPageResponse response = limitedService.createRolePage(
-                records,
-                new List<UserRole>(),
-                structureRequest(null)
-            );
-            Test.stopTest();
-            Assert.areEqual(3, response.nodes.size());
-            Assert.isFalse(response.hasMore);
-            Assert.isTrue(String.isBlank(response.nextCursor));
         }
     }
 

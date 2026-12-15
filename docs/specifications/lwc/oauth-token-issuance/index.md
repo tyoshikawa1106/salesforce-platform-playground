@@ -33,6 +33,7 @@
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | `OAuthTokenIssuanceController` | [OAuthTokenIssuanceControllerTest](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls) |
 | `OAuthTokenIssuanceService`    | [OAuthTokenIssuanceServiceTest](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)       |
+| `OAuthTokenIssuanceResult`     | [OAuthTokenIssuanceResultTest](../../../../force-app/main/default/classes/OAuthTokenIssuanceResultTest.cls)         |
 
 ---
 

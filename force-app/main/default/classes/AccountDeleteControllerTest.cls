@@ -12,7 +12,6 @@ private with sharing class AccountDeleteControllerTest {
     @IsTest
     static void testStartRun1() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             if (!OrgEnvironment.isDevelopmentEnvironment()) {
@@ -35,7 +34,6 @@ private with sharing class AccountDeleteControllerTest {
     @IsTest
     static void testGetView() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper initial = AccountDeleteController.getView(null);
@@ -61,7 +59,6 @@ private with sharing class AccountDeleteControllerTest {
     @IsTest
     static void testStartRun2() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             insert new Account(Name = '削除受付対象');
             Test.startTest();

@@ -12,7 +12,6 @@ private with sharing class ObjectRecordSearchRequestWrapperTest {
     @IsTest
     static void testObjectRecordSearchRequestWrapper() {
         ObjectRecordSearchRequestWrapper wrapper;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -20,7 +19,6 @@ private with sharing class ObjectRecordSearchRequestWrapperTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual('', wrapper.metricKey);
         Assert.areEqual('', wrapper.searchTerm);
         Assert.areEqual(0, wrapper.startIndex);

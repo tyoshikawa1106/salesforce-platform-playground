@@ -162,7 +162,7 @@ public String normalizeAccountName(String accountName) {
 | テスト       | Apex テストは 1 処理ごとのコメント対象外とし、準備、実行、検証などのまとまりを示すコメントだけを必要に応じて記載する。                     |
 | 定数         | バッチサイズや表示上限など、コード・設定で管理する調整値をコメントへ重複記載しない。値が変わっても目的が変わらない処理は、その目的を書く。 |
 | 自明な説明   | `// accountRecord を準備` や `// normalizeNames を実行` のように、変数名やメソッド名を言い換えるだけのコメントを書かない。                 |
-| テストクラス | テストクラスの `System.runAs`、`Test.startTest()`、`Test.stopTest()` にはコメントを付けず、必要に応じて空白行で実行範囲を見やすく区切る。  |
+| テストクラス | テストクラスの `System.runAs`、`Test.startTest()`、`Test.stopTest()` にはコメントを付けない。                                              |
 | アサーション | アサーションに失敗時のメッセージ引数を指定しない。例外メッセージが検証対象の場合は、期待値や検証条件として残す。                           |
 | 重複         | 同じ意図を ApexDoc と通常コメントで重複させない。                                                                                          |
 | 日本語       | 日本語コメントは ApexDoc と同じく、機能ラベル調にし、文末の `です` / `ます` / `。` を使わない。                                            |
@@ -619,7 +619,7 @@ private static User testAdminUser = new User(Id = UserInfo.getUserId());
 | 拒否条件     | 公開入口で実際の環境・権限を取得。テストは判定値を内部引数で渡し、同じ判定処理を検証                                                                   |
 | 実行範囲     | 各テストメソッドに `System.runAs(...)` を必ず記述し、その中で対象処理を実行                                                                            |
 | 計測         | 各メソッドの `System.runAs(...)` 内に `Test.startTest()` と `Test.stopTest()` が必須                                                                   |
-| 書式         | `System.runAs(...)` ブロックの前後に空行を入れる                                                                                                       |
+| 書式         | `System.runAs(...)` ブロックの直前と直後には空行を入れない                                                                                             |
 | 目的         | `System.runAs(...)` は ApexUnitTestClassShouldHaveRunAs などの解析規則に対応し、設定・非設定オブジェクトの DML 混在による `MIXED_DML_OPERATION` を防ぐ |
 
 ### 検証観点

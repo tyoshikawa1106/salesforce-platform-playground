@@ -4,10 +4,13 @@
 @IsTest
 private with sharing class OrgExplorerControllerTest {
 
-    private static TeamData teamData = new TeamData();
-
+    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
+    private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
+    private static TeamData teamData = new TeamData();
 
     /**
      * ロール名の制御文字と初期API名を区別して照合
@@ -38,14 +41,15 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 未入力候補と一文字前方一致を区別し、不正API名を拒否
+     * ロール候補の入力条件と未指定要求の扱いを確認
      */
     @IsTest
     static void testSearchRoles2() {
         System.runAs(testAdminUser) {
+            Test.startTest();
+            // 未入力候補と一文字前方一致を区別し、不正API名を拒否
             OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
             request.requestId = 'role-invalid';
-            Test.startTest();
             OrgExplorerPageResponse empty = OrgExplorerController.searchRoles(request);
             request.term = '探';
             OrgExplorerPageResponse shortName = OrgExplorerController.searchRoles(request);
@@ -54,10 +58,13 @@ private with sharing class OrgExplorerControllerTest {
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('ROLES', request));
             request.developerName = 'MissingRoleForExplorerTest';
             OrgExplorerPageResponse missing = OrgExplorerController.searchRoles(request);
-            Test.stopTest();
             Assert.isNotNull(empty.nodes);
             Assert.isNotNull(shortName.nodes);
             Assert.areEqual(0, missing.nodes.size());
+
+            // ロール検索の要求が未指定の場合は入力エラーを返す
+            Assert.areEqual('入力内容を確認してください。', getFailureMessage('ROLES', null));
+            Test.stopTest();
         }
     }
 
@@ -97,30 +104,40 @@ private with sharing class OrgExplorerControllerTest {
     }
 
     /**
-     * 機能情報の要求が未指定の場合は入力エラーを返す
+     * 要求の欠落と機能情報取得時の照会省略を確認
      */
     @IsTest
-    static void testGetCapabilities1() {
+    static void testGetCapabilities() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 機能情報の要求が未指定の場合は入力エラーを返す
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', null));
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', ''));
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('CAPABILITIES', 'invalid*key'));
+
+            // 機能情報取得時のユーザー照会の省略
+            String request = 'caps-no-user';
+            OrgExplorerCapabilitiesResponse response = OrgExplorerController.getCapabilities(request);
+            Integer queries = Limits.getQueries();
+            Assert.areEqual(new OrgExplorerAccessPolicy().getCardFieldLabels(), response.cardFieldLabels);
+            Assert.areEqual(0, queries);
+            Assert.isFalse(JSON.serialize(response).contains('currentUserNode'));
             Test.stopTest();
         }
     }
 
     /**
-     * 不正なページ要求に対して入力エラーを返す
+     * ページ指定・カーソル用途・部下の取得位置の不正を拒否
      */
     @IsTest
     static void testGetPage1() {
         System.runAs(testAdminUser) {
+            Test.startTest();
+            // 不正なページ要求に対して入力エラーを返す
             OrgExplorerPageRequest page = new OrgExplorerPageRequest();
             page.requestId = 'bad-page';
             page.mode = 'MANAGER';
             page.scope = 'ROLE_STRUCTURE';
-            Test.startTest();
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', page));
             page.mode = 'ROLE';
             page.parentId = testAdminUser.Id;
@@ -129,20 +146,20 @@ private with sharing class OrgExplorerControllerTest {
             page.cursor = 'invalid-base64';
             Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', page));
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', null));
-            Integer queries = Limits.getQueries();
-            Test.stopTest();
-            Assert.areEqual(0, queries);
-        }
-    }
+            Integer invalidQueries = Limits.getQueries();
+            Assert.areEqual(0, invalidQueries);
 
-    /**
-     * ロール検索の要求が未指定の場合は入力エラーを返す
-     */
-    @IsTest
-    static void testSearchRoles4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Assert.areEqual('入力内容を確認してください。', getFailureMessage('ROLES', null));
+            // 構造取得へのメンバーカーソル転用の拒否
+            OrgExplorerPageRequest cursorRequest = managerRequest('MANAGER_STRUCTURE', null);
+            cursorRequest.startIndex = 5;
+            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', cursorRequest));
+            Integer cursorQueries = Limits.getQueries();
+            Assert.areEqual(0, cursorQueries);
+
+            // 負の取得位置での部下の照会拒否
+            OrgExplorerPageRequest negativeRequest = managerRequest('MANAGER_MEMBERS', testAdminUser.Id);
+            negativeRequest.startIndex = -1;
+            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', negativeRequest));
             Test.stopTest();
         }
     }
@@ -193,23 +210,6 @@ private with sharing class OrgExplorerControllerTest {
             OrgExplorerPageResponse second = readNextPage(request, first);
             Test.stopTest();
             assertMemberPages(new List<OrgExplorerPageResponse>{ first, second }, expected);
-        }
-    }
-
-    /**
-     * 機能情報取得時のユーザー照会の省略
-     */
-    @IsTest
-    static void testGetCapabilities2() {
-        System.runAs(testAdminUser) {
-            String request = 'caps-no-user';
-            Test.startTest();
-            OrgExplorerCapabilitiesResponse response = OrgExplorerController.getCapabilities(request);
-            Integer queries = Limits.getQueries();
-            Test.stopTest();
-            Assert.areEqual(new OrgExplorerAccessPolicy().getCardFieldLabels(), response.cardFieldLabels);
-            Assert.areEqual(0, queries);
-            Assert.isFalse(JSON.serialize(response).contains('currentUserNode'));
         }
     }
 
@@ -333,9 +333,9 @@ private with sharing class OrgExplorerControllerTest {
         System.runAs(testAdminUser) {
             List<User> team = teamData.createTeam(1, null);
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
+            OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
             cursor.lastId = team[0].Id;
-            request.cursor = new OrgExplorerCursorCodec().encode(cursor);
+            request.cursor = cursorCodec.encode(cursor);
             Test.startTest();
             OrgExplorerPageResponse next = OrgExplorerController.getPage(request);
             Test.stopTest();
@@ -366,7 +366,7 @@ private with sharing class OrgExplorerControllerTest {
             Assert.areEqual(2, allUsers.memberCounts.get(team[1].Id));
             Assert.areEqual(1, activeUsers.memberCounts.get(team[1].Id));
             Assert.isFalse(nodes.containsKey(team[0].Id));
-            Set<Id> groupedManagerIds = new OrgExplorerService().getManagerGroupIds(activeGroups, 1000);
+            Set<Id> groupedManagerIds = service.getManagerGroupIds(activeGroups, 1000);
             Assert.isFalse(groupedManagerIds.contains(team[0].Id));
             Assert.isTrue(nodes.containsKey(team[1].Id));
             Assert.areEqual('', nodes.get(team[1].Id).parentKey);
@@ -446,36 +446,6 @@ private with sharing class OrgExplorerControllerTest {
             Assert.isTrue(nodes.containsKey(first.Id));
             Assert.isTrue(nodes.containsKey(second.Id));
             Assert.areEqual('ROLE:' + first.Id, nodes.get(child.Id).parentKey);
-        }
-    }
-
-    /**
-     * 構造取得へのメンバーカーソル転用の拒否
-     */
-    @IsTest
-    static void testGetPage10() {
-        System.runAs(testAdminUser) {
-            OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
-            request.startIndex = 5;
-            Test.startTest();
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', request));
-            Integer queries = Limits.getQueries();
-            Test.stopTest();
-            Assert.areEqual(0, queries);
-        }
-    }
-
-    /**
-     * 負の取得位置での部下の照会拒否
-     */
-    @IsTest
-    static void testGetPage11() {
-        System.runAs(testAdminUser) {
-            OrgExplorerPageRequest request = managerRequest('MANAGER_MEMBERS', testAdminUser.Id);
-            request.startIndex = -1;
-            Test.startTest();
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', request));
-            Test.stopTest();
         }
     }
 
@@ -717,9 +687,9 @@ private with sharing class OrgExplorerControllerTest {
         OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
         request.includeInactive = activityFilter == 'ALL';
         if (afterId != null) {
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
+            OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
             cursor.lastId = afterId;
-            request.cursor = new OrgExplorerCursorCodec().encode(cursor);
+            request.cursor = cursorCodec.encode(cursor);
         }
         return request;
     }
@@ -748,9 +718,9 @@ private with sharing class OrgExplorerControllerTest {
             ORDER BY Id DESC
             LIMIT 1
         ]) {
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
+            OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
             cursor.lastId = previous.Id;
-            request.cursor = new OrgExplorerCursorCodec().encode(cursor);
+            request.cursor = cursorCodec.encode(cursor);
         }
         return request;
     }

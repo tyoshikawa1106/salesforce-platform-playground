@@ -10,14 +10,14 @@
 | 通常実行の上限は200件です。                                                                                                    |
 | 実行者は標準システム管理者とし、プロファイル・権限セット名に依存する権限差異のテストは行いません。                             |
 
-| 項目                                                                                                              | 内容                                                               |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `accountMassUpdate.test.js`                                                                                       | 画面操作、ハイライト、保存・再取得、移動の取消、アクセシビリティ。 |
-| `accountMassUpdateLogic.test.js`                                                                                  | 差分、クリア、保存件数、表示モデル。                               |
-| [AccountMassUpdateControllerTest](../../../../force-app/main/default/classes/AccountMassUpdateControllerTest.cls) | 更新上限、行別の値、部分成功、改ざん・競合拒否。                   |
-| [AccountMassUpdateServiceTest](../../../../force-app/main/default/classes/AccountMassUpdateServiceTest.cls)       | 条件と要求の検証、差分生成。                                       |
-| [AccountMassUpdateSelectorTest](../../../../force-app/main/default/classes/AccountMassUpdateSelectorTest.cls)     | ページ境界、個人取引先除外、検索条件。                             |
-| [AccountMassUpdateWrapperTest](../../../../force-app/main/default/classes/AccountMassUpdateWrapperTest.cls)       | 応答の初期状態。                                                   |
+| 項目                                                                                                              | 内容                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `accountMassUpdate.test.js`                                                                                       | 画面操作、ハイライト、保存・再取得、移動の取消、アクセシビリティ。                        |
+| `accountMassUpdateLogic.test.js`                                                                                  | 差分、クリア、保存件数、表示モデル。                                                      |
+| [AccountMassUpdateControllerTest](../../../../force-app/main/default/classes/AccountMassUpdateControllerTest.cls) | 更新上限、行別の値、部分成功、改ざん・競合拒否。                                          |
+| [AccountMassUpdateServiceTest](../../../../force-app/main/default/classes/AccountMassUpdateServiceTest.cls)       | 条件と要求の検証、差分生成。                                                              |
+| [AccountMassUpdateSelectorTest](../../../../force-app/main/default/classes/AccountMassUpdateSelectorTest.cls)     | ページ境界、個人取引先除外、検索条件。                                                    |
+| [AccountMassUpdateWrapperTest](../../../../force-app/main/default/classes/AccountMassUpdateWrapperTest.cls)       | 応答の初期状態と、保存時のエラー理由の重複排除・項目ラベル・DML例外の表示内容を確認する。 |
 
 ### 法人取引先の一括更新
 

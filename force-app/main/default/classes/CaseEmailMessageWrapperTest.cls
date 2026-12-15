@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageWrapperTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -11,7 +12,6 @@ private with sharing class CaseEmailMessageWrapperTest {
     @IsTest
     static void testCaseEmailMessageWrapper1() {
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -19,7 +19,6 @@ private with sharing class CaseEmailMessageWrapperTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, result.emailMessages.size());
         Assert.isFalse(result.hasNextPage);
         Assert.isNull(result.paginationCursor);
@@ -42,7 +41,6 @@ private with sharing class CaseEmailMessageWrapperTest {
         };
         Database.PaginationCursor paginationCursor;
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -61,7 +59,6 @@ private with sharing class CaseEmailMessageWrapperTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.emailMessages.size());
         Assert.isTrue(result.hasNextPage);
         Assert.areEqual(paginationCursor.getNumRecords(), result.paginationCursor.getNumRecords());

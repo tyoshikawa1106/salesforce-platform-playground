@@ -3,7 +3,9 @@
  */
 @IsTest
 private with sharing class ExternalClientAppManagerApiClientTest {
+
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
     private static final String STAGE_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID
@@ -165,12 +167,13 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 許可したAPIルート以外を送信前に拒否
+     * 未許可の経路や操作は通信前に拒否
      */
     @IsTest
     static void testRequest4() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 許可したAPIルート以外を送信前に拒否
             for (
                 String path : new List<String>{
                     null,
@@ -186,23 +189,14 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                     '/services/example\n:token'
                 }
             ) {
-                CalloutException error = requestFailure(path, 'GET', null);
-                Assert.isTrue(error.getMessage().contains('パス'));
+                CalloutException pathError = requestFailure(path, 'GET', null);
+                Assert.isTrue(pathError.getMessage().contains('パス'));
             }
             Assert.areEqual(0, Limits.getCallouts());
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 未対応操作を拒否
-     */
-    @IsTest
-    static void testRequest5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            CalloutException error = requestFailure('/services/data/v68.0/', 'PUT', null);
-            Assert.isTrue(error.getMessage().contains('操作'));
+            // 未対応操作を拒否
+            CalloutException operationError = requestFailure('/services/data/v68.0/', 'PUT', null);
+            Assert.isTrue(operationError.getMessage().contains('操作'));
             Test.stopTest();
         }
     }
@@ -390,7 +384,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 成功応答に含まれる不正 JSON の拒否
      */
     @IsTest
-    static void testRequest6() {
+    static void testRequest5() {
         System.runAs(testAdminUser) {
             Test.startTest();
             for (String body : new List<String>{ '{"PRIVATE":', '[]', 'null', '"PRIVATE"', '123', 'true' }) {
@@ -407,7 +401,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 通信例外の固定メッセージと再送の抑止
      */
     @IsTest
-    static void testRequest7() {
+    static void testRequest6() {
         System.runAs(testAdminUser) {
             Test.setMock(HttpCalloutMock.class, new TransportFailure());
             Test.startTest();

@@ -7,42 +7,48 @@ private with sharing class ObjectRecordSearchControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * メトリクスキーに対応する検索設定を返却
+     * 対応する検索設定を返し、未対応のキーを拒否
      */
     @IsTest
-    static void testGetObjectConfig1() {
-        ObjectRecordSearchConfigWrapper config;
-
+    static void testGetObjectConfig() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // メトリクスキーに対応する検索設定を返却
+            ObjectRecordSearchConfigWrapper config;
 
             config = ObjectRecordSearchController.getObjectConfig('accounts');
 
+            Assert.areEqual('accounts', config.metricKey);
+            Assert.areEqual('Account', config.objectApiName);
+            Assert.areEqual('Name', config.nameFieldApiName);
+            Assert.isTrue(config.createable);
+            Assert.isTrue(config.updateable);
+            Assert.isTrue(config.nameFieldCreateable);
+            Assert.isTrue(config.nameFieldUpdateable);
+            Assert.isTrue(config.displayFields.size() > 0);
+            Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
+            for (
+                ObjectRecordSearchFieldWrapper displayField : config.displayFields
+            ) {
+                displayFieldsByApiName.put(displayField.apiName, displayField);
+            }
+            Assert.isTrue(displayFieldsByApiName.containsKey('AccountNumber'));
+            Assert.isTrue(displayFieldsByApiName.containsKey('Industry'));
+            Assert.isTrue(displayFieldsByApiName.containsKey('BillingState'));
+            Assert.isTrue(displayFieldsByApiName.containsKey('BillingCity'));
+            Assert.isFalse(displayFieldsByApiName.containsKey('BillingCountry'));
+            Assert.areEqual('text', displayFieldsByApiName.get('Industry').dataType);
+            Assert.areEqual('phone', displayFieldsByApiName.get('Phone').dataType);
+            Assert.areEqual('url', displayFieldsByApiName.get('Website').dataType);
+
+            // 設定取得の未対応メトリクスはカード選択用メッセージへ変換
+            String errorMessage;
+
+            errorMessage = getConfigErrorMessage('unknown');
+
+            Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', errorMessage);
             Test.stopTest();
         }
-
-        Assert.areEqual('accounts', config.metricKey);
-        Assert.areEqual('Account', config.objectApiName);
-        Assert.areEqual('Name', config.nameFieldApiName);
-        Assert.isTrue(config.createable);
-        Assert.isTrue(config.updateable);
-        Assert.isTrue(config.nameFieldCreateable);
-        Assert.isTrue(config.nameFieldUpdateable);
-        Assert.isTrue(config.displayFields.size() > 0);
-        Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
-        for (
-            ObjectRecordSearchFieldWrapper displayField : config.displayFields
-        ) {
-            displayFieldsByApiName.put(displayField.apiName, displayField);
-        }
-        Assert.isTrue(displayFieldsByApiName.containsKey('AccountNumber'));
-        Assert.isTrue(displayFieldsByApiName.containsKey('Industry'));
-        Assert.isTrue(displayFieldsByApiName.containsKey('BillingState'));
-        Assert.isTrue(displayFieldsByApiName.containsKey('BillingCity'));
-        Assert.isFalse(displayFieldsByApiName.containsKey('BillingCountry'));
-        Assert.areEqual('text', displayFieldsByApiName.get('Industry').dataType);
-        Assert.areEqual('phone', displayFieldsByApiName.get('Phone').dataType);
-        Assert.areEqual('url', displayFieldsByApiName.get('Website').dataType);
     }
 
     /**
@@ -56,7 +62,6 @@ private with sharing class ObjectRecordSearchControllerTest {
         );
         request.pageNumber = 1;
         ObjectRecordSearchResultWrapper result;
-
         System.runAs(testAdminUser) {
             insert new List<Account>{
                 new Account(Name = '検索対象 Alpha', Industry = 'Technology', Type = 'Prospect', BillingState = '東京都', BillingCity = '千代田区'),
@@ -68,7 +73,6 @@ private with sharing class ObjectRecordSearchControllerTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.records.size());
         Assert.areEqual('検索対象 Alpha', result.records[0].name);
         Assert.isTrue(result.records[0].recordUrl.contains('/lightning/r/Account/'));
@@ -88,7 +92,6 @@ private with sharing class ObjectRecordSearchControllerTest {
             ' '
         );
         ObjectRecordSearchResultWrapper result;
-
         System.runAs(testAdminUser) {
             insert new List<Account>{
                 new Account(Name = '検索対象 Alpha'),
@@ -100,81 +103,74 @@ private with sharing class ObjectRecordSearchControllerTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result.records.size());
         Assert.areEqual(50, result.pageSize);
         Assert.areEqual(1, result.pageNumber);
     }
 
     /**
-     * 削除 ID が null の場合は空の削除結果を返却
+     * 削除IDの欠落と未対応キーへの応答を確認
      */
     @IsTest
     static void testDeleteRecords1() {
-        ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 削除 ID が null の場合は空の削除結果を返却
+            ObjectRecordSearchDeleteWrapper result;
 
             result = ObjectRecordSearchController.deleteRecords(
                 'accounts',
                 null
             );
 
+            Assert.areEqual(0, result.requestedCount);
+            Assert.areEqual(0, result.deletedCount);
+            Assert.areEqual(0, result.errors.size());
+
+            // 削除の未対応メトリクスはカード選択用メッセージへ変換
+            String errorMessage;
+
+            errorMessage = getDeleteErrorMessage('unknown');
+
+            Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', errorMessage);
             Test.stopTest();
         }
-
-        Assert.areEqual(0, result.requestedCount);
-        Assert.areEqual(0, result.deletedCount);
-        Assert.areEqual(0, result.errors.size());
     }
 
     /**
-     * 未対応メトリクスキーは画面向けエラーへ変換
+     * 未対応キーと不正なページ位置を画面用エラーへ変換
      */
     @IsTest
     static void testSearchRecords3() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'unknown',
-            null
-        );
-        request.pageNumber = 1;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 未対応メトリクスキーは画面向けエラーへ変換
+            ObjectRecordSearchRequestWrapper unsupportedRequest = createSearchRequest(
+                'unknown',
+                null
+            );
+            unsupportedRequest.pageNumber = 1;
 
             try {
-                ObjectRecordSearchController.searchRecords(request);
+                ObjectRecordSearchController.searchRecords(unsupportedRequest);
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('別のカードを選択'));
             }
 
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 不正なページ取得位置は画面向けエラーへ変換
-     */
-    @IsTest
-    static void testSearchRecords4() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            null
-        );
-        request.startIndex = -1;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 不正なページ取得位置は画面向けエラーへ変換
+            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest(
+                'accounts',
+                null
+            );
+            invalidRequest.startIndex = -1;
 
             try {
-                ObjectRecordSearchController.searchRecords(request);
+                ObjectRecordSearchController.searchRecords(invalidRequest);
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('一覧を更新'));
             }
-
             Test.stopTest();
         }
     }
@@ -186,7 +182,6 @@ private with sharing class ObjectRecordSearchControllerTest {
     static void testDeleteRecords2() {
         Account target = new Account(Name = '削除対象 Gamma');
         ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             insert new List<Account>{ target, new Account(Name = '削除対象外') };
             Test.startTest();
@@ -207,7 +202,6 @@ private with sharing class ObjectRecordSearchControllerTest {
             ];
             Assert.areEqual(1, accountCount);
         }
-
         Assert.areEqual(1, result.requestedCount);
         Assert.areEqual(1, result.deletedCount);
         Assert.areEqual(0, result.errors.size());
@@ -232,7 +226,6 @@ private with sharing class ObjectRecordSearchControllerTest {
     static void testDeleteRecords3() {
         Account target = new Account(Name = '削除対象 Gamma');
         ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             insert target;
             Test.startTest();
@@ -244,46 +237,9 @@ private with sharing class ObjectRecordSearchControllerTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result.requestedCount);
         Assert.areEqual(1, result.deletedCount);
         Assert.areEqual(1, result.errors.size());
-    }
-
-    /**
-     * 設定取得の未対応メトリクスはカード選択用メッセージへ変換
-     */
-    @IsTest
-    static void testGetObjectConfig2() {
-        String errorMessage;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            errorMessage = getConfigErrorMessage('unknown');
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', errorMessage);
-    }
-
-    /**
-     * 削除の未対応メトリクスはカード選択用メッセージへ変換
-     */
-    @IsTest
-    static void testDeleteRecords4() {
-        String errorMessage;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            errorMessage = getDeleteErrorMessage('unknown');
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', errorMessage);
     }
 
     /**
@@ -293,7 +249,6 @@ private with sharing class ObjectRecordSearchControllerTest {
     static void testSearchRecordsForRequest() {
 
         ObjectRecordSearchController controller = new ObjectRecordSearchController();
-
         System.runAs(testAdminUser) {
             // 同じ検索フローに取得件数2を渡し、3件で継続と復帰を確認
             List<Account> accounts = new List<Account>();

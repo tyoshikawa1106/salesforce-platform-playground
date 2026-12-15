@@ -4,9 +4,12 @@
 @IsTest
 private with sharing class ObjectExplorerApiProtocolTest {
 
-    private static MetadataMessages metadata = new MetadataMessages();
+    private static ObjectExplorerApiProtocol.CustomFieldCodec customCodec = new ObjectExplorerApiProtocol.CustomFieldCodec();
     private static ObjectExplorerApiProtocol.RecordReader reader = new ObjectExplorerApiProtocol.RecordReader();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
+    private static MetadataMessages metadata = new MetadataMessages();
 
     /**
      * ネイティブ分類の未設定・所有者・識別子を通信せず保持
@@ -75,124 +78,80 @@ private with sharing class ObjectExplorerApiProtocolTest {
     }
 
     /**
-     * 検索条件の真偽値・複合定義と説明を分類更新から保護
+     * 分類更新時に項目定義を保持し、不正な更新要求を拒否
      */
     @IsTest
-    static void testCreateUpdateRequest1() {
-        System.runAs(testAdminUser) {
-            String definition = '<fullName>Account.Probe__c</fullName><businessStatus>Hidden</businessStatus>' +
-                '<description>説明 &amp; 値</description><inlineHelpText>{!input}</inlineHelpText>' +
-                '<label>参照</label><lookupFilter><active>true</active><filterItems><field>User.IsActive</field>' +
-                '<operation>equals</operation><value>True</value></filterItems><isOptional>false</isOptional>' +
-                '</lookupFilter><referenceTo>User</referenceTo><relationshipName>Probes</relationshipName>' +
-                '<type>Lookup</type>';
-            Test.startTest();
-            Dom.XmlNode source = metadata.readDefinition(metadata.customResponse(definition), 'Account.Probe__c');
-            String xml = metadata.createCustomRequest('Account.Probe__c', source, new Map<String, Object>{'businessStatus' => 'Active', 'complianceGroup' => 'PII;GDPR'});
-            Dom.XmlNode field = metadata.customRequestField(xml);
-            Test.stopTest();
-            String ns = 'http://soap.sforce.com/2006/04/metadata';
-            Assert.areEqual('Active', field.getChildElement('businessStatus', ns).getText());
-            Assert.areEqual('説明 & 値', field.getChildElement('description', ns).getText());
-            Assert.areEqual('{!input}', field.getChildElement('inlineHelpText', ns).getText());
-            Assert.isFalse(xml.contains('{!input}'));
-            Dom.XmlNode filter = field.getChildElement('lookupFilter', ns);
-            Assert.areEqual('true', filter.getChildElement('active', ns).getText());
-            Assert.areEqual('false', filter.getChildElement('isOptional', ns).getText());
-            Assert.areEqual('User.IsActive', filter.getChildElement('filterItems', ns).getChildElement('field', ns).getText());
-            Assert.areEqual('User', field.getChildElement('referenceTo', ns).getText());
-            Assert.areEqual('PII;GDPR', field.getChildElement('complianceGroup', ns).getText());
-        }
-    }
-
-    /**
-     * 分類更新前に検索条件と説明を含むカスタム項目定義を読み込む
-     */
-    @IsTest
-    static void testReadCustomDefinitions1() {
+    static void testCreateUpdateRequest() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 検索条件の真偽値・複合定義と説明を分類更新から保護
-            String definition = '<fullName>Account.Probe__c</fullName><businessStatus>Hidden</businessStatus>' +
-                '<description>説明 &amp; 値</description><inlineHelpText>{!input}</inlineHelpText>' +
-                '<label>参照</label><lookupFilter><active>true</active><filterItems><field>User.IsActive</field>' +
-                '<operation>equals</operation><value>True</value></filterItems><isOptional>false</isOptional>' +
-                '</lookupFilter><referenceTo>User</referenceTo><relationshipName>Probes</relationshipName>' +
-                '<type>Lookup</type>';
+            verifyLookupDefinition();
 
-            Dom.XmlNode source = metadata.readDefinition(metadata.customResponse(definition), 'Account.Probe__c');
-
-            String ns = 'http://soap.sforce.com/2006/04/metadata';
-            Assert.areEqual('Hidden', source.getChildElement('businessStatus', ns).getText());
-
-            // 最大10項目を一括取得し逆順の応答も完全名で照合
-            Set<String> names = new Set<String>();
-            List<String> reversed = new List<String>();
-            for (Integer i = 0; i < 10; i++) {
-                String name = 'Account.Field' + i + '__c';
-                names.add(name);
-                reversed.add('Account.Field' + (9 - i) + '__c');
-            }
-            ObjectExplorerApiProtocol.CustomFieldCodec custom = new ObjectExplorerApiProtocol.CustomFieldCodec();
-
-            Map<String, Dom.XmlNode> definitions = custom.readCustomDefinitions(metadata.batchResponse(reversed), names);
-
-            Assert.areEqual(names, definitions.keySet());
-            for (String name : names) {
-                Assert.areEqual(name, definitions.get(name).getChildElement('label', 'http://soap.sforce.com/2006/04/metadata').getText());
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 数式などの既存定義を維持して分類更新を要求
-     */
-    @IsTest
-    static void testCreateUpdateRequest2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 数式などの既存定義を維持して分類更新を要求
             // 繰返し要素・数式・名前空間属性を保持して分類解除
-            String definition = '<fullName>Account.Probe__c</fullName><formula>Amount__c * 2</formula><label>値</label>' +
+            String formulaDefinition = '<fullName>Account.Probe__c</fullName><formula>Amount__c * 2</formula><label>値</label>' +
                 '<securityClassification>Public</securityClassification><type>Picklist</type><valueSet>' +
                 '<restricted>true</restricted><valueSetDefinition><sorted>false</sorted><value>' +
                 '<fullName>A</fullName><default>true</default></value><value><fullName>B</fullName>' +
                 '<default>false</default></value></valueSetDefinition></valueSet>' +
                 '<writeRequiresMasterRead xsi:nil="true"/>';
 
-            Dom.XmlNode source = metadata.readDefinition(metadata.customResponse(definition), 'Account.Probe__c');
-            Dom.XmlNode field = metadata.customRequestField(metadata.createCustomRequest('Account.Probe__c', source, new Map<String, Object>()));
+            Dom.XmlNode formulaSource = metadata.readDefinition(metadata.customResponse(formulaDefinition), 'Account.Probe__c');
+            Dom.XmlNode formulaField = metadata.customRequestField(metadata.createCustomRequest('Account.Probe__c', formulaSource, new Map<String, Object>()));
 
-            String ns = 'http://soap.sforce.com/2006/04/metadata';
-            Assert.areEqual('Amount__c * 2', field.getChildElement('formula', ns).getText());
-            Assert.isTrue(String.isBlank(field.getChildElement('securityClassification', ns).getText()));
-            List<Dom.XmlNode> values = field.getChildElement('valueSet', ns).getChildElement('valueSetDefinition', ns).getChildElements();
+            String formulaNs = 'http://soap.sforce.com/2006/04/metadata';
+            Assert.areEqual('Amount__c * 2', formulaField.getChildElement('formula', formulaNs).getText());
+            Assert.isTrue(String.isBlank(formulaField.getChildElement('securityClassification', formulaNs).getText()));
+            List<Dom.XmlNode> values = formulaField.getChildElement('valueSet', formulaNs).getChildElement('valueSetDefinition', formulaNs).getChildElements();
             Assert.areEqual(3, values.size());
-            Assert.areEqual('B', values[2].getChildElement('fullName', ns).getText());
-            Assert.areEqual('true', field.getChildElement('writeRequiresMasterRead', ns).getAttributeValue('nil', 'http://www.w3.org/2001/XMLSchema-instance'));
+            Assert.areEqual('B', values[2].getChildElement('fullName', formulaNs).getText());
+            Assert.areEqual('true', formulaField.getChildElement('writeRequiresMasterRead', formulaNs).getAttributeValue('nil', 'http://www.w3.org/2001/XMLSchema-instance'));
 
             // 標準項目の分類を安全なSOAP要求へ変換
             Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>{ 'Account.Name' => new Map<String, Object>{ 'fullName' => 'Account.Name', 'businessStatus' => 'Active' } };
 
-            String xml = new ObjectExplorerApiProtocol.CustomFieldCodec().createUpdateRequest(fields, new Map<String, Dom.XmlNode>());
+            String formulaXml = customCodec.createUpdateRequest(fields, new Map<String, Dom.XmlNode>());
 
-            Assert.isTrue(xml.contains('Account.Name'));
-            Assert.isTrue(xml.contains('Active'));
+            Assert.isTrue(formulaXml.contains('Account.Name'));
+            Assert.isTrue(formulaXml.contains('Active'));
+
+            // 更新要求を作成する前に対象の一致と必須値を検証
+            try {
+                metadata.createCustomRequest('Account.Probe__c', null, new Map<String, Object>());
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('一致'));
+            }
+
+            List<Map<String, Map<String, Object>>> invalidFields = new List<Map<String, Map<String, Object>>>{
+                null, new Map<String, Map<String, Object>>{ 'Account.Name' => null }, new Map<String, Map<String, Object>>()
+            };
+            List<String> expectedReasons = new List<String>{ '定義', '定義', '1～10' };
+            for (Integer index = 0; index < invalidFields.size(); index++) {
+                try {
+                    customCodec.createUpdateRequest(invalidFields[index], new Map<String, Dom.XmlNode>());
+                    Assert.fail();
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains(expectedReasons[index]));
+                }
+            }
             Test.stopTest();
         }
     }
 
     /**
-     * 定義取得時の SOAP Fault の分類
+     * メタデータ応答の項目定義を取得し、異常応答と欠落・重複を拒否
      */
     @IsTest
-    static void testReadCustomDefinitions2() {
+    static void testReadCustomDefinitions() {
         System.runAs(testAdminUser) {
+            Test.startTest();
+            verifyFieldDefinition();
+
+            // 定義取得時の SOAP Fault の分類
             HttpResponse raw = metadata.customResponse('');
             raw.setStatusCode(500);
             raw.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><env:Fault>' +
                 '<faultstring>PRIVATE_VALUE</faultstring></env:Fault></env:Body></env:Envelope>');
-            Test.startTest();
             try {
                 metadata.readDefinition(raw, 'Account.Probe__c');
                 Assert.fail();
@@ -208,17 +167,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
             catch (SalesforceApiClient.IntegrationException e) {
                 Assert.isTrue(e.getMessage().contains('取得できません'));
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 読み取れないカスタム項目定義を例外として通知
-     */
-    @IsTest
-    static void testReadCustomDefinitions3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 読み取れないカスタム項目定義を例外として通知
             for (String value : new List<String>{'', '<fullName>Account.Other__c</fullName><type>Text</type>', '<fullName>Account.Probe__c</fullName>'}) {
                 try {
                     metadata.readDefinition(metadata.customResponse(value), 'Account.Probe__c');
@@ -227,35 +177,15 @@ private with sharing class ObjectExplorerApiProtocolTest {
                     Assert.isTrue(String.isNotBlank(error.getMessage()));
                 }
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 更新要求を作成する前に対象の一致と必須値を検証
-     */
-    @IsTest
-    static void testCreateUpdateRequest3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                metadata.createCustomRequest('Account.Probe__c', null, new Map<String, Object>());
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
-            }
-
-            ObjectExplorerApiProtocol.CustomFieldCodec codec = new ObjectExplorerApiProtocol.CustomFieldCodec();
-            List<Map<String, Map<String, Object>>> invalidFields = new List<Map<String, Map<String, Object>>>{
-                null, new Map<String, Map<String, Object>>{ 'Account.Name' => null }, new Map<String, Map<String, Object>>()
-            };
-            List<String> expectedReasons = new List<String>{ '定義', '定義', '1～10' };
-            for (Integer index = 0; index < invalidFields.size(); index++) {
+            // 定義の欠落と同じ定義の重複を拒否
+            for (List<String> names : new List<List<String>>{ new List<String>{ 'Account.A__c' }, new List<String>{ 'Account.A__c', 'Account.A__c' } }) {
                 try {
-                    codec.createUpdateRequest(invalidFields[index], new Map<String, Dom.XmlNode>());
+                    customCodec.readCustomDefinitions(metadata.batchResponse(names), new Set<String>{ 'Account.A__c', 'Account.B__c' });
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains(expectedReasons[index]));
+                }
+                catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(new Set<String>{ 'Metadata APIの項目定義に不足があります。', '取得したカスタム項目定義が一致しません。' }.contains(e.getMessage()));
                 }
             }
             Test.stopTest();
@@ -269,9 +199,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
     static void testAppendCustomDefinition() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            ObjectExplorerApiProtocol.CustomFieldCodec codec = new ObjectExplorerApiProtocol.CustomFieldCodec();
             try {
-                codec.appendCustomDefinition(null, null, null);
+                customCodec.appendCustomDefinition(null, null, null);
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException e) {
                 Assert.isTrue(e.getMessage().contains('定義'));
@@ -291,15 +220,14 @@ private with sharing class ObjectExplorerApiProtocolTest {
                 String name = 'Account.Field' + i + '__c';
                 names.add(name);
             }
-            ObjectExplorerApiProtocol.CustomFieldCodec custom = new ObjectExplorerApiProtocol.CustomFieldCodec();
             Test.startTest();
-            String request = custom.createReadRequest(names);
+            String request = customCodec.createReadRequest(names);
 
             Set<String> tooMany = names.clone();
             tooMany.add('Account.Field10__c');
             for (Set<String> invalidNames : new List<Set<String>>{ null, new Set<String>(), tooMany }) {
                 try {
-                    new ObjectExplorerApiProtocol.CustomFieldCodec().createReadRequest(invalidNames);
+                    customCodec.createReadRequest(invalidNames);
                     Assert.fail();
                 }
                 catch (SalesforceApiClient.IntegrationException e) {
@@ -308,26 +236,6 @@ private with sharing class ObjectExplorerApiProtocolTest {
             }
             Test.stopTest();
             Assert.areEqual(10, request.countMatches('<met:fullNames>'));
-        }
-    }
-
-    /**
-     * 定義の欠落と同じ定義の重複を拒否
-     */
-    @IsTest
-    static void testReadCustomDefinitions4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (List<String> names : new List<List<String>>{ new List<String>{ 'Account.A__c' }, new List<String>{ 'Account.A__c', 'Account.A__c' } }) {
-                try {
-                    new ObjectExplorerApiProtocol.CustomFieldCodec().readCustomDefinitions(metadata.batchResponse(names), new Set<String>{ 'Account.A__c', 'Account.B__c' });
-                    Assert.fail();
-                }
-                catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(new Set<String>{ 'Metadata APIの項目定義に不足があります。', '取得したカスタム項目定義が一致しません。' }.contains(e.getMessage()));
-                }
-            }
-            Test.stopTest();
         }
     }
 
@@ -357,6 +265,66 @@ private with sharing class ObjectExplorerApiProtocolTest {
             state.rejected = true;
             Assert.isTrue(ObjectExplorerApiProtocol.saveStage(state).startsWith('[OE-SAVE-REJECTED]'));
             Test.stopTest();
+        }
+    }
+
+    /**
+     * 検索条件の真偽値・複合定義と説明を分類更新から保護
+     */
+    private static void verifyLookupDefinition() {
+        String definition = '<fullName>Account.Probe__c</fullName><businessStatus>Hidden</businessStatus>' +
+            '<description>説明 &amp; 値</description><inlineHelpText>{!input}</inlineHelpText>' +
+            '<label>参照</label><lookupFilter><active>true</active><filterItems><field>User.IsActive</field>' +
+            '<operation>equals</operation><value>True</value></filterItems><isOptional>false</isOptional>' +
+            '</lookupFilter><referenceTo>User</referenceTo><relationshipName>Probes</relationshipName>' +
+            '<type>Lookup</type>';
+        Dom.XmlNode source = metadata.readDefinition(metadata.customResponse(definition), 'Account.Probe__c');
+        String xml = metadata.createCustomRequest('Account.Probe__c', source, new Map<String, Object>{'businessStatus' => 'Active', 'complianceGroup' => 'PII;GDPR'});
+        Dom.XmlNode field = metadata.customRequestField(xml);
+        String ns = 'http://soap.sforce.com/2006/04/metadata';
+        Assert.areEqual('Active', field.getChildElement('businessStatus', ns).getText());
+        Assert.areEqual('説明 & 値', field.getChildElement('description', ns).getText());
+        Assert.areEqual('{!input}', field.getChildElement('inlineHelpText', ns).getText());
+        Assert.isFalse(xml.contains('{!input}'));
+        Dom.XmlNode filter = field.getChildElement('lookupFilter', ns);
+        Assert.areEqual('true', filter.getChildElement('active', ns).getText());
+        Assert.areEqual('false', filter.getChildElement('isOptional', ns).getText());
+        Assert.areEqual('User.IsActive', filter.getChildElement('filterItems', ns).getChildElement('field', ns).getText());
+        Assert.areEqual('User', field.getChildElement('referenceTo', ns).getText());
+        Assert.areEqual('PII;GDPR', field.getChildElement('complianceGroup', ns).getText());
+    }
+
+    /**
+     * 分類更新前に検索条件と説明を含むカスタム項目定義を読み込む
+     */
+    private static void verifyFieldDefinition() {
+        // 検索条件の真偽値・複合定義と説明を分類更新から保護
+        String definition = '<fullName>Account.Probe__c</fullName><businessStatus>Hidden</businessStatus>' +
+            '<description>説明 &amp; 値</description><inlineHelpText>{!input}</inlineHelpText>' +
+            '<label>参照</label><lookupFilter><active>true</active><filterItems><field>User.IsActive</field>' +
+            '<operation>equals</operation><value>True</value></filterItems><isOptional>false</isOptional>' +
+            '</lookupFilter><referenceTo>User</referenceTo><relationshipName>Probes</relationshipName>' +
+            '<type>Lookup</type>';
+
+        Dom.XmlNode source = metadata.readDefinition(metadata.customResponse(definition), 'Account.Probe__c');
+
+        String ns = 'http://soap.sforce.com/2006/04/metadata';
+        Assert.areEqual('Hidden', source.getChildElement('businessStatus', ns).getText());
+
+        // 最大10項目を一括取得し逆順の応答も完全名で照合
+        Set<String> names = new Set<String>();
+        List<String> reversed = new List<String>();
+        for (Integer i = 0; i < 10; i++) {
+            String name = 'Account.Field' + i + '__c';
+            names.add(name);
+            reversed.add('Account.Field' + (9 - i) + '__c');
+        }
+
+        Map<String, Dom.XmlNode> definitions = customCodec.readCustomDefinitions(metadata.batchResponse(reversed), names);
+
+        Assert.areEqual(names, definitions.keySet());
+        for (String name : names) {
+            Assert.areEqual(name, definitions.get(name).getChildElement('label', 'http://soap.sforce.com/2006/04/metadata').getText());
         }
     }
 
@@ -412,7 +380,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
          * @return 照合済み定義
          */
         private Dom.XmlNode readDefinition(HttpResponse response, String name) {
-            return new ObjectExplorerApiProtocol.CustomFieldCodec().readCustomDefinitions(response, new Set<String>{name}).get(name);
+            return customCodec.readCustomDefinitions(response, new Set<String>{name}).get(name);
         }
 
         /**
@@ -423,7 +391,7 @@ private with sharing class ObjectExplorerApiProtocolTest {
          * @return 一括更新XML
          */
         private String createCustomRequest(String name, Dom.XmlNode definition, Map<String, Object> classification) {
-            return new ObjectExplorerApiProtocol.CustomFieldCodec().createUpdateRequest(new Map<String, Map<String, Object>>{name => classification}, new Map<String, Dom.XmlNode>{name => definition});
+            return customCodec.createUpdateRequest(new Map<String, Map<String, Object>>{name => classification}, new Map<String, Dom.XmlNode>{name => definition});
         }
 
         /**

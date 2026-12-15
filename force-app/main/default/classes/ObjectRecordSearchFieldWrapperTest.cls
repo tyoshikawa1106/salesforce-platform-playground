@@ -7,74 +7,44 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 明示されたソート可否を公開
+     * 表示項目の設定とソート可否の初期値を確認
      */
     @IsTest
-    static void testObjectRecordSearchFieldWrapper1() {
-        ObjectRecordSearchFieldWrapper wrapper;
+    static void testObjectRecordSearchFieldWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            wrapper = new ObjectRecordSearchFieldWrapper(Contact.Email.getDescribe(), 'email');
-            Test.stopTest();
-        }
-        Assert.isTrue(wrapper.sortable);
-    }
+            // 明示されたソート可否を公開
+            ObjectRecordSearchFieldWrapper sortableWrapper;
+            sortableWrapper = new ObjectRecordSearchFieldWrapper(Contact.Email.getDescribe(), 'email');
+            Assert.isTrue(sortableWrapper.sortable);
 
-    /**
-     * nullのソート可否は操作不可として公開
-     */
-    @IsTest
-    static void testObjectRecordSearchFieldWrapper2() {
-        ObjectRecordSearchFieldWrapper wrapper;
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            wrapper = new ObjectRecordSearchFieldWrapper(null, 'text');
-            Test.stopTest();
-        }
-        Assert.isFalse(wrapper.sortable);
-    }
+            // nullのソート可否は操作不可として公開
+            ObjectRecordSearchFieldWrapper unspecifiedWrapper;
+            unspecifiedWrapper = new ObjectRecordSearchFieldWrapper(null, 'text');
+            Assert.isFalse(unspecifiedWrapper.sortable);
 
-    /**
-     * コンストラクタで受け取った値を公開
-     */
-    @IsTest
-    static void testObjectRecordSearchFieldWrapper3() {
-        ObjectRecordSearchFieldWrapper wrapper;
+            // コンストラクタで受け取った値を公開
+            ObjectRecordSearchFieldWrapper configuredWrapper;
 
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            wrapper = new ObjectRecordSearchFieldWrapper(
+            configuredWrapper = new ObjectRecordSearchFieldWrapper(
                 'Industry',
                 'Industry',
                 'text'
             );
 
+            Assert.areEqual('Industry', configuredWrapper.apiName);
+            Assert.areEqual('Industry', configuredWrapper.label);
+            Assert.areEqual('text', configuredWrapper.dataType);
+
+            // null の表示項目値を空文字列へ変換
+            ObjectRecordSearchFieldWrapper emptyWrapper;
+
+            emptyWrapper = new ObjectRecordSearchFieldWrapper(null, null, null);
+
+            Assert.areEqual('', emptyWrapper.apiName);
+            Assert.areEqual('', emptyWrapper.label);
+            Assert.areEqual('', emptyWrapper.dataType);
             Test.stopTest();
         }
-
-        Assert.areEqual('Industry', wrapper.apiName);
-        Assert.areEqual('Industry', wrapper.label);
-        Assert.areEqual('text', wrapper.dataType);
-    }
-
-    /**
-     * null の表示項目値を空文字列へ変換
-     */
-    @IsTest
-    static void testObjectRecordSearchFieldWrapper4() {
-        ObjectRecordSearchFieldWrapper wrapper;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            wrapper = new ObjectRecordSearchFieldWrapper(null, null, null);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual('', wrapper.apiName);
-        Assert.areEqual('', wrapper.label);
-        Assert.areEqual('', wrapper.dataType);
     }
 }

@@ -3,6 +3,7 @@
  */
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -163,58 +164,50 @@ private class SetupAuditTrailExplorerServiceTest {
     }
 
     /**
-     * 文字数上限に達した行の日時・ID の引き継ぎ
+     * CSVページの文字数上限に応じて行追加と継続位置を確認
      */
     @IsTest
-    static void testAppend1() {
+    static void testAppend() {
         System.runAs(testAdminUser) {
-            List<SetupAuditTrail> rows = (List<SetupAuditTrail>) JSON.deserialize(
+            Test.startTest();
+            // 文字数上限に達した行の日時・ID の引き継ぎ
+            List<SetupAuditTrail> limitedRows = (List<SetupAuditTrail>) JSON.deserialize(
                 '[{"Id":"0Ym000000000003","CreatedDate":"2026-11-01T00:02:00.000Z","Action":"A","Display":"更"},' +
                 '{"Id":"0Ym000000000002","CreatedDate":"2026-11-01T00:01:00.000Z","Section":"設定"},' +
                 '{"Id":"0Ym000000000001","CreatedDate":"2026-11-01T00:00:00.000Z","Display":"次"}]',
                 List<SetupAuditTrail>.class
             );
-            SetupAuditTrail boundary = rows[1];
+            SetupAuditTrail boundary = limitedRows[1];
             SetupAuditTrailExplorerService.CsvPage textPage = new SetupAuditTrailExplorerService.CsvPage(3);
             textPage.textBudget = 4;
             SetupAuditTrailExplorerService.CsvPage smallPage = new SetupAuditTrailExplorerService.CsvPage(3);
             smallPage.textBudget = 1;
             SetupAuditTrailExplorerService.CsvPage countPage = new SetupAuditTrailExplorerService.CsvPage(2);
 
-            Test.startTest();
-            Assert.isTrue(textPage.append(new List<SetupAuditTrail>{rows[0]}));
-            Assert.isFalse(textPage.append(new List<SetupAuditTrail>{rows[1], rows[2]}));
-            Assert.isFalse(smallPage.append(rows));
-            Assert.isFalse(countPage.append(rows));
-            Test.stopTest();
+            Assert.isTrue(textPage.append(new List<SetupAuditTrail>{limitedRows[0]}));
+            Assert.isFalse(textPage.append(new List<SetupAuditTrail>{limitedRows[1], limitedRows[2]}));
+            Assert.isFalse(smallPage.append(limitedRows));
+            Assert.isFalse(countPage.append(limitedRows));
 
             SetupAuditTrailExplorerWrapper result = textPage.result;
             SetupAuditTrailExplorerWrapper oversized = smallPage.result;
             SetupAuditTrailExplorerWrapper counted = countPage.result;
             Assert.areEqual(1, oversized.records.size());
-            Assert.areEqual(rows[0].Id, oversized.nextId);
+            Assert.areEqual(limitedRows[0].Id, oversized.nextId);
             Assert.areEqual(2, counted.records.size());
             Assert.areEqual(boundary.Id, counted.nextId);
             Assert.areEqual(2, result.records.size());
             Assert.areEqual(boundary.Id, result.nextId);
             Assert.areEqual(boundary.CreatedDate, result.nextTime);
-        }
-    }
 
-    /**
-     * 上限内のCSVページの取得
-     */
-    @IsTest
-    static void testAppend2() {
-        System.runAs(testAdminUser) {
-            List<SetupAuditTrail> rows = new List<SetupAuditTrail>{new SetupAuditTrail(), new SetupAuditTrail()};
+            // 上限内のCSVページの取得
+            List<SetupAuditTrail> acceptedRows = new List<SetupAuditTrail>{new SetupAuditTrail(), new SetupAuditTrail()};
             SetupAuditTrailExplorerService.CsvPage complete = new SetupAuditTrailExplorerService.CsvPage(2);
-            Test.startTest();
-            Assert.isTrue(complete.append(rows));
-            Test.stopTest();
+            Assert.isTrue(complete.append(acceptedRows));
             SetupAuditTrailExplorerWrapper page = complete.result;
             Assert.areEqual(2, page.records.size());
             Assert.isNull(page.nextTime);
+            Test.stopTest();
         }
     }
 

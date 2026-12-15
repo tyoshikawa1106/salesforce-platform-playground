@@ -3,7 +3,9 @@
  */
 @IsTest
 private class LoginHistoryExplorerServiceTest {
+
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

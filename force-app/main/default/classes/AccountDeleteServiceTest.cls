@@ -14,7 +14,6 @@ private with sharing class AccountDeleteServiceTest {
     @IsTest
     static void testCreateView() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper response = service
@@ -34,7 +33,6 @@ private with sharing class AccountDeleteServiceTest {
     @IsTest
     static void testCreateStartView() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDeleteWrapper response = service

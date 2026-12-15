@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class CaseEmailMessageControllerTest {
 
+    private static CaseEmailMessageSelector messageSelector = new CaseEmailMessageSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -18,7 +20,6 @@ private with sharing class CaseEmailMessageControllerTest {
             createEmailMessage(caseRecord.Id, '件数対象 2', System.now())
         };
         Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -26,37 +27,25 @@ private with sharing class CaseEmailMessageControllerTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result);
     }
 
     /**
-     * null のケース ID は 0 件として返却
+     * ケースID未指定なら0件を返し、別種のIDは拒否
      */
     @IsTest
     static void testGetEmailMessageCount2() {
-        Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // null のケース ID は 0 件として返却
+            Integer result;
 
             result = CaseEmailMessageController.getEmailMessageCount(null);
 
-            Test.stopTest();
-        }
+            Assert.areEqual(0, result);
 
-        Assert.areEqual(0, result);
-    }
-
-    /**
-     * Case 以外の ID による件数取得を拒否
-     */
-    @IsTest
-    static void testGetEmailMessageCount3() {
-        Id nonCaseId = UserInfo.getUserId();
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // Case 以外の ID による件数取得を拒否
+            Id nonCaseId = UserInfo.getUserId();
             try {
                 CaseEmailMessageController.getEmailMessageCount(nonCaseId);
                 Assert.fail();
@@ -81,16 +70,14 @@ private with sharing class CaseEmailMessageControllerTest {
         };
         Database.PaginationCursor paginationCursor;
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            paginationCursor = new CaseEmailMessageSelector().getPaginationCursorByCaseId(caseRecord.Id);
+            paginationCursor = messageSelector.getPaginationCursorByCaseId(caseRecord.Id);
             result = CaseEmailMessageController.getEmailMessages(caseRecord.Id, paginationCursor, 0);
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result.emailMessages.size());
         Assert.areEqual('古い Controller 取得対象', result.emailMessages[0].Subject);
         Assert.areEqual('新しい Controller 取得対象', result.emailMessages[1].Subject);
@@ -102,21 +89,39 @@ private with sharing class CaseEmailMessageControllerTest {
     }
 
     /**
-     * ケース ID が null の場合は空結果を返却
+     * ケースID未指定時の空結果、別種のIDと不正な継続位置の拒否を確認
      */
     @IsTest
     static void testGetEmailMessages2() {
-        CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // ケース ID が null の場合は空結果を返却
+            CaseEmailMessageWrapper result;
 
             result = CaseEmailMessageController.getEmailMessages(null, null, 0);
 
+            Assert.areEqual(0, result.emailMessages.size());
+
+            // ケース以外の ID を拒否
+            Id nonCaseId = UserInfo.getUserId();
+            try {
+                CaseEmailMessageController.getEmailMessages(nonCaseId, null, 0);
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
+            }
+
+            // 不正な継続位置を問い合わせ前に拒否
+            Integer queries = Limits.getQueries();
+            try {
+                CaseEmailMessageController.getEmailMessages(null, null, -1);
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
+            }
+            Assert.areEqual(queries, Limits.getQueries());
             Test.stopTest();
         }
-
-        Assert.areEqual(0, result.emailMessages.size());
     }
 
     /**
@@ -129,60 +134,20 @@ private with sharing class CaseEmailMessageControllerTest {
         insert createEmailMessage(caseRecord.Id, '取得してはいけないメール', System.now());
         Database.PaginationCursor paginationCursor;
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            paginationCursor = new CaseEmailMessageSelector().getPaginationCursorByCaseId(
+            paginationCursor = messageSelector.getPaginationCursorByCaseId(
                 caseRecord.Id
             );
             result = CaseEmailMessageController.getEmailMessages(null, paginationCursor, 0);
 
             Test.stopTest();
         }
-
         // 既存 Cursor からメールを取得していないことを件数で確認
         Integer emailMessageCount = result.emailMessages.size();
         Assert.areEqual(0, emailMessageCount);
         Assert.isNull(result.paginationCursor);
-    }
-
-    /**
-     * ケース以外の ID を拒否
-     */
-    @IsTest
-    static void testGetEmailMessages4() {
-        Id nonCaseId = UserInfo.getUserId();
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                CaseEmailMessageController.getEmailMessages(nonCaseId, null, 0);
-                Assert.fail();
-            } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 不正な継続位置を問い合わせ前に拒否
-     */
-    @IsTest
-    static void testGetEmailMessages5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Integer queries = Limits.getQueries();
-            try {
-                CaseEmailMessageController.getEmailMessages(null, null, -1);
-                Assert.fail();
-            } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
-            }
-            Assert.areEqual(queries, Limits.getQueries());
-            Test.stopTest();
-        }
     }
 
     /**

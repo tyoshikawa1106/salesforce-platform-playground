@@ -4,7 +4,12 @@
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
 
+    private static ObjectExplorerApiProtocol.RecordReader recordReader = new ObjectExplorerApiProtocol.RecordReader();
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     private static FieldDefinitions fieldDefinitions = new FieldDefinitions();
+
     /**
      * 分類要求の変更状態
      */
@@ -12,8 +17,6 @@ private with sharing class ObjectExplorerControllerTest {
         UNCHANGED,
         CHANGE_STATUS
     }
-
-    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 不正JSONを更新前に拒否し公開エラーへ変換
@@ -174,18 +177,27 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 指定したユーザーIDを分類所有者に解決
+     * 所有者IDを解決し、不正な入力では解析の詳細を非公開にする
      */
     @IsTest
-    static void testResolveClassifyOwners1() {
+    static void testResolveClassifyOwners() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 指定したユーザーIDを分類所有者に解決
             Map<String, Object> owners = (Map<String, Object>) JSON.deserializeUntyped(
                 JSON.serialize(
                     ObjectExplorerController.resolveClassifyOwners(JSON.serialize(new List<Id>{ testAdminUser.Id }))
                 )
             );
             Assert.isTrue(owners.containsKey(String.valueOf(testAdminUser.Id)));
+
+            // 入力構文エラーの解析詳細の非公開
+            try {
+                ObjectExplorerController.resolveClassifyOwners('{');
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', error.getMessage());
+            }
             Test.stopTest();
         }
     }
@@ -209,27 +221,10 @@ private with sharing class ObjectExplorerControllerTest {
     }
 
     /**
-     * 入力構文エラーの解析詳細の非公開
-     */
-    @IsTest
-    static void testResolveClassifyOwners2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                ObjectExplorerController.resolveClassifyOwners('{');
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', error.getMessage());
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 画面を経由しない保存でも別ユーザーの接続を拒否
      */
     @IsTest
-    static void testSaveIdentityMismatch() {
+    static void testSaveClassifyData4() {
         System.runAs(testAdminUser) {
             AuditMock mock = new AuditMock();
             mock.responses[1] = httpResponse(200, JSON.serialize(new Map<String, String>{
@@ -250,7 +245,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 標準項目の保存と再取得の接続
      */
     @IsTest
-    static void testSaveClassifyData4() {
+    static void testSaveClassifyData5() {
         System.runAs(testAdminUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -316,7 +311,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 変更なしで更新要求を省略
      */
     @IsTest
-    static void testSaveClassifyData5() {
+    static void testSaveClassifyData6() {
         System.runAs(testAdminUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -335,7 +330,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 応答順に依存せず個別拒否を維持
      */
     @IsTest
-    static void testSaveClassifyData6() {
+    static void testSaveClassifyData7() {
         System.runAs(testAdminUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name', 'Phone' }, 'rejectPhone');
@@ -356,7 +351,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 保存後の値の不一致
      */
     @IsTest
-    static void testSaveClassifyData7() {
+    static void testSaveClassifyData8() {
         System.runAs(testAdminUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'stale');
@@ -375,7 +370,7 @@ private with sharing class ObjectExplorerControllerTest {
      * 更新前の競合と通信失敗の接続
      */
     @IsTest
-    static void testSaveClassifyData8() {
+    static void testSaveClassifyData9() {
         System.runAs(testAdminUser) {
             Test.startTest();
             SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name' }, 'success');
@@ -440,7 +435,7 @@ private with sharing class ObjectExplorerControllerTest {
             this.objectName = objectName;
             this.scenario = scenario;
             definitions = fieldDefinitions.testDefinitions(objectName, names);
-            originalRows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(definitions);
+            originalRows = recordReader.createFieldRows(definitions);
             Assert.areEqual(names, originalRows.keySet());
         }
 
@@ -871,7 +866,7 @@ private with sharing class ObjectExplorerControllerTest {
      */
     public static String changes(List<String> names, ChangeMode requestedMode) {
         List<Object> result = new List<Object>();
-        Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(
+        Map<String, Map<String, Object>> rows = recordReader.createFieldRows(
             fieldDefinitions.testDefinitions('Account', new Set<String>(names)));
         for (String name : names) {
             Map<String, Object> row = rows.get(name);

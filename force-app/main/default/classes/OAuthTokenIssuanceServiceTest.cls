@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class OAuthTokenIssuanceServiceTest {
 
+    private static OAuthTokenIssuanceService service = new OAuthTokenIssuanceService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static final String REDIRECT_URI = 'https://example.test/return?view=setup';
@@ -22,7 +24,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             ));
 
             Test.startTest();
-            OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization('secret+&', VERIFIER));
+            OAuthTokenIssuanceResult result = service.exchangeCode(authorization('secret+&', VERIFIER));
             Test.stopTest();
 
             Assert.areEqual('access', result.accessToken);
@@ -42,7 +44,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(200, '{"access_token":"access"}', null));
 
             Test.startTest();
-            OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization(null, VERIFIER));
+            OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, VERIFIER));
             Test.stopTest();
 
             Assert.areEqual('access', result.accessToken);
@@ -59,7 +61,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     static void testExchangeCode3() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization(null, 'invalid'));
+            OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, 'invalid'));
             Integer callouts = Limits.getCallouts();
             Test.stopTest();
 
@@ -79,7 +81,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             ));
 
             Test.startTest();
-            OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization(null, VERIFIER));
+            OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, VERIFIER));
             Test.stopTest();
 
             Assert.isTrue(result.errorMessage.contains('期限切れ'));
@@ -97,7 +99,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             Test.setMock(HttpCalloutMock.class, new TokenResponse(200, '["private-response"]', null));
 
             Test.startTest();
-            OAuthTokenIssuanceResult result = new OAuthTokenIssuanceService().exchangeCode(authorization(null, VERIFIER));
+            OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, VERIFIER));
             Test.stopTest();
 
             Assert.areEqual('トークン交換で有効な応答を受け取れませんでした。', result.errorMessage);

@@ -7,35 +7,26 @@ private with sharing class AccountDeleteBatchWrapperTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 空の結果を初期化
+     * 初期値と複製した集計状態の独立性を確認
      */
     @IsTest
-    static void testAccountDeleteBatchWrapper1() {
+    static void testAccountDeleteBatchWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 空の結果を初期化
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
-            Test.stopTest();
             Assert.areEqual(0, wrapper.successCount);
             Assert.areEqual(0, wrapper.failureCount);
             Assert.isTrue(wrapper.errorCounts.isEmpty());
             Assert.areEqual('', wrapper.errorMessage);
-        }
-    }
 
-    /**
-     * 可変状態を共有せず複製
-     */
-    @IsTest
-    static void testAccountDeleteBatchWrapper2() {
-        System.runAs(testAdminUser) {
+            // 可変状態を共有せず複製
             AccountDeleteBatchWrapper source = new AccountDeleteBatchWrapper();
             source.successCount = 2;
             source.failureCount = 1;
             source.errorCounts.put('DELETE_FAILED', 1);
             source.errorMessage = '実行できません。';
-            Test.startTest();
             AccountDeleteBatchWrapper copied = new AccountDeleteBatchWrapper(source);
-            Test.stopTest();
             Assert.areEqual(2, copied.successCount);
             Assert.areEqual(1, copied.failureCount);
             Assert.areEqual(source.errorCounts, copied.errorCounts);
@@ -46,6 +37,7 @@ private with sharing class AccountDeleteBatchWrapperTest {
             Assert.areEqual(2, source.successCount);
             Assert.areEqual(1, source.failureCount);
             Assert.areEqual(1, source.errorCounts.get('DELETE_FAILED'));
+            Test.stopTest();
         }
     }
 }

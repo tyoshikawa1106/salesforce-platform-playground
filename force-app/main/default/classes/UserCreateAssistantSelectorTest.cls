@@ -5,6 +5,7 @@
 private with sharing class UserCreateAssistantSelectorTest {
 
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

@@ -4,74 +4,69 @@
 @IsTest
 private with sharing class OrgExplorerCursorCodecTest {
 
+    private static OrgExplorerService service = new OrgExplorerService();
+
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 期限と用途が一致する継続位置だけを受け入れる
+     * カーソルの期限・用途・閲覧者・発行状態を照合
      */
     @IsTest
-    static void testMatches1() {
+    static void testMatches() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 期限と用途が一致する継続位置だけを受け入れる
             // 継続値の期限・利用者・目的を毎回照合
             OrgExplorerCursorCodec.Cursor expected = new OrgExplorerCursorCodec.Cursor();
             expected.purpose = 'PAGE';
-            OrgExplorerCursorCodec.Cursor actual = new OrgExplorerCursorCodec.Cursor();
-            actual.purpose = 'PAGE';
-            actual.viewerId = testAdminUser.Id;
+            OrgExplorerCursorCodec.Cursor issuedActual = new OrgExplorerCursorCodec.Cursor();
+            issuedActual.purpose = 'PAGE';
+            issuedActual.viewerId = testAdminUser.Id;
 
-            Boolean valid = codec.matches(codec.decode(codec.encode(actual)), expected);
-            actual.expiresAt = System.now().addMinutes(-1);
-            Boolean expired = codec.matches(actual, expected);
-            actual.expiresAt = System.now().addMinutes(9);
-            actual.purpose = 'SEARCH';
-            Boolean crossPurpose = codec.matches(actual, expected);
+            Boolean issuedValid = codec.matches(codec.decode(codec.encode(issuedActual)), expected);
+            issuedActual.expiresAt = System.now().addMinutes(-1);
+            Boolean expired = codec.matches(issuedActual, expected);
+            issuedActual.expiresAt = System.now().addMinutes(9);
+            issuedActual.purpose = 'SEARCH';
+            Boolean crossPurpose = codec.matches(issuedActual, expected);
 
-            Assert.isTrue(valid);
+            Assert.isTrue(issuedValid);
             Assert.isFalse(expired);
             Assert.isFalse(crossPurpose);
 
             // 十分以内を超える有効期間の改変を拒否
-            actual = new OrgExplorerCursorCodec.Cursor();
-            actual.viewerId = testAdminUser.Id;
-            actual.expiresAt = actual.issuedAt.addMinutes(11);
+            issuedActual = new OrgExplorerCursorCodec.Cursor();
+            issuedActual.viewerId = testAdminUser.Id;
+            issuedActual.expiresAt = issuedActual.issuedAt.addMinutes(11);
 
-            valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
+            issuedValid = codec.matches(issuedActual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid);
+            Assert.isFalse(issuedValid);
 
-            actual = new OrgExplorerCursorCodec.Cursor();
-            actual.viewerId = testAdminUser.Id;
-            actual.issuedAt = System.now().addMinutes(1);
-            actual.expiresAt = actual.issuedAt.addMinutes(1);
+            issuedActual = new OrgExplorerCursorCodec.Cursor();
+            issuedActual.viewerId = testAdminUser.Id;
+            issuedActual.issuedAt = System.now().addMinutes(1);
+            issuedActual.expiresAt = issuedActual.issuedAt.addMinutes(1);
 
-            valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
+            issuedValid = codec.matches(issuedActual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid);
-            Test.stopTest();
-        }
-    }
+            Assert.isFalse(issuedValid);
 
-    /**
-     * 別の閲覧者のカーソルと未発行の継続値を拒否
-     */
-    @IsTest
-    static void testMatches2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 別の閲覧者のカーソルと未発行の継続値を拒否
             // 発行先が異なる継続情報を拒否
-            OrgExplorerCursorCodec.Cursor actual = new OrgExplorerCursorCodec.Cursor();
-            actual.viewerId = null;
+            OrgExplorerCursorCodec.Cursor invalidActual = new OrgExplorerCursorCodec.Cursor();
+            invalidActual.viewerId = null;
 
-            Boolean valid = codec.matches(actual, new OrgExplorerCursorCodec.Cursor());
+            Boolean invalidValid = codec.matches(invalidActual, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid);
+            Assert.isFalse(invalidValid);
 
             // 未発行の継続カーソルの拒否
-            valid = codec.matches(null, new OrgExplorerCursorCodec.Cursor());
+            invalidValid = codec.matches(null, new OrgExplorerCursorCodec.Cursor());
 
-            Assert.isFalse(valid);
+            Assert.isFalse(invalidValid);
             Test.stopTest();
         }
     }
@@ -88,7 +83,7 @@ private with sharing class OrgExplorerCursorCodecTest {
             request.requestId = 'cursor-type';
             request.mode = 'ROLE';
             request.scope = 'ROLE_STRUCTURE';
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
+            OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
             cursor.lastId = testAdminUser.Id;
             request.cursor = codec.encode(cursor);
 
@@ -98,7 +93,6 @@ private with sharing class OrgExplorerCursorCodecTest {
 
             // 構造カーソルの閲覧者・期限・用途・対象型の変更を拒否
             request = managerStructureRequest();
-            OrgExplorerService service = new OrgExplorerService();
             cursor = service.createPageCursor(request);
 
             cursor.lastId = Id.valueOf(
@@ -113,63 +107,54 @@ private with sharing class OrgExplorerCursorCodecTest {
     }
 
     /**
-     * 未知の継続情報を公開エラーへ統一
+     * 不明なカーソルと閲覧条件の不一致を拒否
      */
     @IsTest
-    static void testDecodeMatching1() {
+    static void testDecodeMatching() {
         System.runAs(testAdminUser) {
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.requestId = 'cursor-unknown';
-            request.mode = 'ROLE';
-            request.scope = 'ROLE_STRUCTURE';
-            OrgExplorerCursorCodec.Cursor cursor = new OrgExplorerService().createPageCursor(request);
-            String jsonValue = JSON.serialize(cursor);
-            request.cursor = EncodingUtil.base64Encode(
+            Test.startTest();
+            // 未知の継続情報を公開エラーへ統一
+            OrgExplorerPageRequest unknownRequest = new OrgExplorerPageRequest();
+            unknownRequest.requestId = 'cursor-unknown';
+            unknownRequest.mode = 'ROLE';
+            unknownRequest.scope = 'ROLE_STRUCTURE';
+            OrgExplorerCursorCodec.Cursor unknownCursor = service.createPageCursor(unknownRequest);
+            String jsonValue = JSON.serialize(unknownCursor);
+            unknownRequest.cursor = EncodingUtil.base64Encode(
                 Blob.valueOf(jsonValue.substring(0, jsonValue.length() - 1) + ',"unexpected":true}')
             );
-            Test.startTest();
-            OrgExplorerCursorCodec.Cursor decoded = codec.decodeMatching(request.cursor, cursor);
-            Test.stopTest();
+            OrgExplorerCursorCodec.Cursor decoded = codec.decodeMatching(unknownRequest.cursor, unknownCursor);
             Assert.isNull(decoded);
-        }
-    }
 
-    /**
-     * 構造カーソルの閲覧者・期限・用途・対象型の変更を拒否
-     */
-    @IsTest
-    static void testDecodeMatching2() {
-        System.runAs(testAdminUser) {
-            OrgExplorerPageRequest request = managerStructureRequest();
-            OrgExplorerService service = new OrgExplorerService();
-            OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
-            cursor.lastId = UserInfo.getUserId();
-            cursor.viewerId = Id.valueOf(
+            // 構造カーソルの閲覧者・期限・用途・対象型の変更を拒否
+            OrgExplorerPageRequest mismatchRequest = managerStructureRequest();
+            OrgExplorerCursorCodec.Cursor mismatchCursor = service.createPageCursor(mismatchRequest);
+            mismatchCursor.lastId = UserInfo.getUserId();
+            mismatchCursor.viewerId = Id.valueOf(
                 User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
             );
-            request.cursor = codec.encode(cursor);
-            Test.startTest();
-            OrgExplorerCursorCodec.Cursor otherViewer = codec.decodeMatching(request.cursor, service.createPageCursor(request));
-            cursor = service.createPageCursor(request);
-            cursor.lastId = UserInfo.getUserId();
-            cursor.issuedAt = System.now().addMinutes(-11);
-            cursor.expiresAt = System.now().addMinutes(-1);
-            request.cursor = codec.encode(cursor);
-            OrgExplorerCursorCodec.Cursor expired = codec.decodeMatching(request.cursor, service.createPageCursor(request));
-            cursor = service.createPageCursor(request);
-            cursor.lastId = Id.valueOf(
+            mismatchRequest.cursor = codec.encode(mismatchCursor);
+            OrgExplorerCursorCodec.Cursor otherViewer = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
+            mismatchCursor = service.createPageCursor(mismatchRequest);
+            mismatchCursor.lastId = UserInfo.getUserId();
+            mismatchCursor.issuedAt = System.now().addMinutes(-11);
+            mismatchCursor.expiresAt = System.now().addMinutes(-1);
+            mismatchRequest.cursor = codec.encode(mismatchCursor);
+            OrgExplorerCursorCodec.Cursor expired = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
+            mismatchCursor = service.createPageCursor(mismatchRequest);
+            mismatchCursor.lastId = Id.valueOf(
                 UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
             );
-            request.cursor = codec.encode(cursor);
-            cursor = service.createPageCursor(request);
-            cursor.lastId = UserInfo.getUserId();
-            cursor.scope = 'ROLE_STRUCTURE';
-            request.cursor = codec.encode(cursor);
-            OrgExplorerCursorCodec.Cursor wrongScope = codec.decodeMatching(request.cursor, service.createPageCursor(request));
-            Test.stopTest();
+            mismatchRequest.cursor = codec.encode(mismatchCursor);
+            mismatchCursor = service.createPageCursor(mismatchRequest);
+            mismatchCursor.lastId = UserInfo.getUserId();
+            mismatchCursor.scope = 'ROLE_STRUCTURE';
+            mismatchRequest.cursor = codec.encode(mismatchCursor);
+            OrgExplorerCursorCodec.Cursor wrongScope = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
             Assert.isNull(otherViewer);
             Assert.isNull(expired);
             Assert.isNull(wrongScope);
+            Test.stopTest();
         }
     }
 

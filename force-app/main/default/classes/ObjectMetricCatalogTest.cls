@@ -3,23 +3,36 @@
  */
 @IsTest
 private with sharing class ObjectMetricCatalogTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * メトリクス定義の有無をキーで判定
+     * 表示キーから対象の定義を特定し、該当しない場合を確認
      */
     @IsTest
-    static void testGetDefinition1() {
-        ObjectMetricCatalog.MetricDefinition blankDefinition;
-
+    static void testGetDefinition() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // メトリクス定義の有無をキーで判定
+            ObjectMetricCatalog.MetricDefinition blankDefinition;
             // カタログが既知キー、未知キー、空白キーを判別
             blankDefinition = ObjectMetricCatalog.getDefinition(' ');
+            Assert.isNull(blankDefinition);
+
+            // 表示キーからオブジェクト名、ラベル、アイコンを取得
+            // カード順とオブジェクトの対応を維持
+            ObjectMetricCatalog.MetricDefinition account = ObjectMetricCatalog.getDefinition('accounts');
+
+            Assert.areEqual('Account', account.objectApiName);
+            Assert.areEqual('取引先', account.label);
+            Assert.areEqual('standard:account', account.iconName);
+
+            // 表示キー未指定時の検索結果
+            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(null);
+
+            Assert.isNull(definition);
             Test.stopTest();
         }
-
-        Assert.isNull(blankDefinition);
     }
 
     /**
@@ -42,28 +55,6 @@ private with sharing class ObjectMetricCatalogTest {
             List<ObjectMetricCatalog.MetricDefinition> nextDefinitions = ObjectMetricCatalog.getDefinitions();
 
             Assert.areEqual(27, nextDefinitions.size());
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 表示キーからオブジェクト名、ラベル、アイコンを取得
-     */
-    @IsTest
-    static void testGetDefinition2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            // カード順とオブジェクトの対応を維持
-            ObjectMetricCatalog.MetricDefinition account = ObjectMetricCatalog.getDefinition('accounts');
-
-            Assert.areEqual('Account', account.objectApiName);
-            Assert.areEqual('取引先', account.label);
-            Assert.areEqual('standard:account', account.iconName);
-
-            // 表示キー未指定時の検索結果
-            ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(null);
-
-            Assert.isNull(definition);
             Test.stopTest();
         }
     }

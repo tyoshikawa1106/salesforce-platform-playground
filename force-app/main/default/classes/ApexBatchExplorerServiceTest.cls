@@ -3,9 +3,10 @@
  */
 @IsTest
 private class ApexBatchExplorerServiceTest {
-    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 履歴タブの対象ジョブ種別と次ページの日時・IDを確認

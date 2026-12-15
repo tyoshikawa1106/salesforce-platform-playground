@@ -64,6 +64,7 @@
         <members>OAuthTokenIssuanceController</members>
         <members>OAuthTokenIssuanceControllerTest</members>
         <members>OAuthTokenIssuanceResult</members>
+        <members>OAuthTokenIssuanceResultTest</members>
         <members>OAuthTokenIssuanceService</members>
         <members>OAuthTokenIssuanceServiceTest</members>
         <members>ObjectMetricCatalog</members>
@@ -198,13 +199,17 @@
         <members>SandboxMaskingController</members>
         <members>SandboxMaskingControllerTest</members>
         <members>SandboxMaskingManualFieldService</members>
+        <members>SandboxMaskingManualFieldServiceTest</members>
         <members>SandboxMaskingObjectService</members>
+        <members>SandboxMaskingObjectServiceTest</members>
         <members>SandboxMaskingPreviewWrapper</members>
+        <members>SandboxMaskingPreviewWrapperTest</members>
         <members>SandboxMaskingSelector</members>
         <members>SandboxMaskingSelectorTest</members>
         <members>SandboxMaskingService</members>
         <members>SandboxMaskingServiceTest</members>
         <members>SandboxMaskingStandardRules</members>
+        <members>SandboxMaskingStandardRulesTest</members>
         <members>SandboxMaskingWrapper</members>
         <members>SandboxMaskingWrapperTest</members>
         <members>UserCreateAssistantControllerTest</members>
@@ -500,20 +505,20 @@
         <members>Contract.SpecialTerms</members>
         <members>Contract.StartDate</members>
         <members>Contract.Status</members>
-        <members>DataQualityScan__c.Active_Key__c</members>
-        <members>DataQualityScan__c.Completed_At__c</members>
-        <members>DataQualityScan__c.Error_Message__c</members>
-        <members>DataQualityScan__c.Missing_Account_Number_Count__c</members>
-        <members>DataQualityScan__c.Missing_Address_Count__c</members>
-        <members>DataQualityScan__c.Missing_Industry_Count__c</members>
-        <members>DataQualityScan__c.Missing_Phone_Count__c</members>
-        <members>DataQualityScan__c.Missing_Website_Count__c</members>
-        <members>DataQualityScan__c.Processed_Count__c</members>
-        <members>DataQualityScan__c.Requested_By__c</members>
-        <members>DataQualityScan__c.Started_At__c</members>
+        <members>DataQualityScan__c.ActiveKey__c</members>
+        <members>DataQualityScan__c.CompletedAt__c</members>
+        <members>DataQualityScan__c.ErrorMessage__c</members>
+        <members>DataQualityScan__c.MissingAccountNumberCount__c</members>
+        <members>DataQualityScan__c.MissingAddressCount__c</members>
+        <members>DataQualityScan__c.MissingIndustryCount__c</members>
+        <members>DataQualityScan__c.MissingPhoneCount__c</members>
+        <members>DataQualityScan__c.MissingWebsiteCount__c</members>
+        <members>DataQualityScan__c.ProcessedCount__c</members>
+        <members>DataQualityScan__c.RequestedBy__c</members>
+        <members>DataQualityScan__c.StartedAt__c</members>
         <members>DataQualityScan__c.Status__c</members>
-        <members>DataQualityScan__c.Target_Object__c</members>
-        <members>DataQualityScan__c.Total_Count__c</members>
+        <members>DataQualityScan__c.TargetObject__c</members>
+        <members>DataQualityScan__c.TotalCount__c</members>
         <members>EmailMessage.AutomationType</members>
         <members>EmailMessage.BccAddress</members>
         <members>EmailMessage.CcAddress</members>

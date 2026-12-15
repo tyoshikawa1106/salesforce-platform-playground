@@ -58,7 +58,6 @@ private with sharing class TaskCleanupBatchTest {
         Datetime lastSecond = Datetime.newInstance(lastEligibleDate, Time.newInstance(23, 59, 59, 0));
         Test.setCreatedDate(expired.Id, lastSecond);
         Test.setCreatedDate(recent.Id, lastSecond.addSeconds(1));
-
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
@@ -126,7 +125,6 @@ private with sharing class TaskCleanupBatchTest {
         Test.setCreatedDate(series.Id, oldDate);
         Test.setCreatedDate(occurrences[0].Id, oldDate);
         Test.setCreatedDate(occurrences[1].Id, oldDate);
-
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
@@ -164,7 +162,6 @@ private with sharing class TaskCleanupBatchTest {
         Datetime now = System.now();
         Datetime oldDate = now.addYears(-4);
         Test.setCreatedDate(candidate.Id, oldDate);
-
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();

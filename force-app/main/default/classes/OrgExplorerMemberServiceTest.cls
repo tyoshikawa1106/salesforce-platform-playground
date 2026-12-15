@@ -5,6 +5,7 @@
 private with sharing class OrgExplorerMemberServiceTest {
 
     private static OrgExplorerMemberService service = new OrgExplorerMemberService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -279,25 +280,34 @@ private with sharing class OrgExplorerMemberServiceTest {
     }
 
     /**
-     * カーソルからメンバーを取得できない場合は空のID集合を返す
+     * カーソルの状態に応じた所属メンバーIDを確認
      */
     @IsTest
-    static void testGetMemberIds1() {
+    static void testGetMemberIds() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // カーソルからメンバーを取得できない場合は空のID集合を返す
             Set<Id> members = service.getMemberIds(null);
-            Test.stopTest();
             Assert.isTrue(members.isEmpty());
+
+            // カーソルの取得結果からメンバーIDを抽出
+            Database.PaginationCursor cursor = createMemberCursor();
+            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
+            Set<Id> ids = service.getMemberIds(fetched);
+            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, ids);
+            Test.stopTest();
         }
     }
 
     /**
-     * 取得結果がない場合は並べ替え後のメンバー一覧を空にする
+     * 取得結果をカーソル順に並べ、空結果を許容
      */
     @IsTest
-    static void testOrderMemberRecords1() {
+    static void testOrderMemberRecords() {
         System.runAs(testAdminUser) {
-            List<User> records = [
+            Test.startTest();
+            // 取得結果がない場合は並べ替え後のメンバー一覧を空にする
+            List<User> emptyRecords = [
                 SELECT
                      Id
                 FROM
@@ -305,10 +315,18 @@ private with sharing class OrgExplorerMemberServiceTest {
                 WHERE
                     Id =: testAdminUser.Id
             ];
-            Test.startTest();
-            List<User> ordered = service.orderMemberRecords(null, records);
+            List<User> emptyOrdered = service.orderMemberRecords(null, emptyRecords);
+            Assert.isTrue(emptyOrdered.isEmpty());
+
+            // カーソルの順序に合わせてメンバーを並べ、未取得のユーザーを除外
+            List<User> orderedRecords = getCurrentMemberRecords();
+            Database.PaginationCursor cursor = createMemberCursor();
+            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
+            List<User> orderedOrdered = service.orderMemberRecords(fetched, orderedRecords);
+            List<User> missing = service.orderMemberRecords(fetched, new List<User>());
+            Assert.areEqual(testAdminUser.Id, orderedOrdered[0].Id);
+            Assert.isTrue(missing.isEmpty());
             Test.stopTest();
-            Assert.isTrue(ordered.isEmpty());
         }
     }
 
@@ -377,39 +395,6 @@ private with sharing class OrgExplorerMemberServiceTest {
                 Assert.isTrue(page.memberColumns.contains('employeeNumber'));
             }
             Test.stopTest();
-        }
-    }
-
-    /**
-     * カーソルの取得結果からメンバーIDを抽出
-     */
-    @IsTest
-    static void testGetMemberIds2() {
-        System.runAs(testAdminUser) {
-            Database.PaginationCursor cursor = createMemberCursor();
-            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
-            Test.startTest();
-            Set<Id> ids = service.getMemberIds(fetched);
-            Test.stopTest();
-            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, ids);
-        }
-    }
-
-    /**
-     * カーソルの順序に合わせてメンバーを並べ、未取得のユーザーを除外
-     */
-    @IsTest
-    static void testOrderMemberRecords2() {
-        System.runAs(testAdminUser) {
-            List<User> records = getCurrentMemberRecords();
-            Database.PaginationCursor cursor = createMemberCursor();
-            Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
-            Test.startTest();
-            List<User> ordered = service.orderMemberRecords(fetched, records);
-            List<User> missing = service.orderMemberRecords(fetched, new List<User>());
-            Test.stopTest();
-            Assert.areEqual(testAdminUser.Id, ordered[0].Id);
-            Assert.isTrue(missing.isEmpty());
         }
     }
 

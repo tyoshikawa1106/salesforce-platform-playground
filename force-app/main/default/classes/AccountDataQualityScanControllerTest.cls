@@ -12,7 +12,6 @@ private with sharing class AccountDataQualityScanControllerTest {
     @IsTest
     static void testGetLatestScan1() {
         AccountDataQualityScanWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -20,7 +19,6 @@ private with sharing class AccountDataQualityScanControllerTest {
 
             Test.stopTest();
         }
-
         Assert.isNull(result);
     }
 
@@ -32,7 +30,6 @@ private with sharing class AccountDataQualityScanControllerTest {
         insert new Account(Name = 'Controllerスキャン取引先');
         AccountDataQualityScanWrapper startResult;
         DataQualityScan__c savedScan;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -42,20 +39,19 @@ private with sharing class AccountDataQualityScanControllerTest {
             savedScan = [
                 SELECT
                      Status__c
-                    ,Total_Count__c
-                    ,Processed_Count__c
-                    ,Requested_By__c
+                    ,TotalCount__c
+                    ,ProcessedCount__c
+                    ,RequestedBy__c
                 FROM
                     DataQualityScan__c
                 WHERE
                     Id =: startResult.scanId
             ];
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, startResult.status);
         Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, savedScan.Status__c);
-        Assert.areEqual(1, savedScan.Total_Count__c);
-        Assert.areEqual(testAdminUser.Id, savedScan.Requested_By__c);
+        Assert.areEqual(1, savedScan.TotalCount__c);
+        Assert.areEqual(testAdminUser.Id, savedScan.RequestedBy__c);
     }
 
     /**
@@ -66,17 +62,17 @@ private with sharing class AccountDataQualityScanControllerTest {
         System.runAs(testAdminUser) {
             insert new DataQualityScan__c(
                 Status__c = AccountDataQualityScanService.STATUS_RUNNING,
-                Target_Object__c = 'Account',
-                Total_Count__c = 10,
-                Processed_Count__c = 0,
-                Missing_Phone_Count__c = 0,
-                Missing_Industry_Count__c = 0,
-                Missing_Address_Count__c = 0,
-                Missing_Website_Count__c = 0,
-                Missing_Account_Number_Count__c = 0,
-                Started_At__c = System.now(),
-                Requested_By__c = UserInfo.getUserId(),
-                Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
+                TargetObject__c = 'Account',
+                TotalCount__c = 10,
+                ProcessedCount__c = 0,
+                MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0,
+                MissingAddressCount__c = 0,
+                MissingWebsiteCount__c = 0,
+                MissingAccountNumberCount__c = 0,
+                StartedAt__c = System.now(),
+                RequestedBy__c = UserInfo.getUserId(),
+                ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
             );
             Test.startTest();
             try {
@@ -119,20 +115,19 @@ private with sharing class AccountDataQualityScanControllerTest {
     static void testGetLatestScan2() {
         DataQualityScan__c scanRecord;
         AccountDataQualityScanWrapper result;
-
         System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
-                Target_Object__c = 'Account', Processed_Count__c = 0, Missing_Phone_Count__c = 0,
-                Missing_Industry_Count__c = 0, Missing_Address_Count__c = 0, Missing_Website_Count__c = 0,
-                Missing_Account_Number_Count__c = 0
+                TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+                MissingAccountNumberCount__c = 0
             );
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
-            scanRecord.Total_Count__c = 4;
-            scanRecord.Started_At__c = System.now();
-            scanRecord.Requested_By__c = UserInfo.getUserId();
-            scanRecord.Active_Key__c = null;
-            scanRecord.Processed_Count__c = 4;
-            scanRecord.Completed_At__c = System.now();
+            scanRecord.TotalCount__c = 4;
+            scanRecord.StartedAt__c = System.now();
+            scanRecord.RequestedBy__c = UserInfo.getUserId();
+            scanRecord.ActiveKey__c = null;
+            scanRecord.ProcessedCount__c = 4;
+            scanRecord.CompletedAt__c = System.now();
             insert scanRecord;
             Test.startTest();
 
@@ -140,7 +135,6 @@ private with sharing class AccountDataQualityScanControllerTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual('', result.accessErrorMessage);
         Assert.areEqual(scanRecord.Id, result.scanId);
         Assert.areEqual(100, result.progressPercent);

@@ -3,88 +3,59 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchSortSupportTest {
+
+    private static ObjectRecordSearchService service = new ObjectRecordSearchService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * ソート指定なしの場合は既定ソート条件を作成
+     * ソート指定の有無、対象外の項目と内部状態の欠落を検証
      */
     @IsTest
-    static void testCreateSortSpec1() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchSortSupport.SortSpec sortSpec;
-
+    static void testCreateSortSpec() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // ソート指定なしの場合は既定ソート条件を作成
+            ObjectRecordSearchContext defaultOrderContext = createAccountContext();
+            ObjectRecordSearchSortSupport.SortSpec defaultOrderSortSpec;
 
-            sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
-                context,
+            defaultOrderSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+                defaultOrderContext,
                 new ObjectRecordSearchRequestWrapper()
             );
 
-            Test.stopTest();
-        }
+            Assert.areEqual('Name', defaultOrderSortSpec.fieldApiName);
+            Assert.areEqual('asc', defaultOrderSortSpec.direction);
 
-        Assert.areEqual('Name', sortSpec.fieldApiName);
-        Assert.areEqual('asc', sortSpec.direction);
-    }
+            // 許可項目のソート指定からソート条件を作成
+            ObjectRecordSearchContext validContext = createAccountContext();
+            ObjectRecordSearchRequestWrapper validRequest = new ObjectRecordSearchRequestWrapper();
+            validRequest.sortBy = 'Industry';
+            validRequest.sortDirection = 'desc';
+            ObjectRecordSearchSortSupport.SortSpec validSortSpec;
 
-    /**
-     * 許可項目のソート指定からソート条件を作成
-     */
-    @IsTest
-    static void testCreateSortSpec2() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
-        request.sortBy = 'Industry';
-        request.sortDirection = 'desc';
-        ObjectRecordSearchSortSupport.SortSpec sortSpec;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
-                context,
-                request
+            validSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+                validContext,
+                validRequest
             );
 
-            Test.stopTest();
-        }
+            Assert.areEqual('Industry', validSortSpec.fieldApiName);
+            Assert.areEqual('desc', validSortSpec.direction);
 
-        Assert.areEqual('Industry', sortSpec.fieldApiName);
-        Assert.areEqual('desc', sortSpec.direction);
-    }
+            // ソート不可項目は Name ソートへ切り替え
+            ObjectRecordSearchContext deniedContext = createAccountContextWithDescription();
+            ObjectRecordSearchRequestWrapper deniedRequest = new ObjectRecordSearchRequestWrapper();
+            deniedRequest.sortBy = 'Description';
+            ObjectRecordSearchSortSupport.SortSpec deniedSortSpec;
 
-    /**
-     * ソート不可項目は Name ソートへ切り替え
-     */
-    @IsTest
-    static void testCreateSortSpec3() {
-        ObjectRecordSearchContext context = createAccountContextWithDescription();
-        ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
-        request.sortBy = 'Description';
-        ObjectRecordSearchSortSupport.SortSpec sortSpec;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
-                context,
-                request
+            deniedSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+                deniedContext,
+                deniedRequest
             );
 
-            Test.stopTest();
-        }
+            Assert.areEqual('Name', deniedSortSpec.fieldApiName);
 
-        Assert.areEqual('Name', sortSpec.fieldApiName);
-    }
-
-    /**
-     * 内部状態のないソート要求は検索前に拒否
-     */
-    @IsTest
-    static void testCreateSortSpec4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 内部状態のないソート要求は検索前に拒否
             try {
                 ObjectRecordSearchSortSupport.createSortSpec(null, null);
                 Assert.fail();
@@ -100,7 +71,6 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * @return 取引先を対象とする検索条件
      */
     private static ObjectRecordSearchContext createAccountContext() {
-        ObjectRecordSearchService service = new ObjectRecordSearchService();
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
@@ -131,7 +101,6 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * @return 説明項目を含む取引先の検索条件
      */
     private static ObjectRecordSearchContext createAccountContextWithDescription() {
-        ObjectRecordSearchService service = new ObjectRecordSearchService();
         ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );

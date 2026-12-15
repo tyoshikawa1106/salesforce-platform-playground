@@ -8,19 +8,51 @@ private with sharing class ExternalClientAppManagerServiceTest {
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();
     private static ExternalClientAppManagerService.View view = new ExternalClientAppManagerService.View();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
     private static final String CONSUMER_ID = '888' + '0'.repeat(11) + '1';
     private static final String STAGE_ID = '0ug' + '0'.repeat(11) + '1';
 
     /**
-     * アプリの候補と指定IDの照合に失敗した場合は操作を拒否
+     * 指定IDを候補と照合し、桁数の違いを許容して不一致を拒否
      */
     @IsTest
-    static void testRequireApplication1() {
+    static void testRequireApplication() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // アプリの候補と指定IDの照合に失敗した場合は操作を拒否
             Assert.isTrue(failures.applicationError(new List<Object>(), new Map<String, String>{ 'appId' => '../secret' }).contains('形式'));
+
+            // 15桁と18桁の同一IDを許可し、不一致を拒否
+            List<Object> apps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
+            Map<String, String> input = new Map<String, String>{
+                'appId' => APP_ID,
+                'confirmation' => 'Target',
+                'confirmationId' => String.valueOf((Id) APP_ID)
+            };
+            Assert.isNotNull(service.requireApplication(apps, input));
+            input.put('confirmationId', APP_ID);
+            Assert.isNotNull(service.requireApplication(apps, input));
+            for (String invalidId : new List<String>{ '0xI' + '0'.repeat(11) + '2', '', '../secret' }) {
+                input.put('confirmationId', invalidId);
+                Assert.isTrue(
+                        new Set<String>{
+                                '識別子の形式が不正です。',
+                                '選択したアプリと入力したIDが一致しません。IDを確認してください。'
+                            }
+                            .contains(failures.applicationError(apps, input))
+                );
+            }
+
+            List<Object> unmatchedApps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
+            Map<String, String> unmatchedInput = new Map<String, String>{
+                'appId' => APP_ID,
+                'confirmationId' => APP_ID,
+                'confirmation' => 'Other'
+            };
+
+            Assert.isTrue(failures.applicationError(unmatchedApps, unmatchedInput).contains('対象名'));
             Test.stopTest();
         }
     }
@@ -156,12 +188,13 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 公開するステージの属性を限定し、有効期限の未設定を保持
+     * ステージの公開項目と不正な一覧の拒否を確認
      */
     @IsTest
-    static void testStages1() {
+    static void testStages() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 公開するステージの属性を限定し、有効期限の未設定を保持
             List<Object> publishedStages = view.stages(
                 new Map<String, Object>{
                     'stagedCredentials' => new List<Object>{
@@ -184,17 +217,28 @@ private with sharing class ExternalClientAppManagerServiceTest {
 
             List<Object> valid = view.stages(new Map<String, Object>{ 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null } } });
             Assert.isNull(((Map<String, Object>)valid[0]).get('expirationDate'));
+
+            // 不正なステージ一覧の応答を拒否
+            for (Map<String, Object> invalid : failures.invalidResponses()) {
+                try {
+                    view.stages(invalid);
+                    Assert.fail();
+                } catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('API応答'));
+                }
+            }
             Test.stopTest();
         }
     }
 
     /**
-     * 操作対象のアプリだけを候補に含める
+     * 操作対象のアプリだけを返し、不正な一覧を拒否
      */
     @IsTest
-    static void testApplications1() {
+    static void testApplications() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 操作対象のアプリだけを候補に含める
             List<Object> eligibleApplications = view.applications(
                 new Map<String, Object>{
                     'done' => false,
@@ -221,45 +265,16 @@ private with sharing class ExternalClientAppManagerServiceTest {
             );
             Assert.areEqual(1, eligibleApplications.size());
             Assert.areEqual('Target', ((Map<String, Object>) eligibleApplications[0]).get('name'));
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 15桁と18桁の同一IDを許可し、不一致を拒否
-     */
-    @IsTest
-    static void testRequireApplication2() {
-        System.runAs(testAdminUser) {
-            List<Object> apps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
-            Map<String, String> input = new Map<String, String>{
-                'appId' => APP_ID,
-                'confirmation' => 'Target',
-                'confirmationId' => String.valueOf((Id) APP_ID)
-            };
-            Test.startTest();
-            Assert.isNotNull(service.requireApplication(apps, input));
-            input.put('confirmationId', APP_ID);
-            Assert.isNotNull(service.requireApplication(apps, input));
-            for (String invalidId : new List<String>{ '0xI' + '0'.repeat(11) + '2', '', '../secret' }) {
-                input.put('confirmationId', invalidId);
-                Assert.isTrue(
-                        new Set<String>{
-                                '識別子の形式が不正です。',
-                                '選択したアプリと入力したIDが一致しません。IDを確認してください。'
-                            }
-                            .contains(failures.applicationError(apps, input))
-                );
+            // 不正なアプリ一覧の応答を拒否
+            for (Map<String, Object> invalid : failures.invalidResponses()) {
+                try {
+                    view.applications(invalid);
+                    Assert.fail();
+                } catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('API応答'));
+                }
             }
-
-            List<Object> unmatchedApps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
-            Map<String, String> unmatchedInput = new Map<String, String>{
-                'appId' => APP_ID,
-                'confirmationId' => APP_ID,
-                'confirmation' => 'Other'
-            };
-
-            Assert.isTrue(failures.applicationError(unmatchedApps, unmatchedInput).contains('対象名'));
             Test.stopTest();
         }
     }
@@ -399,25 +414,6 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 不正なアプリ一覧の応答を拒否
-     */
-    @IsTest
-    static void testApplications2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (Map<String, Object> invalid : failures.invalidResponses()) {
-                try {
-                    view.applications(invalid);
-                    Assert.fail();
-                } catch (ExternalClientAppManagerService.ValidationException e) {
-                    Assert.isTrue(e.getMessage().contains('API応答'));
-                }
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 不正なコンシューマー一覧の応答を拒否
      */
     @IsTest
@@ -427,25 +423,6 @@ private with sharing class ExternalClientAppManagerServiceTest {
             for (Map<String, Object> invalid : failures.invalidResponses()) {
                 try {
                     view.consumers(invalid);
-                    Assert.fail();
-                } catch (ExternalClientAppManagerService.ValidationException e) {
-                    Assert.isTrue(e.getMessage().contains('API応答'));
-                }
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 不正なステージ一覧の応答を拒否
-     */
-    @IsTest
-    static void testStages2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (Map<String, Object> invalid : failures.invalidResponses()) {
-                try {
-                    view.stages(invalid);
                     Assert.fail();
                 } catch (ExternalClientAppManagerService.ValidationException e) {
                     Assert.isTrue(e.getMessage().contains('API応答'));

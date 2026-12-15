@@ -18,7 +18,6 @@ private with sharing class AccountTriggerHandlerTest {
         };
 
         // 実行
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -27,7 +26,6 @@ private with sharing class AccountTriggerHandlerTest {
 
             Test.stopTest();
         }
-
         // 検証
         Map<Id, Account> accountsById = getAccountsById(accounts);
         Assert.areEqual('株式会社テスト', accountsById.get(accounts[0].Id).Name);
@@ -45,7 +43,6 @@ private with sharing class AccountTriggerHandlerTest {
         accountRecord.Name = 'テスト（株）';
 
         // 実行
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -54,7 +51,6 @@ private with sharing class AccountTriggerHandlerTest {
 
             Test.stopTest();
         }
-
         // 検証
         Account updatedAccount = getAccount(accountRecord);
         Assert.areEqual('テスト株式会社', updatedAccount.Name);

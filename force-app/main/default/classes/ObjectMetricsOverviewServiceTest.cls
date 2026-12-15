@@ -9,202 +9,149 @@ private with sharing class ObjectMetricsOverviewServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * メトリクス定義順でサマリーを作成
+     * 定義順の集計結果と件数未取得時の表示を確認
      */
     @IsTest
-    static void testCreateObjectMetrics1() {
-        // 準備
-        Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues = createMetricValues();
-
-        // 実行
-        ObjectMetricsOverviewSummaryWrapper summary;
-
+    static void testCreateObjectMetrics() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // メトリクス定義順でサマリーを作成
+            Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues = createMetricValues();
+
+            ObjectMetricsOverviewSummaryWrapper orderedSummary;
 
             // カタログ順の画面表示用サマリへ集計値を変換
-            summary = service.createObjectMetrics(metricValues);
+            orderedSummary = service.createObjectMetrics(metricValues);
 
-            Test.stopTest();
-        }
+            Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), orderedSummary.metrics.size());
+            Assert.areEqual('accounts', orderedSummary.metrics[0].key);
+            Assert.areEqual(50000, orderedSummary.metrics[0].value);
+            Assert.areEqual('standard:account', orderedSummary.metrics[0].iconName);
+            Assert.isTrue(orderedSummary.metrics[0].capped);
+            Assert.areEqual('contacts', orderedSummary.metrics[1].key);
+            Assert.areEqual(34, orderedSummary.metrics[1].value);
+            Assert.isFalse(orderedSummary.metrics[1].capped);
+            Assert.areEqual('leads', orderedSummary.metrics[2].key);
+            Assert.areEqual('users', orderedSummary.metrics[26].key);
 
-        // 検証
-        Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
-        Assert.areEqual('accounts', summary.metrics[0].key);
-        Assert.areEqual(50000, summary.metrics[0].value);
-        Assert.areEqual('standard:account', summary.metrics[0].iconName);
-        Assert.isTrue(summary.metrics[0].capped);
-        Assert.areEqual('contacts', summary.metrics[1].key);
-        Assert.areEqual(34, summary.metrics[1].value);
-        Assert.isFalse(summary.metrics[1].capped);
-        Assert.areEqual('leads', summary.metrics[2].key);
-        Assert.areEqual('users', summary.metrics[26].key);
-    }
-
-    /**
-     * メトリクス件数が null の場合は 0 件サマリーを作成
-     */
-    @IsTest
-    static void testCreateObjectMetrics2() {
-        // 実行
-        ObjectMetricsOverviewSummaryWrapper summary;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // メトリクス件数が null の場合は 0 件サマリーを作成
+            ObjectMetricsOverviewSummaryWrapper missingSummary;
 
             // 集計値がない場合のゼロ埋めサマリを生成
-            summary = service.createObjectMetrics(null);
+            missingSummary = service.createObjectMetrics(null);
 
+            Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), missingSummary.metrics.size());
+            Assert.areEqual(0, missingSummary.metrics[0].value);
+            Assert.isFalse(missingSummary.metrics[0].capped);
             Test.stopTest();
         }
-
-        // 検証
-        Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
-        Assert.areEqual(0, summary.metrics[0].value);
-        Assert.isFalse(summary.metrics[0].capped);
     }
 
     /**
-     * カタログ定義と参照権限から件数 SOQL を作成
+     * 件数取得計画から未定義の要素と参照できない対象を除外
      */
     @IsTest
     static void testCreateCountQueries1() {
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
-            accountDefinition
-        };
-        List<ObjectMetricsOverviewService.CountQuery> countQueries;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // カタログ定義と参照権限から件数 SOQL を作成
+            ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
+                'accounts'
+            );
+            List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
+                accountDefinition
+            };
+            List<ObjectMetricsOverviewService.CountQuery> validCountQueries;
 
-            countQueries = service.createCountQueries(definitions);
+            validCountQueries = service.createCountQueries(definitions);
 
-            Test.stopTest();
-        }
+            Integer countQueryCount = validCountQueries.size();
+            String query = validCountQueries[0].query;
+            Boolean targetsAccount = query.contains('FROM' +
+                ' Account');
+            Boolean usesUserMode = query.contains('WITH USER_MODE');
+            Boolean hasDisplayLimit = query.contains('LIMIT 50000');
+            Assert.areEqual(1, countQueryCount);
+            Assert.isTrue(targetsAccount);
+            Assert.isTrue(usesUserMode);
+            Assert.isTrue(hasDisplayLimit);
 
-        Integer countQueryCount = countQueries.size();
-        String query = countQueries[0].query;
-        Boolean targetsAccount = query.contains('FROM' +
-            ' Account');
-        Boolean usesUserMode = query.contains('WITH USER_MODE');
-        Boolean hasDisplayLimit = query.contains('LIMIT 50000');
-        Assert.areEqual(1, countQueryCount);
-        Assert.isTrue(targetsAccount);
-        Assert.isTrue(usesUserMode);
-        Assert.isTrue(hasDisplayLimit);
-    }
+            // null の定義を空の件数取得計画へ変換
+            List<ObjectMetricsOverviewService.CountQuery> missingCountQueries;
 
-    /**
-     * null の定義を空の件数取得計画へ変換
-     */
-    @IsTest
-    static void testCreateCountQueries2() {
-        List<ObjectMetricsOverviewService.CountQuery> countQueries;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            countQueries = service.createCountQueries(
+            missingCountQueries = service.createCountQueries(
                 new List<ObjectMetricCatalog.MetricDefinition>{ null }
             );
 
+            Assert.areEqual('', missingCountQueries[0].metricKey);
+            Assert.areEqual('', missingCountQueries[0].query);
+
+            // null の定義一覧を空の件数取得計画へ変換
+            List<ObjectMetricsOverviewService.CountQuery> emptyCountQueries;
+
+            emptyCountQueries = service.createCountQueries(null);
+
+            Assert.isTrue(emptyCountQueries.isEmpty());
             Test.stopTest();
         }
-
-        Assert.areEqual('', countQueries[0].metricKey);
-        Assert.areEqual('', countQueries[0].query);
     }
 
     /**
-     * null の定義一覧を空の件数取得計画へ変換
+     * 未取得の件数と表示上限前後の値を確認
      */
     @IsTest
-    static void testCreateCountQueries3() {
-        List<ObjectMetricsOverviewService.CountQuery> countQueries;
-
+    static void testCreateMetricValues() {
         System.runAs(testAdminUser) {
             Test.startTest();
-
-            countQueries = service.createCountQueries(null);
-
-            Test.stopTest();
-        }
-
-        Assert.isTrue(countQueries.isEmpty());
-    }
-
-    /**
-     * null と不足した件数結果を安全なゼロ件へ変換
-     */
-    @IsTest
-    static void testCreateMetricValues1() {
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(
-            new List<ObjectMetricCatalog.MetricDefinition>{ null, accountDefinition }
-        );
-        Map<String, ObjectMetricsOverviewService.ObjectMetricCount> emptyValues;
-        Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // null と不足した件数結果を安全なゼロ件へ変換
+            ObjectMetricCatalog.MetricDefinition missingAccountDefinition = ObjectMetricCatalog.getDefinition(
+                'accounts'
+            );
+            List<ObjectMetricsOverviewService.CountQuery> missingCountQueries = service.createCountQueries(
+                new List<ObjectMetricCatalog.MetricDefinition>{ null, missingAccountDefinition }
+            );
+            Map<String, ObjectMetricsOverviewService.ObjectMetricCount> emptyValues;
+            Map<String, ObjectMetricsOverviewService.ObjectMetricCount> missingMetricValues;
 
             emptyValues = service.createMetricValues(null, null);
-            metricValues = service.createMetricValues(countQueries, null);
+            missingMetricValues = service.createMetricValues(missingCountQueries, null);
 
+            Assert.isTrue(emptyValues.isEmpty());
+            Assert.areEqual(1, missingMetricValues.size());
+            Assert.areEqual(0, missingMetricValues.get('accounts').value);
+            Assert.isFalse(missingMetricValues.get('accounts').available);
+            Assert.isFalse(missingMetricValues.get('accounts').capped);
+
+            // 表示上限以上の件数を capped 状態へ変換
+            ObjectMetricCatalog.MetricDefinition cappedAccountDefinition = ObjectMetricCatalog.getDefinition(
+                'accounts'
+            );
+            List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
+                cappedAccountDefinition
+            };
+            List<ObjectMetricsOverviewService.CountQuery> cappedCountQueries = service.createCountQueries(definitions);
+            Map<String, ObjectMetricsOverviewService.ObjectMetricCount> cappedMetricValues;
+
+            cappedMetricValues = service.createMetricValues(cappedCountQueries, new List<ObjectMetricsOverviewService.ObjectMetricCount>{ new ObjectMetricsOverviewService.ObjectMetricCount(50000) });
+
+            ObjectMetricsOverviewService.ObjectMetricCount accountMetric = cappedMetricValues.get('accounts');
+            Assert.areEqual(50000, accountMetric.value);
+            Assert.isTrue(accountMetric.capped);
             Test.stopTest();
         }
-
-        Assert.isTrue(emptyValues.isEmpty());
-        Assert.areEqual(1, metricValues.size());
-        Assert.areEqual(0, metricValues.get('accounts').value);
-        Assert.isFalse(metricValues.get('accounts').available);
-        Assert.isFalse(metricValues.get('accounts').capped);
-    }
-
-    /**
-     * 表示上限以上の件数を capped 状態へ変換
-     */
-    @IsTest
-    static void testCreateMetricValues2() {
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
-            accountDefinition
-        };
-        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
-        Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            metricValues = service.createMetricValues(countQueries, new List<ObjectMetricsOverviewService.ObjectMetricCount>{ new ObjectMetricsOverviewService.ObjectMetricCount(50000) });
-
-            Test.stopTest();
-        }
-
-        ObjectMetricsOverviewService.ObjectMetricCount accountMetric = metricValues.get('accounts');
-        Assert.areEqual(50000, accountMetric.value);
-        Assert.isTrue(accountMetric.capped);
     }
 
     /**
      * 件数取得計画が明示上限を超える場合は拒否
      */
     @IsTest
-    static void testCreateCountQueries4() {
+    static void testCreateCountQueries2() {
         ObjectMetricsOverviewService service = new ObjectMetricsOverviewService(2);
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>();
         ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
             'accounts'
         );
         definitions.addAll(new List<ObjectMetricCatalog.MetricDefinition>{ accountDefinition, accountDefinition });
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual(2, service.createCountQueries(definitions).size());

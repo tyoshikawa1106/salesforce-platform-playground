@@ -5,15 +5,17 @@
 private with sharing class OrgExplorerRequestServiceTest {
 
     private static OrgExplorerRequestService requestService = new OrgExplorerRequestService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 検索語の前後空白を取り除き、検索対象のAPI名を検証
+     * ロール検索条件の正規化と文字数制限を検証
      */
     @IsTest
-    static void testValidateSearch1() {
+    static void testValidateSearch() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 検索語の前後空白を取り除き、検索対象のAPI名を検証
             // ロール構造と検索を参照権限に従って停止
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.rolesEnabled = false;
@@ -25,15 +27,15 @@ private with sharing class OrgExplorerRequestServiceTest {
             Assert.areEqual('ACCESS_DENIED', searchCode);
 
             // 検索語の正規化前後の入力値の保持
-            OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
-            request.requestId = 'normalize-1';
-            request.term = '  検索対象  ';
+            OrgExplorerSearchRequest normalRequest = new OrgExplorerSearchRequest();
+            normalRequest.requestId = 'normalize-1';
+            normalRequest.term = '  検索対象  ';
             // API名検索と一件カーソルの取得位置を直接確認
             access = new OrgExplorerAccessPolicy();
 
-            String code = requestService.validateSearch(request, access);
+            String normalCode = requestService.validateSearch(normalRequest, access);
 
-            Assert.areEqual('', code);
+            Assert.areEqual('', normalCode);
 
             access = new OrgExplorerAccessPolicy();
             search = new OrgExplorerSearchRequest();
@@ -49,6 +51,15 @@ private with sharing class OrgExplorerRequestServiceTest {
             Assert.areEqual('', valid);
             Assert.areEqual('INVALID_REQUEST', invalidApiName);
             Assert.areEqual('INVALID_REQUEST', invalid);
+
+            // 長すぎるロール名を検索前に拒否
+            OrgExplorerSearchRequest longTermRequest = new OrgExplorerSearchRequest();
+            longTermRequest.requestId = 'oversized-role-term';
+            longTermRequest.term = 'x'.repeat(81);
+            String longTermCode = requestService.validateSearch(longTermRequest, new OrgExplorerAccessPolicy());
+            Integer queries = Limits.getQueries();
+            Assert.areEqual('INVALID_REQUEST', longTermCode);
+            Assert.areEqual(0, queries);
             Test.stopTest();
         }
     }
@@ -135,66 +146,40 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 上司候補検索にも上司項目の参照を要求
+     * 上司検索の権限と不正な検索条件を検証
      */
     @IsTest
-    static void testValidateManagerSearch1() {
+    static void testValidateManagerSearch() {
         System.runAs(testAdminUser) {
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            access.managerEnabled = false;
-            OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
-            request.requestId = 'permission-search';
-            request.term = '権限確認';
             Test.startTest();
-            String code = requestService.validateManagerSearch(request, access);
-            Test.stopTest();
+            // 上司候補検索にも上司項目の参照を要求
+            OrgExplorerAccessPolicy permittedAccess = new OrgExplorerAccessPolicy();
+            permittedAccess.managerEnabled = false;
+            OrgExplorerSearchRequest permittedRequest = new OrgExplorerSearchRequest();
+            permittedRequest.requestId = 'permission-search';
+            permittedRequest.term = '権限確認';
+            String code = requestService.validateManagerSearch(permittedRequest, permittedAccess);
             Assert.areEqual('ACCESS_DENIED', code);
-        }
-    }
 
-    /**
-     * 不正な上司候補要求を照会前に拒否
-     */
-    @IsTest
-    static void testValidateManagerSearch2() {
-        System.runAs(testAdminUser) {
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
-            request.requestId = 'invalid-search';
-            request.activityFilter = 'UNKNOWN';
-            Test.startTest();
-            String missing = requestService.validateManagerSearch(null, access);
-            String filter = requestService.validateManagerSearch(request, access);
-            request.activityFilter = 'ALL';
-            request.term = null;
-            String empty = requestService.validateManagerSearch(request, access);
-            request.term = 'x'.repeat(81);
-            String oversized = requestService.validateManagerSearch(request, access);
+            // 不正な上司候補要求を照会前に拒否
+            OrgExplorerAccessPolicy invalidAccess = new OrgExplorerAccessPolicy();
+            OrgExplorerSearchRequest invalidRequest = new OrgExplorerSearchRequest();
+            invalidRequest.requestId = 'invalid-search';
+            invalidRequest.activityFilter = 'UNKNOWN';
+            String missing = requestService.validateManagerSearch(null, invalidAccess);
+            String filter = requestService.validateManagerSearch(invalidRequest, invalidAccess);
+            invalidRequest.activityFilter = 'ALL';
+            invalidRequest.term = null;
+            String empty = requestService.validateManagerSearch(invalidRequest, invalidAccess);
+            invalidRequest.term = 'x'.repeat(81);
+            String oversized = requestService.validateManagerSearch(invalidRequest, invalidAccess);
             Integer queryCount = Limits.getQueries();
-            Test.stopTest();
             Assert.areEqual('INVALID_REQUEST', missing);
             Assert.areEqual('INVALID_REQUEST', filter);
             Assert.areEqual('INVALID_REQUEST', empty);
             Assert.areEqual('INVALID_REQUEST', oversized);
             Assert.areEqual(0, queryCount);
-        }
-    }
-
-    /**
-     * 長すぎるロール名を検索前に拒否
-     */
-    @IsTest
-    static void testValidateSearch2() {
-        System.runAs(testAdminUser) {
-            OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
-            request.requestId = 'oversized-role-term';
-            request.term = 'x'.repeat(81);
-            Test.startTest();
-            String code = requestService.validateSearch(request, new OrgExplorerAccessPolicy());
-            Integer queries = Limits.getQueries();
             Test.stopTest();
-            Assert.areEqual('INVALID_REQUEST', code);
-            Assert.areEqual(0, queries);
         }
     }
 
@@ -246,144 +231,23 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * 所属一覧に必要な親IDの種別と所属項目の参照権限を確認
+     * 所属・階層ページの境界、用途、対象IDと取得範囲を検証
      */
     @IsTest
-    static void testValidatePage1() {
+    static void testValidatePage() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 親 ID 未指定時の所属一覧の照会抑止
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.requestId = 'missing-parent';
-            request.mode = 'ROLE';
-            request.scope = 'ROLE_MEMBERS';
+            verifyMemberPage();
 
-            String code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
+            verifyHierarchyPermissions();
 
-            Assert.areEqual('INVALID_REQUEST', code);
+            verifyHierarchyRoot();
 
-            // ユーザー ID によるロール構造取得の拒否
-            request = new OrgExplorerPageRequest();
-            request.requestId = 'wrong-parent';
-            request.mode = 'ROLE';
-            request.scope = 'ROLE_STRUCTURE';
-            request.parentId = testAdminUser.Id;
-
-            code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
-
-            Assert.areEqual('INVALID_REQUEST', code);
-
-            request = new OrgExplorerPageRequest();
-            request.requestId = 'membership-denied';
-            request.mode = 'ROLE';
-            request.scope = 'ROLE_MEMBERS';
-            request.parentId = Id.valueOf(
-                UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
-                String.valueOf(1).leftPad(12, '0')
-            );
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            access.rolesEnabled = true;
-            access.membershipEnabled = false;
-
-            code = requestService.validatePage(request, access);
-
-            Assert.areEqual('ACCESS_DENIED', code);
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 上司階層とロール階層の権限と入力条件を区別
-     */
-    @IsTest
-    static void testValidatePage2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            // 上司構造はロール参照権限なしでも上司項目の権限で利用可能
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            access.rolesEnabled = false;
-            access.membershipEnabled = false;
-            access.managerEnabled = true;
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.requestId = 'manager-access';
-            request.mode = 'MANAGER';
-            request.scope = 'MANAGER_STRUCTURE';
-
-            String code = requestService.validatePage(request, access);
-
-            Assert.areEqual('', code);
-
-            // ロールの参照権限があっても上司項目を参照できなければ拒否
-            access = new OrgExplorerAccessPolicy();
-            access.rolesEnabled = true;
-            access.managerEnabled = false;
-            // 壊れた継続値とモード・対象種別の混在を拒否
-            request = new OrgExplorerPageRequest();
-            request.requestId = 'manager-denied';
-            request.mode = 'MANAGER';
-            request.scope = 'MANAGER_STRUCTURE';
-
-            code = requestService.validatePage(request, access);
-
-            Assert.areEqual('ACCESS_DENIED', code);
-
-            request = new OrgExplorerPageRequest();
-            request.requestId = 'wrong-manager-mode';
-            request.scope = 'MANAGER_STRUCTURE';
-
-            request.mode = 'ROLE';
-            code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
-
-            Assert.areEqual('INVALID_REQUEST', code);
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 階層の起点がない場合も必要な参照権限を確認
-     */
-    @IsTest
-    static void testValidatePage3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            // 不正な起点・権限・条件のカーソルを拒否
-            OrgExplorerPageRequest request = structureRequest(targetId(2000));
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-
-            access.rolesEnabled = false;
-            Assert.areEqual('ACCESS_DENIED', requestService.validatePage(request, access));
-            request.parentId = null;
-            Assert.areEqual('ACCESS_DENIED', requestService.validatePage(request, access));
-            access.rolesEnabled = true;
-            Assert.areEqual('', requestService.validatePage(request, access));
-
-            // 直属部下の一覧でも上司項目の参照を要求
-            access = new OrgExplorerAccessPolicy();
-            access.managerEnabled = false;
-            request = new OrgExplorerPageRequest();
-            request.requestId = 'manager-members-access';
-            request.mode = 'MANAGER';
-            request.scope = 'MANAGER_MEMBERS';
-            request.parentId = UserInfo.getUserId();
-
-            String code = requestService.validatePage(request, access);
-
-            Assert.areEqual('ACCESS_DENIED', code);
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 廃止済みの取得範囲の拒否
-     */
-    @IsTest
-    static void testValidatePage4() {
-        System.runAs(testAdminUser) {
-            OrgExplorerPageRequest request = new OrgExplorerPageRequest();
-            request.requestId = 'retired-scopes';
-            request.mode = 'ROLE';
-            List<String> codes = new List<String>();
-            Test.startTest();
+            // 廃止済みの取得範囲の拒否
+            OrgExplorerPageRequest retiredRequest = new OrgExplorerPageRequest();
+            retiredRequest.requestId = 'retired-scopes';
+            retiredRequest.mode = 'ROLE';
+            List<String> retiredCodes = new List<String>();
             for (
                 String scope : new List<String>{
                     'MANAGER_ROOTS',
@@ -393,11 +257,10 @@ private with sharing class OrgExplorerRequestServiceTest {
                     'NO_ROLE_MEMBERS'
                 }
             ) {
-                request.scope = scope;
-                codes.add(requestService.validatePage(request, new OrgExplorerAccessPolicy()));
+                retiredRequest.scope = scope;
+                retiredCodes.add(requestService.validatePage(retiredRequest, new OrgExplorerAccessPolicy()));
             }
             Integer queries = Limits.getQueries();
-            Test.stopTest();
             Assert.areEqual(
                 new List<String>{
                     'INVALID_REQUEST',
@@ -406,18 +269,11 @@ private with sharing class OrgExplorerRequestServiceTest {
                     'INVALID_REQUEST',
                     'INVALID_REQUEST'
                 },
-                codes
+                retiredCodes
             );
             Assert.areEqual(0, queries);
-        }
-    }
 
-    /**
-     * 不正な用途・対象型・検索条件を問い合わせ前に拒否
-     */
-    @IsTest
-    static void testValidatePage5() {
-        System.runAs(testAdminUser) {
+            // 不正な用途・対象型・検索条件を問い合わせ前に拒否
             OrgExplorerPageRequest missingParent = managerPage('MANAGER_MEMBERS', null);
             OrgExplorerPageRequest wrongScope = managerPage('UNKNOWN', null);
             OrgExplorerPageRequest wrongType = managerPage(
@@ -428,40 +284,143 @@ private with sharing class OrgExplorerRequestServiceTest {
             );
             OrgExplorerPageRequest oversized = managerPage('MANAGER_STRUCTURE', null);
             oversized.cursor = 'x'.repeat(4097);
-            OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            Test.startTest();
-            List<String> codes = new List<String>{
-                requestService.validatePage(null, access),
-                requestService.validatePage(missingParent, access),
-                requestService.validatePage(wrongScope, access),
-                requestService.validatePage(wrongType, access),
-                requestService.validatePage(oversized, access)
+            OrgExplorerAccessPolicy invalidAccess = new OrgExplorerAccessPolicy();
+            List<String> invalidCodes = new List<String>{
+                requestService.validatePage(null, invalidAccess),
+                requestService.validatePage(missingParent, invalidAccess),
+                requestService.validatePage(wrongScope, invalidAccess),
+                requestService.validatePage(wrongType, invalidAccess),
+                requestService.validatePage(oversized, invalidAccess)
             };
             Integer queryCount = Limits.getQueries();
-            Test.stopTest();
-            for (String code : codes) {
+            for (String code : invalidCodes) {
                 Assert.areEqual('INVALID_REQUEST', code);
             }
             Assert.areEqual(0, queryCount);
+
+            // 取得位置を省略した構造要求の受付
+            for (String mode : new List<String>{ 'ROLE', 'MANAGER' }) {
+                OrgExplorerPageRequest defaultPageRequest = (OrgExplorerPageRequest) JSON.deserialize(
+                    '{"requestId":"structure-json","mode":"' + mode + '","scope":"' + mode + '_STRUCTURE","includeInactive":true}',
+                    OrgExplorerPageRequest.class
+                );
+                Assert.areEqual('', requestService.validatePage(defaultPageRequest, new OrgExplorerAccessPolicy()));
+            }
+            Test.stopTest();
         }
     }
 
     /**
-     * 取得位置を省略した構造要求の受付
+     * 所属一覧に必要な親IDの種別と所属項目の参照権限を確認
      */
-    @IsTest
-    static void testValidatePage6() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (String mode : new List<String>{ 'ROLE', 'MANAGER' }) {
-                OrgExplorerPageRequest request = (OrgExplorerPageRequest) JSON.deserialize(
-                    '{"requestId":"structure-json","mode":"' + mode + '","scope":"' + mode + '_STRUCTURE","includeInactive":true}',
-                    OrgExplorerPageRequest.class
-                );
-                Assert.areEqual('', requestService.validatePage(request, new OrgExplorerAccessPolicy()));
-            }
-            Test.stopTest();
-        }
+    private static void verifyMemberPage() {
+        // 親 ID 未指定時の所属一覧の照会抑止
+        OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+        request.requestId = 'missing-parent';
+        request.mode = 'ROLE';
+        request.scope = 'ROLE_MEMBERS';
+
+        String code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
+
+        Assert.areEqual('INVALID_REQUEST', code);
+
+        // ユーザー ID によるロール構造取得の拒否
+        request = new OrgExplorerPageRequest();
+        request.requestId = 'wrong-parent';
+        request.mode = 'ROLE';
+        request.scope = 'ROLE_STRUCTURE';
+        request.parentId = testAdminUser.Id;
+
+        code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
+
+        Assert.areEqual('INVALID_REQUEST', code);
+
+        request = new OrgExplorerPageRequest();
+        request.requestId = 'membership-denied';
+        request.mode = 'ROLE';
+        request.scope = 'ROLE_MEMBERS';
+        request.parentId = Id.valueOf(
+            UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+            String.valueOf(1).leftPad(12, '0')
+        );
+        OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+        access.rolesEnabled = true;
+        access.membershipEnabled = false;
+
+        code = requestService.validatePage(request, access);
+
+        Assert.areEqual('ACCESS_DENIED', code);
+    }
+
+    /**
+     * 上司階層とロール階層の権限と入力条件を区別
+     */
+    private static void verifyHierarchyPermissions() {
+        // 上司構造はロール参照権限なしでも上司項目の権限で利用可能
+        OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+        access.rolesEnabled = false;
+        access.membershipEnabled = false;
+        access.managerEnabled = true;
+        OrgExplorerPageRequest request = new OrgExplorerPageRequest();
+        request.requestId = 'manager-access';
+        request.mode = 'MANAGER';
+        request.scope = 'MANAGER_STRUCTURE';
+
+        String code = requestService.validatePage(request, access);
+
+        Assert.areEqual('', code);
+
+        // ロールの参照権限があっても上司項目を参照できなければ拒否
+        access = new OrgExplorerAccessPolicy();
+        access.rolesEnabled = true;
+        access.managerEnabled = false;
+        // 壊れた継続値とモード・対象種別の混在を拒否
+        request = new OrgExplorerPageRequest();
+        request.requestId = 'manager-denied';
+        request.mode = 'MANAGER';
+        request.scope = 'MANAGER_STRUCTURE';
+
+        code = requestService.validatePage(request, access);
+
+        Assert.areEqual('ACCESS_DENIED', code);
+
+        request = new OrgExplorerPageRequest();
+        request.requestId = 'wrong-manager-mode';
+        request.scope = 'MANAGER_STRUCTURE';
+
+        request.mode = 'ROLE';
+        code = requestService.validatePage(request, new OrgExplorerAccessPolicy());
+
+        Assert.areEqual('INVALID_REQUEST', code);
+    }
+
+    /**
+     * 階層の起点がない場合も必要な参照権限を確認
+     */
+    private static void verifyHierarchyRoot() {
+        // 不正な起点・権限・条件のカーソルを拒否
+        OrgExplorerPageRequest request = structureRequest(targetId(2000));
+        OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
+
+        access.rolesEnabled = false;
+        Assert.areEqual('ACCESS_DENIED', requestService.validatePage(request, access));
+        request.parentId = null;
+        Assert.areEqual('ACCESS_DENIED', requestService.validatePage(request, access));
+        access.rolesEnabled = true;
+        Assert.areEqual('', requestService.validatePage(request, access));
+
+        // 直属部下の一覧でも上司項目の参照を要求
+        access = new OrgExplorerAccessPolicy();
+        access.managerEnabled = false;
+        request = new OrgExplorerPageRequest();
+        request.requestId = 'manager-members-access';
+        request.mode = 'MANAGER';
+        request.scope = 'MANAGER_MEMBERS';
+        request.parentId = UserInfo.getUserId();
+
+        String code = requestService.validatePage(request, access);
+
+        Assert.areEqual('ACCESS_DENIED', code);
     }
 
     /**

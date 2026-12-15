@@ -62,7 +62,7 @@ public with sharing class AccountDataQualityScanSelector {
             FROM
                 DataQualityScan__c
             WHERE
-                Active_Key__c =: AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
+                ActiveKey__c =: AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
             WITH USER_MODE
             LIMIT 1
         ];
@@ -79,16 +79,16 @@ public with sharing class AccountDataQualityScanSelector {
             SELECT
                  Id
                 ,Status__c
-                ,Total_Count__c
-                ,Processed_Count__c
-                ,Missing_Phone_Count__c
-                ,Missing_Industry_Count__c
-                ,Missing_Address_Count__c
-                ,Missing_Website_Count__c
-                ,Missing_Account_Number_Count__c
-                ,Started_At__c
-                ,Completed_At__c
-                ,Error_Message__c
+                ,TotalCount__c
+                ,ProcessedCount__c
+                ,MissingPhoneCount__c
+                ,MissingIndustryCount__c
+                ,MissingAddressCount__c
+                ,MissingWebsiteCount__c
+                ,MissingAccountNumberCount__c
+                ,StartedAt__c
+                ,CompletedAt__c
+                ,ErrorMessage__c
             FROM
                 DataQualityScan__c
             WITH USER_MODE
@@ -113,17 +113,17 @@ public with sharing class AccountDataQualityScanSelector {
             SELECT
                  Id
                 ,Status__c
-                ,Active_Key__c
-                ,Total_Count__c
-                ,Processed_Count__c
-                ,Missing_Phone_Count__c
-                ,Missing_Industry_Count__c
-                ,Missing_Address_Count__c
-                ,Missing_Website_Count__c
-                ,Missing_Account_Number_Count__c
-                ,Started_At__c
-                ,Completed_At__c
-                ,Error_Message__c
+                ,ActiveKey__c
+                ,TotalCount__c
+                ,ProcessedCount__c
+                ,MissingPhoneCount__c
+                ,MissingIndustryCount__c
+                ,MissingAddressCount__c
+                ,MissingWebsiteCount__c
+                ,MissingAccountNumberCount__c
+                ,StartedAt__c
+                ,CompletedAt__c
+                ,ErrorMessage__c
             FROM
                 DataQualityScan__c
             WHERE

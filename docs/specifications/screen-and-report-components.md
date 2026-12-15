@@ -340,11 +340,11 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | [oauthTokenIssuance](../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuance.js) | [oauthTokenIssuanceLogic.js](../../force-app/main/default/lwc/oauthTokenIssuance/oauthTokenIssuanceLogic.js) |
 
-| Apex 本体                                                                                             | 対応テスト                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OAuthTokenIssuanceController](../../force-app/main/default/classes/OAuthTokenIssuanceController.cls) | [OAuthTokenIssuanceControllerTest](../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)                                                                                                          |
-| [OAuthTokenIssuanceResult](../../force-app/main/default/classes/OAuthTokenIssuanceResult.cls)         | [OAuthTokenIssuanceControllerTest](../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)、[OAuthTokenIssuanceServiceTest](../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls) |
-| [OAuthTokenIssuanceService](../../force-app/main/default/classes/OAuthTokenIssuanceService.cls)       | [OAuthTokenIssuanceServiceTest](../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                                                                                                                |
+| Apex 本体                                                                                             | 対応テスト                                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [OAuthTokenIssuanceController](../../force-app/main/default/classes/OAuthTokenIssuanceController.cls) | [OAuthTokenIssuanceControllerTest](../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls) |
+| [OAuthTokenIssuanceResult](../../force-app/main/default/classes/OAuthTokenIssuanceResult.cls)         | [OAuthTokenIssuanceResultTest](../../force-app/main/default/classes/OAuthTokenIssuanceResultTest.cls)         |
+| [OAuthTokenIssuanceService](../../force-app/main/default/classes/OAuthTokenIssuanceService.cls)       | [OAuthTokenIssuanceServiceTest](../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)       |
 
 ### [Sandboxマスキング](lwc/sandbox-masking/index.md)
 
@@ -352,20 +352,20 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [sandboxMasking](../../force-app/main/default/lwc/sandboxMasking/sandboxMasking.js) | [sandboxMaskingLogic.js](../../force-app/main/default/lwc/sandboxMasking/sandboxMaskingLogic.js) |
 
-| Apex 本体                                                                                                     | 対応テスト                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [SandboxMaskingBatch](../../force-app/main/default/classes/SandboxMaskingBatch.cls)                           | [SandboxMaskingBatchTest](../../force-app/main/default/classes/SandboxMaskingBatchTest.cls)                 |
-| [SandboxMaskingBatchSelector](../../force-app/main/default/classes/SandboxMaskingBatchSelector.cls)           | [SandboxMaskingBatchSelectorTest](../../force-app/main/default/classes/SandboxMaskingBatchSelectorTest.cls) |
-| [SandboxMaskingBatchService](../../force-app/main/default/classes/SandboxMaskingBatchService.cls)             | [SandboxMaskingBatchServiceTest](../../force-app/main/default/classes/SandboxMaskingBatchServiceTest.cls)   |
-| [SandboxMaskingBatchWrapper](../../force-app/main/default/classes/SandboxMaskingBatchWrapper.cls)             | [SandboxMaskingBatchWrapperTest](../../force-app/main/default/classes/SandboxMaskingBatchWrapperTest.cls)   |
-| [SandboxMaskingController](../../force-app/main/default/classes/SandboxMaskingController.cls)                 | [SandboxMaskingControllerTest](../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)       |
-| [SandboxMaskingManualFieldService](../../force-app/main/default/classes/SandboxMaskingManualFieldService.cls) | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
-| [SandboxMaskingObjectService](../../force-app/main/default/classes/SandboxMaskingObjectService.cls)           | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
-| [SandboxMaskingPreviewWrapper](../../force-app/main/default/classes/SandboxMaskingPreviewWrapper.cls)         | [SandboxMaskingControllerTest](../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)       |
-| [SandboxMaskingSelector](../../force-app/main/default/classes/SandboxMaskingSelector.cls)                     | [SandboxMaskingSelectorTest](../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)           |
-| [SandboxMaskingService](../../force-app/main/default/classes/SandboxMaskingService.cls)                       | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
-| [SandboxMaskingStandardRules](../../force-app/main/default/classes/SandboxMaskingStandardRules.cls)           | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)             |
-| [SandboxMaskingWrapper](../../force-app/main/default/classes/SandboxMaskingWrapper.cls)                       | [SandboxMaskingWrapperTest](../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)             |
+| Apex 本体                                                                                                     | 対応テスト                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [SandboxMaskingBatch](../../force-app/main/default/classes/SandboxMaskingBatch.cls)                           | [SandboxMaskingBatchTest](../../force-app/main/default/classes/SandboxMaskingBatchTest.cls)                           |
+| [SandboxMaskingBatchSelector](../../force-app/main/default/classes/SandboxMaskingBatchSelector.cls)           | [SandboxMaskingBatchSelectorTest](../../force-app/main/default/classes/SandboxMaskingBatchSelectorTest.cls)           |
+| [SandboxMaskingBatchService](../../force-app/main/default/classes/SandboxMaskingBatchService.cls)             | [SandboxMaskingBatchServiceTest](../../force-app/main/default/classes/SandboxMaskingBatchServiceTest.cls)             |
+| [SandboxMaskingBatchWrapper](../../force-app/main/default/classes/SandboxMaskingBatchWrapper.cls)             | [SandboxMaskingBatchWrapperTest](../../force-app/main/default/classes/SandboxMaskingBatchWrapperTest.cls)             |
+| [SandboxMaskingController](../../force-app/main/default/classes/SandboxMaskingController.cls)                 | [SandboxMaskingControllerTest](../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)                 |
+| [SandboxMaskingManualFieldService](../../force-app/main/default/classes/SandboxMaskingManualFieldService.cls) | [SandboxMaskingManualFieldServiceTest](../../force-app/main/default/classes/SandboxMaskingManualFieldServiceTest.cls) |
+| [SandboxMaskingObjectService](../../force-app/main/default/classes/SandboxMaskingObjectService.cls)           | [SandboxMaskingObjectServiceTest](../../force-app/main/default/classes/SandboxMaskingObjectServiceTest.cls)           |
+| [SandboxMaskingPreviewWrapper](../../force-app/main/default/classes/SandboxMaskingPreviewWrapper.cls)         | [SandboxMaskingPreviewWrapperTest](../../force-app/main/default/classes/SandboxMaskingPreviewWrapperTest.cls)         |
+| [SandboxMaskingSelector](../../force-app/main/default/classes/SandboxMaskingSelector.cls)                     | [SandboxMaskingSelectorTest](../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)                     |
+| [SandboxMaskingService](../../force-app/main/default/classes/SandboxMaskingService.cls)                       | [SandboxMaskingServiceTest](../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)                       |
+| [SandboxMaskingStandardRules](../../force-app/main/default/classes/SandboxMaskingStandardRules.cls)           | [SandboxMaskingStandardRulesTest](../../force-app/main/default/classes/SandboxMaskingStandardRulesTest.cls)           |
+| [SandboxMaskingWrapper](../../force-app/main/default/classes/SandboxMaskingWrapper.cls)                       | [SandboxMaskingWrapperTest](../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)                       |
 
 ### [設定変更履歴エクスプローラー](lwc/setup-audit-trail-explorer/index.md)
 

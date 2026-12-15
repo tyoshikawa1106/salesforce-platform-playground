@@ -8,6 +8,7 @@
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [画面の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuance.test.js) と [認可処理の Jest](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuanceLogic.test.js) |
 | [Controller の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls) と [Service の Apex テスト](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                  |
+| [OAuthTokenIssuanceResultTest](../../../../force-app/main/default/classes/OAuthTokenIssuanceResultTest.cls) で発行前のトークン、接続情報、エラーはすべて未設定。                                                                        |
 | 組織では両種別のアプリで、登録済みコールバックから未使用のコードを回収し、リフレッシュトークンを表示できることを確認。                                                                                                                  |
 
 ### 画面操作を再現するテスト

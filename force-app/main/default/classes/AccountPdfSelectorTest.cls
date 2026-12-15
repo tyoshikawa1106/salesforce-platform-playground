@@ -3,7 +3,9 @@
  */
 @IsTest
 private with sharing class AccountPdfSelectorTest {
+
     private static final AccountPdfSelector SELECTOR = new AccountPdfSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -19,7 +21,6 @@ private with sharing class AccountPdfSelectorTest {
         accountRecord.Description = 'Selector 説明';
         insert accountRecord;
         List<Account> results;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -27,7 +28,6 @@ private with sharing class AccountPdfSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, results.size());
         Account result = results[0];
         Assert.areEqual(accountRecord.Id, result.Id);
@@ -40,39 +40,27 @@ private with sharing class AccountPdfSelectorTest {
     }
 
     /**
-     * 取引先 ID 未指定時の照会省略
+     * IDが未指定または該当レコードがない場合は空の一覧を返す
      */
     @IsTest
     static void testGetById2() {
-        List<Account> results;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 取引先 ID 未指定時の照会省略
+            List<Account> missingResults;
 
-            results = SELECTOR.getById(null);
+            missingResults = SELECTOR.getById(null);
 
+            Assert.isTrue(missingResults.isEmpty());
+
+            // 存在しない取引先は空の一覧を返却
+            Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            List<Account> unknownResults;
+
+            unknownResults = SELECTOR.getById(missingAccountId);
+
+            Assert.isTrue(unknownResults.isEmpty());
             Test.stopTest();
         }
-
-        Assert.isTrue(results.isEmpty());
-    }
-
-    /**
-     * 存在しない取引先は空の一覧を返却
-     */
-    @IsTest
-    static void testGetById3() {
-        Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-        List<Account> results;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            results = SELECTOR.getById(missingAccountId);
-
-            Test.stopTest();
-        }
-
-        Assert.isTrue(results.isEmpty());
     }
 }
