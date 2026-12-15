@@ -1,6 +1,6 @@
 # SCRT2 Integration User
 
-SCRT2 の連携ユーザーがケースを参照するための権限セットです。
+SCRT2 の連携ユーザーがケースを参照するための権限セット。
 
 API 参照名　[sfdcInternalInt__sfdc_scrt2](../../../force-app/main/default/permissionsets/sfdcInternalInt__sfdc_scrt2.permissionset-meta.xml)
 

@@ -2,7 +2,7 @@
 
 ## 機能の用途
 
-Lightning Experienceの取引先レコードページから、取引先の主要情報をA4縦のPDFとして新しいタブに表示します。LWCクイックアクションを操作入口とし、Visualforce PDFが帳票表示を担当します。
+Lightning Experienceの取引先レコードページから、取引先の主要情報をA4縦のPDFとして新しいタブに表示する。LWCクイックアクションを操作入口とし、Visualforce PDFが帳票表示を担当する。
 
 | 項目       | 内容                                                                         |
 | ---------- | ---------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ Lightning Experienceの取引先レコードページから、取引先の主要
 | [AccountPdfService](../../../../force-app/main/default/classes/AccountPdfService.cls)       | 取引先 PDF の入力検証と表示値作成      | [AccountPdfServiceTest](../../../../force-app/main/default/classes/AccountPdfServiceTest.cls)       |
 | [AccountPdfViewModel](../../../../force-app/main/default/classes/AccountPdfViewModel.cls)   | 取引先 PDF に表示する文字列            | [AccountPdfViewModelTest](../../../../force-app/main/default/classes/AccountPdfViewModelTest.cls)   |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理します。
+テストデータの準備は、対応する対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 
@@ -84,14 +84,14 @@ Lightning Experienceの取引先レコードページから、取引先の主要
 | 住所     | 請求先住所、納入先住所                            |
 | 詳細     | 説明                                              |
 
-説明と住所は入力改行を維持し、長い文字列を折り返します。説明はHTMLとして解釈せず、エスケープした文字列として表示します。長い説明は途中改ページを許可します。
+説明と住所は入力改行を維持し、長い文字列を折り返す。説明はHTMLとして解釈せず、エスケープした文字列として表示する。長い説明は途中改ページを許可する。
 
 | 項目 | 内容                              |
 | ---- | --------------------------------- |
 | 出力 | ブラウザの新しいタブに表示するPDF |
 | 更新 | なし                              |
 
-Salesforce Files、取引先、その他のレコードへPDFや履歴を保存しません。
+Salesforce Files、取引先、その他のレコードへPDFや履歴を保存しない。
 
 ### SOQLで参照するデータ
 
@@ -107,14 +107,14 @@ LIMIT 1
 
 ## 操作
 
-取引先レコードの［PDF出力］を選ぶと、新しいタブに帳票が表示されます。
+取引先レコードの［PDF出力］を選ぶと、新しいタブに帳票が表示される。
 
 | 操作と結果                                     |
 | ---------------------------------------------- |
 | クイックアクションが実行された取引先レコードID |
 | Visualforce URLパラメーターの`accountId`       |
 
-`accountId`はApex側でもID形式と`Account`のSObject種別を検証します。任意の項目名やSOQL条件は受け取りません。
+`accountId`はApex側でもID形式と`Account`のSObject種別を検証する。任意の項目名やSOQL条件は受け取らない。
 
 ---
 

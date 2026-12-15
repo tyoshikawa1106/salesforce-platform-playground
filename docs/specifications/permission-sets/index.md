@@ -29,7 +29,7 @@
 
 Admin Toolkit アプリケーションと各機能にアクセスするための権限セットグループ
 
-[Admin Toolkit アクセス](../../../force-app/main/default/permissionsetgroups/AdminToolkitAccess.permissionsetgroup-meta.xml)（`AdminToolkitAccess`）には、次の権限セットが含まれます。
+[Admin Toolkit アクセス](../../../force-app/main/default/permissionsetgroups/AdminToolkitAccess.permissionsetgroup-meta.xml)（`AdminToolkitAccess`）には、次の権限セットが含まれる。
 
 | グループに含む権限セット         |
 | -------------------------------- |

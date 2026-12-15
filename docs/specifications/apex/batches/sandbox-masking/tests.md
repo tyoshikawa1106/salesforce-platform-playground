@@ -12,4 +12,4 @@
 | [SandboxMaskingBatchWrapperTest](../../../../../force-app/main/default/classes/SandboxMaskingBatchWrapperTest.cls)   | 同じエラーコードを2件加算し、集計値が2になることを確認する。                                                                                                                                                                                                                                                                                                                                                                                         |
 | [SandboxMaskingControllerTest](../../../../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)       | 取引先から行動までのチェーンと追加対象の更新をテストレコードで確認し、レコードを再照会して指定項目の値を検証する。                                                                                                                                                                                                                                                                                                                                   |
 
-Apexテストで作成したレコードはテスト終了時にロールバックされます。Chatterの結果投稿で全体とオブジェクト別の件数を確認。
+Apexテストで作成したレコードはテスト終了時にロールバックされる。Chatterの結果投稿で全体とオブジェクト別の件数を確認。

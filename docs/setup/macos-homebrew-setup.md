@@ -1,11 +1,11 @@
 # macOS 開発環境のセットアップ
 
-この手順では、Apple Silicon Macで Salesforce DX 開発に必要なツール一式を、標準の `/opt/homebrew` にインストールしたHomebrewを使って導入します。
-Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理します。
+Apple Silicon Mac に標準の Homebrew（`/opt/homebrew`）で Salesforce DX 開発ツールを導入する。
+Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理する。
 
 ## 管理対象ツール
 
-このリポジトリで使う主なツールは次のとおりです。
+このリポジトリで使う主なツールは次のとおり。
 
 | ツール           | 役割                                                                 | 管理方法 |
 | ---------------- | -------------------------------------------------------------------- | -------- |
@@ -26,7 +26,7 @@ Homebrew が未インストールの場合は、[Homebrew公式サイト](https:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-Homebrewを現在のshellと以後のzsh login shellで使えるようにします。
+Homebrewを現在のshellと以後のzsh login shellで使えるようにする。
 
 ```sh
 eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -36,7 +36,7 @@ homebrewShellenvLine='eval "$(/opt/homebrew/bin/brew shellenv)"'
 grep -Fqx "$homebrewShellenvLine" ~/.zprofile 2>/dev/null || printf '\n%s\n' "$homebrewShellenvLine" >> ~/.zprofile
 ```
 
-同じ行がある場合は追記しません。この設定は現在のユーザーのzsh login shellへ永続的に適用されます。設定を戻す場合は、`.zprofile`からこの `eval` 行だけを削除し、新しいshellを開く。
+同じ行がある場合は追記しない。この設定は現在のユーザーのzsh login shellへ永続的に適用される。設定を戻す場合は、`.zprofile`からこの `eval` 行だけを削除し、新しいshellを開く。
 
 ---
 
@@ -76,9 +76,9 @@ brew install sf
 
 ## 3. Java JDK
 
-Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要です。
+Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要。
 
-この手順では Homebrew の OpenJDK 25 を使います。
+この手順では Homebrew の OpenJDK 25 を使う。
 
 [Homebrewのopenjdk@25 formula](https://formulae.brew.sh/formula/openjdk@25)を使用。
 
@@ -86,11 +86,11 @@ Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要です
 brew install openjdk@25
 ```
 
-| 項目     | 内容                                                              |
-| -------- | ----------------------------------------------------------------- |
-| macOS    | macOS の Java ランチャーから使えるように登録します。              |
-| 対象     | この手順の対象であるApple Silicon MacのHomebrew標準配置を使用。   |
-| 登録済み | 既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成します。 |
+| 項目     | 内容                                                            |
+| -------- | --------------------------------------------------------------- |
+| macOS    | macOS の Java ランチャーから使えるように登録する。              |
+| 対象     | この手順の対象であるApple Silicon MacのHomebrew標準配置を使用。 |
+| 登録済み | 既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成する。 |
 
 ```sh
 javaTarget="/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk"
@@ -103,7 +103,7 @@ else
 fi
 ```
 
-既存の登録先が表示された場合は、自動で置き換えず、期待するJDKを指しているか確認します。
+既存の登録先が表示された場合は、自動で置き換えず、期待するJDKを指しているか確認する。
 
 新しく作成した登録を戻す場合も、対象がこの手順で作成したsymlinkであることを確認してから、そのsymlinkだけを削除。
 
@@ -118,17 +118,17 @@ java --version
 
 ## 4. Node.js / npm
 
-| 項目           | 内容                                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24 を前提にします。                                                                                                                         |
-| Node.js        | Node.js は Salesforce CLI の付属物ではなく、開発環境の前提として明示的に管理します。<br>Homebrew の `node` には統一せず、Node.js / npm は Volta で管理します。                            |
-| Volta          | Volta を Homebrew でインストールします。<br>[Homebrewのvolta formula](https://formulae.brew.sh/formula/volta)と[Volta公式手順](https://docs.volta.sh/guide/getting-started)を参照します。 |
+| 項目           | 内容                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24 を前提にする。                                                                                                                       |
+| Node.js        | Node.js / npm は Salesforce CLI と独立して Volta で管理する。Homebrew の `node` は使わない。                                                                                          |
+| Volta          | Volta を Homebrew でインストールする。<br>[Homebrewのvolta formula](https://formulae.brew.sh/formula/volta)と[Volta公式手順](https://docs.volta.sh/guide/getting-started)を参照する。 |
 
 ```sh
 brew install volta
 ```
 
-Volta の shim を PATH の前方に追加します。
+Volta の shim を PATH の前方に追加する。
 
 ```sh
 grep -Fqx 'export VOLTA_HOME="$HOME/.volta"' ~/.zprofile 2>/dev/null || printf '\nexport VOLTA_HOME="$HOME/.volta"\n' >> ~/.zprofile
@@ -137,13 +137,13 @@ export VOLTA_HOME="$HOME/.volta"
 export PATH="$VOLTA_HOME/bin:$PATH"
 ```
 
-同じ行がある場合は追記しません。
+同じ行がある場合は追記しない。
 
-この設定は現在のユーザーのzsh login shellへ永続的に適用されます。
+この設定は現在のユーザーのzsh login shellへ永続的に適用される。
 
 設定を戻す場合は、`.zprofile`から上記2行だけを削除し、新しいshellを開く。
 
-Node.js 24 をインストールします。
+Node.js 24 をインストールする。
 
 ```sh
 volta install node@24
@@ -165,18 +165,18 @@ volta list
 
 ## 5. Python 3.13
 
-Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とします。
+Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とする。
 
 ### インストール
 
-Homebrew で Python 3.13 を入れます。
+Homebrew で Python 3.13 を入れる。
 [Homebrewのpython@3.13 formula](https://formulae.brew.sh/formula/python@3.13)を使用。
 
 ```sh
 brew install python@3.13
 ```
 
-Homebrew の versioned Python は `python3.13` を提供します。
+Homebrew の versioned Python は `python3.13` を提供する。
 
 ```sh
 python3.13 --version
@@ -184,9 +184,9 @@ python3.13 --version
 
 ### PATH 設定
 
-ただし、Code Analyzer は環境から `python3` または `python` を探します。
+ただし、Code Analyzer は環境から `python3` または `python` を探す。
 
-macOS では、Homebrew の Python 3.13 が入っていても、`python3` が macOS 標準の古い Python を指すことがあります。
+macOS では、Homebrew の Python 3.13 が入っていても、`python3` が macOS 標準の古い Python を指すことがある。
 
 ```sh
 python3 --version
@@ -196,21 +196,21 @@ python3.13 --version
 # Python 3.13.x
 ```
 
-この状態では、Code Analyzer の Flow engine が次のようなエラーで失敗します。
+この状態では、Code Analyzer の Flow engine が次のようなエラーで失敗する。
 
 ```text
 Could not locate a Python v3.10.0+ install using any of the following:
 ["python3","python"].
 ```
 
-Homebrew Python 3.13 の `python3` / `python` は `libexec/bin` にあります。
+Homebrew Python 3.13 の `python3` / `python` は `libexec/bin` にある。
 
 ```text
 /opt/homebrew/opt/python@3.13/libexec/bin/python3
 /opt/homebrew/opt/python@3.13/libexec/bin/python
 ```
 
-zsh で Homebrew Python 3.13 を優先します。
+zsh で Homebrew Python 3.13 を優先する。
 
 ```sh
 pythonPathLine='export PATH="/opt/homebrew/opt/python@3.13/libexec/bin:$PATH"'
@@ -218,12 +218,12 @@ grep -Fqx "$pythonPathLine" ~/.zprofile 2>/dev/null || printf '\n%s\n' "$pythonP
 export PATH="/opt/homebrew/opt/python@3.13/libexec/bin:$PATH"
 ```
 
-| 項目         | 内容                                                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 重複確認     | 同じ行がある場合は追記しません。                                                                                                                          |
-| 適用範囲     | この設定は現在のユーザーのzsh login shellへ永続的に適用されます。                                                                                         |
-| 元に戻す場合 | 設定を戻す場合は、`.zprofile`からこの `export PATH` 行だけを削除し、新しいshellを開く。                                                                   |
-| 旧設定       | 以前の手順で同じ `export` 行を `.zshrc` に追加している場合は、新しいlogin shellで各ツールの確認が完了してから、該当する行だけを `.zshrc` から削除します。 |
+| 項目         | 内容                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 重複確認     | 同じ行がある場合は追記しない。                                                                                                                          |
+| 適用範囲     | この設定は現在のユーザーのzsh login shellへ永続的に適用される。                                                                                         |
+| 元に戻す場合 | 設定を戻す場合は、`.zprofile`からこの `export PATH` 行だけを削除し、新しいshellを開く。                                                                 |
+| 旧設定       | 以前の手順で同じ `export` 行を `.zshrc` に追加している場合は、新しいlogin shellで各ツールの確認が完了してから、該当する行だけを `.zshrc` から削除する。 |
 
 ### 確認
 
@@ -234,7 +234,7 @@ which python3
 python3 --version
 ```
 
-`python3 --version` が `Python 3.10.x` 以上であれば、Code Analyzer の Flow engine も Python を検出できます。
+`python3 --version` が `Python 3.10.x` 以上であれば、Code Analyzer の Flow engine も Python を検出できる。
 
 ---
 
@@ -246,7 +246,7 @@ Salesforce CLI に Code Analyzer plugin が入っていることを確認。
 sf plugins --core
 ```
 
-`code-analyzer` が表示されれば OK です。
+`code-analyzer` が表示されれば OK。
 
 入っていない場合:
 
@@ -255,7 +255,7 @@ sf plugins install code-analyzer
 sf code-analyzer rules
 ```
 
-Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで自動導入することもできます。前提と手動導入方法はSalesforceの[Code Analyzer公式手順](https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/analyze.html)を参照します。
+Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで自動導入することもできる。前提と手動導入方法はSalesforceの[Code Analyzer公式手順](https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/analyze.html)を参照する。
 
 ---
 
@@ -269,7 +269,7 @@ Homebrew で直接管理しているトップレベルパッケージを確認�
 brew leaves
 ```
 
-このリポジトリ向けには、少なくとも次が含まれていれば十分です。
+このリポジトリ向けには、少なくとも次が含まれていれば十分。
 
 ```text
 gh
@@ -326,16 +326,16 @@ sf plugins --core
 
 [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。
 
-`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現します。
+`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現する。
 
-Python の初期化エラーが出る場合は、`python3 --version` と `which python3` を再確認します。
+Python の初期化エラーが出る場合は、`python3 --version` と `which python3` を再確認する。
 
 ---
 
 ## 9. 定期メンテナンス
 
-Homebrew で管理しているツールは、更新対象と削除対象を確認してから変更します。
-各コマンドの影響と`--dry-run`は、Homebrewの[公式マニュアル](https://docs.brew.sh/Manpage)を参照します。
+Homebrew で管理しているツールは、更新対象と削除対象を確認してから変更する。
+各コマンドの影響と`--dry-run`は、Homebrewの[公式マニュアル](https://docs.brew.sh/Manpage)を参照する。
 
 | コマンド                    | 役割                                       |
 | --------------------------- | ------------------------------------------ |
@@ -367,9 +367,9 @@ brew autoremove --dry-run
 brew cleanup --dry-run
 ```
 
-表示された対象を確認した場合だけ、`--dry-run`を外して実行します。
+表示された対象を確認した場合だけ、`--dry-run`を外して実行する。
 
-引数なしの`brew upgrade`はHomebrew管理対象全体を更新するため、標準手順にはしません。
+引数なしの`brew upgrade`はHomebrew管理対象全体を更新するため、標準手順にはしない。
 
 Homebrew 管理対象の確認:
 

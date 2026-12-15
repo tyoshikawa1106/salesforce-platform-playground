@@ -1,16 +1,16 @@
 # Windows 開発環境のセットアップ
 
-この文書では、Windows で Salesforce DX 開発に必要なツールを導入します。
+この文書では、Windows で Salesforce DX 開発に必要なツールを導入する。
 
 wingetに現行パッケージがあるツールはwingetで管理し、ないツールは提供元の公式インストーラーを使用。
 
-Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理します。
+Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理する。
 
-この文書のコマンド例は、PowerShellとコマンドプロンプトのどちらでも実行できます。
+この文書のコマンド例は、PowerShellとコマンドプロンプトのどちらでも実行できる。
 
 ## 管理対象ツール
 
-このリポジトリで使う主なツールは次のとおりです。
+このリポジトリで使う主なツールは次のとおり。
 
 | ツール           | 役割                                                                 | 管理方法 |
 | ---------------- | -------------------------------------------------------------------- | -------- |
@@ -31,10 +31,10 @@ winget が使えることを確認。
 winget --version
 ```
 
-| 確認項目                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| wingetはWindows 11と現在サポートされているWindows 10の「アプリ インストーラー」に含まれます。<br>利用できない場合は、Microsoftの[wingetのインストール手順](https://learn.microsoft.com/windows/package-manager/winget/)に従って確認します。 |
-| パッケージを導入する前に、既定のwinget sourceで正確なPackage IDが見つかることを確認。<br>`winget show`でパッケージが見つからない場合や、PublisherとInstaller URLが提供元の公式情報と一致しない場合はインストールを止めます。                |
+| 確認項目                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| wingetはWindows 11と現在サポートされているWindows 10の「アプリ インストーラー」に含まれる。<br>利用できない場合は、Microsoftの[wingetのインストール手順](https://learn.microsoft.com/windows/package-manager/winget/)に従って確認する。 |
+| 既定の winget source で Package ID を確認。<br>`winget show` で該当なし、または Publisher・Installer URL が公式情報と異なる場合は導入中止。                                                                                             |
 
 ```text
 winget show --id Git.Git -e --source winget
@@ -68,11 +68,11 @@ gh auth login
 
 Salesforce CLI:
 
-Salesforce CLIには、既定のwinget sourceで利用できる現行パッケージがありません。
+Salesforce CLIには、既定のwinget sourceで利用できる現行パッケージがない。
 
-Salesforceの[Salesforce CLIダウンロードページ](https://developer.salesforce.com/tools/salesforcecli/)から、Windows x64またはWindows ARM64のEXEを選択して実行します。
+Salesforceの[Salesforce CLIダウンロードページ](https://developer.salesforce.com/tools/salesforcecli/)から、Windows x64またはWindows ARM64のEXEを選択して実行する。
 
-インストーラーが完了したら、新しいターミナルを開いて確認します。
+インストーラーが完了したら、新しいターミナルを開いて確認する。
 
 ```text
 sf --version
@@ -82,13 +82,13 @@ sf --version
 
 ## 3. Java JDK
 
-Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要です。
+Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要。
 
-この手順では Temurin 21 JDK を使います。
+この手順では Temurin 21 JDK を使う。
 
-wingetのパッケージ情報で、Eclipse Adoptiumが公開するインストーラーを参照していることを確認してから導入します。
+wingetのパッケージ情報で、Eclipse Adoptiumが公開するインストーラーを参照していることを確認してから導入する。
 
-インストーラー自体の動作は、Eclipse Adoptiumの[Windows MSIインストール手順](https://adoptium.net/installation/windows/)を参照します。
+インストーラー自体の動作は、Eclipse Adoptiumの[Windows MSIインストール手順](https://adoptium.net/installation/windows/)を参照する。
 
 ```text
 winget show --id EclipseAdoptium.Temurin.21.JDK -e --source winget
@@ -106,11 +106,11 @@ where.exe java
 
 ## 4. Node.js / npm
 
-| 項目           | 内容                                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24 を前提にします。                                                                                                         |
-| Node.js        | Node.js は Salesforce CLI の付属物ではなく、開発環境の前提として明示的に管理します。<br>winget の `OpenJS.NodeJS` には統一せず、Node.js / npm は Volta で管理します。     |
-| Volta          | Volta を winget でインストールします。<br>[Volta公式手順](https://docs.volta.sh/guide/getting-started)では、Windowsの推奨インストール方法としてwingetが案内されています。 |
+| 項目           | 内容                                                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24 を前提にする。                                                                                                       |
+| Node.js        | Node.js / npm は Salesforce CLI と独立して Volta で管理する。winget の `OpenJS.NodeJS` は使わない。                                                                   |
+| Volta          | Volta を winget でインストールする。<br>[Volta公式手順](https://docs.volta.sh/guide/getting-started)では、Windowsの推奨インストール方法としてwingetが案内されている。 |
 
 ```text
 winget install --id Volta.Volta -e --source winget
@@ -123,7 +123,7 @@ volta --version
 where.exe volta
 ```
 
-Node.js 24 をインストールします。
+Node.js 24 をインストールする。
 
 ```text
 volta install node@24
@@ -145,13 +145,13 @@ volta list
 
 ## 5. Python 3.13
 
-Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とします。
+Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とする。
 
 ### インストール
 
-wingetのパッケージ情報で、Python Software Foundationが公開するインストーラーを参照していることを確認し、Python 3.13をユーザーscopeへ入れます。
-インストーラーがPATHを設定するため、通常手順ではPATHを直接編集しません。
-Python自体のWindowsでの動作とLauncherは、Pythonの[WindowsでPythonを使う](https://docs.python.org/3.13/using/windows.html)も参照します。
+wingetのパッケージ情報で、Python Software Foundationが公開するインストーラーを参照していることを確認し、Python 3.13をユーザーscopeへ入れる。
+インストーラーがPATHを設定するため、通常手順ではPATHを直接編集しない。
+Python自体のWindowsでの動作とLauncherは、Pythonの[WindowsでPythonを使う](https://docs.python.org/3.13/using/windows.html)も参照する。
 
 ```text
 winget show --id Python.Python.3.13 -e --source winget
@@ -165,7 +165,7 @@ py -3.13 --version
 python --version
 ```
 
-`py -3.13`は成功するが`python`が見つからない場合や別バージョンを指す場合は、PATHを手動追加せず、Windowsの「インストールされているアプリ」からPythonを修復するか、wingetで再インストールします。
+`py -3.13`は成功するが`python`が見つからない場合や別バージョンを指す場合は、PATHを手動追加せず、Windowsの「インストールされているアプリ」からPythonを修復するか、wingetで再インストールする。
 
 ---
 
@@ -177,7 +177,7 @@ Salesforce CLI に Code Analyzer plugin が入っていることを確認。
 sf plugins --core
 ```
 
-`code-analyzer` が表示されれば OK です。
+`code-analyzer` が表示されれば OK。
 
 入っていない場合:
 
@@ -186,7 +186,7 @@ sf plugins install code-analyzer
 sf code-analyzer rules
 ```
 
-Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで自動導入することもできます。前提と手動導入方法はSalesforceの[Code Analyzer公式手順](https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/analyze.html)を参照します。
+Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで自動導入することもできる。前提と手動導入方法はSalesforceの[Code Analyzer公式手順](https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/analyze.html)を参照する。
 
 ---
 
@@ -200,7 +200,7 @@ winget で管理しているパッケージを確認。
 winget list
 ```
 
-このリポジトリ向けには、少なくとも次が含まれていれば十分です。
+このリポジトリ向けには、少なくとも次が含まれていれば十分。
 
 ```text
 Git
@@ -210,7 +210,7 @@ Python 3.13
 Volta
 ```
 
-Salesforce CLIはwinget管理ではないため、この一覧には含まれません。
+Salesforce CLIはwinget管理ではないため、この一覧には含まれない。
 
 ### バージョン
 
@@ -255,18 +255,18 @@ sf plugins --core
 
 ## 8. プロジェクト依存のセットアップ
 
-| 項目             | 内容                                                                                                                                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| プロジェクト設定 | [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。<br>`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現します。 |
-| Python           | Python の初期化エラーが出る場合は、`python --version`、`py -3.13 --version`、`where.exe python` を確認。                                                                                       |
-| PATH             | PATHへ固定パスを追加せず、Pythonの修復または再インストールで直します。                                                                                                                         |
+| 項目             | 内容                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| プロジェクト設定 | [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。<br>`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現する。 |
+| Python           | Python の初期化エラーが出る場合は、`python --version`、`py -3.13 --version`、`where.exe python` を確認。                                                                                     |
+| PATH             | PATHへ固定パスを追加せず、Pythonの修復または再インストールで直す。                                                                                                                           |
 
 ---
 
 ## 9. 定期メンテナンス
 
-winget で管理しているツールは、更新対象を確認してから個別に更新します。
-更新コマンドの動作は、Microsoftの[winget upgrade公式手順](https://learn.microsoft.com/windows/package-manager/winget/upgrade)を参照します。
+winget で管理しているツールは、更新対象を確認してから個別に更新する。
+更新コマンドの動作は、Microsoftの[winget upgrade公式手順](https://learn.microsoft.com/windows/package-manager/winget/upgrade)を参照する。
 
 | コマンド                             | 役割                                     |
 | ------------------------------------ | ---------------------------------------- |
@@ -282,7 +282,7 @@ winget source update
 winget upgrade
 ```
 
-確認後、このリポジトリで使用するパッケージだけを個別に更新します。
+確認後、このリポジトリで使用するパッケージだけを個別に更新する。
 
 ```text
 winget upgrade --id Git.Git -e --source winget
@@ -292,9 +292,9 @@ winget upgrade --id EclipseAdoptium.Temurin.21.JDK -e --source winget
 winget upgrade --id Python.Python.3.13 -e --source winget
 ```
 
-Salesforce CLIの更新は、公式手順に従います。
+Salesforce CLIの更新は、公式手順に従う。
 
-`winget upgrade --all`はこのリポジトリ以外のアプリケーションも更新するため、標準手順にはしません。
+`winget upgrade --all`はこのリポジトリ以外のアプリケーションも更新するため、標準手順にはしない。
 
 管理対象の確認:
 

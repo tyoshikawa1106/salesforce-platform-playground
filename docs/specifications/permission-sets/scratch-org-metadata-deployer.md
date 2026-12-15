@@ -1,6 +1,6 @@
 # Scratch Org Metadata Deployer
 
-Scratch Org の初期反映で、管理ユーザーがトランザクションセキュリティポリシーをデプロイするために使用します。
+Scratch Org の初期反映で、管理ユーザーがトランザクションセキュリティポリシーをデプロイするために使用する。
 
 API 参照名　[ScratchOrgMetadataDeployer](../../../force-app/main/default/permissionsets/ScratchOrgMetadataDeployer.permissionset-meta.xml)
 

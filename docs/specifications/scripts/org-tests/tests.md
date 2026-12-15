@@ -18,7 +18,7 @@ Node.jsテストでは、次を確認。
 | 完了後の最終結果取得、監視失敗、開始中と監視中のCtrl+C、結果取得失敗時の復旧案内                   |
 | JSON応答、進捗項目、TTYと非TTYの表示                                                               |
 
-実行コマンドは次のとおりです。
+実行コマンドは次のとおり。
 
 ```sh
 node --test scripts/org-tests/test/*.node.js
