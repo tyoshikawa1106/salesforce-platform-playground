@@ -366,6 +366,10 @@
                                         </td>
                                         <td class="slds-cell-wrap"><div class="c-field-text">{field.descriptionDisplay}</div></td>
                                         <td class="slds-cell-wrap"><div class="c-field-text">{field.helpDisplay}</div></td>
+                                        <td class="slds-cell-wrap">{field.classification.complianceGroup}</td>
+                                        <td class="slds-cell-wrap">{field.classification.securityClassification}</td>
+                                        <td class="slds-cell-wrap">{field.classification.businessStatus}</td>
+                                        <td class="slds-cell-wrap">{field.classification.ownerId}</td>
                                         <td class="slds-cell-wrap">{field.createdAudit.dateText}</td>
                                         <td class="slds-cell-wrap c-audit-value">
                                             <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}>{field.createdAudit.userName}</a>

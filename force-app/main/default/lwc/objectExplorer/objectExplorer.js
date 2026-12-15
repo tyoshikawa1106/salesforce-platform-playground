@@ -179,6 +179,7 @@ export default class ObjectExplorer extends LightningElement {
             { key: 'candidates', text: this.candidateError },
             { key: 'object', text: this.error },
             { key: 'classification', text: this.detail && this.isClassify && this.classifyNoticeIsError && this.classifyNotice },
+            { key: 'structureClassification', text: this.detail?.classificationNotice },
             { key: 'audit', text: this.detail && this.auditNotice }
         ];
         return messages.filter(message => message.text).map(message => ({ ...message, lines: multipleErrorLines(message.text) }));
@@ -961,9 +962,42 @@ export default class ObjectExplorer extends LightningElement {
      */
     async readObjectInfo(name, scope = this.mode) {
         // 構造と参照可否を従来の取得元で確定
-        const data = await getObjectInfo({ objectName: name, mode: scope });
-        // 分類モードと可視カスタム項目がない場合は日時取得のApex要求を省略
-        if (!this.isReference || !data.fields.some((field) => field.custom)) {
+        const info = await getObjectInfo({ objectName: name, mode: scope });
+        if (!this.isReference || !info.fields.length) {
+            return info;
+        }
+        // 監査情報と保存済み分類を並行取得し、同じ選択先の項目だけに対応付ける
+        const [data, classification] = await Promise.all([this.readFieldAudit(info), this.readStructureClassification(info.apiName)]);
+        return {
+            ...data,
+            classificationNotice: classification.notice,
+            fields: data.fields.map(field => ({ ...field, classification: classification.rows[field.apiName] || {} }))
+        };
+    }
+
+    /**
+     * 構造一覧の保存済み分類
+     */
+    async readStructureClassification(objectName) {
+        try {
+            const { rows } = await getClassifyData({ objectName });
+            if (rows && typeof rows === 'object' && !Array.isArray(rows)) {
+                return { rows };
+            }
+            throw new TypeError('分類情報の形式が正しくありません。');
+        } catch (error) {
+            this.reportClientError(error, 'readStructureClassification', 'classification');
+            // 分類の取得に失敗しても項目定義の閲覧を維持する
+            return { rows: {}, notice: 'データ分類を取得できませんでした。対象を選択し直してください。' };
+        }
+    }
+
+    /**
+     * 構造一覧の作成・更新情報
+     */
+    async readFieldAudit(data) {
+        // 可視カスタム項目がない場合は日時取得のApex要求を省略
+        if (!data.fields.some((field) => field.custom)) {
             return data;
         }
         // 初期状態の確認結果を待ち、未認証で既知のAPI失敗を起こさない
@@ -1418,8 +1452,8 @@ export default class ObjectExplorer extends LightningElement {
             const sequence = ++this.detailSequence;
             // 表示中の詳細を優先し、起点へ戻る場合も取得済みの情報を使用
             const current = name === this.detail?.apiName ? this.detail : name === root.apiName ? root : undefined;
-            // 日時取得に失敗した情報は再クリックで取得し直せるようにする
-            const reusable = current && !current.auditNotice;
+            // 日時・分類の取得に失敗した情報は再クリックで取得し直せるようにする
+            const reusable = current && !current.auditNotice && !current.classificationNotice;
             // 新しい操作では前の取得エラーを解除
             this.error = '';
             // 再取得が必要な場合だけ待機表示と操作ロックを開始
@@ -1434,7 +1468,7 @@ export default class ObjectExplorer extends LightningElement {
                 }
                 // 起点の日時再取得が成功した場合も関連図の情報を維持
                 if (name === root.apiName && data !== root) {
-                    this.root = { ...root, fields: data.fields, auditNotice: data.auditNotice };
+                    this.root = { ...root, fields: data.fields, auditNotice: data.auditNotice, classificationNotice: data.classificationNotice };
                 }
                 // 下部の詳細だけを切り替える
                 this.detail = name === root.apiName ? this.root : data;
