@@ -302,15 +302,15 @@ it.each([
     [0, 0, false, '1 / 1'],
     [0, 6, false, '1 / 1'],
     [0, 50, false, '1 / 1'],
-    [0, 51, true, '1 / 2'],
-    [1, 51, false, '2 / 2'],
-    [0, 100, true, '1 / 2'],
-    [1, 101, true, '2 / 3'],
-    [2, 101, false, '3 / 3'],
-    [0, 100001, true, '1 / 2000'],
+    [0, 1001, true, '1 / 2'],
+    [1, 1001, false, '2 / 2'],
+    [0, 2000, true, '1 / 2'],
+    [1, 2001, true, '2 / 3'],
+    [2, 2001, false, '3 / 3'],
+    [0, 100001, true, '1 / 100'],
     [0, undefined, true, '1 / —'],
     [0, undefined, false, '1 / 1']
-])('人数を表示せず50件単位のページ数を表す: %i, %s', (index, count, next, expected) => {
+])('人数を表示せず1000件単位のページ数を表す: %i, %s', (index, count, next, expected) => {
     expect(memberPageLabel(index, count, next)).toBe(expected);
 });
 

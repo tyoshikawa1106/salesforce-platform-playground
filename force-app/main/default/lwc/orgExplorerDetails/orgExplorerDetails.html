@@ -5,7 +5,7 @@
             <slot name="actions"></slot>
         </div>
         <template lwc:if={targetLabel}>
-            <div lwc:if={loading} role="status" class="slds-assistive-text"><span>所属ユーザーを読み込み中…</span></div>
+            <div lwc:if={loading} role="status" class="c-member-table"><span class="slds-assistive-text">所属ユーザーを読み込み中…</span></div>
             <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
@@ -21,14 +21,19 @@
                 </div>
             </div></template>
             <template lwc:elseif={hasRows}>
-                <c-org-explorer-datatable
-                    key-field="recordId"
-                    data={rows}
-                    columns={columns}
-                    show-row-number-column
-                    row-number-offset={rowNumberOffset}
-                    hide-checkbox-column
-                ></c-org-explorer-datatable>
+                <div class="c-member-table">
+                    <c-org-explorer-datatable
+                        enable-infinite-loading={hasMore}
+                        load-more-offset="800"
+                        onloadmore={requestMore}
+                        key-field="recordId"
+                        data={rows}
+                        columns={columns}
+                        show-row-number-column
+                        row-number-offset={rowNumberOffset}
+                        hide-checkbox-column
+                    ></c-org-explorer-datatable>
+                </div>
             </template>
             <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>

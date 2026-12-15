@@ -470,7 +470,7 @@ export function memberPageLabel(index, memberCount, hasNext) {
     if (!Number.isInteger(memberCount) || memberCount < 0)
         return `${current} / ${hasNext ? '—' : current}`;
     // 人数は表示せず、空一覧も先頭の1ページとして扱う。
-    const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 50));
+    const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 1000));
     // 全ユーザーの追加取得や件数照会を行わない。
     return `${current} / ${pages}`;
 }

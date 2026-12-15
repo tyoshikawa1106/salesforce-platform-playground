@@ -12,7 +12,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-table-scroll tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
 .c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
-.c-table-scroll { max-height: 60vh; isolation: isolate; }
+.c-table-scroll { height: 60vh; isolation: isolate; }
 /* 説明とヘルプテキストは改行・折り返しを含めて3行まで表示 */
 .c-field-text { max-block-size: 3lh; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* 縦横スクロール中も列見出しを一覧の上端へ固定 */
@@ -45,9 +45,6 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 /* 所有者候補リストのスクロール範囲 */
 .c-owner-options { max-height: var(--slds-g-sizing-14, 15rem); overflow-y: auto; }
 .c-owner-options [role="option"] { cursor: pointer; white-space: normal; }
-
-/* 候補選択中に行の位置がずれないよう、一覧の高さを確保 */
-.c-table-scroll[data-classify="true"] { min-height: min(var(--slds-g-sizing-15, 20rem), 60vh); }
 
 /* 絞り込み欄と CSV 操作の配置 */
 .c-filter-toolbar { gap: var(--slds-g-spacing-3, 0.75rem); }

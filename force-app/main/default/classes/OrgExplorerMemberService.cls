@@ -153,7 +153,7 @@ public with sharing class OrgExplorerMemberService {
         // 入力レコードを変更しない新しい表示集合
         List<OrgExplorerPageResponse.Node> nodes = new List<OrgExplorerPageResponse.Node>();
         // 境界件数はレコードごとに再計算しない
-        Integer limitCount = Math.min(request.pageSize ?? 50, wrapper.records.size());
+        Integer limitCount = Math.min(request.pageSize ?? 1000, wrapper.records.size());
         // 標準カーソルの順序で一度だけ走査
         for (Integer index = 0; index < limitCount; index++) {
             // 元のレコードをそのまま公開しない
@@ -229,7 +229,7 @@ public with sharing class OrgExplorerMemberService {
     /**
      * 再照会対象のユーザー ID
      * @param fetched 標準ページ、空集合ではnull
-     * @return 最大50件のID
+     * @return 最大1000件のID
      */
     public Set<Id> getMemberIds(Database.CursorFetchResult fetched) {
         // 空カーソルも同じID索引の生成へ渡す

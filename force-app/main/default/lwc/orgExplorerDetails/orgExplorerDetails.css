@@ -9,3 +9,6 @@ h2 {
 .c-member-heading {
     gap: var(--slds-g-spacing-3, 0.75rem);
 }
+.c-member-table {
+    height: max(18.75rem, calc(100dvh - 9.875rem));
+}

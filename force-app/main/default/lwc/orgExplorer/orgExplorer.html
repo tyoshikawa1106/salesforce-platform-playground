@@ -125,6 +125,8 @@
                     mode={mode}
                     target-label={memberTargetLabel}
                     rows={memberRows}
+                    remaining={remainingMembers.length}
+                    onmore={showMoreMembers}
                     row-number-offset={memberRowNumberOffset}
                     columns={memberColumns}
                     loading={memberLoading}
@@ -138,18 +140,18 @@
                     <p class="slds-text-body_small slds-text-color_weak" role="status">{memberNotice}</p>
                 </template>
                 <template lwc:if={showMemberPagination}>
-                    <div class="c-controls slds-m-top_medium slds-grid slds-grid_vertical-align-center slds-wrap" data-member-pagination role="group" aria-label={memberPagingLabel}>
+                    <div class="c-controls slds-m-top_small slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-wrap" data-member-pagination role="group" aria-label={memberPagingLabel}>
                         <lightning-button
                             type="button"
-                            data-direction="previous"
+                            lwc:if={hasPreviousMembers} data-direction="previous"
                             disabled={memberPreviousDisabled}
                             onclick={handleMemberPage}
                             label="前へ"
                         ></lightning-button>
-                        <span>{memberPageLabel}</span>
+                        <span aria-live="polite">{memberPageLabel}ページ</span>
                         <lightning-button
                             type="button"
-                            data-direction="next"
+                            lwc:if={memberNextIndex} data-direction="next"
                             disabled={memberNextDisabled}
                             onclick={handleMemberPage}
                             label="次へ"
