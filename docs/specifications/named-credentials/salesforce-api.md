@@ -9,6 +9,7 @@
 | 外部クライアントアプリケーション                 | [Salesforce API](../external-client-apps/salesforce-api.md) |
 | 表示ラベル                                       | Salesforce API                                              |
 | 名前                                             | `SalesforceApi`                                             |
+| 説明                                             | Salesforce API を使用するための認証設定                     |
 | 認証プロトコル                                   | OAuth 2.0                                                   |
 | 認証フロー種別                                   | 認証コード (ブラウザーフロー)                               |
 | クライアント ID                                  | 作成したアプリのコンシューマー鍵                            |
@@ -24,16 +25,17 @@
 
 ## 外部ログイン情報
 
-| 項目                           | 設定値                            |
-| ------------------------------ | --------------------------------- |
-| 表示ラベル                     | Salesforce API                    |
-| 名前                           | `SalesforceApi`                   |
-| 認証プロトコル                 | OAuth 2.0                         |
-| 認証フロー種別                 | ブラウザーフロー                  |
-| 範囲                           | `api refresh_token openid`        |
-| ID プロバイダー（種類）        | 外部認証 ID プロバイダー          |
-| ID プロバイダー（参照先）      | Salesforce API（`SalesforceApi`） |
-| トークン更新の追加の状況コード | 空欄                              |
+| 項目                           | 設定値                                  |
+| ------------------------------ | --------------------------------------- |
+| 表示ラベル                     | Salesforce API                          |
+| 名前                           | `SalesforceApi`                         |
+| 説明                           | Salesforce API を使用するための認証設定 |
+| 認証プロトコル                 | OAuth 2.0                               |
+| 認証フロー種別                 | ブラウザーフロー                        |
+| 範囲                           | `api refresh_token openid`              |
+| ID プロバイダー（種類）        | 外部認証 ID プロバイダー                |
+| ID プロバイダー（参照先）      | Salesforce API（`SalesforceApi`）       |
+| トークン更新の追加の状況コード | 空欄                                    |
 
 ---
 
@@ -55,6 +57,7 @@
 | -------------------------------- | ----------------------------------------------------------- |
 | 表示ラベル                       | Salesforce API                                              |
 | 名前                             | `SalesforceApi`                                             |
+| 説明                             | Salesforce API を使用するための認証設定                     |
 | URL                              | `https://xxxx.my.salesforce.com`                            |
 | コールアウトに対応               | オン                                                        |
 | 外部ログイン情報                 | Salesforce API（`SalesforceApi`）                           |
