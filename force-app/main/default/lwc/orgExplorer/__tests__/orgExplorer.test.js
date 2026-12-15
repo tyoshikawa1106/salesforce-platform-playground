@@ -385,7 +385,7 @@ it('初期表示は全ロールだけを展開し、選択ロールのユーザ�
         .dispatchEvent(new CustomEvent('nodeselect', { detail: { key: child.key } }));
     await flush();
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rows[0].label).toContain(first.label);
-    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('1 / 2');
+    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('1 / 2ページ');
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rowNumberOffset).toBe(0);
     element.shadowRoot.querySelector('[data-direction="next"]').click();
     await flush();
@@ -399,14 +399,14 @@ it('初期表示は全ロールだけを展開し、選択ロールのユーザ�
     });
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rows[0].label).toContain(second.label);
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rowNumberOffset).toBe(51);
-    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('2 / 2');
+    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('2 / 2ページ');
     const countBeforeSameSelection = rolePages.mock.calls.length;
     element.shadowRoot
         .querySelector('c-org-explorer-canvas')
         .dispatchEvent(new CustomEvent('nodeselect', { detail: { key: child.key } }));
     await flush();
     expect(rolePages).toHaveBeenCalledTimes(countBeforeSameSelection);
-    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('2 / 2');
+    expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe('2 / 2ページ');
     element.shadowRoot.querySelector('[data-direction="previous"]').click();
     await flush();
     expect(rolePages).toHaveBeenLastCalledWith({
@@ -826,10 +826,10 @@ it('上司に切り替えて構造とメンバーを取得しロールの起点�
     await expect(element).toBeAccessible();
 });
 it.each([
-    ['ROLE', 203, 1, false, '1 / 1'],
-    ['ROLE', 1, 203, true, '1 / 5'],
-    ['MANAGER', 203, 1, false, '1 / 1'],
-    ['MANAGER', 1, 203, true, '1 / 5']
+    ['ROLE', 203, 1, false, '1 / 1ページ'],
+    ['ROLE', 1, 4001, true, '1 / 5ページ'],
+    ['MANAGER', 203, 1, false, '1 / 1ページ'],
+    ['MANAGER', 1, 4001, true, '1 / 5ページ']
 ])(
     '構造の人数が古くても一覧カーソルの件数で総ページ数を表示する: %s, %i → %i',
     async (mode, structureCount, totalCount, hasMore, label) => {
@@ -839,7 +839,7 @@ it.each([
             Promise.resolve(
                 request.scope.endsWith('_STRUCTURE')
                     ? { nodes: [target], memberCounts: { [target.recordId]: structureCount } }
-                    : { nodes: [user], memberTotalCount: totalCount, hasMore, nextIndex: hasMore ? 50 : 0 }
+                    : { nodes: [user], memberTotalCount: totalCount, hasMore, nextIndex: hasMore ? 1000 : 0 }
             )
         );
         const element = createElement('c-org-explorer', { is: OrgExplorer });
@@ -854,7 +854,7 @@ it.each([
             .dispatchEvent(new CustomEvent('nodeselect', { detail: { key: target.key } }));
         await flush();
         expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe(label);
-        expect(element.shadowRoot.querySelector('[data-direction="next"]').disabled).toBe(!hasMore);
+        expect(Boolean(element.shadowRoot.querySelector('[data-direction="next"]'))).toBe(hasMore);
         await expect(element).toBeAccessible();
     }
 );
@@ -1565,4 +1565,26 @@ it('メンバーの続きが空でも前のページに戻れる', async () => {
     element.shadowRoot.querySelector('[data-direction="previous"]').click();
     await flush();
     expect(details.rows).toHaveLength(1);
+});
+
+it('メンバーは50行ずつ追加し、同じページの追加表示で再照会しない', async () => {
+    const nodes = Array.from({ length: 51 }, (_, i) => ({ ...user, recordId: 'member' + i }));
+    rolePages.mockImplementation(({ request }) => Promise.resolve(request.scope === 'ROLE_STRUCTURE'
+        ? { nodes: [rootTarget], memberCounts: { root: 51 } }
+        : { nodes, memberTotalCount: 51, hasMore: false }));
+    const element = createElement('c-org-explorer', { is: OrgExplorer });
+    document.body.appendChild(element);
+    await flush();
+    element.shadowRoot.querySelector('c-org-explorer-canvas').dispatchEvent(new CustomEvent('nodeselect', { detail: { key: rootTarget.key } }));
+    await flush();
+    const details = element.shadowRoot.querySelector('c-org-explorer-details');
+    expect(details.rows).toHaveLength(50);
+    const calls = rolePages.mock.calls.length;
+    const table = details.shadowRoot.querySelector('c-org-explorer-datatable');
+    table.dispatchEvent(new CustomEvent('loadmore'));
+    table.dispatchEvent(new CustomEvent('loadmore'));
+    await flush();
+    expect(details.rows).toHaveLength(51);
+    expect(details.rows[50].recordId).toBe('member50');
+    expect(rolePages).toHaveBeenCalledTimes(calls);
 });

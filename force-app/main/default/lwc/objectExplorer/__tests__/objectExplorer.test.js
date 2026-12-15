@@ -1489,3 +1489,33 @@ it('候補の取得失敗と0件を区別し、再試行後は案内を解除す
     expect(lookup.candidateView.items.length).toBe(1);
     expect(element.shadowRoot.textContent).not.toContain('オブジェクト候補を取得できませんでした。もう一度お試しください。');
 });
+
+it.each([['reference', 1000], ['classify', 400]])('項目一覧の追加表示とページ境界 %s', async (mode, size) => {
+    const fields = Array.from({ length: size + 1 }, (_, i) => ({
+        ...objectInfo.fields[0], apiName: 'Field' + i, label: '項目' + i
+    }));
+    getObjectInfo.mockResolvedValue({ ...objectInfo, fields });
+    getClassifyData.mockResolvedValue({ ...classify, rows: Object.fromEntries(fields.map(field => [field.apiName, classify.rows.Name])) });
+    const element = createComponent();
+    await flush();
+    const root = element.shadowRoot;
+    if (mode === 'classify') {
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: mode } }));
+        await flush();
+    }
+    await pickAccount(element);
+    const table = root.querySelector('.c-table-scroll');
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
+    table.scrollTop = 900;
+    table.dispatchEvent(new CustomEvent('scroll'));
+    await flush();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(100);
+    root.querySelector('[data-step="1"]').click();
+    await flush();
+    expect(table.scrollTop).toBe(0);
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(root.querySelector('[data-step="1"]')).toBeNull();
+    root.querySelector('[data-step="-1"]').click();
+    await flush();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
+});

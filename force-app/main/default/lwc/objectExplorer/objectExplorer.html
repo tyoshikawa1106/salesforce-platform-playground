@@ -319,7 +319,7 @@
                         </div>
                     </template>
                 </div>
-                <div class="c-table-scroll slds-scrollable" data-classify={isClassify}>
+                <div class="c-table-scroll slds-scrollable" onscroll={showMoreFields}>
                     <table lwc:ref="fieldTable" style={fieldTableStyle} class="slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small">
                         <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
                         <thead>
@@ -642,14 +642,15 @@
                 <div class="c-pagination slds-grid slds-grid_vertical-align-center slds-grid_align-center slds-m-top_medium slds-wrap">
                     <lightning-button
                         label="前へ"
-                        data-step="-1"
+                        lwc:if={hasPreviousPage} data-step="-1"
                         disabled={previousDisabled}
                         onclick={handlePage}
                     ></lightning-button>
-                    <span>{pageLabel}</span>
+                    <span aria-live="polite">{pageLabel}</span>
+                    <span>{filtered.length}項目</span>
                     <lightning-button
                         label="次へ"
-                        data-step="1"
+                        lwc:if={hasNextPage} data-step="1"
                         disabled={nextDisabled}
                         onclick={handlePage}
                     ></lightning-button>

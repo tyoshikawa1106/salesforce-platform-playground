@@ -23,7 +23,7 @@ private with sharing class OrgExplorerPageRequestTest {
             Assert.areEqual('', value.cursor);
             Assert.isNull(value.paginationCursor);
             Assert.areEqual(0, value.startIndex);
-            Assert.areEqual(50, value.pageSize);
+            Assert.areEqual(1000, value.pageSize);
         }
     }
 }

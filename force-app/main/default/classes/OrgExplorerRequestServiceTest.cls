@@ -133,11 +133,14 @@ private with sharing class OrgExplorerRequestServiceTest {
             String zero = requestService.validateMemberPosition(request);
             request.pageSize = -1;
             String negative = requestService.validateMemberPosition(request);
-            request.pageSize = 51;
+            request.pageSize = 1000;
+            String maximum = requestService.validateMemberPosition(request);
+            request.pageSize = 1001;
             String oversized = requestService.validateMemberPosition(request);
 
             Assert.areEqual('', omitted);
             Assert.areEqual('', small);
+            Assert.areEqual('', maximum);
             Assert.areEqual('INVALID_REQUEST', zero);
             Assert.areEqual('INVALID_REQUEST', negative);
             Assert.areEqual('INVALID_REQUEST', oversized);

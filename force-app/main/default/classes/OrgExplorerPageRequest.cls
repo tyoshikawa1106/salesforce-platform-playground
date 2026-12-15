@@ -31,7 +31,7 @@ public with sharing class OrgExplorerPageRequest {
     @AuraEnabled
     public Integer startIndex { get; set; }
 
-    // 一覧の取得件数、省略時は50件
+    // 一覧の取得件数、省略時は1000件
     @AuraEnabled
     public Integer pageSize { get; set; }
 
@@ -56,6 +56,6 @@ public with sharing class OrgExplorerPageRequest {
         // 先頭ページの取得位置を初期化
         this.startIndex = 0;
         // 通常の一覧表示に使う取得件数を初期化
-        this.pageSize = 50;
+        this.pageSize = 1000;
     }
 }

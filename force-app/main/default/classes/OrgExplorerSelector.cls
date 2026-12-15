@@ -22,7 +22,7 @@ public with sharing class OrgExplorerSelector {
             ' User ' +
             'WHERE' +
             ' Id IN :ids ' +
-            'LIMIT 51',
+            'LIMIT 1000',
             new Map<String, Object>{ 'ids' => ids },
             AccessLevel.USER_MODE
         );
@@ -221,7 +221,7 @@ public with sharing class OrgExplorerSelector {
             memberPredicate(request) +
             ' AND' +
             ' Id IN :ids ' +
-            'LIMIT 50';
+            'LIMIT 1000';
         // ページ取得時点の共有と項目権限を適用
         return Database.queryWithBinds(
             query,
@@ -263,7 +263,7 @@ public with sharing class OrgExplorerSelector {
             WHERE
                 Id IN: ids
             WITH USER_MODE
-            LIMIT 51
+            LIMIT 1000
         ];
     }
     /**

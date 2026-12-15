@@ -96,12 +96,12 @@ public with sharing class OrgExplorerRequestService {
      * 残件数に応じたページサイズ
      * @param cursor 標準カーソル
      * @param startIndex 検証済みの取得位置
-     * @param pageSize 1〜50の検証済み件数、省略時は50
+     * @param pageSize 1〜1000の検証済み件数、省略時は1000
      * @return 空集合では0、それ以外は指定件数以内
      */
     public Integer getMemberFetchSize(Database.PaginationCursor cursor, Integer startIndex, Integer pageSize) {
         // 削除行のスキップと次の位置の計算は標準APIへ委譲
-        return Math.min(pageSize ?? 50, Math.max(0, cursor.getNumRecords() - startIndex));
+        return Math.min(pageSize ?? 1000, Math.max(0, cursor.getNumRecords() - startIndex));
     }
     /**
      * 上司候補の検索条件と権限
@@ -135,7 +135,7 @@ public with sharing class OrgExplorerRequestService {
      */
     private Boolean isMemberPageSizeValid(Integer pageSize) {
         // 境界のない取得や空ページの繰り返しを許可しない
-        return pageSize == null || (pageSize >= 1 && pageSize <= 50);
+        return pageSize == null || (pageSize >= 1 && pageSize <= 1000);
     }
 
     /**
