@@ -13,11 +13,15 @@
         "AccountPdfExportAccess",
         "CaseEmailMessageListAccess",
         "ExternalClientAppManagerAccess",
+        "HerokuPlaygroundIntegrationAccess",
+        "HerokuPlaygroundIntegrationPerUserAccess",
         "OAuthTokenIssuanceAccess",
         "ObjectExplorerAccess",
         "ObjectMetricsOverviewAccess",
         "ObjectRecordSearchAccess",
         "OrgExplorerAccess",
+        "SampleIntegrationAccess",
+        "SampleIntegrationPerUserAccess",
         "TestDataDeleteAccess",
         "UserCreateAssistantAccess",
         "UserLocaleSettingsAccess"
@@ -31,5 +35,13 @@
     "externalClientAppProviders": {
         "ExternalClientAppManager": "ExternalClientAppManager",
         "SalesforceApi": "SalesforceApi"
+    },
+    "externalClientAppPermissionSets": {
+        "ExternalClientAppManager": ["ExternalClientAppManagerAccess"],
+        "HerokuPlaygroundIntegration": ["HerokuPlaygroundIntegrationAccess"],
+        "HerokuPlaygroundIntegrationPerUser": ["HerokuPlaygroundIntegrationPerUserAccess"],
+        "SalesforceApi": ["ObjectExplorerAccess"],
+        "SampleIntegration": ["SampleIntegrationAccess"],
+        "SampleIntegrationPerUser": ["SampleIntegrationPerUserAccess"]
     }
 }

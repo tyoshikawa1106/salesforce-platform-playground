@@ -50,6 +50,8 @@ const ecaFixtureTypes = {
         externalClientApplication: app,
         isClientCredentialsFlowEnabled: String(['HerokuPlaygroundIntegration', 'SampleIntegration'].includes(app)),
         permittedUsersPolicyType: 'AdminApprovedPreAuthorized',
+        commaSeparatedProfile: 'システム管理者',
+        commaSeparatedPermissionSet: 'SourceAccess',
         refreshTokenPolicyType: 'Zero',
         requiredSessionLevel: 'HIGH_ASSURANCE'
     }),
@@ -242,7 +244,7 @@ function withPackage(fn) {
 
 const target = {
     username: 'scratch&admin@example.com',
-    adminProfileName: 'システム管理者',
+    appPermissionSets: scratchOrg.externalClientAppPermissionSets,
     instanceUrl: 'https://test-scratch.scratch.my.salesforce.com',
     providerApps: scratchOrg.externalClientAppProviders,
     appLabels: scratchOrg.externalClientAppLabels
@@ -454,7 +456,40 @@ test('ECAと組織固有の接続定義をGit管理から除外し、manifest範
     }
 });
 
-test('資格情報更新用のアプリに利用権限を追加しない', () =>
+test('利用者未指定の本人認証アプリにアクセスを追加しない', () =>
+    withPackage((base) => {
+        const file = 'extlClntAppOauthPolicies/SampleIntegrationPerUser_defaultPolicy.ecaOauthPlcy';
+        mutateXml(base, file, ({ ExtlClntAppOauthConfigurablePolicies: policy }) => {
+            delete policy.commaSeparatedProfile;
+            delete policy.commaSeparatedPermissionSet;
+        });
+        const { policyDirectory } = prepareEcaPackage(base, target);
+        const policy = parser.parse(
+            readFileSync(path.join(policyDirectory, file), 'utf8')
+        ).ExtlClntAppOauthConfigurablePolicies;
+        assert.equal(policy.commaSeparatedProfile, undefined);
+        assert.equal(policy.commaSeparatedPermissionSet, undefined);
+    }));
+
+test('事前承認の権限セットが未定義なら反映を止める', () =>
+    withPackage((base) => {
+        assert.throws(() => prepareEcaPackage(base, { ...target, appPermissionSets: {} }), /事前承認用の権限セット/);
+    }));
+
+test('共有アプリの事前承認には複数の機能別権限セットを指定できる', () =>
+    withPackage((base) => {
+        const appPermissionSets = { ...target.appPermissionSets, SalesforceApi: ['FirstAccess', 'SecondAccess'] };
+        const { policyDirectory } = prepareEcaPackage(base, { ...target, appPermissionSets });
+        const file = path.join(
+            policyDirectory,
+            'extlClntAppOauthPolicies/SalesforceApi_oauth_defaultPolicy.ecaOauthPlcy'
+        );
+        const policy = parser.parse(readFileSync(file, 'utf8')).ExtlClntAppOauthConfigurablePolicies;
+        assert.equal(policy.commaSeparatedPermissionSet, 'FirstAccess,SecondAccess');
+        assert.equal(policy.commaSeparatedProfile, undefined);
+    }));
+
+test('事前承認は機能別の権限セットを使い、プロファイルを引き継がない', () =>
     withPackage((base) => {
         const { policyDirectory } = prepareEcaPackage(base, target);
         const policy = parser.parse(
@@ -467,7 +502,7 @@ test('資格情報更新用のアプリに利用権限を追加しない', () =>
             )
         ).ExtlClntAppOauthConfigurablePolicies;
         assert.equal(policy.commaSeparatedProfile, undefined);
-        assert.equal(policy.commaSeparatedPermissionSet, undefined);
+        assert.equal(policy.commaSeparatedPermissionSet, 'SampleIntegrationPerUserAccess');
         assert.equal(policy.refreshTokenPolicyType, 'Zero');
         assert.equal(policy.requiredSessionLevel, 'HIGH_ASSURANCE');
     }));

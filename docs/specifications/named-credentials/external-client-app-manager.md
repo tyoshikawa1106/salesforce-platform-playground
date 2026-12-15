@@ -41,13 +41,13 @@
 
 ## プリンシパル
 
-| 項目                 | 設定値                                                                                                                 |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| パラメーター名       | ExternalClientAppManagerUserPrincipal                                                                                  |
-| 連番                 | 1                                                                                                                      |
-| ID 種別              | ユーザーごとのプリンシパル                                                                                             |
-| 範囲                 | -（外部ログイン情報で指定）                                                                                            |
-| プリンシパルアクセス | [ExternalClientAppManagerAccess](../permission-sets/external-client-app-manager-access.md)、システム管理者プロファイル |
+| 項目                 | 設定値                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| パラメーター名       | ExternalClientAppManagerUserPrincipal                                                      |
+| 連番                 | 1                                                                                          |
+| ID 種別              | ユーザーごとのプリンシパル                                                                 |
+| 範囲                 | -（外部ログイン情報で指定）                                                                |
+| プリンシパルアクセス | [ExternalClientAppManagerAccess](../permission-sets/external-client-app-manager-access.md) |
 
 ---
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>サンプル連携（本人認証）の事前承認に使用する権限セット</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>サンプル連携（本人認証）アクセス</label>
+</PermissionSet>

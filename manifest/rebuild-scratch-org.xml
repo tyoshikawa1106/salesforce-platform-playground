@@ -1093,6 +1093,10 @@
         <members>SalesforceApplication</members>
         <members>ScratchOrgMetadataDeployer</members>
         <members>sfdcInternalInt__sfdc_scrt2</members>
+        <members>HerokuPlaygroundIntegrationAccess</members>
+        <members>HerokuPlaygroundIntegrationPerUserAccess</members>
+        <members>SampleIntegrationAccess</members>
+        <members>SampleIntegrationPerUserAccess</members>
         <name>PermissionSet</name>
     </types>
     <types>
