@@ -5,6 +5,7 @@
 private class UserLocaleSettingsServiceTest {
 
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -65,7 +66,6 @@ private class UserLocaleSettingsServiceTest {
     @IsTest
     static void testBuildUpdate() {
         UserLocaleSettingsWrapper options = new UserLocaleSettingsWrapper();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             UserLocaleSettingsWrapper result = service.buildUpdate('ja', 'ja_JP', options);

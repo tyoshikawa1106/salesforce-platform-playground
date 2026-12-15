@@ -64,20 +64,20 @@
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | FlexiPage              | `HomeFlexiPage`                                                    | ホームのメイン領域でデータボードの直下に同じ幅で配置                                                                                                                      |
 | CustomObject・関連設定 | `DataQualityScan__c`                                               | スキャン状態、進捗、集計結果、最終エラーを保持                                                                                                                            |
-| CustomField            | `DataQualityScan__c.Active_Key__c`                                 | Accountスキャンの同時実行を防ぐ一意キー                                                                                                                                   |
+| CustomField            | `DataQualityScan__c.ActiveKey__c`                                  | Accountスキャンの同時実行を防ぐ一意キー                                                                                                                                   |
 | CustomField            | `DataQualityScan__c.Status__c`                                     | `Pending`、`Running`、`Completed`、`Failed`を保持                                                                                                                         |
-| CustomField            | `DataQualityScan__c.Target_Object__c`                              | MVPでは`Account`を保持                                                                                                                                                    |
-| CustomField            | `DataQualityScan__c.Total_Count__c`                                | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Processed_Count__c`                            | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Missing_Phone_Count__c`                        | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Missing_Industry_Count__c`                     | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Missing_Address_Count__c`                      | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Missing_Website_Count__c`                      | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Missing_Account_Number_Count__c`               | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Started_At__c`                                 | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Completed_At__c`                               | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Error_Message__c`                              | スキャン管理項目                                                                                                                                                          |
-| CustomField            | `DataQualityScan__c.Requested_By__c`                               | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.TargetObject__c`                               | MVPでは`Account`を保持                                                                                                                                                    |
+| CustomField            | `DataQualityScan__c.TotalCount__c`                                 | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.ProcessedCount__c`                             | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.MissingPhoneCount__c`                          | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.MissingIndustryCount__c`                       | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.MissingAddressCount__c`                        | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.MissingWebsiteCount__c`                        | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.MissingAccountNumberCount__c`                  | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.StartedAt__c`                                  | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.CompletedAt__c`                                | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.ErrorMessage__c`                               | スキャン管理項目                                                                                                                                                          |
+| CustomField            | `DataQualityScan__c.RequestedBy__c`                                | スキャン管理項目                                                                                                                                                          |
 | Layout                 | `DataQualityScan__c-データ品質スキャンレイアウト`                  | Name、Owner、監査項目を表示する標準レイアウト                                                                                                                             |
 | 設定                   | `DataQualityScan__c-en_US`                                         | 英語ロケールでオブジェクト名を表示する翻訳                                                                                                                                |
 | CustomObject・関連設定 | `DataQualityScan__c`                                               | Sharing Rules: 共有ルールなし                                                                                                                                             |
@@ -133,13 +133,13 @@ LWCは次を表示。
 ```sql
 SELECT Id, Status__c
 FROM DataQualityScan__c
-WHERE Active_Key__c = :AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
+WHERE ActiveKey__c = :AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
 WITH USER_MODE
 LIMIT 1
 ```
 
 ```sql
-SELECT Id, Status__c, Total_Count__c, Processed_Count__c, Missing_Phone_Count__c, Missing_Industry_Count__c, Missing_Address_Count__c, Missing_Website_Count__c, Missing_Account_Number_Count__c, Started_At__c, Completed_At__c, Error_Message__c
+SELECT Id, Status__c, TotalCount__c, ProcessedCount__c, MissingPhoneCount__c, MissingIndustryCount__c, MissingAddressCount__c, MissingWebsiteCount__c, MissingAccountNumberCount__c, StartedAt__c, CompletedAt__c, ErrorMessage__c
 FROM DataQualityScan__c
 WITH USER_MODE
 ORDER BY CreatedDate DESC
@@ -147,7 +147,7 @@ LIMIT 1
 ```
 
 ```sql
-SELECT Id, Status__c, Active_Key__c, Total_Count__c, Processed_Count__c, Missing_Phone_Count__c, Missing_Industry_Count__c, Missing_Address_Count__c, Missing_Website_Count__c, Missing_Account_Number_Count__c, Started_At__c, Completed_At__c, Error_Message__c
+SELECT Id, Status__c, ActiveKey__c, TotalCount__c, ProcessedCount__c, MissingPhoneCount__c, MissingIndustryCount__c, MissingAddressCount__c, MissingWebsiteCount__c, MissingAccountNumberCount__c, StartedAt__c, CompletedAt__c, ErrorMessage__c
 FROM DataQualityScan__c
 WHERE Id = :scanId
 WITH USER_MODE
@@ -186,7 +186,7 @@ LIMIT 1
 
 | 項目      | 内容                                                                                                                                                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 受付時    | 受付時に設定する一意キー `Active_Key__c = 'Account'` は、正常完了時またはFinalizerによる失敗状態の保存時に解除されます。                                                                                                              |
+| 受付時    | 受付時に設定する一意キー `ActiveKey__c = 'Account'` は、正常完了時またはFinalizerによる失敗状態の保存時に解除されます。                                                                                                               |
 | 実行中    | 初回または後続のQueueableが実行開始前に中止されると、そのジョブではFinalizerが登録されません。                                                                                                                                        |
 | Finalizer | Finalizer自体が失敗した場合も、キーが残って次回の開始を妨げることがあります。                                                                                                                                                         |
 | 解除条件  | **停止を確認できない場合は更新しません。<br>** 経過時間、進捗の停滞、単一ジョブの終了、ジョブ履歴が見つからないことだけでは、停止したと判断できません。<br>復旧のためにジョブを中止したり、管理レコードを削除したりしないでください。 |
@@ -196,10 +196,10 @@ LIMIT 1
 対象組織で全利用者のスキャンとApexジョブを参照できる管理者が、次のSOQLで確認します。確認中は新規スキャンの開始を控えるよう利用者に案内します。
 
 ```sql
-SELECT Id, Target_Object__c, Status__c, Active_Key__c, Requested_By__c,
-       Started_At__c, LastModifiedDate, Processed_Count__c, Total_Count__c
+SELECT Id, TargetObject__c, Status__c, ActiveKey__c, RequestedBy__c,
+       StartedAt__c, LastModifiedDate, ProcessedCount__c, TotalCount__c
 FROM DataQualityScan__c
-WHERE Active_Key__c = 'Account'
+WHERE ActiveKey__c = 'Account'
 ```
 
 | 項目       | 内容                                                                                                                            |
@@ -236,12 +236,12 @@ ORDER BY CreatedDate DESC
 | 管理者が組織で許可されたレコード編集手段で対象IDを指定し、次の4項目を一度に保存します。        |
 | キーだけの解除や一括更新は行いません。                                                         |
 
-| 項目               | 設定値                                                                           |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `Status__c`        | `Failed`                                                                         |
-| `Completed_At__c`  | 復旧操作時の現在日時                                                             |
-| `Error_Message__c` | 確認した復旧理由（例「ジョブの中止を確認し、管理者が失敗状態に更新しました。」） |
-| `Active_Key__c`    | 値を消去して空にする（文字列の `null` は入力しない）                             |
+| 項目              | 設定値                                                                           |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `Status__c`       | `Failed`                                                                         |
+| `CompletedAt__c`  | 復旧操作時の現在日時                                                             |
+| `ErrorMessage__c` | 確認した復旧理由（例「ジョブの中止を確認し、管理者が失敗状態に更新しました。」） |
+| `ActiveKey__c`    | 値を消去して空にする（文字列の `null` は入力しない）                             |
 
 要求者、開始日時、集計済み件数は維持します。エラー欄には個人情報や内部の例外詳細を記載しません。保存に失敗した場合は再実行せず、権限や入力エラーを確認。
 
@@ -287,7 +287,7 @@ Pending -> Running -> Completed
 
 | 項目   | 内容                                                                                    |
 | ------ | --------------------------------------------------------------------------------------- |
-| 開始時 | `Pending`または`Running`の間は`Active_Key__c`へ`Account`を設定。                        |
+| 開始時 | `Pending`または`Running`の間は`ActiveKey__c`へ`Account`を設定。                         |
 | 一意性 | この項目の一意制約により、画面のボタン制御とは別に同時開始を拒否します。                |
 | 完了時 | `Completed`または`Failed`へ移るとキーを空にし、新しいスキャンを開始できるようにします。 |
 

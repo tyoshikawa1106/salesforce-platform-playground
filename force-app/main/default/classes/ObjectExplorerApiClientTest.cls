@@ -3,8 +3,10 @@
  */
 @IsTest
 private with sharing class ObjectExplorerApiClientTest {
-    private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     private static ObjectExplorerApiClient fields = new ObjectExplorerApiClient();
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 監査対象IDが空または不正な場合はAPI通信前に拒否
@@ -265,12 +267,13 @@ private with sharing class ObjectExplorerApiClientTest {
     }
 
     /**
-     * 分類取得の件数制限と入力形式を検証
+     * 分類取得条件の不足と上限超過を通信前に拒否
      */
     @IsTest
     static void testReadClassifyData2() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 分類取得の件数制限と入力形式を検証
             try {
                 fields.readClassifyData('Account', new Set<String>());
                 Assert.fail();
@@ -282,6 +285,31 @@ private with sharing class ObjectExplorerApiClientTest {
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
                 Assert.isTrue(error.getMessage().contains('不正'));
+            }
+            Assert.areEqual(0, Limits.getCallouts());
+
+            // 対象名・項目の欠落時の送信抑止
+            for (String objectName : new List<String>{ null, '', '   ' }) {
+                try {
+                    fields.readClassifyData(objectName, new Set<String>{ 'Name' });
+                    Assert.fail();
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('分類'));
+                }
+            }
+                try {
+                    fields.readClassifyData('Account', null);
+                    Assert.fail();
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('分類'));
+                }
+            for (String fieldName : new List<String>{ null, '', '   ' }) {
+                try {
+                    fields.readClassifyData('Account', new Set<String>{ fieldName });
+                    Assert.fail();
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('識別子'));
+                }
             }
             Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
@@ -394,40 +422,6 @@ private with sharing class ObjectExplorerApiClientTest {
             } else {
                 Assert.fail();
             }
-        }
-    }
-
-    /**
-     * 対象名・項目の欠落時の送信抑止
-     */
-    @IsTest
-    static void testReadClassifyData3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            for (String objectName : new List<String>{ null, '', '   ' }) {
-                try {
-                    fields.readClassifyData(objectName, new Set<String>{ 'Name' });
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('分類'));
-                }
-            }
-                try {
-                    fields.readClassifyData('Account', null);
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('分類'));
-                }
-            for (String fieldName : new List<String>{ null, '', '   ' }) {
-                try {
-                    fields.readClassifyData('Account', new Set<String>{ fieldName });
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('識別子'));
-                }
-            }
-            Assert.areEqual(0, Limits.getCallouts());
-            Test.stopTest();
         }
     }
 

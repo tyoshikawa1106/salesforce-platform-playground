@@ -3,7 +3,9 @@
  */
 @IsTest
 private class LoginHistoryExplorerSelectorTest {
+
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

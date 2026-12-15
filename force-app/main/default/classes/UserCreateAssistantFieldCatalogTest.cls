@@ -5,6 +5,7 @@
 private with sharing class UserCreateAssistantFieldCatalogTest {
 
     private static UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

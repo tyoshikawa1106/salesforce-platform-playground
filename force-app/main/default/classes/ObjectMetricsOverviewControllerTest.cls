@@ -15,7 +15,6 @@ private with sharing class ObjectMetricsOverviewControllerTest {
 
         // 実行
         ObjectMetricsOverviewSummaryWrapper summary;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -24,7 +23,6 @@ private with sharing class ObjectMetricsOverviewControllerTest {
 
             Test.stopTest();
         }
-
         // 検証
         Assert.areEqual(ObjectMetricCatalog.getDefinitions().size(), summary.metrics.size());
         Assert.areEqual('accounts', summary.metrics[0].key);

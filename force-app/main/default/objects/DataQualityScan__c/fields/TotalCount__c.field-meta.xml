@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
-    <fullName>Missing_Industry_Count__c</fullName>
-    <description>業種が空の取引先を累積した件数。</description>
+    <fullName>TotalCount__c</fullName>
+    <description>スキャン開始時にCursorへ固定された対象取引先の総件数。</description>
     <externalId>false</externalId>
-    <inlineHelpText>Industryが空の取引先件数を確認します。</inlineHelpText>
-    <label>業種なし件数</label>
+    <inlineHelpText>進捗率の分母となる取引先件数です。</inlineHelpText>
+    <label>対象総件数</label>
     <precision>18</precision>
     <required>false</required>
     <scale>0</scale>

@@ -4,6 +4,7 @@
 @IsTest
 private with sharing class AccountMassUpdateServiceTest {
 
+    private static AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
     private static AccountMassUpdateService service = new AccountMassUpdateService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -46,42 +47,48 @@ private with sharing class AccountMassUpdateServiceTest {
     }
 
     /**
-     * 欠落・重複・上限超過の保存要求を拒否
+     * 保存対象の欠落・重複・上限超過・未設定行を検証
      */
     @IsTest
-    static void testPrepareSave1() {
-        AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
-
+    static void testPrepareSave() {
         System.runAs(testAdminUser) {
+            Test.startTest();
+            // 欠落・重複・上限超過の保存要求を拒否
             Account record = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
-            Map<Id, Datetime> versions = new Map<Id, Datetime>();
+            Map<Id, Datetime> inputsVersions = new Map<Id, Datetime>();
             List<Account> changes = new List<Account>();
             for (Integer position = 1; position <= 3; position++) {
                 Id recordId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + String.valueOf(position).leftPad(12, '0'));
                 changes.add(new Account(Id = recordId, Rating = 'Hot'));
-                versions.put(recordId, System.now());
+                inputsVersions.put(recordId, System.now());
             }
-            Test.startTest();
-            AccountMassUpdateWrapper oversized = boundedService.prepareSave(changes, versions);
-            AccountMassUpdateWrapper missing = boundedService.prepareSave(null, versions);
-            AccountMassUpdateWrapper valid = boundedService.prepareSave(new List<Account>{ changes[0] }, versions);
+            AccountMassUpdateWrapper oversized = boundedService.prepareSave(changes, inputsVersions);
+            AccountMassUpdateWrapper missing = boundedService.prepareSave(null, inputsVersions);
+            AccountMassUpdateWrapper valid = boundedService.prepareSave(new List<Account>{ changes[0] }, inputsVersions);
             Assert.areEqual(new Set<Id>{ record.Id }, valid.recordIds);
-            AccountMassUpdateWrapper exact = boundedService.prepareSave(new List<Account>{ changes[0], changes[1] }, versions);
+            AccountMassUpdateWrapper exact = boundedService.prepareSave(new List<Account>{ changes[0], changes[1] }, inputsVersions);
             Assert.areEqual(2, exact.recordIds.size());
             Assert.areEqual('', exact.errorMessage);
             AccountMassUpdateWrapper duplicate = boundedService.prepareSave(
                 new List<Account>{ changes[0], changes[0] },
-                versions
+                inputsVersions
             );
             AccountMassUpdateWrapper noVersion = boundedService.prepareSave(
                 new List<Account>{ changes[0] },
                 new Map<Id, Datetime>()
             );
-            Test.stopTest();
             Assert.areEqual('更新権限を確認し、1〜2件の変更を指定してください。', oversized.errorMessage);
             Assert.areNotEqual('', missing.errorMessage);
             Assert.areNotEqual('', duplicate.errorMessage);
             Assert.areNotEqual('', noVersion.errorMessage);
+
+            // 更新対象からの null 行の除外
+            Map<Id, Datetime> missingVersions = new Map<Id, Datetime>{ null => System.now() };
+            AccountMassUpdateWrapper result = service.prepareSave(new List<Account>{ null }, missingVersions);
+            Assert.isTrue(result.errorMessage.contains('更新対象'));
+            Assert.isTrue(result.recordIds.isEmpty());
+            Assert.areEqual(0, Limits.getDmlStatements());
+            Test.stopTest();
         }
     }
 
@@ -125,8 +132,6 @@ private with sharing class AccountMassUpdateServiceTest {
      */
     @IsTest
     static void testCreatePage() {
-        AccountMassUpdateService boundedService = new AccountMassUpdateService(2);
-
         System.runAs(testAdminUser) {
             List<Account> records = new List<Account>();
             for (Integer position = 0; position < 3; position++) {
@@ -202,61 +207,6 @@ private with sharing class AccountMassUpdateServiceTest {
             Test.stopTest();
             Assert.areEqual(search.errorMessage, save.errorMessage);
             Assert.isTrue(save.recordIds.isEmpty());
-        }
-    }
-
-    /**
-     * 更新対象からの null 行の除外
-     */
-    @IsTest
-    static void testPrepareSave2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<Id, Datetime> versions = new Map<Id, Datetime>{ null => System.now() };
-            AccountMassUpdateWrapper result = service.prepareSave(new List<Account>{ null }, versions);
-            Assert.isTrue(result.errorMessage.contains('更新対象'));
-            Assert.isTrue(result.recordIds.isEmpty());
-            Assert.areEqual(0, Limits.getDmlStatements());
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 1 行に複数の理由がある部分成功形式を確認
-     */
-    @IsTest
-    static void testDescribe1() {
-        System.runAs(testAdminUser) {
-            Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
-                '{"success":false,"errors":[' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"A different reason for the same code","fields":[]}]}', Database.SaveResult.class
-            );
-            Test.startTest();
-            List<String> reasons = new AccountMassUpdateWrapper.AccountSaveResult().describeAccountSave(result.getErrors()).split('\n');
-            Test.stopTest();
-            Assert.areEqual(2, reasons.size());
-            Assert.isTrue(reasons[0].contains(Account.Name.getDescribe().getLabel()));
-            Assert.isTrue(reasons[1].contains('A different reason for the same code'));
-            Assert.isTrue(reasons[0].contains('Name is required'));
-        }
-    }
-
-    /**
-     * 全件を拒否した DML 例外も同じ案内に変換
-     */
-    @IsTest
-    static void testDescribe2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                insert as user new Account();
-                Assert.fail();
-            } catch (DmlException e) {
-                Assert.isTrue(new AccountMassUpdateWrapper.AccountSaveResult().describeAccountSave(e).contains(e.getDmlMessage(0)));
-            }
-            Test.stopTest();
         }
     }
 }

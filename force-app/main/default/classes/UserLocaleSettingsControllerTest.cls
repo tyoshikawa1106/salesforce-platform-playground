@@ -23,11 +23,13 @@ private class UserLocaleSettingsControllerTest {
     }
 
     /**
-     * 本人の言語と地域だけを保存
+     * 言語設定の保存と不正な値の拒否を確認
      */
     @IsTest
-    static void testSaveSettings1() {
+    static void testSaveSettings() {
         System.runAs(testAdminUser) {
+            Test.startTest();
+            // 本人の言語と地域だけを保存
             List<User> beforeRecords = [
                 SELECT
                      TimeZoneSidKey
@@ -37,9 +39,7 @@ private class UserLocaleSettingsControllerTest {
                 WHERE
                     Id =: testAdminUser.Id
             ];
-            Test.startTest();
-            UserLocaleSettingsWrapper result = UserLocaleSettingsController.saveSettings('en_US', 'en_GB');
-            Test.stopTest();
+            UserLocaleSettingsWrapper validResult = UserLocaleSettingsController.saveSettings('en_US', 'en_GB');
             List<User> records = [
                 SELECT
                      LanguageLocaleKey
@@ -51,11 +51,18 @@ private class UserLocaleSettingsControllerTest {
                 WHERE
                     Id =: testAdminUser.Id
             ];
-            Assert.areEqual('', result.errorMessage);
+            Assert.areEqual('', validResult.errorMessage);
             Assert.areEqual('en_US', records[0].LanguageLocaleKey);
             Assert.areEqual('en_GB', records[0].LocaleSidKey);
             Assert.areEqual(beforeRecords[0].TimeZoneSidKey, records[0].TimeZoneSidKey);
             Assert.areEqual(beforeRecords[0].EmailEncodingKey, records[0].EmailEncodingKey);
+
+            // 無効な入力の DML 抑止
+            Integer statementsBeforeInvalidInput = Limits.getDmlStatements();
+            UserLocaleSettingsWrapper invalidResult = UserLocaleSettingsController.saveSettings('invalid', 'ja_JP');
+            Assert.areEqual('利用可能な言語を選択してください。', invalidResult.errorMessage);
+            Assert.areEqual(statementsBeforeInvalidInput, Limits.getDmlStatements());
+            Test.stopTest();
         }
     }
 
@@ -74,21 +81,6 @@ private class UserLocaleSettingsControllerTest {
             Test.stopTest();
             Assert.isTrue(result.errorMessage.contains(rejected.getErrors()[0].getMessage()));
             Assert.areEqual('ja_JP', result.locale);
-        }
-    }
-
-    /**
-     * 無効な入力の DML 抑止
-     */
-    @IsTest
-    static void testSaveSettings2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            UserLocaleSettingsWrapper result = UserLocaleSettingsController.saveSettings('invalid', 'ja_JP');
-            Integer statements = Limits.getDmlStatements();
-            Test.stopTest();
-            Assert.areEqual('利用可能な言語を選択してください。', result.errorMessage);
-            Assert.areEqual(0, statements);
         }
     }
 }

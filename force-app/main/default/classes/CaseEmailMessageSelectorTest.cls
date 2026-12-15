@@ -18,7 +18,6 @@ private with sharing class CaseEmailMessageSelectorTest {
         insert caseRecord;
         insert createEmailMessages(caseRecord.Id, 2, System.now());
         Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -26,7 +25,6 @@ private with sharing class CaseEmailMessageSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result);
     }
 
@@ -36,7 +34,6 @@ private with sharing class CaseEmailMessageSelectorTest {
     @IsTest
     static void testGetCountByCaseId2() {
         Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -44,83 +41,59 @@ private with sharing class CaseEmailMessageSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, result);
     }
 
     /**
-     * 1件では次ページなしとして返却
+     * ページ上限の前後で最終ページと重複のない継続取得を確認
      */
     @IsTest
     static void testGetByCaseId1() {
-        Case caseRecord = createCaseWithEmailMessages(1);
-        CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 1件では次ページなしとして返却
+            Case singleCaseRecord = createCaseWithEmailMessages(1);
+            CaseEmailMessageWrapper singleResult;
 
-            result = getInitialPage(caseRecord.Id, 2);
+            singleResult = getInitialPage(singleCaseRecord.Id, 2);
 
+            Assert.areEqual(1, singleResult.emailMessages.size());
+            Assert.isFalse(singleResult.hasNextPage);
+
+            // 2件ちょうどでは次ページなしとして返却
+            Case exactCaseRecord = createCaseWithEmailMessages(2);
+            CaseEmailMessageWrapper exactResult;
+
+            exactResult = getInitialPage(exactCaseRecord.Id, 2);
+
+            Assert.areEqual(2, exactResult.emailMessages.size());
+            Assert.isFalse(exactResult.hasNextPage);
+            Assert.areEqual(0, exactResult.nextIndex);
+
+            // 3件を重複なく2ページへ分割
+            Case pagedCaseRecord = createCaseWithEmailMessages(3);
+            CaseEmailMessageWrapper firstPage;
+            CaseEmailMessageWrapper nextPage;
+
+            firstPage = getInitialPage(pagedCaseRecord.Id, 2);
+            nextPage = getNextPage(pagedCaseRecord.Id, firstPage, 2);
+
+            Assert.areEqual(2, firstPage.emailMessages.size());
+            Assert.isTrue(firstPage.hasNextPage);
+            Assert.areEqual(1, nextPage.emailMessages.size());
+            Assert.isFalse(nextPage.hasNextPage);
+            Assert.areNotEqual(firstPage.emailMessages[1].Id, nextPage.emailMessages[0].Id);
+            Assert.areEqual('メール 2', firstPage.emailMessages[0].Subject);
+            Assert.areEqual('メール 0', nextPage.emailMessages[0].Subject);
             Test.stopTest();
         }
-
-        Assert.areEqual(1, result.emailMessages.size());
-        Assert.isFalse(result.hasNextPage);
-    }
-
-    /**
-     * 2件ちょうどでは次ページなしとして返却
-     */
-    @IsTest
-    static void testGetByCaseId2() {
-        Case caseRecord = createCaseWithEmailMessages(2);
-        CaseEmailMessageWrapper result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = getInitialPage(caseRecord.Id, 2);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(2, result.emailMessages.size());
-        Assert.isFalse(result.hasNextPage);
-        Assert.areEqual(0, result.nextIndex);
-    }
-
-    /**
-     * 3件を重複なく2ページへ分割
-     */
-    @IsTest
-    static void testGetByCaseId3() {
-        Case caseRecord = createCaseWithEmailMessages(3);
-        CaseEmailMessageWrapper firstPage;
-        CaseEmailMessageWrapper nextPage;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            firstPage = getInitialPage(caseRecord.Id, 2);
-            nextPage = getNextPage(caseRecord.Id, firstPage, 2);
-
-            Test.stopTest();
-        }
-
-        Assert.areEqual(2, firstPage.emailMessages.size());
-        Assert.isTrue(firstPage.hasNextPage);
-        Assert.areEqual(1, nextPage.emailMessages.size());
-        Assert.isFalse(nextPage.hasNextPage);
-        Assert.areNotEqual(firstPage.emailMessages[1].Id, nextPage.emailMessages[0].Id);
-        Assert.areEqual('メール 2', firstPage.emailMessages[0].Subject);
-        Assert.areEqual('メール 0', nextPage.emailMessages[0].Subject);
     }
 
     /**
      * 送信日時のないメールを作成日時の順にページ取得
      */
     @IsTest
-    static void testGetByCaseId4() {
+    static void testGetByCaseId2() {
         Case caseRecord = new Case(Subject = '送信日時なし Selector テスト');
         insert caseRecord;
         List<EmailMessage> emailMessages = new List<EmailMessage>{
@@ -132,7 +105,6 @@ private with sharing class CaseEmailMessageSelectorTest {
         Test.setCreatedDate(emailMessages[1].Id, Datetime.newInstance(2026, 7, 16, 9, 0, 0));
         CaseEmailMessageWrapper firstPage;
         CaseEmailMessageWrapper nextPage;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -141,7 +113,6 @@ private with sharing class CaseEmailMessageSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual('古い日時なしメール', firstPage.emailMessages[0].Subject);
         Assert.areEqual('新しい日時なしメール', nextPage.emailMessages[0].Subject);
     }
@@ -150,7 +121,7 @@ private with sharing class CaseEmailMessageSelectorTest {
      * Cursor作成後の削除行を飛ばして次ページを取得
      */
     @IsTest
-    static void testGetByCaseId5() {
+    static void testGetByCaseId3() {
         Case caseRecord = new Case(Subject = '削除行 Selector テスト');
         insert caseRecord;
         List<EmailMessage> emailMessages = createEmailMessages(
@@ -161,7 +132,6 @@ private with sharing class CaseEmailMessageSelectorTest {
         insert emailMessages;
         CaseEmailMessageWrapper firstPage;
         CaseEmailMessageWrapper nextPage;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -171,7 +141,6 @@ private with sharing class CaseEmailMessageSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, nextPage.emailMessages.size());
         Assert.areEqual(emailMessages[0].Id, nextPage.emailMessages[0].Id);
         Assert.isFalse(nextPage.hasNextPage);
@@ -181,9 +150,8 @@ private with sharing class CaseEmailMessageSelectorTest {
      * ケースIDがない場合は空ページを返却
      */
     @IsTest
-    static void testGetByCaseId6() {
+    static void testGetByCaseId4() {
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -191,7 +159,6 @@ private with sharing class CaseEmailMessageSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, result.emailMessages.size());
     }
 

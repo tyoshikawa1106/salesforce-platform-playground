@@ -12,7 +12,6 @@ private with sharing class AccountDeleteBatchTest {
     @IsTest
     static void testExecute1() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account account = new Account(Name = '削除対象');
@@ -57,7 +56,6 @@ private with sharing class AccountDeleteBatchTest {
     @IsTest
     static void testExecute2() {
         setupDeleteAccess();
-
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account first = new Account(Name = '前半');

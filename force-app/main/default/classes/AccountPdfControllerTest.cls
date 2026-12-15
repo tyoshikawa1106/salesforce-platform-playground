@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class AccountPdfControllerTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -20,7 +21,6 @@ private with sharing class AccountPdfControllerTest {
         insert accountRecord;
         setCurrentPage(String.valueOf(accountRecord.Id));
         AccountPdfController result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -28,7 +28,6 @@ private with sharing class AccountPdfControllerTest {
 
             Test.stopTest();
         }
-
         Assert.isFalse(result.hasError);
         Assert.areEqual('', result.errorMessage);
         Assert.areEqual('株式会社 PDF Controller テスト', result.accountData.accountName);
@@ -43,7 +42,6 @@ private with sharing class AccountPdfControllerTest {
     static void testAccountPdfController2() {
         setCurrentPage(null);
         AccountPdfController result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -51,7 +49,6 @@ private with sharing class AccountPdfControllerTest {
 
             Test.stopTest();
         }
-
         Assert.isTrue(result.hasError);
         Assert.isTrue(result.errorMessage.contains('取引先を確認できませんでした'));
     }
@@ -64,7 +61,6 @@ private with sharing class AccountPdfControllerTest {
         Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
         setCurrentPage(String.valueOf(missingAccountId));
         AccountPdfController result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -72,7 +68,6 @@ private with sharing class AccountPdfControllerTest {
 
             Test.stopTest();
         }
-
         Assert.isTrue(result.hasError);
         Assert.isTrue(result.errorMessage.contains('参照権限'));
     }

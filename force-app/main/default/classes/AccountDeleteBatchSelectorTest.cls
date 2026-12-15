@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class AccountDeleteBatchSelectorTest {
 
+    private static AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,7 +15,6 @@ private with sharing class AccountDeleteBatchSelectorTest {
     static void testGetAccounts() {
         System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
-            AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
             Assert.isTrue(selector.getAccounts().iterator().hasNext());
             Test.stopTest();
@@ -27,7 +28,6 @@ private with sharing class AccountDeleteBatchSelectorTest {
     static void testGetNoAccounts() {
         System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
-            AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
             Assert.isFalse(selector.getNoAccounts().iterator().hasNext());
             Test.stopTest();
@@ -41,7 +41,6 @@ private with sharing class AccountDeleteBatchSelectorTest {
     static void testGetJobs() {
         System.runAs(testAdminUser) {
             insert new Account(Name = '対象');
-            AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
             Test.startTest();
             Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
             Assert.areEqual(jobId, selector.getJobs(jobId)[0].Id);

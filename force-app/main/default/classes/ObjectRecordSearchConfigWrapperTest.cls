@@ -22,7 +22,6 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
             new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text')
         };
         ObjectRecordSearchConfigWrapper wrapper;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -35,7 +34,6 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual('accounts', wrapper.metricKey);
         Assert.areEqual('Account', wrapper.objectApiName);
         Assert.areEqual(nameFieldDescribe.getName(), wrapper.nameFieldApiName);

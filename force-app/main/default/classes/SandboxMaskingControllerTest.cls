@@ -68,7 +68,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetFields() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -89,7 +88,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetObjects2() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -104,7 +102,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testPreview1() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -119,7 +116,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetPreview2() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Contact(LastName='確認対象');
@@ -147,7 +143,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetPreview3() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
@@ -179,7 +174,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetPopulatedPreview1() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Case(Subject = '初期表示の検証', Status = 'New', Origin = 'Phone');
@@ -199,7 +193,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetPopulatedPreview3() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             insert as user new Pricebook2(Name = '初期選択の検証');
@@ -216,7 +209,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetPopulatedPreview2() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
@@ -236,7 +228,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testStartRunWithFields1() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, Phone'};
@@ -289,7 +280,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testStartRun2() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Account company = new Account(Name='一括実行テスト');
@@ -333,7 +323,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetAdditionalObjects1() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Map<String, String> labelsByName = new Map<String, String>();
@@ -379,7 +368,6 @@ private class SandboxMaskingControllerTest {
     @IsTest
     static void testGetAdditionalCount() {
         grantFeatureAccess();
-
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();

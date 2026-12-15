@@ -135,16 +135,36 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * JSON配列から所有者のユーザーIDを抽出
+     * 所有者IDのJSON解析・種別・件数上限を検証
      */
     @IsTest
-    static void testParseIds1() {
+    static void testParseIds() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // JSON配列から所有者のユーザーIDを抽出
             Assert.areEqual(
                 new Set<Id>{ testAdminUser.Id },
                 csv.parseIds(JSON.serialize(new List<Id>{ testAdminUser.Id, testAdminUser.Id }))
             );
+
+            // CSV所有者の種別を確認
+            try {
+                csv.parseIds('["001000000000001AAA"]');
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('18桁'));
+            }
+
+            // CSV照合の上限を確認
+            ObjectExplorerOwnerService.CsvOwners limited = new ObjectExplorerOwnerService.CsvOwners(2);
+            String ownerId = String.valueOf(testAdminUser.Id);
+            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId })));
+            try {
+                limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId, ownerId }));
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('2件'));
+            }
             Test.stopTest();
         }
     }
@@ -168,12 +188,13 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 既存の所有者を変更しない場合は無効なユーザーでも許可
+     * 既存所有者の維持と無効な新規所有者の拒否を確認
      */
     @IsTest
-    static void testValidateSelectedOwner1() {
+    static void testValidateSelectedOwner() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 既存の所有者を変更しない場合は無効なユーザーでも許可
             service.validateOwnerReference('', new List<SObject>());
             User owner = new User(Id = testAdminUser.Id, Username = 'owner@example.com', IsActive = false);
             service.validateSelectedOwner(
@@ -182,45 +203,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
                 String.valueOf(testAdminUser.Id)
             );
             Assert.areEqual(testAdminUser.Id, owner.Id);
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 異なる所有者 ID の照合拒否
-     */
-    @IsTest
-    static void testValidateOwnerReference1() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                service.validateOwnerReference(
-                    String.valueOf(testAdminUser.Id),
-                    new List<SObject>{
-                        new User(
-                            Id = Id.valueOf(
-                                User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
-                                '000000000001'
-                            ),
-                            Username = 'other@example.com'
-                        )
-                    }
-                );
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('特定'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 無効ユーザーの新規指定を拒否
-     */
-    @IsTest
-    static void testValidateSelectedOwner2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 無効ユーザーの新規指定を拒否
             try {
                 service.validateSelectedOwner(
                     String.valueOf(testAdminUser.Id),
@@ -238,12 +222,32 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     }
 
     /**
-     * 所有者の表示名と API 識別子の区別
+     * 所有者ID・表示名・解除指定の整合性を検証
      */
     @IsTest
-    static void testValidateOwnerReference2() {
+    static void testValidateOwnerReference() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 異なる所有者 ID の照合拒否
+            try {
+                service.validateOwnerReference(
+                    String.valueOf(testAdminUser.Id),
+                    new List<SObject>{
+                        new User(
+                            Id = Id.valueOf(
+                                User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                                '000000000001'
+                            ),
+                            Username = 'other@example.com'
+                        )
+                    }
+                );
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('特定'));
+            }
+
+            // 所有者の表示名と API 識別子の区別
             try {
                 service.validateOwnerReference(
                     String.valueOf(testAdminUser.Id),
@@ -253,59 +257,13 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             } catch (AuraHandledException error) {
                 Assert.isTrue(error.getMessage().contains('識別子'));
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 解除値と候補の不整合を拒否
-     */
-    @IsTest
-    static void testValidateOwnerReference3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 解除値と候補の不整合を拒否
             try {
                 service.validateOwnerReference('', new List<SObject>{ new User(Id = testAdminUser.Id) });
                 Assert.fail();
             } catch (AuraHandledException error) {
                 Assert.isTrue(error.getMessage().contains('未設定'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * CSV所有者の種別を確認
-     */
-    @IsTest
-    static void testParseIds2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                csv.parseIds('["001000000000001AAA"]');
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('18桁'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * CSV照合の上限を確認
-     */
-    @IsTest
-    static void testParseIds3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            ObjectExplorerOwnerService.CsvOwners limited = new ObjectExplorerOwnerService.CsvOwners(2);
-            String ownerId = String.valueOf(testAdminUser.Id);
-            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId })));
-            try {
-                limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId, ownerId }));
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('2件'));
             }
             Test.stopTest();
         }

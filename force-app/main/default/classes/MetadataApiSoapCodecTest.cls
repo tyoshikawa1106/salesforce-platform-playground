@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class MetadataApiSoapCodecTest {
+
     private static MetadataApiSoapCodec codec = new MetadataApiSoapCodec();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -32,12 +33,13 @@ private with sharing class MetadataApiSoapCodecTest {
     }
 
     /**
-     * 項目の完全名ごとに更新の成功と拒否を判定
+     * SOAP更新結果の対応付けと異常応答の扱いを確認
      */
     @IsTest
-    static void testReadUpdateResults1() {
+    static void testReadUpdateResults() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 項目の完全名ごとに更新の成功と拒否を判定
             // 応答順ではなく完全名で照合
             Map<String, String> results = codec.readUpdateResults(
                 response(
@@ -71,17 +73,72 @@ private with sharing class MetadataApiSoapCodecTest {
 
             Assert.isFalse(results.get('Account.Name').contains('分類更新対象として拒否'));
             Assert.isTrue(results.get('Account.Name').contains('INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST'));
+
+            // 更新結果の欠落
+            try {
+                codec.readUpdateResults(response(''), new Set<String>{ 'Account.Name' });
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('不足'));
+            }
+
+            // 対象外の更新結果の拒否
+            try {
+                codec.readUpdateResults(
+                    response('<result><fullName>Account.Phone</fullName><success>true</success></result>'),
+                    new Set<String>{ 'Account.Name' }
+                );
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('一致'));
+            }
+
+            // 未知の更新ステータスの拒否
+            try {
+                codec.readUpdateResults(
+                    response('<result><fullName>Account.Name</fullName></result>'),
+                    new Set<String>{ 'Account.Name' }
+                );
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('成否'));
+            }
+
+            // 壊れた XML 応答の拒否
+            HttpResponse malformedRaw = new HttpResponse();
+            malformedRaw.setStatusCode(200);
+            malformedRaw.setBody('invalid');
+            try {
+                codec.readUpdateResults(malformedRaw, new Set<String>{ 'Account.Name' });
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('形式'));
+            }
+
+            // 未知の SOAP Fault の保存結果判定
+            HttpResponse faultRaw = new HttpResponse();
+            faultRaw.setStatusCode(500);
+            faultRaw.setBody(
+                '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><env:Fault/></env:Body></env:Envelope>'
+            );
+            try {
+                codec.readUpdateResults(faultRaw, new Set<String>{ 'Account.Name' });
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('[OE-SAVE-UNCONFIRMED]'));
+            }
             Test.stopTest();
         }
     }
 
     /**
-     * 対象と異なる項目定義の拒否
+     * 項目名と識別値の不正をXML作成時に拒否
      */
     @IsTest
-    static void testAppendMetadataField1() {
+    static void testAppendMetadataField() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 対象と異なる項目定義の拒否
             try {
                 createStandardRequest(
                     new Map<String, Map<String, Object>>{
@@ -92,17 +149,8 @@ private with sharing class MetadataApiSoapCodecTest {
             } catch (SalesforceApiClient.IntegrationException error) {
                 Assert.isTrue(error.getMessage().contains('一致'));
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 不正な項目完全名の拒否
-     */
-    @IsTest
-    static void testAppendMetadataField2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 不正な項目完全名の拒否
             try {
                 createStandardRequest(
                     new Map<String, Map<String, Object>>{ 'Account.Name/' => new Map<String, Object>() }
@@ -111,105 +159,14 @@ private with sharing class MetadataApiSoapCodecTest {
             } catch (SalesforceApiClient.IntegrationException error) {
                 Assert.isTrue(error.getMessage().contains('不正'));
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 更新結果の欠落
-     */
-    @IsTest
-    static void testReadUpdateResults2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 識別名が必須の定義に値がない場合はXMLへの追加を拒否
             try {
-                codec.readUpdateResults(response(''), new Set<String>{ 'Account.Name' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不足'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 対象外の更新結果の拒否
-     */
-    @IsTest
-    static void testReadUpdateResults3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                codec.readUpdateResults(
-                    response('<result><fullName>Account.Phone</fullName><success>true</success></result>'),
-                    new Set<String>{ 'Account.Name' }
-                );
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 未知の更新ステータスの拒否
-     */
-    @IsTest
-    static void testReadUpdateResults4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                codec.readUpdateResults(
-                    response('<result><fullName>Account.Name</fullName></result>'),
-                    new Set<String>{ 'Account.Name' }
-                );
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('成否'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 壊れた XML 応答の拒否
-     */
-    @IsTest
-    static void testReadUpdateResults5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            HttpResponse raw = new HttpResponse();
-            raw.setStatusCode(200);
-            raw.setBody('invalid');
-            try {
-                codec.readUpdateResults(raw, new Set<String>{ 'Account.Name' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('形式'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 未知の SOAP Fault の保存結果判定
-     */
-    @IsTest
-    static void testReadUpdateResults6() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            HttpResponse raw = new HttpResponse();
-            raw.setStatusCode(500);
-            raw.setBody(
-                '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><env:Fault/></env:Body></env:Envelope>'
-            );
-            try {
-                codec.readUpdateResults(raw, new Set<String>{ 'Account.Name' });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('[OE-SAVE-UNCONFIRMED]'));
-            }
+                    codec.appendMetadataField(null, 'Account.Name', null);
+                    Assert.fail();
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('識別名'));
+                }
             Test.stopTest();
         }
     }
@@ -257,23 +214,6 @@ private with sharing class MetadataApiSoapCodecTest {
                     Assert.isTrue(e.getMessage().contains('識別子'));
                 }
             }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 識別名が必須の定義に値がない場合はXMLへの追加を拒否
-     */
-    @IsTest
-    static void testAppendMetadataField3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-                try {
-                    codec.appendMetadataField(null, 'Account.Name', null);
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('識別名'));
-                }
             Test.stopTest();
         }
     }

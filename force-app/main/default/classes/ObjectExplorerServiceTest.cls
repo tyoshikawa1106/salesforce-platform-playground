@@ -3,17 +3,19 @@
  */
 @IsTest
 private with sharing class ObjectExplorerServiceTest {
+
     private static ObjectExplorerService service = new ObjectExplorerService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 取得範囲ごとの項目定義と関連有無
+     * 表示モード別の項目情報と未対応モードの拒否を確認
      */
     @IsTest
-    static void testGetObjectInfo1() {
+    static void testGetObjectInfo() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 取得範囲ごとの項目定義と関連有無
             Map<String, Object> full = service.getObjectInfo('Account', 'reference');
             Map<String, Object> fields = service.getObjectInfo('Account', 'fields');
             Map<String, Object> classified = service.getObjectInfo('Account', 'classify');
@@ -22,17 +24,8 @@ private with sharing class ObjectExplorerServiceTest {
             Assert.isTrue(((List<Map<String, Object>>) fields.get('relations')).isEmpty());
             Assert.isTrue(((List<Map<String, Object>>) classified.get('relations')).isEmpty());
             Assert.isFalse(((List<Map<String, Object>>) full.get('relations')).isEmpty());
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 所有者参照の保持と監査参照の除外
-     */
-    @IsTest
-    static void testGetObjectInfo2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 所有者参照の保持と監査参照の除外
             Map<String, Object> data = service.getObjectInfo('User', null);
             Set<String> fieldNames = new Set<String>();
             for (Map<String, Object> field : (List<Map<String, Object>>) data.get('fields')) {
@@ -58,6 +51,14 @@ private with sharing class ObjectExplorerServiceTest {
                 }
             }
             Assert.isTrue(accountOwner);
+
+            // 不明な表示モードを拒否
+            try {
+                service.getObjectInfo('Account', 'invalid');
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isNotNull(error);
+            }
             Test.stopTest();
         }
     }
@@ -88,23 +89,6 @@ private with sharing class ObjectExplorerServiceTest {
             }
             Assert.isTrue(service.searchObjects('__MISSING LABEL__').isEmpty());
             Assert.isTrue(service.searchObjects('NoSuchExplorerObjectXYZ').isEmpty());
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 不明な表示モードを拒否
-     */
-    @IsTest
-    static void testGetObjectInfo3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                service.getObjectInfo('Account', 'invalid');
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
-            }
             Test.stopTest();
         }
     }

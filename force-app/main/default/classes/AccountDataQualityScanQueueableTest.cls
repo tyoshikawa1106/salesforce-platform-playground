@@ -3,13 +3,16 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanQueueableTest {
-    private static final DataQualityScan__c EMPTY_SCAN = new DataQualityScan__c(
-        Target_Object__c = 'Account', Processed_Count__c = 0, Missing_Phone_Count__c = 0,
-        Missing_Industry_Count__c = 0, Missing_Address_Count__c = 0, Missing_Website_Count__c = 0,
-        Missing_Account_Number_Count__c = 0
-    );
+
+    private static AccountDataQualityScanSelector scanSelector = new AccountDataQualityScanSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
+    private static final DataQualityScan__c EMPTY_SCAN = new DataQualityScan__c(
+        TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
+        MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+        MissingAccountNumberCount__c = 0
+    );
 
     /**
      * 1区間で全取引先を集計して完了
@@ -20,16 +23,15 @@ private with sharing class AccountDataQualityScanQueueableTest {
         DataQualityScan__c scanRecord;
         Database.Cursor accountCursor;
         DataQualityScan__c result;
-
         System.runAs(testAdminUser) {
             scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
-            scanRecord.Total_Count__c = 1;
-            scanRecord.Started_At__c = System.now();
-            scanRecord.Requested_By__c = UserInfo.getUserId();
-            scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+            scanRecord.TotalCount__c = 1;
+            scanRecord.StartedAt__c = System.now();
+            scanRecord.RequestedBy__c = UserInfo.getUserId();
+            scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
             insert scanRecord;
-            accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
+            accountCursor = scanSelector.createAccountCursor();
             Test.startTest();
 
             new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id).enqueueInitialJob();
@@ -37,11 +39,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             Test.stopTest();
             result = getScan(scanRecord.Id);
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
-        Assert.areEqual(1, result.Processed_Count__c);
-        Assert.areEqual(1, result.Missing_Phone_Count__c);
-        Assert.isNull(result.Active_Key__c);
+        Assert.areEqual(1, result.ProcessedCount__c);
+        Assert.areEqual(1, result.MissingPhoneCount__c);
+        Assert.isNull(result.ActiveKey__c);
     }
 
     /**
@@ -52,16 +53,15 @@ private with sharing class AccountDataQualityScanQueueableTest {
         DataQualityScan__c scanRecord;
         Database.Cursor accountCursor;
         DataQualityScan__c result;
-
         System.runAs(testAdminUser) {
             scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
-            scanRecord.Total_Count__c = 0;
-            scanRecord.Started_At__c = System.now();
-            scanRecord.Requested_By__c = UserInfo.getUserId();
-            scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+            scanRecord.TotalCount__c = 0;
+            scanRecord.StartedAt__c = System.now();
+            scanRecord.RequestedBy__c = UserInfo.getUserId();
+            scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
             insert scanRecord;
-            accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
+            accountCursor = scanSelector.createAccountCursor();
             Test.startTest();
 
             new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id).enqueueInitialJob();
@@ -69,9 +69,8 @@ private with sharing class AccountDataQualityScanQueueableTest {
             Test.stopTest();
             result = getScan(scanRecord.Id);
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
-        Assert.areEqual(0, result.Processed_Count__c);
+        Assert.areEqual(0, result.ProcessedCount__c);
     }
 
     /**
@@ -88,11 +87,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
         }
         insert accounts;
         DataQualityScan__c result;
-
         System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
-            Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
+            Database.Cursor accountCursor = scanSelector.createAccountCursor();
             AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id);
             job.setFetchSizeForTest(2);
             Test.startTest();
@@ -102,13 +100,12 @@ private with sharing class AccountDataQualityScanQueueableTest {
             Test.stopTest();
             result = getScan(scanRecord.Id);
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
-        Assert.areEqual(5, result.Processed_Count__c);
-        Assert.areEqual(3, result.Missing_Phone_Count__c);
-        Assert.areEqual(1, result.Missing_Website_Count__c);
-        Assert.isNull(result.Active_Key__c);
-        Assert.isNotNull(result.Completed_At__c);
+        Assert.areEqual(5, result.ProcessedCount__c);
+        Assert.areEqual(3, result.MissingPhoneCount__c);
+        Assert.areEqual(1, result.MissingWebsiteCount__c);
+        Assert.isNull(result.ActiveKey__c);
+        Assert.isNotNull(result.CompletedAt__c);
     }
 
     /**
@@ -122,11 +119,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
         }
         insert accounts;
         DataQualityScan__c result;
-
         System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
-            Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
+            Database.Cursor accountCursor = scanSelector.createAccountCursor();
             AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id);
             job.setFetchSizeForTest(1);
             Test.startTest();
@@ -136,11 +132,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             Test.stopTest();
             result = getScan(scanRecord.Id);
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_COMPLETED, result.Status__c);
-        Assert.areEqual(6, result.Processed_Count__c);
-        Assert.areEqual(6, result.Missing_Phone_Count__c);
-        Assert.isNull(result.Active_Key__c);
+        Assert.areEqual(6, result.ProcessedCount__c);
+        Assert.areEqual(6, result.MissingPhoneCount__c);
+        Assert.isNull(result.ActiveKey__c);
     }
 
     /**
@@ -149,14 +144,13 @@ private with sharing class AccountDataQualityScanQueueableTest {
     @IsTest
     static void testExecute1() {
         DataQualityScan__c result;
-
         System.runAs(testAdminUser) {
             DataQualityScan__c scanRecord = EMPTY_SCAN.clone();
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_RUNNING;
-            scanRecord.Total_Count__c = 10;
-            scanRecord.Started_At__c = System.now();
-            scanRecord.Requested_By__c = UserInfo.getUserId();
-            scanRecord.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+            scanRecord.TotalCount__c = 10;
+            scanRecord.StartedAt__c = System.now();
+            scanRecord.RequestedBy__c = UserInfo.getUserId();
+            scanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
             insert scanRecord;
             AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(null, 0, scanRecord.Id);
             Test.startTest();
@@ -166,11 +160,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
             Test.stopTest();
             result = getScan(scanRecord.Id);
         }
-
         Assert.areEqual(AccountDataQualityScanService.STATUS_FAILED, result.Status__c);
-        Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.Error_Message__c);
-        Assert.isNull(result.Active_Key__c);
-        Assert.isNotNull(result.Completed_At__c);
+        Assert.areEqual(AccountDataQualityScanService.SAFE_FAILURE_MESSAGE, result.ErrorMessage__c);
+        Assert.isNull(result.ActiveKey__c);
+        Assert.isNotNull(result.CompletedAt__c);
     }
 
     /**
@@ -192,44 +185,36 @@ private with sharing class AccountDataQualityScanQueueableTest {
                 Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)));
                 new AccountDataQualityScanQueueable(null, 0, scan.Id).execute(context);
                 DataQualityScan__c failed = getScan(scan.Id);
-                Assert.isTrue(failed.Error_Message__c.contains(e.getDmlMessage(0)));
-                Assert.isNull(failed.Active_Key__c);
+                Assert.isTrue(failed.ErrorMessage__c.contains(e.getDmlMessage(0)));
+                Assert.isNull(failed.ActiveKey__c);
             }
             Test.stopTest();
         }
     }
 
     /**
-     * カーソル未指定時のジョブ登録拒否
+     * ジョブ登録に必要なカーソルとスキャンIDの欠落を拒否
      */
     @IsTest
     static void testEnqueueInitialJob5() {
         System.runAs(testAdminUser) {
-            Id scanId = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
-            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(null, 0, scanId);
             Test.startTest();
+            // カーソル未指定時のジョブ登録拒否
+            Id scanId = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            AccountDataQualityScanQueueable missingCursorJob = new AccountDataQualityScanQueueable(null, 0, scanId);
             try {
-                job.enqueueInitialJob();
+                missingCursorJob.enqueueInitialJob();
                 Assert.fail();
             } catch (AccountDataQualityScanService.ScanException e) {
                 Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage());
             }
             Assert.areEqual(0, Limits.getQueueableJobs());
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * スキャン ID 未指定時のジョブ登録拒否
-     */
-    @IsTest
-    static void testEnqueueInitialJob6() {
-        System.runAs(testAdminUser) {
-            Database.Cursor accountCursor = new AccountDataQualityScanSelector().createAccountCursor();
-            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, null);
-            Test.startTest();
+            // スキャン ID 未指定時のジョブ登録拒否
+            Database.Cursor accountCursor = scanSelector.createAccountCursor();
+            AccountDataQualityScanQueueable missingIdJob = new AccountDataQualityScanQueueable(accountCursor, 0, null);
             try {
-                job.enqueueInitialJob();
+                missingIdJob.enqueueInitialJob();
                 Assert.fail();
             } catch (AccountDataQualityScanService.ScanException e) {
                 Assert.areEqual('スキャンを開始するための状態がありません。', e.getMessage());
@@ -306,12 +291,12 @@ private with sharing class AccountDataQualityScanQueueableTest {
         return [
             SELECT
                  Status__c
-                ,Active_Key__c
-                ,Processed_Count__c
-                ,Missing_Phone_Count__c
-                ,Missing_Website_Count__c
-                ,Completed_At__c
-                ,Error_Message__c
+                ,ActiveKey__c
+                ,ProcessedCount__c
+                ,MissingPhoneCount__c
+                ,MissingWebsiteCount__c
+                ,CompletedAt__c
+                ,ErrorMessage__c
             FROM
                 DataQualityScan__c
             WHERE
@@ -327,10 +312,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
     private static DataQualityScan__c createPendingScan(Integer totalCount) {
         DataQualityScan__c scan = EMPTY_SCAN.clone();
         scan.Status__c = AccountDataQualityScanService.STATUS_PENDING;
-        scan.Total_Count__c = totalCount;
-        scan.Started_At__c = System.now();
-        scan.Requested_By__c = UserInfo.getUserId();
-        scan.Active_Key__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
+        scan.TotalCount__c = totalCount;
+        scan.StartedAt__c = System.now();
+        scan.RequestedBy__c = UserInfo.getUserId();
+        scan.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
         return scan;
     }
 }

@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class ObjectMetricsOverviewQueryRunnerTest {
 
+    private static ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -30,8 +32,6 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
         );
         List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
         Integer executedQueryCount;
-        ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Integer queryCountBeforeExecution = Limits.getQueries();
@@ -41,7 +41,6 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
 
             Test.stopTest();
         }
-
         // 取得計画と結果の件数対応を確認
         Integer resultCount = visibleRecordCounts.size();
         Assert.areEqual(2, resultCount);
@@ -51,57 +50,42 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
     }
 
     /**
-     * null の取得計画は SOQL を実行せず空結果を返却
+     * 取得計画または計画要素が未設定の場合は照会しない
      */
     @IsTest
     static void testExecute2() {
-        List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
-        ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // null の取得計画は SOQL を実行せず空結果を返却
+            List<ObjectMetricsOverviewService.ObjectMetricCount> emptyVisibleRecordCounts;
 
-            visibleRecordCounts = queryCoordinator.execute(null);
+            emptyVisibleRecordCounts = queryCoordinator.execute(null);
 
-            Test.stopTest();
-        }
+            // null 入力で結果が追加されていないことを確認
+            Integer resultCount = emptyVisibleRecordCounts.size();
+            Assert.areEqual(0, resultCount);
 
-        // null 入力で結果が追加されていないことを確認
-        Integer resultCount = visibleRecordCounts.size();
-        Assert.areEqual(0, resultCount);
-    }
-
-    /**
-     * null の取得計画要素は SOQL を実行せず未取得を返却
-     */
-    @IsTest
-    static void testExecute3() {
-        List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
-        Integer executedQueryCount;
-        ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // null の取得計画要素は SOQL を実行せず未取得を返却
+            List<ObjectMetricsOverviewService.ObjectMetricCount> invalidVisibleRecordCounts;
+            Integer executedQueryCount;
             Integer queryCountBeforeExecution = Limits.getQueries();
 
-            visibleRecordCounts = queryCoordinator.execute(
+            invalidVisibleRecordCounts = queryCoordinator.execute(
                 new List<ObjectMetricsOverviewService.CountQuery>{ null }
             );
             executedQueryCount = Limits.getQueries() - queryCountBeforeExecution;
 
+            Assert.isFalse(invalidVisibleRecordCounts[0].available);
+            Assert.areEqual(0, executedQueryCount);
             Test.stopTest();
         }
-
-        Assert.isFalse(visibleRecordCounts[0].available);
-        Assert.areEqual(0, executedQueryCount);
     }
 
     /**
      * 一つの取得失敗を正常なゼロ件と区別して他のカードを継続
      */
     @IsTest
-    static void testExecute4() {
-        ObjectMetricsOverviewQueryRunner coordinator = new ObjectMetricsOverviewQueryRunner();
+    static void testExecute3() {
         // 本体の非公開コンストラクタを広げず取得失敗の入力だけを再現
         List<ObjectMetricsOverviewService.CountQuery> plans = (List<ObjectMetricsOverviewService.CountQuery>) JSON.deserialize(
             '[{"metricKey":"invalid","query":"SELECT COUNT() FROM MissingMetricObject__c WITH USER_MODE"},' +
@@ -110,7 +94,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
         );
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<ObjectMetricsOverviewService.ObjectMetricCount> counts = coordinator.execute(plans);
+            List<ObjectMetricsOverviewService.ObjectMetricCount> counts = queryCoordinator.execute(plans);
             Test.stopTest();
             Assert.areEqual(2, counts.size());
             Assert.isFalse(counts[0].available);
@@ -128,7 +112,7 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
             List<ObjectMetricsOverviewService.CountQuery> plans = new List<ObjectMetricsOverviewService.CountQuery>{ null, null };
             Test.startTest();
             try {
-                new ObjectMetricsOverviewQueryRunner().executeWithBudget(plans, 1);
+                queryCoordinator.executeWithBudget(plans, 1);
                 Assert.fail();
             } catch (IllegalArgumentException e) {
                 Assert.isTrue(e.getMessage().contains('SOQL 枠が不足'));

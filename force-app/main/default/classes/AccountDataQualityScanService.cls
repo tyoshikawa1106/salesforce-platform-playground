@@ -39,17 +39,17 @@ public with sharing class AccountDataQualityScanService {
     public DataQualityScan__c createPendingScan(Integer totalCount, Id requestedById) {
         DataQualityScan__c scanRecord = new DataQualityScan__c();
         scanRecord.Status__c = STATUS_PENDING;
-        scanRecord.Target_Object__c = ACCOUNT_OBJECT;
-        scanRecord.Total_Count__c = totalCount ?? 0;
-        scanRecord.Processed_Count__c = 0;
-        scanRecord.Missing_Phone_Count__c = 0;
-        scanRecord.Missing_Industry_Count__c = 0;
-        scanRecord.Missing_Address_Count__c = 0;
-        scanRecord.Missing_Website_Count__c = 0;
-        scanRecord.Missing_Account_Number_Count__c = 0;
-        scanRecord.Started_At__c = System.now();
-        scanRecord.Requested_By__c = requestedById;
-        scanRecord.Active_Key__c = ACCOUNT_ACTIVE_KEY;
+        scanRecord.TargetObject__c = ACCOUNT_OBJECT;
+        scanRecord.TotalCount__c = totalCount ?? 0;
+        scanRecord.ProcessedCount__c = 0;
+        scanRecord.MissingPhoneCount__c = 0;
+        scanRecord.MissingIndustryCount__c = 0;
+        scanRecord.MissingAddressCount__c = 0;
+        scanRecord.MissingWebsiteCount__c = 0;
+        scanRecord.MissingAccountNumberCount__c = 0;
+        scanRecord.StartedAt__c = System.now();
+        scanRecord.RequestedBy__c = requestedById;
+        scanRecord.ActiveKey__c = ACCOUNT_ACTIVE_KEY;
         return scanRecord;
     }
 
@@ -97,15 +97,15 @@ public with sharing class AccountDataQualityScanService {
         List<Account> safeAccounts = accounts ?? new List<Account>();
         ChunkCounts chunkCounts = countMissingValues(safeAccounts);
         Integer safeNextPosition = Math.max(nextPosition ?? 0, 0);
-        Integer totalCount = toInteger(scanRecord.Total_Count__c);
+        Integer totalCount = toInteger(scanRecord.TotalCount__c);
 
         updatedScan.Status__c = STATUS_RUNNING;
-        updatedScan.Processed_Count__c = Math.min(safeNextPosition, totalCount);
-        updatedScan.Missing_Phone_Count__c = toInteger(scanRecord.Missing_Phone_Count__c) + chunkCounts.missingPhoneCount;
-        updatedScan.Missing_Industry_Count__c = toInteger(scanRecord.Missing_Industry_Count__c) + chunkCounts.missingIndustryCount;
-        updatedScan.Missing_Address_Count__c = toInteger(scanRecord.Missing_Address_Count__c) + chunkCounts.missingAddressCount;
-        updatedScan.Missing_Website_Count__c = toInteger(scanRecord.Missing_Website_Count__c) + chunkCounts.missingWebsiteCount;
-        updatedScan.Missing_Account_Number_Count__c = toInteger(scanRecord.Missing_Account_Number_Count__c) + chunkCounts.missingAccountNumberCount;
+        updatedScan.ProcessedCount__c = Math.min(safeNextPosition, totalCount);
+        updatedScan.MissingPhoneCount__c = toInteger(scanRecord.MissingPhoneCount__c) + chunkCounts.missingPhoneCount;
+        updatedScan.MissingIndustryCount__c = toInteger(scanRecord.MissingIndustryCount__c) + chunkCounts.missingIndustryCount;
+        updatedScan.MissingAddressCount__c = toInteger(scanRecord.MissingAddressCount__c) + chunkCounts.missingAddressCount;
+        updatedScan.MissingWebsiteCount__c = toInteger(scanRecord.MissingWebsiteCount__c) + chunkCounts.missingWebsiteCount;
+        updatedScan.MissingAccountNumberCount__c = toInteger(scanRecord.MissingAccountNumberCount__c) + chunkCounts.missingAccountNumberCount;
 
         if (safeNextPosition >= totalCount) {
             completeScan(updatedScan);
@@ -130,11 +130,11 @@ public with sharing class AccountDataQualityScanService {
         DataQualityScan__c failedScan = scanRecord.clone(true, false, false, false);
         failedScan.Status__c = STATUS_FAILED;
         // 失敗を確定した時刻を記録
-        failedScan.Completed_At__c = System.now();
+        failedScan.CompletedAt__c = System.now();
         // 複数行の拒否理由が保存先の文字数を超えても失敗状態を記録
-        failedScan.Error_Message__c = String.isBlank(errorMessage) ? SAFE_FAILURE_MESSAGE : errorMessage.left(DataQualityScan__c.Error_Message__c.getDescribe().getLength());
+        failedScan.ErrorMessage__c = String.isBlank(errorMessage) ? SAFE_FAILURE_MESSAGE : errorMessage.left(DataQualityScan__c.ErrorMessage__c.getDescribe().getLength());
         // 後続の再実行を許可するため重複防止キーを解放
-        failedScan.Active_Key__c = null;
+        failedScan.ActiveKey__c = null;
         // 失敗状態を反映したスキャン管理レコードを返却
         return failedScan;
     }
@@ -224,9 +224,9 @@ public with sharing class AccountDataQualityScanService {
      */
     private static void completeScan(DataQualityScan__c scanRecord) {
         scanRecord.Status__c = STATUS_COMPLETED;
-        scanRecord.Completed_At__c = System.now();
-        scanRecord.Error_Message__c = null;
-        scanRecord.Active_Key__c = null;
+        scanRecord.CompletedAt__c = System.now();
+        scanRecord.ErrorMessage__c = null;
+        scanRecord.ActiveKey__c = null;
     }
 
     /**
@@ -235,8 +235,8 @@ public with sharing class AccountDataQualityScanService {
      * @return スキャンの進捗率
      */
     private static Decimal calculateProgress(DataQualityScan__c scanRecord) {
-        Decimal totalCount = scanRecord.Total_Count__c ?? 0;
-        Decimal processedCount = scanRecord.Processed_Count__c ?? 0;
+        Decimal totalCount = scanRecord.TotalCount__c ?? 0;
+        Decimal processedCount = scanRecord.ProcessedCount__c ?? 0;
         if (totalCount <= 0) {
             return scanRecord.Status__c == STATUS_COMPLETED ? 100 : 0;
         }

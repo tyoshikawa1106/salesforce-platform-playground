@@ -7,67 +7,47 @@ private with sharing class ObjectRecordSearchQueryPlanTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 必須値と許可済み識別子を持つ問い合わせ条件を返却
+     * 検索条件・識別子・取得件数と不正な入力を検証
      */
     @IsTest
-    static void testRequireValidSearchQueryRequest1() {
-        ObjectRecordSearchContext context = createAccountContext();
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(
-            context
-        );
-        ObjectRecordSearchQueryPlan.SearchQueryRequest result;
-
+    static void testRequireValidSearchQueryRequest() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 必須値と許可済み識別子を持つ問い合わせ条件を返却
+            ObjectRecordSearchContext validContext = createAccountContext();
+            ObjectRecordSearchQueryPlan.SearchQueryRequest validRequest = createSearchQueryRequest(
+                validContext
+            );
+            ObjectRecordSearchQueryPlan.SearchQueryRequest result;
 
             result = ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(
-                request
+                validRequest
             );
 
-            Test.stopTest();
-        }
+            Assert.isNotNull(result);
+            Assert.areEqual(50, result.fetchSize);
 
-        Assert.isNotNull(result);
-        Assert.areEqual(50, result.fetchSize);
-    }
-
-    /**
-     * 小さい取得件数を受け入れ、ゼロ以下と未指定を拒否
-     */
-    @IsTest
-    static void testRequireValidSearchQueryRequest2() {
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchQueryRequest(createAccountContext());
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            request.fetchSize = 2;
-            Assert.areEqual(2, ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(request).fetchSize);
+            // 小さい取得件数を受け入れ、ゼロ以下と未指定を拒否
+            ObjectRecordSearchQueryPlan.SearchQueryRequest smallRequest = createSearchQueryRequest(createAccountContext());
+            smallRequest.fetchSize = 2;
+            Assert.areEqual(2, ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(smallRequest).fetchSize);
             for (Integer invalidSize : new List<Integer>{ null, 0, -1 }) {
-                request.fetchSize = invalidSize;
+                smallRequest.fetchSize = invalidSize;
                 try {
-                    ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(request);
+                    ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(smallRequest);
                     Assert.fail();
                 } catch (IllegalArgumentException e) {
                     Assert.isTrue(e.getMessage().contains('必須値'));
                 }
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 未指定の検索条件、不正なソート指定、取得上限の超過を拒否
-     */
-    @IsTest
-    static void testRequireValidSearchQueryRequest3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            ObjectRecordSearchContext context = createAccountContext();
-            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidField = createSearchQueryRequest(context);
+            // 未指定の検索条件、不正なソート指定、取得上限の超過を拒否
+            ObjectRecordSearchContext invalidContext = createAccountContext();
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidField = createSearchQueryRequest(invalidContext);
             invalidField.sortSpec.fieldApiName = 'Description';
-            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidDirection = createSearchQueryRequest(context);
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidDirection = createSearchQueryRequest(invalidContext);
             invalidDirection.sortSpec.direction = 'invalid';
-            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidSize = createSearchQueryRequest(context);
+            ObjectRecordSearchQueryPlan.SearchQueryRequest invalidSize = createSearchQueryRequest(invalidContext);
             invalidSize.fetchSize = 51;
             for (ObjectRecordSearchQueryPlan.SearchQueryRequest invalid : new List<ObjectRecordSearchQueryPlan.SearchQueryRequest>{
                 null, invalidField, invalidDirection, invalidSize

@@ -44,87 +44,84 @@ private class SetupAuditTrailExplorerControllerTest {
     }
 
     /**
-     * 履歴のない月のCSV出力
+     * 月・日・検索結果の取得とCSV出力時の上限日時を確認
      */
     @IsTest
-    static void testLoad1() {
+    static void testLoad() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 履歴のない月のCSV出力
             Datetime beforeRequest = System.now();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
+            SetupAuditTrailExplorerWrapper csvResult = SetupAuditTrailExplorerController.load(
                 JSON.serialize(new Map<String, Object>{ 'monthStart' => Date.newInstance(2000, 1, 1), 'csv' => true })
             );
-            Test.stopTest();
-            Assert.isTrue(result.cutoff >= beforeRequest && result.cutoff <= System.now());
-            Assert.areEqual(0, result.records.size());
-            Assert.isNull(result.nextId);
-        }
-    }
+            Assert.isTrue(csvResult.cutoff >= beforeRequest && csvResult.cutoff <= System.now());
+            Assert.areEqual(0, csvResult.records.size());
+            Assert.isNull(csvResult.nextId);
 
-    /**
-     * 月単位のエクスポート基準日時の維持
-     */
-    @IsTest
-    static void testLoad2() {
-        Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 12, 0, 0, 0);
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 月単位のエクスポート基準日時の維持
+            Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 12, 0, 0, 0);
             SetupAuditTrailExplorerWrapper page = SetupAuditTrailExplorerController.load(JSON.serialize(
                 new Map<String, Object>{ 'monthStart' => Date.newInstance(2000, 1, 1), 'csv' => true, 'cutoff' => cutoff,
                     'nextTime' => cutoff, 'nextId' => UserInfo.getUserId() }
             ));
-            Test.stopTest();
             Assert.areEqual(cutoff, page.cutoff);
-        }
-    }
 
-    /**
-     * 不正な検索条件の拒否
-     */
-    @IsTest
-    static void testLoad3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 不正な検索条件の拒否
+            Integer queriesBeforeInvalidRequest = Limits.getQueries();
             try {
                 SetupAuditTrailExplorerController.load('{');
                 Assert.fail();
             } catch (AuraHandledException expected) {
-                Assert.areEqual(1, Limits.getQueries());
+                Assert.areEqual(queriesBeforeInvalidRequest + 1, Limits.getQueries());
             }
+
+            // 一致する履歴がない検索索引
+            SetupAuditTrailExplorerWrapper filteredResult = SetupAuditTrailExplorerController.load(
+                '{"monthStart":"2000-01-01","matchIndex":true}'
+            );
+            Assert.isTrue(filteredResult.records.isEmpty());
+            Assert.isNull(filteredResult.nextId);
+
+            // 対象月に履歴がない場合の一覧取得
+            SetupAuditTrailExplorerWrapper monthResult = SetupAuditTrailExplorerController.load(
+                JSON.serialize(new Map<String, Object>{ 'monthStart' => Date.newInstance(2000, 1, 1) })
+            );
+            Assert.areEqual(0, monthResult.records.size());
+
+            // 対象日に履歴がない場合のグラフ取得
+            SetupAuditTrailExplorerWrapper dayResult = SetupAuditTrailExplorerController.load(
+                JSON.serialize(new Map<String, Object>{
+                    'monthStart' => Date.newInstance(2000, 1, 1), 'day' => Date.newInstance(2000, 1, 2), 'chart' => true
+                })
+            );
+            Assert.areEqual(0, dayResult.buckets.size());
             Test.stopTest();
         }
     }
 
     /**
-     * 初回照会時の取得上限
+     * 履歴出力の初回と継続時の取得上限を確認
      */
     @IsTest
-    static void testExportAllHistory1() {
+    static void testExportAllHistory() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 初回照会時の取得上限
             Datetime beforeRequest = System.now();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.exportAllHistory(null, null, null);
+            SetupAuditTrailExplorerWrapper initialResult = SetupAuditTrailExplorerController.exportAllHistory(null, null, null);
             Datetime afterRequest = System.now();
-            Test.stopTest();
-            Assert.isTrue(result.cutoff >= beforeRequest && result.cutoff <= afterRequest);
-        }
-    }
+            Assert.isTrue(initialResult.cutoff >= beforeRequest && initialResult.cutoff <= afterRequest);
 
-    /**
-     * 継続ページへの取得上限の引き継ぎ
-     */
-    @IsTest
-    static void testExportAllHistory2() {
-        System.runAs(testAdminUser) {
+            // 継続ページへの取得上限の引き継ぎ
             Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
-            Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.exportAllHistory(
+            SetupAuditTrailExplorerWrapper continuedResult = SetupAuditTrailExplorerController.exportAllHistory(
                 cutoff, UserInfo.getUserId(), System.now()
             );
+            Assert.areEqual(cutoff, continuedResult.cutoff);
+            Assert.isTrue(continuedResult.records.isEmpty());
+            Assert.isNull(continuedResult.nextId);
             Test.stopTest();
-            Assert.areEqual(cutoff, result.cutoff);
-            Assert.isTrue(result.records.isEmpty());
-            Assert.isNull(result.nextId);
         }
     }
 
@@ -146,49 +143,25 @@ private class SetupAuditTrailExplorerControllerTest {
     }
 
     /**
-     * 不完全な候補カーソルの拒否
+     * 不完全なカーソルと続きの取得位置がない要求の拒否
      */
     @IsTest
-    static void testLoadOptionsAt1() {
+    static void testLoadOptionsAt() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 不完全な候補カーソルの拒否
             try {
                 SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01","nextTime":"2000-01-02T00:00:00Z"}');
                 Assert.fail();
             } catch (AuraHandledException expected) {
                 Assert.areEqual(1, Limits.getQueries());
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 続きの取得位置がない要求の拒否
-     */
-    @IsTest
-    static void testLoadOptionsAt2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 続きの取得位置がない要求の拒否
             Assert.isTrue(rejectsAfterSourceQuery('chart'));
             Assert.isTrue(rejectsAfterSourceQuery('options'));
             Assert.isTrue(rejectsAfterSourceQuery('matchIndex'));
             Test.stopTest();
-        }
-    }
-
-    /**
-     * 一致する履歴がない検索索引
-     */
-    @IsTest
-    static void testLoad4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
-                '{"monthStart":"2000-01-01","matchIndex":true}'
-            );
-            Test.stopTest();
-            Assert.isTrue(result.records.isEmpty());
-            Assert.isNull(result.nextId);
         }
     }
 
@@ -202,38 +175,6 @@ private class SetupAuditTrailExplorerControllerTest {
             Integer total = SetupAuditTrailExplorerController.countMonth(Date.newInstance(2000, 1, 1));
             Test.stopTest();
             Assert.areEqual(0, total);
-        }
-    }
-
-    /**
-     * 対象月に履歴がない場合の一覧取得
-     */
-    @IsTest
-    static void testLoad5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
-                JSON.serialize(new Map<String, Object>{ 'monthStart' => Date.newInstance(2000, 1, 1) })
-            );
-            Test.stopTest();
-            Assert.areEqual(0, result.records.size());
-        }
-    }
-
-    /**
-     * 対象日に履歴がない場合のグラフ取得
-     */
-    @IsTest
-    static void testLoad6() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.load(
-                JSON.serialize(new Map<String, Object>{
-                    'monthStart' => Date.newInstance(2000, 1, 1), 'day' => Date.newInstance(2000, 1, 2), 'chart' => true
-                })
-            );
-            Test.stopTest();
-            Assert.areEqual(0, result.buckets.size());
         }
     }
 

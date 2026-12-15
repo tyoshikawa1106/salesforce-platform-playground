@@ -26,12 +26,16 @@
 | `RunSandboxMasking` は実行用カスタム権限です。                                           |
 | `OrgEnvironment.isSandbox()` は実行先組織を判定します。                                  |
 
-| Apex                       | テスト                         |
-| -------------------------- | ------------------------------ |
-| `SandboxMaskingController` | `SandboxMaskingControllerTest` |
-| `SandboxMaskingService`    | `SandboxMaskingServiceTest`    |
-| `SandboxMaskingSelector`   | `SandboxMaskingSelectorTest`   |
-| `SandboxMaskingWrapper`    | `SandboxMaskingWrapperTest`    |
+| Apex                               | テスト                                 |
+| ---------------------------------- | -------------------------------------- |
+| `SandboxMaskingController`         | `SandboxMaskingControllerTest`         |
+| `SandboxMaskingService`            | `SandboxMaskingServiceTest`            |
+| `SandboxMaskingManualFieldService` | `SandboxMaskingManualFieldServiceTest` |
+| `SandboxMaskingObjectService`      | `SandboxMaskingObjectServiceTest`      |
+| `SandboxMaskingStandardRules`      | `SandboxMaskingStandardRulesTest`      |
+| `SandboxMaskingPreviewWrapper`     | `SandboxMaskingPreviewWrapperTest`     |
+| `SandboxMaskingSelector`           | `SandboxMaskingSelectorTest`           |
+| `SandboxMaskingWrapper`            | `SandboxMaskingWrapperTest`            |
 
 | 対象資材                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -5,6 +5,7 @@
 private with sharing class TaskCleanupBatchSelectorTest {
 
     private static TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -27,7 +28,6 @@ private with sharing class TaskCleanupBatchSelectorTest {
         Test.setCreatedDate(tasks[2].Id, previousDay);
         Test.setCreatedDate(tasks[3].Id, previousDay);
         List<Task> scope = new List<Task>{tasks[0], tasks[1], tasks[2]};
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);
@@ -68,7 +68,6 @@ private with sharing class TaskCleanupBatchSelectorTest {
         Date lastEligibleDate = Date.today().addYears(-3);
         Datetime cutoff = Datetime.newInstance(lastEligibleDate.addDays(1), Time.newInstance(0, 0, 0, 0));
         Test.setCreatedDate(series.Id, cutoff.addSeconds(-1));
-
         System.runAs(testAdminUser) {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);

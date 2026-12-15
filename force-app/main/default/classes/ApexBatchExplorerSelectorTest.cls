@@ -3,10 +3,11 @@
  */
 @IsTest
 private class ApexBatchExplorerSelectorTest {
-    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 照会対象のIDが空ならリンクを検索しない

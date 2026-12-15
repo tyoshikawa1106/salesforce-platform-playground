@@ -342,12 +342,12 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | CustomApplication        |       1 |
 | CustomTab                |       9 |
 | LightningComponentBundle |      25 |
-| ApexClass                |     117 |
+| ApexClass                |     122 |
 | CustomPermission         |       2 |
 | ExternalCredential       |       2 |
 | PermissionSet            |      10 |
 | PermissionSetGroup       |       1 |
-| **合計**                 | **167** |
+| **合計**                 | **172** |
 
 ### アプリケーション
 
@@ -428,6 +428,7 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | —      | `OAuthTokenIssuanceController`            | ApexClass | OAuthトークン発行              | 画面からの要求を受け付ける                     |
 | —      | `OAuthTokenIssuanceControllerTest`        | ApexClass | OAuthトークン発行              | `OAuthTokenIssuanceController` のテスト        |
 | —      | `OAuthTokenIssuanceResult`                | ApexClass | OAuthトークン発行              | 発行結果を保持する                             |
+| —      | `OAuthTokenIssuanceResultTest`            | ApexClass | OAuthトークン発行              | `OAuthTokenIssuanceResult` のテスト            |
 | —      | `OAuthTokenIssuanceService`               | ApexClass | OAuthトークン発行              | 機能の処理を実行する                           |
 | —      | `OAuthTokenIssuanceServiceTest`           | ApexClass | OAuthトークン発行              | `OAuthTokenIssuanceService` のテスト           |
 | —      | `ObjectExplorerAccessPolicy`              | ApexClass | オブジェクトエクスプローラー   | アクセス権を判定する                           |
@@ -489,13 +490,17 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | —      | `SandboxMaskingController`                | ApexClass | Sandboxマスキング              | 画面からの要求を受け付ける                     |
 | —      | `SandboxMaskingControllerTest`            | ApexClass | Sandboxマスキング              | `SandboxMaskingController` のテスト            |
 | —      | `SandboxMaskingManualFieldService`        | ApexClass | Sandboxマスキング              | 手動指定の項目を扱う                           |
+| —      | `SandboxMaskingManualFieldServiceTest`    | ApexClass | Sandboxマスキング              | `SandboxMaskingManualFieldService` のテスト    |
 | —      | `SandboxMaskingObjectService`             | ApexClass | Sandboxマスキング              | 対象オブジェクトを扱う                         |
+| —      | `SandboxMaskingObjectServiceTest`         | ApexClass | Sandboxマスキング              | `SandboxMaskingObjectService` のテスト         |
 | —      | `SandboxMaskingPreviewWrapper`            | ApexClass | Sandboxマスキング              | 入出力データを保持する                         |
+| —      | `SandboxMaskingPreviewWrapperTest`        | ApexClass | Sandboxマスキング              | `SandboxMaskingPreviewWrapper` のテスト        |
 | —      | `SandboxMaskingSelector`                  | ApexClass | Sandboxマスキング              | データを照会する                               |
 | —      | `SandboxMaskingSelectorTest`              | ApexClass | Sandboxマスキング              | `SandboxMaskingSelector` のテスト              |
 | —      | `SandboxMaskingService`                   | ApexClass | Sandboxマスキング              | 機能の処理を実行する                           |
 | —      | `SandboxMaskingServiceTest`               | ApexClass | Sandboxマスキング              | `SandboxMaskingService` のテスト               |
 | —      | `SandboxMaskingStandardRules`             | ApexClass | Sandboxマスキング              | 標準のマスキングルール                         |
+| —      | `SandboxMaskingStandardRulesTest`         | ApexClass | Sandboxマスキング              | `SandboxMaskingStandardRules` のテスト         |
 | —      | `SandboxMaskingWrapper`                   | ApexClass | Sandboxマスキング              | 入出力データを保持する                         |
 | —      | `SandboxMaskingWrapperTest`               | ApexClass | Sandboxマスキング              | `SandboxMaskingWrapper` のテスト               |
 | —      | `SetupAuditTrailExplorerController`       | ApexClass | 設定変更履歴エクスプローラー   | 画面からの要求を受け付ける                     |

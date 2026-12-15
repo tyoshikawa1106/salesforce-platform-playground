@@ -7,19 +7,19 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * レコード行の表示値を公開
+     * 表示項目の有無に応じたレコード行の初期化を確認
      */
     @IsTest
-    static void testObjectRecordSearchRowWrapper1() {
-        Account accountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = 'Wrapper Row Account');
-        accountRecord.Industry = 'Technology';
-        ObjectRecordSearchRowWrapper wrapper;
-
+    static void testObjectRecordSearchRowWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // レコード行の表示値を公開
+            Account populatedAccountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = 'Wrapper Row Account');
+            populatedAccountRecord.Industry = 'Technology';
+            ObjectRecordSearchRowWrapper populatedWrapper;
 
-            wrapper = new ObjectRecordSearchRowWrapper(
-                accountRecord,
+            populatedWrapper = new ObjectRecordSearchRowWrapper(
+                populatedAccountRecord,
                 'Name',
                 new List<ObjectRecordSearchFieldWrapper>{
                     new ObjectRecordSearchFieldWrapper(
@@ -30,35 +30,23 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
                 }
             );
 
-            Test.stopTest();
-        }
+            Assert.areEqual(populatedAccountRecord.Id, populatedWrapper.id);
+            Assert.areEqual('Wrapper Row Account', populatedWrapper.name);
+            Assert.isTrue(populatedWrapper.recordUrl.contains('/lightning/r/Account/'));
+            Assert.areEqual('Technology', populatedWrapper.fieldValues.get('Industry'));
 
-        Assert.areEqual(accountRecord.Id, wrapper.id);
-        Assert.areEqual('Wrapper Row Account', wrapper.name);
-        Assert.isTrue(wrapper.recordUrl.contains('/lightning/r/Account/'));
-        Assert.areEqual('Technology', wrapper.fieldValues.get('Industry'));
-    }
+            // null の表示項目一覧を空の表示値 Map へ変換
+            Account emptyAccountRecord = new Account(Name = 'Wrapper Empty Field Account');
+            ObjectRecordSearchRowWrapper emptyWrapper;
 
-    /**
-     * null の表示項目一覧を空の表示値 Map へ変換
-     */
-    @IsTest
-    static void testObjectRecordSearchRowWrapper2() {
-        Account accountRecord = new Account(Name = 'Wrapper Empty Field Account');
-        ObjectRecordSearchRowWrapper wrapper;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            wrapper = new ObjectRecordSearchRowWrapper(
-                accountRecord,
+            emptyWrapper = new ObjectRecordSearchRowWrapper(
+                emptyAccountRecord,
                 'Name',
                 null
             );
 
+            Assert.isTrue(emptyWrapper.fieldValues.isEmpty());
             Test.stopTest();
         }
-
-        Assert.isTrue(wrapper.fieldValues.isEmpty());
     }
 }

@@ -3,6 +3,7 @@
  */
 @IsTest
 private class ApexBatchExplorerWrapperTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

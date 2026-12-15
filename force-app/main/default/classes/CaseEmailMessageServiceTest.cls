@@ -10,130 +10,84 @@ private with sharing class CaseEmailMessageServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * Case ID を検証済み ID として返却
+     * ケースIDと未指定値を受け付け、他のオブジェクトのIDを拒否
      */
     @IsTest
-    static void testValidateCaseId1() {
-        Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
-        CaseEmailMessageService.CaseIdValidationResult result;
-
+    static void testValidateCaseId() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // Case ID を検証済み ID として返却
+            Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            CaseEmailMessageService.CaseIdValidationResult validResult;
 
-            result = service.validateCaseId(caseRecord.Id);
+            validResult = service.validateCaseId(caseRecord.Id);
 
+            Assert.isTrue(validResult.isValid);
+            Assert.areEqual(caseRecord.Id, validResult.caseId);
+            Assert.areEqual('', validResult.errorMessage);
+
+            // null を許容
+            CaseEmailMessageService.CaseIdValidationResult missingResult;
+
+            missingResult = service.validateCaseId(null);
+
+            Assert.isTrue(missingResult.isValid);
+            Assert.isNull(missingResult.caseId);
+            Assert.areEqual('', missingResult.errorMessage);
+
+            // Case 以外の ID を拒否
+            Id nonCaseId = testAdminUser.Id;
+
+            CaseEmailMessageService.CaseIdValidationResult invalidResult;
+
+            invalidResult = service.validateCaseId(nonCaseId);
+
+            Assert.isFalse(invalidResult.isValid);
+            Assert.isNull(invalidResult.caseId);
+            Assert.isTrue(invalidResult.errorMessage.contains('ケースレコード'));
             Test.stopTest();
         }
-
-        Assert.isTrue(result.isValid);
-        Assert.areEqual(caseRecord.Id, result.caseId);
-        Assert.areEqual('', result.errorMessage);
     }
 
     /**
-     * null を許容
+     * 初回の問い合わせ条件を作成し、負の位置とカーソルのない途中位置を拒否
      */
     @IsTest
-    static void testValidateCaseId2() {
-        CaseEmailMessageService.CaseIdValidationResult result;
-
+    static void testCreatePageQuery() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 初回ページの問い合わせ条件を作成
+            Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            CaseEmailMessageService.PageQueryResult initialResult;
 
-            result = service.validateCaseId(null);
+            initialResult = service.createPageQuery(caseRecord.Id, null, null);
 
+            Assert.isTrue(initialResult.isValid);
+            Assert.areEqual(caseRecord.Id, initialResult.pageQuery.caseId);
+            Assert.isNull(initialResult.pageQuery.paginationCursor);
+            Assert.areEqual(0, initialResult.pageQuery.startIndex);
+            Assert.areEqual(50, initialResult.pageQuery.fetchSize);
+            Assert.areEqual('', initialResult.errorMessage);
+
+            // 負のページ取得位置を拒否
+            CaseEmailMessageService.PageQueryResult negativeResult;
+
+            negativeResult = service.createPageQuery(null, null, -1);
+
+            Assert.isFalse(negativeResult.isValid);
+            Assert.isNull(negativeResult.pageQuery);
+            Assert.isTrue(negativeResult.errorMessage.contains('次のメール'));
+
+            // PaginationCursorなしの途中位置を拒否
+            CaseEmailMessageService.PageQueryResult missingResult;
+
+            missingResult = service.createPageQuery(null, null, 50);
+
+            Assert.isFalse(missingResult.isValid);
+            Assert.isNull(missingResult.pageQuery);
+            Assert.isTrue(missingResult.errorMessage.contains('再読み込み'));
             Test.stopTest();
         }
-
-        Assert.isTrue(result.isValid);
-        Assert.isNull(result.caseId);
-        Assert.areEqual('', result.errorMessage);
-    }
-
-    /**
-     * Case 以外の ID を拒否
-     */
-    @IsTest
-    static void testValidateCaseId3() {
-        Id nonCaseId = testAdminUser.Id;
-
-        CaseEmailMessageService.CaseIdValidationResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.validateCaseId(nonCaseId);
-
-            Test.stopTest();
-        }
-
-        Assert.isFalse(result.isValid);
-        Assert.isNull(result.caseId);
-        Assert.isTrue(result.errorMessage.contains('ケースレコード'));
-    }
-
-    /**
-     * 初回ページの問い合わせ条件を作成
-     */
-    @IsTest
-    static void testCreatePageQuery1() {
-        Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
-        CaseEmailMessageService.PageQueryResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.createPageQuery(caseRecord.Id, null, null);
-
-            Test.stopTest();
-        }
-
-        Assert.isTrue(result.isValid);
-        Assert.areEqual(caseRecord.Id, result.pageQuery.caseId);
-        Assert.isNull(result.pageQuery.paginationCursor);
-        Assert.areEqual(0, result.pageQuery.startIndex);
-        Assert.areEqual(50, result.pageQuery.fetchSize);
-        Assert.areEqual('', result.errorMessage);
-    }
-
-    /**
-     * 負のページ取得位置を拒否
-     */
-    @IsTest
-    static void testCreatePageQuery2() {
-        CaseEmailMessageService.PageQueryResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.createPageQuery(null, null, -1);
-
-            Test.stopTest();
-        }
-
-        Assert.isFalse(result.isValid);
-        Assert.isNull(result.pageQuery);
-        Assert.isTrue(result.errorMessage.contains('次のメール'));
-    }
-
-    /**
-     * PaginationCursorなしの途中位置を拒否
-     */
-    @IsTest
-    static void testCreatePageQuery3() {
-        CaseEmailMessageService.PageQueryResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.createPageQuery(null, null, 50);
-
-            Test.stopTest();
-        }
-
-        Assert.isFalse(result.isValid);
-        Assert.isNull(result.pageQuery);
-        Assert.isTrue(result.errorMessage.contains('再読み込み'));
     }
 
     /**
@@ -142,7 +96,6 @@ private with sharing class CaseEmailMessageServiceTest {
     @IsTest
     static void testCreatePage1() {
         CaseEmailMessageWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -150,7 +103,6 @@ private with sharing class CaseEmailMessageServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, result.emailMessages.size());
         Assert.isFalse(result.hasNextPage);
     }
@@ -174,7 +126,6 @@ private with sharing class CaseEmailMessageServiceTest {
         CaseEmailMessageService.PageQueryResult pageQueryResult = service.createPageQuery(caseRecord.Id, null, 0);
         CaseEmailMessageService.PageQuery pageQuery = pageQueryResult.pageQuery;
         Database.PaginationCursor paginationCursor = selector.getPaginationCursorByCaseId(caseRecord.Id);
-
         System.runAs(testAdminUser) {
             Test.startTest();
             CaseEmailMessageWrapper page = service.createPage(paginationCursor, paginationCursor.fetchPage(0, 1));
@@ -183,7 +134,6 @@ private with sharing class CaseEmailMessageServiceTest {
             Assert.isFalse(page.hasNextPage);
             Test.stopTest();
         }
-
         Assert.areEqual(50, pageQuery.fetchSize);
         Assert.isNull(pageQuery.paginationCursor);
     }
@@ -208,34 +158,38 @@ private with sharing class CaseEmailMessageServiceTest {
         CaseEmailMessageService.PageQuery pageQuery = pageQueryResult.pageQuery;
         Database.PaginationCursor paginationCursor = selector.getPaginationCursorByCaseId(caseRecord.Id);
         CaseEmailMessageService.PageQuery result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
             result = service.preparePageFetch(pageQuery, paginationCursor);
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.fetchSize);
         Assert.areEqual(paginationCursor, result.paginationCursor);
     }
 
     /**
-     * null の問い合わせ条件を空の問い合わせ条件へ変換
+     * 問い合わせ条件とカーソルの有無に応じた初期値を確認
      */
     @IsTest
     static void testPreparePageFetch2() {
-        CaseEmailMessageService.PageQuery result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // null の問い合わせ条件を空の問い合わせ条件へ変換
+            CaseEmailMessageService.PageQuery result;
 
             result = service.preparePageFetch(null, null);
 
+            Assert.areEqual(0, result.startIndex);
+            Assert.areEqual(0, result.fetchSize);
+
+            // カーソル未指定時の入力条件の維持
+            CaseEmailMessageService.PageQuery source = new CaseEmailMessageService.PageQuery();
+            source.fetchSize = 50;
+            CaseEmailMessageService.PageQuery prepared = service.preparePageFetch(source, null);
+            Assert.areEqual(50, source.fetchSize);
+            Assert.areEqual(0, prepared.fetchSize);
             Test.stopTest();
         }
-
-        Assert.areEqual(0, result.startIndex);
-        Assert.areEqual(0, result.fetchSize);
     }
 
     /**
@@ -265,7 +219,6 @@ private with sharing class CaseEmailMessageServiceTest {
         );
         pageQuery.startIndex = paginationCursor.getNumRecords();
         CaseEmailMessageService.PageQuery result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -273,25 +226,7 @@ private with sharing class CaseEmailMessageServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(0, result.fetchSize);
-    }
-
-    /**
-     * カーソル未指定時の入力条件の維持
-     */
-    @IsTest
-    static void testPreparePageFetch4() {
-        CaseEmailMessageService.PageQuery source = new CaseEmailMessageService.PageQuery();
-        source.fetchSize = 50;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            CaseEmailMessageService.PageQuery prepared = service.preparePageFetch(source, null);
-            Test.stopTest();
-            Assert.areEqual(50, source.fetchSize);
-            Assert.areEqual(0, prepared.fetchSize);
-        }
     }
 
 }

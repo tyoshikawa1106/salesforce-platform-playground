@@ -95,98 +95,121 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 複数値の比較と分類以外の保持
+     * 分類の差分を作成し、競合・所有者の重複・分類の欠落を拒否
      */
     @IsTest
-    static void testPrepareUpdate1() {
+    static void testPrepareUpdate() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 複数値の比較と分類以外の保持
             Map<String, Object> current = new Map<String, Object>{
                 'complianceGroup' => 'PII;GDPR;PII',
                 'label' => '維持',
                 'length' => 80
             };
-            Map<String, Object> original = service.snapshot(current);
-            Map<String, Object> draft = new Map<String, Object>(original);
-            draft.put('complianceGroup', '');
-            Map<String, Object> updated = service.prepareUpdate(current, original, draft);
+            Map<String, Object> changedOriginal = service.snapshot(current);
+            Map<String, Object> changedDraft = new Map<String, Object>(changedOriginal);
+            changedDraft.put('complianceGroup', '');
+            Map<String, Object> updated = service.prepareUpdate(current, changedOriginal, changedDraft);
             Assert.isNull(updated.get('complianceGroup'));
             Assert.areEqual('維持', updated.get('label'));
             Assert.areEqual('PII;GDPR;PII', current.get('complianceGroup'));
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 編集中の分類変更を拒否
-     */
-    @IsTest
-    static void testPrepareUpdate2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<String, Object> original = service.snapshot(new Map<String, Object>());
+            // 編集中の分類変更を拒否
+            Map<String, Object> conflictOriginal = service.snapshot(new Map<String, Object>());
             try {
-                service.prepareUpdate(new Map<String, Object>{ 'complianceGroup' => 'PII' }, original, original);
+                service.prepareUpdate(new Map<String, Object>{ 'complianceGroup' => 'PII' }, conflictOriginal, conflictOriginal);
                 Assert.fail();
             } catch (AuraHandledException error) {
                 Assert.isTrue(error.getMessage().contains('変更'));
             }
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * ユーザーとグループの同時指定を拒否
-     */
-    @IsTest
-    static void testPrepareUpdate3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<String, Object> original = service.snapshot(new Map<String, Object>());
-            Map<String, Object> draft = new Map<String, Object>(original);
-            draft.put('businessOwnerUser', 'owner@example.com');
-            draft.put('businessOwnerGroup', 'Owners');
+            // ユーザーとグループの同時指定を拒否
+            Map<String, Object> duplicateOriginal = service.snapshot(new Map<String, Object>());
+            Map<String, Object> duplicateDraft = new Map<String, Object>(duplicateOriginal);
+            duplicateDraft.put('businessOwnerUser', 'owner@example.com');
+            duplicateDraft.put('businessOwnerGroup', 'Owners');
             try {
-                service.prepareUpdate(new Map<String, Object>(), original, draft);
+                service.prepareUpdate(new Map<String, Object>(), duplicateOriginal, duplicateDraft);
                 Assert.fail();
             } catch (AuraHandledException error) {
                 Assert.isTrue(error.getMessage().contains('どちらか'));
+            }
+
+            // 編集開始時の分類がnullなら保存準備を拒否
+            Map<String, Object> beforeBaseline = service.snapshot(new Map<String, Object>());
+            try {
+                service.prepareUpdate(new Map<String, Object>(), null, beforeBaseline);
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
+            }
+
+            // 編集後の分類がnullなら保存準備を拒否
+            Map<String, Object> afterBaseline = service.snapshot(new Map<String, Object>());
+            try {
+                service.prepareUpdate(new Map<String, Object>(), afterBaseline, null);
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
             }
             Test.stopTest();
         }
     }
 
     /**
-     * 標準項目の完全名と保存後の照合値を準備
+     * 標準項目の保存要求を作成し、項目や所有者の不一致を拒否
      */
     @IsTest
-    static void testPrepareField1() {
+    static void testPrepareField() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            ObjectExplorerClassifyService.FieldContext source = context(false);
+            // 標準項目の完全名と保存後の照合値を準備
+            ObjectExplorerClassifyService.FieldContext validSource = context(false);
             ObjectExplorerClassifyService.FieldContext prepared = preparation.prepareField(
-                source,
+                validSource,
                 nativeRow(),
                 new Map<Id, SObject>()
             );
             Assert.areEqual('Account.Name', prepared.metadata.get('fullName'));
             Assert.areEqual('', prepared.expected.get('complianceGroup'));
-            Assert.isTrue(source.metadata.isEmpty());
+            Assert.isTrue(validSource.metadata.isEmpty());
             Assert.isFalse(prepared.completed);
+
+            // API応答の別項目へのマッピングを拒否
+            Map<String, Object> row = nativeRow();
+            row.put('DurableId', 'Account.Phone');
+            try {
+                preparation.prepareField(context(false), row, new Map<Id, SObject>());
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('一致'));
+            }
+
+            // 所有者の競合を拒否
+            ObjectExplorerClassifyService.FieldContext conflictSource = context(false);
+            ((Map<String, Object>) conflictSource.change.get('original')).put('ownerId', String.valueOf(testAdminUser.Id));
+            try {
+                preparation.prepareField(conflictSource, nativeRow(), new Map<Id, SObject>());
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('所有者'));
+            }
             Test.stopTest();
         }
     }
 
     /**
-     * 保存後の分類が期待値と一致した項目を成功とする
+     * 保存後の分類と期待値の一致・不一致を検証
      */
     @IsTest
-    static void testVerifyField1() {
+    static void testVerifyField() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            ObjectExplorerClassifyService.FieldContext source = context(false);
+            // 保存後の分類が期待値と一致した項目を成功とする
+            ObjectExplorerClassifyService.FieldContext validSource = context(false);
             ObjectExplorerClassifyService.FieldContext prepared = preparation.prepareField(
-                source,
+                validSource,
                 nativeRow(),
                 new Map<Id, SObject>()
             );
@@ -196,6 +219,21 @@ private with sharing class ObjectExplorerClassifyServiceTest {
                 new Map<Id, SObject>()
             );
             Assert.areEqual(true, verified.result.get('success'));
+
+            // 更新後の値不一致を拒否
+            ObjectExplorerClassifyService.FieldContext mismatchSource = preparation.prepareField(
+                context(false),
+                nativeRow(),
+                new Map<Id, SObject>()
+            );
+            Map<String, Object> row = nativeRow();
+            row.put('ComplianceGroup', 'PII');
+            try {
+                preparation.verifyField(mismatchSource, row, new Map<Id, SObject>());
+                Assert.fail();
+            } catch (AuraHandledException error) {
+                Assert.isTrue(error.getMessage().contains('一致'));
+            }
             Test.stopTest();
         }
     }
@@ -244,68 +282,6 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * API応答の別項目へのマッピングを拒否
-     */
-    @IsTest
-    static void testPrepareField2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<String, Object> row = nativeRow();
-            row.put('DurableId', 'Account.Phone');
-            try {
-                preparation.prepareField(context(false), row, new Map<Id, SObject>());
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 所有者の競合を拒否
-     */
-    @IsTest
-    static void testPrepareField3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            ObjectExplorerClassifyService.FieldContext source = context(false);
-            ((Map<String, Object>) source.change.get('original')).put('ownerId', String.valueOf(testAdminUser.Id));
-            try {
-                preparation.prepareField(source, nativeRow(), new Map<Id, SObject>());
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('所有者'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 更新後の値不一致を拒否
-     */
-    @IsTest
-    static void testVerifyField2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            ObjectExplorerClassifyService.FieldContext source = preparation.prepareField(
-                context(false),
-                nativeRow(),
-                new Map<Id, SObject>()
-            );
-            Map<String, Object> row = nativeRow();
-            row.put('ComplianceGroup', 'PII');
-            try {
-                preparation.verifyField(source, row, new Map<Id, SObject>());
-                Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 送信済みの更新対象を完全名で抽出
      */
     @IsTest
@@ -343,18 +319,27 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 項目ごとの処理結果を保存結果の一覧に変換
+     * 項目ごとの保存結果を生成し、未確定の結果を拒否
      */
     @IsTest
-    static void testCreateSaveResults1() {
+    static void testCreateSaveResults() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 項目ごとの処理結果を保存結果の一覧に変換
             List<ObjectExplorerClassifyService.FieldContext> rejected = rejectedFields();
             List<ObjectExplorerClassifyService.FieldContext> unchanged = results.failPendingFields(
                 rejected,
                 new SalesforceApiClient.IntegrationException('後続失敗')
             );
             Assert.areEqual(1, results.createSaveResults(unchanged).size());
+
+            // 結果未確定を拒否
+            try {
+                results.createSaveResults(new List<ObjectExplorerClassifyService.FieldContext>{ context(false) });
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException error) {
+                Assert.isTrue(error.getMessage().contains('確認'));
+            }
             Test.stopTest();
         }
     }
@@ -398,7 +383,6 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         custom.fieldName = 'Custom__c';
         custom.customField = true;
         List<ObjectExplorerClassifyService.FieldContext> contexts = new List<ObjectExplorerClassifyService.FieldContext>{custom, pending, completed, unchanged};
-
         System.runAs(testAdminUser) {
             Test.startTest();
             List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(contexts, new SalesforceApiClient.IntegrationException('一括通信失敗'));
@@ -412,23 +396,6 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Assert.areEqual(unchanged, updated[3]);
             Assert.isFalse(pending.completed);
             Assert.isTrue(updated[1].completed);
-        }
-    }
-
-    /**
-     * 結果未確定を拒否
-     */
-    @IsTest
-    static void testCreateSaveResults2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                results.createSaveResults(new List<ObjectExplorerClassifyService.FieldContext>{ context(false) });
-                Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('確認'));
-            }
-            Test.stopTest();
         }
     }
 
@@ -458,42 +425,6 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Assert.areEqual(new Map<String,Integer>{'Account.First__c'=>0,'Account.Second__c'=>4}, indexes);
             Assert.isFalse(changed.sent);
             Assert.areEqual(5, contexts.size());
-        }
-    }
-
-    /**
-     * 編集開始時の分類がnullなら保存準備を拒否
-     */
-    @IsTest
-    static void testPrepareUpdate4() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<String, Object> baseline = service.snapshot(new Map<String, Object>());
-            try {
-                service.prepareUpdate(new Map<String, Object>(), null, baseline);
-                Assert.fail();
-            } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('不正'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 編集後の分類がnullなら保存準備を拒否
-     */
-    @IsTest
-    static void testPrepareUpdate5() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Map<String, Object> baseline = service.snapshot(new Map<String, Object>());
-            try {
-                service.prepareUpdate(new Map<String, Object>(), baseline, null);
-                Assert.fail();
-            } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('不正'));
-            }
-            Test.stopTest();
         }
     }
 

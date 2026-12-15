@@ -3,6 +3,7 @@
  */
 @IsTest
 private class LoginHistoryExplorerWrapperTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

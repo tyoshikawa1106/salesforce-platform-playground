@@ -4,8 +4,9 @@
 @IsTest
 private with sharing class OrgExplorerSelectorTest {
 
-    private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
+
+    private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
      * 上司 ID 未指定時のユーザー照会の省略
@@ -25,19 +26,25 @@ private with sharing class OrgExplorerSelectorTest {
     }
 
     /**
-     * 起点の可視確認はIDだけを一回で取得
+     * 上司指定時の起点の取得と未指定時の照会省略を確認
      */
     @IsTest
-    static void testSelectManagerParentUser1() {
+    static void testSelectManagerParentUser() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<User> records = selector.selectManagerParentUser(testAdminUser.Id);
+            // 起点の可視確認はIDだけを一回で取得
+            List<User> visibleRecords = selector.selectManagerParentUser(testAdminUser.Id);
             Integer queryCount = Limits.getQueries();
-            Test.stopTest();
-            Assert.areEqual(1, records.size());
-            Assert.areEqual(testAdminUser.Id, records[0].Id);
-            Assert.areEqual(new Set<String>{ 'Id' }, records[0].getPopulatedFieldsAsMap().keySet());
+            Assert.areEqual(1, visibleRecords.size());
+            Assert.areEqual(testAdminUser.Id, visibleRecords[0].Id);
+            Assert.areEqual(new Set<String>{ 'Id' }, visibleRecords[0].getPopulatedFieldsAsMap().keySet());
             Assert.areEqual(1, queryCount);
+
+            // 上司IDが未指定なら照会を省略
+            List<User> missingRecords = selector.selectManagerParentUser(null);
+            Assert.isTrue(missingRecords.isEmpty());
+            Assert.areEqual(queryCount, Limits.getQueries());
+            Test.stopTest();
         }
     }
 
@@ -406,21 +413,6 @@ private with sharing class OrgExplorerSelectorTest {
             selector.searchManagerGroups(search);
             Assert.isTrue(selector.selectManagers(ids, new List<String>{ 'Id' }, 'ACTIVE').isEmpty());
             Test.stopTest();
-        }
-    }
-
-    /**
-     * 上司IDが未指定なら照会を省略
-     */
-    @IsTest
-    static void testSelectManagerParentUser2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            List<User> records = selector.selectManagerParentUser(null);
-            Integer queries = Limits.getQueries();
-            Test.stopTest();
-            Assert.isTrue(records.isEmpty());
-            Assert.areEqual(0, queries);
         }
     }
 

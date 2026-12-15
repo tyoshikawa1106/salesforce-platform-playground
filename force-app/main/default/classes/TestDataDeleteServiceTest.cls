@@ -5,47 +5,61 @@
 private with sharing class TestDataDeleteServiceTest {
 
     private static TestDataDeleteService service = new TestDataDeleteService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 実行権限と組織種別から画面の表示内容と取得範囲を決定
+     * 権限と削除計画に応じた画面情報を確認
      */
     @IsTest
-    static void testCreateView1() {
+    static void testCreateView() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 実行権限と組織種別から画面の表示内容と取得範囲を決定
             // すべてのデータの編集権限がなければ拒否
-            UserPermissionAccess permission = (UserPermissionAccess) JSON.deserialize(
+            UserPermissionAccess permissionsPermission = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsModifyAllData":false}',
                 UserPermissionAccess.class
             );
-            TestDataDeleteWrapper result = service.createView(
-                new List<UserPermissionAccess>{ permission },
+            TestDataDeleteWrapper permissionsResult = service.createView(
+                new List<UserPermissionAccess>{ permissionsPermission },
                 TestDataDeleteService.Environment.DEVELOPMENT
             );
-            Assert.isTrue(result.errorMessage.contains('すべてのデータの編集'));
-            Assert.isTrue(result.objectNames.isEmpty());
+            Assert.isTrue(permissionsResult.errorMessage.contains('すべてのデータの編集'));
+            Assert.isTrue(permissionsResult.objectNames.isEmpty());
 
             // 本番環境を拒否
-            result = service.createView(
+            permissionsResult = service.createView(
                 new List<UserPermissionAccess>(),
                 TestDataDeleteService.Environment.DISALLOWED
             );
-            Assert.isTrue(result.errorMessage.contains('開発組織'));
+            Assert.isTrue(permissionsResult.errorMessage.contains('開発組織'));
 
             // 全ファイル照会権限がない場合の削除条件
-            permission = (UserPermissionAccess) JSON.deserialize(
+            permissionsPermission = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsModifyAllData":true,"PermissionsQueryAllFiles":false}',
                 UserPermissionAccess.class
             );
 
-            result = service.createView(
-                new List<UserPermissionAccess>{ permission },
+            permissionsResult = service.createView(
+                new List<UserPermissionAccess>{ permissionsPermission },
                 TestDataDeleteService.Environment.DEVELOPMENT
             );
 
-            Assert.isTrue(result.objectNames.contains('ContentDocument'));
-            Assert.isFalse(result.errorMessage.contains('すべてのファイルを照会'));
+            Assert.isTrue(permissionsResult.objectNames.contains('ContentDocument'));
+            Assert.isFalse(permissionsResult.errorMessage.contains('すべてのファイルを照会'));
+
+            // 実効権限から削除計画と表示名を生成
+            UserPermissionAccess planPermission = (UserPermissionAccess) JSON.deserialize(
+                '{"PermissionsModifyAllData":true,"PermissionsQueryAllFiles":true}',
+                UserPermissionAccess.class
+            );
+            TestDataDeleteWrapper planResult = service.createView(
+                new List<UserPermissionAccess>{ planPermission },
+                TestDataDeleteService.Environment.DEVELOPMENT
+            );
+            Assert.isTrue(planResult.objectNames.contains('Account'));
+            Assert.isTrue(planResult.labels.containsKey('Account'));
             Test.stopTest();
         }
     }
@@ -89,27 +103,6 @@ private with sharing class TestDataDeleteServiceTest {
             );
             Assert.areEqual('RUNNING', result.executionState);
             Assert.isTrue(result.errorMessage.contains('実行中'));
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 実効権限から削除計画と表示名を生成
-     */
-    @IsTest
-    static void testCreateView2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            UserPermissionAccess permission = (UserPermissionAccess) JSON.deserialize(
-                '{"PermissionsModifyAllData":true,"PermissionsQueryAllFiles":true}',
-                UserPermissionAccess.class
-            );
-            TestDataDeleteWrapper result = service.createView(
-                new List<UserPermissionAccess>{ permission },
-                TestDataDeleteService.Environment.DEVELOPMENT
-            );
-            Assert.isTrue(result.objectNames.contains('Account'));
-            Assert.isTrue(result.labels.containsKey('Account'));
             Test.stopTest();
         }
     }

@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class AccountPdfViewModelTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -11,7 +12,6 @@ private with sharing class AccountPdfViewModelTest {
     @IsTest
     static void testAccountPdfViewModel() {
         AccountPdfViewModel result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -19,7 +19,6 @@ private with sharing class AccountPdfViewModelTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual('―', result.accountName);
         Assert.areEqual('―', result.accountNumber);
         Assert.areEqual('―', result.accountType);

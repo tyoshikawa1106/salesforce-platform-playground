@@ -4,6 +4,8 @@
 @IsTest
 private class SandboxMaskingSelectorTest {
 
+    private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -15,7 +17,7 @@ private class SandboxMaskingSelectorTest {
             Account account = new Account(Name = 'テスト');
             insert as user account;
             Test.startTest();
-            Assert.areEqual(1, new SandboxMaskingSelector().countRecords('Account', ''));
+            Assert.areEqual(1, selector.countRecords('Account', ''));
             Test.stopTest();
         }
     }
@@ -26,7 +28,6 @@ private class SandboxMaskingSelectorTest {
     @IsTest
     static void testWritableFields() {
         System.runAs(testAdminUser) {
-            SandboxMaskingSelector selector = new SandboxMaskingSelector();
             Test.startTest();
             List<EntityParticle> fields = selector.writableFields('ContentVersion', new Set<String>{'Title', 'FileExtension', 'Unknown__c'});
             Assert.areEqual(1, fields.size());

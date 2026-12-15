@@ -9,19 +9,20 @@ private with sharing class TestDataDeleteBatchServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 全体の集計値を引き継ぎ、次の削除対象の集計を初期化
+     * 削除段階の切り替えと集計値の引き継ぎを確認
      */
     @IsTest
-    static void testCreateNext1() {
+    static void testCreateNext() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 全体の集計値を引き継ぎ、次の削除対象の集計を初期化
             // 価格の段階と次の対象をまたいでも全体件数を保持
-            TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
-            current.position = current.objectNames.indexOf('PricebookEntry');
-            current.totalSuccessCount = 27;
-            current.totalFailureCount = 2;
+            TestDataDeleteBatchWrapper totalsCurrent = new TestDataDeleteBatchWrapper();
+            totalsCurrent.position = totalsCurrent.objectNames.indexOf('PricebookEntry');
+            totalsCurrent.totalSuccessCount = 27;
+            totalsCurrent.totalFailureCount = 2;
 
-            TestDataDeleteBatchWrapper standard = service.createNext(current);
+            TestDataDeleteBatchWrapper standard = service.createNext(totalsCurrent);
             TestDataDeleteBatchWrapper product = service.createNext(standard);
 
             Assert.areEqual(27, product.totalSuccessCount);
@@ -31,23 +32,31 @@ private with sharing class TestDataDeleteBatchServiceTest {
             // 一段階だけ進め集計を初期化
             TestDataDeleteBatchWrapper first = new TestDataDeleteBatchWrapper();
             first.successCount = 200;
-            TestDataDeleteBatchWrapper next = service.createNext(first);
-            Assert.areEqual(1, next.position);
-            Assert.areEqual(0, next.successCount);
+            TestDataDeleteBatchWrapper totalsNext = service.createNext(first);
+            Assert.areEqual(1, totalsNext.position);
+            Assert.areEqual(0, totalsNext.successCount);
             Assert.areEqual(0, first.position);
 
             // カスタム価格の次に標準価格へ進む
-            current = new TestDataDeleteBatchWrapper();
-            current.position = current.objectNames.indexOf('PricebookEntry');
-            current.successCount = 3;
+            totalsCurrent = new TestDataDeleteBatchWrapper();
+            totalsCurrent.position = totalsCurrent.objectNames.indexOf('PricebookEntry');
+            totalsCurrent.successCount = 3;
 
-            next = service.createNext(current);
+            totalsNext = service.createNext(totalsCurrent);
 
-            Assert.areEqual(current.position, next.position);
-            Assert.isTrue(next.standardPricePhase);
-            Assert.isTrue(new TestDataDeleteBatchWrapper(next).standardPricePhase);
-            Assert.areEqual(0, next.successCount);
-            Assert.isFalse(current.standardPricePhase);
+            Assert.areEqual(totalsCurrent.position, totalsNext.position);
+            Assert.isTrue(totalsNext.standardPricePhase);
+            Assert.isTrue(new TestDataDeleteBatchWrapper(totalsNext).standardPricePhase);
+            Assert.areEqual(0, totalsNext.successCount);
+            Assert.isFalse(totalsCurrent.standardPricePhase);
+
+            // 標準価格の次に商品へ進む
+            TestDataDeleteBatchWrapper productsCurrent = new TestDataDeleteBatchWrapper();
+            productsCurrent.position = productsCurrent.objectNames.indexOf('PricebookEntry');
+            productsCurrent.standardPricePhase = true;
+            TestDataDeleteBatchWrapper productsNext = service.createNext(productsCurrent);
+            Assert.areEqual('Product2', productsNext.objectNames[productsNext.position]);
+            Assert.isFalse(productsNext.standardPricePhase);
             Test.stopTest();
         }
     }
@@ -96,64 +105,56 @@ private with sharing class TestDataDeleteBatchServiceTest {
     }
 
     /**
-     * 組織種別、実効権限、削除対象に応じた実行可否を確認
+     * 組織と権限、ファイル処理の条件に応じた実行可否を確認
      */
     @IsTest
-    static void testCheckExecution1() {
+    static void testCheckExecution() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 組織種別、実効権限、削除対象に応じた実行可否を確認
             // 本番環境を拒否
-            TestDataDeleteBatchWrapper result = service
+            TestDataDeleteBatchWrapper environmentResult = service
                 .checkExecution(
                     new TestDataDeleteBatchWrapper(),
                     access(true),
                     TestDataDeleteService.Environment.DISALLOWED
                 );
-            Assert.isNotNull(result.errorMessage);
-            Assert.isTrue(result.errorMessage.contains('開発組織'));
+            Assert.isNotNull(environmentResult.errorMessage);
+            Assert.isTrue(environmentResult.errorMessage.contains('開発組織'));
 
             // 実効権限不足を拒否
-            result = service
+            environmentResult = service
                 .checkExecution(
                     new TestDataDeleteBatchWrapper(),
                     access(false),
                     TestDataDeleteService.Environment.DEVELOPMENT
                 );
-            Assert.isTrue(result.errorMessage.contains('権限'));
+            Assert.isTrue(environmentResult.errorMessage.contains('権限'));
 
             // 変更された削除計画を拒否
-            TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
-            plan.objectNames[0] = 'User';
-            result = service
-                .checkExecution(plan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.isTrue(result.errorMessage.contains('不正'));
+            TestDataDeleteBatchWrapper environmentPlan = new TestDataDeleteBatchWrapper();
+            environmentPlan.objectNames[0] = 'User';
+            environmentResult = service
+                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+            Assert.isTrue(environmentResult.errorMessage.contains('不正'));
 
             // 実行可能な取引先削除段階を許可
-            plan = new TestDataDeleteBatchWrapper();
-            plan.position = plan.objectNames.indexOf('Account');
-            result = service
-                .checkExecution(plan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
-            Assert.areEqual('', result.errorMessage);
-            Assert.isTrue(result.targetObjectExists);
-            Test.stopTest();
-        }
-    }
+            environmentPlan = new TestDataDeleteBatchWrapper();
+            environmentPlan.position = environmentPlan.objectNames.indexOf('Account');
+            environmentResult = service
+                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+            Assert.areEqual('', environmentResult.errorMessage);
+            Assert.isTrue(environmentResult.targetObjectExists);
 
-    /**
-     * ファイル処理の実行条件と既存の停止理由の保持を確認
-     */
-    @IsTest
-    static void testCheckExecution2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // ファイル処理の実行条件と既存の停止理由の保持を確認
             // 全ファイル照会権限なしでもファイル削除段階を許可
-            TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
-            plan.position = plan.objectNames.indexOf('ContentDocument');
+            TestDataDeleteBatchWrapper filesPlan = new TestDataDeleteBatchWrapper();
+            filesPlan.position = filesPlan.objectNames.indexOf('ContentDocument');
 
-            TestDataDeleteBatchWrapper result = service
-                .checkExecution(plan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+            TestDataDeleteBatchWrapper filesResult = service
+                .checkExecution(filesPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
 
-            Assert.areEqual('', result.errorMessage);
+            Assert.areEqual('', filesResult.errorMessage);
 
             // 拒否済みの計画と組織に存在しない機能を区別
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
@@ -249,23 +250,6 @@ private with sharing class TestDataDeleteBatchServiceTest {
             );
             Assert.isTrue(reason.contains('削除失敗'));
             Test.stopTest();
-        }
-    }
-
-    /**
-     * 標準価格の次に商品へ進む
-     */
-    @IsTest
-    static void testCreateNext2() {
-        System.runAs(testAdminUser) {
-            TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
-            current.position = current.objectNames.indexOf('PricebookEntry');
-            current.standardPricePhase = true;
-            Test.startTest();
-            TestDataDeleteBatchWrapper next = service.createNext(current);
-            Test.stopTest();
-            Assert.areEqual('Product2', next.objectNames[next.position]);
-            Assert.isFalse(next.standardPricePhase);
         }
     }
 

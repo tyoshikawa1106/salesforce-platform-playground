@@ -3,19 +3,30 @@
  */
 @IsTest
 private class LoginHistoryExplorerControllerTest {
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * ログイン履歴の再検索時に初期表示の基準時刻を引き継ぐ
+     * 再検索時の基準時刻の維持と無効な検索条件の拒否
      */
     @IsTest
-    static void testLoad1() {
+    static void testLoad() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // ログイン履歴の再検索時に初期表示の基準時刻を引き継ぐ
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
             String request = JSON.serialize(new Map<String, Object>{'monthStart' => '2000-01-01', 'cutoff' => initial.cutoff});
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
             Assert.areEqual(initial.cutoff, page.cutoff);
+
+            // 無効な検索条件の拒否
+            Integer queriesBeforeInvalidRequest = Limits.getQueries();
+            try {
+                LoginHistoryExplorerController.load('{');
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.areEqual(queriesBeforeInvalidRequest + 1, Limits.getQueries());
+            }
             Test.stopTest();
         }
     }
@@ -45,23 +56,6 @@ private class LoginHistoryExplorerControllerTest {
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
             Integer count = LoginHistoryExplorerController.countMatches(request);
             Assert.areEqual(count, page.records.size());
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 無効な検索条件の拒否
-     */
-    @IsTest
-    static void testLoad2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            try {
-                LoginHistoryExplorerController.load('{');
-                Assert.fail();
-            } catch (AuraHandledException e) {
-                Assert.areEqual(1, Limits.getQueries());
-            }
             Test.stopTest();
         }
     }

@@ -24,7 +24,6 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
         );
         String query = countQueries[0].query;
         Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -32,36 +31,24 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result);
     }
 
     /**
-     * クエリ未指定時は SOQL を実行せず 0 件を返却
+     * 件数照会の未指定と実行失敗を区別する
      */
     @IsTest
     static void testCountVisibleRecords2() {
-        Integer result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
+            // クエリ未指定時は SOQL を実行せず 0 件を返却
+            Integer result;
 
             result = selector.countVisibleRecords(' ');
 
-            Test.stopTest();
-        }
+            Assert.areEqual(0, result);
 
-        Assert.areEqual(0, result);
-    }
-
-    /**
-     * 組織で実行できない件数 SOQL は画面を止めず 0 件へ変換
-     */
-    @IsTest
-    static void testCountVisibleRecords3() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
+            // 組織で実行できない件数 SOQL は画面を止めず 0 件へ変換
             try {
                 selector.countVisibleRecords('SELECT' +
                     ' COUNT() ' +
@@ -73,7 +60,6 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
             } catch (QueryException e) {
                 Assert.isNotNull(e);
             }
-
             Test.stopTest();
         }
     }

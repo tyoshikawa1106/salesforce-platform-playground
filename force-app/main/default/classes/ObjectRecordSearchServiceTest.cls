@@ -25,7 +25,6 @@ private with sharing class ObjectRecordSearchServiceTest {
         ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = createQueryRequest(request);
 
         ObjectRecordSearchResultWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -34,77 +33,64 @@ private with sharing class ObjectRecordSearchServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(2, result.records.size());
         Assert.areEqual('Service Alpha', result.records[0].name);
         Assert.areEqual('Technology', result.records[0].fieldValues.get('Industry'));
     }
 
     /**
-     * 検索語を問い合わせ条件へ設定する前に正規化
+     * 検索語とソート条件の設定、不正なページ位置の拒否を確認
      */
     @IsTest
-    static void testCreateSearchQueryRequest1() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            '  Service Alpha  '
-        );
-        ObjectRecordSearchContext context = createAccountContext(service);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(
-            context,
-            request
-        );
-        ObjectRecordSearchService.SearchQueryRequestResult requestResult;
-
+    static void testCreateSearchQueryRequest() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 検索語を問い合わせ条件へ設定する前に正規化
+            ObjectRecordSearchRequestWrapper validRequest = createSearchRequest(
+                'accounts',
+                '  Service Alpha  '
+            );
+            ObjectRecordSearchContext validContext = createAccountContext(service);
+            ObjectRecordSearchSortSupport.SortSpec validSortSpec = service.createSortSpec(
+                validContext,
+                validRequest
+            );
+            ObjectRecordSearchService.SearchQueryRequestResult requestResult;
 
             requestResult = service.createSearchQueryRequest(
-                context,
-                request,
-                sortSpec
+                validContext,
+                validRequest,
+                validSortSpec
             );
 
-            Test.stopTest();
-        }
+            Assert.areEqual('Service Alpha', requestResult.searchQueryRequest.normalizedSearchTerm);
+            Assert.areEqual('  Service Alpha  ', requestResult.searchQueryRequest.searchRequest.searchTerm);
+            Assert.isTrue(requestResult.isSuccess());
 
-        Assert.areEqual('Service Alpha', requestResult.searchQueryRequest.normalizedSearchTerm);
-        Assert.areEqual('  Service Alpha  ', requestResult.searchQueryRequest.searchRequest.searchTerm);
-        Assert.isTrue(requestResult.isSuccess());
-    }
-
-    /**
-     * 不正なページ取得位置は原因コードで通知
-     */
-    @IsTest
-    static void testCreateSearchQueryRequest2() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            null
-        );
-        request.startIndex = -1;
-        ObjectRecordSearchContext context = createAccountContext(service);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(
-            context,
-            request
-        );
-        ObjectRecordSearchService.SearchQueryRequestResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 不正なページ取得位置は原因コードで通知
+            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest(
+                'accounts',
+                null
+            );
+            invalidRequest.startIndex = -1;
+            ObjectRecordSearchContext invalidContext = createAccountContext(service);
+            ObjectRecordSearchSortSupport.SortSpec invalidSortSpec = service.createSortSpec(
+                invalidContext,
+                invalidRequest
+            );
+            ObjectRecordSearchService.SearchQueryRequestResult result;
 
             result = service.createSearchQueryRequest(
-                context,
-                request,
-                sortSpec
+                invalidContext,
+                invalidRequest,
+                invalidSortSpec
             );
 
+            Assert.isFalse(result.isSuccess());
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION, result.errorCode);
+            Assert.isNull(result.searchQueryRequest);
             Test.stopTest();
         }
-
-        Assert.isFalse(result.isSuccess());
-        Assert.areEqual(ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION, result.errorCode);
-        Assert.isNull(result.searchQueryRequest);
     }
 
     /**
@@ -124,7 +110,6 @@ private with sharing class ObjectRecordSearchServiceTest {
         ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = createQueryRequest(request);
 
         ObjectRecordSearchResultWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -133,7 +118,6 @@ private with sharing class ObjectRecordSearchServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.records.size());
         Assert.isTrue(result.hasNextPage);
         Assert.isNotNull(result.paginationCursor);
@@ -155,7 +139,6 @@ private with sharing class ObjectRecordSearchServiceTest {
             AccessLevel.USER_MODE
         );
         ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -163,7 +146,6 @@ private with sharing class ObjectRecordSearchServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.requestedCount);
         Assert.areEqual(1, result.deletedCount);
         Assert.areEqual(0, result.errors.size());
@@ -176,7 +158,6 @@ private with sharing class ObjectRecordSearchServiceTest {
     static void testCreateDeleteResult2() {
         Account target = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
         ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -187,92 +168,67 @@ private with sharing class ObjectRecordSearchServiceTest {
 
             Test.stopTest();
         }
-
         Assert.areEqual(1, result.requestedCount);
         Assert.areEqual(0, result.deletedCount);
         Assert.areEqual(1, result.errors.size());
     }
 
     /**
-     * 未対応メトリクスキーは判定結果で通知
+     * 参照可能な検索対象の解決と未対応キーの拒否を確認
      */
     @IsTest
-    static void testResolveSearchContext1() {
-        ObjectRecordSearchService.SearchContextResult result;
-
+    static void testResolveSearchContext() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 未対応メトリクスキーは判定結果で通知
+            ObjectRecordSearchService.SearchContextResult unsupportedResult;
 
-            result = service.resolveSearchContext('unknown');
+            unsupportedResult = service.resolveSearchContext('unknown');
 
+            Assert.isFalse(unsupportedResult.isSuccess());
+            Assert.areEqual(ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY, unsupportedResult.errorCode);
+
+            // 参照可能なオブジェクトと Name 項目から検索状態を返却
+            ObjectRecordSearchService.SearchContextResult validResult;
+
+            validResult = service.resolveSearchContext('accounts');
+
+            Assert.isTrue(validResult.isSuccess());
+            Assert.areEqual('Account', validResult.context.config.objectApiName);
+            Assert.areEqual('Name', validResult.context.config.nameFieldApiName);
             Test.stopTest();
         }
-
-        Assert.isFalse(result.isSuccess());
-        Assert.areEqual(ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY, result.errorCode);
     }
 
     /**
-     * 削除リクエストが空の場合は削除不可を返却
+     * 削除要求の欠落と削除設定のない対象を拒否
      */
     @IsTest
-    static void testCanDeleteRecords1() {
-        ObjectRecordSearchConfigWrapper config = createAccountContext(
-                service
-            )
-            .config;
-        Boolean canDelete;
-
+    static void testCanDeleteRecords() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 削除リクエストが空の場合は削除不可を返却
+            ObjectRecordSearchConfigWrapper config = createAccountContext(
+                    service
+                )
+                .config;
+            Boolean emptyCanDelete;
 
-            canDelete = service.canDeleteRecords(config, new List<Id>());
+            emptyCanDelete = service.canDeleteRecords(config, new List<Id>());
 
-            Test.stopTest();
-        }
+            Assert.isFalse(emptyCanDelete);
 
-        Assert.isFalse(canDelete);
-    }
+            // 削除設定がない場合は削除不可を返却
+            Boolean disabledCanDelete;
 
-    /**
-     * 削除設定がない場合は削除不可を返却
-     */
-    @IsTest
-    static void testCanDeleteRecords2() {
-        Boolean canDelete;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            canDelete = service.canDeleteRecords(
+            disabledCanDelete = service.canDeleteRecords(
                 null,
                 new List<Id>{ UserInfo.getUserId() }
             );
 
+            Assert.isFalse(disabledCanDelete);
             Test.stopTest();
         }
-
-        Assert.isFalse(canDelete);
-    }
-
-    /**
-     * 参照可能なオブジェクトと Name 項目から検索状態を返却
-     */
-    @IsTest
-    static void testResolveSearchContext2() {
-        ObjectRecordSearchService.SearchContextResult result;
-
-        System.runAs(testAdminUser) {
-            Test.startTest();
-
-            result = service.resolveSearchContext('accounts');
-
-            Test.stopTest();
-        }
-
-        Assert.isTrue(result.isSuccess());
-        Assert.areEqual('Account', result.context.config.objectApiName);
-        Assert.areEqual('Name', result.context.config.nameFieldApiName);
     }
 
     /**
@@ -284,7 +240,6 @@ private with sharing class ObjectRecordSearchServiceTest {
         insert target;
         delete target;
         ObjectRecordSearchDeleteWrapper result;
-
         System.runAs(testAdminUser) {
             Test.startTest();
 
@@ -297,7 +252,6 @@ private with sharing class ObjectRecordSearchServiceTest {
             Assert.isTrue(result.errors[0].contains(deleteResults[0].getErrors()[0].getMessage()));
             Test.stopTest();
         }
-
         Assert.areEqual(0, result.deletedCount);
         Assert.areEqual(1, result.errors.size());
     }

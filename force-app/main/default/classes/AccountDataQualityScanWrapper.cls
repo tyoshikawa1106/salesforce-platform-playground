@@ -56,17 +56,17 @@ public with sharing class AccountDataQualityScanWrapper {
         this.accessErrorMessage = '';
         this.scanId = scanRecord.Id;
         this.status = scanRecord.Status__c ?? '';
-        this.totalCount = toInteger(scanRecord.Total_Count__c);
-        this.processedCount = toInteger(scanRecord.Processed_Count__c);
+        this.totalCount = toInteger(scanRecord.TotalCount__c);
+        this.processedCount = toInteger(scanRecord.ProcessedCount__c);
         this.progressPercent = progressPercent ?? 0;
-        this.missingPhoneCount = toInteger(scanRecord.Missing_Phone_Count__c);
-        this.missingIndustryCount = toInteger(scanRecord.Missing_Industry_Count__c);
-        this.missingAddressCount = toInteger(scanRecord.Missing_Address_Count__c);
-        this.missingWebsiteCount = toInteger(scanRecord.Missing_Website_Count__c);
-        this.missingAccountNumberCount = toInteger(scanRecord.Missing_Account_Number_Count__c);
-        this.startedAt = scanRecord.Started_At__c;
-        this.completedAt = scanRecord.Completed_At__c;
-        this.errorMessage = scanRecord.Error_Message__c ?? '';
+        this.missingPhoneCount = toInteger(scanRecord.MissingPhoneCount__c);
+        this.missingIndustryCount = toInteger(scanRecord.MissingIndustryCount__c);
+        this.missingAddressCount = toInteger(scanRecord.MissingAddressCount__c);
+        this.missingWebsiteCount = toInteger(scanRecord.MissingWebsiteCount__c);
+        this.missingAccountNumberCount = toInteger(scanRecord.MissingAccountNumberCount__c);
+        this.startedAt = scanRecord.StartedAt__c;
+        this.completedAt = scanRecord.CompletedAt__c;
+        this.errorMessage = scanRecord.ErrorMessage__c ?? '';
     }
 
     /**

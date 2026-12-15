@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class ObjectExplorerSelectorTest {
+
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -138,26 +139,18 @@ private with sharing class ObjectExplorerSelectorTest {
     }
 
     /**
-     * 監査ユーザーIDが空の場合はクエリを発行しない
+     * 監査ユーザーIDが空なら照会を省き、指定時は該当者を取得
      */
     @IsTest
-    static void testSelectAuditUsers1() {
+    static void testSelectAuditUsers() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 監査ユーザーIDが空の場合はクエリを発行しない
             Integer beforeQueries = Limits.getQueries();
             Assert.isTrue(selector.selectAuditUsers(new Set<Id>()).isEmpty());
             Assert.areEqual(beforeQueries, Limits.getQueries());
-            Test.stopTest();
-        }
-    }
 
-    /**
-     * 指定した監査ユーザーを1件取得
-     */
-    @IsTest
-    static void testSelectAuditUsers2() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
+            // 指定した監査ユーザーを1件取得
             Assert.areEqual(1, selector.selectAuditUsers(new Set<Id>{ testAdminUser.Id }).size());
             Test.stopTest();
         }

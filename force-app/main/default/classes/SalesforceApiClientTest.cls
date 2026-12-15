@@ -3,6 +3,7 @@
  */
 @IsTest
 private with sharing class SalesforceApiClientTest {
+
     private static SalesforceApiClient client = new SalesforceApiClient();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());

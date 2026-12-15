@@ -12,7 +12,6 @@ private with sharing class UserCreateAssistantControllerTest {
     @IsTest
     static void testGetSourceProfileIds() {
         User source = buildUser('参照元');
-
         System.runAs(testAdminUser) {
             insert source;
             Test.startTest();
@@ -55,7 +54,6 @@ private with sharing class UserCreateAssistantControllerTest {
     static void testSaveUser1() {
         User source = buildUser('変更しない元');
         Map<String, Object> target = buildTarget('別の新規');
-
         System.runAs(testAdminUser) {
             UserRole role = new UserRole(Name = 'ユーザー作成試験');
             insert role;
@@ -162,7 +160,6 @@ private with sharing class UserCreateAssistantControllerTest {
     static void testSaveUser3() {
         User source = buildUser('引継元');
         Map<String, Object> target = buildTarget('引継先');
-
         System.runAs(testAdminUser) {
             insert source;
             PermissionSet direct = new PermissionSet(Name = 'UserCreateDirect', Label = '直接割り当て');
@@ -206,7 +203,6 @@ private with sharing class UserCreateAssistantControllerTest {
         User source = buildUser('元の氏名');
         Map<String, Object> target = buildTarget('失敗する新規');
         target.put('Username', source.Username);
-
         System.runAs(testAdminUser) {
             insert source;
             UserCreateAssistantWrapper request = buildRequest(source, target);
@@ -294,7 +290,6 @@ private with sharing class UserCreateAssistantControllerTest {
         User source = buildUser('再試行元');
         Map<String, Object> target = buildTarget('再試行先');
         String targetUsername = (String)target.get('Username');
-
         System.runAs(testAdminUser) {
             insert source;
             PermissionSet initial = new PermissionSet(Name = 'UserCreateGroupInitial', Label = '変更前');

@@ -12,7 +12,6 @@ private with sharing class TaskCleanupBatchServiceTest {
     @IsTest
     static void testGetCutoffExclusive() {
         Date startDate = Date.newInstance(2024, 2, 29);
-
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatchService service = new TaskCleanupBatchService();
