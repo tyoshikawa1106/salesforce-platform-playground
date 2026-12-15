@@ -4,7 +4,7 @@
 
 ## Sandbox コピー完了時の呼び出し
 
-[PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls) は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出します。
+[PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls) は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出す。
 
 Sandbox で有効な対象ジョブがない場合だけ登録件数が 1 件増え、それ以外では元の件数が維持されることを確認。
 

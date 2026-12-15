@@ -1,6 +1,6 @@
 # Salesforce API
 
-オブジェクトエクスプローラーなどから、本人の権限で同じ組織の API に接続する。
+Salesforce API を使用するための認証設定
 
 [手動設定の手順](../../setup/external-client-apps/salesforce-api.md)
 
@@ -11,7 +11,7 @@
 | 項目                               | 設定値                                  |
 | ---------------------------------- | --------------------------------------- |
 | 外部クライアントアプリケーション名 | Salesforce API                          |
-| API 参照名                         | `SalesforceApi`                         |
+| API 参照名                         | SalesforceApi                           |
 | 取引先責任者 メール                | 導入先の管理連絡先のメールアドレス      |
 | 配信状態                           | ローカル                                |
 | 取引先責任者 電話                  | -                                       |
@@ -25,7 +25,7 @@
 | 項目                   | 設定値                                                                                                                                    |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | OAuth を有効化         | チェック                                                                                                                                  |
-| コールバック URL       | `https://xxxx.my.salesforce.com/services/extidp/callback`                                                                                 |
+| コールバック URL       | https://xxxx.my.salesforce.com/services/extidp/callback                                                                                   |
 | 選択した OAuth 範囲    | API を使用してユーザーデータを管理 (api)<br>いつでも要求を実行 (refresh_token, offline_access)<br>一意のユーザー識別子にアクセス (openid) |
 | すべてのトークンを調査 | -                                                                                                                                         |
 | ID トークンを設定      | -                                                                                                                                         |

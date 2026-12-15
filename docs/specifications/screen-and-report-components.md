@@ -100,7 +100,7 @@
 | [ObjectMetricsOverviewService](../../force-app/main/default/classes/ObjectMetricsOverviewService.cls)               | データボードで表示するオブジェクト件数の検証、集計、サマリ組み立て | [ObjectMetricsOverviewServiceTest](../../force-app/main/default/classes/ObjectMetricsOverviewServiceTest.cls)               |
 | [ObjectMetricsOverviewSummaryWrapper](../../force-app/main/default/classes/ObjectMetricsOverviewSummaryWrapper.cls) | オブジェクト件数結果を LWC に返す Wrapper                          | [ObjectMetricsOverviewSummaryWrapperTest](../../force-app/main/default/classes/ObjectMetricsOverviewSummaryWrapperTest.cls) |
 
-`ObjectMetricCatalog`を汎用レコード検索と共有します。カード選択後は`objectRecordSearch`を組み込んで表示し、検索・編集・削除のApex構成は[汎用レコード検索](lwc/object-record-search/index.md)へ委譲します。
+`ObjectMetricCatalog`を汎用レコード検索と共有する。カード選択後は`objectRecordSearch`を組み込んで表示し、検索・編集・削除のApex構成は[汎用レコード検索](lwc/object-record-search/index.md)へ委譲する。
 
 ### 汎用レコード検索
 
@@ -127,7 +127,7 @@
 | [ObjectRecordSearchService](../../force-app/main/default/classes/ObjectRecordSearchService.cls)               | 汎用レコード検索画面の判定と Wrapper 組み立て提供          | [ObjectRecordSearchServiceTest](../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls)               |
 | [ObjectRecordSearchSortSupport](../../force-app/main/default/classes/ObjectRecordSearchSortSupport.cls)       | 汎用レコード検索のソート条件とページングカーソル取り扱い   | [ObjectRecordSearchSortSupportTest](../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls)       |
 
-`ObjectMetricCatalog`をデータボードと共有します。`objectRecordFormModal`はこの機能専用の内部表示部品です。
+`ObjectMetricCatalog`をデータボードと共有する。`objectRecordFormModal`はこの機能専用の内部表示部品。
 
 ### ケース取引先責任者プロフィール
 
@@ -137,7 +137,7 @@
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | [caseContactProfile](../../force-app/main/default/lwc/caseContactProfile/caseContactProfile.js) | [caseContactProfileLogic.js](../../force-app/main/default/lwc/caseContactProfile/caseContactProfileLogic.js) |
 
-専用Apexはありません。`lightning/uiRecordApi`と`lightning/uiRelatedListApi`で取得し、表示モデルは同BundleのLogicで生成します。
+専用Apexはない。`lightning/uiRecordApi`と`lightning/uiRelatedListApi`で取得し、表示モデルは同BundleのLogicで生成する。
 
 ### 最近の問い合わせ
 
@@ -147,7 +147,7 @@
 | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [caseRelatedCaseList](../../force-app/main/default/lwc/caseRelatedCaseList/caseRelatedCaseList.js) | [caseRelatedCaseListLogic.js](../../force-app/main/default/lwc/caseRelatedCaseList/caseRelatedCaseListLogic.js) |
 
-専用Apexはありません。`lightning/uiRecordApi`と`lightning/uiRelatedListApi`で取得し、表示モデルは同BundleのLogicで生成します。
+専用Apexはない。`lightning/uiRecordApi`と`lightning/uiRelatedListApi`で取得し、表示モデルは同BundleのLogicで生成する。
 
 ### ケースメールメッセージ一覧
 
@@ -184,7 +184,7 @@
 | [AccountDeleteService](../../force-app/main/default/classes/AccountDeleteService.cls)             | 画面の実行可否判定と受付応答を生成                         | [AccountDeleteServiceTest](../../force-app/main/default/classes/AccountDeleteServiceTest.cls)             |
 | [AccountDeleteWrapper](../../force-app/main/default/classes/AccountDeleteWrapper.cls)             | 画面に返す受付結果と標準ジョブの状態                       | [AccountDeleteWrapperTest](../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)             |
 
-画面から起動する[取引先一括削除バッチ](apex/batches/account-delete/index.md)も併記しています。画面ServiceとバッチServiceは別責務で、環境判定だけを`OrgEnvironment`で共有します。
+画面から起動する[取引先一括削除バッチ](apex/batches/account-delete/index.md)も併記している。画面ServiceとバッチServiceは別責務で、環境判定だけを`OrgEnvironment`で共有する。
 
 ### テストデータ一括削除
 
@@ -205,7 +205,7 @@
 | [TestDataDeleteService](../../force-app/main/default/classes/TestDataDeleteService.cls)             | テストデータ削除の共通定義・実行条件と画面応答                   | [TestDataDeleteServiceTest](../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             |
 | [TestDataDeleteWrapper](../../force-app/main/default/classes/TestDataDeleteWrapper.cls)             | 削除画面に返す実行条件、対象一覧、残件数、標準ジョブ             | [TestDataDeleteWrapperTest](../../force-app/main/default/classes/TestDataDeleteWrapperTest.cls)             |
 
-画面と[削除バッチ](apex/batches/test-data-delete/index.md)の固定対象・環境判定は既存の`TestDataDeleteService`を共有します。削除集計と継続判定は`TestDataDeleteBatchService`が担当します。
+画面と[削除バッチ](apex/batches/test-data-delete/index.md)の固定対象・環境判定は既存の`TestDataDeleteService`を共有する。削除集計と継続判定は`TestDataDeleteBatchService`が担当する。
 
 ### 取引先一括更新
 
@@ -273,7 +273,7 @@
 | [ObjectExplorerSelector](../../force-app/main/default/classes/ObjectExplorerSelector.cls)                           | 項目定義・分類と所有者候補の読み取り                     | [ObjectExplorerSelectorTest](../../force-app/main/default/classes/ObjectExplorerSelectorTest.cls)                           |
 | [ObjectExplorerService](../../force-app/main/default/classes/ObjectExplorerService.cls)                             | Describeに基づくオブジェクト・項目・直接参照の表示モデル | [ObjectExplorerServiceTest](../../force-app/main/default/classes/ObjectExplorerServiceTest.cls)                             |
 
-Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「共通部品と共有範囲」に分けて記載しています。
+Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「共通部品と共有範囲」に分けて記載している。
 
 ### 取引先情報PDF
 
@@ -290,9 +290,9 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | [AccountPdfService](../../force-app/main/default/classes/AccountPdfService.cls)       | 取引先 PDF の入力検証と表示値作成      | [AccountPdfServiceTest](../../force-app/main/default/classes/AccountPdfServiceTest.cls)       |
 | [AccountPdfViewModel](../../force-app/main/default/classes/AccountPdfViewModel.cls)   | 取引先 PDF に表示する文字列            | [AccountPdfViewModelTest](../../force-app/main/default/classes/AccountPdfViewModelTest.cls)   |
 
-帳票本体: [AccountPdf.page](../../force-app/main/default/pages/AccountPdf.page)。起動用LWCとVisualforceを合わせて一つの帳票機能として扱います。
+帳票本体: [AccountPdf.page](../../force-app/main/default/pages/AccountPdf.page)。起動用LWCとVisualforceを合わせて一つの帳票機能として扱う。
 
-例外捕捉・例外種別の判定・画面固有の診断表示は各LWC内で完結します。API応答のメッセージ抽出とログ記録は、次の共通部品で責務を分けて共有します。
+例外捕捉・例外種別の判定・画面固有の診断表示は各LWC内で完結する。API応答のメッセージ抽出とログ記録は、次の共通部品で責務を分けて共有する。
 
 ### [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)
 
@@ -386,7 +386,7 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 
 ## 共通部品と共有範囲
 
-名前が汎用的でも、対象機能間で共有されているとは限りません。実際の参照元と機能内の責務共有を分けて記載します。
+名前が汎用的でも、対象機能間で共有されているとは限らない。実際の参照元と機能内の責務共有を分けて記載する。
 
 | 部品                                                                                            | 利用元・範囲                                                                                                                                     | 共有する責務                                                                                                   |
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -417,27 +417,27 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 
 ### 画面・帳票以外の関連Apex
 
-画面・帳票の専用クラスと混同しないよう、取引先保存に伴う自動処理を分けて記載します。
+画面・帳票の専用クラスと混同しないよう、取引先保存に伴う自動処理を分けて記載する。
 
 | Apex本体                                                                                | 役割                                           | 同名Test                                                                                        |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | [AccountTriggerHandler](../../force-app/main/default/classes/AccountTriggerHandler.cls) | 取引先トリガーハンドラークラス                 | [AccountTriggerHandlerTest](../../force-app/main/default/classes/AccountTriggerHandlerTest.cls) |
 | [AccountTriggerService](../../force-app/main/default/classes/AccountTriggerService.cls) | 取引先トリガーから呼び出されるユースケース調整 | [AccountTriggerServiceTest](../../force-app/main/default/classes/AccountTriggerServiceTest.cls) |
 
-`AccountTriggerHandler`と`AccountTriggerService`は[取引先トリガー](apex/triggers/account-trigger/index.md)の構成です。取引先の作成・名称変更に伴って動作し、画面専用のControllerではありません。
+`AccountTriggerHandler`と`AccountTriggerService`は[取引先トリガー](apex/triggers/account-trigger/index.md)の構成。取引先の作成・名称変更に伴って動作し、画面専用のControllerではない。
 
 ---
 
 ## 一覧の確認方法
 
-| 確認項目                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apex本体を追加・削除・改名した場合は、所属機能と同名Testのリンクを合わせて更新します。内部クラスを別ファイルの本体として重複掲載しません。 |
-| LWCの`@salesforce/apex` import、子LWC、JavaScript import、Apexの参照先と照合します。<br>テスト専用参照は機能の実行時依存へ含めません。     |
-| 一つの機能が別の機能を組み込む場合は、構成を複製せず所属先へ案内します。共通クラスは利用元・共有範囲も合わせて更新します。                 |
-| 組織への反映・削除の成否やテスト実測値はこの一覧では保証しません。実行ログと対象組織の確認結果を別に参照します。                           |
+| 確認項目                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------- |
+| Apex本体を追加・削除・改名した場合は、所属機能と同名Testのリンクを合わせて更新する。内部クラスを別ファイルの本体として重複掲載しない。 |
+| LWCの`@salesforce/apex` import、子LWC、JavaScript import、Apexの参照先と照合する。<br>テスト専用参照は機能の実行時依存へ含めない。     |
+| 一つの機能が別の機能を組み込む場合は、構成を複製せず所属先へ案内する。共通クラスは利用元・共有範囲も合わせて更新する。                 |
+| 組織への反映・削除の成否やテスト実測値はこの一覧では保証しない。実行ログと対象組織の確認結果を別に参照する。                           |
 
-| 確認項目                                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------- |
-| Object Explorer固有のAPI操作と応答変換は`ObjectExplorerApiClient`・`ObjectExplorerApiProtocol`が担当し、各同名Testで検証します。    |
-| `SalesforceApiClient`・`SalesforceApiProtocol`は組織内LWCのApex入口で共用する同一組織向け通信と固定診断を担当し、直接公開しません。 |
+| 確認項目                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+| Object Explorer固有のAPI操作と応答変換は`ObjectExplorerApiClient`・`ObjectExplorerApiProtocol`が担当し、各同名Testで検証する。    |
+| `SalesforceApiClient`・`SalesforceApiProtocol`は組織内LWCのApex入口で共用する同一組織向け通信と固定診断を担当し、直接公開しない。 |

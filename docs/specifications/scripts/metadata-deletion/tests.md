@@ -12,7 +12,7 @@
 node --test scripts/metadata/destructive/test/destructive.node.js
 ```
 
-Sandboxと本番の全承認後、dry-run開始前に入力受付を閉じることを単体テストで確認します。端末への実際のCtrl+C入力は自動テストの対象外です。
+Sandboxと本番の全承認後、dry-run開始前に入力受付を閉じることを単体テストで確認する。端末への実際のCtrl+C入力は自動テストの対象外。
 
 ### deployの実行と監視
 
@@ -22,13 +22,13 @@ Sandboxと本番の全承認後、dry-run開始前に入力受付を閉じるこ
 node --test scripts/metadata/destructive/test/deploy-runner.node.js
 ```
 
-リポジトリのNode.jsスクリプトテスト全体は次で実行します。
+リポジトリのNode.jsスクリプトテスト全体は次で実行する。
 
 ```sh
 npm run test:scripts
 ```
 
-テストはSalesforce CLI応答、確認入力、時間待機をモックし、Salesforce組織へ接続しません。
+テストはSalesforce CLI応答、確認入力、時間待機をモックし、Salesforce組織へ接続しない。
 
 ---
 

@@ -23,4 +23,4 @@
 | [外部クライアントアプリケーション](external-client-apps/index.md) | 用途別の OAuth 設定と未設定項目             |
 | [指定ログイン情報](named-credentials/index.md)                    | 接続先、認証設定、プリンシパルの利用権限    |
 
-現在、Aura、独立した API / 連携、イベント処理の対象実装はありません。
+現在、Aura、独立した API / 連携、イベント処理の対象実装はない。

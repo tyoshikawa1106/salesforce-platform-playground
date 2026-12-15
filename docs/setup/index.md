@@ -9,11 +9,11 @@
 
 ## 外部クライアントアプリケーションと指定ログイン情報の手動設定
 
-| タイトル                                                                                                 | 概要                                                                         |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Salesforce API](external-client-apps/salesforce-api.md)                                                 | オブジェクトエクスプローラーから利用者本人の権限で Salesforce API に接続する |
-| [外部クライアントアプリ認証管理](external-client-apps/external-client-app-manager.md)                    | 利用者本人の権限で外部クライアントアプリのコンシューマー鍵と秘密を管理する   |
-| [Herokuプレイグラウンド連携](external-client-apps/heroku-playground-integration.md)                      | Heroku から専用の連携ユーザーで Salesforce API に接続する                    |
-| [Herokuプレイグラウンド連携（本人認証）](external-client-apps/heroku-playground-integration-per-user.md) | Heroku から利用者本人の認証で Salesforce API に接続する                      |
-| [サンプル連携](external-client-apps/sample-integration.md)                                               | コンシューマー鍵と秘密の設定やトークン発行を試すための設定                   |
-| [サンプル連携（本人認証）](external-client-apps/sample-integration-per-user.md)                          | 本人認証によるトークン発行を試すための設定                                   |
+| タイトル                                                                                                 | 概要                                            |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Salesforce API](external-client-apps/salesforce-api.md)                                                 | Salesforce API を使用するための認証設定         |
+| [外部クライアントアプリ認証管理](external-client-apps/external-client-app-manager.md)                    | コンシューマ鍵と秘密を更新するためのAPI認証設定 |
+| [Herokuプレイグラウンド連携](external-client-apps/heroku-playground-integration.md)                      | Heroku プレイグラウンド連携のための認証設定     |
+| [Herokuプレイグラウンド連携（本人認証）](external-client-apps/heroku-playground-integration-per-user.md) | Heroku プレイグラウンド連携のための認証設定     |
+| [サンプル連携](external-client-apps/sample-integration.md)                                               | OAuth クライアントログイン情報フローの検証      |
+| [サンプル連携（本人認証）](external-client-apps/sample-integration-per-user.md)                          | OAuth 認可コードフローの検証                    |

@@ -57,7 +57,7 @@
 | [TestDataDeleteService](../../../../force-app/main/default/classes/TestDataDeleteService.cls)             | テストデータ削除の共通定義・実行条件と画面応答                   | [TestDataDeleteServiceTest](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             |
 | [TestDataDeleteWrapper](../../../../force-app/main/default/classes/TestDataDeleteWrapper.cls)             | 削除画面に返す実行条件、対象一覧、残件数、標準ジョブ             | [TestDataDeleteWrapperTest](../../../../force-app/main/default/classes/TestDataDeleteWrapperTest.cls)             |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理します。
+テストデータの準備は、対応する対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 
@@ -81,7 +81,7 @@
 
 ## アクセスするデータ・項目
 
-組織名、削除順序、オブジェクト名、残件数、実行中の有無、受付ジョブIDとその状態を表示。実際の更新対象はバッチ仕様を参照。投入履歴・独自の実行ログ用オブジェクトは作成しません。
+組織名、削除順序、オブジェクト名、残件数、実行中の有無、受付ジョブIDとその状態を表示。実際の更新対象はバッチ仕様を参照。投入履歴・独自の実行ログ用オブジェクトは作成しない。
 
 ### SOQLで参照するデータ
 
@@ -131,26 +131,26 @@ WITH SYSTEM_MODE
 
 ### クエリの組み立て
 
-取得項目や検索条件を指定する実装は、[TestDataDeleteBatchSelector.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchSelector.cls)、[TestDataDeleteSelector.cls](../../../../force-app/main/default/classes/TestDataDeleteSelector.cls)で確認できます。
+取得項目や検索条件を指定する実装は、[TestDataDeleteBatchSelector.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchSelector.cls)、[TestDataDeleteSelector.cls](../../../../force-app/main/default/classes/TestDataDeleteSelector.cls)で確認できる。
 
 ---
 
 ## 操作
 
-画面の「全件削除」と確認ダイアログの承認で開始します。オブジェクト名や順序を利用者が変更する機能はありません。受付時は確認文字列をApexへ渡しますが、認可は別途サーバーで判定します。
+画面の「全件削除」と確認ダイアログの承認で開始する。オブジェクト名や順序を利用者が変更する機能はない。受付時は確認文字列をApexへ渡すが、認可は別途サーバーで判定する。
 
 ---
 
 ## エラー判定
 
-| 項目       | 内容                                                                                                                                                                                                                                                                                                  |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 例外の捕捉 | 操作・取得処理と子部品の例外は各LWCのControllerで捕捉し、同じバンドルのLogicで診断情報を生成してHTML内に処理場所・種類を表示。<br>既存の業務エラーと操作可否は維持します。<br>診断ログはエラー時だけ生成します。                                                                                      |
-| 問い合わせ | 問い合わせの失敗時は状態を未確認に戻し、開始を抑止します。<br>削除要求の応答が失われた場合は「受付不明」を維持し、自動再送しません。<br>Apexジョブで状況を確認してから画面を開き直します。                                                                                                            |
-| 受付ジョブ | 受付したジョブはIDで追跡し、最新ジョブへ置き換えません。受付ジョブは連続実行の最初の一件なので、その終了を全体完了と表示しません。                                                                                                                                                                    |
-| 受付ジョブ | 受付ジョブ終了後に通常データが残る場合は「削除停止・残件数あり」と表示し、後続の停止理由は結果メールで確認し、想定外のエラーや中断は設定のApexジョブでも確認します。                                                                                                                                  |
-| 対象一覧   | 対象一覧・依存順序と許可する開発環境の判定は[TestDataDeleteService](../../../../force-app/main/default/classes/TestDataDeleteService.cls)で画面・バッチから共用します。<br>画面はバッチ用Service・状態Wrapperへ依存しません。                                                                         |
-| 対象一覧   | バッチも共通定義の参照に同じServiceを使用し、集計・継続判定はBatchServiceが担当します。<br>[TestDataDeleteBatchWrapper](../../../../force-app/main/default/classes/TestDataDeleteBatchWrapper.cls)はバッチ間の位置・集計状態だけを保持します。<br>一般Sandboxを許可しない既存の環境条件は維持します。 |
+| 項目       | 内容                                                                                                                                                                                                                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 例外の捕捉 | 操作・取得処理と子部品の例外は各LWCのControllerで捕捉し、同じバンドルのLogicで診断情報を生成してHTML内に処理場所・種類を表示。<br>既存の業務エラーと操作可否は維持する。<br>診断ログはエラー時だけ生成する。                                                                                    |
+| 問い合わせ | 問い合わせの失敗時は状態を未確認に戻し、開始を抑止する。<br>削除要求の応答が失われた場合は「受付不明」を維持し、自動再送しない。<br>Apexジョブで状況を確認してから画面を開き直す。                                                                                                              |
+| 受付ジョブ | 受付したジョブはIDで追跡し、最新ジョブへ置き換えない。受付ジョブは連続実行の最初の一件なので、その終了を全体完了と表示しない。                                                                                                                                                                  |
+| 受付ジョブ | 受付ジョブ終了後に通常データが残る場合は「削除停止・残件数あり」と表示し、後続の停止理由は結果メールで確認し、想定外のエラーや中断は設定のApexジョブでも確認する。                                                                                                                              |
+| 対象一覧   | 対象一覧・依存順序と許可する開発環境の判定は[TestDataDeleteService](../../../../force-app/main/default/classes/TestDataDeleteService.cls)で画面・バッチから共用する。<br>画面はバッチ用Service・状態Wrapperへ依存しない。                                                                       |
+| 対象一覧   | バッチも共通定義の参照に同じServiceを使用し、集計・継続判定はBatchServiceが担当する。<br>[TestDataDeleteBatchWrapper](../../../../force-app/main/default/classes/TestDataDeleteBatchWrapper.cls)はバッチ間の位置・集計状態だけを保持する。<br>一般Sandboxを許可しない既存の環境条件は維持する。 |
 
 ---
 

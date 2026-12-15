@@ -4,13 +4,13 @@
 
 ## 確認する振る舞い
 
-`scripts/metadata/retrieve/test/retrieve.node.js`を次のコマンドで実行します。
+`scripts/metadata/retrieve/test/retrieve.node.js`を次のコマンドで実行する。
 
 ```sh
 node --test scripts/metadata/retrieve/test/retrieve.node.js
 ```
 
-主な確認観点は次のとおりです。
+主な確認観点は次のとおり。
 
 | 検証内容                                                                                                                                            |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,7 +23,7 @@ node --test scripts/metadata/retrieve/test/retrieve.node.js
 | 10,000件上限を要確認として扱う                                                                                                                      |
 | 長時間処理中に経過時間を表示し、完了後にタイマーを解除する                                                                                          |
 
-テストはSalesforce CLIと組織応答を模擬しています。実組織へのretrieve結果を検証するものではありません。
+テストはSalesforce CLIと組織応答を模擬している。実組織へのretrieve結果を検証するものではない。
 
 ---
 
