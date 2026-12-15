@@ -450,6 +450,7 @@ it('画面イベントのJS例外は標準エラーページへ伝播させず�
 });
 it('オブジェクト構造で説明・ヘルプテキストを項目ごとに表示する', async () => {
     const audit = { createdDate: '2025-02-01T12:00:00Z', createdByName: '作成担当', createdById: '005000000000001', lastModifiedDate: '2025-08-01T00:00:00Z', lastModifiedByName: '更新担当' };
+    getClassifyData.mockResolvedValueOnce({ rows: { Flag__c: { complianceGroup: 'PII', securityClassification: 'Restricted', businessStatus: 'Active', ownerId: '005000000000001AAA' } } });
     getFieldAudit.mockResolvedValueOnce({ Flag__c: audit });
     const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, historyTracked: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, flag] });
@@ -457,20 +458,21 @@ it('オブジェクト構造で説明・ヘルプテキストを項目ごとに�
     await flush();
     await pickAccount(element);
     const headers = [...element.shadowRoot.querySelectorAll('thead th')].map((cell) => cell.textContent);
-    expect(headers.slice(3)).toEqual(['カスタム', '項目変更履歴', '説明', 'ヘルプテキスト', '作成日', '作成者', '最終更新日', '最終更新者']);
+    expect(headers.slice(3)).toEqual(['カスタム', '項目変更履歴', '説明', 'ヘルプテキスト', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID', '作成日', '作成者', '最終更新日', '最終更新者']);
     const rows = [...element.shadowRoot.querySelectorAll('tbody tr')];
     const texts = (apiName) => [...rows.find((row) => row.cells[1].textContent === apiName).cells].slice(5, 7).map((cell) => cell.textContent);
     expect(texts('Name')).toEqual(['—', '—']);
     expect(texts('Flag__c')).toEqual([flag.description, flag.help]);
     const cells = rows.find((row) => row.cells[1].textContent === 'Flag__c').cells;
-    expect(cells[7].textContent).toMatch(/2025/);
-    expect(cells[7].textContent).not.toContain(audit.createdByName);
-    expect(cells[8].textContent).toBe(audit.createdByName);
-    expect(cells[8].querySelector('a').getAttribute('href')).toBe('/lightning/r/User/005000000000001/view');
-    expect(cells[9].textContent).toMatch(/2025/);
-    expect(cells[10].textContent).toBe(audit.lastModifiedByName);
-    expect(cells[10].querySelector('a')).toBeNull();
-    expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(7).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
+    expect([...cells].slice(7, 11).map(cell => cell.textContent)).toEqual(['PII', 'Restricted', 'Active', '005000000000001AAA']);
+    expect(cells[11].textContent).toMatch(/2025/);
+    expect(cells[11].textContent).not.toContain(audit.createdByName);
+    expect(cells[12].textContent).toBe(audit.createdByName);
+    expect(cells[12].querySelector('a').getAttribute('href')).toBe('/lightning/r/User/005000000000001/view');
+    expect(cells[13].textContent).toMatch(/2025/);
+    expect(cells[14].textContent).toBe(audit.lastModifiedByName);
+    expect(cells[14].querySelector('a')).toBeNull();
+    expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(11).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
     expect(cells[4].querySelector('lightning-icon').alternativeText).toBe('項目変更履歴の対象');
     const filter = [...element.shadowRoot.querySelectorAll('lightning-input')].find(input => input.name === 'trackedOnly');
     filter.checked = true;
@@ -684,7 +686,7 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
     await flush();
     const headers = element.shadowRoot.querySelectorAll('thead th');
     const empty = element.shadowRoot.querySelector('tbody td[colspan]');
-    expect(headers).toHaveLength(mode === 'reference' ? 11 : 8);
+    expect(headers).toHaveLength(mode === 'reference' ? 15 : 8);
     expect(empty.colSpan).toBe(headers.length);
     const handles = element.shadowRoot.querySelectorAll('thead [role="separator"]');
     expect(handles).toHaveLength(headers.length);

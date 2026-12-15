@@ -12,7 +12,7 @@ export const CLASSIFY_CSV_LIMITS = Object.freeze({ rows: 10000, bytes: 5 * 1024 
 const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
 
 // 構造一覧の列と保存済み分類の列順を固定
-const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '項目変更履歴', '説明', 'ヘルプテキスト', '作成日', '最終更新日', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID'];
+const STRUCTURE_CSV_LABELS = ['項目ラベル', 'API名', 'データ型', 'カスタム', '項目変更履歴', '説明', 'ヘルプテキスト', 'コンプライアンス分類', 'データ機密度', '項目の利用状況', 'データ所有者ID', '作成日', '作成者', '最終更新日', '最終更新者'];
 
 /**
  * 項目構造の CSV 列
@@ -24,7 +24,7 @@ function structureCells(fields, locale, timeZone, classifyData) {
         const info = classifyData[field.apiName] || {};
         // 分類未取得の項目も行を保持し、分類欄は空欄で出力
         const history = field.historyTracked == null ? '' : String(field.historyTracked);
-        return [field.label, field.apiName, field.typeLabel, field.custom ? 'True' : 'false', history, field.description, field.help, field.createdAudit.text, field.modifiedAudit.text, info.complianceGroup, info.securityClassification, info.businessStatus, info.ownerId];
+        return [field.label, field.apiName, field.typeLabel, field.custom ? 'True' : 'false', history, field.description, field.help, info.complianceGroup, info.securityClassification, info.businessStatus, info.ownerId, field.createdAudit.dateText, field.createdAudit.userName, field.modifiedAudit.dateText, field.modifiedAudit.userName];
     });
 }
 

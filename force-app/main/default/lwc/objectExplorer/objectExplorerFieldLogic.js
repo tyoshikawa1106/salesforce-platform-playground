@@ -71,12 +71,12 @@ export function formatStructureRows(fields, locale, timeZone) {
 function auditDisplay(date, userName, userId, formatter) {
     // 取得対象外の日時を補完せず、ユーザー名やリンクも表示しない
     if (!date) {
-        return { text: '—', dateText: '—', userName: '—', url: '' };
+        return { dateText: '—', userName: '—', url: '' };
     }
     // 画面とCSVで同じ日時表記を使用
     const dateText = formatter.format(new Date(date));
     // 同じAPI応答のユーザーIDだけを内部レコードリンクに使用
     const url = /^005[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?$/u.test(userId || '') ? `/lightning/r/User/${userId}/view` : '';
-    // CSVには日時と名前をまとめ、画面には各列の表示値を渡す
-    return { text: [dateText, userName].filter(Boolean).join(', '), dateText, userName: userName || '—', url: userName ? url : '' };
+    // 画面とCSVに日時と名前を別々に渡す
+    return { dateText, userName: userName || '—', url: userName ? url : '' };
 }

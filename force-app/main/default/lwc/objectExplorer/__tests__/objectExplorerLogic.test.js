@@ -231,11 +231,16 @@ describe('分類CSVの読取と反映', () => {
         const data = { Name: { editable: false, complianceGroup: 'PII;HIPAA', securityClassification: 'Restricted', businessStatus: 'Active', ownerId: '005000000000001AAA' } };
         const lines = structureCsv(all, 'ja-JP', 'Asia/Tokyo', data).split('\r\n');
         expect(lines).toHaveLength(4);
-        expect(lines[0]).toContain('"カスタム","項目変更履歴","説明","ヘルプテキスト","作成日"');
-        expect(lines.find((line) => line.includes('"Missing__c"'))).toContain('"false","","","","—","—"');
-        expect(lines[0]).toContain('"コンプライアンス分類","データ機密度","項目の利用状況","データ所有者ID"');
+        expect(lines[0]).toContain('"カスタム","項目変更履歴","説明","ヘルプテキスト","コンプライアンス分類"');
+        expect(lines.find((line) => line.includes('"Missing__c"'))).toContain('"false","","","","","","","","—","—","—","—"');
+        expect(lines[0]).toContain('"コンプライアンス分類","データ機密度","項目の利用状況","データ所有者ID","作成日","作成者","最終更新日","最終更新者"');
         expect(lines.find((line) => line.includes('"Name"'))).toContain('"PII;HIPAA","Restricted","Active","005000000000001AAA"');
-        expect(lines.find((line) => line.includes('"Missing__c"'))).toMatch(/,"","","",""$/u);
+        expect(lines.find((line) => line.includes('"Missing__c"'))).toMatch(/,"","","","","—","—","—","—"$/u);
+    });
+    it('作成者と最終更新者を各日時の直後の独立したセルに出力する', () => {
+        const field = { ...fields[1], createdDate: '2025-01-01T00:00:00Z', createdByName: '作成担当', lastModifiedDate: '2025-02-01T00:00:00Z', lastModifiedByName: '更新担当' };
+        const csv = structureCsv([field], 'ja-JP', 'Asia/Tokyo');
+        expect(csv).toMatch(/,"2025[^"]+","作成担当","2025[^"]+","更新担当"$/u);
     });
     it('構造CSVは表示順と同じ項目整形を使用する', () => {
         const csv = structureCsv([{ ...fields[1], label: '名前,"確認"', description: '行1\n行2\n行3\n行4', help: 'ヘルプ, "入力例"' }], 'ja-JP', 'Asia/Tokyo');
