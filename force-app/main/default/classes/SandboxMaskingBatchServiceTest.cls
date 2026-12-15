@@ -221,8 +221,8 @@ private class SandboxMaskingBatchServiceTest {
             lead.failed = 2;
             lead.scopeErrors = 1;
             String summary = service.describeRun(new Map<String,SandboxMaskingBatchWrapper>{'Contact' => wrapper, 'Lead' => lead});
-            Assert.isTrue(summary.contains('エラー件数（レコード）: 3 件'));
-            Assert.isTrue(summary.contains('REQUIRED_FIELD_MISSING: 1 件'));
+            Assert.isTrue(summary.contains('エラー件数（レコード）: 3件'));
+            Assert.isTrue(summary.contains('REQUIRED_FIELD_MISSING: 1件'));
             Assert.isTrue(summary.contains('未集計のバッチ処理エラー: 1 ブロック'));
             Test.stopTest();
         }

@@ -112,7 +112,7 @@ describe('削除の確認と受付', () => {
         await expect(element).toBeAccessible();
     });
     it('権限がなければ件数を照会しない', async () => {
-        getView.mockResolvedValue({ ...initial, errorMessage: '「すべてのデータの編集」権限が必要です。' });
+        getView.mockResolvedValue({ ...initial, errorMessage: '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。' });
         const element = await mount();
         expect(buttons(element)[0].disabled).toBe(true);
         expect(getRemaining).not.toHaveBeenCalled();

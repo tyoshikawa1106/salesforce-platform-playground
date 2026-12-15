@@ -39,7 +39,7 @@ public with sharing class ExternalClientAppManagerController {
             // 本人確認失敗時も別アカウントで認証し直せる標準URLを準備
             return client.getAuthenticationUrl();
         } catch (Exception error) {
-            throw failure('認証を開始できません。接続設定と権限を管理者に確認してください。');
+            throw failure('認証を開始できません。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
     }
 

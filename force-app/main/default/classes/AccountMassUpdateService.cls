@@ -271,7 +271,7 @@ public with sharing class AccountMassUpdateService {
         Set<String> updateFields = new Set<String>{ 'OwnerId', 'Industry', 'Type', 'Rating' };
         // オブジェクト参照権限を確認
         if (canRead != true) {
-            wrapper.errorMessage = '取引先の参照権限がありません。';
+            wrapper.errorMessage = '取引先の参照権限が必要です。システム管理者にお問い合わせください。';
             // 取引先の参照権限がないことを返す
             return wrapper;
         }

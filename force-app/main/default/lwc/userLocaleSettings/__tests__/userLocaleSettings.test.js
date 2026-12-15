@@ -200,13 +200,13 @@ describe('c-user-locale-settings', () => {
         button(element, '編集').click();
         await flush();
         expect(combo(element, 'language')).toBeNull();
-        expect(element.shadowRoot.textContent).toContain('変更する権限がありません');
+        expect(element.shadowRoot.textContent).toContain('変更する権限が必要です');
     });
 
     it.each(['transport', 'business'])('allows retry after a %s load failure', async (failure) => {
         if (failure === 'transport')
             getSettings.mockRejectedValueOnce(new Error('private'));
-        else getSettings.mockResolvedValueOnce({ errorMessage: '設定を取得できませんでした。' });
+        else getSettings.mockResolvedValueOnce({ errorMessage: '設定を取得できませんでした。もう一度お試しください。' });
         const element = mount();
         await flush();
         expect(button(element, '編集').disabled).toBe(true);

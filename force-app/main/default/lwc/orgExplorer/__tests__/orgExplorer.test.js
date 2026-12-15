@@ -234,7 +234,7 @@ it('指定した起点から始め、初期表示は有効ユーザーに絞り�
     await expect(element).toBeAccessible();
 });
 it('サーバー失敗を表示し、前の人物の詳細で補わない', async () => {
-    getCapabilities.mockRejectedValue({ body: { message: '参照権限がありません。' } });
+    getCapabilities.mockRejectedValue({ body: { message: '参照権限が必要です。システム管理者にお問い合わせください。' } });
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
@@ -1545,7 +1545,7 @@ it('ロールの続きが消えたときは不完全な組織図を表示しな�
     const element = createElement('c-org-explorer', { is: OrgExplorer });
     document.body.appendChild(element);
     await flush();
-    expect(element.shadowRoot.textContent).toContain('続きのロールを取得できませんでした。');
+    expect(element.shadowRoot.textContent).toContain('続きのロールを取得できませんでした。表示条件を切り替えて再取得してください。');
     expect(element.shadowRoot.querySelector('c-org-explorer-canvas')?.model?.rows ?? []).toHaveLength(0);
 });
 

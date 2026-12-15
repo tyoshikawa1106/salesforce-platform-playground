@@ -841,7 +841,7 @@ export default class ObjectRecordSearch extends LightningElement {
                     // 成功件数と要求件数を利用者へ通知
                     this.showToast(
                         '削除しました',
-                        `${result.deletedCount} / ${result.requestedCount} 件を削除しました。`,
+                        `${result.deletedCount} / ${result.requestedCount}件を削除しました。`,
                         'success'
                     );
                 }
@@ -1006,7 +1006,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 // モーダル起動に失敗しても利用者が再試行できるようにする
                 this.showToast(
                     'フォームを開けませんでした',
-                    reduceErrors(error, '時間をおいて再度お試しください。'),
+                    reduceErrors(error, '時間をおいてもう一度お試しください。'),
                     'error'
                 );
             } finally {

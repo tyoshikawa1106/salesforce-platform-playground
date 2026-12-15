@@ -33,11 +33,11 @@ public with sharing class AccountDeleteService {
         }
         // 機能利用権限の不足をCRUDより優先
         if (canUseFeature != true) {
-            return '取引先一括削除の利用権限がありません。';
+            return '取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。';
         }
         // 参照か削除のいずれかがなければ拒否
         if (canReadAndDelete != true) {
-            return '取引先の参照・削除権限が必要です。';
+            return '取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。';
         }
         // すべての条件を満たす要求だけ許可
         return '';

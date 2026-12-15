@@ -186,7 +186,7 @@ private with sharing class AccountMassUpdateServiceTest {
             Test.startTest();
             AccountMassUpdateWrapper search = service.prepareSearchWithAccess(null, false);
             Test.stopTest();
-            Assert.areEqual('取引先の参照権限がありません。', search.errorMessage);
+            Assert.areEqual('取引先の参照権限が必要です。システム管理者にお問い合わせください。', search.errorMessage);
         }
     }
 

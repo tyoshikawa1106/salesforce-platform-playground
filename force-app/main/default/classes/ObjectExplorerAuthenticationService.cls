@@ -52,7 +52,7 @@ public with sharing class ObjectExplorerAuthenticationService {
         String authenticationUrl = SalesforceApiProtocol.organizationAuthenticationUrl(value);
         // 標準URLだけを受け付け、値やクエリ文字列は診断へ含めない
         if (authenticationUrl == null) {
-            throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。');
+            throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。');
         }
         // 認証情報を記録せず利用者のリンクへ渡す
         return authenticationUrl;

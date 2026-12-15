@@ -18,7 +18,7 @@ private with sharing class TestDataDeleteBatchTest {
         LIMIT 1
     ];
     private static Boolean deletionAllowed = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT;
-    private static String environmentError = deletionAllowed ? '' : '開発組織と「すべてのデータの編集」権限が必要です。';
+    private static String environmentError = deletionAllowed ? '' : '開発組織と「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
 
     /**
      * テストデータ削除バッチ

@@ -46,7 +46,7 @@
             <template for:each={targets} for:item="target">
                 <section key={target.name} class="slds-box slds-theme_default slds-var-m-top_medium" aria-label={target.label}>
                     <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_medium">
-                        <h2 class="slds-text-heading_medium">{target.label} - {target.name}（{target.count} 件）</h2>
+                        <h2 class="slds-text-heading_medium">{target.label} - {target.name}（{target.count}件）</h2>
                         <lightning-button-icon lwc:if={target.additional} icon-name="utility:close" alternative-text={target.removeLabel}
                             title={target.removeLabel} data-name={target.name} onclick={removeObject} disabled={editingDisabled}></lightning-button-icon>
                     </div>

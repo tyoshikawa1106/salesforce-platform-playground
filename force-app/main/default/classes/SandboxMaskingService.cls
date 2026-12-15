@@ -73,7 +73,7 @@ public with sharing class SandboxMaskingService {
             throw new MaskingException('スクラッチ組織または Sandbox でのみ実行できます。');
         }
         if (permitted != true) {
-            throw new MaskingException('Sandboxマスキングの実行権限が必要です。');
+            throw new MaskingException('Sandboxマスキングの実行権限が必要です。システム管理者にお問い合わせください。');
         }
     }
 

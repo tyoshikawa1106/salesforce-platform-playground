@@ -69,7 +69,7 @@ public with sharing class LoginHistoryExplorerController {
         } catch (QueryException e) {
             throw new AuraHandledException('ログイン履歴の監視権限を確認できません。');
         }
-        throw new AuraHandledException('ログイン履歴の監視権限が必要です。');
+        throw new AuraHandledException('ログイン履歴の監視権限が必要です。システム管理者にお問い合わせください。');
     }
 
     /**

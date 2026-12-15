@@ -62,7 +62,7 @@ describe('objectMetricsOverviewLogic', () => {
                 key: 'records',
                 iconName: 'standard:record',
                 label: 'records',
-                countTitle: '50,000+ 件',
+                countTitle: '50,000+件',
                 formattedValue: '50,000+',
                 loading: true,
                 openTitle: 'records一覧を開く'

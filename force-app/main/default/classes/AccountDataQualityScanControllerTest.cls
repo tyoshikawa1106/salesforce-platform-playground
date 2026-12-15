@@ -154,7 +154,7 @@ private with sharing class AccountDataQualityScanControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.getLatestScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage);
+            Assert.areEqual('取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。', result.accessErrorMessage);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
             Assert.areEqual(0, Limits.getQueueableJobs());
@@ -170,7 +170,7 @@ private with sharing class AccountDataQualityScanControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限がありません。管理者に権限を確認してください。', result.accessErrorMessage);
+            Assert.areEqual('取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。', result.accessErrorMessage);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
             Assert.areEqual(0, Limits.getQueueableJobs());

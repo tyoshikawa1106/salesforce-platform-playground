@@ -27,13 +27,13 @@ private class UserLocaleSettingsServiceTest {
             result = service.createSettings(null);
 
             Assert.isFalse(result.canEdit);
-            Assert.areEqual('言語・地域の設定を取得できませんでした。', result.errorMessage);
+            Assert.areEqual('言語・地域の設定を取得できませんでした。もう一度お試しください。', result.errorMessage);
 
             // 空の取得結果の失敗判定
             result = service.createSettings(new List<User>());
 
             Assert.isFalse(result.canEdit);
-            Assert.areEqual('言語・地域の設定を取得できませんでした。', result.errorMessage);
+            Assert.areEqual('言語・地域の設定を取得できませんでした。もう一度お試しください。', result.errorMessage);
             Test.stopTest();
         }
     }
@@ -70,7 +70,7 @@ private class UserLocaleSettingsServiceTest {
             Test.startTest();
             UserLocaleSettingsWrapper result = service.buildUpdate('ja', 'ja_JP', options);
             Test.stopTest();
-            Assert.areEqual('言語・地域を変更する権限がありません。', result.errorMessage);
+            Assert.areEqual('言語・地域を変更する権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.isNull(result.record.Id);
         }
     }

@@ -20,7 +20,7 @@ public with sharing class UserCreateAssistantController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            throw new AuraHandledException('コピー元ユーザーの検索条件を取得できませんでした。');
+            throw new AuraHandledException('コピー元ユーザーの検索条件を取得できませんでした。もう一度お試しください。');
         }
     }
 

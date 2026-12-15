@@ -185,7 +185,7 @@ describe('c-account-data-quality-scan', () => {
         await flushPromises();
         expect(toast.mock.calls.map(([event]) => event.detail.variant)).toEqual(['success']);
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('スキャン状態を取得できませんでした。');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('スキャン状態を取得できませんでした。権限設定を確認してください。');
         expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
         refreshApex.mockImplementationOnce(async () => {
             getLatestScan.emit({ ...runningScan, status: 'Completed' });
@@ -197,7 +197,7 @@ describe('c-account-data-quality-scan', () => {
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
     });
 
-    it.each(['取引先の参照権限がありません。', 'スキャン結果の参照権限がありません。'])(
+    it.each(['取引先の参照権限が必要です。システム管理者にお問い合わせください。', 'スキャン結果の参照権限が必要です。システム管理者にお問い合わせください。'])(
         '権限不足を表示して結果と開始操作を抑止する: %s',
         async (accessErrorMessage) => {
             const element = createComponent();
@@ -221,7 +221,7 @@ describe('c-account-data-quality-scan', () => {
         getLatestScan.emit({ ...runningScan, status: 'Completed' });
         await flushPromises();
         expect(element.shadowRoot.querySelectorAll('article')).toHaveLength(5);
-        const accessErrorMessage = '参照権限がありません。';
+        const accessErrorMessage = '参照権限が必要です。システム管理者にお問い合わせください。';
         refreshApex.mockImplementationOnce(async () => {
             getLatestScan.emit({ accessErrorMessage });
         });
@@ -245,7 +245,7 @@ describe('c-account-data-quality-scan', () => {
         const element = createComponent();
         const toastHandler = jest.fn();
         element.addEventListener('lightning__showtoast', toastHandler);
-        const accessErrorMessage = '参照権限がありません。';
+        const accessErrorMessage = '参照権限が必要です。システム管理者にお問い合わせください。';
         startScan.mockResolvedValueOnce({ accessErrorMessage });
         getLatestScan.emit(null);
         await flushPromises();

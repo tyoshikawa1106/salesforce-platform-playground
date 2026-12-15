@@ -11,14 +11,14 @@ public with sharing class UserCreateAssistantService {
      * @throws AuraHandledException 必要な権限が揃わない場合
      */
     public void requireAccess(List<UserPermissionAccess> permissions) {
-        requirePermission(!permissions.isEmpty(), '利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。');
+        requirePermission(!permissions.isEmpty(), '利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。');
         UserPermissionAccess current = permissions[0];
-        requirePermission(current.PermissionsViewSetup, '利用権限の確認：「設定・定義を参照」権限が必要です。');
-        requirePermission(current.PermissionsManageUsers, '利用権限の確認：「ユーザーの管理」権限が必要です。');
+        requirePermission(current.PermissionsViewSetup, '利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。');
+        requirePermission(current.PermissionsManageUsers, '利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。');
         Schema.DescribeSObjectResult users = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-        requirePermission(users.isAccessible(), '利用権限の確認：ユーザーオブジェクトの参照権限が必要です。');
-        requirePermission(users.isCreateable(), '利用権限の確認：ユーザーオブジェクトの作成権限が必要です。');
-        requirePermission(users.isUpdateable(), '利用権限の確認：ユーザーオブジェクトの編集権限が必要です。');
+        requirePermission(users.isAccessible(), '利用権限の確認：ユーザーオブジェクトの参照権限が必要です。システム管理者にお問い合わせください。');
+        requirePermission(users.isCreateable(), '利用権限の確認：ユーザーオブジェクトの作成権限が必要です。システム管理者にお問い合わせください。');
+        requirePermission(users.isUpdateable(), '利用権限の確認：ユーザーオブジェクトの編集権限が必要です。システム管理者にお問い合わせください。');
     }
 
     /**

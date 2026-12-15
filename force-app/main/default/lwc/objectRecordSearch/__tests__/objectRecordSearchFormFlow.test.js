@@ -486,7 +486,7 @@ describe('c-object-record-search form flows', () => {
             expect.objectContaining({
                 detail: expect.objectContaining({
                     title: 'アップロードしました',
-                    message: '1 件のファイルを登録しました。',
+                    message: '1件のファイルを登録しました。',
                     variant: 'success'
                 })
             })

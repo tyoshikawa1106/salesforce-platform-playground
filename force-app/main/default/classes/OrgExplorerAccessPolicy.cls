@@ -267,10 +267,10 @@ public with sharing class OrgExplorerAccessPolicy {
         // エラーの全文をサーバー定義から選択
         Map<String, String> messages = new Map<String, String>{
             'INVALID_REQUEST' => '入力内容を確認してください。',
-            'ACCESS_DENIED' => '必要な参照権限がありません。管理者へ確認してください。',
+            'ACCESS_DENIED' => '参照権限が必要です。システム管理者にお問い合わせください。',
             'NOT_FOUND_OR_UNAVAILABLE' => '対象を表示できません。検索または再読込をお試しください。',
             'INVALID_CURSOR' => 'ページの有効期限または条件が変わりました。再読込してください。',
-            'SERVER_ERROR' => '取得できませんでした。時間をおいて再試行してください。'
+            'SERVER_ERROR' => '取得できませんでした。時間をおいてもう一度お試しください。'
         };
         // 未定義コードも固定の一般メッセージへ統一
         String message = messages.get(messages.containsKey(code) ? code : 'SERVER_ERROR');

@@ -14,11 +14,11 @@ public with sharing class ObjectRecordSearchController {
     // 固定カタログの対象オブジェクトが組織に存在しない場合の案内
     private static final String OBJECT_UNAVAILABLE_MESSAGE = 'このカードの対象オブジェクトを利用できません。別のカードを選択してください。';
     // 利用者が対象オブジェクトを検索できない場合の案内
-    private static final String OBJECT_ACCESS_DENIED_MESSAGE = 'このレコード一覧を表示する権限がありません。管理者にアクセス権限を確認してください。';
+    private static final String OBJECT_ACCESS_DENIED_MESSAGE = 'このレコード一覧を表示する権限が必要です。システム管理者にお問い合わせください。';
     // 一覧の主表示に使う項目が組織に存在しない場合の案内
-    private static final String NAME_FIELD_UNAVAILABLE_MESSAGE = '検索に必要な項目を利用できません。管理者に項目設定を確認してください。';
+    private static final String NAME_FIELD_UNAVAILABLE_MESSAGE = '検索に必要な項目を利用できません。項目設定についてシステム管理者にお問い合わせください。';
     // 利用者が一覧の主表示項目を参照できない場合の案内
-    private static final String NAME_FIELD_ACCESS_DENIED_MESSAGE = '検索に必要な項目を参照する権限がありません。管理者に項目権限を確認してください。';
+    private static final String NAME_FIELD_ACCESS_DENIED_MESSAGE = '検索に必要な項目を参照する権限が必要です。システム管理者にお問い合わせください。';
     // 現在の検索条件でページ情報を再利用できない場合の案内
     private static final String INVALID_PAGE_POSITION_MESSAGE = 'ページ情報を読み込めませんでした。一覧を更新してからもう一度お試しください。';
     // 下位層の判定結果を利用者が次の操作を選べる案内へ変換

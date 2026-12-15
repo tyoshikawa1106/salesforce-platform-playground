@@ -277,7 +277,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual('', service.getObjectError('OptionalObject__c', null));
-            Assert.areEqual('Userの参照・削除権限が必要です。', service.getObjectError('User', User.SObjectType));
+            Assert.areEqual('Userの参照・削除権限が必要です。システム管理者にお問い合わせください。', service.getObjectError('User', User.SObjectType));
             Test.stopTest();
         }
     }

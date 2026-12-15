@@ -781,7 +781,7 @@ it('未認証の場合は対象未選択でも共通のAPI認証を表示する'
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
 });
 it('権限不足の案内を維持して認証をやり直す導線を表示する', async () => {
-    getApiAuthentication.mockResolvedValueOnce({ status: 'NO_ACCESS', message: '管理者に確認してください。' });
+    getApiAuthentication.mockResolvedValueOnce({ status: 'NO_ACCESS', message: 'システム管理者にお問い合わせください。' });
     const element = createComponent();
     await flush();
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
@@ -1481,10 +1481,10 @@ it('候補の取得失敗と0件を区別し、再試行後は案内を解除す
     searchObjects.mockRejectedValueOnce(new Error('failed'));
     lookup.dispatchEvent(new CustomEvent('lookupopen'));
     await flush();
-    expect(element.shadowRoot.textContent).toContain('オブジェクト候補を取得できませんでした。');
+    expect(element.shadowRoot.textContent).toContain('オブジェクト候補を取得できませんでした。もう一度お試しください。');
     expect(lookup.shadowRoot.textContent).not.toContain('候補がありません。');
     lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: 'Account' } }));
     await flush();
     expect(lookup.candidateView.items.length).toBe(1);
-    expect(element.shadowRoot.textContent).not.toContain('オブジェクト候補を取得できませんでした。');
+    expect(element.shadowRoot.textContent).not.toContain('オブジェクト候補を取得できませんでした。もう一度お試しください。');
 });

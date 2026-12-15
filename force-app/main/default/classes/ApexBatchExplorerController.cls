@@ -15,7 +15,7 @@ public with sharing class ApexBatchExplorerController {
     public static ApexBatchExplorerWrapper loadPage(String request) {
         try {
             List<UserPermissionAccess> permissions = selector.getPermissions();
-            if (!service.canView(permissions)) { throw new AuraHandledException('設定・定義を参照する権限が必要です。'); }
+            if (!service.canView(permissions)) { throw new AuraHandledException('設定・定義を参照する権限が必要です。システム管理者にお問い合わせください。'); }
             ApexBatchExplorerService.Filters filters = (ApexBatchExplorerService.Filters)JSON.deserialize(request,ApexBatchExplorerService.Filters.class);
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
             ApexBatchExplorerWrapper wrapper;
@@ -32,7 +32,7 @@ public with sharing class ApexBatchExplorerController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            throw new AuraHandledException('一覧を取得できません。参照権限を確認して再試行してください。');
+            throw new AuraHandledException('一覧を取得できません。参照権限を確認してから、もう一度お試しください。');
         }
     }
 

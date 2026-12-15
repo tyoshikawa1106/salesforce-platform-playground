@@ -33,7 +33,7 @@
                     <lightning-tab key={item.value} label={item.label} value={item.value} onactive={handleTab}>
                         <template lwc:if={item.selected}>
                             <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
-                                <p lwc:if={hasRows} role="status" class="slds-text-body_small slds-text-color_weak">{records.length} 件</p>
+                                <p lwc:if={hasRows} role="status" class="slds-text-body_small slds-text-color_weak">{records.length}件</p>
                                 <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
                             </div>
                             <div lwc:if={loading} class="c-table" aria-hidden="true"></div>

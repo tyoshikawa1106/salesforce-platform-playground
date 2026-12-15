@@ -220,7 +220,7 @@ describe('c-object-record-search paging and sorting', () => {
         await flushPromises();
 
         expect(element.shadowRoot.textContent).toContain('現在のページ: 1');
-        expect(element.shadowRoot.textContent).not.toContain('1 / 50 件');
+        expect(element.shadowRoot.textContent).not.toContain('1 / 50件');
 
         findButton(element, '次へ').click();
         await flushPromises();

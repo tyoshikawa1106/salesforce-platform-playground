@@ -21,7 +21,7 @@ private with sharing class SalesforceApiClientTest {
                 client.getAuthenticationUrl();
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.areEqual('API認証を開始できませんでした。接続設定と権限を管理者に確認してください。', error.getMessage());
+                Assert.areEqual('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。', error.getMessage());
             }
             Test.stopTest();
         }

@@ -115,7 +115,7 @@ private with sharing class ObjectExplorerControllerTest {
             assertAuditFailure(new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')}, 'API接続・本人確認：[OE-AUTH-401]');
             assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), httpResponse(200, '{}')}, 'API接続・本人確認：[OE-IDENTITY-MISMATCH]');
             assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(403, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-HTTP-403]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, '{"done":false,"records":[]}')}, '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。');
+            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, '{"done":false,"records":[]}')}, '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
             assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-RESPONSE]');
             Assert.areEqual(13, Limits.getCallouts());
             Test.stopTest();
@@ -680,7 +680,7 @@ private with sharing class ObjectExplorerControllerTest {
                 ObjectExplorerController.getApiAuthenticationUrl();
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。管理者に確認してください。', e.getMessage());
+                Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。', e.getMessage());
             }
             Assert.areEqual(2, mock.urlRequests);
             Test.stopTest();

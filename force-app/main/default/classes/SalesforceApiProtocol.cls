@@ -196,7 +196,7 @@ public with sharing class SalesforceApiProtocol {
         public List<Map<String, Object>> readAuditRecords(Map<String, Object> response) {
             // 未完了の一部応答を全件取得として扱わない
             if (response?.get('done') != true || !(response.get('records') instanceof List<Object>)) {
-                throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報をすべて取得できませんでした。');
+                throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
             }
             // 後で要求ID・重複・欠落を確認できる形で保持
             List<Map<String, Object>> records = new List<Map<String, Object>>();

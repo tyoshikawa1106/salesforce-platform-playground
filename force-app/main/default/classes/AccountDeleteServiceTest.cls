@@ -54,8 +54,8 @@ private with sharing class AccountDeleteServiceTest {
             Test.startTest();
             Assert.areEqual('', service.getBlockMessageForConditions(true, true, true));
             Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', service.getBlockMessageForConditions(false, true, true));
-            Assert.areEqual('取引先一括削除の利用権限がありません。', service.getBlockMessageForConditions(true, false, true));
-            Assert.areEqual('取引先の参照・削除権限が必要です。', service.getBlockMessageForConditions(true, true, false));
+            Assert.areEqual('取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。', service.getBlockMessageForConditions(true, false, true));
+            Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', service.getBlockMessageForConditions(true, true, false));
             Test.stopTest();
         }
     }

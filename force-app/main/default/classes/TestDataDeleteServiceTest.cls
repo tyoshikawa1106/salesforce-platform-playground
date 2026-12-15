@@ -175,7 +175,7 @@ private with sharing class TestDataDeleteServiceTest {
             Test.stopTest();
             Assert.isTrue(wrapper.unavailableObjects.contains('Contact'));
             Assert.isFalse(wrapper.unavailableObjects.contains('Account'));
-            Assert.areEqual('Accountの参照・削除権限が必要です。', wrapper.errorMessage);
+            Assert.areEqual('Accountの参照・削除権限が必要です。システム管理者にお問い合わせください。', wrapper.errorMessage);
         }
     }
 

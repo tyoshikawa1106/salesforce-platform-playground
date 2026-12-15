@@ -78,7 +78,7 @@ public with sharing class ObjectExplorerFieldService {
         }
         // 未取得の項目を未設定として扱わない
         if (result.size() != targets.size()) {
-            throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。');
+            throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
         }
         // 全件を照合した表示値だけを返却
         return result;

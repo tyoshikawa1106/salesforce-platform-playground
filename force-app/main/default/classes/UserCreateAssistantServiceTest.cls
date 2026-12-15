@@ -14,15 +14,15 @@ private with sharing class UserCreateAssistantServiceTest {
     static void testRequireAccess() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual('利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。', getAccessError(new List<UserPermissionAccess>()));
+            Assert.areEqual('利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。', getAccessError(new List<UserPermissionAccess>()));
             for (Boolean manageUsers : new List<Boolean>{ false, true }) {
                 Map<String, Boolean> flags = new Map<String, Boolean>{ 'PermissionsViewSetup' => false, 'PermissionsManageUsers' => manageUsers };
                 UserPermissionAccess current = (UserPermissionAccess) JSON.deserialize(JSON.serialize(flags), UserPermissionAccess.class);
-                Assert.areEqual('利用権限の確認：「設定・定義を参照」権限が必要です。', getAccessError(new List<UserPermissionAccess>{ current }));
+                Assert.areEqual('利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。', getAccessError(new List<UserPermissionAccess>{ current }));
             }
             UserPermissionAccess missingManageUsers = (UserPermissionAccess) JSON.deserialize(
                 '{"PermissionsViewSetup":true,"PermissionsManageUsers":false}', UserPermissionAccess.class);
-            Assert.areEqual('利用権限の確認：「ユーザーの管理」権限が必要です。', getAccessError(new List<UserPermissionAccess>{ missingManageUsers }));
+            Assert.areEqual('利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。', getAccessError(new List<UserPermissionAccess>{ missingManageUsers }));
             Test.stopTest();
         }
     }
