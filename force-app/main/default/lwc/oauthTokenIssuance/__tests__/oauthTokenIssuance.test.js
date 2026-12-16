@@ -36,6 +36,10 @@ function setInput(input, value) {
 /**
  * ラベルに対応するボタンを取得する
  */
+function accessTokenField(element) {
+    return [...element.shadowRoot.querySelectorAll('lightning-textarea')].find(field => field.label === 'アクセストークン');
+}
+
 function button(element, label) {
     return Array.from(element.shadowRoot.querySelectorAll('lightning-button')).find((item) => item.label === label);
 }
@@ -183,66 +187,8 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(input.value).toBe('');
     expect(input.parentElement.dataset.locked).toBe('true');
     expect(resultFields.filter(field => field.readOnly).every(field => !field.closest('[data-locked]'))).toBe(true);
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    const originalCommand = document.execCommand;
-    const field = element.shadowRoot.querySelector('textarea');
-    const copy = jest.fn(() => true);
-    document.execCommand = copy;
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    try {
-        const copyButton = element.shadowRoot.querySelector('[data-token="accessToken"]');
-        copyButton.click();
-        await tick();
-        await tick();
-        expect(writeText).toHaveBeenCalledWith('access');
-        expect(copyButton.nextElementSibling.textContent).toBe('アクセストークンをコピーしました。');
-        expect(copyButton.nextElementSibling.getAttribute('role')).toBe('status');
-        expect(copy).not.toHaveBeenCalled();
-        const idButton = element.shadowRoot.querySelector('[data-token="idToken"]');
-        let selected;
-        copy.mockImplementationOnce(() => {
-            selected = field.value.slice(field.selectionStart, field.selectionEnd);
-            return true;
-        });
-        writeText.mockRejectedValueOnce(new Error('コピー失敗'));
-        idButton.click();
-        await tick();
-        await tick();
-        expect(copy).toHaveBeenCalledWith('copy');
-        expect(selected).toBe('id.jwt');
-        expect(field.value).toBe('');
-        expect(idButton.nextElementSibling.textContent).toContain('コピーしました');
-        let rejectPrevious;
-        writeText.mockImplementationOnce(() => new Promise((resolve, reject) => { rejectPrevious = reject; }));
-        copyButton.click();
-        delete navigator.clipboard;
-        const refreshButton = element.shadowRoot.querySelector('[data-token="refreshToken"]');
-        refreshButton.click();
-        rejectPrevious(new Error('遅延した失敗'));
-        await tick();
-        await tick();
-        expect(copy).toHaveBeenCalledTimes(2);
-        expect(refreshButton.nextElementSibling.textContent).toBe('リフレッシュトークンをコピーしました。');
-        copy.mockReturnValueOnce(false);
-        copyButton.click();
-        await tick();
-        expect(copyButton.nextElementSibling.getAttribute('role')).toBe('alert');
-        expect(field.value).toBe('');
-        delete document.execCommand;
-        copyButton.click();
-        await tick();
-        await tick();
-        expect(copyButton.nextElementSibling.getAttribute('role')).toBe('alert');
-        expect(copyButton.nextElementSibling.textContent).toBe('コピーに失敗しました。');
-        expect(element.shadowRoot.querySelector('[data-token="refreshToken"]').nextElementSibling.textContent).toBe('');
-    } finally {
-        if (originalCommand) {
-            document.execCommand = originalCommand;
-        } else {
-            delete document.execCommand;
-        }
-        delete navigator.clipboard;
-    }
+    expect(button(element, 'コピー')).toBeUndefined();
+    expect(resultFields.filter(field => field.readOnly).map(field => field.value)).toEqual(['access', 'refresh', 'id.jwt']);
     await expect(element).toBeAccessible();
 });
 
@@ -285,7 +231,7 @@ test('戻り先に独自の state があっても PKCE 交換に進み、Salesfo
     expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(exchangeCode).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('交換に失敗');
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();
+    expect(accessTokenField(element)).toBeUndefined();
 });
 
 test('発行後に別タブが開かなくても再試行でき、新しい認可を確認するまで結果を残す', async () => {
@@ -299,7 +245,7 @@ test('発行後に別タブが開かなくても再試行でき、新しい認�
     await tick();
     await tick();
 
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).not.toBeNull();
+    expect(accessTokenField(element)?.value).toBe('first-token');
     expect(button(element, '最初からやり直す')).toBeUndefined();
     const authorize = element.shadowRoot.querySelector('a[target="_blank"]');
     expect(authorize.rel.split(' ')).toEqual(['noopener', 'noreferrer']);
@@ -310,14 +256,14 @@ test('発行後に別タブが開かなくても再試行でき、新しい認�
     const nextUrl = new URL(retry.href);
     expect(nextUrl.searchParams.get('client_id')).toBe(url.searchParams.get('client_id'));
     expect(input.value).toBe('');
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).not.toBeNull();
+    expect(accessTokenField(element)?.value).toBe('first-token');
     retry.click();
     await tick();
 
     setInput(input, CALLBACK + '?code=next');
     await tick();
     expect(button(element, 'トークンを発行').disabled).toBe(false);
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();
+    expect(accessTokenField(element)).toBeUndefined();
     expect(exchangeCode).toHaveBeenCalledTimes(1);
 });
 
@@ -336,12 +282,12 @@ test.each([
     await tick();
     await tick();
 
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).not.toBeNull();
+    expect(accessTokenField(element)?.value).toBe('first-token');
     const field = [...element.shadowRoot.querySelectorAll('lightning-input')].find(({ name }) => name === fieldName);
     setInput(field, value);
     await tick();
 
-    expect(element.shadowRoot.querySelector('[data-token="accessToken"]')).toBeNull();
+    expect(accessTokenField(element)).toBeUndefined();
 });
 
 test('画面から離れた後に前の交換結果が届いても再表示しない', async () => {
