@@ -8,8 +8,10 @@ it('対象月を保持し、利用者のタイムゾーンで出力日時を付�
 });
 
 it('escapes metadata labels that contain CSV separators', () => {
-    expect(historyColumnDefinitions({ CreatedDate: 'Date', Username: 'User', ResponsibleNamespacePrefix: 'Namespace', Action: 'A, B',
-        Display: 'C"D', Section: 'E\nF', DelegateUser: 'Delegate', Id: 'ID', CreatedById: 'Creator', SystemModstamp: 'Stamp', CreatedByContext: 'Context', CreatedByIssuer: 'Issuer' }).csvHeader).toBe('Date,User,Namespace,"A, B","C""D","E\nF",Delegate,ID,Creator,Stamp,Context,Issuer\n');
+    const { columns, csvHeader } = historyColumnDefinitions({ CreatedDate: 'Date', Username: 'User', ResponsibleNamespacePrefix: 'Namespace', Action: 'A, B',
+        Display: 'C"D', Section: 'E\nF', DelegateUser: 'Delegate', Id: 'ID', CreatedById: 'Creator', SystemModstamp: 'Stamp', CreatedByContext: 'Context', CreatedByIssuer: 'Issuer' });
+    expect(columns.every(column => !column.hideDefaultActions && !column.fixedWidth)).toBe(true);
+    expect(csvHeader).toBe('Date,User,Namespace,"A, B","C""D","E\nF",Delegate,ID,Creator,Stamp,Context,Issuer\n');
 });
 
 it.each([

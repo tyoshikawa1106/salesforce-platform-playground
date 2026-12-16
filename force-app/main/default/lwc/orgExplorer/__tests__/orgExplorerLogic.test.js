@@ -250,7 +250,7 @@ describe('所属ユーザー一覧の表示契約', () => {
         const columns = memberColumns(['profileName', 'label', 'UnknownField', 'department'], memberLabels);
         expect(columns.map((column) => column.label)).toEqual(['氏名', '部署', 'プロファイル']);
         expect(columns.every((column) => !Object.hasOwn(column, 'editable'))).toBe(true);
-        expect(columns.every(column => column.hideDefaultActions && column.wrapText)).toBe(true);
+        expect(columns.every(column => !column.hideDefaultActions && column.wrapText)).toBe(true);
         expect(memberColumns()).toEqual([]);
     });
     it('氏名順で返されたユーザーの並びを保ちロールを一覧へ含めない', () => {
@@ -318,7 +318,7 @@ it.each([
 it('メールは専用セルへ元の値を渡し、独自URLや非参照列を作らない', () => {
     const column = memberColumns(['email'], memberLabels)[0];
     expect(column).toEqual({
-        hideDefaultActions: true,
+        hideDefaultActions: false,
         wrapText: true,
         label: 'メールアドレス',
         fieldName: 'email',

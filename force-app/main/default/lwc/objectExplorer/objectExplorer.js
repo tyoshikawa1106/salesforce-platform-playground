@@ -61,13 +61,21 @@ function buildCsvBlob(groups, current, progress) {
 export default class ObjectExplorer extends LightningElement {
     // 操作した列の幅をページ移動や絞り込み後も維持する。
     columnWidths = {};
+    // 文字列の列ごとに切り詰め表示を保持
+    clipped = {};
+
+    /** 列見出しからの折り返し変更 */
+    handleWrapSelect(event) {
+        const key = event.currentTarget.dataset.key;
+        this.clipped = { ...this.clipped, [key]: event.detail.value === 'clip' };
+    }
     // ドラッグ中のみ開始位置と操作対象を保持する。
     columnDrag;
 
     /** 項目一覧の列見出し */
     get fieldColumns() {
         // 現在のモードと利用者の指定幅から表示する列を生成する。
-        return fieldTableColumns(this.isReference, this.columnWidths);
+        return fieldTableColumns(this.isReference, this.columnWidths, this.clipped);
     }
 
     /** 項目一覧の合計幅 */

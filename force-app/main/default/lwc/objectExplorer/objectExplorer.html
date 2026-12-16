@@ -326,7 +326,14 @@
                             <tr>
                                 <template for:each={fieldColumns} for:item="column">
                                     <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
-                                        <span class="slds-truncate slds-show" title={column.label}>{column.label}</span>
+                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                            <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
+                                            <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
+                                                data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
+                                                <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
+                                                <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </div>
                                         <span class="c-column-resizer" role="separator" tabindex="0"
                                             aria-orientation="vertical" aria-label={column.resizeLabel}
                                             aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
@@ -339,7 +346,7 @@
                         <tbody>
                             <template for:each={fieldRows} for:item="field">
                                 <tr key={field.apiName} class={field.rowClass}>
-                                    <th scope="row" title={field.help} class="slds-cell-wrap">
+                                    <th data-clip={clipped.label} scope="row" title={field.help} class="slds-cell-wrap">
                                         {field.label}
                                         <template lwc:if={isClassify}>
                                             <template lwc:if={field.changed}>
@@ -349,8 +356,8 @@
                                             <p lwc:if={field.error} class="slds-form-element__help slds-text-color_error">{field.error}</p>
                                         </template>
                                     </th>
-                                    <td class="slds-cell-wrap">{field.apiName}</td>
-                                    <td class="slds-cell-wrap">{field.typeLabel}</td>
+                                    <td data-clip={clipped.apiName} class="slds-cell-wrap">{field.apiName}</td>
+                                    <td data-clip={clipped.typeLabel} class="slds-cell-wrap">{field.typeLabel}</td>
                                     <td class="slds-cell-wrap">
                                         <template lwc:if={field.custom}>
                                             <lightning-icon icon-name="utility:check" size="x-small" alternative-text="カスタム項目"></lightning-icon>
@@ -365,19 +372,19 @@
                                             <template lwc:elseif={field.historyUntracked}><span class="slds-assistive-text">項目変更履歴の対象外</span></template>
                                             <template lwc:else><span title="項目変更履歴の設定を取得できません">—</span></template>
                                         </td>
-                                        <td class="slds-cell-wrap"><div class="c-field-text">{field.descriptionDisplay}</div></td>
-                                        <td class="slds-cell-wrap"><div class="c-field-text">{field.helpDisplay}</div></td>
-                                        <td class="slds-cell-wrap">{field.classification.complianceGroup}</td>
-                                        <td class="slds-cell-wrap">{field.classification.securityClassification}</td>
-                                        <td class="slds-cell-wrap">{field.classification.businessStatus}</td>
-                                        <td class="slds-cell-wrap">{field.classification.ownerId}</td>
-                                        <td class="slds-cell-wrap">{field.createdAudit.dateText}</td>
-                                        <td class="slds-cell-wrap c-audit-value">
+                                        <td data-clip={clipped.description} class="slds-cell-wrap"><div class="c-field-text">{field.descriptionDisplay}</div></td>
+                                        <td data-clip={clipped.help} class="slds-cell-wrap"><div class="c-field-text">{field.helpDisplay}</div></td>
+                                        <td data-clip={clipped.compliance} class="slds-cell-wrap">{field.classification.complianceGroup}</td>
+                                        <td data-clip={clipped.security} class="slds-cell-wrap">{field.classification.securityClassification}</td>
+                                        <td data-clip={clipped.status} class="slds-cell-wrap">{field.classification.businessStatus}</td>
+                                        <td data-clip={clipped.owner} class="slds-cell-wrap">{field.classification.ownerId}</td>
+                                        <td data-clip={clipped.createdDate} class="slds-cell-wrap">{field.createdAudit.dateText}</td>
+                                        <td data-clip={clipped.createdBy} class="slds-cell-wrap c-audit-value">
                                             <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}>{field.createdAudit.userName}</a>
                                             <template lwc:else>{field.createdAudit.userName}</template>
                                         </td>
-                                        <td class="slds-cell-wrap">{field.modifiedAudit.dateText}</td>
-                                        <td class="slds-cell-wrap c-audit-value">
+                                        <td data-clip={clipped.modifiedDate} class="slds-cell-wrap">{field.modifiedAudit.dateText}</td>
+                                        <td data-clip={clipped.modifiedBy} class="slds-cell-wrap c-audit-value">
                                             <a lwc:if={field.modifiedAudit.url} href={field.modifiedAudit.url}>{field.modifiedAudit.userName}</a>
                                             <template lwc:else>{field.modifiedAudit.userName}</template>
                                         </td>

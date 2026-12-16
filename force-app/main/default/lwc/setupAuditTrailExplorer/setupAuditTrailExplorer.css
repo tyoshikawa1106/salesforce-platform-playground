@@ -76,7 +76,7 @@
 }
 
 .c-history-viewport {
-    height: max(18.75rem, calc(100dvh - var(--c-history-page-inset, 0px) - 9.875rem));
+    height: max(18.75rem, calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem));
 }
 @media (max-width: 30rem) {
     .c-month-navigation {

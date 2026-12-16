@@ -1521,24 +1521,38 @@ it.each(['reference', 'classify'])('項目一覧の追加表示と1,000件のペ
     expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
 });
 
-it('一覧の高さから本文上部だけを差し引き、非表示中は前回の計測値を保つ', async () => {
-    const element = createElement('c-object-explorer', { is: ObjectExplorer });
-    document.body.appendChild(element);
+it('分類設定でもスクロール量を除いた本文上端を使い、構造モードに戻っても維持する', async () => {
+    const element = createComponent();
     await flush();
-    const main = element.shadowRoot.querySelector('main');
-    const rects = jest.spyOn(main, 'getClientRects').mockReturnValue([{}]);
-    const box = jest.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 137.5 });
-    window.dispatchEvent(new CustomEvent('resize'));
-    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
-    rects.mockReturnValue([]);
-    window.dispatchEvent(new CustomEvent('resize'));
-    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
-    rects.mockReturnValue([{}]);
-    box.mockReturnValue({ top: 112 });
-    window.dispatchEvent(new CustomEvent('resize'));
-    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('112px');
-    element.remove();
-    box.mockClear();
-    window.dispatchEvent(new CustomEvent('resize'));
-    expect(box).not.toHaveBeenCalled();
+    const root = element.shadowRoot;
+    const main = root.querySelector('main');
+    jest.spyOn(main, 'getClientRects').mockReturnValue([{}]);
+    jest.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: -220 });
+    const original = window.scrollY;
+    try {
+        window.scrollY = 356;
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+        await flush();
+        expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('136px');
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'reference' } }));
+        await flush();
+        expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('136px');
+    } finally {
+        window.scrollY = original;
+    }
+});
+
+it('列メニューで指定した列だけを切り詰め、折り返しに戻せる', async () => {
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const root = element.shadowRoot;
+    const menu = root.querySelector('thead lightning-button-menu[data-key="apiName"]');
+    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'clip' } }));
+    await flush();
+    expect(root.querySelector('tbody td').dataset.clip).toBe('true');
+    expect(root.querySelector('tbody th').dataset.clip).not.toBe('true');
+    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
+    await flush();
+    expect(root.querySelector('tbody td').dataset.clip).toBe('false');
 });
