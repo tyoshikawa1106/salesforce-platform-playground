@@ -103,7 +103,7 @@ public with sharing class SandboxMaskingBatchService {
          * @param source 置換元のレコード
          * @param fields スコープ内で共通の項目別の置換ルール
          */
-        public void addMaskedRecord(SObject source, List<FieldRule> fields) {
+        private void addMaskedRecord(SObject source, List<FieldRule> fields) {
             SObject target;
             Map<String, Object> populated = source.getPopulatedFieldsAsMap();
             Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;

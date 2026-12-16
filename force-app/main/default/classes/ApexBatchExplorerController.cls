@@ -29,7 +29,6 @@ public with sharing class ApexBatchExplorerController {
             } else {
                 wrapper = loadInventory(criteria);
             }
-            // ヘッダーはタブの最初の取得時だけ返す。
             // 列見出しは最初のページだけに付与
             if (String.isBlank(filters.cursor)) {
                 // 選択中のタブと実行者の言語に合わせて列を構成

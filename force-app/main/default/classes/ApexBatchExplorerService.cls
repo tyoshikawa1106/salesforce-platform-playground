@@ -33,7 +33,7 @@ public with sharing class ApexBatchExplorerService {
         /** 全対象種別の履歴を取得するためのページ境界を復元。 */
         public void setHistory() {
             // 検索ごとに対象ジョブ種別の変更を独立させる
-            this.types = JOB_TYPES.clone();
+            this.types.addAll(JOB_TYPES);
             // 初回表示では履歴の開始位置を指定しない
             if (String.isBlank(this.boundary)) { return; }
             // 同一時刻のジョブを区別するため日時とIDを分離

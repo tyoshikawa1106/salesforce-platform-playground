@@ -80,7 +80,7 @@ public with sharing class SetupAuditTrailExplorerService {
         /**
          * CSV ページへの明細追加と次ページへの繰り越し
          * @param rows 前回の照会に続く明細。
-             */
+         */
         public void appendRows(List<SetupAuditTrail> rows) {
             for (SetupAuditTrail row : rows) {
                 // CSVに含める文字項目の合計長を加算
