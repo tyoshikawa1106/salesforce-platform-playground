@@ -105,7 +105,7 @@ export function readAuthorizationCallback(value, redirectUri) {
 /**
  * トークンの表示行
  */
-export function getTokenRows(result, copyFeedback) {
+export function getTokenRows(result) {
     // 任意のリフレッシュトークンは空の場合も表示
     const rows = [
         { name: 'accessToken', label: 'アクセストークン', value: result.accessToken },
@@ -113,15 +113,10 @@ export function getTokenRows(result, copyFeedback) {
     ];
     // OpenID Connect を要求した応答のときだけ表示行を追加
     if (result.idToken) {
-        // 他のトークンと同じ操作でコピーできるようにする
+        // ID トークンを末尾に表示
         rows.push({ name: 'idToken', label: 'ID トークン（OpenID Connect）', value: result.idToken });
     }
-    // コピーしたトークンの行だけに通知を付ける
-    return rows.map((row) => ({
-        ...row,
-        copyMessage: row.name === copyFeedback?.name ? copyFeedback.message : '',
-        copyFailed: row.name === copyFeedback?.name && copyFeedback.failed === true
-    }));
+    return rows;
 }
 
 /**
