@@ -122,15 +122,25 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeOptions(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 候補抽出後の再開位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
         Set<String> actions = new Set<String>();
         Set<String> sections = new Set<String>();
         Set<String> namespaces = new Set<String>();
         Set<String> delegates = new Set<String>();
         response.userOptions = new Map<String, String>();
         response.userNames = new Map<String, String>();
-        for (SetupAuditTrail row : rows) {
-            collectUserOption(response, row);
+        for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            SetupAuditTrail row = rows[index];
+            // 参照できる作成者の情報だけを絞り込み候補に含める
+            if (row.CreatedById != null && row.CreatedBy != null) {
+                String userId = String.valueOf(row.CreatedById);
+                if (String.isNotBlank(row.CreatedBy.Username)) {
+                    response.userOptions.put(userId, row.CreatedBy.Username);
+                }
+                if (String.isNotBlank(row.CreatedBy.Name)) {
+                    response.userNames.put(userId, row.CreatedBy.Name);
+                }
+            }
             actions.add(row.Action);
             sections.add(row.Section);
             namespaces.add(row.ResponsibleNamespacePrefix);
@@ -150,30 +160,12 @@ public with sharing class SetupAuditTrailExplorerService {
     }
 
     /**
-     * 履歴の作成者 ID に対応する絞り込み候補
-     * @param response 処理に使用する応答
-     * @param row 判定対象の履歴行
-     */
-    private static void collectUserOption(SetupAuditTrailExplorerWrapper response, SetupAuditTrail row) {
-        if (row.CreatedById == null || row.CreatedBy == null) {
-            return;
-        }
-        String userId = String.valueOf(row.CreatedById);
-        if (String.isNotBlank(row.CreatedBy.Username)) {
-            response.userOptions.put(userId, row.CreatedBy.Username);
-        }
-        if (String.isNotBlank(row.CreatedBy.Name)) {
-            response.userNames.put(userId, row.CreatedBy.Name);
-        }
-    }
-
-    /**
-     * 監査履歴の1ページ分の組み立て
+     * 元の履歴を保持したまま次ページの境界を設定
      * @param rows 取得済みの監査履歴
      * @param sizeLimit 取得件数の上限
-     * @return 監査履歴の1ページ分
+     * @return 次ページの境界だけを設定した応答
      */
-    private static SetupAuditTrailExplorerWrapper buildPage(List<SetupAuditTrail> rows, Integer sizeLimit) {
+    private static SetupAuditTrailExplorerWrapper buildPageBoundary(List<SetupAuditTrail> rows, Integer sizeLimit) {
         SetupAuditTrailExplorerWrapper response = new SetupAuditTrailExplorerWrapper();
         if (rows.size() <= sizeLimit) {
             return response;
@@ -181,9 +173,6 @@ public with sharing class SetupAuditTrailExplorerService {
         SetupAuditTrail lastRow = rows[sizeLimit - 1];
         response.nextId = lastRow.Id;
         response.nextTime = lastRow.CreatedDate;
-        for (Integer index = rows.size() - 1; index >= sizeLimit; index--) {
-            rows.remove(index);
-        }
         return response;
     }
 
@@ -196,13 +185,11 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
         // 一致件数の集計を再開する境界を確定
-        SetupAuditTrailExplorerWrapper result = buildPage(rows, sizeLimit);
-        if (String.isBlank(section)) {
-            result.records = rows;
-            return result;
-        }
-        for (SetupAuditTrail row : rows) {
-            if (section.equals(row.Section)) {
+        SetupAuditTrailExplorerWrapper result = buildPageBoundary(rows, sizeLimit);
+        Boolean includeAll = String.isBlank(section);
+        for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            SetupAuditTrail row = rows[index];
+            if (includeAll || section.equals(row.Section)) {
                 result.records.add(row);
             }
         }
@@ -217,8 +204,11 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeDetails(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 詳細一覧の続きの位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
-        response.records = rows;
+        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
+        // 先読みした1件は次のページで表示
+        for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            response.records.add(rows[index]);
+        }
         return response;
     }
 
@@ -230,9 +220,10 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // グラフの集計対象と次回の取得位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
         Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
-        for (SetupAuditTrail row : rows) {
+        for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            SetupAuditTrail row = rows[index];
             String day = String.valueOf(row.CreatedDate.date());
             String key = JSON.serialize(new List<String>{
                 day, row.CreatedById, row.Action, row.Section, row.ResponsibleNamespacePrefix, row.DelegateUser

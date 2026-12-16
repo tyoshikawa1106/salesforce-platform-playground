@@ -173,13 +173,15 @@ public with sharing class LoginHistoryExplorerService {
     /**
      * ユーザー ID 別の氏名とログイン名
      * @param users 履歴に含まれ、実行ユーザーが参照できるユーザー
-     * @param page ユーザー ID 別の氏名とログイン名を書き込むページ
+     * @return ユーザーID別のログイン名と氏名
      */
-    public void setUserLabels(List<User> users, LoginHistoryExplorerWrapper page) {
+    public UserLabels buildUserLabels(List<User> users) {
+        UserLabels labels = new UserLabels();
         for (User person : users) {
-            page.usernames.put(person.Id, person.Username);
-            page.displayNames.put(person.Id, person.Name);
+            labels.usernames.put(person.Id, person.Username);
+            labels.displayNames.put(person.Id, person.Name);
         }
+        return labels;
     }
 
     /**
@@ -201,5 +203,14 @@ public with sharing class LoginHistoryExplorerService {
         }
         // 参照可能な項目だけを返却
         return labels;
+    }
+
+    /**
+     * 参照可能なユーザーのログイン名と氏名
+     */
+    public class UserLabels {
+
+        public Map<Id, String> usernames = new Map<Id, String>();
+        public Map<Id, String> displayNames = new Map<Id, String>();
     }
 }

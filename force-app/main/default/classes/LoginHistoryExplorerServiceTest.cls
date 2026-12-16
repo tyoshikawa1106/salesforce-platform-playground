@@ -86,4 +86,19 @@ private class LoginHistoryExplorerServiceTest {
             Assert.areEqual(LoginHistory.LoginTime.getDescribe().getLabel(), labels.get('LoginTime'));
         }
     }
+
+    /**
+     * 履歴表示用の氏名とログイン名をユーザーID別に取得
+     */
+    @IsTest
+    static void testBuildUserLabels() {
+        System.runAs(testAdminUser) {
+            List<User> users = [SELECT Id, Username, Name FROM User WHERE Id = :testAdminUser.Id WITH USER_MODE];
+            Test.startTest();
+            LoginHistoryExplorerService.UserLabels labels = service.buildUserLabels(users);
+            Test.stopTest();
+            Assert.areEqual(users[0].Username, labels.usernames.get(testAdminUser.Id));
+            Assert.areEqual(users[0].Name, labels.displayNames.get(testAdminUser.Id));
+        }
+    }
 }

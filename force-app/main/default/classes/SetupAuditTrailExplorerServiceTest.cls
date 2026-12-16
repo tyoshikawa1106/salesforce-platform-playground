@@ -121,6 +121,7 @@ private class SetupAuditTrailExplorerServiceTest {
             Assert.areEqual(row.CreatedDate, result.nextTime);
             Assert.areEqual(1, result.buckets.size());
             Assert.areEqual(2, result.buckets[0].count);
+            Assert.areEqual(3, rows.size(), '先読みした履歴を入力から削除しない');
         }
     }
 

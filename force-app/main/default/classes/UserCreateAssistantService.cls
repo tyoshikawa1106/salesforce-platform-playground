@@ -3,6 +3,7 @@
  */
 public with sharing class UserCreateAssistantService {
 
+    private static final Set<String> CHOICE_INPUT_TYPES = new Set<String>{'picklist', 'multipicklist'};
     private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
 
     /**
@@ -150,10 +151,14 @@ public with sharing class UserCreateAssistantService {
                 display = (String)related.get('Name');
             }
             // 選択肢のラベルを入力と表示の双方で使用
-            List<Map<String,String>> options = new List<Map<String,String>>();
+            List<Map<String,String>> options;
             // 選択リストだけ候補を展開
-            if (inputType == 'picklist' || inputType == 'multipicklist') {
-                display = formatChoices(field, raw, options);
+            if (CHOICE_INPUT_TYPES.contains(inputType)) {
+                ChoicePresentation choices = formatChoices(field, raw);
+                display = choices.display;
+                options = choices.options;
+            } else {
+                options = new List<Map<String,String>>();
             }
             // サーバーとクライアントで同じ固定条件を使用
             Boolean editable = inputType != 'readonly';
@@ -178,10 +183,10 @@ public with sharing class UserCreateAssistantService {
          * 選択肢の表示形式への変換
          * @param field 判定対象の項目
          * @param raw 変換前の入力値
-         * @param options 選択肢の一覧
-         * @return 選択肢の表示形式への変換
+         * @return 現在値の表示名と有効な選択肢
          */
-        private String formatChoices(Schema.DescribeFieldResult field, String raw, List<Map<String,String>> options) {
+        private ChoicePresentation formatChoices(Schema.DescribeFieldResult field, String raw) {
+            ChoicePresentation choices = new ChoicePresentation();
             // 保存済みの選択値だけをラベル変換の対象とし、複数選択の順序を保持
             List<String> selected = String.isBlank(raw) ? new List<String>() : raw.split(';');
             Map<String,String> labels = new Map<String,String>();
@@ -192,7 +197,7 @@ public with sharing class UserCreateAssistantService {
                 String value = entry.getValue();
                 String label = entry.getLabel();
                 if (entry.isActive()) {
-                    options.add(new Map<String,String>{'value'=>value, 'label'=>label});
+                    choices.options.add(new Map<String,String>{'value'=>value, 'label'=>label});
                 }
                 // 無効化済みの選択値も元ユーザーの表示名に変換
                 if (labels.containsKey(value)) {
@@ -202,7 +207,8 @@ public with sharing class UserCreateAssistantService {
             for (Integer i = 0; i < selected.size(); i++) {
                 selected[i] = labels.get(selected[i]);
             }
-            return selected.isEmpty() ? null : String.join(selected, '、');
+            choices.display = selected.isEmpty() ? null : String.join(selected, '、');
+            return choices;
         }
 
         /**
@@ -333,5 +339,14 @@ public with sharing class UserCreateAssistantService {
     public List<Id> getSourceProfileIds(List<Profile> profiles) {
         // 表示名に依存せずプロファイルIDで候補を制限
         return new List<Id>(new Map<Id, Profile>(profiles).keySet());
+    }
+
+    /**
+     * 現在の選択値の表示名と新規選択できる候補
+     */
+    private class ChoicePresentation {
+
+        public String display;
+        public List<Map<String,String>> options = new List<Map<String,String>>();
     }
 }

@@ -72,9 +72,9 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @return 条件に一致する件数。
      */
     public static Integer countMatches(Criteria criteria) {
-        Map<String, Object> binds = new Map<String, Object>{ 'endAt' => criteria.endAt };
+        Map<String, Object> binds = buildFilterBinds(criteria);
         // 選択された絞り込み条件とバインド値を対応付ける
-        String whereClause = buildFilters(criteria, binds);
+        String whereClause = buildFilters(criteria);
         return Database.countQueryWithBinds('SELECT' +
             ' COUNT() ' +
             'FROM' +
@@ -90,19 +90,23 @@ public with sharing class SetupAuditTrailExplorerSelector {
      */
     public static List<SetupAuditTrail> selectPage(Criteria criteria, Projection fieldSet, Integer sizeLimit) {
         // 条件値はすべてバインド変数で渡す
-        Map<String, Object> binds = new Map<String, Object>{ 'endAt' => criteria.endAt, 'sizeLimit' => sizeLimit };
+        Map<String, Object> binds = buildFilterBinds(criteria);
+        binds.put('sizeLimit', sizeLimit);
+        if (criteria.nextId != null && criteria.nextTime != null) {
+            binds.put('nextId', criteria.nextId);
+            binds.put('nextTime', criteria.nextTime);
+        }
         // 画面で必要なページを一括取得
-        return Database.queryWithBinds(buildPageQuery(criteria, fieldSet, binds), binds, AccessLevel.USER_MODE);
+        return Database.queryWithBinds(buildPageQuery(criteria, fieldSet), binds, AccessLevel.USER_MODE);
     }
 
     /**
      * 監査履歴のページ取得用クエリ
      * @param criteria 確定済みの検索条件
      * @param fieldSet 取得対象の項目一覧
-     * @param binds 検索条件に対応するバインド値
      * @return 監査履歴のページ取得用クエリ
      */
-    private static String buildPageQuery(Criteria criteria, Projection fieldSet, Map<String, Object> binds) {
+    private static String buildPageQuery(Criteria criteria, Projection fieldSet) {
         String fields = DETAIL_FIELDS;
         if (fieldSet == Projection.CHART || fieldSet == Projection.OPTIONS) {
             fields = LOOKUP_FIELDS + ', Section';
@@ -113,7 +117,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
         String query = 'SELECT ' +
             fields +
             ' FROM' +
-            ' SetupAuditTrail' + buildFilters(criteria, binds);
+            ' SetupAuditTrail' + buildFilters(criteria);
         if (criteria.nextId != null && criteria.nextTime != null) {
             query += ' AND' +
                 ' (CreatedDate < :nextTime ' +
@@ -121,8 +125,6 @@ public with sharing class SetupAuditTrailExplorerSelector {
                 ' (CreatedDate = :nextTime ' +
                 'AND' +
                 ' Id < :nextId))';
-            binds.put('nextId', criteria.nextId);
-            binds.put('nextTime', criteria.nextTime);
         }
         // 同一日時の履歴も一意に並べて境界の直後から継続
         return query +
@@ -134,41 +136,48 @@ public with sharing class SetupAuditTrailExplorerSelector {
     /**
      * 監査履歴の検索条件の組み立て
      * @param criteria 確定済みの検索条件
-     * @param binds 検索条件に対応するバインド値
      * @return 監査履歴の検索条件
      */
-    private static String buildFilters(Criteria criteria, Map<String, Object> binds) {
+    private static String buildFilters(Criteria criteria) {
         String query = ' WHERE' +
             ' CreatedDate < :endAt';
         if (criteria.startAt != null) {
             query += ' AND' +
                 ' CreatedDate >= :startAt';
-            binds.put('startAt', criteria.startAt);
         }
         if (criteria.recordIds != null) {
             query += ' AND' +
                 ' Id IN :recordIds';
-            binds.put('recordIds', criteria.recordIds);
         } else if (criteria.userId != null) {
             query += ' AND' +
                 ' CreatedById = :userId';
-            binds.put('userId', criteria.userId);
         }
         if (String.isNotBlank(criteria.action)) {
             query += ' AND' +
                 ' Action = :action';
-            binds.put('action', criteria.action);
         }
         if (String.isNotBlank(criteria.namespacePrefix)) {
             query += ' AND' +
                 ' ResponsibleNamespacePrefix = :namespacePrefix';
-            binds.put('namespacePrefix', criteria.namespacePrefix);
         }
         if (String.isNotBlank(criteria.delegateUser)) {
             query += ' AND' +
                 ' DelegateUser = :delegateUser';
-            binds.put('delegateUser', criteria.delegateUser);
         }
         return query;
+    }
+
+    /**
+     * 件数と明細に共通の検索値
+     * @param criteria 検証済みの検索条件
+     * @return SOQLの変数名別の検索値
+     */
+    private static Map<String, Object> buildFilterBinds(Criteria criteria) {
+        return new Map<String, Object>{
+            'endAt' => criteria.endAt, 'startAt' => criteria.startAt,
+            'recordIds' => criteria.recordIds, 'userId' => criteria.userId,
+            'action' => criteria.action, 'namespacePrefix' => criteria.namespacePrefix,
+            'delegateUser' => criteria.delegateUser
+        };
     }
 }

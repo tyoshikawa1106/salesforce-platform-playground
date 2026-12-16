@@ -22,26 +22,24 @@ public with sharing class ObjectExplorerFieldService {
             if (field?.isAccessible() != true || !field.isCustom()) {
                 continue;
             }
-            addAuditTarget(targets, field.getName(), definition.DurableId);
+            Id fieldId = parseCustomFieldId(definition.DurableId);
+            if (fieldId != null) {
+                targets.put(fieldId, field.getName());
+            }
         }
         // 呼出元でHTTP取得対象を確定
         return targets;
     }
 
     /**
-     * 参照可能なカスタム項目と Tooling API ID の照合
-     * Describeに依存せず識別子の検証をテストできるようにする。
-     * @param targets 照会に使用するIDと正式名
-     * @param fieldName 確認済みの項目名
-     * @param durableId オブジェクト名を含む完全識別子
+     * カスタム項目のID抽出
+     * @param durableId 項目定義の永続識別子
+     * @return Tooling APIで照会できるカスタム項目ID。不正な形式はnull
      */
     @TestVisible
-    private void addAuditTarget(Map<Id, String> targets, String fieldName, String durableId) {
+    private Id parseCustomFieldId(String durableId) {
         String fieldId = durableId?.substringAfter('.');
-        if (Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '')) {
-            // 検証済みのIDにだけ正式名を対応付ける
-            targets.put((Id)fieldId, fieldName);
-        }
+        return Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '') ? (Id)fieldId : null;
     }
 
     /**

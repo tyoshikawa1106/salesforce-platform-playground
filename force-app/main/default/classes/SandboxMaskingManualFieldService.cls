@@ -34,7 +34,7 @@ public with sharing class SandboxMaskingManualFieldService {
             try {
                 // 区切り文字で分割した入力を更新可能な項目名に変換
                 List<String> names = getValidatedNames(info, (input ?? '').split('[,\\r\\n]+'));
-                if (names.isEmpty() && !includeAutomaticTarget(info, errors)) {
+                if (names.isEmpty() && !shouldIncludeAutomaticTarget(info)) {
                     continue;
                 }
                 if (selection.containsKey(info.getName())) {
@@ -54,10 +54,9 @@ public with sharing class SandboxMaskingManualFieldService {
     /**
      * 手動入力を省略しても処理する追加オブジェクトの判定
      * @param info 対象オブジェクト定義
-     * @param errors 有効な自動・手動項目がない追加ボックスのエラー
      * @return 自動マスキング項目を持つ追加対象の場合は true
      */
-    private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, List<String> errors) {
+    private Boolean shouldIncludeAutomaticTarget(Schema.DescribeSObjectResult info) {
         // 既定の対象は手動指定がなくても処理されるため追加不要
         if (SandboxMaskingService.getRunOrder().contains(info.getName())) {
             return false;
@@ -66,8 +65,8 @@ public with sharing class SandboxMaskingManualFieldService {
         if (!this.standard.getFixedRules(info).isEmpty()) {
             return true;
         }
-        errors.add(info.getName() + '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。');
-        return false;
+        // 他の入力エラーと同じ経路で呼び出し元が集約する
+        throw new SandboxMaskingService.MaskingException(info.getName() + '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。');
     }
 
     /**

@@ -40,7 +40,9 @@ public with sharing class LoginHistoryExplorerController {
         if (criteria.includeUserLabels != false) {
             Set<Id> userIds = service.collectUserIds(wrapper.records);
             List<User> users = selector.getUsers(userIds);
-            service.setUserLabels(users, wrapper);
+            LoginHistoryExplorerService.UserLabels userLabels = service.buildUserLabels(users);
+            wrapper.usernames = userLabels.usernames;
+            wrapper.displayNames = userLabels.displayNames;
         }
         wrapper.cutoff = criteria.cutoff;
         return wrapper;

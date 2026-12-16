@@ -157,7 +157,7 @@ public with sharing class OrgExplorerService {
             // 参照不能な任意項目を共通変換で除去
             OrgExplorerPageResponse.Node node = members.createUserNode(record, access);
             // 参照できた親だけを共通の接続処理へ渡す
-            connectVisibleParent(node, record.ManagerId, visibleParents);
+            node.parentKey = getVisibleParentKey(node.kind, record.ManagerId, visibleParents);
             // 所属の項目権限と関連ロールの可視性を別々に適用
             response.cardRoles.put(record.Id, createManagerRole(record, roleMap, access));
             // 可視ユーザーだけを構造へ追加
@@ -282,7 +282,7 @@ public with sharing class OrgExplorerService {
             // 現在行の親関係を取り出す
             Id parentId = records[index].ParentRoleId;
             // ロールと上司で同じ可視性の接続規則を使う
-            connectVisibleParent(node, parentId, visibleIds);
+            node.parentKey = getVisibleParentKey(node.kind, parentId, visibleIds);
             // 一括ページへ可視ノードを追加
             response.nodes.add(node);
         }
@@ -358,16 +358,14 @@ public with sharing class OrgExplorerService {
 
     /**
      * 参照可能な親ノードとの接続
-     * @param node 対象の組織図ノード
+     * @param kind 親子で共通のノード種別
      * @param parentId 親ノードのID
      * @param visibleIds 表示可能なレコードID
+     * @return 参照可能な親のキー。非表示の場合は空文字
      */
-    private void connectVisibleParent(OrgExplorerPageResponse.Node node, Id parentId, Set<Id> visibleIds) {
+    private String getVisibleParentKey(String kind, Id parentId, Set<Id> visibleIds) {
         // 関係IDがあるだけでは接続先を公開しない
-        if (visibleIds.contains(parentId)) {
-            // 呼び出し元で確定したノード種別を親にも使用
-            node.parentKey = node.kind + ':' + parentId;
-        }
+        return visibleIds.contains(parentId) ? kind + ':' + parentId : '';
     }
 
     /**

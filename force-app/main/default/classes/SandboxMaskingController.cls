@@ -18,11 +18,11 @@ public with sharing class SandboxMaskingController {
     public static List<SandboxMaskingWrapper> getAdditionalObjects() {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             // 権限確認済みの追加候補を画面へ返却
-            List<SandboxMaskingWrapper> options = service.listAdditionalObjects();
-            // 検証済みの候補だけを選択画面へ返却
-            return options;
+            return service.listAdditionalObjects();
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -37,13 +37,13 @@ public with sharing class SandboxMaskingController {
     public static Integer getAdditionalCount(String objectName) {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             // 既定の対象を除いた有効なAPI名を確認
             Schema.DescribeSObjectResult info = service.getAdditionalObject(objectName);
             // 追加先は全レコードを集計対象にする
-            Integer recordCount = selector.countRecords(info.getName(), '');
-            // 確認画面の対象件数を返却
-            return recordCount;
+            return selector.countRecords(info.getName(), '');
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -58,13 +58,13 @@ public with sharing class SandboxMaskingController {
     public static List<SandboxMaskingWrapper> getFields(String objectName) {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             // 選択されたオブジェクトの対応可否を確認
             Schema.DescribeSObjectResult info = service.getObject(objectName);
             // 各対象項目と置換方法を決定
-            List<SandboxMaskingWrapper> fields = service.getFields(info);
-            // 確認画面に表示する項目を返却
-            return fields;
+            return service.getFields(info);
         } catch (SandboxMaskingService.MaskingException e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -78,7 +78,9 @@ public with sharing class SandboxMaskingController {
     public static Map<String, SandboxMaskingPreviewWrapper> getPreview() {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
             List<SandboxMaskingService.TargetCount> rows = new List<SandboxMaskingService.TargetCount>();
             // 既定対象と追加項目を実行順に整列
@@ -106,7 +108,9 @@ public with sharing class SandboxMaskingController {
     public static Map<String, SandboxMaskingPreviewWrapper> getPopulatedPreview(List<String> objectNames) {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
             Set<String> requestedNames = builder.validatePreviewNames(objectNames);
             List<SandboxMaskingService.TargetCount> rows = new List<SandboxMaskingService.TargetCount>();
@@ -131,7 +135,9 @@ public with sharing class SandboxMaskingController {
     public static Id startRunWithFields(Map<String, String> fieldsByObject) {
         try {
             // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = getAuthorizedService();
+            SandboxMaskingService service = createMaskingService();
+            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            service.requireAccess(permissions);
             // 一括実行に含める既定の対象を確定
             List<String> order = SandboxMaskingService.getRunOrder();
             // バッチと同じ順序で対象を検証
@@ -150,17 +156,12 @@ public with sharing class SandboxMaskingController {
     }
 
     /**
-     * マスキング画面の実行環境と権限の検証
-     * @return 今回の要求で権限確認を済ませた処理インスタンス
+     * マスキング処理の生成
+     * @return 今回の要求で使用するマスキング処理
      */
-    private static SandboxMaskingService getAuthorizedService() {
+    private static SandboxMaskingService createMaskingService() {
         SandboxMaskingObjectService objects = createObjectService();
-        SandboxMaskingService service = new SandboxMaskingService(objects);
-        // 受付時点での実効権限を照会
-        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
-        // 権限が確認できない場合は対象データへのアクセスを停止
-        service.requireAccess(permissions);
-        return service;
+        return new SandboxMaskingService(objects);
     }
 
     /**
