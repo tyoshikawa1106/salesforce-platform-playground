@@ -61,13 +61,21 @@ function buildCsvBlob(groups, current, progress) {
 export default class ObjectExplorer extends LightningElement {
     // 操作した列の幅をページ移動や絞り込み後も維持する。
     columnWidths = {};
+    // 文字列の列ごとに切り詰め表示を保持
+    clipped = {};
+
+    /** 列見出しからの折り返し変更 */
+    handleWrapSelect(event) {
+        const key = event.currentTarget.dataset.key;
+        this.clipped = { ...this.clipped, [key]: event.detail.value === 'clip' };
+    }
     // ドラッグ中のみ開始位置と操作対象を保持する。
     columnDrag;
 
     /** 項目一覧の列見出し */
     get fieldColumns() {
         // 現在のモードと利用者の指定幅から表示する列を生成する。
-        return fieldTableColumns(this.isReference, this.columnWidths);
+        return fieldTableColumns(this.isReference, this.columnWidths, this.clipped);
     }
 
     /** 項目一覧の合計幅 */
@@ -499,6 +507,18 @@ export default class ObjectExplorer extends LightningElement {
     // 確認と分割保存を開始した画面接続を識別
     connectionVersion = 0;
     /**
+     * 一覧の高さから差し引く本文上部の領域を計測
+     */
+    fitTableViewport = () => {
+        const main = this.template.querySelector('main');
+        if (!main?.getClientRects().length)
+            return;
+        // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
+        const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        main.style.setProperty('--c-table-page-inset', inset + 'px');
+    };
+
+    /**
      * 探索画面の初期化
      */
     connectedCallback() {
@@ -507,6 +527,7 @@ export default class ObjectExplorer extends LightningElement {
         }
         // 画面が有効な間だけ保存確認や非同期応答を受け付ける
         this.componentConnected = true;
+        window.addEventListener('resize', this.fitTableViewport);
         // 初回は認証状態を確認し、未選択のオブジェクトを自動選択しない
         if (!this.revokePending)
             this.apiAuthenticationPromise = this.refreshApiAuthentication();
@@ -685,6 +706,7 @@ export default class ObjectExplorer extends LightningElement {
     renderedCallback() {
         // 描画後のレイアウト調整中の例外を捕捉
         try {
+            this.fitTableViewport();
             // 保存ボタンから離れたヘッダー直下の通知を開始時に一度だけ表示
             if (this.revealSaveProgress) {
                 this.revealSaveProgress = false;
@@ -838,6 +860,7 @@ export default class ObjectExplorer extends LightningElement {
         try {
             // 確認待ちや非同期応答が残っていても終了済み画面では保存しない
             this.componentConnected = false;
+            window.removeEventListener('resize', this.fitTableViewport);
             // 画面を離れたドラッグの監視を終了する。
             this.cancelColumnDrag();
             // 前の画面で開始した出力は再接続しても保存しない。

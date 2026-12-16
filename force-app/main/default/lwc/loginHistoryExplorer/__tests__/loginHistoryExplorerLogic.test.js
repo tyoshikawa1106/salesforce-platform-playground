@@ -28,7 +28,9 @@ it('aggregates pages independently of the list and uses the same local date for 
 
 it('uses the same native fields for the table, CSV headers and values including false and blank', () => {
     const labels = { OptionsIsPost: 'POST', Status: '状況', Id: 'ID', ForwardedForIp: '転送元', FutureField: '追加項目' };
-    const fields = columnsFor(labels).map(column => column.fieldName);
+    const columns = columnsFor(labels);
+    expect(columns.every(column => !column.hideDefaultActions && !column.fixedWidth)).toBe(true);
+    const fields = columns.map(column => column.fieldName);
     expect(fields).toEqual(['Status', 'ForwardedForIp', 'OptionsIsPost', 'Id', 'FutureField']);
     expect(csvLine(labels, fields)).toBe('"状況","転送元","POST","ID","追加項目"\n');
     expect(csvLine({ Id: 'row', Username: 'other object', OptionsIsPost: false, Status: 'a,"b"\nc' }, fields))

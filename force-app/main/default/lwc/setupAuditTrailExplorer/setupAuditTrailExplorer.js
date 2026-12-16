@@ -209,7 +209,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      */
     async connectedCallback() {
         // 画面サイズ変更に一覧の高さを追従させる。
-        window.addEventListener('resize', this.fitHistoryViewport);
+        window.addEventListener('resize', this.fitTableViewport);
         // 接続時にだけ確認し、許可された検索基準時刻を一覧と件数にも使う。
         const version = ++this.accessVersion;
         this.accessError = '';
@@ -250,7 +250,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      */
     disconnectedCallback() {
         // 表示を終えた画面のサイズ監視を解除
-        window.removeEventListener('resize', this.fitHistoryViewport);
+        window.removeEventListener('resize', this.fitTableViewport);
         this.endSession();
     }
 
@@ -888,7 +888,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      */
     renderedCallback() {
         // 本文の表示位置に高さを合わせる。
-        this.fitHistoryViewport();
+        this.fitTableViewport();
         // 選択の解除後は同じ入力欄で続けて候補を選べるようにする。
         if (this.lookupToFocus) {
             const input = this.template.querySelector(`[role="combobox"][data-field="${this.lookupToFocus}"]`);
@@ -911,7 +911,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     }
 
     // 履歴一覧の表示領域の調整
-    fitHistoryViewport = () => {
+    fitTableViewport = () => {
         const main = this.template.querySelector('main');
         // 非表示のコンポーネントでは本文の開始位置を計測できない。
         if (!main?.getClientRects().length) {
@@ -919,7 +919,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 文書座標で計測し、検索条件の高さやページのスクロール量で表の高さが変わるのを防ぐ。
         const inset = Math.ceil(main.getBoundingClientRect().top + window.scrollY);
-        main.style.setProperty('--c-history-page-inset', Math.max(0, inset) + 'px');
+        main.style.setProperty('--c-table-page-inset', Math.max(0, inset) + 'px');
     };
 
     /**

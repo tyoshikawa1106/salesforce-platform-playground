@@ -150,6 +150,25 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     _disposed = false;
 
     /**
+     * 一覧の高さから差し引く本文上部の領域を計測
+     */
+    fitTableViewport = () => {
+        const main = this.template.querySelector('main');
+        if (!main?.getClientRects().length)
+            return;
+        // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
+        const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        main.style.setProperty('--c-table-page-inset', inset + 'px');
+    };
+
+    /**
+     * 組織図とメンバー一覧の描画後に表示領域を調整
+     */
+    renderedCallback() {
+        this.fitTableViewport();
+    }
+
+    /**
      * 組織図の初期表示
      */
     connectedCallback() {
@@ -157,6 +176,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 同じ要素の再接続でも新しい要求を受け付ける。
             this._disposed = false;
+            window.addEventListener('resize', this.fitTableViewport);
             // 既存の認証状態で初期表示を読み込む。
             this.initialize();
         } catch (boundaryError) {
@@ -174,6 +194,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             clearTimeout(this._searchTimer);
             // 実行済み要求の応答を無効にする。
             this._disposed = true;
+            window.removeEventListener('resize', this.fitTableViewport);
             // すべての範囲を古い世代にする。
             this._generation += 1;
             // 未送信の要求を解放

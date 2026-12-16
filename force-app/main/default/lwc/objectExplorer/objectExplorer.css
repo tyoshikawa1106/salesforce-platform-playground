@@ -9,12 +9,14 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-node:focus-visible { outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); outline-offset: -2px; }
 /* 列の境界を動かしても、ほかの列の幅を維持する。 */
 .c-table-scroll table { table-layout: fixed; min-inline-size: stretch; }
-.c-table-scroll tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.c-table-scroll tbody :is(th, td) { overflow-wrap: anywhere; }
 .c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
 .c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
-.c-table-scroll { height: 60vh; isolation: isolate; }
+.c-table-scroll { height: max(18.75rem, calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem)); isolation: isolate; }
 /* 説明とヘルプテキストは改行・折り返しを含めて3行まで表示 */
 .c-field-text { max-block-size: 3lh; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* 文字列の切り詰めは指定した列だけに適用 */
+.c-table-scroll tbody [data-clip="true"], .c-table-scroll [data-clip="true"] .c-field-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 縦横スクロール中も列見出しを一覧の上端へ固定 */
 .c-table-scroll tbody { position: relative; z-index: 0; }
 .c-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--slds-g-color-surface-2, #f3f3f3); color: var(--slds-g-color-on-surface-2, #444); }

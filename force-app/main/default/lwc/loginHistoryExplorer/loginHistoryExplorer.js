@@ -125,9 +125,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.focusFilter = undefined;
             this.template.querySelector('[role="combobox"][data-field="' + key + '"]')?.focus();
         }
-        const start = this.refs?.start;
-        if (start)
-            start.style.setProperty('--c-history-page-inset', Math.max(0, Math.ceil(start.getBoundingClientRect().top + window.scrollY)) + 'px');
+        this.fitTableViewport();
         // 操作失敗で新しく表示された通知だけにフォーカスする。
         if (this.focusNotice && this.refs?.notice) {
             // 再描画時に入力中のフォーカスを奪わない。
@@ -139,10 +137,21 @@ export default class LoginHistoryExplorer extends LightningElement {
         }
     }
 
+    /** 履歴一覧の上部余白の計測 */
+    fitTableViewport = () => {
+        const main = this.refs?.start;
+        if (!main?.getClientRects().length)
+            return;
+        // ページのスクロール量を除いて本文の開始位置を求める。
+        const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        main.style.setProperty('--c-table-page-inset', inset + 'px');
+    };
+
     /**
      * 接続時の初期化
      */
     connectedCallback() {
+        window.addEventListener('resize', this.fitTableViewport);
         // 再接続時も権限と基準時刻を取り直す。
         this.startMonth();
     }
@@ -151,6 +160,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 切断時の後処理
      */
     disconnectedCallback() {
+        window.removeEventListener('resize', this.fitTableViewport);
         // 未完了の取得・出力をすべて無効にする。
         this.invalidate();
     }

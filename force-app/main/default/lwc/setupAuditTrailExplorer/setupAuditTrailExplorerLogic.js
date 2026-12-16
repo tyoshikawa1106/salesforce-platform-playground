@@ -39,7 +39,7 @@ export function historyColumnDefinitions(labels) {
             throw new Error('設定変更履歴の項目ラベルを取得できませんでした。もう一度お試しください。');
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         if (settings) {
-            columns.push({ fieldName: field, ...settings, label, hideDefaultActions: true,
+            columns.push({ fieldName: field, ...settings, label, hideDefaultActions: false,
                 cellAttributes: { class: 'slds-text-body_small' } });
         }
     }
