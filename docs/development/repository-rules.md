@@ -19,12 +19,13 @@
 
 ## 実装とテスト
 
-| 項目             | 内容                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 配置             | デプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。運用スクリプトの確認対象は `scripts/` 配下とする。 |
-| Node.js          | バージョンの確認には `.node-version` を使う。                                                                          |
-| テストデータ     | 既存の `TestDataFactory` の呼び出しは `TestDataFactoryTest` に限る。                                                   |
-| アクセシビリティ | 重要な LWC テストでは対象 DOM に対して `toBeAccessible()` で検証する。                                                 |
+| 項目                    | 内容                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 配置                    | デプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。運用スクリプトの確認対象は `scripts/` 配下とする。                                                                                                                                                                                     |
+| Node.js                 | バージョンの確認には `.node-version` を使う。                                                                                                                                                                                                                                                              |
+| Apex テスト実行ユーザー | 標準システム管理者としてログインした状態で実行する。[実行ブロック](apex-rules.md#実行ブロック)で使う共通フィールドは原則として `private static User testAdminUser = new User(Id = UserInfo.getUserId());` と宣言する。管理者であることは実行環境の前提とし、この宣言ではログインユーザーの ID を取得する。 |
+| テストデータ            | 既存の `TestDataFactory` の呼び出しは `TestDataFactoryTest` に限る。                                                                                                                                                                                                                                       |
+| アクセシビリティ        | 重要な LWC テストでは対象 DOM に対して `toBeAccessible()` で検証する。                                                                                                                                                                                                                                     |
 
 ## アプリケーションと権限
 
@@ -38,13 +39,12 @@
 
 | 項目             | 内容                                                                                                                                                                                                                          |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| manifest         | `manifest/retrieve-profile.xml` は、Profileの権限設定を取得するため、Profileと関連メタデータを同じretrieve要求に含める専用scopeとして扱う。                                                                                   |
+| 関連メタデータ   | [取得対象](metadata-rules.md#取得対象)に従い、Profile の権限は `manifest/retrieve-profile.xml`、翻訳は `manifest/retrieve-translations.xml` で取得する。                                                                      |
 | アプリケーション | applicationとorganizationのメタデータは、1回のretrieveが10,000ファイルを超えないよう、責務別のretrieve用manifestに分ける。<br>分割manifestを取得定義の正本とし、実行順は`scripts/metadata/retrieve/retrieve.js`を基準にする。 |
 | コマンド         | `npm run sf:retrieve` は、orgへ接続する前に、すべての分割manifestが存在して取得対象を持ち、API versionが`sfdx-project.json`と一致することをローカルで確認する。                                                               |
 | 取得定義         | `manifest/package.xml` は、Apex、Aura、LWC、静的リソース、Flowを手動で取得する作業用 manifest として扱う。                                                                                                                    |
 | 取得範囲         | retrieve 対象の指定がない場合は、`npm run sf:retrieve`を使い、Salesforce CLIに設定されているDefault Target Orgから`scripts/metadata/retrieve/retrieve.js`に定義したretrieve用manifestを順に取得する。                         |
 | 一括取得         | 通常の一括retrieveではorg API呼び出しを追加せず、既存の責務別manifestを1回ずつ取得する。<br>org全体のmetadata typeやcomponent一覧との棚卸しは、必要性と負荷を確認した別タスクとして扱う。                                     |
-| 翻訳             | `Translations` は同じretrieve要求に含めた関連メタデータの翻訳だけが返るため、`retrieve-translations.xml` 内で関連メタデータと同時に取得する。                                                                                 |
 | 一括取得時の注意 | 一括取得では、スクリプトが表示するdefault target orgのユーザー名、URL、種別を確認してから続行する。                                                                                                                           |
 
 ### 実行結果と停止条件
@@ -60,14 +60,13 @@
 
 ## 静的解析
 
-| 項目       | 内容                                                                                                                                                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| コマンド   | `npm run lint` は、Aura、LWC、`scripts/**/*.js` の JavaScript を ESLint で解析する。                                                                                                                                                                                                             |
-| 検査対象   | `npm run code-analyzer` と `npm run code-analyzer:ci` は、npm script に設定した `--target force-app` により Salesforce ソースを解析する。                                                                                                                                                        |
-| 解析方法   | Code Analyzer は、原則としてこのリポジトリの `npm run code-analyzer` または `npm run code-analyzer:ci` で実行する。                                                                                                                                                                              |
-| 対象       | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。<br>また、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。<br>リポジトリ直下へ `code-analyzer-results-*` を出力しない。 |
-| 外部の手順 | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                                                                                                                                            |
-| SLDS       | SLDS Linterは`force-app/main/default/lwc`配下のHTMLとCSSを対象にし、ローカルとCIで同じnpm scriptを使う。                                                                                                                                                                                         |
+| 項目          | 内容                                                                                                                                                                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ESLint        | [静的解析](agent-development-rules.md#静的解析)の JavaScript 検査には `npm run lint` を使う。運用スクリプトの対象は `scripts/**/*.js` とする。                                                                                                                                                   |
+| Code Analyzer | 全件解析には原則として `npm run code-analyzer` または `npm run code-analyzer:ci` を使う。両方とも `--target force-app` を指定している。                                                                                                                                                          |
+| 対象          | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。<br>また、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。<br>リポジトリ直下へ `code-analyzer-results-*` を出力しない。 |
+| 外部の手順    | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                                                                                                                                            |
+| SLDS Linter   | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                                                                                                                                                                  |
 
 `logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しない。
 
