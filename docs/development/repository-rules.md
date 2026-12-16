@@ -1,0 +1,110 @@
+# リポジトリ固有の開発ルール
+
+`salesforce-platform-playground` の開発時に[共通ルール](agent-development-rules.md)と併用する。以下の設定、例外、コマンドはこのプロジェクトに限って適用する。
+
+## 作業別の参照先
+
+| 作業内容                                                                                                                                                              | 詳細ルール                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Issue、PR、マージ、依存更新、Project、Milestone、Release、CI                                                                                                          | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)                                 |
+| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../deployment/org-operation-rules.md)                                         |
+| metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../deployment/metadata-deletion-rules.md)                               |
+| Scratch Org の作成、再現、削除                                                                                                                                        | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md)                           |
+| Scratch Org のパッケージ、alias、作成時の前提の確認                                                                                                                   | [Scratch Org 再現の前提と設定](../deployment/scratch-org-rebuild-reference.md)                 |
+| Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../deployment/scratch-org-definition-feature-rules.md) |
+| Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../deployment/scratch-org-manifest-rules.md)                 |
+| テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../deployment/test-data-import.md)                                      |
+
+組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../deployment/org-operation-rules.md#push-前の検証)に従う。
+
+## 実装とテスト
+
+| 項目             | 内容                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 配置             | デプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。運用スクリプトの確認対象は `scripts/` 配下とする。 |
+| Node.js          | バージョンの確認には `.node-version` を使う。                                                                          |
+| テストデータ     | 既存の `TestDataFactory` の呼び出しは `TestDataFactoryTest` に限る。                                                   |
+| アクセシビリティ | 重要な LWC テストでは対象 DOM に対して `toBeAccessible()` で検証する。                                                 |
+
+## アプリケーションと権限
+
+| 項目                   | 内容                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| アプリケーション       | アプリケーションは自作の`Salesforce`を表示し、デフォルトにする。<br>標準システム管理者プロファイルでは`AdminToolkit`も表示する。<br>その他のプロファイルでは`Salesforce`だけを表示する。<br>カスタムアプリを利用できないライセンスではこの設定を強制せず、プラットフォームが許可する設定を維持する。 |
+| 命名の例外             | 標準オブジェクトの参照権限なども含む `SalesforceApplication` とデプロイ用の `ScratchOrgMetadataDeployer` は[権限セットと権限セットグループの命名](metadata-rules.md#権限セットと権限セットグループの命名)の対象外とする。                                                                            |
+| 外部クライアントアプリ | 組織内の共用 API アクセスには表示名 `Salesforce API`、API 参照名 `SalesforceApi` を使う。                                                                                                                                                                                                            |
+
+## メタデータの一括取得
+
+| 項目             | 内容                                                                                                                                                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| manifest         | `manifest/retrieve-profile.xml` は、Profileの権限設定を取得するため、Profileと関連メタデータを同じretrieve要求に含める専用scopeとして扱う。                                                                                   |
+| アプリケーション | applicationとorganizationのメタデータは、1回のretrieveが10,000ファイルを超えないよう、責務別のretrieve用manifestに分ける。<br>分割manifestを取得定義の正本とし、実行順は`scripts/metadata/retrieve/retrieve.js`を基準にする。 |
+| コマンド         | `npm run sf:retrieve` は、orgへ接続する前に、すべての分割manifestが存在して取得対象を持ち、API versionが`sfdx-project.json`と一致することをローカルで確認する。                                                               |
+| 取得定義         | `manifest/package.xml` は、Apex、Aura、LWC、静的リソース、Flowを手動で取得する作業用 manifest として扱う。                                                                                                                    |
+| 取得範囲         | retrieve 対象の指定がない場合は、`npm run sf:retrieve`を使い、Salesforce CLIに設定されているDefault Target Orgから`scripts/metadata/retrieve/retrieve.js`に定義したretrieve用manifestを順に取得する。                         |
+| 一括取得         | 通常の一括retrieveではorg API呼び出しを追加せず、既存の責務別manifestを1回ずつ取得する。<br>org全体のmetadata typeやcomponent一覧との棚卸しは、必要性と負荷を確認した別タスクとして扱う。                                     |
+| 翻訳             | `Translations` は同じretrieve要求に含めた関連メタデータの翻訳だけが返るため、`retrieve-translations.xml` 内で関連メタデータと同時に取得する。                                                                                 |
+| 一括取得時の注意 | 一括取得では、スクリプトが表示するdefault target orgのユーザー名、URL、種別を確認してから続行する。                                                                                                                           |
+
+### 実行結果と停止条件
+
+| 項目       | 内容                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| コマンド   | `npm run sf:retrieve` は各manifestを`--wait 120 --json`で実行し、取得component数、source形式の取得ファイル数、Metadata APIの取得ファイル数、metadata type別のAPIファイル数、所要時間をmanifest単位で表示する。    |
+| コマンド   | 長時間のretrieveでは30秒ごとに経過時間を表示。                                                                                                                                                                    |
+| Salesforce | Salesforce CLIのwarningとMetadata APIの取得warningは表示して後続manifestを取得。                                                                                                                                  |
+| Salesforce | 取得warningがあるmanifestと、Metadata APIの取得ファイル数が1回の上限10,000件に達したmanifestは要確認として最後にまとめ、全manifest実行後に非0で終了する。                                                         |
+| Salesforce | 未完了status、非0の終了状態、解析できない応答など、retrieveを継続できない失敗はそのmanifestで停止する。<br>自動retryや確認目的の再retrieveは行わない。                                                            |
+| 取得定義   | 各manifestは独立したretrieveとして順次ローカルファイルを更新。<br>一括トランザクションではないため、途中で失敗しても、それ以前に完了したmanifestの取得結果はローカルに残る。<br>失敗後は再実行前にGit差分を確認。 |
+
+## 静的解析
+
+| 項目       | 内容                                                                                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| コマンド   | `npm run lint` は、Aura、LWC、`scripts/**/*.js` の JavaScript を ESLint で解析する。                                                                                                                                                                                                             |
+| 検査対象   | `npm run code-analyzer` と `npm run code-analyzer:ci` は、npm script に設定した `--target force-app` により Salesforce ソースを解析する。                                                                                                                                                        |
+| 解析方法   | Code Analyzer は、原則としてこのリポジトリの `npm run code-analyzer` または `npm run code-analyzer:ci` で実行する。                                                                                                                                                                              |
+| 対象       | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。<br>また、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。<br>リポジトリ直下へ `code-analyzer-results-*` を出力しない。 |
+| 外部の手順 | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                                                                                                                                            |
+| SLDS       | SLDS Linterは`force-app/main/default/lwc`配下のHTMLとCSSを対象にし、ローカルとCIで同じnpm scriptを使う。                                                                                                                                                                                         |
+
+`logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しない。
+
+### PMD の設定
+
+`code-analyzer.yml` の設定と照合する。
+
+| 項目       | 内容                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ApexDoc    | PMD 標準 `ApexDoc` は `reportProperty=true` がこのリポジトリのプロパティコメント規約と衝突するため、`Recommended` タグを外し、`reportProperty=false` の `ApexDocWithoutProperties` へ置き換える。 |
+| Trigger    | PMD 標準 `AvoidLogicInTrigger` は Trigger context 分岐も違反にするため、`Recommended` タグを外し、context 分岐と handler 呼び出しだけを許可する `TriggerDelegatesToHandler` へ置き換える。        |
+| 標準ルール | 置換前の標準ルールは無効化せず、明示的な rule selector で比較・再確認できる状態を保つ。                                                                                                           |
+
+## ローカル検証
+
+[テストと解析の実行確認](agent-development-rules.md#テストと解析の実行確認)と[定期品質チェックと同等のローカルチェック](agent-development-rules.md#定期品質チェックと同等のローカルチェック)に従う。
+
+### 必須のチェック
+
+Markdown の変更時には文書検証に `npm run docs:check` を使う。
+
+```sh
+npm audit --audit-level=high
+npm run prettier:verify
+npm run docs:check
+npm run lint -- --no-error-on-unmatched-pattern
+npm run lint:slds
+```
+
+`npm run docs:check` はコードフェンスの閉じ忘れと、コードブロック内の `setx PATH` を検出する。仕様と実装の一致は[機能仕様書ルール](specification-rules.md)に従って確認する。
+
+### 承認された全件実行
+
+次のうち選択されたものだけを実行する。Code Analyzer はローカルでは `npm run code-analyzer`、CI と同じ出力先を使う場合は次の CI 用コマンドを使う。
+
+```sh
+npm run code-analyzer:ci
+npm run test:scripts
+npm run test:unit -- -- --runInBand --passWithNoTests
+```
