@@ -89,6 +89,7 @@ public with sharing class UserCreateAssistantService {
         FieldPresentation presentation = new FieldPresentation(source);
         // 画面用の値はサーバーで許可した項目だけから生成
         for (String name : orderedNames) {
+            // 項目の定義とグループから入力行を構成
             wrapper.fields.add(presentation.createRow(name, groups.get(name)));
         }
         // 行の一覧を返却
@@ -154,10 +155,14 @@ public with sharing class UserCreateAssistantService {
             List<Map<String,String>> options;
             // 選択リストだけ候補を展開
             if (CHOICE_INPUT_TYPES.contains(inputType)) {
+                // 選択値を表示ラベルと候補の組に変換
                 ChoicePresentation choices = formatChoices(field, raw);
+                // 現在の選択内容を表示値に反映
                 display = choices.display;
+                // 入力欄に有効な選択候補を設定
                 options = choices.options;
             } else {
+                // 候補を持たない入力欄には空の一覧を設定
                 options = new List<Map<String,String>>();
             }
             // サーバーとクライアントで同じ固定条件を使用
@@ -186,6 +191,7 @@ public with sharing class UserCreateAssistantService {
          * @return 現在値の表示名と有効な選択肢
          */
         private ChoicePresentation formatChoices(Schema.DescribeFieldResult field, String raw) {
+            // 現在値と候補を同じ項目定義から構成
             ChoicePresentation choices = new ChoicePresentation();
             // 保存済みの選択値だけをラベル変換の対象とし、複数選択の順序を保持
             List<String> selected = String.isBlank(raw) ? new List<String>() : raw.split(';');
@@ -197,6 +203,7 @@ public with sharing class UserCreateAssistantService {
                 String value = entry.getValue();
                 String label = entry.getLabel();
                 if (entry.isActive()) {
+                    // 保存値と表示ラベルを対にして候補に追加
                     choices.options.add(new Map<String,String>{'value'=>value, 'label'=>label});
                 }
                 // 無効化済みの選択値も元ユーザーの表示名に変換
@@ -207,7 +214,9 @@ public with sharing class UserCreateAssistantService {
             for (Integer i = 0; i < selected.size(); i++) {
                 selected[i] = labels.get(selected[i]);
             }
+            // 未選択なら空にし複数の選択ラベルを連結
             choices.display = selected.isEmpty() ? null : String.join(selected, '、');
+            // 選択内容と編集候補をまとめて返却
             return choices;
         }
 

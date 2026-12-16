@@ -22,6 +22,7 @@ public with sharing class SandboxMaskingStandardRules {
      * @param objects オブジェクトと項目の判定処理
      */
     public SandboxMaskingStandardRules(SandboxMaskingObjectService objects) {
+        // 標準規則が参照する組織の項目定義を保持
         this.objects = objects;
     }
 
@@ -48,7 +49,7 @@ public with sharing class SandboxMaskingStandardRules {
             // 個人取引先の利用状況に合わせて顧客情報の置換方法を選択
             rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
         }
-        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
+        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する
         addCommunicationFields(rules, fields);
         // 固定・自動対象を同じ項目定義で絞り込む
         Set<String> writable = this.objects.getWritableFieldNames(info, rules.keySet());

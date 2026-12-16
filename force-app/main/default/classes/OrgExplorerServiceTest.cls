@@ -5,6 +5,7 @@
 private with sharing class OrgExplorerServiceTest {
 
     private static OrgExplorerService service = new OrgExplorerService();
+    private static OrgExplorerService limitedService = new OrgExplorerService(3, 50);
 
     private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -118,8 +119,8 @@ private with sharing class OrgExplorerServiceTest {
                         new OrgExplorerAccessPolicy()
                     );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', error.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -167,7 +168,6 @@ private with sharing class OrgExplorerServiceTest {
             Id outsideId = targetId(9);
             records[0].ParentRoleId = outsideId;
             records[1].ParentRoleId = records[0].Id;
-            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
             Test.startTest();
             Set<Id> parentIds = limitedService.getUnloadedRoleParentIds(records);
             Test.stopTest();
@@ -188,9 +188,8 @@ private with sharing class OrgExplorerServiceTest {
             parentRecords[0].ParentRoleId = outsideId;
             parentRecords[1].ParentRoleId = parentRecords[0].Id;
             OrgExplorerPageRequest request = structureRequest(outsideId);
-            OrgExplorerService parentLimitedService = new OrgExplorerService(3, 50);
-            OrgExplorerPageResponse parentResponse = parentLimitedService.createRolePage(parentRecords, new List<UserRole>(), request);
-            OrgExplorerPageResponse visible = parentLimitedService.createRolePage(
+            OrgExplorerPageResponse parentResponse = limitedService.createRolePage(parentRecords, new List<UserRole>(), request);
+            OrgExplorerPageResponse visible = limitedService.createRolePage(
                 parentRecords,
                 new List<UserRole>{ new UserRole(Id = outsideId) },
                 request
@@ -202,9 +201,8 @@ private with sharing class OrgExplorerServiceTest {
             Assert.areEqual('ROLE:' + parentRecords[0].Id, parentResponse.nodes[1].parentKey);
 
             // 取得上限ちょうどの構造の最終ページ判定
-            OrgExplorerService exactLimitedService = new OrgExplorerService(3, 50);
             List<UserRole> exactRecords = syntheticRoles(3);
-            OrgExplorerPageResponse exactResponse = exactLimitedService.createRolePage(
+            OrgExplorerPageResponse exactResponse = limitedService.createRolePage(
                 exactRecords,
                 new List<UserRole>(),
                 structureRequest(null)
@@ -229,7 +227,6 @@ private with sharing class OrgExplorerServiceTest {
             records[0].ParentRoleId = outsideId;
             records[1].ParentRoleId = records[0].Id;
             OrgExplorerPageRequest request = structureRequest(outsideId);
-            OrgExplorerService limitedService = new OrgExplorerService(3, 50);
 
             OrgExplorerPageResponse response = limitedService.createRolePage(records, new List<UserRole>(), request);
             OrgExplorerCursorCodec.Cursor cursor = cursorCodec.decode(response.nextCursor);
@@ -309,23 +306,22 @@ private with sharing class OrgExplorerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 上限超過時の候補の絞り込み案内
-            OrgExplorerService limitedService = new OrgExplorerService(1000, 1);
+            OrgExplorerService candidateService = new OrgExplorerService(1000, 1);
             List<UserRole> roles = new List<UserRole>{
                 new UserRole(Name = '先頭候補'),
                 new UserRole(Name = '先読み候補')
             };
 
-            OrgExplorerPageResponse response = limitedService.createRoleSearchResults(roles);
+            OrgExplorerPageResponse response = candidateService.createRoleSearchResults(roles);
 
             Assert.areEqual(1, response.nodes.size());
             Assert.areEqual(roles[0].Name, response.nodes[0].label);
             Assert.isTrue(response.hasMore);
 
             // 上限ちょうどの候補の表示
-            limitedService = new OrgExplorerService(1000, 1);
             roles = new List<UserRole>{ new UserRole(Name = '候補') };
 
-            response = limitedService.createRoleSearchResults(roles);
+            response = candidateService.createRoleSearchResults(roles);
 
             Assert.areEqual(1, response.nodes.size());
             Assert.isFalse(response.hasMore);

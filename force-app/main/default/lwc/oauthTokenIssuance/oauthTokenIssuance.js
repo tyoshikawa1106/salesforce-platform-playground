@@ -22,6 +22,7 @@ export default class OauthTokenIssuance extends LightningElement {
      * 発行エラーの要約
      */
     get errorPreview() {
+        // 発行エラーを画面用に要約
         return errorNoticePreview(this.error);
     }
 
@@ -62,6 +63,7 @@ export default class OauthTokenIssuance extends LightningElement {
         this.clearCallback();
         // 認可前の PKCE とリンクも離脱時に破棄
         this.proof = undefined;
+        // 以前の認可開始先を無効化
         this.authorizationLink = undefined;
         // 送信前のシークレットを別の画面セッションに持ち越さない
         this.clientSecret = '';
@@ -111,9 +113,11 @@ export default class OauthTokenIssuance extends LightningElement {
     updateAuthorizationLink() {
         // 入力または PKCE の変更時にだけリンクを作り直す
         this.authorizationLink = undefined;
+        // 認可要求に使う設定を固定
         const config = this.authorizationConfig;
         // 入力と PKCE がそろったときだけブラウザに遷移先を渡す
         if (!this.proof || !config.clientId || !config.redirectUri) {
+            // 必要な設定や検証値が不足する場合は生成を中止
             return;
         }
         try {
@@ -190,8 +194,10 @@ export default class OauthTokenIssuance extends LightningElement {
      * 発行エラーの表示
      */
     async showIssueError(message) {
+        // 認可に失敗した理由を表示
         this.error = message;
         await Promise.resolve();
+        // 同じエラーが表示中の画面だけを案内先に移動
         if (this.isConnected && this.error === message && this.template.querySelector('main > [role="alert"]')) {
             scrollToScreenStart(this.template.querySelector('main'));
         }
@@ -212,24 +218,29 @@ export default class OauthTokenIssuance extends LightningElement {
         ]);
         // 古い準備処理では結果や操作ロックを更新しない
         if (generation !== this.generation) {
+            // 再接続前の応答を無視
             return;
         }
+        // 組織の接続先を取得できたか確認
         if (origin.status === 'fulfilled') {
             // PKCE の再試行でも取得済みの組織情報を再利用
             this.origin = origin.value;
         }
+        // 接続先と検証値がそろった場合だけ認可を準備
         if (origin.status === 'fulfilled' && proof.status === 'fulfilled') {
             // 次の認可に使う PKCE をリンクに反映
             this.proof = proof.value;
         } else if (!this.attempt && !this.exchanging) {
             // 進行中の認可がない場合に準備のやり直しを案内
             const message = '認可の準備ができませんでした。利用権限を確認し、もう一度準備してください。';
+            // 準備を再試行する場合の状態を確認
             if (retry)
                 this.showIssueError(message);
             else this.error = message;
         }
         // ブラウザが前の認可リンクを開いたあと、次のリンクへ差し替える
         this.updateAuthorizationLink();
+        // 認可準備中の表示を解除
         this.preparing = false;
     }
 
@@ -260,6 +271,7 @@ export default class OauthTokenIssuance extends LightningElement {
     handleConfigChange(event) {
         // 認可前に入力した設定を保持
         const { name, value } = event.target;
+        // 認可URLに影響する設定変更を識別
         const authorizationConfigChanged = name !== 'clientSecret' && this[name] !== value;
         // アプリの鍵や戻り先を変更したら、以前の認可と発行結果を破棄
         if ((this.attempt || this.result) && authorizationConfigChanged) {
@@ -286,6 +298,7 @@ export default class OauthTokenIssuance extends LightningElement {
         if (this.startDisabled) {
             // 処理の完了を待つ
             event.preventDefault();
+            // 無効なリンクへの遷移を中止
             return;
         }
         // 初期準備が失敗した場合は、同じボタンで準備をやり直す
@@ -311,24 +324,30 @@ export default class OauthTokenIssuance extends LightningElement {
             this.showIssueError('コンシューマー鍵とコールバック URL を入力してください。');
             // 認可操作を開始しない
             event.preventDefault();
+            // 準備前の認可開始を防止
             return;
         }
         // URL が無効か、編集直後で画面のリンクが古い場合は遷移を止める
         const link = this.authorizationLink;
+        // 表示中の遷移先と最新の認可URLを照合
         if (!link || event.currentTarget.getAttribute('href') !== link.href) {
             event.preventDefault();
             this.showIssueError('認可を開始できませんでした。登録済みのコールバック URL を確認してください。');
+            // 認可要求が成立しない場合は遷移を中止
             return;
         }
         // 次のリンクを準備する前に、検証に保持する URL そのものを同期的に開く。
         event.preventDefault();
         window.open(link.href, '_blank', 'noopener,noreferrer');
+        // 前回の認可コードを破棄
         this.code = undefined;
+        // 貼り付け済みのコールバックを消去
         this.callbackUrl = '';
 
         this.attempt = link;
         // 同じ PKCE 検証値 を次の認可で再利用しない
         this.proof = undefined;
+        // 前回の発行エラーを解除
         this.error = '';
         this.prepare();
     }
@@ -364,6 +383,7 @@ export default class OauthTokenIssuance extends LightningElement {
             return;
         }
         try {
+            // 登録済みの戻り先と照合して認可コードを抽出
             this.code = readAuthorizationCallback(this.callbackUrl, this.attempt.redirectUri);
             // 新しい認可を確認できた時点で前回の結果を消す
             this.clearResult();

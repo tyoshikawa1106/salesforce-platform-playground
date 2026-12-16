@@ -74,6 +74,7 @@ public with sharing class LoginHistoryExplorerSelector {
             if (String.isNotBlank(criteria.sourceIp)) {
                 // IPは一覧・件数・検索結果CSVの共通条件
                 terms.add('SourceIp = :sourceIp');
+                // 入力された接続元IPを検索値としてバインド
                 this.binds.put('sourceIp', criteria.sourceIp);
             }
             if (criteria.nextId != null) {

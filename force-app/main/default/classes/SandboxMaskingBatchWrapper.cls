@@ -31,7 +31,9 @@ public with sharing class SandboxMaskingBatchWrapper {
          * @param firstSequence 電話・FAXの開始番号
          */
         public ScopeInput(List<SObject> records, Integer firstSequence) {
+            // 今回のスコープで置換する行を保持
             this.records = records;
+            // 最初に使用できる連番を置換処理へ渡す
             this.firstSequence = firstSequence;
         }
     }

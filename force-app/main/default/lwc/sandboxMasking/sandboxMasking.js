@@ -131,6 +131,7 @@ export default class SandboxMasking extends LightningElement {
             this.observeTablesAfterPreview = true;
             // 組織定義を表示用のボックスに変換
             this.targets = createInitialTargets(preview);
+            // 取得した追加候補を検索欄に反映
             this.choices = choices;
         });
     }
@@ -139,20 +140,26 @@ export default class SandboxMasking extends LightningElement {
     async loadInitialPreview() {
         // 再接続前の処理は次のページを要求しない
         const version = this.version;
+        // 設定済みの対象と追加候補を並行取得
         const [configured, options] = await Promise.all([getPreview(), getAdditionalObjects()]);
+        // 自動追加分を反映するため設定済みの対象を複製
         const preview = { ...configured };
         // 既に取得した明示設定の対象は再照会しない
         const names = options.map(option => option.value).filter(name => !Object.hasOwn(preview, name));
         await this.loadPopulatedPages(names, 0, preview, version);
         // 同じ候補を以降のラベル・API名検索にも使用
         const choices = options.map(({ label, value }) => ({ label, value, displayLabel: `${label}（${value}）` }));
+        // 表示用の対象と追加候補をまとめて返却
         return { preview, choices };
     }
 
     /** 同期SOQL枠に収まる20候補ずつ順番に照会する */
     async loadPopulatedPages(names, offset, preview, version) {
+        // 全候補の取得後や条件変更後に照会を停止
         if (offset >= names.length || version !== this.version) return;
+        // 次に照会する候補名を上限内で抽出
         const objectNames = names.slice(offset, offset + 20);
+        // 候補に該当するレコードと項目を確認
         const page = await getPopulatedPreview({ objectNames });
         Object.assign(preview, page);
         await this.loadPopulatedPages(names, offset + objectNames.length, preview, version);
@@ -240,6 +247,7 @@ export default class SandboxMasking extends LightningElement {
 
     /** 候補欄の読み込み・失敗・空状態 */
     get pickerNotice() {
+        // 一致する対象がない場合に案内
         return this.matches.length ? '' : '該当するオブジェクトがありません。';
     }
 
@@ -286,6 +294,7 @@ export default class SandboxMasking extends LightningElement {
             if (this.editingDisabled) {
                 // 追加処理中はモーダルの外へフォーカスを移さない
                 event.preventDefault();
+                // 標準のキー操作との重複を防止
                 return;
             }
             // 現在操作できる最後のボタンを選ぶ
@@ -328,12 +337,15 @@ export default class SandboxMasking extends LightningElement {
         if (this.editingDisabled) return;
         // 空欄や空白だけのときは、候補の取得・表示を行わない
         if (!this.search.trim()) {
+            // 前回の検索候補を破棄
             this.matches = [];
             this.closePicker();
+            // 候補を閉じた後の処理を中止
             return;
         }
         // 入力欄直下に候補リストを表示
         this.pickerOpen = true;
+        // 選択済みと追加予定の対象を除いて絞り込み
         this.matches = additionalOptions(this.choices, this.targets, this.search, this.pending);
     }
 
@@ -383,6 +395,7 @@ export default class SandboxMasking extends LightningElement {
             event.preventDefault();
             // 選択途中の強調と候補表示を解除
             this.closePicker();
+            // 取消後の候補確定を防止
             return;
         }
         // 通常の文字入力はブラウザに委ねる
@@ -393,6 +406,7 @@ export default class SandboxMasking extends LightningElement {
         if (!this.pickerOpen) {
             // 現在の検索語で候補を開く
             this.openPicker();
+            // 展開したキーでの同時確定を防止
             return;
         }
         // 現在の入力に対応する候補を取得
@@ -405,6 +419,7 @@ export default class SandboxMasking extends LightningElement {
             const choice = options[this.activeIndex] ?? (options.length === 1 ? options[0] : null);
             // 候補が一意に決まった場合だけ追加
             if (choice) this.selectObject(choice.value);
+            // 候補の確定後は位置移動を省略
             return;
         }
         // 表示候補の末尾を取得
@@ -443,7 +458,9 @@ export default class SandboxMasking extends LightningElement {
 
     /** 選択または並び順に変更があるときに確定できる */
     get addDisabled() {
+        // 現在追加されている対象だけを抽出
         const current = this.targets.filter(target => target.additional);
+        // 編集可否と変更の有無から反映可否を判定
         return this.editingDisabled || (current.length === this.pending.length &&
                 current.every((target, index) => target.name === this.pending[index].name));
     }
@@ -454,6 +471,7 @@ export default class SandboxMasking extends LightningElement {
         if (this.addDisabled) return;
         // フォームの読込中は候補一覧を閉じる
         this.closePicker();
+        // 対象名から現在の選択内容を参照できるように整理
         const existing = new Map(this.targets.map(target => [target.name, target]));
         // 全対象の読込に成功したときだけフォームを更新
         await this.request(() => Promise.all(this.pending.map(async ({ name, label }) => {
@@ -560,6 +578,7 @@ export default class SandboxMasking extends LightningElement {
             if (version === this.version)
                 // 確認に失敗したことを画面へ通知
                 this.error = '確認画面を開けませんでした。もう一度お試しください。';
+            // 確認できない場合は実行を中止
             return;
         } finally {
             // 離脱・再接続後の画面へ古い処理を反映しない

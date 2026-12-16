@@ -19,8 +19,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.getPreview();
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -37,8 +37,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.startRunWithFields(null);
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -55,8 +55,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.getFields('User');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Assert.isFalse(SandboxMaskingController.getFields('Contact').isEmpty());
             Test.stopTest();
@@ -176,8 +176,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.getPopulatedPreview(new List<String>{'User'});
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -262,7 +262,7 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.startRunWithFields(new Map<String, String>());
                 Assert.fail('受付済みのマスキングを再登録できません。');
-            } catch (AuraHandledException expected) {
+            } catch (AuraHandledException e) {
                 Assert.areEqual(1, [SELECT COUNT() FROM AsyncApexJob
                     WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE]);
             }
@@ -331,8 +331,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.getAdditionalObjects();
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -349,8 +349,8 @@ private class SandboxMaskingControllerTest {
             try {
                 SandboxMaskingController.getAdditionalCount('Account');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             SObject product = products.newEditableProduct();
             if (product != null) {

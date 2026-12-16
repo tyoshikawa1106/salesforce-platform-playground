@@ -79,6 +79,7 @@ public with sharing class ApexBatchExplorerService {
      * @return 画面とCSVに表示する名前
      */
     private String getQualifiedName(String namespacePrefix, String name) {
+        // 名前空間のあるクラスだけ接頭辞を付与
         return String.isBlank(namespacePrefix) ? name : namespacePrefix + '.' + name;
     }
 
@@ -133,13 +134,13 @@ public with sharing class ApexBatchExplorerService {
             'apiVersion' => info?.ApiVersion, 'created' => info?.CreatedDate, 'modified' => info?.LastModifiedDate,
             'createdBy' => info?.CreatedBy?.Name, 'modifiedBy' => info?.LastModifiedBy?.Name
         };
-        // 予約を照合しないBatchタブのみ、クラスの状況・文字数を返す。
+        // 予約を照合しないBatchタブのみ、クラスの状況・文字数を返す
         if (reservations == null) {
             row.put('classStatus',info?.Status);
             row.put('codeLength',info?.LengthWithoutComments);
             return row;
         }
-        // 内部クラスは外側のクラスIDしか得られないため、予約を特定できない。
+        // 内部クラスは外側のクラスIDしか得られないため、予約を特定できない
         if (definition.ClassName.contains('.')) { return row; }
         List<String> names = reservations.get(definition.ApexClassId) ?? new List<String>();
         row.put('count', names.size());
@@ -192,16 +193,19 @@ public with sharing class ApexBatchExplorerService {
             if (item.InterfaceName == 'AllowsCallouts') { callouts.add(key); }
             if (item.InterfaceName == 'Stateful') { stateful.add(key); }
         }
-        // 同じ外側のクラスに属する内部クラスも個別に照合する。
+        // 同じ外側のクラスに属する内部クラスも個別に照合する
         List<Map<String,Object>> enrichedRows = new List<Map<String,Object>>();
+        // 元の表示順を保ってインターフェース情報を照合
         for (Map<String,Object> source : rows) {
             Map<String,Object> row = source.clone();
             // 一覧の各行と実装インターフェースを照合
             String key = createBatchTypeKey((String)row.get('namespace'),(String)row.get('className'));
             row.put('allowsCallouts',callouts.contains(key) ? 'あり' : 'なし');
             row.put('stateful',stateful.contains(key) ? 'あり' : 'なし');
+            // 照合済みの行を表示順に追加
             enrichedRows.add(row);
         }
+        // 対応状況を補った一覧を返却
         return enrichedRows;
     }
 
@@ -211,6 +215,7 @@ public with sharing class ApexBatchExplorerService {
      * @return 同名クラスを区別するキー
      */
     private String createBatchTypeKey(String namespacePrefix, String className) {
+        // 名前空間とクラス名の組で同名クラスを区別
         return (namespacePrefix ?? '') + '/' + className;
     }
 
@@ -335,7 +340,7 @@ public with sharing class ApexBatchExplorerService {
          * @return データテーブルの列定義
          */
         private Map<String,String> createColumn(String fieldName, String label) {
-            // ID列と参照先の氏名列は、項目ラベル末尾のIDを省いた見出しを使う。
+            // ID列と参照先の氏名列は、項目ラベル末尾のIDを省いた見出しを使う
             String heading = label.removeEnd('ID').trim();
             // ID単独の列はジョブを識別する見出しに置換
             return new Map<String,String>{'fieldName'=>fieldName,'label'=>String.isBlank(heading) ? 'ジョブ' : heading};

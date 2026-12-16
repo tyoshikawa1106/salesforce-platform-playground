@@ -16,11 +16,11 @@ public with sharing class SalesforceApiProtocol {
             return null;
         }
         String prefix = Url.getOrgDomainUrl().toExternalForm() + '/';
-        // URL全体がエンコードされた場合だけ復元し、クエリ内のstateなどは再デコードしない。
+        // URL全体がエンコードされた場合だけ復元し、クエリ内のstateなどは再デコードしない
         if (value.startsWithIgnoreCase('https%3a%2f%2f')) {
             try {
                 value = EncodingUtil.urlDecode(value, 'UTF-8');
-            } catch (StringException error) {
+            } catch (StringException e) {
                 return null;
             }
         }
@@ -99,7 +99,7 @@ public with sharing class SalesforceApiProtocol {
                 // 外部の応答本文を含めずに診断用コードを表示
                 return ' Salesforceコード：' + getSafeCode((String)value);
             }
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 不正な本文でも元のHTTP番号による診断を維持
             return '';
         }
@@ -236,7 +236,7 @@ public with sharing class SalesforceApiProtocol {
                     throw new SalesforceApiClient.IntegrationException('API応答の形式が不正です。');
                 }
                 return (Map<String, Object>)decoded;
-            } catch (Exception error) {
+            } catch (Exception e) {
                 // 応答本文は公開せず形式不正だけを通知
                 throw new SalesforceApiClient.IntegrationException('[OE-API-RESPONSE] API応答をオブジェクト形式で読み取れませんでした。');
             }

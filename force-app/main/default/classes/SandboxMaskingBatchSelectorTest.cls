@@ -4,6 +4,8 @@
 @IsTest
 private class SandboxMaskingBatchSelectorTest {
 
+    private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -16,7 +18,7 @@ private class SandboxMaskingBatchSelectorTest {
             Account excluded = new Account(Name = '対象外');
             insert as user new List<Account>{account, excluded};
             Test.startTest();
-            Database.QueryLocatorIterator rows = new SandboxMaskingBatchSelector().selectRecords('Account', ' WHERE Name = \'テスト\'', 'Id').iterator();
+            Database.QueryLocatorIterator rows = selector.selectRecords('Account', ' WHERE Name = \'テスト\'', 'Id').iterator();
             Test.stopTest();
             Assert.isTrue(rows.hasNext());
             Assert.areEqual(account.Id, rows.next().Id);
@@ -32,7 +34,7 @@ private class SandboxMaskingBatchSelectorTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Integer before = Limits.getQueries();
-            List<AsyncApexJob> jobs = new SandboxMaskingBatchSelector().selectJobs(null);
+            List<AsyncApexJob> jobs = selector.selectJobs(null);
             Assert.areEqual(before, Limits.getQueries());
             Test.stopTest();
             Assert.isTrue(jobs.isEmpty());

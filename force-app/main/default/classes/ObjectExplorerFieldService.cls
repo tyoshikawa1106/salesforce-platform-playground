@@ -22,8 +22,11 @@ public with sharing class ObjectExplorerFieldService {
             if (field?.isAccessible() != true || !field.isCustom()) {
                 continue;
             }
+            // 永続識別子からカスタム項目IDを抽出
             Id fieldId = parseCustomFieldId(definition.DurableId);
+            // 監査情報を照会できるIDだけを採用
             if (fieldId != null) {
+                // 監査結果と照合するためIDに正式な項目名を対応付け
                 targets.put(fieldId, field.getName());
             }
         }
@@ -39,6 +42,7 @@ public with sharing class ObjectExplorerFieldService {
     @TestVisible
     private Id parseCustomFieldId(String durableId) {
         String fieldId = durableId?.substringAfter('.');
+        // カスタム項目の接頭辞とIDの桁数を確認
         return Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '') ? (Id)fieldId : null;
     }
 

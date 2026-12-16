@@ -66,8 +66,8 @@ private class SetupAuditTrailExplorerServiceTest {
             try {
                 SetupAuditTrailExplorerService.checkPeriod(Date.newInstance(2026, 11, 1), Date.newInstance(2026, 12, 1));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -83,8 +83,8 @@ private class SetupAuditTrailExplorerServiceTest {
             try {
                 SetupAuditTrailExplorerService.checkCursor(null, System.now());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -226,8 +226,8 @@ private class SetupAuditTrailExplorerServiceTest {
         try {
             SetupAuditTrailExplorerService.requireAccess(permissions);
             return null;
-        } catch (AuraHandledException error) {
-            return error.getMessage();
+        } catch (AuraHandledException e) {
+            return e.getMessage();
         }
     }
 

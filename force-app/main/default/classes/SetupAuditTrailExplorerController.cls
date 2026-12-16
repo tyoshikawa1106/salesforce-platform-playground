@@ -85,6 +85,7 @@ public with sharing class SetupAuditTrailExplorerController {
         requireCurrentUserAccess();
         // 入力条件を検証してから件数照会に使用
         MonthRequest criteria = readCriteria(criteriaJson);
+        // 指定条件で件数照会できる履歴の総数を取得
         Integer matchedCount = SetupAuditTrailExplorerSelector.countMatches(criteria);
         // 指定範囲に一致する件数を返却
         return matchedCount;
@@ -125,6 +126,7 @@ public with sharing class SetupAuditTrailExplorerController {
             List<SetupAuditTrail> matches = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, CHART_PAGE_SIZE + 1
             );
+            // 選択したセクションの履歴と次ページ境界を取得
             SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
             // 一致件数と次回の集計開始位置を返却
             return wrapper;
@@ -133,18 +135,21 @@ public with sharing class SetupAuditTrailExplorerController {
             List<SetupAuditTrail> rows = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.CHART, CHART_PAGE_SIZE + 1
             );
+            // 取得した履歴をグラフ表示用に集計
             SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
             // 旧形式の要求には氏名を返す
             if (criteria.includeDelegateNames != false) {
                 // グラフの代理実行者を表示名と対応付ける
                 wrapper.delegateNames = getDelegateNamesFor(rows);
             }
+            // 表示期間の集計と続きの有無を返却
             return wrapper;
         }
         Integer sizeLimit = Math.max(1, Math.min(2000, criteria.pageSize ?? 50));
         List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
             criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, sizeLimit + 1
         );
+        // 表示件数の範囲で履歴明細を構成
         SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
         // 明細と続きの取得位置を返却
         return wrapper;
@@ -193,13 +198,16 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     private static SetupAuditTrailExplorerWrapper loadDetails(SetupAuditTrailExplorerSelector.Criteria criteria, Integer sizeLimit, Datetime exportCutoff) {
         SetupAuditTrailExplorerService.CsvPage page = new SetupAuditTrailExplorerService.CsvPage(sizeLimit);
-        // 一覧と同じ照会で原文を取得し、大きな本文を一括でヒープに載せない。
+        // 一覧と同じ照会で原文を取得し、大きな本文を一括でヒープに載せない
         while (true) {
+            // ページの残り件数を超えない範囲で照会件数を決定
             Integer batchSize = Math.min(200, sizeLimit - page.wrapper.records.size() + 1);
             List<SetupAuditTrail> batch = SetupAuditTrailExplorerSelector.selectPage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, batchSize
             );
+            // 取得した明細を文字数と件数の範囲内で収録
             page.appendRows(batch);
+            // 次ページの境界が確定した場合か最終行に達した場合に終了
             if (page.wrapper.nextId != null || batch.size() < batchSize) {
                 break;
             }
@@ -207,6 +215,7 @@ public with sharing class SetupAuditTrailExplorerController {
             criteria.nextTime = last.CreatedDate;
             criteria.nextId = last.Id;
         }
+        // 確定した明細と再開位置を取り出す
         SetupAuditTrailExplorerWrapper wrapper = page.wrapper;
         wrapper.cutoff = exportCutoff;
         return wrapper;
@@ -232,7 +241,7 @@ public with sharing class SetupAuditTrailExplorerController {
         MonthRequest criteria;
         try {
             criteria = String.isBlank(criteriaJson) ? null : (MonthRequest) JSON.deserialize(criteriaJson, MonthRequest.class);
-        } catch (JSONException invalidJson) {
+        } catch (JSONException e) {
             throw new AuraHandledException('検索条件の形式を確認してください。');
         }
         if (criteria == null) {

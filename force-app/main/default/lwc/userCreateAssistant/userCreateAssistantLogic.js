@@ -13,6 +13,7 @@ const numericValue = new Intl.NumberFormat('en-US', { useGrouping: false, maximu
 function valuesMatch(field, raw, otherValue) {
     // 空欄と前後の空白を同じ基準で比較
     const left = String(otherValue ?? '').trim();
+    // 比較する値の前後空白を除去
     const right = String(raw ?? '').trim();
     // 未入力の項目には重複の案内を出さない
     if (!left || !right)
@@ -30,8 +31,10 @@ function valuesMatch(field, raw, otherValue) {
 function isBlankValue(value, richText) {
     // タグと空白だけの編集内容は空欄、画像は入力済みとして扱う
     const text = String(value ?? '');
+    // リッチテキスト固有の空欄判定を選択
     if (richText)
         return !/<img\b/i.test(text) && !text.replace(/<[^>]*>|&nbsp;/gi, '').trim();
+    // 空白だけの文字列を未入力と判定
     return !text.trim();
 }
 
@@ -39,6 +42,7 @@ function isBlankValue(value, richText) {
  * 保存エラー本文の改行表示
  */
 function formatErrorText(message) {
+    // 案内の改行タグを通常の改行に変換
     return message.replace(/<br\s*\/?>/gi, '\n');
 }
 
@@ -46,12 +50,15 @@ function formatErrorText(message) {
  * ユーザー作成エラー通知の組み立て
  */
 export function buildErrorNotice(message) {
+    // 表示するエラーの有無を確認
     if (!message)
         return undefined;
     // 理由の件数と表示対象を原文で決めてから、各理由内の改行タグを変換
     const preview = errorNoticePreview(message);
+    // 要約を作成できない場合を区別
     if (!preview)
         return { text: formatErrorText(message) };
+    // 画面表示用に理由と案内を整理
     return {
         summary: preview.summary,
         reasons: preview.reasons.map(reason => ({ key: reason, text: formatErrorText(reason) }))
@@ -79,6 +86,7 @@ function getEntries(fields) {
         let previousGroup;
         // 左右それぞれの入力形式は後で組み立てる
         for (const [index, field] of items.entries()) {
+            // カスタム項目を表示単位で区切る
             if (field.custom && index > 0 && index % 4 === 0) {
                 entries.push({ key: 'divider-' + field.apiName, divider: true });
             }
@@ -105,6 +113,7 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
     const fixed = LOCKED.has(field.apiName);
     // コピー元の有効状態は無効化オプションによってのみ変更
     const active = field.apiName === 'IsActive';
+    // コピー元を無効にする予定か確認
     const pendingDeactivation = source && active && deactivate;
     // 元側は明示的に編集を許可した場合だけ入力部品へ切り替える
     const editable = !fixed && !active && (source ? deactivate && field.canUpdate : field.canCreate) && field.type !== 'readonly';
@@ -114,16 +123,22 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
     const otherValue = Object.hasOwn(otherDraft, field.apiName) ? otherDraft[field.apiName] : source ? null : field.value;
     // 元の設定に影響する操作を読み取り欄に反映
     const display = field.displayValue ?? field.value;
+    // 項目定義から入力形式を取得
     const type = field.type;
     // チェックを外した状態も有効な入力値として扱う
     const required = editable && type !== 'checkbox' && field.required;
     // 標準選択リストの任意項目は明示的な解除も許容
     let choices = field.options || [];
+    // 制御項目に依存する選択肢を判定
     if (field.controllerName) {
+        // 許可される候補の対応表を取得
         const dependency = field.dependency;
+        // 編集済みの制御値を元の値より優先
         let controller = Object.hasOwn(draft, field.controllerName) ? draft[field.controllerName] : source ? originalController : null;
+        // 無効化予定の状態を制御値に反映
         if (source && deactivate && field.controllerName === 'IsActive')
             controller = false;
+        // 制御値に対応する候補の位置を取得
         const index = dependency?.controllerValues?.[String(controller)];
         choices = dependency?.values.filter(option => option.validFor.includes(index)) || [];
     }
@@ -131,8 +146,10 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
     const value = type === 'multipicklist' ? String(raw ?? '').split(';').filter(Boolean) : raw == null ? null : String(raw);
     // 保存済みの候補外値を明示し、選び直すか解除できるようにする。
     const selected = type === 'multipicklist' ? value : [value];
+    // 選択できなくなった値を抽出
     const unavailable = editable && (type === 'picklist' || type === 'multipicklist')
         ? selected.filter(item => item && !choices.some(choice => choice.value === item)) : [];
+    // 編集対象の無効な選択だけを検証
     const invalidChoice = unavailable.length > 0 && (!source || Object.hasOwn(draft, field.apiName) || Object.hasOwn(draft, field.controllerName)
         || field.controllerName === 'IsActive' && deactivate);
     choices = choices.concat(unavailable.map(item => ({ label: item + '（選択対象外）', value: item })));
@@ -170,15 +187,18 @@ export function initialTargetValues(fields) {
 export function buildFieldLines(fields) {
     // 左右共通の行順を組み立てる
     const lines = [];
+    // 項目名から元の値を参照できるように整理
     const originals = new Map(fields.map(field => [field.apiName, field.value]));
     // 見出しと空の案内は単独で一行を使う
     for (const entry of getEntries(fields)) {
         // 直前の行に相方のない項目があれば隣に配置する
         if (entry.field?.controllerName)
             entry.originalController = originals.get(entry.field.controllerName);
+        // 直前の表示行の空き状況を取得
         const previous = lines[lines.length - 1];
         // 複数選択リストは候補と選択済みの二つの欄で一行を使う。
         const paired = Boolean(entry.field) && entry.field.type !== 'multipicklist';
+        // 同じ行に並べられる項目か判定
         if (paired && previous?.paired && previous.entries.length === 1) {
             previous.entries.push(entry);
         } else {
@@ -196,6 +216,7 @@ export function buildFieldLines(fields) {
 export function buildPanel(lines, side, draft, deactivate = false, otherDraft = {}) {
     // コピー元を編集できる条件は無効化の選択に従う
     const source = side === 'source';
+    // 項目の表示情報をまとめる
     return {
         matchHint: source ? '新規ユーザーと同じ値です' : 'コピー元と同じ値です',
         side, label: source ? 'コピー元ユーザー' : '新規ユーザー',
@@ -222,6 +243,7 @@ export function getDraftValue(value) {
 function confirmationUserRows(user, active) {
     // 日本語画面では姓・名の順に並べ、未入力の名前部分は省く。
     const name = [user.LastName, user.FirstName, user.MiddleName, user.Suffix].filter(Boolean).join(' ');
+    // 確認対象を表示順に構成
     return [
         { label: '氏名', value: name || '—' },
         { label: 'メール', value: user.Email || '—' },
@@ -236,9 +258,12 @@ function confirmationUserRows(user, active) {
 export function buildConfirmationSections(fields, sourceDraft, target, options) {
     // 無効化するときは、保存が予定されているコピー元の変更も示す。
     const source = Object.fromEntries(fields.map(field => [field.apiName, field.value]));
+    // コピー元を無効化する選択を確認
     if (options.deactivateSource)
         Object.assign(source, sourceDraft);
+    // コピー元の有効状態を比較用の文字列に変換
     const sourceActive = source.IsActive == null ? null : String(source.IsActive) === 'true';
+    // 確認画面に表示する変更内容を返却
     return [
         { title: 'コピー元ユーザー', rows: confirmationUserRows(source, options.deactivateSource ? false : sourceActive),
             deactivating: options.deactivateSource },

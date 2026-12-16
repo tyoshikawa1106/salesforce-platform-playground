@@ -349,8 +349,8 @@ private with sharing class OrgExplorerAccessPolicyTest {
             try {
                 OrgExplorerAccessPolicy.requireValidRequest('INVALID_REQUEST');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('入力内容を確認してください。', error.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.areEqual('入力内容を確認してください。', e.getMessage());
             }
             Test.stopTest();
         }

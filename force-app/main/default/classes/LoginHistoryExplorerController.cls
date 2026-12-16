@@ -36,12 +36,18 @@ public with sharing class LoginHistoryExplorerController {
         // 取得可能な列に限定して履歴を先読み
         List<LoginHistory> records = selector.getRecords(criteria, PAGE_SIZE + 1, labels.keySet());
         // 一覧と次の取得位置を絞り込み条件に合わせて作成
-        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.getHistoryTerms());
+        // SOQLで絞り込めない列の一致条件を確定
+        Map<String, String> terms = criteria.getHistoryTerms();
+        // 取得行に列条件を適用し表示ページを構成
+        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, terms);
         if (criteria.includeUserLabels != false) {
             Set<Id> userIds = service.collectUserIds(wrapper.records);
             List<User> users = selector.getUsers(userIds);
+            // 参照できるユーザーの氏名とログイン名をID別に整理
             LoginHistoryExplorerService.UserLabels userLabels = service.buildUserLabels(users);
+            // 履歴のユーザー名列にログイン名を反映
             wrapper.usernames = userLabels.usernames;
+            // ルックアップの表示用に氏名を反映
             wrapper.displayNames = userLabels.displayNames;
         }
         wrapper.cutoff = criteria.cutoff;
@@ -57,8 +63,10 @@ public with sharing class LoginHistoryExplorerController {
     public static Integer countMatches(String request) {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
+        // 件数照会の前に取得後の照合条件を確認
+        Map<String, String> terms = criteria.getHistoryTerms();
         // 列ごとの照合が必要な場合は一括件数照会を拒否
-        if (!criteria.getHistoryTerms().isEmpty()) {
+        if (!terms.isEmpty()) {
             throw new AuraHandledException('表示列の照合が必要な件数はページ単位で取得してください。');
         }
         Integer count = selector.countRecords(criteria);

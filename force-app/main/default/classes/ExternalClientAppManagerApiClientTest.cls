@@ -438,8 +438,8 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             try {
                 client.verifyIdentity();
                 Assert.fail();
-            } catch (CalloutException error) {
-                Assert.isTrue(error.getMessage().contains('一致しません'));
+            } catch (CalloutException e) {
+                Assert.isTrue(e.getMessage().contains('一致しません'));
             }
             Test.stopTest();
         }
@@ -646,8 +646,8 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         try {
             client.request(path, method, body);
             Assert.fail();
-        } catch (CalloutException error) {
-            return error;
+        } catch (CalloutException e) {
+            return e;
         }
         return null;
     }

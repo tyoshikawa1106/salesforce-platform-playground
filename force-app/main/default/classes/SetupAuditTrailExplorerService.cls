@@ -95,6 +95,7 @@ public with sharing class SetupAuditTrailExplorerService {
                     this.wrapper.nextId = last.Id;
                     // 次回の取得範囲を決める変更日時を保持
                     this.wrapper.nextTime = last.CreatedDate;
+                    // 未収録の行を次ページへ残して追加を終了
                     return;
                 }
                 // ページに収まった履歴だけを収録
@@ -125,17 +126,26 @@ public with sharing class SetupAuditTrailExplorerService {
         Set<String> sections = new Set<String>();
         Set<String> namespaces = new Set<String>();
         Set<String> delegates = new Set<String>();
+        // 変更者ごとにログイン名を保持
         wrapper.userOptions = new Map<String, String>();
+        // 変更者ごとに表示用の氏名を保持
         wrapper.userNames = new Map<String, String>();
+        // 先読み分を除いた履歴から候補を抽出
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            // 現在の履歴にある変更者と操作を参照
             SetupAuditTrail row = rows[index];
             // 参照できる作成者の情報だけを絞り込み候補に含める
             if (row.CreatedById != null && row.CreatedBy != null) {
+                // 変更者の候補をユーザーIDで区別
                 String userId = String.valueOf(row.CreatedById);
+                // ログイン名を取得できた場合だけ候補に追加
                 if (String.isNotBlank(row.CreatedBy.Username)) {
+                    // 変更者IDにログイン名を対応付け
                     wrapper.userOptions.put(userId, row.CreatedBy.Username);
                 }
+                // 表示可能な氏名がある場合だけ採用
                 if (String.isNotBlank(row.CreatedBy.Name)) {
+                    // 変更者IDに氏名を対応付け
                     wrapper.userNames.put(userId, row.CreatedBy.Name);
                 }
             }
@@ -148,12 +158,14 @@ public with sharing class SetupAuditTrailExplorerService {
         sections.remove(null);
         namespaces.remove(null);
         delegates.remove(null);
+        // 項目別に絞り込み候補をまとめる
         wrapper.options = new Map<String, List<String>>{
             'action' => new List<String>(actions),
             'section' => new List<String>(sections),
             'namespacePrefix' => new List<String>(namespaces),
             'delegateUser' => new List<String>(delegates)
         };
+        // 候補と次回の取得位置を返却
         return wrapper;
     }
 
@@ -164,13 +176,18 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 次ページの境界だけを設定した応答
      */
     private static SetupAuditTrailExplorerWrapper buildPageBoundary(List<SetupAuditTrail> rows, Integer sizeLimit) {
+        // 続きの有無を表すページ情報を初期化
         SetupAuditTrailExplorerWrapper wrapper = new SetupAuditTrailExplorerWrapper();
         if (rows.size() <= sizeLimit) {
+            // 先読み行がなければ最終ページとして返却
             return wrapper;
         }
         SetupAuditTrail lastRow = rows[sizeLimit - 1];
+        // 同時刻の履歴を区別する最終IDを設定
         wrapper.nextId = lastRow.Id;
+        // 次回の照会に使う変更日時を設定
         wrapper.nextTime = lastRow.CreatedDate;
+        // 最後に収録した履歴の位置を返却
         return wrapper;
     }
 
@@ -184,13 +201,19 @@ public with sharing class SetupAuditTrailExplorerService {
     public static SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
         // 一致件数の集計を再開する境界を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
+        // セクション未指定なら全履歴を採用
         Boolean includeAll = String.isBlank(section);
+        // 先読み行を除いてセクションを照合
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            // 選択条件との比較に使う履歴を取得
             SetupAuditTrail row = rows[index];
+            // 未指定またはセクションが完全一致した行を採用
             if (includeAll || section.equals(row.Section)) {
+                // 条件を満たす履歴を取得順に追加
                 wrapper.records.add(row);
             }
         }
+        // 一致した明細と次回の取得位置を返却
         return wrapper;
     }
 
@@ -205,8 +228,10 @@ public with sharing class SetupAuditTrailExplorerService {
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         // 先読みした1件は次のページで表示
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            // 先読みを除いた履歴を明細に追加
             wrapper.records.add(rows[index]);
         }
+        // 表示対象の履歴と次回の取得位置を返却
         return wrapper;
     }
 
@@ -220,7 +245,9 @@ public with sharing class SetupAuditTrailExplorerService {
         // グラフの集計対象と次回の取得位置を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
+        // 先読み行を集計対象から除外
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
+            // 集計区分の判定に使う変更履歴を取得
             SetupAuditTrail row = rows[index];
             String day = String.valueOf(row.CreatedDate.date());
             String key = JSON.serialize(new List<String>{
@@ -241,7 +268,9 @@ public with sharing class SetupAuditTrailExplorerService {
             }
             bucket.count++;
         }
+        // 区分別の集計をグラフ用の一覧に変換
         wrapper.buckets = buckets.values();
+        // 集計結果と続きの有無を返却
         return wrapper;
     }
 

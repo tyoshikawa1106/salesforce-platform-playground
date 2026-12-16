@@ -72,7 +72,7 @@ private class SetupAuditTrailExplorerControllerTest {
             try {
                 SetupAuditTrailExplorerController.load('{');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
+            } catch (AuraHandledException e) {
                 Assert.areEqual(queriesBeforeInvalidRequest + 1, Limits.getQueries());
             }
 
@@ -151,7 +151,7 @@ private class SetupAuditTrailExplorerControllerTest {
             try {
                 SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01","nextTime":"2000-01-02T00:00:00Z"}');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
+            } catch (AuraHandledException e) {
                 Assert.areEqual(1, Limits.getQueries());
             }
 
@@ -212,7 +212,7 @@ private class SetupAuditTrailExplorerControllerTest {
                 SetupAuditTrailExplorerController.load(JSON.serialize(criteria));
             }
             return false;
-        } catch (AuraHandledException expected) {
+        } catch (AuraHandledException e) {
             return Limits.getQueries() == queries + 2;
         }
     }

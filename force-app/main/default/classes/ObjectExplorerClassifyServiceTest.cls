@@ -124,8 +124,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 service.prepareUpdate(new Map<String, Object>{ 'complianceGroup' => 'PII' }, conflictOriginal, conflictOriginal);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('変更'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('変更'));
             }
 
             // ユーザーとグループの同時指定を拒否
@@ -136,8 +136,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 service.prepareUpdate(new Map<String, Object>(), duplicateOriginal, duplicateDraft);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('どちらか'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('どちらか'));
             }
 
             // 編集開始時の分類がnullなら保存準備を拒否
@@ -186,8 +186,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.prepareField(context(false), row, new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
 
             // 所有者の競合を拒否
@@ -196,8 +196,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.prepareField(conflictSource, nativeRow(), new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('所有者'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('所有者'));
             }
             Test.stopTest();
         }
@@ -235,8 +235,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.verifyField(mismatchSource, row, new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
             Test.stopTest();
         }
@@ -342,8 +342,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 results.createSaveResults(new List<ObjectExplorerClassifyService.FieldContext>{ context(false) });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('確認'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('確認'));
             }
             Test.stopTest();
         }

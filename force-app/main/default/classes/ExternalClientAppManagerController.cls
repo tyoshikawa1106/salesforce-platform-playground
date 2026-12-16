@@ -19,7 +19,7 @@ public with sharing class ExternalClientAppManagerController {
             // 保存状態だけでなくAPI接続の本人性を検証
             String status = client.getAuthenticationStatus();
             return new Map<String, Object>{ 'status' => status };
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 接続確認の失敗は未認証と区別
             return new Map<String, Object>{ 'status' => 'UNAVAILABLE' };
         }
@@ -34,7 +34,7 @@ public with sharing class ExternalClientAppManagerController {
         try {
             // 本人確認失敗時も別アカウントで認証し直せる標準URLを準備
             return client.getAuthenticationUrl();
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 認証開始時の内部例外を利用者向けの案内に変換
             throw createFailure('認証を開始できません。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
@@ -48,7 +48,7 @@ public with sharing class ExternalClientAppManagerController {
         try {
             // 他の利用者や接続設定には触れない
             client.revokeAuthentication();
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 解除結果が不明な場合は再確認を案内
             throw createFailure('認証の解除結果を確認できません。画面を再読み込みして確認してください。');
         }
@@ -84,11 +84,11 @@ public with sharing class ExternalClientAppManagerController {
             // 操作対象のコンシューマーに対応するステージの参照先を決定
             String path = service.buildStagePath(appId, consumers);
             return executeOperation(path, input);
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 変更処理は内側で結果不明を捕捉するため、ここは変更前の失敗
-            String message = error instanceof ExternalClientAppManagerService.ValidationException
-                ? error.getMessage()
-                : ExternalClientAppManagerApiClient.getAccessFailureMessage(error);
+            String message = e instanceof ExternalClientAppManagerService.ValidationException
+                ? e.getMessage()
+                : ExternalClientAppManagerApiClient.getAccessFailureMessage(e);
             if (new Set<String>{ 'generate', 'apply', 'deleteStage' }.contains(input?.get('action'))) {
                 return new Map<String, Object>{ 'state' => 'notStarted', 'message' => message };
             }

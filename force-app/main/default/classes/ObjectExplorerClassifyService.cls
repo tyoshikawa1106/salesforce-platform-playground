@@ -183,8 +183,9 @@ public with sharing class ObjectExplorerClassifyService {
                 try {
                     prepared.add(prepareField(context, rows.get(context.fieldName), owners));
                 }
-                catch (Exception error) {
-                    prepared.add(results.failField(context, error));
+                catch (Exception e) {
+                    // 失敗した項目だけを更新対象から外して理由を保持
+                    prepared.add(results.failField(context, e));
                 }
             }
             return prepared;
@@ -383,19 +384,25 @@ public with sharing class ObjectExplorerClassifyService {
          * @return 完全名別の送信データと送信対象を記録した状態
          */
         public UpdateRequest selectUpdates(List<FieldContext> contexts) {
+            // 更新対象と項目別の処理状況を同じ要求に保持
             UpdateRequest request = new UpdateRequest();
             for (FieldContext context : contexts) {
                 // 確定済みと変更のない項目は送信せず、元の位置を維持
                 if (context.completed || context.original == context.expected) {
+                    // 送信しない項目も結果の並びに保持
                     request.contexts.add(context);
                     continue;
                 }
                 // 送信前の入力を変更せずに照合用の状態を作成
                 FieldContext pending = new FieldContext(context);
+                // 送信対象として結果照合の対象に追加
                 pending.sent = true;
+                // 送信予定の項目を入力順に保持
                 request.contexts.add(pending);
+                // 完全修飾名に更新内容を対応付け
                 request.fields.put(context.objectName + '.' + context.fieldName, context.metadata);
             }
+            // 送信項目と照合用の状態をまとめて返却
             return request;
         }
 
@@ -407,9 +414,11 @@ public with sharing class ObjectExplorerClassifyService {
          */
         public List<FieldContext> failUpdates(UpdateRequest request, Exception error) {
             List<FieldContext> updated = new List<FieldContext>();
+            // 通信失敗後も入力順に結果を復元
             for (FieldContext context : request.contexts) {
                 // 送信対象だけを失敗へ変換し、確定済み・変更なしは保持
                 String name = context.objectName + '.' + context.fieldName;
+                // 今回送信した項目だけに更新失敗を反映
                 updated.add(request.fields.containsKey(name) ? failField(context, error) : context);
             }
             return updated;

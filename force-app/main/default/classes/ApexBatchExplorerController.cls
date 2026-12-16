@@ -69,6 +69,7 @@ public with sharing class ApexBatchExplorerController {
             reservations = service.getReservations(schedules,links);
         }
         List<ApexTypeImplementor> definitions = selector.getDefinitions(criteria,PAGE_SIZE+1);
+        // クラス定義と予約情報から一覧の行を作成
         ApexBatchExplorerWrapper wrapper = service.buildClasses(definitions,reservations,PAGE_SIZE);
         if (criteria.tab == 'batch') {
             // 実装クラスの外部通信と状態保持の対応状況を照会
@@ -76,6 +77,7 @@ public with sharing class ApexBatchExplorerController {
             // 対応状況を表示対象の各クラスに反映
             wrapper.rows = service.buildBatchRows(wrapper.rows, implementations);
         }
+        // 選択タブの表示項目を確定して返却
         return wrapper;
     }
 }

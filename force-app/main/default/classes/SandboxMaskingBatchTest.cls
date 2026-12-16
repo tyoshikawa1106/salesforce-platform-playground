@@ -56,13 +56,13 @@ private class SandboxMaskingBatchTest {
             try {
                 batch.start(null);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('Sandbox'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('Sandbox'));
             }
             try {
                 batch.execute(null, new List<SObject>{person});
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
+            } catch (SandboxMaskingService.MaskingException e) {
                 List<Contact> queriedContactRows = [
                     SELECT
                          Email
@@ -205,9 +205,9 @@ private class SandboxMaskingBatchTest {
                 Assert.isTrue(OrgEnvironment.isSandbox());
                 batch.execute(null, new List<SObject>{records.next()});
                 Assert.areEqual('********', [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
-            } catch (SandboxMaskingService.MaskingException expected) {
+            } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isFalse(OrgEnvironment.isSandbox());
-                Assert.isTrue(expected.getMessage().contains('Sandbox'));
+                Assert.isTrue(e.getMessage().contains('Sandbox'));
                 Assert.areEqual(company.Description, [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
             }
             Test.stopTest();
@@ -260,8 +260,8 @@ private class SandboxMaskingBatchTest {
             try {
                 SandboxMaskingBatch.notifyUser(null, 'テスト実行結果');
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('Chatter投稿に失敗'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('Chatter投稿に失敗'));
             }
             Test.stopTest();
         }

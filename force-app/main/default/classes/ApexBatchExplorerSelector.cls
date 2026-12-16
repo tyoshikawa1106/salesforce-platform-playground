@@ -64,7 +64,7 @@ public with sharing class ApexBatchExplorerSelector {
             'interfaceName' => criteria.interfaceName, 'namespacePrefix' => criteria.namespacePrefix, 'size' => size, 'boundary' => criteria.boundary
         };
         String boundary = String.isBlank(criteria.boundary) ? '' : ' AND DurableId > :boundary';
-        // クラス定義共通の監査情報と、タブで実際に使う項目を取得する。
+        // クラス定義共通の監査情報と、タブで実際に使う項目を取得する
         String tabFields = criteria.tab == 'batch' ? ', ApexClass.Status, ApexClass.LengthWithoutComments' : ', ApexClassId';
         return Database.queryWithBinds('SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
             'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +

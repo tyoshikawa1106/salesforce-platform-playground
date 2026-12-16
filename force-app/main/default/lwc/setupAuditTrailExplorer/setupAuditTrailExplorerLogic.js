@@ -31,18 +31,24 @@ const CSV_FORMULA = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
  * 履歴一覧の列定義
  */
 export function historyColumnDefinitions(labels) {
+    // 画面に表示する列を順番に格納
     const columns = [];
+    // CSVの見出しを出力順に格納
     const header = [];
     for (const [field, settings] of HISTORY_FIELDS) {
+        // 利用者の言語で項目名を取得
         const label = labels[field];
+        // 見出しを取得できない列を除外
         if (!label)
             throw new Error('設定変更履歴の項目ラベルを取得できませんでした。もう一度お試しください。');
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
+        // 一覧の列設定がある項目を判定
         if (settings) {
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: false,
                 cellAttributes: { class: 'slds-text-body_small' } });
         }
     }
+    // 一覧の列とCSVの先頭行を返却
     return { columns, csvHeader: header.join(',') + '\n' };
 }
 
@@ -57,6 +63,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat('en', {
 function localDay(date) {
     // 表示用の並び順や区切り文字に依存せず、Apex の Date と同じキーにする。
     const parts = DAY_FORMAT.formatToParts(date);
+    // 現地の日付を年月日順に組み立てる
     return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
 }
 
@@ -64,6 +71,7 @@ function localDay(date) {
  * 現在の年月
  */
 export function currentMonth() {
+    // 現在の現地時刻から対象月を選択
     return localDay(new Date()).slice(0, 7);
 }
 
@@ -112,6 +120,7 @@ export function matchPageBoundary(records, placesLeft, sourceCursor) {
     if (records.length > placesLeft) {
         // 作成日時が同じ履歴をID順に区別
         const last = records[placesLeft - 1];
+        // 最終履歴を次ページの開始境界に指定
         return { next: { nextId: last.Id, nextTime: last.CreatedDate }, probe: null };
     }
     // 元データの終端なら、表示件数にかかわらず次ページはない。
@@ -128,6 +137,7 @@ export function matchPageBoundary(records, placesLeft, sourceCursor) {
  * レコード ID の一致判定
  */
 export function sameRecordIds(ids, records) {
+    // 検索時のIDと取得行の件数と並びを照合
     return ids.length === records.length && ids.every((id, index) => id === records[index].Id);
 }
 
@@ -135,18 +145,27 @@ export function sameRecordIds(ids, records) {
  * 未表示の一致行
  */
 export function remainingMatchRecords(batch, start) {
+    // 直前の照会結果があるか確認
     if (!batch) {
+        // 再利用できる明細がないことを通知
         return undefined;
     }
+    // 照会開始位置が一致するか判定
     if (start.nextId === batch.start.nextId && start.nextTime === batch.start.nextTime) {
+        // 同じ境界から取得した全行を再利用
         return batch.records;
     }
+    // 途中から再開する履歴IDを確認
     if (start.nextId) {
+        // 前回の取得行から再開位置を検索
         const index = batch.records.findIndex(row => row.Id === start.nextId && row.CreatedDate === start.nextTime);
+        // 指定した境界が明細に含まれるか判定
         if (index >= 0) {
+            // 境界の次の履歴から返却
             return batch.records.slice(index + 1);
         }
     }
+    // 照会のやり直しが必要な場合は未取得を通知
     return undefined;
 }
 
@@ -167,7 +186,9 @@ export function filterOptionGroups() {
 export function collectFilterOptions(buckets) {
     // 項目候補とユーザーの検索情報を同じ走査で集める。
     const groups = filterOptionGroups();
+    // 変更者IDとログイン名を対応付ける一覧を初期化
     const userOptions = {};
+    // 表示用の氏名をID別に保持
     const userNames = {};
     // 各集計行から候補値を取り出す。
     for (const bucket of buckets) {
@@ -175,6 +196,7 @@ export function collectFilterOptions(buckets) {
         if (bucket.userId && bucket.loginName) {
             userOptions[bucket.userId] = bucket.loginName;
         }
+        // 変更者のIDと氏名がそろった場合だけ採用
         if (bucket.userId && bucket.userName) {
             userNames[bucket.userId] = bucket.userName;
         }
@@ -205,7 +227,9 @@ export function sortFilterOptions(groups) {
  * 履歴の表示行
  */
 export function historyRow(row) {
+    // 操作種別と変更内容を一覧用に連結
     const actionDetail = [row.Action && '[' + row.Action + ']', row.Display].filter(Boolean).join('\n');
+    // ユーザー名と操作内容を表示行に反映
     return { ...row, displayedUser: row.CreatedBy?.Username, actionDetail };
 }
 
@@ -223,19 +247,24 @@ function csvCell(value) {
  * エクスポートの中断通知
  */
 export function auditExportSignal() {
+    // 出力を取り消していない状態で開始
     let aborted = false;
+    // 取消通知の送信先を重複なく保持
     const listeners = new Set();
+    // 出力処理に取消状態と通知先を公開
     return {
         /**
          * 処理が中断されたかを返す
          */
         get aborted() {
+            // 出力の取消状態を通知
             return aborted;
         },
         /**
          * 中断通知のリスナーを登録する
          */
         addEventListener(type, listener) {
+            // 取消通知の受信先を追加
             if (type === 'abort')
                 listeners.add(listener);
         },
@@ -243,6 +272,7 @@ export function auditExportSignal() {
          * 中断通知のリスナーを解除する
          */
         removeEventListener(type, listener) {
+            // 解除した受信先への通知を停止
             if (type === 'abort')
                 listeners.delete(listener);
         },
@@ -250,6 +280,7 @@ export function auditExportSignal() {
          * 処理を中断してリスナーに通知する
          */
         cancel() {
+            // 取消通知の重複を防止
             if (aborted)
                 return;
             aborted = true;
@@ -276,7 +307,9 @@ export function formatCsvPage(records) {
             // 秒とタイムゾーンを含む日時に整える。
             formattedDate = CSV_DATE_FORMAT.format(new Date(lastDate));
         }
+        // タイムスタンプがない行は空欄を使用
         let stamp = '';
+        // 更新日時がある場合だけ整形
         if (row.SystemModstamp) {
             stamp = row.SystemModstamp === row.CreatedDate ? formattedDate : CSV_DATE_FORMAT.format(new Date(row.SystemModstamp));
         }
@@ -310,9 +343,12 @@ export const LOOKUP_WINDOW = 16;
  * 検索候補の表示名
  */
 function lookupLabel(field, value, { userNames, userOptions, delegateNames }) {
+    // 変更者の氏名を表示する項目か判定
     if (field === 'userId') {
+        // 氏名がない場合はログイン名を使用
         return userNames[value] || userOptions[value] || '';
     }
+    // 代理ユーザーの表記を候補に合わせて統一
     return field === 'delegateUser' ? delegateNames?.[value.toLowerCase()] || value : value;
 }
 
@@ -320,11 +356,16 @@ function lookupLabel(field, value, { userNames, userOptions, delegateNames }) {
  * 検索語に一致する候補
  */
 export function matchingLookupValues(field, input, sources) {
+    // 検索項目に対応する候補を抽出
     const candidates = field === 'userId' ? Object.keys(sources.userOptions) : sources.filterOptions?.[field] ?? [];
+    // 前後空白と大文字小文字の差を吸収
     const term = input.trim().toLocaleLowerCase();
+    // 検索語が未指定か確認
     if (!term) {
+        // 未入力なら全候補を表示
         return candidates;
     }
+    // 入力語に一致する候補だけを表示
     return candidates.filter(value => value.toLocaleLowerCase().includes(term) ||
         lookupLabel(field, value, sources).toLocaleLowerCase().includes(term) ||
         (field === 'userId' && sources.userOptions[value]?.toLocaleLowerCase().includes(term)));
@@ -342,12 +383,15 @@ const LOOKUP_FIELDS = [
  * 適用中の絞り込み条件名
  */
 export function appliedFilterLabels(filters, sources) {
+    // 日付を指定した場合は条件の先頭に表示
     const labels = filters.day ? ['日付：' + filters.day] : [];
     for (const { key, label } of LOOKUP_FIELDS) {
+        // 指定された検索条件だけを採用
         if (filters[key]) {
             labels.push(label + '：' + (lookupLabel(key, filters[key], sources) || filters[key]));
         }
     }
+    // 適用中の条件を表示順に返却
     return labels;
 }
 
@@ -355,12 +399,15 @@ export function appliedFilterLabels(filters, sources) {
  * 絞り込み欄の表示データ
  */
 export function buildFilterFields({ sources, selectedValues, lookupField, lookupTerm, lookupIndex, matches, start, rowHeight }) {
+    // 候補を検索できる項目ごとに入力欄を構成
     return LOOKUP_FIELDS.map(({ key, label }) => {
+        // 利用者の氏名を表示する欄かを判定
         const isUserLookup = key === 'userId' || key === 'delegateUser';
         // 項目別の選択値を取り出す。
         const selected = selectedValues[key];
         // 閉じている欄は選択状態だけを表示
         const open = lookupField === key && !selected;
+        // 入力欄の表示状態と識別子をまとめる
         const field = {
             key, label, open, selected: Boolean(selected), objectApiName: isUserLookup ? 'User' : undefined,
             containerClass: 'slds-combobox_container' + (selected ? ' slds-has-selection' : ''),
@@ -368,6 +415,7 @@ export function buildFilterFields({ sources, selectedValues, lookupField, lookup
             controlClass: 'slds-combobox__form-element slds-input-has-icon ' +
                 (selected ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right'),
         };
+        // 候補を展開していない欄を判定
         if (!open) {
             // 選択した値と解除操作のラベルを組み立てる。
             return {
@@ -425,5 +473,6 @@ export function mergeChartPage(totals, buckets) {
             totals.set(key, { ...bucket });
         }
     }
+    // 照合済みの件数を返却
     return count;
 }

@@ -176,11 +176,15 @@ public with sharing class LoginHistoryExplorerService {
      * @return ユーザーID別のログイン名と氏名
      */
     public UserLabels buildUserLabels(List<User> users) {
+        // 履歴行から氏名とログイン名を別々に参照できるように初期化
         UserLabels labels = new UserLabels();
         for (User person : users) {
+            // ユーザーIDにログイン名を関連付け
             labels.usernames.put(person.Id, person.Username);
+            // 同じIDに画面表示用の氏名を関連付け
             labels.displayNames.put(person.Id, person.Name);
         }
+        // 履歴の表示に使う2種類の名前をまとめて返却
         return labels;
     }
 

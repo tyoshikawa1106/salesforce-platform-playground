@@ -107,8 +107,8 @@ public class SandboxMaskingServiceTest {
             try {
                 service.resolveManualFields(new Map<String, String>{'Account' => 'Description', 'account' => 'Description'});
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('同じオブジェクト'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('同じオブジェクト'));
             }
 
             // 自動対象の電話とメールを手動入力から除外
@@ -247,10 +247,10 @@ public class SandboxMaskingServiceTest {
             Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{name => input});
             Assert.isFalse(automatic.isEmpty());
             Assert.areEqual(new List<String>(), selection.get(name));
-        } catch (SandboxMaskingService.MaskingException expected) {
+        } catch (SandboxMaskingService.MaskingException e) {
             Assert.isTrue(automatic.isEmpty());
-            Assert.isTrue(expected.getMessage().contains(name));
-            Assert.isTrue(expected.getMessage().contains('項目を指定'));
+            Assert.isTrue(e.getMessage().contains(name));
+            Assert.isTrue(e.getMessage().contains('項目を指定'));
         }
     }
 
@@ -267,8 +267,8 @@ public class SandboxMaskingServiceTest {
                 try {
                     target.requireAccess(missing);
                     Assert.fail();
-                } catch (SandboxMaskingService.MaskingException expected) {
-                    Assert.isTrue(expected.getMessage().contains('すべてのデータの編集'));
+                } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.isTrue(e.getMessage().contains('すべてのデータの編集'));
                 }
             }
             Test.stopTest();
@@ -286,8 +286,8 @@ public class SandboxMaskingServiceTest {
             try {
                 service.getAdditionalObject('Account');
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.areEqual('既定の対象です。', expected.getMessage());
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.areEqual('既定の対象です。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -309,8 +309,8 @@ public class SandboxMaskingServiceTest {
             try {
                 builder.validatePreviewNames(names);
                 Assert.fail('21件の入力は拒否');
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('20件'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('20件'));
             }
             Test.stopTest();
             Assert.areEqual(new Set<String>{'Case'}, accepted);

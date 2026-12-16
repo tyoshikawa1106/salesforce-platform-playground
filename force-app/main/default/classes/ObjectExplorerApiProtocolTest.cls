@@ -118,8 +118,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
             try {
                 metadata.createCustomRequest('Account.Probe__c', null, new Map<String, Object>());
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
 
             List<Map<String, Map<String, Object>>> invalidFields = new List<Map<String, Map<String, Object>>>{
@@ -155,8 +155,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
             try {
                 metadata.readDefinition(raw, 'Account.Probe__c');
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.areEqual('Metadata APIの項目定義を取得できませんでした。最新状態を再取得してください。', error.getMessage());
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.areEqual('Metadata APIの項目定義を取得できませんでした。最新状態を再取得してください。', e.getMessage());
             }
             HttpResponse rejected = metadata.customResponse('<fullName>Account.Probe__c</fullName><type>Text</type>');
             rejected.setStatusCode(403);
@@ -173,8 +173,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
                 try {
                     metadata.readDefinition(metadata.customResponse(value), 'Account.Probe__c');
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(String.isNotBlank(error.getMessage()));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(String.isNotBlank(e.getMessage()));
                 }
             }
 
@@ -338,8 +338,8 @@ private with sharing class ObjectExplorerApiProtocolTest {
         try {
             reader.readClassifyData(response, requested);
             Assert.fail();
-        } catch (SalesforceApiClient.IntegrationException error) {
-            Assert.isTrue(error.getMessage().contains(reason));
+        } catch (SalesforceApiClient.IntegrationException e) {
+            Assert.isTrue(e.getMessage().contains(reason));
         }
     }
 

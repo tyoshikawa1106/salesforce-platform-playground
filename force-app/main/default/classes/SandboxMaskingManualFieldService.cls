@@ -12,7 +12,9 @@ public with sharing class SandboxMaskingManualFieldService {
      * @param standard 自動置換対象の判定に使う共通の標準ルール
      */
     public SandboxMaskingManualFieldService(SandboxMaskingObjectService objects, SandboxMaskingStandardRules standard) {
+        // 手動選択の項目を組織の定義と照合するために保持
         this.objects = objects;
+        // 自動選択との重複を判定する基準を保持
         this.standard = standard;
     }
 
@@ -34,6 +36,7 @@ public with sharing class SandboxMaskingManualFieldService {
             try {
                 // 区切り文字で分割した入力を更新可能な項目名に変換
                 List<String> names = getValidatedNames(info, (input ?? '').split('[,\\r\\n]+'));
+                // 手動選択も自動処理もない対象を除外
                 if (names.isEmpty() && !shouldIncludeAutomaticTarget(info)) {
                     continue;
                 }

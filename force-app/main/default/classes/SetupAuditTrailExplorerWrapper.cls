@@ -60,6 +60,7 @@ public class SetupAuditTrailExplorerWrapper {
          * 同一条件の履歴を0件から集計
          */
         public Bucket() {
+            // 集計前の履歴件数をゼロに設定
             this.count = 0;
         }
     }

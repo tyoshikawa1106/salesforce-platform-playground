@@ -119,8 +119,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireApplicable(rows('expired'), new Map<String, String>{ 'stageId' => STAGE_ID });
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException inapplicableStateError) {
-                Assert.isTrue(inapplicableStateError.getMessage().contains('未適用'));
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                Assert.isTrue(e.getMessage().contains('未適用'));
             }
             Test.stopTest();
         }
@@ -157,8 +157,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
                 try {
                     stages.requireEmptyStages(new List<Object>{ new Map<String, Object>{ 'state' => 'active' } });
                     Assert.fail();
-                } catch (ExternalClientAppManagerService.ValidationException remainingStageError) {
-                    Assert.isTrue(remainingStageError.getMessage().contains('手動で削除'));
+                } catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('手動で削除'));
                 }
             Test.stopTest();
         }
@@ -370,8 +370,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireDeleted(present, STAGE_ID);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                Assert.isTrue(error.getMessage().contains('削除完了'));
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                Assert.isTrue(e.getMessage().contains('削除完了'));
             }
             Test.stopTest();
         }
@@ -423,8 +423,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.getGeneratedStageId(records);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -439,8 +439,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireRetiredStage(records, stageId);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -455,8 +455,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 service.buildStagePath(appId, consumers);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -471,8 +471,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 service.requireApplication(apps, input);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }

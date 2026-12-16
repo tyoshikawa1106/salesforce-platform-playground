@@ -24,7 +24,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
                 WITH USER_MODE
                 LIMIT 1
             ];
-        } catch (QueryException error) {
+        } catch (QueryException e) {
             // 照会できない場合は権限未確認として扱う
             return new List<UserPermissionAccess>();
         }
@@ -91,9 +91,13 @@ public with sharing class SetupAuditTrailExplorerSelector {
     public static List<SetupAuditTrail> selectPage(Criteria criteria, Projection fieldSet, Integer sizeLimit) {
         // 条件値はすべてバインド変数で渡す
         Map<String, Object> binds = buildFilterBinds(criteria);
+        // 画面ごとの取得上限を照会に適用
         binds.put('sizeLimit', sizeLimit);
+        // 日時とIDがそろった場合だけ続きから取得
         if (criteria.nextId != null && criteria.nextTime != null) {
+            // 同じ日時の履歴をIDで区別
             binds.put('nextId', criteria.nextId);
+            // 直前ページの最終日時を境界に指定
             binds.put('nextTime', criteria.nextTime);
         }
         // 画面で必要なページを一括取得
@@ -173,6 +177,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @return SOQLの変数名別の検索値
      */
     private static Map<String, Object> buildFilterBinds(Criteria criteria) {
+        // 照会に使う条件名と値を対応付け
         return new Map<String, Object>{
             'endAt' => criteria.endAt, 'startAt' => criteria.startAt,
             'recordIds' => criteria.recordIds, 'userId' => criteria.userId,

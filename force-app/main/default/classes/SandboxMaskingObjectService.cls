@@ -37,6 +37,7 @@ public with sharing class SandboxMaskingObjectService {
      * @param provider オブジェクトと項目の定義の取得元
      */
     public SandboxMaskingObjectService(MetadataProvider provider) {
+        // 対象オブジェクトの定義を取得する参照先を保持
         this.provider = provider;
     }
 

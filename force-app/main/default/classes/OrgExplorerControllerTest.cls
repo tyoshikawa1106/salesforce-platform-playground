@@ -654,8 +654,8 @@ private with sharing class OrgExplorerControllerTest {
                 }
             }
             Assert.fail();
-        } catch (AuraHandledException error) {
-            return error.getMessage();
+        } catch (AuraHandledException e) {
+            return e.getMessage();
         }
         return null;
     }

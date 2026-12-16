@@ -64,7 +64,7 @@ public with sharing class SalesforceApiClient {
         ConnectApi.CredentialAuthenticationStatus status;
         try {
             status = credentialAccess.getStatus();
-        } catch (Exception unavailable) {
+        } catch (Exception e) {
             // 保存状態を取得できない場合も、同じ指定ログイン情報で接続先を照合
             status = null;
         }
@@ -89,7 +89,7 @@ public with sharing class SalesforceApiClient {
                 throw new IntegrationException('API認証の開始URLを確認できませんでした。');
             }
             return authenticationUrl;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 接続設定や資格情報を含めない固定案内だけを返す
             throw new IntegrationException('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
@@ -103,7 +103,7 @@ public with sharing class SalesforceApiClient {
         try {
             // ユーザーや接続先を画面入力で切り替えさせない
             credentialAccess.revoke();
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 標準APIの例外本文やトークン情報を公開しない
             throw new IntegrationException('API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。');
         }
@@ -176,9 +176,9 @@ public with sharing class SalesforceApiClient {
         try {
             return new Http().send(request);
         }
-        catch (CalloutException error) {
+        catch (CalloutException e) {
             // 本文の判定と公開可能な理由の作成を純粋な変換へ委譲する
-            throw new IntegrationException(SalesforceApiProtocol.getConnectionMessage(error.getMessage()));
+            throw new IntegrationException(SalesforceApiProtocol.getConnectionMessage(e.getMessage()));
         }
     }
 

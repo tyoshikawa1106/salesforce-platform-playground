@@ -129,8 +129,8 @@ private with sharing class UserCreateAssistantControllerTest {
             try {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e.getMessage());
             }
             target.put('IsActive', true);
             request.targetValuesJson = JSON.serialize(target);

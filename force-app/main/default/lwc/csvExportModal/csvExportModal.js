@@ -11,6 +11,7 @@ export default class CsvExportModal extends LightningModal {
      * 出力エラーの要約
      */
     get errorPreview() {
+        // 出力対象に合わせたエラーの要約を表示
         return errorNoticePreview(this.error, this.exportSubject ? undefined : Infinity);
     }
 
@@ -58,11 +59,13 @@ export default class CsvExportModal extends LightningModal {
      * 出力確認の初期化
      */
     async connectedCallback() {
+        // 画面が有効な間だけ進捗を反映
         this.componentConnected = true;
         // モーダルの準備中に呼び出し元が離脱した場合も閉じる。
         if (this.ownerSignal.aborted) {
             // 古い画面から新しい処理を開始しない。
             this.handleCancel();
+            // 離脱済みの画面には取消通知を登録しない
             return;
         }
         // 所有画面の離脱時に標準モーダルを閉じる。
@@ -88,6 +91,7 @@ export default class CsvExportModal extends LightningModal {
      * 画面離脱時の出力中断
      */
     disconnectedCallback() {
+        // 離脱後の進捗反映を停止
         this.componentConnected = false;
         // 既に閉じたモーダルを呼び出し元が保持し続けないようにする。
         this.ownerSignal.removeEventListener('abort', this.handleCancel);

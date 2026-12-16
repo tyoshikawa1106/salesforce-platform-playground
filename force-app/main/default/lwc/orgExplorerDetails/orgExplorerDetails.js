@@ -8,6 +8,7 @@ export default class OrgExplorerDetails extends LightningElement {
      * メンバー取得エラーの要約
      */
     get errorPreview() {
+        // メンバー取得のエラーを要約
         return errorNoticePreview(this.error);
     }
 
@@ -22,12 +23,14 @@ export default class OrgExplorerDetails extends LightningElement {
      * 追加表示の可否
      */
     get hasMore() {
+        // 未表示のメンバーがあるか判定
         return this.remaining > 0;
     }
     /**
      * 表の末尾に近づいたら次の行を要求
      */
     requestMore() {
+        // 続きがある場合だけ追加取得を要求
         if (this.hasMore)
             this.dispatchEvent(new CustomEvent('more'));
     }

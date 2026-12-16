@@ -17,8 +17,11 @@ public with sharing class SandboxMaskingService {
      * @param objects オブジェクトと項目の判定処理
      */
     public SandboxMaskingService(SandboxMaskingObjectService objects) {
+        // 対象の定義を各置換規則で共有
         this.objects = objects;
+        // 組織の項目定義に基づく標準規則を設定
         this.standard = new SandboxMaskingStandardRules(objects);
+        // 手動選択でも同じ定義と標準規則を参照
         this.manual = new SandboxMaskingManualFieldService(objects, this.standard);
     }
 
@@ -55,7 +58,7 @@ public with sharing class SandboxMaskingService {
      * @param permissions 実行者の実効権限、未取得時は実行を拒否
      */
     public void requireAccess(List<UserPermissionAccess> permissions) {
-        // 変更前に受付済みのジョブには現在の組織判定を適用する。
+        // 変更前に受付済みのジョブには現在の組織判定を適用する
         OrganizationContext context = this.organization ?? currentOrganization;
         // 権限を一意に確認できる場合にだけ全件更新を許可
         Boolean allowed = permissions != null && permissions.size() == 1 && permissions[0]?.PermissionsModifyAllData == true;
@@ -153,7 +156,7 @@ public with sharing class SandboxMaskingService {
             // 手動入力された項目を検証して正式名に統一
             List<String> names = this.manual.getValidatedNames(info, manualNames);
             for (String name : names) {
-                // 画面に表示した既定の置換方法を維持する。
+                // 画面に表示した既定の置換方法を維持する
                 if (!rules.containsKey(name)) {
                     rules.put(name, 'MANUAL');
                 }
@@ -244,7 +247,9 @@ public with sharing class SandboxMaskingService {
          * @param recordCount 実行者が参照できる件数
          */
         public TargetCount(Schema.DescribeSObjectResult info, Integer recordCount) {
+            // 表示名と項目を解決するため対象の定義を保持
             this.info = info;
+            // 対象ごとのプレビュー件数を保持
             this.recordCount = recordCount;
         }
     }
@@ -264,6 +269,7 @@ public with sharing class SandboxMaskingService {
          * @param service 今回の要求で権限を確認したサービス
          */
         public PreviewBuilder(SandboxMaskingService service) {
+            // 候補と実行対象に同じ選択規則を適用
             this.service = service;
         }
 
@@ -275,8 +281,10 @@ public with sharing class SandboxMaskingService {
         public Set<String> validatePreviewNames(List<String> objectNames) {
             // 重複を除く前の入力件数で同期照会の上限を判定
             if (objectNames == null || objectNames.size() > 20) {
+                // 一度に照会可能な追加候補数の超過を通知
                 throw new MaskingException('初期表示の追加候補は1回につき20件まで指定してください。');
             }
+            // 重複する候補の件数照会を回避
             return new Set<String>(objectNames);
         }
 
@@ -290,24 +298,33 @@ public with sharing class SandboxMaskingService {
         public Map<String, SandboxMaskingPreviewWrapper> buildPreview(
             List<TargetCount> rows, Map<String, List<String>> initialFields, PreviewMode mode
         ) {
+            // 自動選択のみを表示するか判定
             Boolean automaticOnly = mode == PreviewMode.AUTOMATIC_ONLY;
             Map<String, SandboxMaskingPreviewWrapper> targets = new Map<String, SandboxMaskingPreviewWrapper>();
+            // 対象ごとに件数と置換項目を組み合わせる
             for (TargetCount row : rows) {
                 // データのない追加候補は項目の走査を省略
                 if (automaticOnly && row.recordCount == 0) {
                     continue;
                 }
+                // 対象の定義から置換可能な項目を抽出
                 List<SandboxMaskingWrapper> fields = this.service.getFields(row.info);
+                // 自動選択できる項目がない追加候補を除外
                 if (automaticOnly && fields.isEmpty()) {
                     continue;
                 }
                 // 既定対象は自動項目がなくても手動設定を表示
                 String name = row.info.getName();
+                // 対象ごとに独立したプレビュー行を生成
                 SandboxMaskingPreviewWrapper target = new SandboxMaskingPreviewWrapper(row.recordCount, fields);
+                // 実行ユーザーの言語で対象名を表示
                 target.objectLabel = row.info.getLabel();
+                // 初期指定がない場合は未選択として表示
                 target.initialFieldNames = initialFields.get(name) ?? new List<String>();
+                // 正式なオブジェクト名からプレビューを参照可能に設定
                 targets.put(name, target);
             }
+            // 対象別の件数と項目選択をまとめて返却
             return targets;
         }
     }

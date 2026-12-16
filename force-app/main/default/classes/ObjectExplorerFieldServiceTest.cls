@@ -129,8 +129,8 @@ private with sharing class ObjectExplorerFieldServiceTest {
                     new List<User>()
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -207,8 +207,8 @@ private with sharing class ObjectExplorerFieldServiceTest {
             try {
                 service.readAuditRecords(new Map<String, Object>{ 'done' => false, 'records' => new List<Object>() });
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
 
             // 日時応答のnull・null要素・必須ID欠落を拒否

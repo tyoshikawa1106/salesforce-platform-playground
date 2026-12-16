@@ -36,7 +36,7 @@ private with sharing class UserCreateAssistantFieldInputTest {
                 try {
                     input.applyChanges(draft, JSON.serialize(new Map<String,Object>{name => null}), UserCreateAssistantFieldInput.Side.SOURCE);
                     Assert.fail();
-                } catch (AuraHandledException expected) {
+                } catch (AuraHandledException e) {
                     Assert.isTrue(draft.getPopulatedFieldsAsMap().isEmpty());
                 }
             }
@@ -134,7 +134,7 @@ private with sharing class UserCreateAssistantFieldInputTest {
                 try {
                     new UserCreateAssistantFieldInput().applyChanges(draft, payload, side);
                     Assert.fail();
-                } catch (AuraHandledException expected) {
+                } catch (AuraHandledException e) {
                     Assert.isFalse(draft.getPopulatedFieldsAsMap().containsKey(excludedName));
                 }
             }

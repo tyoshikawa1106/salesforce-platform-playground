@@ -19,8 +19,8 @@ private with sharing class ObjectExplorerApiClientTest {
                 try {
                     fields.readFieldAudit(ids);
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(String.isNotBlank(error.getMessage()));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(String.isNotBlank(e.getMessage()));
                 }
             }
             Assert.areEqual(0, Limits.getCallouts());
@@ -79,9 +79,9 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.updateFields(new Map<String, Map<String, Object>>{'Account.Name' => new Map<String, Object>{'fullName' => 'Account.Name', 'businessStatus' => 'Active'}}, new Set<String>());
                 Assert.fail();
-            } catch (SalesforceApiClient.RejectedUpdateException error) {
-                Assert.isTrue(error.getMessage().contains('[OE-AUTH-401]'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (SalesforceApiClient.RejectedUpdateException e) {
+                Assert.isTrue(e.getMessage().contains('[OE-AUTH-401]'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -141,8 +141,8 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.updateFields(new Map<String, Map<String, Object>>{'Account.Example__c' => metadata}, new Set<String>{'Account.Example__c'});
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
             Assert.areEqual(sent, Limits.getCallouts());
             Test.stopTest();
@@ -261,8 +261,8 @@ private with sharing class ObjectExplorerApiClientTest {
                 try {
                     fields.readCustomFields(new Set<String>{target});
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains('不正'));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('不正'));
                 }
             }
             Test.stopTest();
@@ -280,14 +280,14 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.readClassifyData('Account', new Set<String>());
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('1～10'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('1～10'));
             }
             try {
                 fields.readClassifyData('Account', new Set<String>{ 'Name/invalid' });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不正'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
             }
             Assert.areEqual(0, Limits.getCallouts());
 

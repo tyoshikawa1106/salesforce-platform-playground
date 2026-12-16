@@ -33,6 +33,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      * 組織図エラーの要約
      */
     get errorPreview() {
+        // 階層の取得エラーを画面向けに要約
         return errorNoticePreview(this.error);
     }
 
@@ -153,7 +154,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      * 一覧の高さから差し引く本文上部の領域を計測
      */
     fitTableViewport = () => {
+        // 案内の移動先を取得
         const main = this.template.querySelector('main');
+        // 非表示の領域への移動を防止
         if (!main?.getClientRects().length)
             return;
         // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
@@ -479,7 +482,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         // 表示モデルへ公開していない取得中の索引だけにページ分を追加
         // ロールの継続は可視行を先読みしているため、空なら構造を公開する前に中止する。
         if (cursor && this.mode === 'ROLE' && !response.nodes.length) {
+            // ロールの続きが取得できない場合の復旧方法を表示
             this.error = '続きのロールを取得できませんでした。表示条件を切り替えて再取得してください。';
+            // 未取得の階層を描画せず終了
             return;
         }
         Object.assign(state.nodes, structurePageNodes(response));
@@ -567,7 +572,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.memberTarget = null;
         // 別の対象のメンバーを表示し続けない。
         this.memberRows = [];
+        // 以前の対象の未表示メンバーを破棄
         this.remainingMembers = [];
+        // 追加表示の処理状態を解除
         this.addingMembers = false;
         // 列の参照権限は次の応答で確定
         this.memberColumns = [];
@@ -605,7 +612,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.memberError = '';
         // 再取得中に旧権限の項目を表示しない。
         this.memberRows = [];
+        // 選択変更前のメンバーを破棄
         this.remainingMembers = [];
+        // 新しい対象での追加表示を許可
         this.addingMembers = false;
         // 応答で列権限を再確定
         this.memberColumns = [];
@@ -633,6 +642,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 return;
             // 可視確認済みのIDだけから標準URLを生成
             const initial = response.nodes.slice(0, 50);
+            // 初期表示するメンバーのリンクを生成
             const urls = await this.createMemberUrls(initial);
             // URL生成中のロール変更や画面終了後の応答を適用しない。
             if (this._memberToken !== token || this.memberTarget?.key !== role.key || this._disposed)
@@ -641,6 +651,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.memberColumns = memberColumns(response.memberColumns, response.memberColumnLabels);
             // 一覧は追加でなく一ページ分へ置換する。
             this.remainingMembers = response.nodes.slice(50);
+            // リンク付きのメンバー行を表示
             this.memberRows = memberView(initial, urls);
             // 成功してからページ位置を進める。
             this.memberIndex = index;
@@ -676,24 +687,34 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      * メンバー一覧の追加表示
      */
     async showMoreMembers() {
+        // 取得中や残りがない場合は追加を省略
         if (this.addingMembers || !this.remainingMembers.length || this.memberLoading)
             return;
+        // 追加開始時の選択対象を記録
         const token = this._memberToken;
+        // 行の重複追加を防止
         this.addingMembers = true;
         try {
             // 表示直前の行だけリンクを生成
             const nodes = this.remainingMembers.slice(0, 50);
+            // 追加分のユーザーリンクだけを生成
             const urls = await this.createMemberUrls(nodes);
+            // 選択変更前や離脱後の応答を無視
             if (this._memberToken !== token || this._disposed)
                 return;
+            // 表示済みのメンバーを残りから除外
             this.remainingMembers = this.remainingMembers.slice(nodes.length);
+            // 現在の一覧の末尾に追加分を連結
             this.memberRows = [...this.memberRows, ...memberView(nodes, urls)];
         } catch (error) {
+            // 選択中のメンバーだけにエラーを反映
             if (this._memberToken === token && !this._disposed) {
                 this.reportClientError(error, 'showMoreMembers', 'processing');
+                // リンク生成の再試行方法を案内
                 this.memberError = 'メンバーのリンクを生成できませんでした。対象を選択し直してください。';
             }
         } finally {
+            // 同じ対象の場合だけ操作制限を解除
             if (this._memberToken === token)
                 this.addingMembers = false;
         }
@@ -786,6 +807,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      * 前ページの有無
      */
     get hasPreviousMembers() {
+        // メンバーの前ページの有無を判定
         return this.memberIndex > 0;
     }
     /**

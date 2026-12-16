@@ -69,7 +69,7 @@ public with sharing class OAuthTokenIssuanceService {
         try {
             // 一度限りの認可コードなのでリクエストを自動再試行しない
             response = new Http().send(request);
-        } catch (CalloutException error) {
+        } catch (CalloutException e) {
             // 設定不足と到達性の確認を促す固定文言
             OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
             wrapper.errorMessage = 'トークン交換先に接続できませんでした。組織の通信許可を確認してください。';
@@ -86,6 +86,7 @@ public with sharing class OAuthTokenIssuanceService {
      * @return 発行されたトークンと関連情報、またはエラーメッセージ
      */
     private OAuthTokenIssuanceResult readResponse(HttpResponse response) {
+        // トークン応答から画面に渡す項目の格納先を初期化
         OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
         // 不正な JSON や異なる型が返る場合に備える
         Object decoded;
@@ -93,7 +94,7 @@ public with sharing class OAuthTokenIssuanceService {
         try {
             // 生の OAuth 応答はこの処理内だけで扱う
             decoded = JSON.deserializeUntyped(response.getBody());
-        } catch (JSONException error) {
+        } catch (JSONException e) {
             // 不正な本文と JSON の null を区別
             invalidJson = true;
         }
@@ -135,6 +136,7 @@ public with sharing class OAuthTokenIssuanceService {
         wrapper.scope = readString(payload, 'scope');
         // 呼び出し側が認可形式を確認できるようトークンタイプを設定
         wrapper.tokenType = readString(payload, 'token_type');
+        // 応答の検証結果を呼び出し元に返却
         return wrapper;
     }
 

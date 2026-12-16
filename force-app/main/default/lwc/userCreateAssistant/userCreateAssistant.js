@@ -51,13 +51,17 @@ export default class UserCreateAssistant extends LightningElement {
     async loadSourceProfiles() {
         // 画面の接続時に現在の権限で検索条件を取得
         const request = ++this.profileRequest;
+        // 以前のコピー元プロファイルを破棄
         this.sourceProfileIds = undefined;
+        // 権限確認時のエラーを解除
         this.profileError = undefined;
         try {
+            // コピー元として使えるプロファイルを照会
             const profiles = await getSourceProfileIds();
             // 古い接続の結果でフォームを開かない
             if (request !== this.profileRequest)
                 return;
+            // 取得した範囲に候補を限定
             this.sourceProfileIds = profiles;
             // 再接続時は保持した入力値でフォームを復元し、中断した取得だけを再開する
             if (this.panels)
@@ -65,8 +69,10 @@ export default class UserCreateAssistant extends LightningElement {
             else if (this.sourceId && this.loading && !this.fields.length && !this.saving)
                 this.loadSource();
         } catch (error) {
+            // 古いプロファイル照会の応答を除外
             if (request !== this.profileRequest)
                 return;
+            // 権限不足以外の取得失敗を区別
             if (!this.handleAccessDenial(error))
                 this.profileError = 'コピー元の検索条件を取得できませんでした。もう一度お試しください。';
         }
@@ -78,16 +84,24 @@ export default class UserCreateAssistant extends LightningElement {
     handleAccessDenial(error) {
         // 実行中に権限を失った場合も、入力中のユーザー情報を画面から取り除く
         const message = getApexMessage(error);
+        // 権限確認に由来するエラーを識別
         if (!message?.startsWith(ACCESS_ERROR_PREFIX))
             return false;
         this.profileRequest += 1;
+        // 権限を失った候補の利用を停止
         this.sourceProfileIds = undefined;
+        // 現在のコピー元を解除
         this.sourceId = undefined;
+        // コピー元の未保存の値を破棄
         this.sourceDraft = {};
+        // 作成予定の入力値を破棄
         this.targetDraft = {};
+        // 以前の作成結果へのリンクを解除
         this.createdUrl = undefined;
         this.loadSource();
+        // 権限判定用の接頭辞を除いて表示
         this.profileError = message.slice(ACCESS_ERROR_PREFIX.length);
+        // 権限エラーの処理済みを通知
         return true;
     }
 
@@ -167,6 +181,7 @@ export default class UserCreateAssistant extends LightningElement {
         this.copyPermissionSets = true;
         // グループ引き継ぎも初期状態に戻す
         this.copyPermissionSetGroups = true;
+        // パスワード再設定メールの送信を初期選択
         this.sendResetEmail = true;
         // 前回の完了通知を閉じる
         this.createdUrl = undefined;
@@ -181,23 +196,33 @@ export default class UserCreateAssistant extends LightningElement {
      */
     @wire(getPicklistValuesByRecordType, { objectApiName: USER_OBJECT, recordTypeId: '$dependencyRecordTypeId' })
     loadDependencies({data, error}) {
+        // 連動項目の取得対象と応答の有無を確認
         if (!this.dependencyRecordTypeId || (!data && !error))
             return;
+        // レコードタイプ別の選択肢を取得
         const dependencies = data?.picklistFieldValues;
+        // 必要な制御項目と連動情報がそろったか確認
         if (!dependencies || this.fields.some(field => field.controllerName && !dependencies[field.apiName])) {
             this.closeConfirmation();
+            // 失敗した連動項目の取得を停止
             this.dependencyRecordTypeId = undefined;
+            // 項目読込中の表示を解除
             this.loading = false;
             // 保存中はフォームをロックしたまま、保存結果を待つ
             if (this.saving)
                 return;
+            // 候補未確定の入力欄を破棄
             this.panels = undefined;
             this.showError(DEPENDENCY_ERROR);
+            // 不完全な選択肢での入力を防止
             return;
         }
+        // 制御項目のある欄に連動情報を付加
         this.fields = this.fields.map(field => (field.controllerName ? {...field, dependency: dependencies[field.apiName]} : field));
         this.rebuildPanels();
+        // 連動候補の準備完了を反映
         this.loading = false;
+        // 確認中の候補変更で再選択が必要か判定
         if (this.confirmationSections && this.reportInvalidChoices())
             this.closeConfirmation();
     }
@@ -212,9 +237,11 @@ export default class UserCreateAssistant extends LightningElement {
         this.closeConfirmation();
         // 前のユーザーの項目を直ちに画面から消す
         this.panels = undefined;
+        // 以前の項目配置を破棄
         this.fieldLines = undefined;
         // 古い項目定義を保持しない
         this.fields = [];
+        // 古いレコードタイプの応答を無効化
         this.dependencyRecordTypeId = undefined;
         // 対象が変わったら以前のエラーを閉じる
         this.errorMessage = undefined;
@@ -257,6 +284,7 @@ export default class UserCreateAssistant extends LightningElement {
     rebuildPanels() {
         // コピー元や項目定義が変わったときに共通の行配置を確定
         this.fieldLines = buildFieldLines(this.fields);
+        // コピー元と作成先の入力欄を構成
         this.panels = [this.buildFormPanel('source'), this.buildFormPanel('target')];
     }
 
@@ -310,6 +338,7 @@ export default class UserCreateAssistant extends LightningElement {
                 return;
             // 元側の表示モードを切り替える
             this.deactivateSource = checked;
+            // 入力エラーの再検証が必要か確認
             if (this.inputError)
                 this.errorMessage = undefined;
             // 編集を取り消して選択時の値へ戻す
@@ -321,6 +350,7 @@ export default class UserCreateAssistant extends LightningElement {
             // 個別に割り当てた権限セットの引き継ぎを選択
             this.copyPermissionSets = checked;
         } else if (name === 'sendResetEmail') {
+            // メール送信の選択を保存条件に反映
             this.sendResetEmail = checked;
         } else if (name === 'copyPermissionSetGroups') {
             // 権限セットグループの引き継ぎを選択
@@ -374,7 +404,9 @@ export default class UserCreateAssistant extends LightningElement {
         }
         // 選択候補は変更した側で、一意項目の一致は編集可能な両側で更新
         const refreshChoices = field.type === 'picklist' || field.type === 'multipicklist' || this.fields.some(item => item.controllerName === name);
+        // 選択肢と必須条件の再評価を判定
         const refreshEdited = refreshChoices || field.required;
+        // 重複判定または表示更新が必要な項目を判定
         if (field.compareUnique || refreshEdited)
             this.panels = [
                 (field.compareUnique && this.deactivateSource) || (side === 'source' && refreshEdited) ? this.buildFormPanel('source') : this.panels[0],
@@ -386,6 +418,7 @@ export default class UserCreateAssistant extends LightningElement {
      * 画面に表示するエラー
      */
     get displayedError() {
+        // 権限と入力の状態に合うエラー案内を生成
         return buildErrorNotice(this.sourceProfileIds ? this.errorMessage : this.profileError);
     }
 
@@ -393,6 +426,7 @@ export default class UserCreateAssistant extends LightningElement {
      * 利用権限の確認状態
      */
     get checkingAccess() {
+        // 権限確認が未完了か判定
         return !this.sourceProfileIds && !this.profileError;
     }
 
@@ -400,6 +434,7 @@ export default class UserCreateAssistant extends LightningElement {
      * 確認中の背景操作の制御
      */
     get backgroundInert() {
+        // 確認中だけ背景の入力欄を操作不可に設定
         return this.confirmationSections ? '' : null;
     }
 
@@ -418,8 +453,10 @@ export default class UserCreateAssistant extends LightningElement {
         // 表示中の処理に対応する通知を一つだけ返す
         if (this.saving && !this.errorMessage)
             return 'ユーザーを保存中です。';
+        // 利用権限の確認中か判定
         if (this.checkingAccess)
             return '利用権限を確認しています。';
+        // 権限確認後に読込状況を案内
         return this.sourceProfileIds && this.loading ? 'ユーザー情報を読み込み中です。' : '';
     }
 
@@ -427,8 +464,10 @@ export default class UserCreateAssistant extends LightningElement {
      * エラーの見出し
      */
     get errorHeading() {
+        // 権限未確認と保存結果不明を通常の失敗と区別
         if (!this.sourceProfileIds || this.errorMessage?.includes(UNKNOWN_SAVE_RESULT))
             return undefined;
+        // 失敗した操作に応じた見出しを表示
         return this.panels ? 'ユーザーを作成できませんでした' : 'コピー元ユーザーを読み込めませんでした';
     }
 
@@ -436,10 +475,12 @@ export default class UserCreateAssistant extends LightningElement {
      * 入力エラーの表示
      */
     async showError(message, inputError = false) {
+        // 入力修正が必要な状態を記録
         this.inputError = inputError;
         // エラーを描画してから見出し直下の通知へ移動
         this.errorMessage = message;
         await Promise.resolve();
+        // 同じエラーを表示中の画面だけに案内
         if (this.errorMessage === message && this.isConnected) {
             this.refs?.errorSummary?.focus({ preventScroll: true });
             scrollToScreenStart(this.refs?.background);
@@ -460,12 +501,16 @@ export default class UserCreateAssistant extends LightningElement {
      * 選択内容の検証結果の表示
      */
     reportInvalidChoices() {
+        // 両方の入力欄から無効な選択項目を抽出
         const invalidChoices = this.panels.flatMap(panel => panel.rows.flatMap(line => line.cells
             .filter(cell => cell.invalidChoice).map(cell => panel.label + 'の「' + cell.label + '」')));
+        // 選択し直す必要があるか確認
         if (invalidChoices.length) {
             this.showError(invalidChoices.map(label => label + ' に選択対象外の値があります。選び直すか解除してください。').join('\n'));
+            // 再選択が必要な項目をまとめて案内
             return true;
         }
+        // 選択候補に問題がないことを通知
         return false;
     }
 
@@ -475,6 +520,7 @@ export default class UserCreateAssistant extends LightningElement {
     handleSave() {
         // 入力コンポーネントの検証や確認表示の例外を無反応にしない。
         this.reviewSave().catch(() => {
+            // 確認内容を解除して編集に戻る
             this.confirmationSections = undefined;
             this.showError('入力内容を確認できませんでした。ユーザーの作成は開始していません。');
         });
@@ -494,15 +540,20 @@ export default class UserCreateAssistant extends LightningElement {
         const invalid = Array.from(this.template.querySelectorAll('[data-side]')).filter(input => {
             // コピー元には変更項目だけを送る。既存の未変更値で更新全体を止めない。
             const blank = missing.has(input.dataset.side + '.' + input.dataset.name);
+            // コピー元の未編集項目か判定
             if (!blank && input.dataset.side === 'source' && !Object.hasOwn(this.sourceDraft, input.dataset.name))
                 return false;
+            // 通常入力とリッチテキストの検証を区別
             if (input.dataset.rich === undefined) {
+                // 入力部品が提供する検証結果を取得
                 const valid = input.checkValidity?.() ?? input.validity?.valid ?? input.reportValidity?.();
+                // 未入力または形式不正を検出
                 return blank || valid !== true;
             }
             // リッチテキストは標準の制約検証 API を持たない。画像だけの入力も有効。
             const html = input.value || '';
             input.valid = !blank && (!Number(input.dataset.limit) || html.length <= Number(input.dataset.limit));
+            // リッチテキストの入力不備を判定
             return !input.valid;
         });
         // 基本コンポーネントが返した個別の理由を表示
@@ -511,13 +562,16 @@ export default class UserCreateAssistant extends LightningElement {
         if (invalid.length) {
             // コピー元・新規のどちらにある項目かを示す
             const reasons = invalid.map(input => {
+                // コピー元と新規を区別して項目名を表示
                 const label = (input.dataset.side === 'source' ? 'コピー元' : '新規') + 'の「' + input.label + '」';
+                // 必須値の不足と形式の不正を区別
                 return missing.has(input.dataset.side + '.' + input.dataset.name) ? label + ' は必須です。入力してください。' : label + ' の入力内容を確認してください。';
             });
             this.showError([...reasons, ...this.matchingFieldReasons].join('\n'), true);
             // サーバーへの作成要求を保留
             return;
         }
+        // 無効な選択が残る間は確認を保留
         if (this.reportInvalidChoices())
             return;
         // 前回失敗の表示を解除
@@ -535,6 +589,7 @@ export default class UserCreateAssistant extends LightningElement {
      * 保存確認を閉じる
      */
     closeConfirmation() {
+        // 確認画面を閉じて入力を再開
         this.confirmationSections = undefined;
     }
 
@@ -554,11 +609,14 @@ export default class UserCreateAssistant extends LightningElement {
      * 確認画面のキーボード操作
      */
     handleConfirmationKey(event) {
+        // 取消キーで確認画面を閉じる
         if (event.key === 'Escape') {
             event.preventDefault();
             this.returnToPageTop();
         } else if (event.key === 'Tab') {
+            // 確認画面の先頭と末尾の操作を取得
             const { cancel, confirm } = this.refs;
+            // タブ移動が確認画面の外に出るか判定
             if ((event.shiftKey && event.target === cancel) || (!event.shiftKey && event.target === confirm)) {
                 event.preventDefault();
                 (event.shiftKey ? confirm : cancel).focus();
@@ -576,11 +634,15 @@ export default class UserCreateAssistant extends LightningElement {
         // 確定操作で確認画面を閉じ、検証結果または保存状態をフォームに表示
         this.returnToPageTop();
         try {
+            // コピー元と重複する項目の理由を収集
             const matching = this.matchingFieldReasons;
+            // 重複の解消が必要か判定
             if (matching.length) {
                 this.showError(matching.join('\n'), true);
+                // 重複したまま保存することを防止
                 return;
             }
+            // 保存要求の重複送信を防止
             this.saving = true;
             // コピー元の変更と割り当ては同じ保存要求で実行
             const id = await saveUser({ request: {
@@ -593,17 +655,22 @@ export default class UserCreateAssistant extends LightningElement {
             // 作成完了を表示し、同じ入力を再送できない状態に戻す
             if (!id) {
                 this.showError(UNKNOWN_SAVE_RESULT);
+                // 作成結果が不明な場合は後続操作を中止
                 return;
             }
+            // 作成済みユーザーの詳細リンクを構成
             this.createdUrl = '/lightning/r/User/' + id + '/view';
             // 次回は元ユーザーの最新状態を取り直す
             this.sourceId = undefined;
+            // 連動候補の取得対象を解除
             this.dependencyRecordTypeId = undefined;
             // 保存成功後はこのフォームに対する通知を終了
             this.errorMessage = undefined;
+            // 情報読込中の表示を解除
             this.loading = false;
             // 入力済み項目を画面から除去
             this.panels = undefined;
+            // 以前の項目配置を破棄
             this.fieldLines = undefined;
             // 個人情報を含む編集中の値を解放
             this.fields = [];
@@ -621,6 +688,7 @@ export default class UserCreateAssistant extends LightningElement {
             const message = getApexMessage(error, UNKNOWN_SAVE_RESULT);
             // 保存中に候補も失効していれば、編集を閉じて両方のエラーを表示
             if (!this.dependencyRecordTypeId && this.fields.some(field => field.controllerName)) {
+                // コピー元と新規の入力欄を破棄
                 this.panels = undefined;
                 this.showError(message + ' ' + DEPENDENCY_ERROR);
             } else {

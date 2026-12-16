@@ -451,8 +451,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.execute(input('stages'));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -471,8 +471,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.execute(input('replace'));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('操作'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('操作'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -553,8 +553,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.revokeAuthentication();
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -571,9 +571,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.getAuthenticationUrl();
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('認証を開始できません'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('認証を開始できません'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }

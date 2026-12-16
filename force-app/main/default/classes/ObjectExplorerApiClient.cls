@@ -3,6 +3,8 @@
  */
 public with sharing class ObjectExplorerApiClient {
 
+    private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
+
     private SalesforceApiClient client = new SalesforceApiClient();
     private Map<String, Dom.XmlNode> customDefinitions = new Map<String, Dom.XmlNode>();
 
@@ -20,7 +22,8 @@ public with sharing class ObjectExplorerApiClient {
                 throw new SalesforceApiClient.IntegrationException('カスタム項目のIDが不正です。');
             }
         }
-        String query = new ObjectExplorerFieldService().createAuditQuery(fieldIds);
+        // 検証済みのカスタム項目IDだけで監査情報の照会を構成
+        String query = this.fieldService.createAuditQuery(fieldIds);
         return this.client.request('tooling/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'), 'GET', null);
     }
 
@@ -31,9 +34,14 @@ public with sharing class ObjectExplorerApiClient {
      */
     public List<Map<String, Object>> readFieldAuditBatches(List<Set<Id>> batches) {
         List<Map<String, Object>> records = new List<Map<String, Object>>();
-        ObjectExplorerFieldService service = new ObjectExplorerFieldService();
+        // URLの長さに合わせて分割したID集合を順に照会
         for (Set<Id> batch : batches) {
-            records.addAll(service.readAuditRecords(readFieldAudit(batch)));
+            // 現在のID集合に対するTooling APIの応答を取得
+            Map<String, Object> response = readFieldAudit(batch);
+            // 応答が完結している場合だけ監査行を採用
+            List<Map<String, Object>> rows = this.fieldService.readAuditRecords(response);
+            // 各照会の明細を元のバッチ順に連結
+            records.addAll(rows);
         }
         return records;
     }

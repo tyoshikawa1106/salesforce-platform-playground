@@ -35,9 +35,9 @@ public with sharing class OrgExplorerController {
             // ロールのUser一覧には両方の権限が必要
             response.roleMembersEnabled = access.membershipEnabled && access.rolesEnabled;
             return response;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.createPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(e);
         }
     }
 
@@ -66,9 +66,9 @@ public with sharing class OrgExplorerController {
             }
             // 構造取得だけ独自の継続境界を使用
             return loadStructurePage(request, access);
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.createPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(e);
         }
     }
 
@@ -129,9 +129,9 @@ public with sharing class OrgExplorerController {
             OrgExplorerPageResponse response = service.createRoleSearchResults(records);
             // 検索候補と続きの有無を返却
             return response;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.createPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(e);
         }
     }
 
@@ -299,9 +299,9 @@ public with sharing class OrgExplorerController {
             OrgExplorerPageResponse response = service.createManagerSearchResults(wrapper, access);
             // 参照可能な候補だけを返却
             return response;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.createPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(e);
         }
     }
 

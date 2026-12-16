@@ -3,6 +3,8 @@
  */
 public with sharing class OrgExplorerService {
 
+    private OrgExplorerMemberService memberService = new OrgExplorerMemberService();
+
     private final Integer structurePageSize;
     private final Integer roleCandidateLimit;
 
@@ -150,12 +152,10 @@ public with sharing class OrgExplorerService {
         Map<Id, Integer> counts = getMemberCounts(groups, 'managerId');
         // 別の要求の可視情報を引き継がない応答を生成
         OrgExplorerPageResponse response = new OrgExplorerPageResponse();
-        // カードと一覧でユーザーの公開項目を揃える
-        OrgExplorerMemberService members = new OrgExplorerMemberService();
         // 上司本人の可視性を確認済みの行だけを変換
         for (User record : records) {
             // 参照不能な任意項目を共通変換で除去
-            OrgExplorerPageResponse.Node node = members.createUserNode(record, access);
+            OrgExplorerPageResponse.Node node = this.memberService.createUserNode(record, access);
             // 参照できた親だけを共通の接続処理へ渡す
             node.parentKey = getVisibleParentKey(node.kind, record.ManagerId, visibleParents);
             // 所属の項目権限と関連ロールの可視性を別々に適用
@@ -221,10 +221,12 @@ public with sharing class OrgExplorerService {
         // 候補の先読みから追加の絞り込み要否を通知
         response.hasMore = wrapper.groups.size() > 50;
         // 候補もカードと同じユーザー項目の公開規則を使用
-        OrgExplorerMemberService members = new OrgExplorerMemberService();
         // 関係先や個人メールを候補へ含めない
         for (User record : wrapper.records) {
-            response.nodes.add(members.createUserNode(record, access));
+            // 参照可能な利用者の情報だけで候補を構成
+            OrgExplorerPageResponse.Node node = this.memberService.createUserNode(record, access);
+            // 候補を検索順に追加
+            response.nodes.add(node);
         }
         // 可視性を確認した応答だけを公開
         return response;

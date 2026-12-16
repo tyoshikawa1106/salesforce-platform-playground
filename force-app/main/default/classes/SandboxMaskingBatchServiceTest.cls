@@ -21,8 +21,8 @@ private class SandboxMaskingBatchServiceTest {
                 try {
                     service.requireJob(missing);
                     Assert.fail();
-                } catch (SandboxMaskingService.MaskingException expected) {
-                    Assert.areEqual('マスキングの実行ジョブを取得できませんでした。', expected.getMessage());
+                } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.areEqual('マスキングの実行ジョブを取得できませんでした。', e.getMessage());
                 }
             }
             Test.stopTest();
@@ -116,8 +116,8 @@ private class SandboxMaskingBatchServiceTest {
             try {
                 service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, 5111222), rules, Event.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('対象外'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('対象外'));
             }
         }
     }
@@ -138,8 +138,8 @@ private class SandboxMaskingBatchServiceTest {
             try {
                 service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, updates.nextSequence), rules, Contact.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('使い切り'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('使い切り'));
             }
             Test.stopTest();
         }
@@ -207,8 +207,8 @@ private class SandboxMaskingBatchServiceTest {
             try {
                 service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<SObject>{source}, 5111222), new Map<String, String>{'Email' => 'UNKNOWN'}, Contact.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('置換方法'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('置換方法'));
             }
             Test.stopTest();
         }

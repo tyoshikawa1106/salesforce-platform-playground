@@ -195,8 +195,8 @@ private with sharing class ObjectExplorerControllerTest {
             try {
                 ObjectExplorerController.resolveClassifyOwners('{');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', error.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -817,9 +817,9 @@ private with sharing class ObjectExplorerControllerTest {
         try {
             new ObjectExplorerController().readFieldAudit(auditTargets());
             Assert.fail();
-        } catch (AuraHandledException error) {
-            Assert.isTrue(error.getMessage().contains(expected));
-            Assert.isFalse(error.getMessage().contains('PRIVATE_RESPONSE'));
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains(expected));
+            Assert.isFalse(e.getMessage().contains('PRIVATE_RESPONSE'));
         }
     }
 
@@ -831,8 +831,8 @@ private with sharing class ObjectExplorerControllerTest {
     private static String rejectedSaveMessage(String input) {
         try {
             ObjectExplorerController.saveClassifyData('Account', input);
-        } catch (AuraHandledException failure) {
-            return failure.getMessage();
+        } catch (AuraHandledException e) {
+            return e.getMessage();
         }
         Assert.fail();
         return null;

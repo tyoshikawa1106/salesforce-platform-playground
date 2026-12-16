@@ -45,6 +45,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     @TestVisible
     private SandboxMaskingBatch(Map<String, List<String>> selection) {
+        // 取引先を先頭に選択済みの対象を処理
         this('Account', selection);
     }
 
@@ -55,10 +56,14 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     @TestVisible
     private SandboxMaskingBatch(String objectName, Map<String, List<String>> selection) {
+        // 対象の定義を解決するための参照先を設定
         this.definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+        // 今回のバッチが処理する対象を記録
         this.objectName = objectName;
         this.manualFields = selection.clone();
+        // 対象別に成功と失敗を集計する領域を初期化
         this.results = new Map<String, SandboxMaskingBatchWrapper>();
+        // 電話とFAXで共用する連番の開始値を設定
         this.nextSequence = 5111222;
     }
 
@@ -69,10 +74,14 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     @TestVisible
     private SandboxMaskingBatch(String objectName, SandboxMaskingBatch previous) {
+        // 前のジョブで確定した対象定義を継承
         this.definition = previous.definition;
         this.objectName = objectName;
+        // 手動で選択した項目を次の対象へ引き継ぎ
         this.manualFields = previous.manualFields;
+        // 完了済み対象の集計を次のジョブ用に複製
         this.results = previous.results.clone();
+        // 前のジョブで未使用の先頭番号から再開
         this.nextSequence = previous.nextSequence;
     }
 
@@ -129,14 +138,18 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         // 対象オブジェクトの各項目に適用する置換方式を確定
         Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
+        // 今回処理するレコードと開始番号をまとめる
         SandboxMaskingBatchWrapper.ScopeInput input = new SandboxMaskingBatchWrapper.ScopeInput(scope, this.nextSequence);
+        // 置換対象だけで更新用レコードを構成
         SandboxMaskingBatchService.ScopeUpdates updates = this.service.buildUpdates(input, rules, info.getSObjectType());
         // 置換前後の値が同じ場合も割り当て済みの番号は再使用しない
         this.nextSequence = updates.nextSequence;
+        // 変更がないスコープでは更新を省略
         if (updates.records.isEmpty()) {
             return;
         }
         try {
+            // 行ごとに更新結果を取得して部分失敗を識別
             List<Database.SaveResult> saved = Database.update(updates.records, false, AccessLevel.SYSTEM_MODE);
             this.wrapper = this.service.summarize(this.wrapper, saved);
         } catch (DmlException e) {
@@ -163,6 +176,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         String warning = '';
         if (next < order.size()) {
             try {
+                // 次の対象に集計結果と連番を引き継ぎ
                 SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this);
                 // 後続の対象項目の宣言長に応じて処理単位を調整
                 Integer scopeSize = this.definition.calculateScopeSize(order[next], this.manualFields.get(order[next]));

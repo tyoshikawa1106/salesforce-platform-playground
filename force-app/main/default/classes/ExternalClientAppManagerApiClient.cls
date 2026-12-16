@@ -105,9 +105,9 @@ public with sharing class ExternalClientAppManagerApiClient {
             // 保存状態ではなく自動更新後の実接続で本人性を確認
             verifyIdentity();
             return 'AUTHENTICATED';
-        } catch (CalloutException error) {
+        } catch (CalloutException e) {
             // 標準の自動更新後も明示的に拒否される接続だけを再認証へ案内
-            if (new Set<String>{ 'HTTP 401', 'AUTHENTICATION_REQUIRED' }.contains(error.getMessage())) {
+            if (new Set<String>{ 'HTTP 401', 'AUTHENTICATION_REQUIRED' }.contains(e.getMessage())) {
                 return 'REQUIRED';
             }
             // 接続失敗時だけ未登録と通信・権限の問題を区別
@@ -199,7 +199,7 @@ public with sharing class ExternalClientAppManagerApiClient {
             if (value instanceof Map<String, Object>) {
                 return (Map<String, Object>) value;
             }
-        } catch (JSONException error) {
+        } catch (JSONException e) {
             // JSON解析エラーの本文断片を公開しない
             throw new CalloutException('API応答の形式を確認できません。');
         }

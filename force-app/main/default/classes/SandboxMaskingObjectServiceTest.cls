@@ -39,8 +39,8 @@ public class SandboxMaskingObjectServiceTest {
             try {
                 service.describeTarget('User');
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.areEqual('選択したオブジェクトを更新できません。', expected.getMessage());
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.areEqual('選択したオブジェクトを更新できません。', e.getMessage());
             }
             Test.stopTest();
         }
