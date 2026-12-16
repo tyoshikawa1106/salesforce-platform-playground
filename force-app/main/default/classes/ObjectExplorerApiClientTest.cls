@@ -19,8 +19,8 @@ private with sharing class ObjectExplorerApiClientTest {
                 try {
                     fields.readFieldAudit(ids);
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(String.isNotBlank(error.getMessage()));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(String.isNotBlank(e.getMessage()));
                 }
             }
             Assert.areEqual(0, Limits.getCallouts());
@@ -50,6 +50,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
+
         /**
          * 許可された Tooling クエリの照合
          * @param request 監査要求
@@ -78,9 +79,9 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.updateFields(new Map<String, Map<String, Object>>{'Account.Name' => new Map<String, Object>{'fullName' => 'Account.Name', 'businessStatus' => 'Active'}}, new Set<String>());
                 Assert.fail();
-            } catch (SalesforceApiClient.RejectedUpdateException error) {
-                Assert.isTrue(error.getMessage().contains('[OE-AUTH-401]'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (SalesforceApiClient.RejectedUpdateException e) {
+                Assert.isTrue(e.getMessage().contains('[OE-AUTH-401]'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -140,8 +141,8 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.updateFields(new Map<String, Map<String, Object>>{'Account.Example__c' => metadata}, new Set<String>{'Account.Example__c'});
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
             Assert.areEqual(sent, Limits.getCallouts());
             Test.stopTest();
@@ -180,6 +181,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * オブジェクトエクスプローラー画面
      */
     private class BulkMock implements HttpCalloutMock {
+
         private Set<String> names;
         /**
          * 読取・更新を許可する同じ対象を固定
@@ -188,6 +190,7 @@ private with sharing class ObjectExplorerApiClientTest {
         BulkMock(Set<String> names) {
             this.names = names;
         }
+
         /**
          * 一括読取と部分拒否を伴う更新を再現
          * @param request 一括SOAP要求
@@ -199,8 +202,8 @@ private with sharing class ObjectExplorerApiClientTest {
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
             if (request.getBody().contains('readMetadata')) {
-                Assert.areEqual(names.size(), request.getBody().countMatches('<met:fullNames>'));
-                for (String name : names) {
+                Assert.areEqual(this.names.size(), request.getBody().countMatches('<met:fullNames>'));
+                for (String name : this.names) {
                     records = '<records><fullName>' + name + '</fullName><label>' + name + '</label><type>Text</type></records>' + records;
                 }
                 response.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><readMetadataResponse xmlns="' + ns + '"><result>' + records + '</result></readMetadataResponse></env:Body></env:Envelope>');
@@ -210,7 +213,7 @@ private with sharing class ObjectExplorerApiClientTest {
             doc.load(request.getBody());
             Assert.areEqual('false', doc.getRootElement().getChildElement('Header', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('AllOrNoneHeader', ns).getChildElement('allOrNone', ns).getText());
             List<Dom.XmlNode> fields = doc.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', ns).getChildElements();
-            Assert.areEqual(names.size(), fields.size());
+            Assert.areEqual(this.names.size(), fields.size());
             Set<String> actual = new Set<String>();
             for (Dom.XmlNode field : fields) {
                 String name = field.getChildElement('fullName', ns).getText();
@@ -220,7 +223,7 @@ private with sharing class ObjectExplorerApiClientTest {
                 Boolean success = name != 'Account.Field0__c';
                 records = '<result><fullName>' + name + '</fullName><success>' + success + '</success>' + (success ? '' : '<errors><statusCode>INVALID_FIELD</statusCode></errors>') + '</result>' + records;
             }
-            Assert.areEqual(names, actual);
+            Assert.areEqual(this.names, actual);
             response.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><updateMetadataResponse xmlns="' + ns + '">' + records + '</updateMetadataResponse></env:Body></env:Envelope>');
             return response;
         }
@@ -258,8 +261,8 @@ private with sharing class ObjectExplorerApiClientTest {
                 try {
                     fields.readCustomFields(new Set<String>{target});
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains('不正'));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('不正'));
                 }
             }
             Test.stopTest();
@@ -277,14 +280,14 @@ private with sharing class ObjectExplorerApiClientTest {
             try {
                 fields.readClassifyData('Account', new Set<String>());
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('1～10'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('1～10'));
             }
             try {
                 fields.readClassifyData('Account', new Set<String>{ 'Name/invalid' });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不正'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
             }
             Assert.areEqual(0, Limits.getCallouts());
 
@@ -320,6 +323,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * オブジェクトエクスプローラー画面
      */
     private class AuthenticationMock implements HttpCalloutMock {
+
         /**
          * 認証拒否を返却
          * @param request 標準分類のSOAP要求
@@ -337,6 +341,7 @@ private with sharing class ObjectExplorerApiClientTest {
      * オブジェクトエクスプローラー画面
      */
     private class ResponseMock implements HttpCalloutMock {
+
         private String scenario;
         /**
          * 通信契約の検証ケースを選択
@@ -355,7 +360,7 @@ private with sharing class ObjectExplorerApiClientTest {
             Assert.isTrue(request.getEndpoint().startsWith('callout:SalesforceApi/'));
             HttpResponse response = new HttpResponse();
             response.setStatusCode(200);
-            if (new Set<String>{ 'classify', 'customRead' }.contains(scenario)) {
+            if (new Set<String>{ 'classify', 'customRead' }.contains(this.scenario)) {
                 respondRead(request, response);
             } else {
                 respondWrite(request, response);
@@ -369,7 +374,7 @@ private with sharing class ObjectExplorerApiClientTest {
          * @param response 返却する模擬応答
          */
         private void respondRead(HttpRequest request, HttpResponse response) {
-            if (scenario == 'classify') {
+            if (this.scenario == 'classify') {
                 String query = EncodingUtil.urlDecode(request.getEndpoint().substringAfter('?q='), 'UTF-8');
                 Assert.isTrue(query.contains('EntityDefinition.QualifiedApiName = \'Account\''));
                 Assert.isTrue(query.contains('QualifiedApiName IN (\'Name\')'));
@@ -378,7 +383,7 @@ private with sharing class ObjectExplorerApiClientTest {
                         new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ classifyRow() } }
                     )
                 );
-            } else if (scenario == 'customRead') {
+            } else if (this.scenario == 'customRead') {
                 Assert.areEqual('POST', request.getMethod());
                 Assert.isTrue(request.getBody().contains('readMetadata'));
                 response.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>' +
@@ -394,7 +399,7 @@ private with sharing class ObjectExplorerApiClientTest {
          * @param response 返却する模擬応答
          */
         private void respondWrite(HttpRequest request, HttpResponse response) {
-            if (scenario == 'customWrite') {
+            if (this.scenario == 'customWrite') {
                 Assert.areEqual('POST', request.getMethod());
                 Dom.Document document = new Dom.Document();
                 document.load(request.getBody());
@@ -408,7 +413,7 @@ private with sharing class ObjectExplorerApiClientTest {
                     '<updateMetadataResponse xmlns="http://soap.sforce.com/2006/04/metadata"><result>' +
                     '<fullName>Account.Example__c</fullName><success>true</success></result>' +
                     '</updateMetadataResponse></env:Body></env:Envelope>');
-            } else if (scenario == 'soap') {
+            } else if (this.scenario == 'soap') {
                 Assert.areEqual('POST', request.getMethod());
                 Assert.areEqual('updateMetadata', request.getHeader('SOAPAction'));
                 Assert.areEqual('text/xml; charset=UTF-8', request.getHeader('Content-Type'));

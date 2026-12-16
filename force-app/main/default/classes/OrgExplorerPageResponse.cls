@@ -67,6 +67,7 @@ public with sharing class OrgExplorerPageResponse {
         // 上限の案内を応答間で引き継がない
         this.memberNotice = '';
     }
+
     /**
      * 組織エクスプローラー画面
      */

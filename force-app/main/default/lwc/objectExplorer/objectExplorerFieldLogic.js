@@ -4,6 +4,7 @@
 export function fieldTypeLabel(field) {
     // DescribeのID型を参照関係と誤表示しない
     if (String(field.type || '').toUpperCase() === 'ID') {
+        // 識別子を独立した型として表示
         return 'ID';
     }
     // Salesforceの型表記を取得したまま基準にする
@@ -16,10 +17,14 @@ export function fieldTypeLabel(field) {
  * データ型の分類
  */
 export function fieldTypeGroup(field) {
+    // 表示と同じ型名を分類の基準に使用
     const label = fieldTypeLabel(field);
+    // 参照型は参照先の表記を区別
     if (String(field.type || '').toUpperCase() === 'REFERENCE') {
+        // 参照先名を除いた型名で分類
         return label.replace(/\s*[（(].*[）)]\s*$/u, '').trim();
     }
+    // 桁数と小数点以下の指定を除いて分類
     return label.replace(/\s*[（(][\d\s,，、.]*[）)]/gu, '').trim();
 }
 
@@ -37,6 +42,7 @@ export function compareFieldLabels(a, b) {
 export function structureFieldView(fields, locale, timeZone, previous) {
     // ページ移動や関連カードの描画では日時整形を繰り返さない
     if (previous?.source === fields && previous.locale === locale && previous.timeZone === timeZone) {
+        // 同じ表示条件の整形済み行を再利用
         return previous;
     }
     // フィルター済みの行順をそのまま保ち、再整列しない
@@ -49,6 +55,7 @@ export function structureFieldView(fields, locale, timeZone, previous) {
 export function formatStructureRows(fields, locale, timeZone) {
     // 対象なしでフォーマッターを生成しない
     if (!fields.length) {
+        // 対象項目がない場合は空の一覧を返却
         return [];
     }
     // Salesforceの言語とタイムゾーンに合わせ、分単位まで表示
@@ -71,6 +78,7 @@ export function formatStructureRows(fields, locale, timeZone) {
 function auditDisplay(date, userName, userId, formatter) {
     // 取得対象外の日時を補完せず、ユーザー名やリンクも表示しない
     if (!date) {
+        // 日時とユーザー名は未設定でリンクも非表示
         return { dateText: '—', userName: '—', url: '' };
     }
     // 画面とCSVで同じ日時表記を使用

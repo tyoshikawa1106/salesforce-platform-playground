@@ -2,6 +2,7 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingPreviewWrapper {
+
     // 追加オブジェクトの見出しに表示する組織のラベル
     @AuraEnabled public String objectLabel { get; set; }
     // 初期表示時に手動設定欄へ記入する項目 API 名

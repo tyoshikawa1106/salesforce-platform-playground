@@ -229,7 +229,7 @@ public with sharing class OrgExplorerMemberService {
     /**
      * 再照会対象のユーザー ID
      * @param fetched 標準ページ、空集合ではnull
-     * @return 最大1000件のID
+     * @return 表示対象のメンバーID
      */
     public Set<Id> getMemberIds(Database.CursorFetchResult fetched) {
         // 空カーソルも同じID索引の生成へ渡す

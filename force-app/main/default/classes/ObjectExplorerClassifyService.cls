@@ -6,21 +6,27 @@ public with sharing class ObjectExplorerClassifyService {
     private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
     /**
-     * 編集基準となる分類属性
+     * 編集開始時と保存直前の比較に使う分類属性の正規化
      * @param metadata APIから取得した最新定義
-     * @return 5属性の基準値
+     * @return 未設定値を空文字に揃え、コンプライアンス区分の重複と順序差を除いた分類属性
      */
-    public Map<String, Object> snapshot(Map<String, Object> metadata) {
+    public Map<String, Object> createSnapshot(Map<String, Object> metadata) {
+        // 元の項目定義を変更せずに比較用の値を保持
         Map<String, Object> result = new Map<String, Object>();
+        // 比較対象を編集可能な分類属性に限定
         for (String key : new List<String>{'complianceGroup', 'securityClassification', 'businessStatus', 'businessOwnerUser', 'businessOwnerGroup'}) {
             // 未設定だけを空文字へ揃え、取得済みの値は保持
             result.put(key, metadata.get(key) ?? '');
         }
+        // 複数選択の区分を比較用に分解
         String compliance = (String)result.get('complianceGroup');
-        // 空値も同じ正規化を通し、分類の有無で処理を分岐させない
+        // 重複した区分を一つに集約
         List<String> values = new List<String>(new Set<String>(compliance.split(';')));
+        // 選択順の違いによる変更判定を防止
         values.sort();
+        // APIと同じセミコロン区切りに復元
         result.put('complianceGroup', String.join(values, ';'));
+        // 比較用の分類属性だけを返却
         return result;
     }
 
@@ -45,7 +51,7 @@ public with sharing class ObjectExplorerClassifyService {
      * @return 分類以外を変更しない更新定義
      */
     public Map<String, Object> prepareUpdate(Map<String, Object> current, Map<String, Object> original, Map<String, Object> draft) {
-        Map<String, Object> baseline = snapshot(current);
+        Map<String, Object> baseline = createSnapshot(current);
         validateEditValues(original, draft, baseline.keySet());
         if (baseline != original) {
             throw ObjectExplorerAccessPolicy.createException('編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。');
@@ -70,6 +76,7 @@ public with sharing class ObjectExplorerClassifyService {
      * オブジェクトエクスプローラー画面
      */
     public class FieldContext {
+
         public String objectName;
         public String fieldName;
         public FieldDefinition definition;
@@ -157,6 +164,7 @@ public with sharing class ObjectExplorerClassifyService {
      * オブジェクトエクスプローラー画面
      */
     public class Preparation {
+
         private ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
         private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
         private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
@@ -175,8 +183,9 @@ public with sharing class ObjectExplorerClassifyService {
                 try {
                     prepared.add(prepareField(context, rows.get(context.fieldName), owners));
                 }
-                catch (Exception error) {
-                    prepared.add(results.failField(context, error));
+                catch (Exception e) {
+                    // 失敗した項目だけを更新対象から外して理由を保持
+                    prepared.add(results.failField(context, e));
                 }
             }
             return prepared;
@@ -210,7 +219,7 @@ public with sharing class ObjectExplorerClassifyService {
             // 同じ所有者レコードからAPI参照値を確定
             Map<String, Object> metadata = this.ownerService.createMetadataDraft(values, owners);
             // 取得した分類値を比較用に正規化
-            context.original = this.service.snapshot(metadata);
+            context.original = this.service.createSnapshot(metadata);
             // 入力を変更せず新しい状態を返却
             return context;
         }
@@ -246,7 +255,7 @@ public with sharing class ObjectExplorerClassifyService {
             // 複数選択の並び順を競合と誤判定しない
             Map<String, Object> baseline = this.ownerService.createMetadataDraft(original, this.ownerService.selectCachedOwner(context.ownerId, ownerRecords));
             // 複数選択の順序を比較基準へ正規化
-            baseline = this.service.snapshot(baseline);
+            baseline = this.service.createSnapshot(baseline);
             // カスタム項目の追加通信より前に競合を拒否
             if (baseline != context.original) {
                 throw ObjectExplorerAccessPolicy.createException('編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。');
@@ -287,7 +296,7 @@ public with sharing class ObjectExplorerClassifyService {
             // 設定済みの他属性を保持した新しい定義を生成
             context.metadata = this.service.prepareUpdate(current, context.original, context.draft);
             // 保存後確認用の期待値を確定
-            context.expected = this.service.snapshot(context.metadata);
+            context.expected = this.service.createSnapshot(context.metadata);
             // 入力を変更せず新しい状態を返却
             return context;
         }
@@ -335,6 +344,15 @@ public with sharing class ObjectExplorerClassifyService {
     }
 
     /**
+     * 一括送信する項目定義と送信後の照合に使う入力順の状態
+     */
+    public class UpdateRequest {
+
+        public Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>();
+        public List<FieldContext> contexts = new List<FieldContext>();
+    }
+
+    /**
      * オブジェクトエクスプローラー画面
      */
     public class SaveResults {
@@ -363,35 +381,45 @@ public with sharing class ObjectExplorerClassifyService {
         /**
          * 一括更新する項目の完全名
          * @param contexts 項目別の検証結果
-         * @return 完全名と同じ項目の状態の対応
+         * @return 完全名別の送信データと送信対象を記録した状態
          */
-        public Map<String, FieldContext> selectUpdates(List<FieldContext> contexts) {
-            // 検証済みで実際に変更がある項目だけを送信
-            Map<String, FieldContext> result = new Map<String, FieldContext>();
-            // 同じ対象ごとの結果を入力順で処理
+        public UpdateRequest selectUpdates(List<FieldContext> contexts) {
+            // 更新対象と項目別の処理状況を同じ要求に保持
+            UpdateRequest request = new UpdateRequest();
             for (FieldContext context : contexts) {
-                // 失敗や変更不要の項目は更新しない
-                if (!context.completed && context.original != context.expected) {
-                    result.put(context.objectName + '.' + context.fieldName, context);
+                // 確定済みと変更のない項目は送信せず、元の位置を維持
+                if (context.completed || context.original == context.expected) {
+                    // 送信しない項目も結果の並びに保持
+                    request.contexts.add(context);
+                    continue;
                 }
+                // 送信前の入力を変更せずに照合用の状態を作成
+                FieldContext pending = new FieldContext(context);
+                // 送信対象として結果照合の対象に追加
+                pending.sent = true;
+                // 送信予定の項目を入力順に保持
+                request.contexts.add(pending);
+                // 完全修飾名に更新内容を対応付け
+                request.fields.put(context.objectName + '.' + context.fieldName, context.metadata);
             }
-            // 生成した照合結果を返却
-            return result;
+            // 送信項目と照合用の状態をまとめて返却
+            return request;
         }
 
         /**
          * 一括更新失敗の対象項目への反映
-         * @param contexts 保存対象の状態
+         * @param request 実際に送信した項目と入力順の状態
          * @param error Controllerで捕捉した一括通信の失敗
          * @return 確定済み・変更なしを保持した入力順の状態
          */
-        public List<FieldContext> failUpdates(List<FieldContext> contexts, Exception error) {
-            Map<String, FieldContext> selected = selectUpdates(contexts);
+        public List<FieldContext> failUpdates(UpdateRequest request, Exception error) {
             List<FieldContext> updated = new List<FieldContext>();
-            for (FieldContext context : contexts) {
+            // 通信失敗後も入力順に結果を復元
+            for (FieldContext context : request.contexts) {
                 // 送信対象だけを失敗へ変換し、確定済み・変更なしは保持
                 String name = context.objectName + '.' + context.fieldName;
-                updated.add(selected.containsKey(name) ? failField(context, error) : context);
+                // 今回送信した項目だけに更新失敗を反映
+                updated.add(request.fields.containsKey(name) ? failField(context, error) : context);
             }
             return updated;
         }
@@ -453,9 +481,10 @@ public with sharing class ObjectExplorerClassifyService {
             ObjectExplorerApiProtocol.SaveState state = new ObjectExplorerApiProtocol.SaveState();
             state.sent = context.sent;
             state.rejected = error instanceof SalesforceApiClient.RejectedUpdateException;
-            String stage = ObjectExplorerApiProtocol.saveStage(state);
+            // 更新の送信状況から利用者に案内する復旧手順を判定
+            String stage = ObjectExplorerApiProtocol.getSaveStage(state);
             // 制御済み理由と段階だけを公開する
-            String message = stage + '：' + ObjectExplorerApiProtocol.safeSaveMessage(error);
+            String message = stage + '：' + ObjectExplorerApiProtocol.getSafeSaveMessage(error);
             // 同じ項目の確定結果を生成
             context.result = new Map<String, Object>{'apiName' => context.fieldName, 'success' => false, 'message' => prefix + message};
             // 後続で上書きしない確定状態へ変更

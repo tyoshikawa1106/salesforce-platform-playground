@@ -17,6 +17,7 @@ private class ApexBatchExplorerSelectorTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Integer before = Limits.getQueries();
+            Assert.isTrue(selector.getLinks(null).isEmpty());
             Assert.isTrue(selector.getLinks(new Set<Id>()).isEmpty());
             Assert.areEqual(before,Limits.getQueries());
             Test.stopTest();
@@ -42,6 +43,40 @@ private class ApexBatchExplorerSelectorTest {
                     Assert.areNotEqual(criteria.boundary, following[0].DurableId);
                 }
             }
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 所有者未指定時の照会省略と指定ユーザーの取得
+     */
+    @IsTest
+    static void testSelectOwners() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Integer before = Limits.getQueries();
+            Assert.isTrue(selector.selectOwners(null).isEmpty());
+            Assert.isTrue(selector.selectOwners(new Set<Id>()).isEmpty());
+            Assert.areEqual(before, Limits.getQueries());
+            List<User> owners = selector.selectOwners(new Set<Id>{testAdminUser.Id});
+            Test.stopTest();
+            Assert.areEqual(1, owners.size());
+            Assert.areEqual(testAdminUser.Id, owners[0].Id);
+            Assert.isNotNull(owners[0].Name);
+        }
+    }
+
+    /**
+     * バッチクラスがない場合の実装インターフェース照会の省略
+     */
+    @IsTest
+    static void testGetBatchInterfaces() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Integer before = Limits.getQueries();
+            Assert.isTrue(selector.getBatchInterfaces(null).isEmpty());
+            Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>()).isEmpty());
+            Assert.areEqual(before, Limits.getQueries());
             Test.stopTest();
         }
     }

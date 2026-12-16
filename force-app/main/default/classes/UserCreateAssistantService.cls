@@ -2,7 +2,8 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantService {
-    // 日付・日時・時刻の値だけを標準の JSON 形式に変換
+
+    private static final Set<String> CHOICE_INPUT_TYPES = new Set<String>{'picklist', 'multipicklist'};
     private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
 
     /**
@@ -83,21 +84,23 @@ public with sharing class UserCreateAssistantService {
         // 未選択または不可視のユーザーを拒否
         User source = requireSource(sources);
         // 利用者に表示する行をまとめる
-        UserCreateAssistantWrapper form = new UserCreateAssistantWrapper();
+        UserCreateAssistantWrapper wrapper = new UserCreateAssistantWrapper();
         // 同じ表示規約で各行を整形
         FieldPresentation presentation = new FieldPresentation(source);
         // 画面用の値はサーバーで許可した項目だけから生成
         for (String name : orderedNames) {
-            form.fields.add(presentation.createRow(name, groups.get(name)));
+            // 項目の定義とグループから入力行を構成
+            wrapper.fields.add(presentation.createRow(name, groups.get(name)));
         }
         // 行の一覧を返却
-        return form;
+        return wrapper;
     }
 
     /**
      * ユーザー作成アシスタント画面
      */
     private class FieldPresentation {
+
         private final Map<String,Object> values;
 
         /**
@@ -105,7 +108,8 @@ public with sharing class UserCreateAssistantService {
          * @param source 参照権限に従って取得したコピー元
          */
         private FieldPresentation(User source) {
-            values = source.getPopulatedFieldsAsMap();
+            // 取得済みのコピー元項目を表示行の組み立てに再利用
+            this.values = source.getPopulatedFieldsAsMap();
         }
 
         /**
@@ -113,7 +117,8 @@ public with sharing class UserCreateAssistantService {
          * @return ユーザーライセンス名
          */
         private String getLicenseName() {
-            SObject profile = (SObject)values.get('Profile');
+            // コピー元のライセンスを参照するプロファイルを取得
+            SObject profile = (SObject)this.values.get('Profile');
             SObject license = (SObject)profile?.getPopulatedFieldsAsMap().get('UserLicense');
             return (String)license?.get('Name');
         }
@@ -138,19 +143,27 @@ public with sharing class UserCreateAssistantService {
             // 参照項目や選択リストでは表示と入力の値を区別
             String inputType = UserCreateAssistantFieldCatalog.getInputType(field);
             // Apex 固有の日時表現をクライアントに渡さない
-            String raw = formatValue(values.get(name), inputType);
+            String raw = formatValue(this.values.get(name), inputType);
             // 取得できた関連先名を優先
             String display = raw;
             // 関連レコードを取得できた項目だけ、名称を表示できるか照合
-            SObject related = (SObject)values.get(field.getRelationshipName());
+            SObject related = (SObject)this.values.get(field.getRelationshipName());
             if (related != null && UserCreateAssistantFieldCatalog.getNamedRelation(field) != null) {
                 display = (String)related.get('Name');
             }
             // 選択肢のラベルを入力と表示の双方で使用
-            List<Map<String,String>> options = new List<Map<String,String>>();
+            List<Map<String,String>> options;
             // 選択リストだけ候補を展開
-            if (inputType == 'picklist' || inputType == 'multipicklist') {
-                display = formatChoices(field, raw, options);
+            if (CHOICE_INPUT_TYPES.contains(inputType)) {
+                // 選択値を表示ラベルと候補の組に変換
+                ChoicePresentation choices = formatChoices(field, raw);
+                // 現在の選択内容を表示値に反映
+                display = choices.display;
+                // 入力欄に有効な選択候補を設定
+                options = choices.options;
+            } else {
+                // 候補を持たない入力欄には空の一覧を設定
+                options = new List<Map<String,String>>();
             }
             // サーバーとクライアントで同じ固定条件を使用
             Boolean editable = inputType != 'readonly';
@@ -175,10 +188,11 @@ public with sharing class UserCreateAssistantService {
          * 選択肢の表示形式への変換
          * @param field 判定対象の項目
          * @param raw 変換前の入力値
-         * @param options 選択肢の一覧
-         * @return 選択肢の表示形式への変換
+         * @return 現在値の表示名と有効な選択肢
          */
-        private String formatChoices(Schema.DescribeFieldResult field, String raw, List<Map<String,String>> options) {
+        private ChoicePresentation formatChoices(Schema.DescribeFieldResult field, String raw) {
+            // 現在値と候補を同じ項目定義から構成
+            ChoicePresentation choices = new ChoicePresentation();
             // 保存済みの選択値だけをラベル変換の対象とし、複数選択の順序を保持
             List<String> selected = String.isBlank(raw) ? new List<String>() : raw.split(';');
             Map<String,String> labels = new Map<String,String>();
@@ -189,7 +203,8 @@ public with sharing class UserCreateAssistantService {
                 String value = entry.getValue();
                 String label = entry.getLabel();
                 if (entry.isActive()) {
-                    options.add(new Map<String,String>{'value'=>value, 'label'=>label});
+                    // 保存値と表示ラベルを対にして候補に追加
+                    choices.options.add(new Map<String,String>{'value'=>value, 'label'=>label});
                 }
                 // 無効化済みの選択値も元ユーザーの表示名に変換
                 if (labels.containsKey(value)) {
@@ -199,7 +214,10 @@ public with sharing class UserCreateAssistantService {
             for (Integer i = 0; i < selected.size(); i++) {
                 selected[i] = labels.get(selected[i]);
             }
-            return selected.isEmpty() ? null : String.join(selected, '、');
+            // 未選択なら空にし複数の選択ラベルを連結
+            choices.display = selected.isEmpty() ? null : String.join(selected, '、');
+            // 選択内容と編集候補をまとめて返却
+            return choices;
         }
 
         /**
@@ -320,5 +338,24 @@ public with sharing class UserCreateAssistantService {
         }
         // グループ由来の割り当てと直接付与を区別
         return (item.PermissionSetGroupId != null ? request.copyPermissionSetGroups : request.copyPermissionSets) == true;
+    }
+
+    /**
+     * コピー元ユーザーの検索に使用するプロファイルIDの抽出
+     * @param profiles 実行者から参照できる社内向けプロファイル
+     * @return レコードピッカーの絞り込みに使用するID一覧
+     */
+    public List<Id> getSourceProfileIds(List<Profile> profiles) {
+        // 表示名に依存せずプロファイルIDで候補を制限
+        return new List<Id>(new Map<Id, Profile>(profiles).keySet());
+    }
+
+    /**
+     * 現在の選択値の表示名と新規選択できる候補
+     */
+    private class ChoicePresentation {
+
+        public String display;
+        public List<Map<String,String>> options = new List<Map<String,String>>();
     }
 }

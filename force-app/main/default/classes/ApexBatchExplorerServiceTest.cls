@@ -75,7 +75,7 @@ private class ApexBatchExplorerServiceTest {
      * クラスごとにコールアウト可否と状態保持の有無を表示
      */
     @IsTest
-    static void testAddBatchInterfaces() {
+    static void testBuildBatchRows() {
         System.runAs(testAdminUser) {
             List<Map<String,Object>> rows = new List<Map<String,Object>>{
                 new Map<String,Object>{'className'=>'Outer.Work'},
@@ -85,12 +85,13 @@ private class ApexBatchExplorerServiceTest {
                 '[{"ClassName":"Outer.Work","InterfaceName":"AllowsCallouts"},{"ClassNamespacePrefix":"pkg","ClassName":"Outer.Work","InterfaceName":"Stateful"}]',
                 List<ApexTypeImplementor>.class);
             Test.startTest();
-            service.addBatchInterfaces(rows,interfaces);
+            List<Map<String,Object>> enrichedRows = service.buildBatchRows(rows, interfaces);
             Test.stopTest();
-            Assert.areEqual('あり',rows[0].get('allowsCallouts'));
-            Assert.areEqual('なし',rows[0].get('stateful'));
-            Assert.areEqual('なし',rows[1].get('allowsCallouts'));
-            Assert.areEqual('あり',rows[1].get('stateful'));
+            Assert.areEqual('あり',enrichedRows[0].get('allowsCallouts'));
+            Assert.areEqual('なし',enrichedRows[0].get('stateful'));
+            Assert.areEqual('なし',enrichedRows[1].get('allowsCallouts'));
+            Assert.areEqual('あり',enrichedRows[1].get('stateful'));
+            Assert.isFalse(rows[0].containsKey('stateful'));
         }
     }
 
@@ -103,12 +104,17 @@ private class ApexBatchExplorerServiceTest {
             Test.startTest();
             CronTrigger slot = (CronTrigger)JSON.deserialize('{"OwnerId":"005000000000001","State":"WAITING","CreatedDate":"2026-01-01T01:00:00Z",' +
                 '"CronJobDetail":{"Name":"夜間","JobType":"7"}}',CronTrigger.class);
-            ApexBatchExplorerWrapper schedule = service.buildSchedules(new List<CronTrigger>{slot},new List<AggregateResult>(),new Map<Id,String>{slot.OwnerId=>'山田 太郎'});
+            User owner = (User)JSON.deserialize('{"Id":"005000000000001","Name":"山田 太郎"}', User.class);
+            ApexBatchExplorerWrapper schedule = service.buildSchedules(new List<CronTrigger>{slot}, new List<AggregateResult>(), new List<User>{owner});
+            ApexBatchExplorerWrapper hidden = service.buildSchedules(new List<CronTrigger>{slot}, new List<AggregateResult>(), new List<User>());
+            Assert.areEqual(1, hidden.rows.size());
+            Assert.isNull(hidden.rows[0].get('ownerName'));
+            Assert.areEqual(1, schedule.rows.size());
             Assert.areEqual('山田 太郎',schedule.rows[0].get('ownerName'));
             Assert.isFalse(schedule.rows[0].containsKey('targetBatch'));
             Assert.isNull(schedule.rows[0].get('scheduler'));
             Assert.areEqual(Datetime.newInstanceGmt(2026,1,1,1,0,0),schedule.rows[0].get('created'));
-             Test.stopTest();
+            Test.stopTest();
         }
     }
 
@@ -123,7 +129,7 @@ private class ApexBatchExplorerServiceTest {
                 '"NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
             ApexBatchExplorerWrapper history = service.buildJobs(new List<AsyncApexJob>{job,job},1);
             Assert.areEqual('pkg.A',history.rows[0].get('className'));
-             Test.stopTest();
+            Test.stopTest();
         }
     }
 

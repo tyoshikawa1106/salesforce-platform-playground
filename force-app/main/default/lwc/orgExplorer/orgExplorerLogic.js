@@ -229,35 +229,53 @@ export function selectView(model, selectedKey) {
  * ロール・上司階層の右方向の親子配置
  */
 function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree) {
+    // ノード別の描画位置を管理
     const positions = new Map();
+    // 階層ごとの囲み枠を保持
     const frames = [];
+    // 枠とカードの間隔を確保
     const padding = 24;
+    // 描画領域の外周に余白を設定
     const outerMargin = 16;
+    // 最初の枠を左端の余白に配置
     let frameX = outerMargin;
+    // 図の最小幅を確保
     let width = 600;
+    // 図の最小高を確保
     let height = 420;
     // 可視の最上位を先に置き、親子関係が循環した孤立ノードも一度だけ配置する。
     for (const root of [...roots, ...keys]) {
+        // 配置済みの起点を除外
         if (positions.has(root))
             continue;
+        // 起点を最上位として階層の走査を開始
         const stack = [{ key: root, depth: 0 }];
+        // 枠の左端から先頭列の位置を算出
         const columnX = frameX + padding;
+        // 外周と枠の余白から先頭行を決定
         const top = outerMargin + padding;
+        // 最初のカードを上端に配置
         let y = top;
+        // 先頭行を階層変化の比較対象から除外
         let previousDepth = -1;
+        // 先頭列を枠の右端計算の基準に設定
         let right = columnX;
         // 深さ優先で最初の子を親と同じ行に置き、兄弟に戻ると次の行へ移る。
         while (stack.length) {
+            // 次に配置するノードと階層を取得
             const { key, depth } = stack.pop();
+            // 同じノードの重複配置を防止
             if (positions.has(key))
                 continue;
             // 全体表示では最上位直下の枝同士に広い間隔を取る。
             if (depth <= previousDepth)
                 y += cardHeight + (depth === 1 && !isSubtree ? 32 : 16);
             previousDepth = depth;
+            // 階層の深さに合わせてカードを右に配置
             const x = columnX + depth * (cardWidth + 80);
             positions.set(key, { x, y, depth });
             right = Math.max(right, x + cardWidth);
+            // 下位のノードを取得
             const siblings = children.get(key);
             for (let index = siblings.length - 1; index >= 0; index -= 1)
                 stack.push({ key: siblings[index], depth: depth + 1 });
@@ -274,6 +292,7 @@ function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree
         // 枠線の間を32px空けて次の最上位を配置する。
         frameX += frame.width + 32;
     }
+    // 配置結果と必要な描画領域を返却
     return { positions, frames, width, height };
 }
 
@@ -308,7 +327,9 @@ export function buildView(graph, mode, fieldLabels = {}) {
     });
     // カードの情報と選択状態は二つの配置で共用する。
     const { positions, frames, width, height } = hierarchyLayout(keys, roots, children, cardWidth, cardHeight, graph.isSubtree);
+    // 座標と深さから表示行を構成
     const rows = Array.from(positions, ([key, { x, y, depth }]) => {
+        // 配置した位置に対応するノード情報を取得
         const node = graph.nodes[key];
         // 選択を色だけで表現しない。
         const selected = graph.selectedKey === key;

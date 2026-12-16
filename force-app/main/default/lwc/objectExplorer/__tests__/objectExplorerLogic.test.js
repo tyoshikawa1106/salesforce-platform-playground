@@ -1,9 +1,7 @@
-import {
-    applyClassifyBatch, applyClassifyCsv, buildRelationBoard, clientErrorDetails,
-    classifyBatches, classifyChanges, csvFileName, csvParts, classifyFieldView,
-    classifyInput, classifySummary, createClassifyEdits,
-    fieldListView, objectOptionScrollTop, objectOptionWindow, readClassifyCsv, visibleRelations
-} from '../objectExplorerLogic';
+import { classifyInput, normalizeClassify, createOwnerOptions } from '../objectExplorerClassifyLogic';
+import { fieldTypeGroup, structureFieldView } from '../objectExplorerFieldLogic';
+import { csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from '../objectExplorerCsv';
+import { applyClassifyBatch, buildRelationBoard, clientErrorDetails, classifyBatches, classifyChanges, classifyFieldView, classifySummary, createClassifyEdits, fieldListView, objectOptionScrollTop, objectOptionWindow, visibleRelations } from '../objectExplorerLogic';
 
 it('構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける', () => {
     const at = new Date('2026-11-24T15:00:00.123Z');
@@ -314,4 +312,37 @@ it('分類CSVで保護文字だけを長さから除外し、空白で上限を�
     expect(read('=' + 'a'.repeat(4095)).errors).toEqual([]);
     expect(read('=' + 'a'.repeat(4096)).errors[0].message).toContain('長すぎ');
     expect(read(' '.repeat(4097)).errors[0].message).toContain('長すぎ');
+});
+
+
+it('分類の重複と順序だけの差を吸収し、未設定の単一選択は空文字にする', () => {
+    expect(normalizeClassify({ complianceGroup: 'B;A;B;' })).toEqual({
+        complianceGroup: 'A;B', securityClassification: '', businessStatus: ''
+    });
+});
+
+it('候補にない現在の所有者だけを追加し元の一覧は維持する', () => {
+    const owner = { value: '005', label: '担当者' };
+    const ownerOptions = [{ value: '00G', label: '担当グループ' }];
+    const combined = createOwnerOptions(ownerOptions, owner);
+    expect(combined).toEqual([...ownerOptions, owner]);
+    expect(createOwnerOptions(combined, owner)).toEqual(combined);
+    expect(createOwnerOptions(ownerOptions, { value: '' })).toEqual(ownerOptions);
+    expect(ownerOptions).toHaveLength(1);
+});
+
+it('データ型の絞り込みでは参照先と数値の桁数を除外する', () => {
+    expect(fieldTypeGroup({ type: 'REFERENCE', typeLabel: '参照関係（取引先）' })).toBe('参照関係');
+    expect(fieldTypeGroup({ type: 'DOUBLE', typeLabel: '数値(18, 2)' })).toBe('数値');
+    expect(fieldTypeGroup({ type: 'ID' })).toBe('ID');
+});
+
+it('項目構造の行は元データ・言語・タイムゾーンが一致する場合だけ再利用する', () => {
+    const structureFields = [{ type: 'ID', historyTracked: false }];
+    const view = structureFieldView(structureFields, 'ja', 'Asia/Tokyo');
+    expect(view.rows[0]).toMatchObject({ typeLabel: 'ID', historyUntracked: true, descriptionDisplay: '—' });
+    expect(structureFieldView(structureFields, 'ja', 'Asia/Tokyo', view)).toBe(view);
+    expect(structureFieldView([...structureFields], 'ja', 'Asia/Tokyo', view)).not.toBe(view);
+    expect(structureFieldView(structureFields, 'en', 'Asia/Tokyo', view)).not.toBe(view);
+    expect(structureFieldView(structureFields, 'ja', 'UTC', view)).not.toBe(view);
 });

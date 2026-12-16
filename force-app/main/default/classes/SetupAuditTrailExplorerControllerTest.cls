@@ -37,7 +37,7 @@ private class SetupAuditTrailExplorerControllerTest {
             Map<String, Object> query = new Map<String, Object>{ 'monthStart' => month, 'cutoff' => cutoff };
             Assert.areEqual(cutoff, SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
             query.put('monthStart', month.addMonths(-1));
-            Assert.areEqual(SetupAuditTrailExplorerService.midnight(month),
+            Assert.areEqual(SetupAuditTrailExplorerService.getMidnight(month),
                 SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
             Test.stopTest();
         }
@@ -72,7 +72,7 @@ private class SetupAuditTrailExplorerControllerTest {
             try {
                 SetupAuditTrailExplorerController.load('{');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
+            } catch (AuraHandledException e) {
                 Assert.areEqual(queriesBeforeInvalidRequest + 1, Limits.getQueries());
             }
 
@@ -129,12 +129,10 @@ private class SetupAuditTrailExplorerControllerTest {
      * 対象月に含まれる重複のない検索候補
      */
     @IsTest
-    static void testLoadDistinctFilterOptions() {
+    static void testLoadOptionsAt1() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.loadDistinctFilterOptions(
-                Date.newInstance(2000, 1, 1), null, null
-            );
+            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01"}');
             Test.stopTest();
             Assert.isTrue(result.options.get('action').isEmpty());
             Assert.isTrue(result.buckets.isEmpty());
@@ -146,14 +144,14 @@ private class SetupAuditTrailExplorerControllerTest {
      * 不完全なカーソルと続きの取得位置がない要求の拒否
      */
     @IsTest
-    static void testLoadOptionsAt() {
+    static void testLoadOptionsAt2() {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 不完全な候補カーソルの拒否
             try {
                 SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01","nextTime":"2000-01-02T00:00:00Z"}');
                 Assert.fail();
-            } catch (AuraHandledException expected) {
+            } catch (AuraHandledException e) {
                 Assert.areEqual(1, Limits.getQueries());
             }
 
@@ -169,10 +167,10 @@ private class SetupAuditTrailExplorerControllerTest {
      * 履歴のない月の件数
      */
     @IsTest
-    static void testCountMonth() {
+    static void testCountMatches1() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Integer total = SetupAuditTrailExplorerController.countMonth(Date.newInstance(2000, 1, 1));
+            Integer total = SetupAuditTrailExplorerController.countMatches('{"monthStart":"2000-01-01"}');
             Test.stopTest();
             Assert.areEqual(0, total);
         }
@@ -182,7 +180,7 @@ private class SetupAuditTrailExplorerControllerTest {
      * 一致する履歴がない検索の件数
      */
     @IsTest
-    static void testCountMatches() {
+    static void testCountMatches2() {
         System.runAs(testAdminUser) {
             Date month = Date.newInstance(2000, 1, 1);
             Id userId = UserInfo.getUserId();
@@ -214,7 +212,7 @@ private class SetupAuditTrailExplorerControllerTest {
                 SetupAuditTrailExplorerController.load(JSON.serialize(criteria));
             }
             return false;
-        } catch (AuraHandledException expected) {
+        } catch (AuraHandledException e) {
             return Limits.getQueries() == queries + 2;
         }
     }

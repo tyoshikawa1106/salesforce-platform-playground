@@ -121,6 +121,7 @@ public with sharing class OrgExplorerCursorCodec {
         // 未指定だけを初回として許可
         return String.isBlank(encoded) || (cursor?.lastId?.getSObjectType() == expectedType);
     }
+
     /**
      * 継続カーソルの復元と利用可否の検証
      * @param value 符号化された継続値

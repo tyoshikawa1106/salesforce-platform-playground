@@ -36,7 +36,9 @@ export default class ObjectExplorerLookup extends LightningElement {
         const list = this.template.querySelector('.c-option-scroll');
         // 表示中の候補だけを計測
         if (!list) {
+            // 適用済みのスクロール位置を破棄
             this.appliedScrollTop = undefined;
+            // 非表示の候補への位置調整を中止
             return;
         }
         // 行高をCSSで上書きせず、SLDSとブラウザの実測値を座標計算へ渡す
@@ -87,6 +89,7 @@ export default class ObjectExplorerLookup extends LightningElement {
     handleSearchKey(event) {
         // IME変換中は候補を確定しない
         if (event.isComposing || this.disabled) {
+            // 変換中と操作不可の入力を無視
             return;
         }
         // Deleteによる解除も親の未保存確認を経由する
@@ -131,6 +134,7 @@ export default class ObjectExplorerLookup extends LightningElement {
     handleSearchBlur(event) {
         // 同じ候補内の移動は維持
         if (event.currentTarget.contains(event.relatedTarget)) {
+            // 検索欄内の移動では候補を維持
             return;
         }
         // 未確定の候補を閉じる
@@ -159,42 +163,49 @@ export default class ObjectExplorerLookup extends LightningElement {
      * 検索欄コンテナの CSS クラス
      */
     get lookupContainerClass() {
+        // 選択済みの表示スタイルを切り替え
         return `slds-combobox_container${this.selected ? ' slds-has-selection' : ''}`;
     }
     /**
      * コンボボックスの CSS クラス
      */
     get lookupComboboxClass() {
+        // 展開状態に合わせて候補の表示を制御
         return `slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click${this.candidatesOpen ? ' slds-is-open' : ''}`;
     }
     /**
      * 候補リスト ID
      */
     get objectListboxId() {
+        // 展開時だけ入力欄に候補一覧を関連付け
         return this.candidatesOpen ? 'object-options' : null;
     }
     /**
      * 表示範囲内の候補
      */
     get lookupOptions() {
+        // 描画範囲の候補を返却
         return this.candidateView.items;
     }
     /**
      * 候補リスト上端の余白
      */
     get candidateTopStyle() {
+        // 先頭側の省略行に必要な余白を設定
         return this.candidateView.topStyle;
     }
     /**
      * 候補リスト下端の余白
      */
     get candidateBottomStyle() {
+        // 末尾側の省略行に必要な余白を設定
         return this.candidateView.bottomStyle;
     }
     /**
      * 候補の空判定
      */
     get noCandidates() {
+        // 取得完了後に候補なしを判定
         return !this.loading && !this.candidateView.items.length;
     }
 }

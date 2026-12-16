@@ -16,6 +16,7 @@ export default class OrgExplorerCanvas extends LightningElement {
      */
     @api
     get model() {
+        // 現在の描画モデルを公開
         return this._model;
     }
     /**
@@ -60,8 +61,10 @@ export default class OrgExplorerCanvas extends LightningElement {
     renderedCallback() {
         // 不正なモデルはTypeErrorになる前に具体的な固定理由で通知
         if (this.modelIssue) {
+            // 新しいモデルの検証前にエラー状態を解除
             this.modelIssue = false;
             this.reportCanvasError(new TypeError(), 'renderedCallback', 'model-validation', 'ORG-JS-MODEL');
+            // 不正なモデルの描画を中止
             return;
         }
         // 選択中の子ではなく、現在の最上位ノードを確認
@@ -187,7 +190,9 @@ export default class OrgExplorerCanvas extends LightningElement {
             this.cancelPendingFrame();
             // 任意の描画APIを使えない環境では移動位置を同期反映
             if (typeof requestAnimationFrame !== 'function') {
+                // 既存の倍率を維持して表示位置を更新
                 this.viewport = { ...this.viewport, ...position };
+                // 調整済みの位置に再移動しない
                 return;
             }
             // 取消後のコールバックから新しい表示位置を上書きしない。
@@ -216,6 +221,7 @@ export default class OrgExplorerCanvas extends LightningElement {
             } catch (error) {
                 // 呼出し自体が許可されない環境では予約を残さず同期反映
                 this.frame = null;
+                // 移動後の座標を表示範囲に反映
                 this.viewport = { ...this.viewport, ...position };
                 // APIの利用不可以外の失敗だけを処理位置とともに通知
                 if (error?.name !== 'TypeError' && error?.name !== 'NotSupportedError') {
@@ -237,6 +243,7 @@ export default class OrgExplorerCanvas extends LightningElement {
         this.frameVersion += 1;
         // 切断や操作終了時に同じ予約を再び取り消さない。
         const frame = this.frame;
+        // 描画予約を解除
         this.frame = null;
         // 取消機能がない場合も世代番号で古い描画を無効化済み。
         if (frame === null || typeof cancelAnimationFrame !== 'function')
@@ -312,6 +319,7 @@ export default class OrgExplorerCanvas extends LightningElement {
                 // 端に到達しているときは同じ位置で再描画しない。
                 if (next.x !== this.viewport.x || next.y !== this.viewport.y)
                     this.viewport = next;
+                // 新しい表示範囲の反映後に処理を終了
                 return;
             }
             // 領域内のポインタ位置を使用

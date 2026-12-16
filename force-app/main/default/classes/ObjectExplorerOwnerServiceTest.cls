@@ -5,8 +5,8 @@
 private with sharing class ObjectExplorerOwnerServiceTest {
 
     private static ObjectExplorerOwnerService service = new ObjectExplorerOwnerService();
-    private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
 
+    private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -151,8 +151,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             try {
                 csv.parseIds('["001000000000001AAA"]');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('18桁'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('18桁'));
             }
 
             // CSV照合の上限を確認
@@ -162,8 +162,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             try {
                 limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId, ownerId }));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('2件'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('2件'));
             }
             Test.stopTest();
         }
@@ -214,8 +214,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
                     ''
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('無効'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('無効'));
             }
             Test.stopTest();
         }
@@ -243,8 +243,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
                     }
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('特定'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('特定'));
             }
 
             // 所有者の表示名と API 識別子の区別
@@ -254,16 +254,16 @@ private with sharing class ObjectExplorerOwnerServiceTest {
                     new List<SObject>{ new User(Id = testAdminUser.Id) }
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('識別子'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('識別子'));
             }
 
             // 解除値と候補の不整合を拒否
             try {
                 service.validateOwnerReference('', new List<SObject>{ new User(Id = testAdminUser.Id) });
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('未設定'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('未設定'));
             }
             Test.stopTest();
         }

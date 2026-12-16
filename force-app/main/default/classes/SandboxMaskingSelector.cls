@@ -2,11 +2,12 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingSelector {
+
     /**
      * 一般のレコード画面を持つ標準オブジェクト候補のメタデータ
      * @return カスタマイズ・照会・更新可能なオブジェクト定義
      */
-    public List<EntityDefinition> recordObjectDefinitions() {
+    public List<EntityDefinition> selectRecordObjectDefinitions() {
         return [
             SELECT QualifiedApiName
             FROM EntityDefinition
@@ -22,7 +23,7 @@ public with sharing class SandboxMaskingSelector {
      * @param names 定義を確認する候補項目名
      * @return 更新可能な項目定義
      */
-    public List<EntityParticle> writableFields(String objectName, Set<String> names) {
+    public List<EntityParticle> selectWritableFields(String objectName, Set<String> names) {
         if (String.isBlank(objectName) || names == null || names.isEmpty()) {
             return new List<EntityParticle>();
         }
@@ -41,6 +42,12 @@ public with sharing class SandboxMaskingSelector {
      * @return 対象レコード数
      */
     public Integer countRecords(String objectName, String recordFilter) {
+        // 対象名がない場合は動的な照会を組み立てない
+        if (String.isBlank(objectName)) {
+            // 対象未指定の件数はゼロ
+            return 0;
+        }
+        // 検証済みのオブジェクトと固定条件に該当する件数を取得
         return Database.countQueryWithBinds('SELECT' +
             ' COUNT() ' +
             'FROM ' +
@@ -52,6 +59,7 @@ public with sharing class SandboxMaskingSelector {
      * 利用者の共有範囲にかかわらず組織内のジョブを確認
      */
     public without sharing class MaskingJobs {
+
         /**
          * 初回受付時の重複確認
          * @return 後続バッチを含む待機中・実行中のジョブがあればtrue
@@ -72,16 +80,16 @@ public with sharing class SandboxMaskingSelector {
     }
 
     /**
-     * 「すべてのデータの編集」の確認
-     * @return 実行者が実効権限を持つ場合のみtrue
+     * マスキング実行権限の照会
+     * @return 実行ユーザーの実効権限、取得できなければ空の一覧
      */
-    public static Boolean canModifyAllData() {
-        List<UserPermissionAccess> permissions = [
+    public static List<UserPermissionAccess> selectPermissions() {
+        // 画面とバッチの実行者本人の権限に限定
+        return [
             SELECT PermissionsModifyAllData
             FROM UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];
-        return permissions.size() == 1 && permissions[0].PermissionsModifyAllData == true;
     }
 }

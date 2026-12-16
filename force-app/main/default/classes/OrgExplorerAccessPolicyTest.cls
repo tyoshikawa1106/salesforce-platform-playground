@@ -331,7 +331,7 @@ private with sharing class OrgExplorerAccessPolicyTest {
             Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', error.getMessage());
 
             // 内部例外を固定メッセージへ変換し、公開済み例外を保持
-            AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
+            AuraHandledException unknown = OrgExplorerAccessPolicy.createPublicException(new IllegalArgumentException('非公開の引数'));
             AuraHandledException fallback = OrgExplorerAccessPolicy.createException('UNKNOWN');
 
             Assert.areEqual(unknown.getMessage(), fallback.getMessage());
@@ -349,8 +349,8 @@ private with sharing class OrgExplorerAccessPolicyTest {
             try {
                 OrgExplorerAccessPolicy.requireValidRequest('INVALID_REQUEST');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('入力内容を確認してください。', error.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.areEqual('入力内容を確認してください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -360,14 +360,14 @@ private with sharing class OrgExplorerAccessPolicyTest {
      * 内部例外を固定メッセージへ変換し、公開済み例外を保持
      */
     @IsTest
-    static void testToPublicException() {
+    static void testCreatePublicException() {
         System.runAs(testAdminUser) {
             AuraHandledException published = OrgExplorerAccessPolicy.createException('NOT_FOUND_OR_UNAVAILABLE');
             Test.startTest();
-            AuraHandledException retained = OrgExplorerAccessPolicy.toPublicException(published);
-            AuraHandledException queryFailure = OrgExplorerAccessPolicy.toPublicException(new QueryException('非公開の検索語'));
-            AuraHandledException cursorFailure = OrgExplorerAccessPolicy.toPublicException(new System.FatalCursorException('非公開の継続位置'));
-            AuraHandledException unknown = OrgExplorerAccessPolicy.toPublicException(new IllegalArgumentException('非公開の引数'));
+            AuraHandledException retained = OrgExplorerAccessPolicy.createPublicException(published);
+            AuraHandledException queryFailure = OrgExplorerAccessPolicy.createPublicException(new QueryException('非公開の検索語'));
+            AuraHandledException cursorFailure = OrgExplorerAccessPolicy.createPublicException(new System.FatalCursorException('非公開の継続位置'));
+            AuraHandledException unknown = OrgExplorerAccessPolicy.createPublicException(new IllegalArgumentException('非公開の引数'));
             Test.stopTest();
             Assert.areEqual(published, retained);
             Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', queryFailure.getMessage());

@@ -4,11 +4,11 @@
 @IsTest
 private with sharing class ExternalClientAppManagerServiceTest {
 
-    private static ValidationFailures failures = new ValidationFailures();
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
+
+    private static ValidationFailures failures = new ValidationFailures();
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();
     private static ExternalClientAppManagerService.View view = new ExternalClientAppManagerService.View();
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
     private static final String CONSUMER_ID = '888' + '0'.repeat(11) + '1';
@@ -119,8 +119,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireApplicable(rows('expired'), new Map<String, String>{ 'stageId' => STAGE_ID });
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException inapplicableStateError) {
-                Assert.isTrue(inapplicableStateError.getMessage().contains('未適用'));
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                Assert.isTrue(e.getMessage().contains('未適用'));
             }
             Test.stopTest();
         }
@@ -157,8 +157,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
                 try {
                     stages.requireEmptyStages(new List<Object>{ new Map<String, Object>{ 'state' => 'active' } });
                     Assert.fail();
-                } catch (ExternalClientAppManagerService.ValidationException remainingStageError) {
-                    Assert.isTrue(remainingStageError.getMessage().contains('手動で削除'));
+                } catch (ExternalClientAppManagerService.ValidationException e) {
+                    Assert.isTrue(e.getMessage().contains('手動で削除'));
                 }
             Test.stopTest();
         }
@@ -168,13 +168,13 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * 旧世代の認証情報と区別して新規生成したステージIDを取得
      */
     @IsTest
-    static void testGeneratedStageId() {
+    static void testGetGeneratedStageId() {
         System.runAs(testAdminUser) {
             Test.startTest();
             List<Object> generatedAndRetiredStages = rows('rotated');
             ((Map<String, Object>) generatedAndRetiredStages[0]).put('id', '0ug' + '0'.repeat(11) + '2');
             generatedAndRetiredStages.addAll(rows('ACTIVE'));
-            Assert.areEqual(STAGE_ID, stages.generatedStageId(generatedAndRetiredStages));
+            Assert.areEqual(STAGE_ID, stages.getGeneratedStageId(generatedAndRetiredStages));
 
             Assert.isTrue(failures.generatedStageError(new List<Object>()).contains('一意'));
 
@@ -191,11 +191,11 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * ステージの公開項目と不正な一覧の拒否を確認
      */
     @IsTest
-    static void testStages() {
+    static void testGetStages() {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 公開するステージの属性を限定し、有効期限の未設定を保持
-            List<Object> publishedStages = view.stages(
+            List<Object> publishedStages = view.getStages(
                 new Map<String, Object>{
                     'stagedCredentials' => new List<Object>{
                         new Map<String, Object>{
@@ -215,13 +215,13 @@ private with sharing class ExternalClientAppManagerServiceTest {
             );
             Assert.isFalse(JSON.serialize(publishedStages).contains('PRIVATE'));
 
-            List<Object> valid = view.stages(new Map<String, Object>{ 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null } } });
+            List<Object> valid = view.getStages(new Map<String, Object>{ 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null } } });
             Assert.isNull(((Map<String, Object>)valid[0]).get('expirationDate'));
 
             // 不正なステージ一覧の応答を拒否
             for (Map<String, Object> invalid : failures.invalidResponses()) {
                 try {
-                    view.stages(invalid);
+                    view.getStages(invalid);
                     Assert.fail();
                 } catch (ExternalClientAppManagerService.ValidationException e) {
                     Assert.isTrue(e.getMessage().contains('API応答'));
@@ -235,11 +235,11 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * 操作対象のアプリだけを返し、不正な一覧を拒否
      */
     @IsTest
-    static void testApplications() {
+    static void testGetApplications() {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 操作対象のアプリだけを候補に含める
-            List<Object> eligibleApplications = view.applications(
+            List<Object> eligibleApplications = view.getApplications(
                 new Map<String, Object>{
                     'done' => false,
                     'totalSize' => 201,
@@ -269,7 +269,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
             // 不正なアプリ一覧の応答を拒否
             for (Map<String, Object> invalid : failures.invalidResponses()) {
                 try {
-                    view.applications(invalid);
+                    view.getApplications(invalid);
                     Assert.fail();
                 } catch (ExternalClientAppManagerService.ValidationException e) {
                     Assert.isTrue(e.getMessage().contains('API応答'));
@@ -283,12 +283,12 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * 応答URLに依存せず対象IDから固定パスを構築
      */
     @IsTest
-    static void testStagePath() {
+    static void testBuildStagePath() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            String path = service.stagePath(
+            String path = service.buildStagePath(
                 APP_ID,
-                view.consumers(
+                view.getConsumers(
                     new Map<String, Object>{
                         'consumers' => new List<Object>{
                             new Map<String, Object>{ 'id' => CONSUMER_ID, 'key' => 'PRIVATE' }
@@ -370,8 +370,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireDeleted(present, STAGE_ID);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                Assert.isTrue(error.getMessage().contains('削除完了'));
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                Assert.isTrue(e.getMessage().contains('削除完了'));
             }
             Test.stopTest();
         }
@@ -381,12 +381,12 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * 不正なコンシューマー一覧の応答を拒否
      */
     @IsTest
-    static void testConsumers() {
+    static void testGetConsumers() {
         System.runAs(testAdminUser) {
             Test.startTest();
             for (Map<String, Object> invalid : failures.invalidResponses()) {
                 try {
-                    view.consumers(invalid);
+                    view.getConsumers(invalid);
                     Assert.fail();
                 } catch (ExternalClientAppManagerService.ValidationException e) {
                     Assert.isTrue(e.getMessage().contains('API応答'));
@@ -421,10 +421,10 @@ private with sharing class ExternalClientAppManagerServiceTest {
          */
         private String generatedStageError(List<Object> records) {
             try {
-                stages.generatedStageId(records);
+                stages.getGeneratedStageId(records);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -439,8 +439,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 stages.requireRetiredStage(records, stageId);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -453,10 +453,10 @@ private with sharing class ExternalClientAppManagerServiceTest {
          */
         private String stagePathError(String appId, List<Object> consumers) {
             try {
-                service.stagePath(appId, consumers);
+                service.buildStagePath(appId, consumers);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }
@@ -471,8 +471,8 @@ private with sharing class ExternalClientAppManagerServiceTest {
             try {
                 service.requireApplication(apps, input);
                 Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException error) {
-                return error.getMessage();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                return e.getMessage();
             }
             return null;
         }

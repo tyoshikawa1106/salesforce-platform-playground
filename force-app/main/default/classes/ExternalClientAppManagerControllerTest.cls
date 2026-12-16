@@ -451,8 +451,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.execute(input('stages'));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -471,8 +471,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.execute(input('replace'));
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('操作'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('操作'));
             }
             Test.stopTest();
             mock.assertConsumed();
@@ -553,8 +553,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.revokeAuthentication();
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -571,9 +571,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             try {
                 ExternalClientAppManagerController.getAuthenticationUrl();
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('認証を開始できません'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('認証を開始できません'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -583,6 +583,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
+
         private Boolean fail;
         private Boolean revoked = false;
         /**
@@ -592,34 +593,37 @@ private with sharing class ExternalClientAppManagerControllerTest {
         private CredentialMock(Boolean fail) {
             this.fail = fail;
         }
+
         /**
          * 未設定時の模擬応答
          * @return 標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE');
             }
             return ConnectApi.CredentialAuthenticationStatus.NotConfigured;
         }
+
         /**
          * 模擬の標準URL
          * @return 現在組織のURL
          */
         public override String getUrl() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE');
             }
             return Url.getOrgDomainUrl().toExternalForm() + '/auth';
         }
+
         /**
          * 実資格情報を解除せず呼び出しを記録
          */
         public override void revoke() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE');
             }
-            revoked = true;
+            this.revoked = true;
         }
     }
 
@@ -627,6 +631,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class ExpectedRequest {
+
         private String method;
         private String path;
         private HttpResponse response;
@@ -647,6 +652,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class RequestQueue implements HttpCalloutMock {
+
         private List<ExpectedRequest> expected = new List<ExpectedRequest>();
         private Integer consumed = 0;
 
@@ -657,14 +663,14 @@ private with sharing class ExternalClientAppManagerControllerTest {
          * @param response 処理に使用する応答
          */
         private void add(String method, String path, HttpResponse response) {
-            expected.add(new ExpectedRequest(method, path, response));
+            this.expected.add(new ExpectedRequest(method, path, response));
         }
 
         /**
          * 想定したHTTP要求がすべて実行されたことの確認
          */
         private void assertConsumed() {
-            Assert.areEqual(expected.size(), consumed);
+            Assert.areEqual(this.expected.size(), this.consumed);
         }
 
         /**
@@ -673,8 +679,8 @@ private with sharing class ExternalClientAppManagerControllerTest {
          * @return 次の模擬応答
          */
         public HttpResponse respond(HttpRequest request) {
-            Assert.isTrue(consumed < expected.size());
-            ExpectedRequest step = expected[consumed++];
+            Assert.isTrue(this.consumed < this.expected.size());
+            ExpectedRequest step = this.expected[this.consumed++];
             Assert.areEqual(step.method, request.getMethod());
             Assert.areEqual('callout:ExternalClientAppManager' + step.path, request.getEndpoint());
             Assert.areEqual('application/json', request.getHeader('Accept'));

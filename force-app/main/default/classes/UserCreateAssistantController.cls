@@ -2,9 +2,8 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantController {
-    // 役割と項目に応じたコピー条件を共通化
+
     private static UserCreateAssistantService service = new UserCreateAssistantService();
-    // 取得はすべて実行者の参照権限に限定
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
 
     /**
@@ -15,8 +14,12 @@ public with sharing class UserCreateAssistantController {
     public static List<Id> getSourceProfileIds() {
         try {
             checkCurrentUserAccess();
-            Set<Id> profileIds = selector.getSourceProfileIds();
-            return new List<Id>(profileIds);
+            // 表示時と保存時で同じ社内ユーザー条件を適用
+            List<Profile> profiles = selector.selectSourceProfiles();
+            // 検索候補の制限に必要なIDだけを画面へ返却
+            List<Id> profileIds = service.getSourceProfileIds(profiles);
+            // コピー元の選択条件を画面に返却
+            return profileIds;
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
@@ -51,9 +54,9 @@ public with sharing class UserCreateAssistantController {
             // 選択した本人だけの情報を取得
             List<User> sources = selector.getUsers(sourceId, columns);
             // 型ごとの入力条件と表示値を生成
-            UserCreateAssistantWrapper form = service.createForm(groups, catalog.orderedNames, sources);
+            UserCreateAssistantWrapper wrapper = service.createForm(groups, catalog.orderedNames, sources);
             // 完成したフォームを返す
-            return form;
+            return wrapper;
         } catch (AuraHandledException e) {
             // 入力を修正できる案内は保持
             throw e;
@@ -184,7 +187,8 @@ public with sharing class UserCreateAssistantController {
         }
         // 操作全体が拒否された場合も、例外に含まれる行情報をすべて確認
         if (e instanceof DmlException) {
-            return new UserCreateAssistantWrapper.SaveContext(stage).fromException((DmlException)e, grants);
+            // 保存段階と割り当て行に対応するエラーだけを画面へ返却
+            return new UserCreateAssistantWrapper.SaveContext(stage).createSaveException((DmlException)e, grants);
         }
         // 通知の失敗はユーザー本体の入力エラーと区別
         if (stage == 'email') {
@@ -192,7 +196,8 @@ public with sharing class UserCreateAssistantController {
         }
         // 割り当ての取得時など、個別結果がない場合は両方の種類を案内
         if (stage == 'grant') {
-            return new AuraHandledException(UserCreateAssistantWrapper.grantMessage(null));
+            // 割り当て先を特定できない場合は共通の引き継ぎエラーを通知
+            return new AuraHandledException(UserCreateAssistantWrapper.getGrantMessage(null));
         }
         // 入力の型違いと権限による拒否から復帰できる案内
         return new AuraHandledException('保存できません。項目の入力形式とユーザーの管理権限を確認してください。');
@@ -218,15 +223,18 @@ public with sharing class UserCreateAssistantController {
         // ライセンス枠で検証が打ち切られた場合に限り、コピー元の更新後の名前を照合
         if (issues.needsUsernameCheck()) {
             try {
-                if (selector.isUsernameInUse(record.Username)) {
+                // 保存対象のユーザー名を現在の利用者権限で照合
+                Boolean inUse = selector.isUsernameInUse(record.Username);
+                // 確認できた重複だけを保存エラーに追加
+                if (inUse) {
                     issues.addConfirmedUsernameConflict();
                 }
             } catch (QueryException e) {
                 // 補足の照会が拒否されても、確定済みの保存理由を失わない
-                throw issues.toException();
+                throw issues.createException();
             }
         }
         // 保存済みのコピー元変更も含めて呼び出し元で取り消す
-        throw issues.toException();
+        throw issues.createException();
     }
 }

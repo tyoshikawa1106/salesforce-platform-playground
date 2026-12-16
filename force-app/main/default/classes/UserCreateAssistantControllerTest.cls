@@ -67,7 +67,7 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User created = [
+            List<User> createdRows = [
                 SELECT
                      IsActive
                     ,LastName
@@ -79,7 +79,9 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: createdId
             ];
-            User original = [
+            Assert.areEqual(1, createdRows.size());
+            User created = createdRows[0];
+            List<User> originalRows = [
                 SELECT
                      IsActive
                     ,LastName
@@ -88,6 +90,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
+            Assert.areEqual(1, originalRows.size());
+            User original = originalRows[0];
             Assert.areEqual(target.get('Username'), created.Username);
             Assert.areEqual(target.get('LastName'), created.LastName);
             Assert.isTrue(created.IsActive);
@@ -125,14 +129,14 @@ private with sharing class UserCreateAssistantControllerTest {
             try {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e.getMessage());
             }
             target.put('IsActive', true);
             request.targetValuesJson = JSON.serialize(target);
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User queriedUser = [
+            List<User> queriedUserRows = [
                 SELECT
                      IsActive
                 FROM
@@ -140,8 +144,10 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: createdId
             ];
+            Assert.areEqual(1, queriedUserRows.size());
+            User queriedUser = queriedUserRows[0];
             Assert.isTrue(queriedUser.IsActive);
-            User sourceUserAfterSave = [
+            List<User> sourceUserAfterSaveRows = [
                 SELECT
                      IsActive
                 FROM
@@ -149,6 +155,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
+            Assert.areEqual(1, sourceUserAfterSaveRows.size());
+            User sourceUserAfterSave = sourceUserAfterSaveRows[0];
             Assert.isFalse(sourceUserAfterSave.IsActive);
         }
     }
@@ -178,7 +186,7 @@ private with sharing class UserCreateAssistantControllerTest {
             Test.startTest();
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User original = [
+            List<User> originalRows = [
                 SELECT
                      IsActive
                     ,LastName
@@ -187,6 +195,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
+            Assert.areEqual(1, originalRows.size());
+            User original = originalRows[0];
             Assert.isFalse(original.IsActive);
             Assert.areEqual('退任済', original.LastName);
             Integer directCount = [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id];
@@ -216,7 +226,7 @@ private with sharing class UserCreateAssistantControllerTest {
                 Assert.isTrue((e.getMessage().contains('DUPLICATE_USERNAME') || e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」')));
             }
             Test.stopTest();
-            User original = [
+            List<User> originalRows = [
                 SELECT
                      IsActive
                     ,LastName
@@ -225,6 +235,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: source.Id
             ];
+            Assert.areEqual(1, originalRows.size());
+            User original = originalRows[0];
             Assert.isTrue(original.IsActive);
             Assert.areEqual(source.LastName, original.LastName);
         }
@@ -313,7 +325,7 @@ private with sharing class UserCreateAssistantControllerTest {
             request.copyPermissionSetGroups = false;
             Id targetId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
-            User queriedUserAfterRetry = [
+            List<User> queriedUserAfterRetryRows = [
                 SELECT
                      Username
                 FROM
@@ -321,6 +333,8 @@ private with sharing class UserCreateAssistantControllerTest {
                 WHERE
                     Id =: targetId
             ];
+            Assert.areEqual(1, queriedUserAfterRetryRows.size());
+            User queriedUserAfterRetry = queriedUserAfterRetryRows[0];
             Assert.areEqual(targetUsername, queriedUserAfterRetry.Username);
             Integer assignmentCount = [
                 SELECT
@@ -362,7 +376,9 @@ private with sharing class UserCreateAssistantControllerTest {
      */
     private static void assertRolledBack(Id sourceId, String targetUsername) {
         Integer userCount = [SELECT COUNT() FROM User WHERE Username = :targetUsername];
-        User original = [SELECT IsActive FROM User WHERE Id = :sourceId];
+        List<User> originalRows = [SELECT IsActive FROM User WHERE Id = :sourceId];
+        Assert.areEqual(1, originalRows.size());
+        User original = originalRows[0];
         Assert.areEqual(0, userCount);
         Assert.isTrue(original.IsActive);
     }

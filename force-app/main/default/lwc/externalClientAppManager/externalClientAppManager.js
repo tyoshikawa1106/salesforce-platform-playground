@@ -39,6 +39,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * エラーの要約
      */
     get errorPreview() {
+        // エラーの先頭部分を画面に表示
         return errorNoticePreview(this.error);
     }
 
@@ -81,6 +82,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * 認証処理の進捗
      */
     get authenticationProgress() {
+        // 認証の確認段階に応じて案内を変更
         return this.authenticationStatus === 'CHECKING' ? '認証状態を確認しています…' : '認証開始URLを取得しています…';
     }
 
@@ -104,6 +106,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * 認証状態の表示条件
      */
     get showAuthenticationStatus() {
+        // 認証操作の進行状況から案内の表示を判定
         return this.authenticationRequired && (this.busy || Boolean(this.authenticationUrl));
     }
 
@@ -111,6 +114,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * 接続時の初期化
      */
     connectedCallback() {
+        // 応答を反映できる状態に変更
         this.pageConnected = true;
         // 初期表示で認証状態から候補取得へ進む
         this.loadApplications();
@@ -120,6 +124,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * 切断時の後処理
      */
     disconnectedCallback() {
+        // 離脱後の画面更新を停止
         this.pageConnected = false;
         // 離脱前の検索結果で候補を開き直さない
         this.closeCandidates();
@@ -166,22 +171,27 @@ export default class ExternalClientAppManager extends LightningElement {
             // 接続確認と独立した標準URLを使って認証をやり直せるようにする
             if (!this.authenticationReady) {
                 try {
+                    // 現在の組織の認証開始先を照会
                     const url = await getAuthenticationUrl();
                     // 古い画面接続へ認証URLを戻さない
                     if (!this.pageConnected || operationVersion !== this.operationVersion)
                         return;
+                    // 取得できたURLだけをリンクに設定
                     this.authenticationUrl = url || '';
                 } catch {
                     // URLの取得失敗だけで設定や権限に原因を限定しない
                     if (!this.pageConnected || operationVersion !== this.operationVersion)
                         return;
+                    // 認証開始先を取得できない場合の案内を表示
                     this.error = AUTH_URL_ERROR;
+                    // URLがない状態で後続処理を中止
                     return;
                 }
                 // 接続確認失敗を認証成功や明示的な失効と混同しない
                 this.error = this.authenticationUrl
                     ? (this.authenticationStatus === 'REQUIRED' ? '' : '認証状態を確認できません。認証をやり直すか、接続設定と権限を確認してください。')
                     : AUTH_URL_ERROR;
+                // 認証を開始できるまでアプリの取得を保留
                 return;
             }
             // 選択済みならIDで照合し、未選択なら保持中の検索語で候補を再取得
@@ -201,6 +211,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 if (!app) {
                     // 有効な候補を利用者が選び直せる状態へ戻す
                     this.appId = '';
+                    // 未選択の状態で詳細取得を終了
                     return;
                 }
                 // 送信済みの変更要求が離脱中に完了した可能性をAPIで確認
@@ -222,6 +233,7 @@ export default class ExternalClientAppManager extends LightningElement {
         } finally {
             // 初期取得が完了してから選択を許可
             if (this.pageConnected && operationVersion === this.operationVersion) {
+                // 処理完了後に操作を再開
                 this.busy = false;
             }
         }
@@ -246,6 +258,7 @@ export default class ExternalClientAppManager extends LightningElement {
         const operationVersion = this.operationVersion;
         // 更新中・確認中の認証解除を拒否
         if (this.busy || !this.authenticationReady) {
+            // 認証前や別の処理中の解除を防止
             return;
         }
         // 確認中も別の操作を受け付けない
@@ -264,6 +277,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             // 中止時は現在の画面を維持
             if (!confirmed) {
+                // キャンセル時は現在の認証を維持
                 return;
             }
             // 応答消失時に認証済みのまま操作させない
@@ -301,6 +315,7 @@ export default class ExternalClientAppManager extends LightningElement {
             }
             // 秘密を含まない固定案内を表示
             scrollToScreenStart(this.template.querySelector('main'));
+            // 解除結果を再確認する方法を案内
             this.error = '認証の解除結果を確認できません。画面を再読み込みして確認してください。';
         } finally {
             // 中止・失敗時も操作中の表示を終える
@@ -315,6 +330,7 @@ export default class ExternalClientAppManager extends LightningElement {
     async handleAppChange(event) {
         // 通信中にプログラムから発火した選択変更も拒否
         if (this.busy) {
+            // 処理中の重複操作を防止
             return;
         }
         // 利用者が選択したアプリへ対象を変更する
@@ -428,6 +444,7 @@ export default class ExternalClientAppManager extends LightningElement {
         // 途中で閉じて破棄した検索は現在の入力でやり直す
         if (!this.applications.length) {
             this.searchApplications();
+            // 検索開始後はキー操作の処理を終了
             return;
         }
         // 初期取得済みの候補をクリックで表示
@@ -557,6 +574,7 @@ export default class ExternalClientAppManager extends LightningElement {
         // Escapeは入力を維持して候補だけを閉じる
         if (event.key === 'Escape') {
             this.closeCandidates();
+            // 候補を閉じた後の選択処理を抑止
             return;
         }
         // 閉じた候補へEnterで確定しない
@@ -564,6 +582,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 矢印では候補を開いてから選択を始める
             if (event.key !== 'Enter')
                 this.openCandidates();
+            // 候補を開いたキーでの選択確定を防止
             return;
         }
         // 検索中や空の結果からは選択しない
@@ -576,6 +595,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // クリックと同じ選択処理へ渡す
             if (option)
                 this.handleAppChange({ currentTarget: { dataset: { id: option.value } } });
+            // 選択した候補の処理に切り替え
             return;
         }
         // 上下キーで候補の範囲を循環する
@@ -681,8 +701,11 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (response.state === 'notStarted' && response.message) {
+                // 削除後の状態を再取得するまで旧一覧を無効化
                 this.stagesLoaded = false;
+                // 削除結果の案内を表示
                 this.error = response.message;
+                // 失敗した削除を完了扱いにしない
                 return;
             }
             // サーバーで完了確認できた場合だけ一覧へ反映
@@ -713,6 +736,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             // 自動再送せずAPIによる状態再取得へ案内する
             scrollToScreenStart(this.template.querySelector('main'));
+            // 削除結果が不明な場合の再確認手順を表示
             this.error = '削除の完了を確認できません。アプリを選択し直して現在の状態を確認してください。';
         } finally {
             // 本人による次の操作を受け付ける
@@ -756,8 +780,10 @@ export default class ExternalClientAppManager extends LightningElement {
             const blockingMessage = stageBlockingMessage(rows);
             // 整理が必要な資格情報がある場合は変更前に停止する
             if (blockingMessage) {
+                // 適用を続けられない理由を表示
                 this.error = blockingMessage;
                 scrollToScreenStart(this.template.querySelector('main'));
+                // 案内を表示して資格情報の変更を中止
                 return;
             }
             // 入力検証をモーダル内で完了させる
@@ -790,8 +816,11 @@ export default class ExternalClientAppManager extends LightningElement {
                     return;
                 // 変更前の拒否はサーバーの公開案内を維持
                 if (deleted.state === 'notStarted' && deleted.message) {
+                    // 削除前の状態で次の操作を許可しない
                     this.stagesLoaded = false;
+                    // 削除に失敗した理由を表示
                     this.error = deleted.message;
+                    // 削除失敗時は資格情報の生成を中止
                     return;
                 }
                 // 完了未確認なら新しい資格情報を生成しない
@@ -809,6 +838,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (rows.length) {
                 // 状態変更後は本人が一覧を確認して整理する
                 this.error = stageBlockingMessage(rows) || '未適用の資格情報が残っています。アプリを選択し直して現在の状態を確認してください。';
+                // 未適用の資格情報を残したまま生成しない
                 return;
             }
             // 生成に失敗した場合は適用へ進めない
@@ -822,8 +852,11 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (generated.state === 'notStarted' && generated.message) {
+                // 生成前の状態を無効化
                 this.stagesLoaded = false;
+                // 生成に失敗した理由を表示
                 this.error = generated.message;
+                // 生成できなかった資格情報の適用を中止
                 return;
             }
             // 事前拒否と完了未確認のどちらも後続を止める
@@ -846,8 +879,11 @@ export default class ExternalClientAppManager extends LightningElement {
                 return;
             // 変更前の拒否はサーバーの公開案内を維持
             if (applied.state === 'notStarted' && applied.message) {
+                // 適用後の再取得まで旧状態を無効化
                 this.stagesLoaded = false;
+                // 適用に失敗した理由を表示
                 this.error = applied.message;
+                // 適用できなかった処理の完了通知を抑止
                 return;
             }
             // 完了が確認できなければ旧コンシューマ鍵と秘密の状態を推測しない
@@ -878,6 +914,7 @@ export default class ExternalClientAppManager extends LightningElement {
             this.stagesLoaded = false;
             // 工程名と再取得手順だけを表示
             scrollToScreenStart(this.template.querySelector('main'));
+            // 結果が不明な処理段階と確認方法を案内
             this.error = `${phase}の完了を確認できません。処理を停止しました。アプリを選択し直して現在の状態を確認してください。資格情報が変更されている可能性があるため、状態を確認するまで再実行しないでください。`;
         } finally {
             // 自動再送せず、本人による次の実行を受け付ける

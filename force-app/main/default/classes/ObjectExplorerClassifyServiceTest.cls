@@ -5,9 +5,9 @@
 private with sharing class ObjectExplorerClassifyServiceTest {
 
     private static ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
+
     private static ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
     private static ObjectExplorerClassifyService.SaveResults results = new ObjectExplorerClassifyService.SaveResults();
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -70,22 +70,26 @@ private with sharing class ObjectExplorerClassifyServiceTest {
      * 複数選択値の重複と順序を正規化して比較用の値を作る
      */
     @IsTest
-    static void testSnapshot() {
+    static void testCreateSnapshot() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 複数値の比較と分類以外の保持
+            // 比較対象から分類以外の属性を除外し、元の項目定義を保持
             Map<String, Object> current = new Map<String, Object>{
                 'complianceGroup' => 'PII;GDPR;PII',
                 'label' => '維持',
                 'length' => 80
             };
-            Map<String, Object> original = service.snapshot(current);
+            Map<String, Object> original = service.createSnapshot(current);
             Assert.areEqual('GDPR;PII', original.get('complianceGroup'));
+            Assert.isFalse(original.containsKey('label'));
+            Assert.isFalse(original.containsKey('length'));
+            Assert.areEqual('PII;GDPR;PII', current.get('complianceGroup'));
+            Assert.areEqual('維持', current.get('label'));
 
             // 分類の未設定値の正規化と保存済み空白値の保持
-            Map<String, Object> missing = service.snapshot(new Map<String, Object>{'complianceGroup' => null});
-            Map<String, Object> empty = service.snapshot(new Map<String, Object>{'complianceGroup' => ''});
-            Map<String, Object> whitespace = service.snapshot(new Map<String, Object>{'complianceGroup' => '  '});
+            Map<String, Object> missing = service.createSnapshot(new Map<String, Object>{'complianceGroup' => null});
+            Map<String, Object> empty = service.createSnapshot(new Map<String, Object>{'complianceGroup' => ''});
+            Map<String, Object> whitespace = service.createSnapshot(new Map<String, Object>{'complianceGroup' => '  '});
 
             Assert.areEqual('', missing.get('complianceGroup'));
             Assert.areEqual(missing, empty);
@@ -101,13 +105,13 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     static void testPrepareUpdate() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 複数値の比較と分類以外の保持
+            // 比較対象から分類以外の属性を除外し、元の項目定義を保持
             Map<String, Object> current = new Map<String, Object>{
                 'complianceGroup' => 'PII;GDPR;PII',
                 'label' => '維持',
                 'length' => 80
             };
-            Map<String, Object> changedOriginal = service.snapshot(current);
+            Map<String, Object> changedOriginal = service.createSnapshot(current);
             Map<String, Object> changedDraft = new Map<String, Object>(changedOriginal);
             changedDraft.put('complianceGroup', '');
             Map<String, Object> updated = service.prepareUpdate(current, changedOriginal, changedDraft);
@@ -116,28 +120,28 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Assert.areEqual('PII;GDPR;PII', current.get('complianceGroup'));
 
             // 編集中の分類変更を拒否
-            Map<String, Object> conflictOriginal = service.snapshot(new Map<String, Object>());
+            Map<String, Object> conflictOriginal = service.createSnapshot(new Map<String, Object>());
             try {
                 service.prepareUpdate(new Map<String, Object>{ 'complianceGroup' => 'PII' }, conflictOriginal, conflictOriginal);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('変更'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('変更'));
             }
 
             // ユーザーとグループの同時指定を拒否
-            Map<String, Object> duplicateOriginal = service.snapshot(new Map<String, Object>());
+            Map<String, Object> duplicateOriginal = service.createSnapshot(new Map<String, Object>());
             Map<String, Object> duplicateDraft = new Map<String, Object>(duplicateOriginal);
             duplicateDraft.put('businessOwnerUser', 'owner@example.com');
             duplicateDraft.put('businessOwnerGroup', 'Owners');
             try {
                 service.prepareUpdate(new Map<String, Object>(), duplicateOriginal, duplicateDraft);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('どちらか'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('どちらか'));
             }
 
             // 編集開始時の分類がnullなら保存準備を拒否
-            Map<String, Object> beforeBaseline = service.snapshot(new Map<String, Object>());
+            Map<String, Object> beforeBaseline = service.createSnapshot(new Map<String, Object>());
             try {
                 service.prepareUpdate(new Map<String, Object>(), null, beforeBaseline);
                 Assert.fail();
@@ -146,7 +150,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             }
 
             // 編集後の分類がnullなら保存準備を拒否
-            Map<String, Object> afterBaseline = service.snapshot(new Map<String, Object>());
+            Map<String, Object> afterBaseline = service.createSnapshot(new Map<String, Object>());
             try {
                 service.prepareUpdate(new Map<String, Object>(), afterBaseline, null);
                 Assert.fail();
@@ -182,8 +186,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.prepareField(context(false), row, new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
 
             // 所有者の競合を拒否
@@ -192,8 +196,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.prepareField(conflictSource, nativeRow(), new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('所有者'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('所有者'));
             }
             Test.stopTest();
         }
@@ -231,8 +235,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 preparation.verifyField(mismatchSource, row, new Map<Id, SObject>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
             Test.stopTest();
         }
@@ -291,12 +295,13 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             ObjectExplorerClassifyService.FieldContext pending = context(false);
             pending.original.put('complianceGroup', '');
             pending.expected.put('complianceGroup', 'PII');
-            pending.sent = true;
-            Assert.areEqual(
-                new Set<String>{ 'Account.Name' },
-                results.selectUpdates(new List<ObjectExplorerClassifyService.FieldContext>{ pending })
-                    .keySet()
+            ObjectExplorerClassifyService.UpdateRequest request = results.selectUpdates(
+                new List<ObjectExplorerClassifyService.FieldContext>{ pending }
             );
+            Assert.areEqual(new Set<String>{'Account.Name'}, request.fields.keySet());
+            Assert.areEqual(pending.metadata, request.fields.get('Account.Name'));
+            Assert.isTrue(request.contexts[0].sent);
+            Assert.isFalse(pending.sent);
             Test.stopTest();
         }
     }
@@ -337,8 +342,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             try {
                 results.createSaveResults(new List<ObjectExplorerClassifyService.FieldContext>{ context(false) });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('確認'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('確認'));
             }
             Test.stopTest();
         }
@@ -385,7 +390,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         List<ObjectExplorerClassifyService.FieldContext> contexts = new List<ObjectExplorerClassifyService.FieldContext>{custom, pending, completed, unchanged};
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(contexts, new SalesforceApiClient.IntegrationException('一括通信失敗'));
+            ObjectExplorerClassifyService.UpdateRequest request = results.selectUpdates(contexts);
+            List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(request, new SalesforceApiClient.IntegrationException('一括通信失敗'));
             Test.stopTest();
             Assert.areEqual(contexts.size(), updated.size());
             Assert.areEqual(false, updated[0].result.get('success'));

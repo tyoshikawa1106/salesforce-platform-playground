@@ -31,7 +31,7 @@ public with sharing class OrgExplorerPageRequest {
     @AuraEnabled
     public Integer startIndex { get; set; }
 
-    // 一覧の取得件数、省略時は1000件
+    // メンバー一覧で一度に取得する件数
     @AuraEnabled
     public Integer pageSize { get; set; }
 

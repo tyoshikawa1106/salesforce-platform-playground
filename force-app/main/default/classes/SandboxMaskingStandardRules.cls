@@ -2,7 +2,8 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingStandardRules {
-    private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
+
+    private SandboxMaskingObjectService objects;
 
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
         'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
@@ -17,6 +18,15 @@ public with sharing class SandboxMaskingStandardRules {
     };
 
     /**
+     * マスキング対象の判定処理を設定
+     * @param objects オブジェクトと項目の判定処理
+     */
+    public SandboxMaskingStandardRules(SandboxMaskingObjectService objects) {
+        // 標準規則が参照する組織の項目定義を保持
+        this.objects = objects;
+    }
+
+    /**
      * 個人取引先の利用判定
      * @return 個人取引先の種別項目が存在する場合 true
      */
@@ -29,19 +39,20 @@ public with sharing class SandboxMaskingStandardRules {
      * @param info 対象オブジェクト定義
      * @return 項目 API 名と固定の置換方法
      */
-    public Map<String, String> fixedRules(Schema.DescribeSObjectResult info) {
+    public Map<String, String> getFixedRules(Schema.DescribeSObjectResult info) {
         Map<String, Schema.SObjectField> fields = info.fields.getMap();
         Boolean activity = info.getSObjectType() == Task.SObjectType || info.getSObjectType() == Event.SObjectType;
         Map<String, String> rules = new Map<String, String>();
         if (activity) {
             rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
-        } else if (SandboxMaskingService.runOrder().contains(info.getName())) {
-            rules = customerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
+        } else if (SandboxMaskingService.getRunOrder().contains(info.getName())) {
+            // 個人取引先の利用状況に合わせて顧客情報の置換方法を選択
+            rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
         }
-        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する。
+        // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する
         addCommunicationFields(rules, fields);
         // 固定・自動対象を同じ項目定義で絞り込む
-        Set<String> writable = objects.writableFields(info, rules.keySet());
+        Set<String> writable = this.objects.getWritableFieldNames(info, rules.keySet());
         for (String name : rules.keySet().clone()) {
             if (!writable.contains(name)) {
                 rules.remove(name);
@@ -58,7 +69,7 @@ public with sharing class SandboxMaskingStandardRules {
      * @return 固定対象の項目 API 名と置換方法
      */
     @TestVisible
-    private Map<String, String> customerRules(Schema.SObjectType objectType, Boolean personAccounts) {
+    private Map<String, String> getCustomerRules(Schema.SObjectType objectType, Boolean personAccounts) {
         Map<String, String> rules;
         if (objectType == Account.SObjectType) {
             rules = ACCOUNT_RULES.clone();

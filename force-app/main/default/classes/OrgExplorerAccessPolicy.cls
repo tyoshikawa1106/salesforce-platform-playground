@@ -230,6 +230,7 @@ public with sharing class OrgExplorerAccessPolicy {
         // Describeで取得可能な項目だけを許可
         return fields.containsKey(name) && fields.get(name).getDescribe().isAccessible();
     }
+
     /**
      * 入力検証エラーの通知
      * @param code 検証結果、nullまたは空文字は成功
@@ -245,7 +246,7 @@ public with sharing class OrgExplorerAccessPolicy {
      * @param error 公開APIで捕捉した例外
      * @return 公開済みの例外、または固定メッセージの例外
      */
-    public static AuraHandledException toPublicException(Exception error) {
+    public static AuraHandledException createPublicException(Exception error) {
         if (error instanceof AuraHandledException) {
             return (AuraHandledException) error;
         }

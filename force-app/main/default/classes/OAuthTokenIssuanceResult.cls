@@ -2,6 +2,7 @@
  * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceResult {
+
     // API 呼び出しに使用するアクセストークン
     @AuraEnabled public String accessToken { get; set; }
     // Salesforce が返した場合のリフレッシュトークン
@@ -22,18 +23,18 @@ public with sharing class OAuthTokenIssuanceResult {
      */
     public OAuthTokenIssuanceResult() {
         // 返却されていない項目を空値で統一
-        accessToken = null;
+        this.accessToken = null;
         // 発行条件を満たした応答だけで設定
-        refreshToken = null;
+        this.refreshToken = null;
         // OpenID Connect を要求した応答だけで設定
-        idToken = null;
+        this.idToken = null;
         // 成功応答のインスタンス情報を受け取るまで未設定
-        instanceUrl = null;
+        this.instanceUrl = null;
         // 成功時に Salesforce が返した値を表示
-        scope = null;
+        this.scope = null;
         // 成功時に Salesforce が返した種類を表示
-        tokenType = null;
+        this.tokenType = null;
         // 失敗結果の場合だけ画面向けの理由を設定
-        errorMessage = null;
+        this.errorMessage = null;
     }
 }

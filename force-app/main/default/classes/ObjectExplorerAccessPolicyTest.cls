@@ -13,16 +13,19 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * 内部情報を伏せて公開可能な診断だけを選ぶ
      */
     @IsTest
-    static void testErrorPublication() {
+    static void testGetErrorPublication() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 例外が未指定の場合も内部情報として扱う
+            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, ObjectExplorerAccessPolicy.getErrorPublication(null));
+
             // 想定外の例外本文の非公開
-            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.errorPublication(new QueryException('PRIVATE_VALUE'));
+            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.getErrorPublication(new QueryException('PRIVATE_VALUE'));
 
             Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result);
 
             // 許可した API 診断のみの公開
-            result = ObjectExplorerAccessPolicy.errorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
+            result = ObjectExplorerAccessPolicy.getErrorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
 
             Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result);
             Test.stopTest();
@@ -41,8 +44,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                 try {
                     access.readJsonArray(value, 5, '入力形式エラー');
                     Assert.fail();
-                } catch (AuraHandledException error) {
-                    Assert.areEqual('入力形式エラー', error.getMessage());
+                } catch (AuraHandledException e) {
+                    Assert.areEqual('入力形式エラー', e.getMessage());
                 }
             }
 
@@ -119,8 +122,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             try {
                 access.requireObject('NoSuchExplorerObject');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('参照できません'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('参照できません'));
             }
             Test.stopTest();
         }
@@ -144,8 +147,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             try {
                 access.validateField(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), null);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('参照できません'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('参照できません'));
             }
             Test.stopTest();
         }
@@ -175,8 +178,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                     try {
                         access.validateField(info, token);
                         Assert.fail();
-                    } catch (AuraHandledException error) {
-                        Assert.isTrue(error.getMessage().contains('対象外'));
+                    } catch (AuraHandledException e) {
+                        Assert.isTrue(e.getMessage().contains('対象外'));
                     }
                 }
                 Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('CreatedDate').getDescribe()));
@@ -210,16 +213,16 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             try {
                 access.requireClassificationEditAccess(deniedPermissions);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('データ分類の変更'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('データ分類の変更'));
             }
 
             // 編集権限の不足を拒否
             try {
                 access.requireClassificationEditAccess(new List<UserPermissionAccess>());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('カスタマイズ'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('カスタマイズ'));
             }
             Test.stopTest();
         }
@@ -260,8 +263,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                     new List<Object>{ item, item }
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('重複'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('重複'));
             }
             Test.stopTest();
         }
@@ -325,8 +328,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             try {
                 access.validateOption('securityClassification', 'INVALID', access.getOptions());
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('選択肢'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('選択肢'));
             }
             Test.stopTest();
         }
@@ -344,8 +347,8 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             try {
                 validator.validateOwnerDraft(values);
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isTrue(error.getMessage().contains('不正'));
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
             }
             Test.stopTest();
         }

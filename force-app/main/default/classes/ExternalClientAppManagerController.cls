@@ -2,7 +2,9 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerController {
+
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
+
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();
     private static ExternalClientAppManagerService.View view = new ExternalClientAppManagerService.View();
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
@@ -17,7 +19,7 @@ public with sharing class ExternalClientAppManagerController {
             // 保存状態だけでなくAPI接続の本人性を検証
             String status = client.getAuthenticationStatus();
             return new Map<String, Object>{ 'status' => status };
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 接続確認の失敗は未認証と区別
             return new Map<String, Object>{ 'status' => 'UNAVAILABLE' };
         }
@@ -32,8 +34,9 @@ public with sharing class ExternalClientAppManagerController {
         try {
             // 本人確認失敗時も別アカウントで認証し直せる標準URLを準備
             return client.getAuthenticationUrl();
-        } catch (Exception error) {
-            throw failure('認証を開始できません。接続設定と権限についてシステム管理者にお問い合わせください。');
+        } catch (Exception e) {
+            // 認証開始時の内部例外を利用者向けの案内に変換
+            throw createFailure('認証を開始できません。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
     }
 
@@ -45,8 +48,9 @@ public with sharing class ExternalClientAppManagerController {
         try {
             // 他の利用者や接続設定には触れない
             client.revokeAuthentication();
-        } catch (Exception error) {
-            throw failure('認証の解除結果を確認できません。画面を再読み込みして確認してください。');
+        } catch (Exception e) {
+            // 解除結果が不明な場合は再確認を案内
+            throw createFailure('認証の解除結果を確認できません。画面を再読み込みして確認してください。');
         }
     }
 
@@ -66,7 +70,8 @@ public with sharing class ExternalClientAppManagerController {
                 input.get('action') == 'list' ? input.get('term') : null,
                 input.get('appId')
             );
-            List<Object> applications = view.applications(response);
+            // 画面に返せるアプリケーション候補を抽出
+            List<Object> applications = view.getApplications(response);
             if (input.get('action') == 'list') {
                 return new Map<String, Object>{ 'applications' => applications };
             }
@@ -74,18 +79,21 @@ public with sharing class ExternalClientAppManagerController {
             String appId = (String) app.get('id');
             // 更新対象コンシューマーはサーバーで一意に確定
             Map<String, Object> credentials = client.readConsumers(appId);
-            List<Object> consumers = view.consumers(credentials);
-            String path = service.stagePath(appId, consumers);
+            // 対象アプリケーションのコンシューマーを特定
+            List<Object> consumers = view.getConsumers(credentials);
+            // 操作対象のコンシューマーに対応するステージの参照先を決定
+            String path = service.buildStagePath(appId, consumers);
             return executeOperation(path, input);
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 変更処理は内側で結果不明を捕捉するため、ここは変更前の失敗
-            String message = error instanceof ExternalClientAppManagerService.ValidationException
-                ? error.getMessage()
-                : ExternalClientAppManagerApiClient.accessFailureMessage(error);
+            String message = e instanceof ExternalClientAppManagerService.ValidationException
+                ? e.getMessage()
+                : ExternalClientAppManagerApiClient.getAccessFailureMessage(e);
             if (new Set<String>{ 'generate', 'apply', 'deleteStage' }.contains(input?.get('action'))) {
                 return new Map<String, Object>{ 'state' => 'notStarted', 'message' => message };
             }
-            throw failure(message);
+            // 接続情報を含まないエラーだけを画面へ通知
+            throw createFailure(message);
         }
     }
 
@@ -117,7 +125,8 @@ public with sharing class ExternalClientAppManagerController {
             switch on action {
                 when 'generate' {
                     Map<String, Object> generated = client.request(path, 'POST', '{}');
-                    stageId = stages.generatedStageId(view.stages(generated));
+                    // 生成されたステージを後続操作の対象として確定
+                    stageId = stages.getGeneratedStageId(view.getStages(generated));
                 }
                 when 'apply' {
                     stages.requireRotated(client.request(path + '/' + stageId, 'PATCH', '{"command":"rotate"}'));
@@ -145,7 +154,8 @@ public with sharing class ExternalClientAppManagerController {
     private static List<Object> readStages(String path) {
         // 生のAPI応答はController内で公開項目に変換
         Map<String, Object> response = client.request(path, 'GET', null);
-        return view.stages(response);
+        // ステージ一覧から画面表示に必要な属性を返却
+        return view.getStages(response);
     }
 
     /**
@@ -153,7 +163,7 @@ public with sharing class ExternalClientAppManagerController {
      * @param message 利用者に伝えるメッセージ
      * @return 操作失敗を画面へ返す例外
      */
-    private static AuraHandledException failure(String message) {
+    private static AuraHandledException createFailure(String message) {
         // 自ら生成した固定案内だけを画面へ返す
         AuraHandledException error = new AuraHandledException(message);
         error.setMessage(message);

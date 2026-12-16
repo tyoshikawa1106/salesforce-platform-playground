@@ -31,6 +31,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * ログイン履歴の参照権限を確認中か判定
      */
     get checkingAccess() {
+        // 見出しの未取得を判定
         return !this.labels;
     }
     // 月全体の分析と内訳表示に使う時刻。
@@ -82,6 +83,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 表示中のタブのエラー
      */
     get visibleError() {
+        // 現在のタブに関係するエラーを優先表示
         return this.accessError || this.downloadError || (this.tab === 'analysis' ? this.chartError : this.error || this.countError || this.optionsError);
     }
 
@@ -89,6 +91,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 一覧取得の再試行ボタンの表示判定
      */
     get showListRetry() {
+        // 一覧の取得失敗時に再試行を許可
         return !this.downloadError && this.tab === 'list' && this.error && !this.busy;
     }
 
@@ -96,6 +99,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 分析再取得ボタンの表示判定
      */
     get showAnalysisRetry() {
+        // 分析の失敗時に再集計を許可
         return !this.downloadError && this.tab === 'analysis' && this.chartError && !this.analyzing;
     }
 
@@ -111,17 +115,25 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 描画後の画面状態の反映
      */
     renderedCallback() {
+        // 開いている候補リストの位置を調整
         if (this.lookupField) {
+            // 候補の実際の行高を測定
             const height = this.template.querySelector('[role="option"]')?.getBoundingClientRect().height;
+            // 行高の変化を仮想スクロールに反映
             if (height && height !== this.optionHeight)
                 this.optionHeight = height;
         }
+        // キーで選んだ候補を表示範囲へ移動
         if (this.revealOption) {
+            // 次の描画での再移動を防止
             this.revealOption = false;
             this.template.querySelector('[role="option"].slds-has-focus')?.scrollIntoView?.({ block: 'nearest' });
         }
+        // 解除した条件にフォーカスを戻す
         if (this.focusFilter) {
+            // 対象の入力欄を特定
             const key = this.focusFilter;
+            // フォーカス要求を消費
             this.focusFilter = undefined;
             this.template.querySelector('[role="combobox"][data-field="' + key + '"]')?.focus();
         }
@@ -139,7 +151,9 @@ export default class LoginHistoryExplorer extends LightningElement {
 
     /** 履歴一覧の上部余白の計測 */
     fitTableViewport = () => {
+        // 画面先頭の案内を取得
         const main = this.refs?.start;
+        // 非表示の案内への移動を回避
         if (!main?.getClientRects().length)
             return;
         // ページのスクロール量を除いて本文の開始位置を求める。
@@ -171,8 +185,10 @@ export default class LoginHistoryExplorer extends LightningElement {
     invalidate() {
         // 以前の月・接続からの応答を識別
         this.generation++;
+        // 件数の取得状態を解除
         this.counting = false;
         this.resetOptions();
+        // 前回の件数エラーを消去
         this.countError = undefined;
         // 開いている確認画面とページ取得を中断
         this.activeExport?.cancel();
@@ -197,6 +213,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.invalidate();
             // アクセス確認が済むまで履歴と出力操作を閉じる。
             this.labels = undefined;
+            // 古い条件ラベルを破棄
             this.filterLabels = undefined;
             // 再確認できる状態で理由を表示
             this.accessError = message;
@@ -222,8 +239,11 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.busy = true;
         // 前月の集計を再利用しない。
         this.charts = undefined;
+        // 対象月の合計を未確定に戻す
         this.monthTotal = undefined;
+        // 次の検索で基準時刻を更新
         this.searchCutoff = undefined;
+        // 選択したログイン名を解除
         this.selectedUsername = undefined;
         // 新しい月の集計を開始できるようにする。
         this.analyzing = false;
@@ -231,7 +251,9 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.accessError = undefined;
         // 前の月の通知は新しい検索に持ち越さない。
         this.error = undefined;
+        // 出力エラーを消去
         this.downloadError = undefined;
+        // 前回の通知への移動を解除
         this.focusNotice = false;
         // 前回の分析結果に関するエラーを取り下げる。
         this.chartError = undefined;
@@ -241,6 +263,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.applied = {};
         // 別の検索条件で得た行を表示しない。
         this.rows = [];
+        // 前回の表示行を破棄
         this.visibleRows = [];
         try {
             // 履歴の取得前に権限と列ラベルを取得
@@ -250,6 +273,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                 return;
             // 項目の表示言語を実行ユーザーに合わせる。
             this.labels = historyLabels(result.labels);
+            // 取得した見出しを条件名に使用
             this.filterLabels = this.labels;
             // 一覧の列と CSV の項目順を対応付ける。
             this.columns = columnsFor(this.labels);
@@ -289,10 +313,13 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 選択中のタブで取得が完了した場合の0件案内
      */
     get emptyMessage() {
+        // 条件の表示に必要な状態を確認
         if (!this.filterLabels || this.checkingAccess || this.visibleError)
             return '';
+        // 分析タブの表示を判定
         if (this.tab === 'analysis')
             return !this.analyzing && this.charts && !this.analysisCount ? 'この月のログイン履歴はありません。対象月を変更してください。' : '';
+        // 取得完了後に該当なしを案内
         return !this.busy && this.noRows ? '該当するログイン履歴はありません。対象月または検索条件を変更してください。' : '';
     }
 
@@ -308,6 +335,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * エクスポートを無効にする条件
      */
     get exportDisabled() {
+        // 未取得や空の一覧からの操作を制限
         return this.busy || this.noRows || Boolean(this.error);
     }
 
@@ -315,9 +343,13 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 対象月の見出し
      */
     get monthHeading() {
+        // 対象月から年と月を分離
         const [year, month] = this.month.split('-');
+        // 日本語の月見出しを構成
         const heading = year + '年' + Number(month) + '月';
+        // 表示中のタブに対応する合計を選択
         const total = this.tab === 'analysis' && this.charts ? this.analysisCount : this.monthTotal;
+        // 確定済みの件数だけを見出しに併記
         return total == null ? heading : heading + '（' + total.toLocaleString('ja-JP') + '件）';
     }
 
@@ -325,6 +357,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 選択中の日付
      */
     get selectedDay() {
+        // 日付未指定は全日を選択
         return this.draft.day || '';
     }
 
@@ -332,11 +365,16 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 日付の選択肢
      */
     get dateOptions() {
+        // 翌月初日から月末を算出
         const end = new Date(shiftMonth(this.month, 1) + '-01T00:00:00Z');
         end.setUTCDate(0);
+        // 対象月の日数を取得
         const days = end.getUTCDate();
+        // 全日と日別の選択肢を降順に構成
         return [{ label: 'すべて', value: '' }, ...Array.from({ length: days }, (_, index) => {
+            // 月末からの日付を検索形式に変換
             const value = this.month + '-' + String(days - index).padStart(2, '0');
+            // 画面と検索で同じ日付を使用
             return { label: value, value };
         })];
     }
@@ -345,6 +383,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 前ページの有無
      */
     get hasPreviousPage() {
+        // 前ページの有無を判定
         return this.pageNumber > 1;
     }
 
@@ -352,6 +391,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 現在のページの行番号の開始位置
      */
     get rowNumberOffset() {
+        // 現在ページの先頭までの行数を計算
         return (this.pageNumber - 1) * 1000;
     }
 
@@ -359,9 +399,12 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 現在のページの表示範囲
      */
     get pageSummary() {
+        // 総件数が不明なら総ページ数を省略
         if (this.resultTotal == null)
             return this.pageNumber + ' ページ';
+        // 端数を含めた総ページ数を計算
         const pages = Math.ceil(this.resultTotal / 1000);
+        // 次ページ情報と矛盾する総数を非表示
         return pages < this.pageNumber + (this.next ? 1 : 0) ? this.pageNumber + ' ページ' : this.pageNumber + ' / ' + pages + 'ページ';
     }
 
@@ -369,6 +412,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 未表示の行の有無
      */
     get hasHiddenRows() {
+        // 未表示の取得行が残っているか確認
         return this.visibleRows.length < this.rows.length;
     }
 
@@ -377,6 +421,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 続きの行の表示
      */
     showMoreRows() {
+        // スクロールに合わせて表示行を追加
         this.visibleRows = this.rows.slice(0, this.visibleRows.length + 50);
     }
 
@@ -386,22 +431,31 @@ export default class LoginHistoryExplorer extends LightningElement {
     async readResultCount() {
         // 一覧表示後も同じ検索の件数取得が終わるまで表示を継続する。
         this.counting = true;
+        // 画面の再接続前の応答を識別
         const generation = this.generation;
+        // 検索条件の切り替えを検知
         const version = this.listVersion;
         /**
          * 処理開始時の状態が現在も有効かを判定する
          */
         const current = () => this.generation === generation && this.listVersion === version;
+        // 件数の再照会前にエラーを解除
         this.countError = undefined;
         try {
+            // 一覧と同じ基準時刻で件数条件を構成
             const request = searchRequest(this.month, this.applied, this.searchCutoff);
+            // 適用済み条件の該当件数を照会
             const count = await countMatches({ request: JSON.stringify(request) });
+            // 最新の検索だけに件数を反映
             if (current()) {
+                // ページ数計算用の総数を確定
                 this.resultTotal = count;
+                // 絞り込みがない場合は月間合計にも使用
                 if (!Object.values(this.applied).some(Boolean))
                     this.monthTotal = count;
             }
         } catch (error) {
+            // 古い照会による画面更新を防止
             if (current())
                 this.fail(error, '履歴の件数を取得できませんでした。もう一度お試しください。', 'countError');
         } finally {
@@ -436,12 +490,19 @@ export default class LoginHistoryExplorer extends LightningElement {
      */
     resetOptions() {
         this.optionsVersion++;
+        // 入力欄への移動要求を解除
         this.focusFilter = undefined;
+        // 候補の再表示要求を解除
         this.revealOption = false;
+        // 候補取得の基準時刻を破棄
         this.optionsCutoff = undefined;
+        // 途中まで集めた候補を破棄
         this.optionSeed = undefined;
+        // 候補取得中の表示を解除
         this.optionsLoading = false;
+        // 前回の候補エラーを消去
         this.optionsError = undefined;
+        // 月別の候補を無効化
         this.monthChoices = undefined;
         this.closeLookup();
     }
@@ -450,28 +511,39 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 対象月の絞り込み候補の取得
      */
     async readOptions() {
+        // 取得済みや重複した候補照会を回避
         if (this.monthChoices || this.optionsLoading || !this.optionsCutoff)
             return;
+        // 対象月変更前の要求を識別
         const version = this.optionsVersion;
         /**
          * 処理開始時の状態が現在も有効かを判定する
          */
         const current = () => this.optionsVersion === version;
+        // 候補の重複取得を防止
         this.optionsLoading = true;
+        // 再試行前に候補のエラーを解除
         this.optionsError = undefined;
         try {
+            // 一覧で収集済みの候補を再利用
             const groups = this.optionSeed?.groups || emptyFilterGroups();
+            // 未取得の履歴から候補収集を再開
             const request = { ...searchRequest(this.month, {}, this.optionsCutoff), ...this.optionSeed?.cursor };
             await this.visitPages(request, current, page => collectFilterValues(groups, page));
+            // 現在の月の候補だけを採用
             if (current()) {
+                // 候補を表示順に確定
                 this.monthChoices = sortedFilterValues(groups);
+                // 収集途中の候補を解放
                 this.optionSeed = undefined;
                 this.matchOptions();
             }
         } catch (error) {
+            // 現在の照会だけに結果を反映
             if (current())
                 this.fail(error, '対象月の検索候補を取得できませんでした。もう一度お試しください。', 'optionsError');
         } finally {
+            // 最新の要求だけが取得状態を解除
             if (current())
                 this.optionsLoading = false;
         }
@@ -481,6 +553,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 絞り込み項目の表示定義
      */
     get filterFields() {
+        // 編集中の値と候補から検索欄を構成
         return filterControls(this.filterLabels, this.draft, this.monthChoices, this.lookupField, this.lookupTerm, this.matches, this.optionIndex, this.optionStart, this.selectedUsername);
     }
 
@@ -488,9 +561,13 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 検索語に一致する絞り込み候補
      */
     matchOptions() {
+        // 入力の前後空白と大文字小文字の差を吸収
         const term = this.lookupTerm.trim().toLocaleLowerCase();
+        // 選択中の項目の候補を入力語で絞り込み
         this.matches = (this.monthChoices?.[this.lookupField] || []).filter(item => item.label.toLocaleLowerCase().includes(term) || item.code?.toLocaleLowerCase().includes(term) || item.value.toLocaleLowerCase().includes(term));
+        // 候補の選択位置を解除
         this.optionIndex = -1;
+        // 絞り込み結果の先頭から表示
         this.optionStart = 0;
         this.template.querySelector('[role="listbox"]')?.scrollTo?.(0, 0);
     }
@@ -499,10 +576,14 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 絞り込み候補の表示
      */
     openLookup(event) {
+        // 操作した検索項目を特定
         const key = event.currentTarget.dataset.field;
+        // 選択済みや表示中の候補の再展開を防止
         if (this.draft[key] || this.lookupField === key)
             return;
+        // 候補を開く検索項目を設定
         this.lookupField = key;
+        // 新しい項目の入力語を初期化
         this.lookupTerm = '';
         this.matchOptions();
         this.readOptions();
@@ -512,6 +593,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 入力した検索語による候補の絞り込み
      */
     narrowOptions(event) {
+        // 候補の絞り込みに現在の入力を使用
         this.lookupTerm = event.target.value;
         this.matchOptions();
     }
@@ -520,10 +602,15 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 絞り込み候補を閉じる
      */
     closeLookup() {
+        // 開いている候補を解除
         this.lookupField = undefined;
+        // 候補の入力語を消去
         this.lookupTerm = '';
+        // 絞り込み済みの一覧を破棄
         this.matches = [];
+        // キー選択を解除
         this.optionIndex = -1;
+        // 次回は先頭から表示
         this.optionStart = 0;
     }
 
@@ -531,6 +618,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * フォーカス移動時に候補欄を閉じる
      */
     leaveLookup(event) {
+        // 検索欄の外へ移動した場合だけ候補を閉じる
         if (!event.currentTarget.contains(event.relatedTarget))
             this.closeLookup();
     }
@@ -553,13 +641,17 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 選択値を検索条件に反映
      */
     applyChoice(value) {
+        // 表示候補から選択値を照合
         const selected = this.matches.find(item => item.value === value);
+        // 表示対象外の値の確定を防止
         if (!selected)
             return;
+        // ユーザー選択時にログイン名も保持
         if (this.lookupField === 'userId')
             this.selectedUsername = selected.label;
         // 入力欄から確定値に切り替わった後もキーボード操作を続ける。
         this.focusFilter = this.lookupField;
+        // 未適用の条件に選択値を反映
         this.draft = { ...this.draft, [this.lookupField]: value };
         this.closeLookup();
     }
@@ -568,8 +660,11 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 選択した検索条件の解除
      */
     clearChoice(event) {
+        // 解除対象の検索欄を特定
         const key = event.currentTarget.dataset.field;
+        // 指定した条件だけを未選択に戻す
         this.draft = { ...this.draft, [key]: null };
+        // 再描画後の移動先に解除した欄を指定
         this.focusFilter = key;
         this.closeLookup();
     }
@@ -578,30 +673,43 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 候補欄のキーボード操作
      */
     keyLookup(event) {
+        // 日本語入力の変換中はキー操作を保留
         if (event.isComposing)
             return;
+        // 選択済みの条件は解除操作だけを受け付ける
         if (this.draft[event.currentTarget.dataset.field]) {
+            // 削除キーによる選択解除を判定
             if (['Backspace', 'Delete'].includes(event.key))
                 this.clearChoice(event);
+            // 解除と候補移動の同時実行を防止
             return;
         }
+        // 取消キーで候補を閉じる
         if (event.key === 'Escape')
             this.closeLookup();
+        // 選択中の候補を確定
         if (event.key === 'Enter' && this.optionIndex >= 0) {
             event.preventDefault();
             this.applyChoice(this.matches[this.optionIndex].value);
         }
+        // 上下移動以外のキーは標準操作に委ねる
         if (!['ArrowUp', 'ArrowDown'].includes(event.key))
             return;
         event.preventDefault();
         this.openLookup(event);
+        // 空の候補での移動を防止
         if (!this.matches.length)
             return;
+        // 移動方向から次の候補位置を計算
         const next = event.key === 'ArrowDown' ? this.optionIndex + 1 : (this.optionIndex < 0 ? this.matches.length - 1 : this.optionIndex - 1);
+        // 先頭と末尾の範囲内で選択
         this.optionIndex = Math.max(0, Math.min(this.matches.length - 1, next));
+        // 選択位置が描画範囲の外か確認
         if (this.optionIndex < this.optionStart || this.optionIndex >= this.optionStart + 30) {
+            // 選択した候補が入るよう表示開始位置を調整
             this.optionStart = Math.min(this.optionIndex, Math.max(0, this.matches.length - 30));
         }
+        // 描画後に選択位置までスクロール
         this.revealOption = true;
     }
 
@@ -609,24 +717,28 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 候補が利用可能かの判定
      */
     get optionsUnavailable() {
+        // 基準時刻の確定前は候補取得を制限
         return !this.optionsCutoff;
     }
     /**
      * 絞り込み候補が空の場合の表示判定
      */
     get lookupEmpty() {
+        // 候補の取得後に該当なしを判定
         return Boolean(this.monthChoices) && !this.matches.length;
     }
     /**
      * 表示中の候補より前に確保する高さ
      */
     get beforeOptions() {
+        // 省略した先頭行の高さを確保
         return 'height:' + this.optionStart * (this.optionHeight || 0) + 'px';
     }
     /**
      * 表示中の候補より後に確保する高さ
      */
     get afterOptions() {
+        // 未描画の末尾分の高さを確保
         return 'height:' + Math.max(0, this.matches.length - this.optionStart - 30) * (this.optionHeight || 0) + 'px';
     }
 
@@ -634,8 +746,10 @@ export default class LoginHistoryExplorer extends LightningElement {
      * スクロール位置に応じた表示候補の切り替え
      */
     scrollOptions(event) {
+        // 行高が不明な間は表示位置を維持
         if (!this.optionHeight)
             return;
+        // スクロール量から描画開始行を計算
         this.optionStart = Math.min(Math.max(0, this.matches.length - 30),
             Math.max(0, Math.floor(event.currentTarget.scrollTop / this.optionHeight) - 3));
     }
@@ -644,6 +758,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 検索対象日の変更
      */
     changeFilter(event) {
+        // 選択した日付を編集中の条件へ反映
         this.draft = { ...this.draft, day: event.detail.value };
     }
 
@@ -666,7 +781,9 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.searchCutoff = cutoff;
         // 編集後の値で進行中の検索条件が変わらないようにする。
         this.applied = { ...this.draft };
+        // 日付と各検索項目の見出しを対応付け
         const captions = { day: '日付', ...filterCaptions(this.labels) };
+        // 値が指定された条件だけを表示用に整形
         this.appliedLabels = Object.entries(this.applied).filter(([, value]) => value).map(([key, value]) =>
             captions[key] + '：' + filterLabel(key, value, this.selectedUsername)).join(' / ');
         // 別条件の開始位置を破棄
@@ -675,10 +792,13 @@ export default class LoginHistoryExplorer extends LightningElement {
         this.next = undefined;
         // 別の検索条件で得た行を表示しない。
         this.rows = [];
+        // 再検索前の表示行を破棄
         this.visibleRows = [];
         // 新しい検索は先頭から開く。
         this.pageNumber = 1;
+        // 古い検索結果の総数を解除
         this.resultTotal = undefined;
+        // 前回の件数エラーを解除
         this.countError = undefined;
         // 確定した条件で最初の履歴を取得
         await this.readPage(1);
@@ -708,6 +828,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         const generation = this.generation;
         // 同じ月で重なった検索を区別
         const version = ++this.listVersion;
+        // 前回の件数取得状態を解除
         this.counting = false;
         /**
          * 一覧要求の有効判定
@@ -715,6 +836,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         const current = () => generation === this.generation && version === this.listVersion;
         // 完了までページ移動を無効にする。
         this.downloadError = undefined;
+        // 一覧更新中の重複操作を防止
         this.busy = true;
         // 前回の失敗を読み込み表示へ切り替える。
         this.error = undefined;
@@ -730,18 +852,28 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示
             this.rows = page.records.map(row => displayRow(row, page.displayNames ?? {}));
+            // 先頭の明細だけを初期表示
             this.visibleRows = this.rows.slice(0, 50);
+            // 先頭ページで検索全体の条件を確定
             if (number === 1) {
+                // 月全体の履歴を取得したか判定
                 const unfiltered = !Object.values(this.applied).some(Boolean);
+                // 基準時刻が変わった候補を無効化
                 if (this.optionsCutoff !== page.cutoff)
                     this.resetOptions();
+                // 一覧と候補の検索基準を統一
                 this.optionsCutoff = page.cutoff;
+                // 未絞り込みの一覧を候補収集に再利用
                 if (unfiltered && !this.monthChoices) {
+                    // 検索項目別の候補を初期化
                     const groups = emptyFilterGroups();
                     collectFilterValues(groups, page);
+                    // 次ページで候補の収集が必要か判定
                     if (page.nextId) {
+                        // 収集済みの値と再開位置を保存
                         this.optionSeed = { groups, cursor: { nextId: page.nextId, nextTime: page.nextTime } };
                     } else {
+                        // 全件取得済みの候補を並べ替え
                         this.monthChoices = sortedFilterValues(groups);
                     }
                 }
@@ -752,13 +884,16 @@ export default class LoginHistoryExplorer extends LightningElement {
             this.next = page.nextId ? { nextId: page.nextId, nextTime: page.nextTime } : undefined;
             // 戻った後も同じ順序でページ移動できるようにする。
             this.boundaries[number] = this.next;
+            // 最終ページで実件数を確定
             if (!this.next) {
+                // 前ページまでの件数と当ページの行数を合算
                 this.resultTotal = this.rowNumberOffset + this.rows.length;
                 // 最終ページで総件数が確定したら件数照会の再試行は不要
                 this.countError = undefined;
             } else if (this.resultTotal == null && !needsRecordMatch(request)) {
                 this.readResultCount();
             }
+            // 絞り込みなしの総数を月間件数に反映
             if (this.resultTotal != null && !Object.values(this.applied).some(Boolean))
                 this.monthTotal = this.resultTotal;
         } catch (error) {
@@ -828,6 +963,7 @@ export default class LoginHistoryExplorer extends LightningElement {
      * 分析対象の基準日時
      */
     get analysisTimestamp() {
+        // 分析基準時刻を現地時刻で表示
         return this.analysisCutoff ? localTime(new Date(this.analysisCutoff)).replace(/-/g, '/') : '';
     }
 
@@ -845,6 +981,7 @@ export default class LoginHistoryExplorer extends LightningElement {
         const current = () => generation === this.generation && version === this.analysisVersion;
         // 完了まで重複した集計を防ぐ。
         this.downloadError = undefined;
+        // 分析中の操作を制限
         this.analyzing = true;
         // 前回の分析結果に関するエラーを取り下げる。
         this.chartError = undefined;
@@ -853,7 +990,9 @@ export default class LoginHistoryExplorer extends LightningElement {
             const totals = { day: new Map(), ...emptyFilterGroups() };
             // 集計には検索欄の絞り込みを適用しない。
             this.analysisCutoff = this.searchCutoff || this.cutoff;
+            // 今回の分析対象件数を初期化
             this.analysisCount = 0;
+            // 分析の対象月と基準時刻を指定
             const request = searchRequest(this.month, {}, this.analysisCutoff);
             // ページを消費するたびに分類別件数へ加算する。
             await this.visitPages(request, current, page => {
@@ -880,12 +1019,16 @@ export default class LoginHistoryExplorer extends LightningElement {
      * ログイン履歴のページ取得
      */
     async loadHistoryPage(request, current) {
+        // 同一条件で再試行できるよう要求を固定
         const args = { request: JSON.stringify(request) };
         try {
+            // 指定ページの履歴を取得
             return await load(args);
         } catch (error) {
+            // 古い要求や一時障害以外の失敗を再試行から除外
             if (!current() || ![0, 502, 503, 504].includes(error?.status))
                 throw error;
+            // 同じ条件で履歴を再取得
             return load(args);
         }
     }
@@ -904,8 +1047,10 @@ export default class LoginHistoryExplorer extends LightningElement {
             return;
         // 一覧・分析・出力ごとの完了条件を確認
         if (request.nextId && !needsRecordMatch(request) && !page.records.length) {
+            // 継続できない場合に再試行を案内
             throw new ScreenInputError('続きのログイン履歴を取得できませんでした。もう一度お試しください。');
         }
+        // 取得したページを処理して続行可否を確認
         const keepReading = consume(page);
         // 次の元ページがあり、呼び出し元が必要とする間だけ続ける。
         if (page.nextId && keepReading !== false) {
@@ -920,6 +1065,7 @@ export default class LoginHistoryExplorer extends LightningElement {
     selectFilter(event) {
         // 集計に含まれる履歴だけを同じ月・基準時刻で開く。
         this.draft = { ...event.detail };
+        // 選択中のユーザー条件を確認
         if (this.draft.userId)
             this.selectedUsername = this.charts.find(group => group.key === 'userId')?.rows.find(row => row.filter?.userId === this.draft.userId)?.label;
         // 棒で選んだ条件の履歴を開く。
@@ -991,9 +1137,12 @@ export default class LoginHistoryExplorer extends LightningElement {
                 buildFile: (selection, current, progress) => guarded(async () => {
                     // 再試行では先頭ページから BOM 付きの CSV を組み直す。
                     request.cutoff ??= (await initialize()).cutoff;
+                    // 対象が変わった場合は応答を無視
                     if (!current())
                         return;
+                    // 一覧の表示順にCSVの列を確定
                     const fields = historyFields(this.labels);
+                    // 文字コード識別子と見出しを先頭に追加
                     const parts = ['\uFEFF', csvLine(this.labels, fields)];
                     // 再試行時は先頭から件数を計算
                     let count = 0;
@@ -1001,6 +1150,7 @@ export default class LoginHistoryExplorer extends LightningElement {
                     await this.visitPages(request, current, page => {
                         // 完了済みページの CSV 文字列は保持せず、UTF-8 の Blob にして蓄積する。
                         if (page.records.length) {
+                            // 取得ページを画面と同じ書式でCSV化
                             const csv = page.records.map(row => csvLine(displayRow(row), fields)).join('');
                             parts.push(new Blob([csv], { type: 'application/octet-stream' }));
                         }
@@ -1021,6 +1171,7 @@ export default class LoginHistoryExplorer extends LightningElement {
             });
             // 出力確認が正常に完了し、画面が有効な場合だけ保存
             if (confirmed && blob && !ownerSignal.aborted) {
+                // 前回のダウンロードURLを解放
                 if (this.downloadUrl)
                     URL.revokeObjectURL(this.downloadUrl);
                 // 完了した CSV をブラウザーの保存先にする。

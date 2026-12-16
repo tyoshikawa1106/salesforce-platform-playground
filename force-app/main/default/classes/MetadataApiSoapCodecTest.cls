@@ -78,8 +78,8 @@ private with sharing class MetadataApiSoapCodecTest {
             try {
                 codec.readUpdateResults(response(''), new Set<String>{ 'Account.Name' });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不足'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('不足'));
             }
 
             // 対象外の更新結果の拒否
@@ -89,8 +89,8 @@ private with sharing class MetadataApiSoapCodecTest {
                     new Set<String>{ 'Account.Name' }
                 );
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
 
             // 未知の更新ステータスの拒否
@@ -100,8 +100,8 @@ private with sharing class MetadataApiSoapCodecTest {
                     new Set<String>{ 'Account.Name' }
                 );
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('成否'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('成否'));
             }
 
             // 壊れた XML 応答の拒否
@@ -111,8 +111,8 @@ private with sharing class MetadataApiSoapCodecTest {
             try {
                 codec.readUpdateResults(malformedRaw, new Set<String>{ 'Account.Name' });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('形式'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('形式'));
             }
 
             // 未知の SOAP Fault の保存結果判定
@@ -124,8 +124,8 @@ private with sharing class MetadataApiSoapCodecTest {
             try {
                 codec.readUpdateResults(faultRaw, new Set<String>{ 'Account.Name' });
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('[OE-SAVE-UNCONFIRMED]'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('[OE-SAVE-UNCONFIRMED]'));
             }
             Test.stopTest();
         }
@@ -146,8 +146,8 @@ private with sharing class MetadataApiSoapCodecTest {
                     }
                 );
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('一致'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('一致'));
             }
 
             // 不正な項目完全名の拒否
@@ -156,8 +156,8 @@ private with sharing class MetadataApiSoapCodecTest {
                     new Map<String, Map<String, Object>>{ 'Account.Name/' => new Map<String, Object>() }
                 );
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('不正'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('不正'));
             }
 
             // 識別名が必須の定義に値がない場合はXMLへの追加を拒否

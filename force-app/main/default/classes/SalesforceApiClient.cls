@@ -17,6 +17,7 @@ public with sharing class SalesforceApiClient {
      * 共通クラス: Salesforce API 通信
      */
     public virtual class CredentialAccess {
+
         /**
          * 保存済みの認証状態
          * @return 標準APIの認証状態
@@ -63,7 +64,7 @@ public with sharing class SalesforceApiClient {
         ConnectApi.CredentialAuthenticationStatus status;
         try {
             status = credentialAccess.getStatus();
-        } catch (Exception unavailable) {
+        } catch (Exception e) {
             // 保存状態を取得できない場合も、同じ指定ログイン情報で接続先を照合
             status = null;
         }
@@ -88,7 +89,7 @@ public with sharing class SalesforceApiClient {
                 throw new IntegrationException('API認証の開始URLを確認できませんでした。');
             }
             return authenticationUrl;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 接続設定や資格情報を含めない固定案内だけを返す
             throw new IntegrationException('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
@@ -102,7 +103,7 @@ public with sharing class SalesforceApiClient {
         try {
             // ユーザーや接続先を画面入力で切り替えさせない
             credentialAccess.revoke();
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 標準APIの例外本文やトークン情報を公開しない
             throw new IntegrationException('API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。');
         }
@@ -121,7 +122,8 @@ public with sharing class SalesforceApiClient {
         String jsonBody = body?.replace('{!', '\\u007b!');
         HttpResponse response = sendRequest('/services/data/v' + API_VERSION + '/' + path, method, jsonBody);
         if (response.getStatusCode() / 100 != 2) {
-            IntegrationException failure = new IntegrationException(SalesforceApiProtocol.httpMessage(response));
+            // HTTP応答から公開可能な通信エラーを構成
+            IntegrationException failure = new IntegrationException(SalesforceApiProtocol.getHttpMessage(response));
             // 更新要求の明示的な拒否だけを、結果不明と区別
             if (method == 'PATCH' && new Set<Integer>{400, 401, 403, 404, 409, 422, 429}.contains(response.getStatusCode())) {
                 throw new RejectedUpdateException(failure.getMessage());
@@ -174,9 +176,9 @@ public with sharing class SalesforceApiClient {
         try {
             return new Http().send(request);
         }
-        catch (CalloutException error) {
+        catch (CalloutException e) {
             // 本文の判定と公開可能な理由の作成を純粋な変換へ委譲する
-            throw new IntegrationException(SalesforceApiProtocol.connectionMessage(error.getMessage()));
+            throw new IntegrationException(SalesforceApiProtocol.getConnectionMessage(e.getMessage()));
         }
     }
 
@@ -187,7 +189,8 @@ public with sharing class SalesforceApiClient {
         // 期限切れ時に401を返すREST APIで指定ログイン情報の自動更新を先に行う
         HttpResponse probe = sendRequest('/services/data/v' + API_VERSION + '/', 'GET', null);
         if (probe.getStatusCode() / 100 != 2) {
-            throw new IntegrationException(SalesforceApiProtocol.httpMessage(probe));
+            // 接続確認の失敗を応答本文を含めずに通知
+            throw new IntegrationException(SalesforceApiProtocol.getHttpMessage(probe));
         }
         // 本人確認の応答を業務処理や画面には渡さない
         HttpResponse response = sendRequest('/services/oauth2/userinfo', 'GET', null);
@@ -198,6 +201,7 @@ public with sharing class SalesforceApiClient {
      * 本人確認専用の応答判定
      */
     private class IdentityResponse {
+
         /**
          * 本人確認の応答を検証し、認証情報は呼び出し元にも返さない
          * @param response 同じ指定ログイン情報で取得したUserInfo応答
@@ -210,7 +214,7 @@ public with sharing class SalesforceApiClient {
             }
             if (response.getStatusCode() / 100 != 2) {
                 // エラー本文から公開コードも抽出しない
-                throw new IntegrationException(SalesforceApiProtocol.httpStatusMessage(response.getStatusCode()));
+                throw new IntegrationException(SalesforceApiProtocol.getHttpStatusMessage(response.getStatusCode()));
             }
             // どちらかの識別子が欠けている場合も拒否
             Map<String, Object> identity = new SalesforceApiProtocol.RecordReader().readResponse(response.getBody());

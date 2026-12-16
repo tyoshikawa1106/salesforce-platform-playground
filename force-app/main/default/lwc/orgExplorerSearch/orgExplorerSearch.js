@@ -188,7 +188,9 @@ export default class OrgExplorerSearch extends LightningElement {
             this.handleClear(event);
         } else if (event.key === 'Escape') {
             event.preventDefault();
+            // 検索候補を閉じる
             this._open = false;
+            // キーで選択していた候補を解除
             this._activeIndex = -1;
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             // 入力の標準動作と候補移動を重複させない。

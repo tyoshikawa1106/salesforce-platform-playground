@@ -2,6 +2,7 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerApiClient {
+
     // 標準認証APIの境界だけをテストで置き換える
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
@@ -10,6 +11,7 @@ public with sharing class ExternalClientAppManagerApiClient {
      * 外部クライアントアプリ認証管理画面
      */
     public virtual class CredentialAccess {
+
         /**
          * 本人の認証状態
          * @return 標準APIの認証状態
@@ -22,6 +24,7 @@ public with sharing class ExternalClientAppManagerApiClient {
                 )
                 ?.authenticationStatus;
         }
+
         /**
          * 標準認証 URL
          * @return 現在組織の認証開始URL
@@ -33,6 +36,7 @@ public with sharing class ExternalClientAppManagerApiClient {
             input.returnUrl = '/lightning/n/ExternalClientAppManager';
             return ConnectApi.NamedCredentials.getOAuthCredentialAuthUrl(input)?.authenticationUrl;
         }
+
         /**
          * 本人の管理用資格情報の解除
          */
@@ -64,7 +68,7 @@ public with sharing class ExternalClientAppManagerApiClient {
                 ' DistributionState = \'Local\' ' +
                 'AND' +
                 ' DeveloperName != \'ExternalClientAppManager\'';
-        // 更新時と再接続時は検索候補の先頭200件ではなく対象IDを照合
+        // 更新時と再接続時は検索候補の表示範囲にかかわらず対象IDを照合
         if (String.isNotBlank(appId)) {
             query += ' AND' +
                 ' Id = \'' + String.escapeSingleQuotes(appId) + '\'';
@@ -101,9 +105,9 @@ public with sharing class ExternalClientAppManagerApiClient {
             // 保存状態ではなく自動更新後の実接続で本人性を確認
             verifyIdentity();
             return 'AUTHENTICATED';
-        } catch (CalloutException error) {
+        } catch (CalloutException e) {
             // 標準の自動更新後も明示的に拒否される接続だけを再認証へ案内
-            if (new Set<String>{ 'HTTP 401', 'AUTHENTICATION_REQUIRED' }.contains(error.getMessage())) {
+            if (new Set<String>{ 'HTTP 401', 'AUTHENTICATION_REQUIRED' }.contains(e.getMessage())) {
                 return 'REQUIRED';
             }
             // 接続失敗時だけ未登録と通信・権限の問題を区別
@@ -118,7 +122,8 @@ public with sharing class ExternalClientAppManagerApiClient {
      * @return 現在組織のHTTPS認証開始URL
      */
     public String getAuthenticationUrl() {
-        String authenticationUrl = SalesforceApiProtocol.organizationAuthenticationUrl(credentialAccess.getUrl());
+        // 同じ組織の認証開始先に限定
+        String authenticationUrl = SalesforceApiProtocol.getOrganizationAuthenticationUrl(credentialAccess.getUrl());
         // 認証先を任意の外部ホストへ差し替えさせない
         if (authenticationUrl == null) {
             throw new CalloutException('認証開始URLを確認できません。');
@@ -194,7 +199,7 @@ public with sharing class ExternalClientAppManagerApiClient {
             if (value instanceof Map<String, Object>) {
                 return (Map<String, Object>) value;
             }
-        } catch (JSONException error) {
+        } catch (JSONException e) {
             // JSON解析エラーの本文断片を公開しない
             throw new CalloutException('API応答の形式を確認できません。');
         }
@@ -217,12 +222,13 @@ public with sharing class ExternalClientAppManagerApiClient {
             throw new CalloutException('API認証の組織またはユーザーが一致しません。');
         }
     }
+
     /**
      * アクセス拒否と通信エラーの表示
      * @param error API処理の例外
      * @return 秘密を含まない固定の案内
      */
-    public static String accessFailureMessage(Exception error) {
+    public static String getAccessFailureMessage(Exception error) {
         if (error.getMessage() == 'HTTP 403') {
             return 'REST APIからの資格情報へのアクセスが拒否されました。設定 → 外部クライアントアプリケーション → 設定で「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」をオンにしてください。既にオンの場合は、External Client App DeveloperとView Client Secretの権限を確認してください。';
         }

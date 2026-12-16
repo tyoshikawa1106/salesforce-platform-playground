@@ -2,6 +2,7 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingWrapper {
+
     // 表示ラベル
     @AuraEnabled public String label { get; set; }
     // API 名

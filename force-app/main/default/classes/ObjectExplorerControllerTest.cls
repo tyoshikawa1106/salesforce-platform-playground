@@ -195,8 +195,8 @@ private with sharing class ObjectExplorerControllerTest {
             try {
                 ObjectExplorerController.resolveClassifyOwners('{');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', error.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.areEqual('CSVの所有者ID要求が不正です。配列で指定してください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -415,6 +415,7 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     public class SaveMock implements HttpCalloutMock {
+
         private String objectName;
         private String scenario;
         private List<FieldDefinition> definitions;
@@ -434,9 +435,9 @@ private with sharing class ObjectExplorerControllerTest {
         public SaveMock(String objectName, Set<String> names, String scenario) {
             this.objectName = objectName;
             this.scenario = scenario;
-            definitions = fieldDefinitions.testDefinitions(objectName, names);
-            originalRows = recordReader.createFieldRows(definitions);
-            Assert.areEqual(names, originalRows.keySet());
+            this.definitions = fieldDefinitions.testDefinitions(objectName, names);
+            this.originalRows = recordReader.createFieldRows(this.definitions);
+            Assert.areEqual(names, this.originalRows.keySet());
         }
 
         /**
@@ -450,13 +451,13 @@ private with sharing class ObjectExplorerControllerTest {
             for (Object item : changes) {
                 Map<String, Object> change = (Map<String, Object>)item;
                 ObjectExplorerClassifyService.FieldContext context = new ObjectExplorerClassifyService.FieldContext();
-                context.objectName = objectName;
+                context.objectName = this.objectName;
                 context.fieldName = (String)change.get('apiName');
                 context.customField = context.fieldName.endsWith('__c');
                 context.change = change;
                 contexts.add(context);
             }
-            return new ObjectExplorerController().saveDefinedFields(changes, contexts, definitions);
+            return new ObjectExplorerController().saveDefinedFields(changes, contexts, this.definitions);
         }
 
         /**
@@ -485,7 +486,7 @@ private with sharing class ObjectExplorerControllerTest {
          */
         private HttpResponse respondToSave(HttpRequest request, HttpResponse response) {
             String endpoint = request.getEndpoint();
-            if (scenario == 'connectionError') {
+            if (this.scenario == 'connectionError') {
                 throw new CalloutException('通信を再現');
             }
             if (endpoint.contains('/services/Soap/')) {
@@ -506,19 +507,19 @@ private with sharing class ObjectExplorerControllerTest {
                 respondCustom(request, response);
                 return;
             }
-            writes++;
-            updateBody = request.getBody();
+            this.writes++;
+            this.updateBody = request.getBody();
             String results = '';
             Dom.Document document = new Dom.Document();
             document.load(request.getBody());
             List<Dom.XmlNode> fields = document.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', 'http://soap.sforce.com/2006/04/metadata').getChildElements();
             for (Dom.XmlNode field : fields) {
                 String name = field.getChildElement('fullName', 'http://soap.sforce.com/2006/04/metadata').getText().substringAfter('.');
-                Assert.isTrue(originalRows.containsKey(name));
-                Boolean success = !new Set<String>{'rejectPhone:Phone','rejectCustom:Example1__c'}.contains(scenario + ':' + name);
+                Assert.isTrue(this.originalRows.containsKey(name));
+                Boolean success = !new Set<String>{'rejectPhone:Phone','rejectCustom:Example1__c'}.contains(this.scenario + ':' + name);
                 results +=
                     '<result><fullName>' +
-                    objectName +
+                    this.objectName +
                     '.' +
                     name +
                     '</fullName><success>' +
@@ -540,8 +541,8 @@ private with sharing class ObjectExplorerControllerTest {
          * @param response 返却する模擬応答
          */
         private void respondCustom(HttpRequest request, HttpResponse response) {
-            definitionReads++;
-            if (scenario == 'definitionError') {
+            this.definitionReads++;
+            if (this.scenario == 'definitionError') {
                 response.setStatusCode(500);
                 response.setBody('PRIVATE_RESPONSE');
                 return;
@@ -568,8 +569,8 @@ private with sharing class ObjectExplorerControllerTest {
          */
         private String createCustomRecord(String fullName) {
             String name = fullName.substringAfter('.');
-            Assert.isTrue(originalRows.containsKey(name));
-            String status = scenario == 'definitionConflict' ? '<businessStatus>Active</businessStatus>' : '';
+            Assert.isTrue(this.originalRows.containsKey(name));
+            String status = this.scenario == 'definitionConflict' ? '<businessStatus>Active</businessStatus>' : '';
             return '<records><fullName>' + fullName + '</fullName><label>維持する定義</label>' + status + '<type>Text</type></records>';
         }
 
@@ -579,7 +580,7 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 変更後の利用状況
          */
         private String changedStatus(String name) {
-            return fieldDefinitions.alternateStatus((String) originalRows.get(name).get('BusinessStatus'));
+            return fieldDefinitions.alternateStatus((String) this.originalRows.get(name).get('BusinessStatus'));
         }
 
         /**
@@ -589,19 +590,19 @@ private with sharing class ObjectExplorerControllerTest {
          */
         private void respondClassify(String endpoint, HttpResponse response) {
             Assert.isTrue(endpoint.contains('/query/?q='));
-            reads++;
-            if (verificationResponse != null) {
-                response.setStatusCode(verificationResponse.getStatusCode());
-                response.setBody(verificationResponse.getBody());
+            this.reads++;
+            if (this.verificationResponse != null) {
+                response.setStatusCode(this.verificationResponse.getStatusCode());
+                response.setBody(this.verificationResponse.getBody());
                 return;
             }
             String query = EncodingUtil.urlDecode(endpoint.substringAfter('?q='), 'UTF-8');
             List<Object> rows = new List<Object>();
             Matcher names = Pattern.compile('\'([A-Za-z0-9_]+)\'').matcher(query.substringAfter('QualifiedApiName IN ('));
-            Boolean reflectWrite = writes > 0 && scenario != 'stale';
+            Boolean reflectWrite = this.writes > 0 && this.scenario != 'stale';
             while (names.find()) {
                 String name = names.group(1);
-                Map<String, Object> row = originalRows.get(name).clone();
+                Map<String, Object> row = this.originalRows.get(name).clone();
                 row.put('BusinessStatus', reflectWrite ? changedStatus(name) : row.get('BusinessStatus'));
                 rows.add(row);
             }
@@ -613,6 +614,7 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
+
         public List<HttpResponse> responses = new List<HttpResponse>{httpResponse(200, '{}'), identityResponse()};
         public List<HttpRequest> requests = new List<HttpRequest>();
 
@@ -622,8 +624,8 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 指定順のAPI応答
          */
         public HttpResponse respond(HttpRequest request) {
-            requests.add(request);
-            HttpResponse response = responses.remove(0);
+            this.requests.add(request);
+            HttpResponse response = this.responses.remove(0);
             if (response == null) {
                 throw new CalloutException('PRIVATE_RESPONSE');
             }
@@ -702,6 +704,7 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
+
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
         private Integer urlRequests = 0;
@@ -712,7 +715,7 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
-            return status;
+            return this.status;
         }
 
         /**
@@ -720,15 +723,15 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 模擬する認証URL
          */
         public override String getUrl() {
-            urlRequests++;
-            return authenticationUrl;
+            this.urlRequests++;
+            return this.authenticationUrl;
         }
 
         /**
          * 実際の資格情報を変更せず解除要求を記録
          */
         public override void revoke() {
-            revocations++;
+            this.revocations++;
         }
     }
 
@@ -814,9 +817,9 @@ private with sharing class ObjectExplorerControllerTest {
         try {
             new ObjectExplorerController().readFieldAudit(auditTargets());
             Assert.fail();
-        } catch (AuraHandledException error) {
-            Assert.isTrue(error.getMessage().contains(expected));
-            Assert.isFalse(error.getMessage().contains('PRIVATE_RESPONSE'));
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains(expected));
+            Assert.isFalse(e.getMessage().contains('PRIVATE_RESPONSE'));
         }
     }
 
@@ -828,8 +831,8 @@ private with sharing class ObjectExplorerControllerTest {
     private static String rejectedSaveMessage(String input) {
         try {
             ObjectExplorerController.saveClassifyData('Account', input);
-        } catch (AuraHandledException failure) {
-            return failure.getMessage();
+        } catch (AuraHandledException e) {
+            return e.getMessage();
         }
         Assert.fail();
         return null;

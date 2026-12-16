@@ -5,6 +5,7 @@
 private class ApexBatchExplorerControllerTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * タブ別の列と予約情報を取得し、未対応タブは拒否
      */
@@ -18,7 +19,7 @@ private class ApexBatchExplorerControllerTest {
             try {
                 ApexBatchExplorerController.loadPage('{"tab":"unknown"}');
                 Assert.fail();
-            } catch (AuraHandledException expected) { Assert.isNotNull(expected); }
+            } catch (AuraHandledException e) { Assert.isNotNull(e); }
             Test.stopTest();
         }
     }

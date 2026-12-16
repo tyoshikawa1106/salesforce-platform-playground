@@ -76,8 +76,10 @@ public with sharing class ObjectExplorerAccessPolicy {
      * @param error 公開境界で捕捉した例外
      * @return 元の本文を公開できる区分
      */
-    public static SalesforceApiProtocol.Publication errorPublication(Exception error) {
+    public static SalesforceApiProtocol.Publication getErrorPublication(Exception error) {
+        // 画面向けに処理した例外とAPI診断だけを公開候補に限定
         Set<String> allowed = new Set<String>{AuraHandledException.class.getName(), SalesforceApiClient.IntegrationException.class.getName()};
+        // 未指定と想定外の例外は内部情報として扱う
         return allowed.contains(error?.getTypeName()) ? SalesforceApiProtocol.Publication.CONTROLLED : SalesforceApiProtocol.Publication.INTERNAL;
     }
 
@@ -112,6 +114,7 @@ public with sharing class ObjectExplorerAccessPolicy {
             throw createException('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。システム管理者にお問い合わせください。');
         }
     }
+
     /**
      * 入力 JSON 配列の検証
      * @param inputJson 外部から受け取る配列JSON
@@ -125,9 +128,10 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * オブジェクトエクスプローラー画面
+     * オブジェクトエクスプローラーの分類保存要求と所有者の検証
      */
     public class RequestValidator {
+
         private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
         /**
@@ -368,6 +372,9 @@ public with sharing class ObjectExplorerAccessPolicy {
      * 認証・参照操作の前に設定参照権限を確認
      */
     public static void requireScreenAccess() {
-        new ObjectExplorerAccessPolicy().requireViewSetup(new ObjectExplorerSelector().selectCurrentPermissions());
+        // 設定参照の判定に使う実行ユーザーの権限を取得
+        List<UserPermissionAccess> permissions = new ObjectExplorerSelector().selectCurrentPermissions();
+        // 権限を確認できない場合も画面へのアクセスを拒否
+        new ObjectExplorerAccessPolicy().requireViewSetup(permissions);
     }
 }

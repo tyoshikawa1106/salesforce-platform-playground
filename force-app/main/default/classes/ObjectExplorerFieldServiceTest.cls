@@ -9,17 +9,16 @@ private with sharing class ObjectExplorerFieldServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 可視なカスタム項目と正しい識別子を照合
+     * カスタム項目IDの抽出と不正な識別子の除外
      */
     @IsTest
-    static void testAddAuditTarget() {
+    static void testParseCustomFieldId() {
         System.runAs(testAdminUser) {
             Test.startTest();
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
-            Map<Id, String> targets = new Map<Id, String>();
-            service.addAuditTarget(targets, 'Example__c', 'Account.' + fieldId);
-            service.addAuditTarget(targets, 'Unused__c', 'Account.invalid');
-            Assert.areEqual(new Map<Id, String>{ fieldId => 'Example__c' }, targets);
+            Assert.areEqual(fieldId, service.parseCustomFieldId('Account.' + fieldId));
+            Assert.isNull(service.parseCustomFieldId('Account.invalid'));
+            Assert.isNull(service.parseCustomFieldId(null));
             Test.stopTest();
         }
     }
@@ -130,8 +129,8 @@ private with sharing class ObjectExplorerFieldServiceTest {
                     new List<User>()
                 );
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }
@@ -208,8 +207,8 @@ private with sharing class ObjectExplorerFieldServiceTest {
             try {
                 service.readAuditRecords(new Map<String, Object>{ 'done' => false, 'records' => new List<Object>() });
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
 
             // 日時応答のnull・null要素・必須ID欠落を拒否

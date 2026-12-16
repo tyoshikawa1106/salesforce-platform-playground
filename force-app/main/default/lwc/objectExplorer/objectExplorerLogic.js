@@ -1,5 +1,5 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
-import { classifyInput, normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
+import { normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExplorerFieldLogic';
 
 // 両モードで共通の項目列と初期幅（px）
@@ -37,6 +37,7 @@ function indexFields(fields) {
 export function fieldListView(fields, search, type, previous, classifyData, trackedOnly = false) {
     // 分類値の変更では項目定義と検索条件は変わらない
     if (previous?.source === fields && previous.search === search && previous.type === type && previous.trackedOnly === trackedOnly && previous.classifyData === classifyData) {
+        // 入力が同じ場合は表示結果を再利用
         return previous;
     }
     // 入力のたびに全項目を整列・加工せず取得時の索引を共有
@@ -83,22 +84,31 @@ export function classifySummary(edits) {
  * 分類設定エラーのグループ化
  */
 export function classificationErrorGroups(csvErrors, saveErrors) {
+    // 画面に並べるエラーの上限を設定
     const limit = 5;
+    // 原因別のエラーを格納
     const groups = [];
+    // CSVの先頭のエラーを表示行に変換
     const csvRows = csvErrors.slice(0, limit).map(error => ({ key: error.line, text: `${error.line}行目：${error.message}` }));
+    // 取込エラーがある場合だけ見出しを追加
     if (csvRows.length) {
         groups.push({ label: 'CSVの検証エラー', rows: csvRows });
     }
+    // 残りの表示枠に保存エラーを配置
     const failedFields = saveErrors.slice(0, limit - csvRows.length).map(error => ({
         key: error.apiName, text: `${error.label}（${error.apiName}）：${error.message}`
     }));
+    // 保存に失敗した項目があれば追加
     if (failedFields.length) {
         groups.push({ label: '保存失敗の詳細', title: '保存できなかった項目', rows: failedFields });
     }
+    // 取込と保存のエラー件数を合算
     const total = csvErrors.length + saveErrors.length;
+    // 表示枠を超えた件数の案内を追加
     if (total > limit) {
         groups[0].summary = `全${total}件のうち先頭${limit}件を表示しています。`;
     }
+    // 原因別のエラー一覧を返却
     return groups;
 }
 
@@ -121,6 +131,7 @@ export function visibleRelations(data, kind = 'standard') {
  * リレーションカードの配置
  */
 export function buildRelationBoard(data, relations, selectedKey, incomingTerm = '', outgoingTerm = '') {
+    // 起点自身を関連先の候補から除外
     const shown = relations.filter((row) => row.apiName !== data.apiName);
     /**
      * リレーションカードの表示データ
@@ -135,8 +146,11 @@ export function buildRelationBoard(data, relations, selectedKey, incomingTerm = 
     const incomingNeedle = incomingTerm.trim().toLocaleLowerCase();
     // 左右の検索語を混ぜず同じ変換を適用
     const outgoingNeedle = outgoingTerm.trim().toLocaleLowerCase();
+    // 参照元の関連を抽出
     const incoming = shown.filter((row) => row.direction === 'IN');
+    // 参照先の関連を抽出
     const outgoing = shown.filter((row) => row.direction === 'OUT');
+    // 起点と左右の絞り込み結果をカードに変換
     return { root: card(data, true), incoming: incoming.filter((row) => row.searchText.includes(incomingNeedle)).map((row) => card(row)),
         outgoing: outgoing.filter((row) => row.searchText.includes(outgoingNeedle)).map((row) => card(row)),
         incomingTotal: incoming.length, outgoingTotal: outgoing.length };
@@ -146,10 +160,14 @@ export function buildRelationBoard(data, relations, selectedKey, incomingTerm = 
  * 分類編集値の初期化
  */
 export function createClassifyEdits(rows) {
+    // 編集可能な項目だけを初期化
     return Object.fromEntries(Object.entries(rows).filter(([, row]) => row.editable && typeof row.ownerId === 'string' && typeof row.ownerLabel === 'string')
         .map(([apiName, row]) => {
+            // 比較に使う分類値の表記を統一
             const original = normalizeClassify(row);
+            // 現在の所有者のIDと表示名を保持
             const owner = { value: row.ownerId, label: row.ownerLabel };
+            // 元の値を維持して編集用の状態を項目別に作成
             return [apiName, { original, draft: { ...original }, originalOwner: owner, owner, ownerOptions: createOwnerOptions([], owner), ownerSearch: '', error: '' }];
         }));
 }
@@ -159,6 +177,7 @@ export function createClassifyEdits(rows) {
 export function classifyChanged(state) {
     // 編集開始前の行を変更ありと扱わない
     if (!state?.original) {
+        // 初期値がない項目は変更対象から除外
         return false;
     }
     // 候補を比較する前に分類の並びと空値を揃える
@@ -230,16 +249,19 @@ function ownerLookupView(apiName, edit, info) {
 function classifyResult(apiName, state, classify, result) {
     // 選択位置や表示名による別項目への対応付けを拒否
     if (!state || result?.apiName !== apiName) {
+        // 送信した項目と照合できない応答を拒否
         throw new Error('保存結果の対象項目を確認できませんでした。');
     }
     // 失敗した行は値と基準値を保持して理由だけを更新
     if (!result.success) {
+        // 編集内容を維持して失敗理由を反映
         return { edit: { ...state, error: result.message }, classify };
     }
     // 保存後にサーバーがIDを照合した候補だけを採用
     const owner = result.owner;
     // 所有者が別のIDなら成功として反映しない
     if (!owner || owner.value !== state.owner.value || !owner.label) {
+        // 更新後の所有者が不明な場合は確定を保留
         throw new Error('保存後の所有者を確認できませんでした。');
     }
     // 再取得できた分類値を次の編集の基準へ揃える
@@ -354,6 +376,7 @@ const OBJECT_OPTION_OVERSCAN = 5;
 export function objectOptionStart(count, scrollTop, rowHeight = 0) {
     // 初回計測までは先頭の候補を描画してSLDSの自然な行高を取得
     if (!rowHeight) {
+        // 候補の先頭を基準に表示
         return 0;
     }
     // 末尾とスクロール前後の余白を同じ境界に揃える
@@ -385,6 +408,7 @@ export function objectOptionScrollTop(index, scrollTop, viewportHeight, rowHeigh
     const top = index * rowHeight;
     // 表示枠より上の候補は上端へ合わせる
     if (top < scrollTop) {
+        // 現在のスクロール位置を維持
         return top;
     }
     // 表示枠より下の候補は下端へ合わせ、範囲内なら動かさない
@@ -405,16 +429,19 @@ export function classifyBatches(changes) {
 export function applyClassifyBatch(changes, edits, classifyData, results) {
     // 件数違いを部分成功として扱わない
     if (!Array.isArray(results) || results.length !== changes.length) {
+        // 送信件数と異なる結果の反映を防止
         throw new Error('保存結果の件数が一致しません。最新状態を確認してください。');
     }
     // 未定義や文字列の成否を成功・失敗へ暗黙変換しない
     if (results.some((result) => typeof result?.apiName !== 'string' || typeof result.success !== 'boolean')) {
+        // 不正な保存応答の再確認を案内
         throw new Error('保存結果の形式を確認できませんでした。最新状態を確認してください。');
     }
     // 重複や別の項目の結果を更新行へ対応づけない
     const index = new Map(results.map((result) => [result.apiName, result]));
     // 要求と応答の完全な対応を先に確認
     if (index.size !== changes.length || changes.some((change) => !index.has(change.apiName))) {
+        // 別項目の結果による上書きを防止
         throw new Error('保存結果の対象項目が一致しません。最新状態を確認してください。');
     }
     // 全体のコピーはバッチごとに一度だけ作り、入力の参照を変更しない
@@ -438,9 +465,6 @@ export function applyClassifyBatch(changes, edits, classifyData, results) {
     return next;
 }
 
-export { classifyInput, normalizeClassify, createOwnerOptions };
-export { structureFieldView } from './objectExplorerFieldLogic';
-export { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
 /**
  * 画面エラーの診断情報
  */

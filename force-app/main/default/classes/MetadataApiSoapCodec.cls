@@ -105,7 +105,8 @@ public with sharing class MetadataApiSoapCodec {
                 return '';
             }
             when 'false' {
-                return SalesforceApiProtocol.metadataUpdateError(result);
+                // 更新失敗の応答から公開可能な理由を抽出
+                return SalesforceApiProtocol.getMetadataUpdateError(result);
             }
             when else {
                 throw new SalesforceApiClient.IntegrationException('Metadata APIの更新成否を確認できませんでした。');

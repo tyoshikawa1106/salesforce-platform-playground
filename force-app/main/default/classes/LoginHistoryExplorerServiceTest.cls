@@ -19,7 +19,8 @@ private class LoginHistoryExplorerServiceTest {
             LoginHistoryExplorerService.Criteria invalid = service.readCriteria('{"monthStart":"2024-02-01","day":"2024-03-01"}');
             Assert.isNull(invalid);
             Assert.isNull(service.readCriteria('{"nextTime":"2024-02-01T00:00:00Z"}'));
-            LoginHistoryExplorerService.Criteria valid = service.readCriteria('{"monthStart":"2024-02-01","day":"2024-02-29"}');
+            LoginHistoryExplorerService.Criteria valid = service.readCriteria('{"monthStart":"2024-02-01","day":"2024-02-29","sourceIp":" 192.0.2.1 "}');
+            Assert.areEqual('192.0.2.1', valid.sourceIp);
             Assert.areEqual(Date.newInstance(2024, 3, 1), valid.endAt.date());
             Assert.areEqual(Date.newInstance(2024, 2, 29), valid.startAt.date());
 
@@ -56,7 +57,7 @@ private class LoginHistoryExplorerServiceTest {
             String row = '{"Application":"Browser","Browser":"Chrome","Platform":"Linux","LoginUrl":"example.test",' +
                 '"LoginSubType":"Other","TlsProtocol":"TLS 1.3","CountryIso":"JP","OptionsIsPost":false}';
             List<LoginHistory> rows = (List<LoginHistory>)JSON.deserialize('[' + row + ',' + row.replace('false','true') + ']', List<LoginHistory>.class);
-            Assert.areEqual(1, service.buildPage(rows, 2, criteria.historyTerms()).records.size());
+            Assert.areEqual(1, service.buildPage(rows, 2, criteria.getHistoryTerms()).records.size());
             Test.stopTest();
         }
     }
@@ -73,4 +74,31 @@ private class LoginHistoryExplorerServiceTest {
         }
     }
 
+    /**
+     * ログイン日時の項目名と実行ユーザーの表示ラベルの対応
+     */
+    @IsTest
+    static void testGetFieldLabels() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Map<String, String> labels = service.getFieldLabels();
+            Test.stopTest();
+            Assert.areEqual(LoginHistory.LoginTime.getDescribe().getLabel(), labels.get('LoginTime'));
+        }
+    }
+
+    /**
+     * 履歴表示用の氏名とログイン名をユーザーID別に取得
+     */
+    @IsTest
+    static void testBuildUserLabels() {
+        System.runAs(testAdminUser) {
+            List<User> users = [SELECT Id, Username, Name FROM User WHERE Id = :testAdminUser.Id WITH USER_MODE];
+            Test.startTest();
+            LoginHistoryExplorerService.UserLabels labels = service.buildUserLabels(users);
+            Test.stopTest();
+            Assert.areEqual(users[0].Username, labels.usernames.get(testAdminUser.Id));
+            Assert.areEqual(users[0].Name, labels.displayNames.get(testAdminUser.Id));
+        }
+    }
 }

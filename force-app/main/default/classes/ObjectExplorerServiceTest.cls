@@ -56,8 +56,8 @@ private with sharing class ObjectExplorerServiceTest {
             try {
                 service.getObjectInfo('Account', 'invalid');
                 Assert.fail();
-            } catch (AuraHandledException error) {
-                Assert.isNotNull(error);
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e);
             }
             Test.stopTest();
         }

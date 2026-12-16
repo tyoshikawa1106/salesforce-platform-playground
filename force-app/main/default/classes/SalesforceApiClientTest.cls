@@ -21,8 +21,8 @@ private with sharing class SalesforceApiClientTest {
             try {
                 client.getAuthenticationUrl();
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.areEqual('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。', error.getMessage());
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.areEqual('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。', e.getMessage());
             }
             Test.stopTest();
         }
@@ -45,9 +45,9 @@ private with sharing class SalesforceApiClientTest {
                 try {
                     client.request('query/', 'GET', null);
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains(code));
-                    Assert.isFalse(error.getMessage().contains('PRIVATE'));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains(code));
+                    Assert.isFalse(e.getMessage().contains('PRIVATE'));
                 }
             }
             Test.stopTest();
@@ -65,9 +65,9 @@ private with sharing class SalesforceApiClientTest {
             try {
                 client.request('query/', 'PATCH', '{}');
                 Assert.fail();
-            } catch (SalesforceApiClient.RejectedUpdateException error) {
-                Assert.isTrue(error.getMessage().contains('HTTP 403'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (SalesforceApiClient.RejectedUpdateException e) {
+                Assert.isTrue(e.getMessage().contains('HTTP 403'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -84,9 +84,9 @@ private with sharing class SalesforceApiClientTest {
             try {
                 client.request('query/', 'PATCH', '{}');
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('HTTP 503'));
-                Assert.isFalse(error.getMessage().contains('PRIVATE'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('HTTP 503'));
+                Assert.isFalse(e.getMessage().contains('PRIVATE'));
             }
             Test.stopTest();
         }
@@ -116,15 +116,15 @@ private with sharing class SalesforceApiClientTest {
                 try {
                     client.request(path, 'GET', null);
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().contains('要求形式'));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().contains('要求形式'));
                 }
             }
             try {
                 client.request('query/', 'DELETE', null);
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().contains('要求形式'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('要求形式'));
             }
             Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
@@ -154,6 +154,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class DiagnosticMock implements HttpCalloutMock {
+
         private Integer status;
         private String body;
         private String exceptionMessage;
@@ -208,9 +209,9 @@ private with sharing class SalesforceApiClientTest {
                 try {
                     client.verifyIdentity();
                     Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException error) {
-                    Assert.isTrue(error.getMessage().startsWith(body == 'PRIVATE_RESPONSE' ? '[OE-API-RESPONSE]' : '[OE-IDENTITY-MISMATCH]'));
-                    Assert.isFalse(error.getMessage().contains(body));
+                } catch (SalesforceApiClient.IntegrationException e) {
+                    Assert.isTrue(e.getMessage().startsWith(body == 'PRIVATE_RESPONSE' ? '[OE-API-RESPONSE]' : '[OE-IDENTITY-MISMATCH]'));
+                    Assert.isFalse(e.getMessage().contains(body));
                 }
             }
             Assert.areEqual(8, Limits.getCallouts());
@@ -222,6 +223,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class JsonBodyMock implements HttpCalloutMock {
+
         /**
          * 要求本文の照合と本文なしの成功応答
          * @param request 共通通信の要求
@@ -340,6 +342,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
+
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private Boolean fail = false;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
@@ -350,10 +353,10 @@ private with sharing class SalesforceApiClientTest {
          * @return 指定した標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_STATUS');
             }
-            return status;
+            return this.status;
         }
 
         /**
@@ -361,20 +364,20 @@ private with sharing class SalesforceApiClientTest {
          * @return 現在組織の認証URL
          */
         public override String getUrl() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_AUTH_DETAIL');
             }
-            return authenticationUrl;
+            return this.authenticationUrl;
         }
 
         /**
          * 実際の資格情報を変更せず解除要求を記録
          */
         public override void revoke() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_AUTH_DETAIL');
             }
-            revocations++;
+            this.revocations++;
         }
     }
 
@@ -417,8 +420,8 @@ private with sharing class SalesforceApiClientTest {
             try {
                 client.getAuthenticationStatus();
                 Assert.fail();
-            } catch (SalesforceApiClient.IntegrationException error) {
-                Assert.isTrue(error.getMessage().startsWith('[OE-API-HTTP-403]'));
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().startsWith('[OE-API-HTTP-403]'));
             }
             Assert.areEqual(5, Limits.getCallouts());
             Test.stopTest();

@@ -9,7 +9,7 @@ public with sharing class ObjectExplorerOwnerService {
      * @return 前後空白を除いた検索語、未入力は空文字
      */
     public String normalizeSearchTerm(String term) {
-        // 空入力を候補全体の検索へ統一
+        // 未入力時は候補検索を行わないように空文字へ統一
         return term?.trim() ?? '';
     }
 
@@ -202,6 +202,7 @@ public with sharing class ObjectExplorerOwnerService {
      * オブジェクトエクスプローラー画面
      */
     public class CsvOwners {
+
         private ObjectExplorerOwnerService owners = new ObjectExplorerOwnerService();
 
         private final Integer idLimit;

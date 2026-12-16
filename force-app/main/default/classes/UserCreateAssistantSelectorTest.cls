@@ -27,13 +27,13 @@ private with sharing class UserCreateAssistantSelectorTest {
      * 取引先責任者の有無にかかわらず社外ライセンスを候補から除く
      */
     @IsTest
-    static void testGetSourceProfileIds() {
+    static void testSelectSourceProfiles() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Set<Id> allowed = selector.getSourceProfileIds();
+            Set<Id> allowed = new Map<Id, Profile>(selector.selectSourceProfiles()).keySet();
             Test.stopTest();
             Assert.isTrue(allowed.contains(UserInfo.getProfileId()));
-            for (Profile item : [
+            List<Profile> otherProfiles = [
                 SELECT
                      Id
                     ,UserLicense.LicenseDefinitionKey
@@ -41,7 +41,8 @@ private with sharing class UserCreateAssistantSelectorTest {
                     Profile
                 WHERE
                     UserType != 'Standard'
-            ]) {
+            ];
+            for (Profile item : otherProfiles) {
                 Assert.areEqual(item.UserLicense.LicenseDefinitionKey == 'CSN_User', allowed.contains(item.Id));
             }
         }
@@ -121,6 +122,22 @@ private with sharing class UserCreateAssistantSelectorTest {
             Test.stopTest();
             Assert.areEqual(1, assigned.size());
             Assert.areEqual(direct.Id, assigned[0].PermissionSetId);
+        }
+    }
+
+    /**
+     * 未入力のユーザー名では照会せず既存のユーザー名だけを重複と判定
+     */
+    @IsTest
+    static void testIsUsernameInUse() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Integer before = Limits.getQueries();
+            Assert.isFalse(selector.isUsernameInUse('  '));
+            Assert.isFalse(selector.isUsernameInUse(null));
+            Assert.areEqual(before, Limits.getQueries());
+            Assert.isTrue(selector.isUsernameInUse(UserInfo.getUserName()));
+            Test.stopTest();
         }
     }
 }

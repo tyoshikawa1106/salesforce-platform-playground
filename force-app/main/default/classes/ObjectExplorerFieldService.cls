@@ -22,26 +22,28 @@ public with sharing class ObjectExplorerFieldService {
             if (field?.isAccessible() != true || !field.isCustom()) {
                 continue;
             }
-            addAuditTarget(targets, field.getName(), definition.DurableId);
+            // 永続識別子からカスタム項目IDを抽出
+            Id fieldId = parseCustomFieldId(definition.DurableId);
+            // 監査情報を照会できるIDだけを採用
+            if (fieldId != null) {
+                // 監査結果と照合するためIDに正式な項目名を対応付け
+                targets.put(fieldId, field.getName());
+            }
         }
         // 呼出元でHTTP取得対象を確定
         return targets;
     }
 
     /**
-     * 参照可能なカスタム項目と Tooling API ID の照合
-     * Describeに依存せず識別子の検証をテストできるようにする。
-     * @param targets 照会に使用するIDと正式名
-     * @param fieldName 確認済みの項目名
-     * @param durableId オブジェクト名を含む完全識別子
+     * カスタム項目のID抽出
+     * @param durableId 項目定義の永続識別子
+     * @return Tooling APIで照会できるカスタム項目ID。不正な形式はnull
      */
     @TestVisible
-    private void addAuditTarget(Map<Id, String> targets, String fieldName, String durableId) {
+    private Id parseCustomFieldId(String durableId) {
         String fieldId = durableId?.substringAfter('.');
-        if (Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '')) {
-            // 検証済みのIDにだけ正式名を対応付ける
-            targets.put((Id)fieldId, fieldName);
-        }
+        // カスタム項目の接頭辞とIDの桁数を確認
+        return Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '') ? (Id)fieldId : null;
     }
 
     /**
@@ -83,6 +85,7 @@ public with sharing class ObjectExplorerFieldService {
         // 全件を照合した表示値だけを返却
         return result;
     }
+
     /**
      * 参照可能な作成者・更新者 ID
      * @param records 項目定義の日時とユーザーID
@@ -111,7 +114,7 @@ public with sharing class ObjectExplorerFieldService {
     /**
      * Tooling API 用の項目 ID 分割
      * @param ids ネイティブ定義の項目ID
-     * @return 200件以下のID集合の一覧
+     * @return 照会上限ごとに分割したID集合の一覧
      */
     public List<Set<Id>> createAuditBatches(Set<Id> ids) {
         // 公開入口の分割件数を維持
@@ -126,7 +129,7 @@ public with sharing class ObjectExplorerFieldService {
      */
     @TestVisible
     private List<Set<Id>> createAuditBatchesWithSize(Set<Id> ids, Integer auditBatchSize) {
-        // 一要求200件以下の対象を保持
+        // 一度の照会に収まる対象を保持
         List<Set<Id>> batches = new List<Set<Id>>();
         // 型付きIDを照会単位へ分割
         Integer position = 0;
@@ -148,6 +151,7 @@ public with sharing class ObjectExplorerFieldService {
         // 確認済みの分割対象を呼出元へ返却
         return batches;
     }
+
     /**
      * 日時取得用のクエリ
      * @param fieldIds 分割と識別子を確認済みの項目ID
@@ -182,6 +186,7 @@ public with sharing class ObjectExplorerFieldService {
         // 表示値へ加工する前に、共通プロトコルで応答の型と必須値を確認
         return new SalesforceApiProtocol.RecordReader().readAuditRecords(response);
     }
+
     /**
      * 項目の型表記と説明の反映
      * @param data Describeで参照可否を確認した表示モデル
@@ -222,6 +227,7 @@ public with sharing class ObjectExplorerFieldService {
         // 入力を変更せず表示モデルを返却
         return result;
     }
+
     /**
      * API 名別の分類索引
      * @param records 項目の分類レコード

@@ -60,7 +60,7 @@ public with sharing class OrgExplorerSelector {
     /**
      * 参照可能なロールの一覧
      * @param lastId 前回ページの末尾、初回は未指定
-     * @return 先読み一件を含む最大1001件
+     * @return 次ページ判定用の先読みを含むロール一覧
      */
     public List<UserRole> selectRoleStructurePage(Id lastId) {
         // 深さや親数に比例した照会を避ける固定順序
@@ -90,7 +90,7 @@ public with sharing class OrgExplorerSelector {
 
     /**
      * ロール別の直接所属人数
-     * @param roleIds 可視確認済みの対象、最大1000件
+     * @param roleIds 表示可能なロールのID集合
      * @param request 現在の無効ユーザー表示条件
      * @return ユーザーモードで参照できるロール別人数
      */
@@ -158,6 +158,7 @@ public with sharing class OrgExplorerSelector {
         // 親のIDや未取得の関連先を補完しない
         return records;
     }
+
     /**
      * 氏名順のメンバーカーソル
      * @param request 検証済みの親と表示条件
@@ -170,7 +171,7 @@ public with sharing class OrgExplorerSelector {
             'FROM' +
             ' User ' +
             'WHERE ' +
-            memberPredicate(request);
+            buildMemberPredicate(request);
         // 同名の順序をIDで固定し、標準カーソルの取得上限へ限定
         query += ' ORDER BY Name ASC' +
             ', Id ASC ' +
@@ -218,7 +219,7 @@ public with sharing class OrgExplorerSelector {
             ' FROM' +
             ' User ' +
             'WHERE ' +
-            memberPredicate(request) +
+            buildMemberPredicate(request) +
             ' AND' +
             ' Id IN :ids ' +
             'LIMIT 1000';
@@ -235,7 +236,7 @@ public with sharing class OrgExplorerSelector {
      * @param request 操作要求と対象条件
      * @return メンバーカーソルと再照会に共通の抽出条件
      */
-    private String memberPredicate(OrgExplorerPageRequest request) {
+    private String buildMemberPredicate(OrgExplorerPageRequest request) {
         // 外部入力を項目名として連結しない
         String relationField = request.mode == 'MANAGER' ? 'ManagerId' : 'UserRoleId';
         // 選択対象だけを照会し、有効条件も同じ式へまとめる
@@ -266,6 +267,7 @@ public with sharing class OrgExplorerSelector {
             LIMIT 1000
         ];
     }
+
     /**
      * 親ユーザーの参照可否
      * @param parentId 起点ユーザー、未指定を許容
@@ -358,9 +360,10 @@ public with sharing class OrgExplorerSelector {
         // 候補IDは公開前に別途Userの可視性を確認
         return Database.queryWithBinds(query, new Map<String, Object>{ 'pattern' => pattern }, AccessLevel.USER_MODE);
     }
+
     /**
      * 候補ユーザーの共有・有効状態の再確認
-     * @param ids 最大1000個の上司または親ID
+     * @param ids ページ内の上司または親のID集合
      * @param fields 参照許可済みの固定User項目
      * @param activityFilter ALLまたはACTIVE
      * @return 現在参照できるユーザー

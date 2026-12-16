@@ -68,6 +68,7 @@ public with sharing class OrgExplorerRequestService {
         // 検索の意味を変えず、未入力を空文字へ統一
         return String.isBlank(term) ? '' : term.trim();
     }
+
     /**
      * 取得位置と旧形式カーソルの検証
      * @param request 現在のユーザー一覧要求
@@ -96,13 +97,14 @@ public with sharing class OrgExplorerRequestService {
      * 残件数に応じたページサイズ
      * @param cursor 標準カーソル
      * @param startIndex 検証済みの取得位置
-     * @param pageSize 1〜1000の検証済み件数、省略時は1000
+     * @param pageSize 検証済みの取得件数、省略時は既定のページサイズ
      * @return 空集合では0、それ以外は指定件数以内
      */
     public Integer getMemberFetchSize(Database.PaginationCursor cursor, Integer startIndex, Integer pageSize) {
         // 削除行のスキップと次の位置の計算は標準APIへ委譲
         return Math.min(pageSize ?? 1000, Math.max(0, cursor.getNumRecords() - startIndex));
     }
+
     /**
      * 上司候補の検索条件と権限
      * @param request 氏名前方一致の要求、空欄は不可

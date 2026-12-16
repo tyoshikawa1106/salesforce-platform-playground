@@ -4,11 +4,13 @@
 public with sharing class ObjectExplorerController {
 
     private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
-    private ObjectExplorerService structureService = new ObjectExplorerService();
+    private static ObjectExplorerAuthenticationService authenticationService = new ObjectExplorerAuthenticationService();
+    private static ObjectExplorerService structureService = new ObjectExplorerService();
     private ObjectExplorerClassifyService classifyService = new ObjectExplorerClassifyService();
     private ObjectExplorerSelector selector = new ObjectExplorerSelector();
-    private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
     private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
+
+    private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
     private ObjectExplorerOwnerService.CsvOwners csvOwners = new ObjectExplorerOwnerService.CsvOwners();
     private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
     private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
@@ -21,18 +23,17 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getApiAuthentication() {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
-        // 認証状態の表示契約を通信処理から分離
-        ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
         try {
             // 本人のPer Userトークンと接続先組織を標準の通信境界で確認
             ConnectApi.CredentialAuthenticationStatus status = new SalesforceApiClient().getAuthenticationStatus();
             // 資格情報を含まない画面用状態へ変換
-            Map<String, Object> state = service.createAuthenticationState(status);
+            Map<String, Object> state = authenticationService.createAuthenticationState(status);
             return state;
         } catch (Exception e) {
             // 明示的な認証拒否だけを再認証へ振り分け、内部例外は公開しない
-            Map<String, Object> failure = service.createAuthenticationFailure(e);
+            Map<String, Object> failure = authenticationService.createAuthenticationFailure(e);
             return failure;
         }
     }
@@ -43,12 +44,12 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static String getApiAuthenticationUrl() {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
         // 標準URLの取得順序を公開入口に残す
         String value = new SalesforceApiClient().getAuthenticationUrl();
         // 認証固有の接続先検証を同じServiceに集約
-        ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
-        String authenticationUrl = service.requireAuthenticationUrl(value);
+        String authenticationUrl = authenticationService.requireAuthenticationUrl(value);
         return authenticationUrl;
     }
 
@@ -57,6 +58,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static void revokeApiAuthentication() {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
         // 固定したPer User資格情報だけを通信境界で削除する
         new SalesforceApiClient().revokeAuthentication();
@@ -69,6 +71,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getClassifyData(String objectName) {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
         // 公開入口から取得順序を持つ同じControllerへ委譲
         ObjectExplorerController controller = new ObjectExplorerController();
@@ -127,9 +130,9 @@ public with sharing class ObjectExplorerController {
             List<Object> results = controller.saveDefinedFields(changes, contexts, definitions);
             // 確認済みの結果だけを画面へ返却
             return results;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 安全な業務理由だけを公開例外へ変換
-            throw SalesforceApiProtocol.publicException(error, '保存要求の検証', ObjectExplorerAccessPolicy.errorPublication(error));
+            throw SalesforceApiProtocol.createPublicException(e, '保存要求の検証', ObjectExplorerAccessPolicy.getErrorPublication(e));
         }
     }
 
@@ -216,12 +219,13 @@ public with sharing class ObjectExplorerController {
             stage = '保存結果の再取得・照合';
             // 更新の受付だけで成功とせず保存値まで確認
             contexts = verifyFields(contexts[0].objectName, contexts);
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 通信全体の失敗でも確定した項目別結果を維持
-            Exception failure = error;
+            Exception failure = e;
             // 共通クライアントの固定メッセージだけに段階を付加
-            if (error instanceof SalesforceApiClient.IntegrationException) {
-                failure = new SalesforceApiClient.IntegrationException(stage + '：' + error.getMessage());
+            if (e instanceof SalesforceApiClient.IntegrationException) {
+                // 接続エラーの案内に失敗した段階を付加
+                failure = new SalesforceApiClient.IntegrationException(stage + '：' + e.getMessage());
             }
             // 想定外の例外本文はSaveResults側で固定文へ置換
             contexts = this.results.failPendingFields(contexts, failure);
@@ -265,9 +269,9 @@ public with sharing class ObjectExplorerController {
         try {
             records = this.client.readCustomFields(indexes.keySet());
         }
-        catch (Exception error) {
+        catch (Exception e) {
             for (Integer index : indexes.values()) {
-                contexts[index] = this.results.failField(contexts[index], error);
+                contexts[index] = this.results.failField(contexts[index], e);
             }
             return contexts;
         }
@@ -275,8 +279,8 @@ public with sharing class ObjectExplorerController {
             ObjectExplorerClassifyService.FieldContext context = contexts[index];
             try {
                 contexts[index] = this.preparation.prepareCustomField(context, records.get(context.objectName + '.' + context.fieldName));
-            } catch (Exception error) {
-                contexts[index] = this.results.failField(context, error);
+            } catch (Exception e) {
+                contexts[index] = this.results.failField(context, e);
             }
         }
         return contexts;
@@ -288,21 +292,20 @@ public with sharing class ObjectExplorerController {
      * @return 送信状態と個別拒否を反映した結果
      */
     private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
-        Map<String, ObjectExplorerClassifyService.FieldContext> selected = this.results.selectUpdates(contexts);
-        if (selected.isEmpty()) {
+        // 送信対象と結果の照合順を確定
+        ObjectExplorerClassifyService.UpdateRequest request = this.results.selectUpdates(contexts);
+        // 送信できる変更がない場合は通信を省略
+        if (request.fields.isEmpty()) {
             return contexts;
         }
-        Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>();
         Set<String> customNames = this.results.getCustomReadIndexes(contexts).keySet();
-        for (String name : selected.keySet()) {
-            selected.get(name).sent = true;
-            fields.put(name, selected.get(name).metadata);
-        }
         try {
-            Map<String, String> results = this.client.updateFields(fields, customNames);
-            return this.results.applyUpdateResults(contexts, results);
-        } catch (Exception error) {
-            return this.results.failUpdates(contexts, error);
+            Map<String, String> results = this.client.updateFields(request.fields, customNames);
+            // 項目別のAPI応答を送信時の状態に反映
+            return this.results.applyUpdateResults(request.contexts, results);
+        } catch (Exception e) {
+            // 通信失敗を今回の更新対象に限定して反映
+            return this.results.failUpdates(request, e);
         }
     }
 
@@ -334,9 +337,9 @@ public with sharing class ObjectExplorerController {
             try {
                 // 値と所有者IDの両方が一致する場合だけ成功
                 contexts[index] = this.preparation.verifyField(context, rows.get(context.fieldName), owners);
-            } catch (Exception error) {
+            } catch (Exception e) {
                 // 更新後の不一致を同じ項目の確認不能として保持
-                contexts[index] = this.results.failField(context, error);
+                contexts[index] = this.results.failField(context, e);
             }
         }
         // 項目ごとの保存結果を返す
@@ -361,11 +364,10 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static List<Map<String, Object>> searchObjects(String term) {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
-        // 公開入口のstaticを下位の業務処理へ持ち込まない
-        ObjectExplorerController controller = new ObjectExplorerController();
         // 検索条件と参照可否を同じServiceで確認
-        List<Map<String, Object>> rows = controller.structureService.searchObjects(term);
+        List<Map<String, Object>> rows = structureService.searchObjects(term);
         // 候補だけを画面へ返却
         return rows;
     }
@@ -377,6 +379,7 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getFieldAudit(String objectName) {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
         ObjectExplorerController controller = new ObjectExplorerController();
         Map<Id, String> targets;
@@ -393,7 +396,7 @@ public with sharing class ObjectExplorerController {
             targets = controller.fieldService.createAuditTargets(info, definitions);
         } catch (Exception e) {
             // 対象確認の失敗は通信開始前の段階として公開する
-            throw SalesforceApiProtocol.publicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.errorPublication(e));
+            throw SalesforceApiProtocol.createPublicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.getErrorPublication(e));
         }
         return controller.readFieldAudit(targets);
     }
@@ -408,7 +411,7 @@ public with sharing class ObjectExplorerController {
     private Map<String, Object> readFieldAudit(Map<Id, String> targets) {
         String stage = '対象オブジェクト・項目の確認';
         try {
-            // URL長と取得件数を200件単位で制限
+            // URL長と取得件数の上限に合わせて照会を分割
             List<Set<Id>> batches = this.fieldService.createAuditBatches(targets.keySet());
             // カスタム項目がある場合だけ組織とユーザーを確認
             stage = 'API接続・本人確認';
@@ -427,9 +430,9 @@ public with sharing class ObjectExplorerController {
             Map<String, Object> result = this.fieldService.createAuditView(targets, records, users);
             // 検証済みの可視項目だけを返却
             return result;
-        } catch (Exception error) {
+        } catch (Exception e) {
             // 取得段階と安全な理由だけをLWCへ返す
-            throw SalesforceApiProtocol.publicException(error, stage, ObjectExplorerAccessPolicy.errorPublication(error));
+            throw SalesforceApiProtocol.createPublicException(e, stage, ObjectExplorerAccessPolicy.getErrorPublication(e));
         }
     }
 
@@ -441,11 +444,12 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> getObjectInfo(String objectName, String mode) {
+        // 設定の参照権限がない場合は処理開始前に拒否
         ObjectExplorerAccessPolicy.requireScreenAccess();
         // ServiceとSelectorを同じ要求内で使用
         ObjectExplorerController controller = new ObjectExplorerController();
         // オブジェクトと項目の参照可否をDescribeで検証
-        Map<String, Object> data = controller.structureService.getObjectInfo(objectName, mode);
+        Map<String, Object> data = structureService.getObjectInfo(objectName, mode);
         // 項目ごとの通信を避けて型表記を一括取得
         List<EntityParticle> types = controller.selector.selectFieldTypes((String)data.get('apiName'));
         // API用の型と表示用の表記を分離

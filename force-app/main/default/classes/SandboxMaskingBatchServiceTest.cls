@@ -4,7 +4,30 @@
 @IsTest
 private class SandboxMaskingBatchServiceTest {
 
+    private static SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
+    /**
+     * 実行ジョブの取得と照会結果が空または未指定の場合の拒否
+     */
+    @IsTest
+    static void testRequireJob() {
+        System.runAs(testAdminUser) {
+            AsyncApexJob job = new AsyncApexJob();
+            Test.startTest();
+            Assert.areEqual(job, service.requireJob(new List<AsyncApexJob>{job}));
+            for (List<AsyncApexJob> missing : new List<List<AsyncApexJob>>{null, new List<AsyncApexJob>()}) {
+                try {
+                    service.requireJob(missing);
+                    Assert.fail();
+                } catch (SandboxMaskingService.MaskingException e) {
+                    Assert.areEqual('マスキングの実行ジョブを取得できませんでした。', e.getMessage());
+                }
+            }
+            Test.stopTest();
+        }
+    }
 
     /**
      * 手動ルールの置換値と空欄・置換済みの保持
@@ -12,7 +35,6 @@ private class SandboxMaskingBatchServiceTest {
     @IsTest
     static void testBuildUpdates1() {
         System.runAs(testAdminUser) {
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Account> scope = new List<Account>{
                 new Account(Name='入力済み', Description='検証値'),
                 new Account(Name='置換済み', Description='********'),
@@ -20,7 +42,7 @@ private class SandboxMaskingBatchServiceTest {
             };
             insert as user scope;
             Test.startTest();
-            List<SObject> updates = service.buildUpdates(scope, new Map<String,String>{'Description' => 'MANUAL'}, Account.SObjectType);
+            List<SObject> updates = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, 5111222), new Map<String,String>{'Description' => 'MANUAL'}, Account.SObjectType).records;
             Test.stopTest();
             Assert.areEqual(1, updates.size());
             Assert.areEqual(scope[0].Id, updates[0].Id);
@@ -49,24 +71,25 @@ private class SandboxMaskingBatchServiceTest {
         System.runAs(testAdminUser) {
             Account source = new Account(Name='文字数の検証', Description='検証');
             insert as user source;
-            SandboxMaskingService definition = new SandboxMaskingService();
+            SandboxMaskingService definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
             Map<String, List<String>> selection = definition.resolveManualFields(
                 new Map<String, String>{'Account' => 'Description'}
             );
-            Map<String, String> rules = definition.rulesFor(definition.getObject('Account'), selection.get('Account'));
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            Map<String, String> rules = definition.getRulesFor(definition.getObject('Account'), selection.get('Account'));
             Test.startTest();
-            List<SObject> updates = service.buildUpdates(new List<Account>{source}, rules, Account.SObjectType);
+            List<SObject> updates = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Account>{source}, 5111222), rules, Account.SObjectType).records;
             update as user updates;
             Test.stopTest();
-            Account saved = [
+            List<Account> savedRows = [
                 SELECT Description
                 FROM Account
                 WHERE Id = :source.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, savedRows.size());
+            Account saved = savedRows[0];
             Assert.areEqual('********', saved.Description);
-            Assert.isTrue(service.buildUpdates(new List<Account>{saved}, rules, Account.SObjectType).isEmpty());
+            Assert.isTrue(service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Account>{saved}, 5111222), rules, Account.SObjectType).records.isEmpty());
         }
     }
 
@@ -83,19 +106,18 @@ private class SandboxMaskingBatchServiceTest {
                 new Task(Id=sample.Id, Description='********'),
                 new Task(Id=sample.Id, Description='変更対象')
             };
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Map<String, String> rules = new Map<String, String>{'Description'=>'DESCRIPTION'};
             Test.startTest();
-            List<SObject> updates = service.buildUpdates(scope, rules, Task.SObjectType);
+            List<SObject> updates = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, 5111222), rules, Task.SObjectType).records;
             Test.stopTest();
             Assert.areEqual(1, updates.size());
             Assert.areEqual(sample.Id, updates[0].Id);
             Assert.areEqual('********', updates[0].get('Description'));
             try {
-                service.buildUpdates(scope, rules, Event.SObjectType);
+                service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, 5111222), rules, Event.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('対象外'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('対象外'));
             }
         }
     }
@@ -108,18 +130,16 @@ private class SandboxMaskingBatchServiceTest {
         System.runAs(testAdminUser) {
             Contact sample = new Contact(LastName='確認対象', Phone='元の番号');
             insert as user sample;
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
-            service.nextSequence = 9999999;
             Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE'};
             List<SObject> scope = new List<SObject>{sample};
             Test.startTest();
-            List<SObject> updates = service.buildUpdates(scope, rules, Contact.SObjectType);
-            Assert.areEqual('0009999999', updates[0].get('Phone'));
+            SandboxMaskingBatchService.ScopeUpdates updates = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, 9999999), rules, Contact.SObjectType);
+            Assert.areEqual('0009999999', updates.records[0].get('Phone'));
             try {
-                service.buildUpdates(scope, rules, Contact.SObjectType);
+                service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(scope, updates.nextSequence), rules, Contact.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('使い切り'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('使い切り'));
             }
             Test.stopTest();
         }
@@ -136,11 +156,13 @@ private class SandboxMaskingBatchServiceTest {
             Contact person = new Contact(LastName='確認', Fax='入力済み');
             insert as user person;
             Map<String, String> rules = new Map<String, String>{'Phone'=>'PHONE', 'Fax'=>'PHONE'};
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Test.startTest();
-            Assert.areEqual('0005111222', service.buildUpdates(new List<Account>{company}, rules, Account.SObjectType)[0].get('Phone'));
-            Assert.areEqual('0005111223', service.buildUpdates(new List<Contact>{person}, rules, Contact.SObjectType)[0].get('Fax'));
-            Assert.areEqual('0005111222', new SandboxMaskingBatchService().buildUpdates(new List<Contact>{person}, rules, Contact.SObjectType)[0].get('Fax'));
+            SandboxMaskingBatchService.ScopeUpdates first = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Account>{company}, 5111222), rules, Account.SObjectType);
+            SandboxMaskingBatchService.ScopeUpdates next = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Contact>{person}, first.nextSequence), rules, Contact.SObjectType);
+            SandboxMaskingBatchService.ScopeUpdates independent = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Contact>{person}, 5111222), rules, Contact.SObjectType);
+            Assert.areEqual('0005111222', first.records[0].get('Phone'));
+            Assert.areEqual('0005111223', next.records[0].get('Fax'));
+            Assert.areEqual('0005111222', independent.records[0].get('Fax'));
             Test.stopTest();
         }
     }
@@ -154,9 +176,9 @@ private class SandboxMaskingBatchServiceTest {
             Test.startTest();
             Contact source = new Contact(LastName = 'テスト', Title='元の役職', Email='sample@example.com', Phone='1234567');
             insert as user source;
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Map<String, String> rules = new Map<String, String>{'FirstName'=>'FIRST_NAME','LastName'=>'RECORD_ID','Title'=>'TEXT','Email'=>'EMAIL','Phone'=>'PHONE'};
-            Contact masked = (Contact)service.buildUpdates(new List<SObject>{source}, rules, Contact.SObjectType)[0];
+            SandboxMaskingBatchService.ScopeUpdates first = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<SObject>{source}, 5111222), rules, Contact.SObjectType);
+            Contact masked = (Contact)first.records[0];
             Assert.areEqual(source.Id, masked.Id);
             Assert.areEqual('テスト' + source.Id, masked.Title);
             Assert.isNull(masked.FirstName);
@@ -165,11 +187,11 @@ private class SandboxMaskingBatchServiceTest {
             Assert.areEqual('0005111222', masked.Phone);
             Contact other = new Contact(LastName = '別レコード', Phone='1234567');
             insert as user other;
-            List<SObject> repeated = service.buildUpdates(new List<SObject>{other, source}, rules, Contact.SObjectType);
+            List<SObject> repeated = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<SObject>{other, source}, first.nextSequence), rules, Contact.SObjectType).records;
             Assert.areEqual('0005111223', repeated[0].get('Phone'));
             Assert.areEqual('0005111224', repeated[1].get('Phone'));
             update as user new Contact(Id=source.Id, Phone=masked.Phone);
-            Contact queriedContact = [
+            List<Contact> queriedContactRows = [
                 SELECT
                      Phone
                 FROM
@@ -178,13 +200,15 @@ private class SandboxMaskingBatchServiceTest {
                     Id=: source.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, queriedContactRows.size());
+            Contact queriedContact = queriedContactRows[0];
             Assert.areEqual(masked.Phone, queriedContact.Phone);
             Assert.isNull(masked.Description);
             try {
-                service.buildUpdates(new List<SObject>{source}, new Map<String, String>{'Email' => 'UNKNOWN'}, Contact.SObjectType);
+                service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<SObject>{source}, 5111222), new Map<String, String>{'Email' => 'UNKNOWN'}, Contact.SObjectType);
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('置換方法'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('置換方法'));
             }
             Test.stopTest();
         }
@@ -197,7 +221,6 @@ private class SandboxMaskingBatchServiceTest {
     static void testSummarize() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
             SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);
             Assert.areEqual(1, wrapper.succeeded);
@@ -213,7 +236,6 @@ private class SandboxMaskingBatchServiceTest {
     @IsTest
     static void testDescribeRun1() {
         System.runAs(testAdminUser) {
-            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             List<Database.SaveResult> results = Database.insert(new List<Contact>{ new Contact(), new Contact(LastName='テスト') }, false, AccessLevel.USER_MODE);
             SandboxMaskingBatchWrapper wrapper = service.summarize(new SandboxMaskingBatchWrapper(), results);
             Test.startTest();
@@ -235,7 +257,7 @@ private class SandboxMaskingBatchServiceTest {
     static void testDescribeRun2() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            String summary = new SandboxMaskingBatchService().describeRun(
+            String summary = service.describeRun(
                 new Map<String,SandboxMaskingBatchWrapper>{'Opportunity' => new SandboxMaskingBatchWrapper()});
             Assert.isTrue(summary.contains('Opportunity'));
             Test.stopTest();

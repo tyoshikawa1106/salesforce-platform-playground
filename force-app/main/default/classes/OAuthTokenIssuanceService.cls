@@ -2,6 +2,7 @@
  * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceService {
+
     private static final Pattern VERIFIER = Pattern.compile('^[A-Za-z0-9._~-]{43,128}$');
     private static final String TOKEN_PATH = '/services/oauth2/token';
 
@@ -11,8 +12,6 @@ public with sharing class OAuthTokenIssuanceService {
      * @return 交換に成功した場合はトークンと関連情報、失敗した場合は画面に表示する理由
      */
     public OAuthTokenIssuanceResult exchangeCode(Map<String, String> authorization) {
-        // どのエラーでも認証情報を画面へ返さず理由だけを通知
-        OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
         // 空の要求も未入力として扱えるようフィールドを取得
         String clientId = authorization?.get('clientId');
         // 同じアプリの設定に必要な場合だけ使うシークレットを取得
@@ -26,6 +25,7 @@ public with sharing class OAuthTokenIssuanceService {
         // 不完全な認可情報で一度限りの交換を開始しない
         if (String.isBlank(clientId) || String.isBlank(redirectUri) || String.isBlank(code) || String.isBlank(codeVerifier)) {
             // 認可のやり直しが必要な入力不足を知らせる
+            OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
             wrapper.errorMessage = '認可コードの交換に必要な情報が不足しています。';
             // トークンエンドポイントへの要求を中止
             return wrapper;
@@ -35,6 +35,7 @@ public with sharing class OAuthTokenIssuanceService {
         // 認可操作に対応する検証値の形式違反を拒否
         if (!validVerifier) {
             // 秘密値を含めずに失敗理由を通知
+            OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
             wrapper.errorMessage = 'PKCE 検証値が無効です。もう一度認可してください。';
             // トークンエンドポイントへの要求を中止
             return wrapper;
@@ -68,31 +69,32 @@ public with sharing class OAuthTokenIssuanceService {
         try {
             // 一度限りの認可コードなのでリクエストを自動再試行しない
             response = new Http().send(request);
-        } catch (CalloutException error) {
+        } catch (CalloutException e) {
             // 設定不足と到達性の確認を促す固定文言
+            OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
             wrapper.errorMessage = 'トークン交換先に接続できませんでした。組織の通信許可を確認してください。';
             // 失敗の詳細をレスポンスに含めず終了
             return wrapper;
         }
         // 応答の機密値のうち画面に必要なフィールドだけを抽出
-        readResponse(response, wrapper);
-        // 正常時はトークンと取得情報、失敗時は理由のみを返す
-        return wrapper;
+        return readResponse(response);
     }
 
     /**
      * トークン応答の公開項目と失敗理由
      * @param response Salesforce のトークン交換応答
-     * @param wrapper 発行されたトークンと関連情報、またはエラーメッセージを書き込む結果
+     * @return 発行されたトークンと関連情報、またはエラーメッセージ
      */
-    private void readResponse(HttpResponse response, OAuthTokenIssuanceResult wrapper) {
+    private OAuthTokenIssuanceResult readResponse(HttpResponse response) {
+        // トークン応答から画面に渡す項目の格納先を初期化
+        OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
         // 不正な JSON や異なる型が返る場合に備える
         Object decoded;
         Boolean invalidJson = false;
         try {
             // 生の OAuth 応答はこの処理内だけで扱う
             decoded = JSON.deserializeUntyped(response.getBody());
-        } catch (JSONException error) {
+        } catch (JSONException e) {
             // 不正な本文と JSON の null を区別
             invalidJson = true;
         }
@@ -100,7 +102,7 @@ public with sharing class OAuthTokenIssuanceService {
         if (invalidJson || (decoded != null && !(decoded instanceof Map<String, Object>))) {
             wrapper.errorMessage = 'トークン交換で有効な応答を受け取れませんでした。';
             // 応答の詳細を露出せず終了
-            return;
+            return wrapper;
         }
         // JSON の null はトークン項目がない応答として扱う
         Map<String, Object> payload = (Map<String, Object>) decoded;
@@ -111,7 +113,7 @@ public with sharing class OAuthTokenIssuanceService {
             // 失敗時に error_description や生の応答を表示しない
             wrapper.errorMessage = describeFailure(errorCode);
             // エラー応答をトークンとして解釈しない
-            return;
+            return wrapper;
         }
         // アクセストークンのない応答を取得成功として扱わない
         String accessToken = readString(payload, 'access_token');
@@ -120,7 +122,7 @@ public with sharing class OAuthTokenIssuanceService {
             // 期待する成功データがないことを通知
             wrapper.errorMessage = '応答にアクセストークンが含まれていません。';
             // 任意情報も画面へ返さず終了
-            return;
+            return wrapper;
         }
         // 正常応答の認可情報を画面に渡す
         wrapper.accessToken = accessToken;
@@ -134,6 +136,8 @@ public with sharing class OAuthTokenIssuanceService {
         wrapper.scope = readString(payload, 'scope');
         // 呼び出し側が認可形式を確認できるようトークンタイプを設定
         wrapper.tokenType = readString(payload, 'token_type');
+        // 応答の検証結果を呼び出し元に返却
+        return wrapper;
     }
 
     /**

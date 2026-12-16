@@ -4,7 +4,9 @@
 @IsTest
 public class SandboxMaskingManualFieldServiceTest {
 
-    private static SandboxMaskingManualFieldService service = new SandboxMaskingManualFieldService();
+    private static SandboxMaskingObjectService objects = SandboxMaskingController.createObjectService();
+    private static SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules(objects);
+    private static SandboxMaskingManualFieldService service = new SandboxMaskingManualFieldService(objects, standard);
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -25,17 +27,17 @@ public class SandboxMaskingManualFieldServiceTest {
             try {
                 service.parseSelection(new Map<String, String>{'Account' => 'Name', 'account' => 'Name'});
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('同じオブジェクト'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('同じオブジェクト'));
             }
             // 商品に電話・メール項目を追加した組織では自動対象になる。
-            Boolean automatic = !new SandboxMaskingStandardRules().fixedRules(Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)).isEmpty();
+            Boolean automatic = !standard.getFixedRules(Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)).isEmpty();
             try {
                 service.parseSelection(new Map<String, String>{'Product2' => '', 'Account' => 'MissingFieldForMasking'});
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.areEqual(!automatic, expected.getMessage().contains('Product2：マスキング対象がありません'));
-                Assert.isTrue(expected.getMessage().contains('Account.MissingFieldForMasking'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.areEqual(!automatic, e.getMessage().contains('Product2：マスキング対象がありません'));
+                Assert.isTrue(e.getMessage().contains('Account.MissingFieldForMasking'));
             }
             Test.stopTest();
         }
@@ -45,19 +47,19 @@ public class SandboxMaskingManualFieldServiceTest {
      * 手動項目の名称を正規化し、未定義項目と更新不可項目をまとめて拒否
      */
     @IsTest
-    static void testValidatedNames() {
+    static void testGetValidatedNames() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<String> names = service.validatedNames(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+            List<String> names = service.getValidatedNames(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
                 new List<String>{' ', ' description ', 'Description', 'Phone'});
             Assert.areEqual(new List<String>{'Description'}, names);
             try {
-                service.validatedNames(ContentVersion.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), new List<String>{'MissingFieldForMasking', 'FileExtension'});
+                service.getValidatedNames(ContentVersion.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), new List<String>{'MissingFieldForMasking', 'FileExtension'});
                 Assert.fail();
-            } catch (SandboxMaskingService.MaskingException expected) {
-                Assert.isTrue(expected.getMessage().contains('MissingFieldForMasking'));
-                Assert.isTrue(expected.getMessage().contains('FileExtension'));
-                Assert.isTrue(expected.getMessage().contains('更新可能な項目'));
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('MissingFieldForMasking'));
+                Assert.isTrue(e.getMessage().contains('FileExtension'));
+                Assert.isTrue(e.getMessage().contains('更新可能な項目'));
             }
             Test.stopTest();
         }

@@ -116,6 +116,7 @@ export function getTokenRows(result) {
         // ID トークンを末尾に表示
         rows.push({ name: 'idToken', label: 'ID トークン（OpenID Connect）', value: result.idToken });
     }
+    // 表示用に整えた行を返却
     return rows;
 }
 

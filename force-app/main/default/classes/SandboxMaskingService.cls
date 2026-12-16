@@ -2,20 +2,34 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingService {
+
+    private SandboxMaskingObjectService objects;
+    private SandboxMaskingManualFieldService manual;
+    private SandboxMaskingStandardRules standard;
+
     private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
-    // テストでは取得元を指定し、画面受付と後続バッチに同じ組織条件を適用する。
     @TestVisible
     private static OrganizationContext currentOrganization = new OrganizationContext();
     private OrganizationContext organization = currentOrganization;
-    private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
-    private SandboxMaskingManualFieldService manual = new SandboxMaskingManualFieldService();
-    private SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules();
+
+    /**
+     * マスキング対象の判定処理を設定
+     * @param objects オブジェクトと項目の判定処理
+     */
+    public SandboxMaskingService(SandboxMaskingObjectService objects) {
+        // 対象の定義を各置換規則で共有
+        this.objects = objects;
+        // 組織の項目定義に基づく標準規則を設定
+        this.standard = new SandboxMaskingStandardRules(objects);
+        // 手動選択でも同じ定義と標準規則を参照
+        this.manual = new SandboxMaskingManualFieldService(objects, this.standard);
+    }
 
     /**
      * オブジェクトの処理順
      * @return 処理順のオブジェクト API 名
      */
-    public static List<String> runOrder() {
+    public static List<String> getRunOrder() {
         return STANDARD_ORDER.clone();
     }
 
@@ -24,7 +38,7 @@ public with sharing class SandboxMaskingService {
      * @param selected 検証済みの項目指定または集計があるオブジェクト名
      * @return 重複のない実行順
      */
-    public static List<String> runOrder(Set<String> selected) {
+    public static List<String> getRunOrder(Set<String> selected) {
         List<String> order = STANDARD_ORDER.clone();
         Set<String> extra = selected.clone();
         extra.removeAll(order);
@@ -40,12 +54,16 @@ public with sharing class SandboxMaskingService {
     public class MaskingException extends Exception {}
 
     /**
-     * 実行環境の確認
+     * 実行環境と実行者の更新権限の確認
+     * @param permissions 実行者の実効権限、未取得時は実行を拒否
      */
-    public void requireAccess() {
-        // 変更前に受付済みのジョブには現在の組織判定を適用する。
+    public void requireAccess(List<UserPermissionAccess> permissions) {
+        // 変更前に受付済みのジョブには現在の組織判定を適用する
         OrganizationContext context = this.organization ?? currentOrganization;
-        checkAccess(context.isSandbox(), SandboxMaskingSelector.canModifyAllData());
+        // 権限を一意に確認できる場合にだけ全件更新を許可
+        Boolean allowed = permissions != null && permissions.size() == 1 && permissions[0]?.PermissionsModifyAllData == true;
+        // 実行先と更新権限の両方を検証
+        checkAccess(context.isSandbox(), allowed);
     }
 
     /**
@@ -53,6 +71,7 @@ public with sharing class SandboxMaskingService {
      */
     @TestVisible
     private virtual class OrganizationContext {
+
         /**
          * 実行時点の組織区分の取得
          * @return 実行トランザクションの組織が Sandbox の場合 true
@@ -78,19 +97,12 @@ public with sharing class SandboxMaskingService {
     }
 
     /**
-     * 更新可能な既定オブジェクトの一覧
-     * @return 対象候補
-     */
-    public List<SandboxMaskingWrapper> getObjects() {
-        return objects.listDefault();
-    }
-
-    /**
      * 手動で追加できるオブジェクトの一覧
      * @return 追加候補
      */
-    public List<SandboxMaskingWrapper> additionalObjects() {
-        return objects.listAdditional();
+    public List<SandboxMaskingWrapper> listAdditionalObjects() {
+        // 手動設定で追加できるオブジェクトだけを返却
+        return this.objects.listAdditional();
     }
 
     /**
@@ -99,7 +111,8 @@ public with sharing class SandboxMaskingService {
      * @return 検証済みの定義
      */
     public Schema.DescribeSObjectResult getObject(String objectName) {
-        return objects.describeTarget(objectName);
+        // スキーマと権限を確認した対象の定義を返却
+        return this.objects.describeTarget(objectName);
     }
 
     /**
@@ -115,8 +128,9 @@ public with sharing class SandboxMaskingService {
      * @param info 対象オブジェクト定義
      * @return 項目 API 名と固定の置換方法
      */
-    public Map<String, String> rulesFor(Schema.DescribeSObjectResult info) {
-        return standard.fixedRules(info);
+    public Map<String, String> getRulesFor(Schema.DescribeSObjectResult info) {
+        // 自動で適用できる項目別の置換方式を返却
+        return this.standard.getFixedRules(info);
     }
 
     /**
@@ -125,7 +139,8 @@ public with sharing class SandboxMaskingService {
      * @return 対象別の検証済み項目名
      */
     public Map<String, List<String>> resolveManualFields(Map<String, String> inputs) {
-        return manual.parseSelection(inputs);
+        // 画面入力を検証済みの対象別項目一覧に変換
+        return this.manual.parseSelection(inputs);
     }
 
     /**
@@ -134,12 +149,14 @@ public with sharing class SandboxMaskingService {
      * @param manualNames この実行で指定した項目名、未指定は null
      * @return 読み取り・更新可能な項目名と置換方法
      */
-    public Map<String, String> rulesFor(Schema.DescribeSObjectResult info, List<String> manualNames) {
-        Map<String, String> rules = standard.fixedRules(info);
+    public Map<String, String> getRulesFor(Schema.DescribeSObjectResult info, List<String> manualNames) {
+        // 自動対象を手動指定と統合する基準に設定
+        Map<String, String> rules = this.standard.getFixedRules(info);
         if (manualNames != null) {
-            List<String> names = manual.validatedNames(info, manualNames);
+            // 手動入力された項目を検証して正式名に統一
+            List<String> names = this.manual.getValidatedNames(info, manualNames);
             for (String name : names) {
-                // 画面に表示した既定の置換方法を維持する。
+                // 画面に表示した既定の置換方法を維持する
                 if (!rules.containsKey(name)) {
                     rules.put(name, 'MANUAL');
                 }
@@ -154,7 +171,7 @@ public with sharing class SandboxMaskingService {
      * @param names 検証済みの手動項目、未指定は null
      * @return 1スコープの最大レコード件数
      */
-    public Integer scopeSize(String objectName, List<String> names) {
+    public Integer calculateScopeSize(String objectName, List<String> names) {
         Integer standardSize = objectName == 'Task' || objectName == 'Event' ? 50 : 200;
         if (names == null || names.isEmpty()) {
             return standardSize;
@@ -174,7 +191,8 @@ public with sharing class SandboxMaskingService {
      * @return 実際に適用する項目と方法
      */
     public List<SandboxMaskingWrapper> getFields(Schema.DescribeSObjectResult info) {
-        Map<String, String> rules = standard.fixedRules(info);
+        // 画面の項目ごとに表示する自動置換方式を取得
+        Map<String, String> rules = this.standard.getFixedRules(info);
         Map<String, Schema.SObjectField> available = info.fields.getMap();
         List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
         for (String name : rules.keySet()) {
@@ -191,8 +209,123 @@ public with sharing class SandboxMaskingService {
      * @param objectName 検証済みの対象オブジェクト
      * @return 個人取引先に対応する Contact を除く条件
      */
-    public String recordFilter(String objectName) {
+    public String getRecordFilter(String objectName) {
         return objectName == 'Contact' && hasPersonAccounts() ? ' WHERE' +
             ' IsPersonAccount = false' : '';
+    }
+
+    /**
+     * 既定対象を除く追加対象の検証
+     * @param name 選択したAPI名
+     * @return 現在の実行者が参照・更新できる追加対象
+     */
+    public Schema.DescribeSObjectResult getAdditionalObject(String name) {
+        // 選択対象のスキーマと利用条件を検証
+        Schema.DescribeSObjectResult info = getObject(name);
+        // 既定の対象を重複して選択させない
+        List<String> defaults = SandboxMaskingService.getRunOrder();
+        // 追加対象として指定された既定オブジェクトを拒否
+        if (defaults.contains(info.getName())) {
+            // 既定と追加で二重に処理することを防止
+            throw new SandboxMaskingService.MaskingException('既定の対象です。');
+        }
+        // 検証済みの追加対象を返却
+        return info;
+    }
+
+    /**
+     * 検証済みの対象と実行条件に一致する件数
+     */
+    public class TargetCount {
+
+        public Schema.DescribeSObjectResult info;
+        public Integer recordCount;
+
+        /**
+         * 対象別の件数の記録
+         * @param info 対象オブジェクト定義
+         * @param recordCount 実行者が参照できる件数
+         */
+        public TargetCount(Schema.DescribeSObjectResult info, Integer recordCount) {
+            // 表示名と項目を解決するため対象の定義を保持
+            this.info = info;
+            // 対象ごとのプレビュー件数を保持
+            this.recordCount = recordCount;
+        }
+    }
+
+    /** 既定の表示対象と、自動マスキングできる追加候補の区分 */
+    public enum PreviewMode { CONFIGURED, AUTOMATIC_ONLY }
+
+    /**
+     * マスキング確認画面の入力検証と表示内容の組み立て
+     */
+    public class PreviewBuilder {
+
+        private SandboxMaskingService service;
+
+        /**
+         * 項目判定処理の設定
+         * @param service 今回の要求で権限を確認したサービス
+         */
+        public PreviewBuilder(SandboxMaskingService service) {
+            // 候補と実行対象に同じ選択規則を適用
+            this.service = service;
+        }
+
+        /**
+         * 追加候補の照会件数の検証
+         * @param objectNames 画面で指定された候補のAPI名
+         * @return 重複を除いた照会対象
+         */
+        public Set<String> validatePreviewNames(List<String> objectNames) {
+            // 重複を除く前の入力件数で同期照会の上限を判定
+            if (objectNames == null || objectNames.size() > 20) {
+                // 一度に照会可能な追加候補数の超過を通知
+                throw new MaskingException('初期表示の追加候補は1回につき20件まで指定してください。');
+            }
+            // 重複する候補の件数照会を回避
+            return new Set<String>(objectNames);
+        }
+
+        /**
+         * 初期表示対象の選定と確認画面の組み立て
+         * @param rows 対象別の件数とオブジェクト定義
+         * @param initialFields オブジェクトAPI名別の手動項目API名
+         * @param mode 設定済み対象または自動項目がある追加候補の表示区分
+         * @return 正規API名別のプレビュー
+         */
+        public Map<String, SandboxMaskingPreviewWrapper> buildPreview(
+            List<TargetCount> rows, Map<String, List<String>> initialFields, PreviewMode mode
+        ) {
+            // 自動選択のみを表示するか判定
+            Boolean automaticOnly = mode == PreviewMode.AUTOMATIC_ONLY;
+            Map<String, SandboxMaskingPreviewWrapper> targets = new Map<String, SandboxMaskingPreviewWrapper>();
+            // 対象ごとに件数と置換項目を組み合わせる
+            for (TargetCount row : rows) {
+                // データのない追加候補は項目の走査を省略
+                if (automaticOnly && row.recordCount == 0) {
+                    continue;
+                }
+                // 対象の定義から置換可能な項目を抽出
+                List<SandboxMaskingWrapper> fields = this.service.getFields(row.info);
+                // 自動選択できる項目がない追加候補を除外
+                if (automaticOnly && fields.isEmpty()) {
+                    continue;
+                }
+                // 既定対象は自動項目がなくても手動設定を表示
+                String name = row.info.getName();
+                // 対象ごとに独立したプレビュー行を生成
+                SandboxMaskingPreviewWrapper target = new SandboxMaskingPreviewWrapper(row.recordCount, fields);
+                // 実行ユーザーの言語で対象名を表示
+                target.objectLabel = row.info.getLabel();
+                // 初期指定がない場合は未選択として表示
+                target.initialFieldNames = initialFields.get(name) ?? new List<String>();
+                // 正式なオブジェクト名からプレビューを参照可能に設定
+                targets.put(name, target);
+            }
+            // 対象別の件数と項目選択をまとめて返却
+            return targets;
+        }
     }
 }

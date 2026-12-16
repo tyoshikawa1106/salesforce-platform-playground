@@ -70,8 +70,8 @@ private with sharing class UserCreateAssistantServiceTest {
             try {
                 service.createForm(new Map<String,String>(), new List<String>(), sources);
                 Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected.getMessage());
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e.getMessage());
             }
             Test.stopTest();
         }
@@ -105,8 +105,8 @@ private with sharing class UserCreateAssistantServiceTest {
                 try {
                     service.prepareUser(sources, '{"LastName":"検証"}', side);
                     Assert.fail();
-                } catch (AuraHandledException expected) {
-                    Assert.isNotNull(expected.getMessage());
+                } catch (AuraHandledException e) {
+                    Assert.isNotNull(e.getMessage());
                 }
             }
 
@@ -213,8 +213,8 @@ private with sharing class UserCreateAssistantServiceTest {
         try {
             service.requireAccess(permissions);
             return null;
-        } catch (AuraHandledException expected) {
-            return expected.getMessage();
+        } catch (AuraHandledException e) {
+            return e.getMessage();
         }
     }
 

@@ -47,6 +47,7 @@ function csvCell(value) {
 
 /** 表示中の一覧と同じ項目・順番で全行をCSVに出力する。 */
 export function buildCsv(columns, rows) {
+    // 表示列と同じ順序でCSVの見出しを構成
     const lines = [columns.map(column => csvCell(column.label)).join(',')];
     for (const row of rows) {
         lines.push(columns.map(column => csvCell(row[column.fieldName])).join(','));
@@ -83,6 +84,7 @@ export function localDateTime(value, zone) {
             hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
         }));
     }
+    // 指定タイムゾーンで取得時刻を整形
     return dateFormats.get(zone).format(new Date(value));
 }
 
@@ -97,6 +99,7 @@ export function displayRow(tab, record, zone) {
     // 実行履歴は利用者タイムゾーンで統一する。
     if (tab === 'history') return {...record, state: STATES[record.state] || record.state,
         submitted: localDateTime(record.submitted, zone), completed: localDateTime(record.completed, zone)};
+    // バージョンがあるクラスだけ表示用に整形
     if (record.apiVersion != null) {
         record = {...record, apiVersion: Number(record.apiVersion).toFixed(1)};
     }

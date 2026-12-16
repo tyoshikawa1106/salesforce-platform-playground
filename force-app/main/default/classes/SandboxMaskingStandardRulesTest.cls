@@ -4,7 +4,7 @@
 @IsTest
 public class SandboxMaskingStandardRulesTest {
 
-    private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules();
+    private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules(SandboxMaskingController.createObjectService());
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -25,11 +25,11 @@ public class SandboxMaskingStandardRulesTest {
      * 個人用の置換規則が法人用の規則に混入しないことを確認
      */
     @IsTest
-    static void testCustomerRules() {
+    static void testGetCustomerRules() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, String> person = service.customerRules(Account.SObjectType, true);
-            Map<String, String> business = service.customerRules(Account.SObjectType, false);
+            Map<String, String> person = service.getCustomerRules(Account.SObjectType, true);
+            Map<String, String> business = service.getCustomerRules(Account.SObjectType, false);
             Test.stopTest();
             Assert.areEqual('EMAIL', person.get('PersonEmail'));
             Assert.areEqual('RECORD_ID', person.get('LastName'));
@@ -43,16 +43,16 @@ public class SandboxMaskingStandardRulesTest {
      * 顧客、活動、追加対象ごとの置換方法と更新不可項目の除外を確認
      */
     @IsTest
-    static void testFixedRules() {
+    static void testGetFixedRules() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, String> accountRules = service.fixedRules(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> leadRules = service.fixedRules(Lead.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> contactRules = service.fixedRules(Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> taskRules = service.fixedRules(Task.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> eventRules = service.fixedRules(Event.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> product2Rules = service.fixedRules(Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> caseRules = service.fixedRules(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> accountRules = service.getFixedRules(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> leadRules = service.getFixedRules(Lead.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> contactRules = service.getFixedRules(Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> taskRules = service.getFixedRules(Task.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> eventRules = service.getFixedRules(Event.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> product2Rules = service.getFixedRules(Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> caseRules = service.getFixedRules(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
             Test.stopTest();
             Assert.areEqual('PHONE', accountRules.get('Phone'));
             Assert.areEqual('COMPANY', leadRules.get('Company'));

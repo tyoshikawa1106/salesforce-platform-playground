@@ -2,8 +2,6 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantSelector {
-    // 表示・保存の同じトランザクション内ではプロファイルを再照会しない
-    private Set<Id> sourceProfileIds;
 
     /**
      * 設定参照・ユーザー管理の実効権限
@@ -27,28 +25,18 @@ public with sharing class UserCreateAssistantSelector {
     }
 
     /**
-     * 社内ユーザーのプロファイル
-     * @return 標準ユーザーと社内 Chatter Free のプロファイル ID
+     * 社内ユーザーのプロファイルの照会
+     * @return 標準ユーザーと社内 Chatter Free のプロファイル
      */
-    public Set<Id> getSourceProfileIds() {
-        // CsnOnly には社外向けの Chatter External も含まれるためライセンスを照合
-        if (sourceProfileIds == null) {
-            List<Profile> profiles = [
-                SELECT
-                     Id
-                FROM
-                    Profile
-                WHERE
-                    UserType = 'Standard'
-                OR
-                    (UserType = 'CsnOnly'
-                AND
-                    UserLicense.LicenseDefinitionKey = 'CSN_User')
-                WITH USER_MODE
-            ];
-            sourceProfileIds = new Map<Id, Profile>(profiles).keySet();
-        }
-        return sourceProfileIds;
+    public List<Profile> selectSourceProfiles() {
+        // CsnOnlyのうち社外向けのライセンスを除外
+        return [
+            SELECT Id
+            FROM Profile
+            WHERE UserType = 'Standard'
+                OR (UserType = 'CsnOnly' AND UserLicense.LicenseDefinitionKey = 'CSN_User')
+            WITH USER_MODE
+        ];
     }
 
     /**
@@ -74,8 +62,15 @@ public with sharing class UserCreateAssistantSelector {
             'AND' +
             ' ProfileId IN :profiles ' +
             'LIMIT 1';
+        // 現在の実行者が参照できるプロファイルIDをIN句にバインド
+        Set<Id> profiles = new Map<Id, Profile>(selectSourceProfiles()).keySet();
+        // 社内ユーザーを特定できない場合は照会を省略
+        if (profiles.isEmpty()) {
+            // コピー元の候補なしとして返却
+            return new List<User>();
+        }
         // 利用者の参照可能範囲に絞って取得
-        return Database.queryWithBinds(query, new Map<String, Object>{ 'sourceId' => sourceId, 'profiles' => getSourceProfileIds() }, AccessLevel.USER_MODE);
+        return Database.queryWithBinds(query, new Map<String, Object>{ 'sourceId' => sourceId, 'profiles' => profiles }, AccessLevel.USER_MODE);
     }
 
     /**
@@ -94,6 +89,11 @@ public with sharing class UserCreateAssistantSelector {
      * @return 実行者から参照できる使用中のユーザー名なら true
      */
     public Boolean isUsernameInUse(String username) {
+        // 空欄ではユーザー名の重複照会を省略
+        if (String.isBlank(username)) {
+            // 未入力は必須チェックで扱うため重複には含めない
+            return false;
+        }
         // 無効なユーザーの名前も再利用できないため、有効状態では絞らない
         List<User> matches = [
             SELECT

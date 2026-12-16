@@ -2,6 +2,7 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerAuthenticationService {
+
     /**
      * 認証状態の画面表示
      * @param status 標準APIが返した実行ユーザーの状態
@@ -49,7 +50,7 @@ public with sharing class ObjectExplorerAuthenticationService {
      */
     public String requireAuthenticationUrl(String value) {
         // 現在組織のHTTPSオリジンとパス境界を固定し、他ホストやユーザー情報を拒否
-        String authenticationUrl = SalesforceApiProtocol.organizationAuthenticationUrl(value);
+        String authenticationUrl = SalesforceApiProtocol.getOrganizationAuthenticationUrl(value);
         // 標準URLだけを受け付け、値やクエリ文字列は診断へ含めない
         if (authenticationUrl == null) {
             throw ObjectExplorerAccessPolicy.createException('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。');

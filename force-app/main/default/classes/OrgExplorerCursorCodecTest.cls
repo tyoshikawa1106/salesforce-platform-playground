@@ -7,7 +7,6 @@ private with sharing class OrgExplorerCursorCodecTest {
     private static OrgExplorerService service = new OrgExplorerService();
 
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

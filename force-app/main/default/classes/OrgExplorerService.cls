@@ -3,9 +3,9 @@
  */
 public with sharing class OrgExplorerService {
 
-    // 本番の固定上限と、少量データの境界テストで共用する件数
+    private OrgExplorerMemberService memberService = new OrgExplorerMemberService();
+
     private final Integer structurePageSize;
-    // ロール候補の公開上限を構造取得から独立して管理
     private final Integer roleCandidateLimit;
 
     /**
@@ -13,9 +13,9 @@ public with sharing class OrgExplorerService {
      */
     public OrgExplorerService() {
         // 通常入口から取得上限を変更させない
-        structurePageSize = 1000;
+        this.structurePageSize = 1000;
         // 候補は両モードの標準表示件数に合わせる
-        roleCandidateLimit = 50;
+        this.roleCandidateLimit = 50;
     }
 
     /**
@@ -138,7 +138,7 @@ public with sharing class OrgExplorerService {
         // 人数は同じ表示条件で取得済みの集計を使用
         List<AggregateResult> groups = wrapper.groups;
         // 先読みの判定を可視性確認と継続応答で共用
-        Boolean hasMore = groups.size() > structurePageSize;
+        Boolean hasMore = groups.size() > this.structurePageSize;
         // 非公開IDをカーソルに含めず、部分的な構造の完了を偽らない
         if (records.isEmpty() && hasMore) {
             // 非可視のIDや途中の構造を返さず、公開例外として通知
@@ -152,14 +152,12 @@ public with sharing class OrgExplorerService {
         Map<Id, Integer> counts = getMemberCounts(groups, 'managerId');
         // 別の要求の可視情報を引き継がない応答を生成
         OrgExplorerPageResponse response = new OrgExplorerPageResponse();
-        // カードと一覧でユーザーの公開項目を揃える
-        OrgExplorerMemberService members = new OrgExplorerMemberService();
         // 上司本人の可視性を確認済みの行だけを変換
         for (User record : records) {
             // 参照不能な任意項目を共通変換で除去
-            OrgExplorerPageResponse.Node node = members.createUserNode(record, access);
+            OrgExplorerPageResponse.Node node = this.memberService.createUserNode(record, access);
             // 参照できた親だけを共通の接続処理へ渡す
-            connectVisibleParent(node, record.ManagerId, visibleParents);
+            node.parentKey = getVisibleParentKey(node.kind, record.ManagerId, visibleParents);
             // 所属の項目権限と関連ロールの可視性を別々に適用
             response.cardRoles.put(record.Id, createManagerRole(record, roleMap, access));
             // 可視ユーザーだけを構造へ追加
@@ -223,10 +221,12 @@ public with sharing class OrgExplorerService {
         // 候補の先読みから追加の絞り込み要否を通知
         response.hasMore = wrapper.groups.size() > 50;
         // 候補もカードと同じユーザー項目の公開規則を使用
-        OrgExplorerMemberService members = new OrgExplorerMemberService();
         // 関係先や個人メールを候補へ含めない
         for (User record : wrapper.records) {
-            response.nodes.add(members.createUserNode(record, access));
+            // 参照可能な利用者の情報だけで候補を構成
+            OrgExplorerPageResponse.Node node = this.memberService.createUserNode(record, access);
+            // 候補を検索順に追加
+            response.nodes.add(node);
         }
         // 可視性を確認した応答だけを公開
         return response;
@@ -244,7 +244,7 @@ public with sharing class OrgExplorerService {
         // 親ごとの照会を行わない対応表
         Set<Id> parentIds = new Set<Id>();
         // 先読み一件の親は公開しない
-        for (Integer index = 0; index < Math.min(structurePageSize, records.size()); index++) {
+        for (Integer index = 0; index < Math.min(this.structurePageSize, records.size()); index++) {
             // 現在行の親関係を取り出す
             Id parentId = records[index].ParentRoleId;
             // 先読みを除いた行の親を候補へまとめる
@@ -253,7 +253,7 @@ public with sharing class OrgExplorerService {
         // 未設定と取得済みの親を集合演算で除外
         parentIds.remove(null);
         parentIds.removeAll(visibleIds);
-        // 最大1000個の親をまとめて確認
+        // 現在のページに含まれない親の表示可否をまとめて確認
         return parentIds;
     }
 
@@ -276,15 +276,15 @@ public with sharing class OrgExplorerService {
         // 今回のページに限った公開応答
         OrgExplorerPageResponse response = new OrgExplorerPageResponse();
         // 先読み一件から継続要否を判定
-        response.hasMore = records.size() > structurePageSize;
+        response.hasMore = records.size() > this.structurePageSize;
         // 先読み行を表示ノードや集計対象に含めない
-        for (Integer index = 0; index < Math.min(structurePageSize, records.size()); index++) {
+        for (Integer index = 0; index < Math.min(this.structurePageSize, records.size()); index++) {
             // 現在行を共通の公開ノードへ変換
             OrgExplorerPageResponse.Node node = createRoleNode(records[index]);
             // 現在行の親関係を取り出す
             Id parentId = records[index].ParentRoleId;
             // ロールと上司で同じ可視性の接続規則を使う
-            connectVisibleParent(node, parentId, visibleIds);
+            node.parentKey = getVisibleParentKey(node.kind, parentId, visibleIds);
             // 一括ページへ可視ノードを追加
             response.nodes.add(node);
         }
@@ -293,18 +293,19 @@ public with sharing class OrgExplorerService {
             // 表示条件と閲覧者に固定したカーソルを生成
             OrgExplorerCursorCodec.Cursor cursor = createPageCursor(request);
             // 最後に返した行だけを境界にする
-            cursor.lastId = records[structurePageSize - 1].Id;
+            cursor.lastId = records[this.structurePageSize - 1].Id;
             // 次回も同じ起点と表示条件で検証する継続値
             response.nextCursor = new OrgExplorerCursorCodec().encode(cursor);
         }
         // 全体の上限ではなく次の取得位置を返す
         return response;
     }
+
     /**
      * 人数集計の対象ロール
      * @param response 先読み行を除いたロールページ
      * @param access 現在の所属情報の参照可否
-     * @return 構造ページ内の最大1000件の集計対象
+     * @return 構造ページ内の集計対象ロールID
      */
     public Set<Id> getMemberCountRoleIds(OrgExplorerPageResponse response, OrgExplorerAccessPolicy access) {
         // 構造の参照権限だけで所属人数を公開しない
@@ -359,16 +360,14 @@ public with sharing class OrgExplorerService {
 
     /**
      * 参照可能な親ノードとの接続
-     * @param node 対象の組織図ノード
+     * @param kind 親子で共通のノード種別
      * @param parentId 親ノードのID
      * @param visibleIds 表示可能なレコードID
+     * @return 参照可能な親のキー。非表示の場合は空文字
      */
-    private void connectVisibleParent(OrgExplorerPageResponse.Node node, Id parentId, Set<Id> visibleIds) {
+    private String getVisibleParentKey(String kind, Id parentId, Set<Id> visibleIds) {
         // 関係IDがあるだけでは接続先を公開しない
-        if (visibleIds.contains(parentId)) {
-            // 呼び出し元で確定したノード種別を親にも使用
-            node.parentKey = node.kind + ':' + parentId;
-        }
+        return visibleIds.contains(parentId) ? kind + ':' + parentId : '';
     }
 
     /**
@@ -380,9 +379,9 @@ public with sharing class OrgExplorerService {
         // 過去の候補を混入させない
         OrgExplorerPageResponse response = new OrgExplorerPageResponse();
         // 全件数を集計せず絞り込み要否を通知
-        response.hasMore = records.size() > roleCandidateLimit;
+        response.hasMore = records.size() > this.roleCandidateLimit;
         // 先読み行を候補へ含めない
-        for (Integer index = 0; index < Math.min(roleCandidateLimit, records.size()); index++) {
+        for (Integer index = 0; index < Math.min(this.roleCandidateLimit, records.size()); index++) {
             // 関連先を含まない共通ノードで候補を返却
             response.nodes.add(createRoleNode(records[index]));
         }

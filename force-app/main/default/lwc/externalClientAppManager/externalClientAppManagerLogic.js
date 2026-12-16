@@ -128,14 +128,17 @@ export function automationStage(stages, stageId, expectedState) {
 export function stageBlockingMessage(stages) {
     // 未知の状態を削除可能な旧資格情報とみなさない
     if (stages.some((row) => !['active', 'rotated', 'expired'].includes(row.state?.toLowerCase()))) {
+        // 状態を確認できない場合の確認先を提示
         return '状態を確認できない資格情報があります。処理を停止しました。Salesforceの標準設定画面で状態を確認してください。';
     }
     // 適用済みの資格情報を削除する前に連携先の切り替えを確認
     if (stages.some((row) => row.state?.toLowerCase() === 'rotated')) {
+        // 切り替え前の鍵を残している場合の対処を提示
         return '旧コンシューマ鍵と秘密が残っています。連携先の切り替えを確認し、一覧から手動で削除してから適用してください。';
     }
     // 期限切れは連携先の切り替え確認と区別
     if (stages.some((row) => row.state?.toLowerCase() === 'expired')) {
+        // 期限切れの資格情報を削除する手順を提示
         return '期限切れの資格情報が残っています。一覧から削除してから適用してください。';
     }
     // 空一覧と未適用だけの場合は確認モーダルへ進める
