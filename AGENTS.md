@@ -4,7 +4,7 @@
 
 ## 作業の入口
 
-作業開始時に `docs/index.md` と `docs/development/agent-development-rules.md` を読み、作業内容に対応する詳細ルールの本文を確認します。共通の作業手順はAIエージェント開発ルール、分野別の規定は同文書の「適用する詳細ルール」に示す担当文書で管理します。
+作業開始時に `docs/index.md`、`docs/development/agent-development-rules.md`、`docs/development/repository-rules.md` を読み、作業内容に対応する詳細ルールの本文を確認します。共通の作業手順はAIエージェント開発ルール、リポジトリ固有の設定と手順はリポジトリ固有の開発ルール、分野別の規定は両文書から案内する担当文書で管理します。
 
 このファイルはリポジトリ固有の制約と案内に絞り、実務手順を重複して記載しません。
 
