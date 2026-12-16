@@ -2,6 +2,7 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantWrapper {
+
     // 参照権限のある標準・カスタム項目の値と入力条件
     @AuraEnabled
     public List<Map<String, Object>> fields { get; set; }
@@ -43,20 +44,22 @@ public with sharing class UserCreateAssistantWrapper {
      */
     public UserCreateAssistantWrapper() {
         // 未取得時も空の一覧を返却
-        fields = new List<Map<String, Object>>();
+        this.fields = new List<Map<String, Object>>();
         // コピー元は既定で参照のみ
-        deactivateSource = false;
-        sendResetEmail = false;
+        this.deactivateSource = false;
+        // パスワード再設定メールは明示選択時だけ送信
+        this.sendResetEmail = false;
         // 直接の割り当ては既定で引き継ぐ
-        copyPermissionSets = true;
+        this.copyPermissionSets = true;
         // グループの割り当ても既定で引き継ぐ
-        copyPermissionSetGroups = true;
+        this.copyPermissionSetGroups = true;
     }
 
     /**
      * ユーザーの保存段階ごとに重複確認と割り当て結果を管理
      */
     public class SaveContext {
+
         private final String stage;
         private final Schema.SObjectType fieldType;
         private final Set<String> codes = new Set<String>();
@@ -69,7 +72,8 @@ public with sharing class UserCreateAssistantWrapper {
          */
         public SaveContext(String stage) {
             this.stage = stage;
-            fieldType = stage == 'grant' ? PermissionSetAssignment.SObjectType : User.SObjectType;
+            // 保存段階に応じてエラーの項目名を解決するオブジェクトを選択
+            this.fieldType = stage == 'grant' ? PermissionSetAssignment.SObjectType : User.SObjectType;
         }
 
         /**
@@ -77,8 +81,10 @@ public with sharing class UserCreateAssistantWrapper {
          * @param failure Salesforce が返した行別エラー
          */
         public void addUserError(Database.Error failure) {
-            codes.add(String.valueOf(failure.getStatusCode()));
-            addMessage(userContext() + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
+            // ユーザー名の追加照合要否を判定するエラーコードを保持
+            this.codes.add(String.valueOf(failure.getStatusCode()));
+            // 保存操作と項目別の理由をまとめて通知対象に追加
+            addMessage(getUserContext() + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
         }
 
         /**
@@ -94,15 +100,17 @@ public with sharing class UserCreateAssistantWrapper {
          * @param failure Salesforce が返した行別エラー
          */
         public void addGrantError(PermissionSetAssignment grant, Database.Error failure) {
-            addMessage(grantKind(grant) + '：' + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
+            // 引き継ぎに失敗した権限の種類と原因を対応付ける
+            addMessage(getGrantKind(grant) + '：' + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
         }
 
         /**
          * 保存に失敗した操作
          * @return 画面上の操作名
          */
-        private String userContext() {
-            return stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
+        private String getUserContext() {
+            // コピー元の更新失敗と新規ユーザーの作成失敗を区別
+            return this.stage == 'source' ? 'コピー元を更新できません。' : '新規ユーザーを作成できません。';
         }
 
         /**
@@ -110,8 +118,10 @@ public with sharing class UserCreateAssistantWrapper {
          * @param message 画面に公開可能な案内
          */
         private void addMessage(String message) {
-            if (seen.add(message)) {
-                messages.add(message);
+            // 同じエラーを複数行で重複表示しないように判定
+            if (this.seen.add(message)) {
+                // 初出のエラーを発生順に記録
+                this.messages.add(message);
             }
         }
 
@@ -121,35 +131,40 @@ public with sharing class UserCreateAssistantWrapper {
          * @param grants 例外の行番号と照合する割り当て一覧
          * @return 全行の修正方法を含む画面向け例外
          */
-        public AuraHandledException fromException(DmlException e, List<PermissionSetAssignment> grants) {
+        public AuraHandledException createSaveException(DmlException e, List<PermissionSetAssignment> grants) {
             for (Integer i = 0; i < e.getNumDml(); i++) {
                 String reason = e.getDmlMessage(i);
-                if (stage == 'grant') {
+                // 権限割り当ての失敗は該当する引き継ぎ先を特定
+                if (this.stage == 'grant') {
                     Integer row = e.getDmlIndex(i);
                     PermissionSetAssignment grant = row != null && row >= 0 && row < grants.size() ? grants[row] : null;
-                    addMessage(grantKind(grant) + '：' + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
+                    // 割り当ての種類と項目別の失敗理由を記録
+                    addMessage(getGrantKind(grant) + '：' + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
                 } else {
-                    addMessage(userContext() + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
+                    // ユーザーの保存段階に合わせて失敗理由を記録
+                    addMessage(getUserContext() + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
                 }
             }
             // 行別情報を持たない DML 例外にも Salesforce の例外本文を使う
-            if (messages.isEmpty() && String.isNotBlank(e.getMessage())) {
+            if (this.messages.isEmpty() && String.isNotBlank(e.getMessage())) {
                 addMessage(e.getMessage());
             }
-            return toException();
+            // 収集した失敗理由を画面向けの例外に変換
+            return createException();
         }
 
         /**
          * Salesforce の保存エラーの画面表示
          * @return 改行で区切った修正案内
          */
-        public AuraHandledException toException() {
+        public AuraHandledException createException() {
             // 行情報を含まない失敗にも操作に対応した確認方法を示す
-            if (messages.isEmpty()) {
-                addMessage(stage == 'grant' ? grantMessage(null) : userContext());
+            if (this.messages.isEmpty()) {
+                // 詳細が得られない場合は失敗した操作を案内
+                addMessage(this.stage == 'grant' ? getGrantMessage(null) : getUserContext());
             }
             // Apex と LWC に同じ案内を返し、画面では各行をリスト項目にする
-            String message = String.join(messages, '\n');
+            String message = String.join(this.messages, '\n');
             AuraHandledException error = new AuraHandledException(message);
             error.setMessage(message);
             return error;
@@ -160,7 +175,8 @@ public with sharing class UserCreateAssistantWrapper {
          * @return 同一組織のユーザー名を追加照合する場合は true
          */
         public Boolean needsUsernameCheck() {
-            return stage == 'target' && codes.contains('LICENSE_LIMIT_EXCEEDED') && !codes.contains('DUPLICATE_USERNAME');
+            // 新規作成時のライセンス不足でユーザー名重複が未確認の場合だけ照合
+            return this.stage == 'target' && this.codes.contains('LICENSE_LIMIT_EXCEEDED') && !this.codes.contains('DUPLICATE_USERNAME');
         }
 
         /**
@@ -168,7 +184,8 @@ public with sharing class UserCreateAssistantWrapper {
          * @return 修正が必要な場合は true
          */
         public Boolean hasMessages() {
-            return !messages.isEmpty();
+            // 画面へ通知する失敗理由の有無を返却
+            return !this.messages.isEmpty();
         }
 
         /**
@@ -181,7 +198,8 @@ public with sharing class UserCreateAssistantWrapper {
         private String formatSaveReason(List<String> names, String message, StatusCode code) {
             List<String> labels = new List<String>();
             if (names?.isEmpty() == false) {
-                Map<String, Schema.SObjectField> fields = fieldType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+                // エラー項目を表示名に変換するため対象の項目定義を取得
+                Map<String, Schema.SObjectField> fields = this.fieldType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
                 for (String name : names) {
                     Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
                     if (field?.isAccessible() == true) {
@@ -199,8 +217,9 @@ public with sharing class UserCreateAssistantWrapper {
      * @param grant 失敗した割り当て。特定できない場合は null
      * @return 操作を再試行する方法
      */
-    public static String grantMessage(PermissionSetAssignment grant) {
-        return grantKind(grant) + ' の引き継ぎに失敗しました。必要なライセンスと割り当て権限を確認するか、該当する引き継ぎをオフにしてください。';
+    public static String getGrantMessage(PermissionSetAssignment grant) {
+        // 引き継ぎに必要な権限とライセンスの確認を案内
+        return getGrantKind(grant) + ' の引き継ぎに失敗しました。必要なライセンスと割り当て権限を確認するか、該当する引き継ぎをオフにしてください。';
     }
 
     /**
@@ -208,7 +227,7 @@ public with sharing class UserCreateAssistantWrapper {
      * @param grant 対象の権限割り当て
      * @return 割り当てる権限の種類
      */
-    private static String grantKind(PermissionSetAssignment grant) {
+    private static String getGrantKind(PermissionSetAssignment grant) {
         // 不明な行で引き継ぎの種類を断定しない
         if (grant == null) {
             return '権限セットまたは権限セットグループ';
@@ -231,7 +250,8 @@ public with sharing class UserCreateAssistantWrapper {
             }
         }
         if (issues.hasMessages()) {
-            throw issues.toException();
+            // 割り当てに失敗した場合は集約した理由で処理を中断
+            throw issues.createException();
         }
     }
 }

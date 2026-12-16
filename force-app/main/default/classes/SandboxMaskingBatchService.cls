@@ -2,18 +2,42 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchService {
+
     private static final String FIXED_MASK = '********';
     private static final Set<String> FIXED_METHODS = new Set<String>{'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL'};
     @TestVisible private Integer nextSequence = 5111222;
 
     /**
-     * Sandboxマスキングバッチ
+     * 終了通知に使用する実行ジョブの確認
+     * @param jobs 実行中のジョブIDに対する照会結果
+     * @return 集計と通知に使用するジョブ
+     * @throws SandboxMaskingService.MaskingException ジョブを取得できない場合
+     */
+    public AsyncApexJob requireJob(List<AsyncApexJob> jobs) {
+        // 実行者とエラー件数が不明なまま完了扱いにしない
+        if (jobs == null || jobs.isEmpty()) {
+            // 後続バッチの登録前に失敗理由を記録
+            throw new SandboxMaskingService.MaskingException('マスキングの実行ジョブを取得できませんでした。');
+        }
+        // ジョブIDで特定した実行結果を返却
+        return jobs[0];
+    }
+
+    /**
+     * マスキング項目ごとの置換方式と固定値
      */
     private class FieldRule {
+
         String name;
         String method;
         String fixedValue;
 
+        /**
+         * 項目の文字数に合わせた置換ルールの初期化
+         * @param name 対象項目のAPI名
+         * @param method 項目に適用する置換方式
+         * @param token 最大文字数を参照する項目定義
+         */
         FieldRule(String name, String method, Schema.SObjectField token) {
             this.name = name;
             this.method = method;
@@ -52,7 +76,8 @@ public with sharing class SandboxMaskingBatchService {
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
-            SObject target = maskedFields(source, fields);
+            // 元の値と置換結果が異なる項目だけを更新候補に含める
+            SObject target = buildMaskedFields(source, fields);
             if (target != null) {
                 updates.add(target);
             }
@@ -66,7 +91,7 @@ public with sharing class SandboxMaskingBatchService {
      * @param fields スコープ内で共通の項目別の置換ルール
      * @return 変更がある場合は ID と置換後の項目値、変更がない場合は null
      */
-    private SObject maskedFields(SObject source, List<FieldRule> fields) {
+    private SObject buildMaskedFields(SObject source, List<FieldRule> fields) {
         SObject target;
         Map<String, Object> populated = source.getPopulatedFieldsAsMap();
         Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
@@ -75,7 +100,8 @@ public with sharing class SandboxMaskingBatchService {
             if (String.isBlank(original) || (person && field.name == 'Name')) {
                 continue;
             }
-            String masked = field.fixedValue ?? replacement(field.method, source.Id);
+            // 固定値を優先し、未指定の項目だけ置換方式に従って生成
+            String masked = field.fixedValue ?? createReplacement(field.method, source.Id);
             if (!masked.equals(original)) {
                 if (target == null) {
                     target = source.getSObjectType().newSObject();
@@ -88,12 +114,12 @@ public with sharing class SandboxMaskingBatchService {
     }
 
     /**
-     * 置換方式に対応するマスキング値
-     * @param method 実行する処理の種類
+     * 固定値のない項目に適用する代替値の生成
+     * @param method 項目ルールで指定した置換方式
      * @param recordId 対象レコードのID
      * @return 置換方式に対応するマスキング値
      */
-    private String replacement(String method, Id recordId) {
+    private String createReplacement(String method, Id recordId) {
         switch on method {
             when 'RECORD_ID' {
                 return String.valueOf(recordId);
@@ -108,7 +134,7 @@ public with sharing class SandboxMaskingBatchService {
                 return String.valueOf(recordId).toLowerCase() + '@example.com';
             }
             when 'PHONE' {
-                return nextPhone();
+                return generateNextPhone();
             }
             when else {
                 throw new SandboxMaskingService.MaskingException('使用できない置換方法です。');
@@ -120,7 +146,7 @@ public with sharing class SandboxMaskingBatchService {
      * マスキング後の電話番号の生成
      * @return マスキング後の電話番号
      */
-    private String nextPhone() {
+    private String generateNextPhone() {
         if (this.nextSequence > 9999999) {
             throw new SandboxMaskingService.MaskingException('電話・FAXの連番を使い切りました。');
         }
@@ -185,7 +211,10 @@ public with sharing class SandboxMaskingBatchService {
     public String describeRun(Map<String, SandboxMaskingBatchWrapper> results) {
         SandboxMaskingBatchWrapper totals = new SandboxMaskingBatchWrapper();
         List<String> sections = new List<String>();
-        for (String name : SandboxMaskingService.runOrder(results.keySet())) {
+        // 対象別の結果を実行順に集計
+        List<String> order = SandboxMaskingService.getRunOrder(results.keySet());
+        // 後続ジョブを含む実行結果を順に確認
+        for (String name : order) {
             SandboxMaskingBatchWrapper result = results.get(name);
             if (result != null) {
                 totals.succeeded += result.succeeded;

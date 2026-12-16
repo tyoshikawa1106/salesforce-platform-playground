@@ -2,6 +2,7 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldInput {
+
     // JSON の数値を Salesforce が要求する精度の Apex 型に変換
     private static final Map<Schema.DisplayType,Type> NUMBER_TYPES = new Map<Schema.DisplayType,Type>{
         Schema.DisplayType.Integer=>Integer.class, Schema.DisplayType.Long=>Long.class,
@@ -49,6 +50,7 @@ public with sharing class UserCreateAssistantFieldInput {
             }
         }
     }
+
     /**
      * 追加ユーザー項目の変更値の読み取り
      * @param changesJson 項目の変更内容を格納したJSON

@@ -4,9 +4,9 @@
 @IsTest
 private with sharing class OrgExplorerServiceTest {
 
-    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static OrgExplorerService service = new OrgExplorerService();
 
+    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

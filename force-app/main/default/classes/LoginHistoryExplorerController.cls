@@ -2,6 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerController {
+
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
 
@@ -15,7 +16,8 @@ public with sharing class LoginHistoryExplorerController {
     public static LoginHistoryExplorerWrapper initialize() {
         requireAccess();
         LoginHistoryExplorerWrapper wrapper = new LoginHistoryExplorerWrapper();
-        wrapper.labels = selector.getFieldLabels();
+        // 参照できる履歴項目のラベルを初期表示に使用
+        wrapper.labels = service.getFieldLabels();
         wrapper.cutoff = System.now();
         return wrapper;
     }
@@ -29,8 +31,12 @@ public with sharing class LoginHistoryExplorerController {
     public static LoginHistoryExplorerWrapper load(String request) {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
-        List<LoginHistory> records = selector.getRecords(criteria, PAGE_SIZE + 1);
-        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.historyTerms());
+        // 表示可能な項目に限定して次ページの有無を判定する行まで取得
+        Map<String, String> labels = service.getFieldLabels();
+        // 取得可能な列に限定して履歴を先読み
+        List<LoginHistory> records = selector.getRecords(criteria, PAGE_SIZE + 1, labels.keySet());
+        // 一覧と次の取得位置を絞り込み条件に合わせて作成
+        LoginHistoryExplorerWrapper wrapper = service.buildPage(records, PAGE_SIZE, criteria.getHistoryTerms());
         if (criteria.includeUserLabels != false) {
             Set<Id> userIds = service.collectUserIds(wrapper.records);
             List<User> users = selector.getUsers(userIds);
@@ -49,7 +55,8 @@ public with sharing class LoginHistoryExplorerController {
     public static Integer countMatches(String request) {
         requireAccess();
         LoginHistoryExplorerService.Criteria criteria = getCriteria(request);
-        if (!criteria.historyTerms().isEmpty()) {
+        // 列ごとの照合が必要な場合は一括件数照会を拒否
+        if (!criteria.getHistoryTerms().isEmpty()) {
             throw new AuraHandledException('表示列の照合が必要な件数はページ単位で取得してください。');
         }
         Integer count = selector.countRecords(criteria);

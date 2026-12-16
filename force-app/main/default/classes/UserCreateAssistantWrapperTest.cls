@@ -48,7 +48,7 @@ private with sharing class UserCreateAssistantWrapperTest {
      * 登録と権限割り当てのエラー本文を保持し、重複を除外
      */
     @IsTest
-    static void testToException() {
+    static void testCreateException() {
         System.runAs(testAdminUser) {
             Test.startTest();
             // ライセンス上限とユーザー名重複のエラーを改行して順番に通知
@@ -61,7 +61,7 @@ private with sharing class UserCreateAssistantWrapperTest {
             errors.addUserError(result.getErrors()[0]);
             errors.addUserError(result.getErrors()[1]);
             errors.addUserError(result.getErrors()[0]);
-            List<String> lines = errors.toException().getMessage().split('\n');
+            List<String> lines = errors.createException().getMessage().split('\n');
             Assert.areEqual(2, lines.size());
             Assert.isTrue(lines[0].contains('license limit reached'));
             Assert.isTrue(lines[1].contains('username already in use'));
@@ -79,8 +79,8 @@ private with sharing class UserCreateAssistantWrapperTest {
                 userIssues.addUserError(failure);
                 grantIssues.addGrantError(null, failure);
             }
-            List<String> userLines = userIssues.toException().getMessage().split('\n');
-            List<String> grantLines = grantIssues.toException().getMessage().split('\n');
+            List<String> userLines = userIssues.createException().getMessage().split('\n');
+            List<String> grantLines = grantIssues.createException().getMessage().split('\n');
             Assert.areEqual(2, userLines.size());
             Assert.areEqual(2, grantLines.size());
             for (Integer i = 0; i < rejected.getErrors().size(); i++) {
@@ -96,7 +96,7 @@ private with sharing class UserCreateAssistantWrapperTest {
      * 個別の保存結果が取得できない DML 例外も案内へ変換
      */
     @IsTest
-    static void testFromException() {
+    static void testCreateSaveException() {
         System.runAs(testAdminUser) {
             User missingId = new User(LastName = '試験');
             Test.startTest();
@@ -105,7 +105,7 @@ private with sharing class UserCreateAssistantWrapperTest {
                 Assert.fail();
             } catch (DmlException e) {
                 UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('source');
-                AuraHandledException guidance = errors.fromException(e, new List<PermissionSetAssignment>());
+                AuraHandledException guidance = errors.createSaveException(e, new List<PermissionSetAssignment>());
                 Assert.isTrue(guidance.getMessage().contains('コピー元を更新できません'));
                 Assert.isTrue(guidance.getMessage().contains(e.getDmlMessage(0)));
             }
@@ -125,7 +125,7 @@ private with sharing class UserCreateAssistantWrapperTest {
                 update as user new User(LastName = '試験');
                 Assert.fail();
             } catch (DmlException e) {
-                errors.fromException(e, new List<PermissionSetAssignment>());
+                errors.createSaveException(e, new List<PermissionSetAssignment>());
                 Assert.isFalse(errors.needsUsernameCheck());
             }
             Test.stopTest();

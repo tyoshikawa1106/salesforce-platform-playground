@@ -2,6 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerSelector {
+
     /**
      * 実行ユーザーの実効権限
      * @return 現在のユーザーに適用される権限。
@@ -44,6 +45,7 @@ public with sharing class LoginHistoryExplorerSelector {
      * ログイン履歴エクスプローラー画面
      */
     private class QueryFilter {
+
         public String clause;
         public Map<String, Object> binds;
         /**
@@ -72,7 +74,7 @@ public with sharing class LoginHistoryExplorerSelector {
             if (String.isNotBlank(criteria.sourceIp)) {
                 // IPは一覧・件数・検索結果CSVの共通条件
                 terms.add('SourceIp = :sourceIp');
-                this.binds.put('sourceIp', criteria.sourceIp.trim());
+                this.binds.put('sourceIp', criteria.sourceIp);
             }
             if (criteria.nextId != null) {
                 terms.add('(LoginTime < :nextTime OR (LoginTime = :nextTime AND Id < :nextId))');
@@ -87,29 +89,22 @@ public with sharing class LoginHistoryExplorerSelector {
     }
 
     /**
-     * 参照可能な履歴項目と表示ラベル
-     * @return ログイン履歴の項目 API 名と実行ユーザーの言語での表示ラベルの対応
-     */
-    public Map<String, String> getFieldLabels() {
-        Map<String, String> labels = new Map<String, String>();
-        for (Schema.SObjectField field : LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().values()) {
-            Schema.DescribeFieldResult definition = field.getDescribe();
-            if (definition.isAccessible()) {
-                labels.put(definition.getName(), definition.getLabel());
-            }
-        }
-        return labels;
-    }
-
-    /**
      * 日時・ID 降順のログイン履歴
      * @param criteria 確定した検索条件。
-     * @param fetchSize 先読みを含む最大取得数。
+     * @param fetchSize 先読みを含む最大取得数
+     * @param fieldNames Serviceで参照権限を確認した履歴項目のAPI名
      * @return 参照可能な各項目を含む履歴。
      */
-    public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize) {
+    public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize, Set<String> fieldNames) {
+        // 参照可能な項目がない場合は照会を省略
+        if (fieldNames == null || fieldNames.isEmpty()) {
+            // 非公開の項目を補わず空の履歴を返却
+            return new List<LoginHistory>();
+        }
+        // 確定済みの期間と検索条件をバインド
         QueryFilter filter = new QueryFilter(criteria);
-        String fields = String.join(new List<String>(getFieldLabels().keySet()), ', ');
+        // 画面とCSVが使用できる項目に照会を限定
+        String fields = String.join(new List<String>(fieldNames), ', ');
         filter.binds.put('fetchSize', fetchSize);
         return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC' +
             ', Id DESC ' +

@@ -2,7 +2,19 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingManualFieldService {
-    private SandboxMaskingObjectService objects = new SandboxMaskingObjectService();
+
+    private SandboxMaskingObjectService objects;
+    private SandboxMaskingStandardRules standard;
+
+    /**
+     * マスキング対象の判定処理を設定
+     * @param objects オブジェクトと項目の判定処理
+     * @param standard 自動置換対象の判定に使う共通の標準ルール
+     */
+    public SandboxMaskingManualFieldService(SandboxMaskingObjectService objects, SandboxMaskingStandardRules standard) {
+        this.objects = objects;
+        this.standard = standard;
+    }
 
     /**
      * 一括実行の手動設定を検証して項目名を確定する
@@ -16,10 +28,12 @@ public with sharing class SandboxMaskingManualFieldService {
             return selection;
         }
         for (String objectName : inputs.keySet()) {
-            Schema.DescribeSObjectResult info = objects.describeTarget(objectName);
+            // 手動指定を許可するオブジェクトか検証
+            Schema.DescribeSObjectResult info = this.objects.describeTarget(objectName);
             String input = inputs.get(objectName);
             try {
-                List<String> names = validatedNames(info, (input ?? '').split('[,\\r\\n]+'));
+                // 区切り文字で分割した入力を更新可能な項目名に変換
+                List<String> names = getValidatedNames(info, (input ?? '').split('[,\\r\\n]+'));
                 if (names.isEmpty() && !includeAutomaticTarget(info, errors)) {
                     continue;
                 }
@@ -44,10 +58,12 @@ public with sharing class SandboxMaskingManualFieldService {
      * @return 自動マスキング項目を持つ追加対象の場合は true
      */
     private Boolean includeAutomaticTarget(Schema.DescribeSObjectResult info, List<String> errors) {
-        if (SandboxMaskingService.runOrder().contains(info.getName())) {
+        // 既定の対象は手動指定がなくても処理されるため追加不要
+        if (SandboxMaskingService.getRunOrder().contains(info.getName())) {
             return false;
         }
-        if (!new SandboxMaskingStandardRules().fixedRules(info).isEmpty()) {
+        // 自動対象がある場合は手動指定がなくても処理対象に含める
+        if (!this.standard.getFixedRules(info).isEmpty()) {
             return true;
         }
         errors.add(info.getName() + '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。');
@@ -60,7 +76,7 @@ public with sharing class SandboxMaskingManualFieldService {
      * @param names 入力された項目名
      * @return スキーマに存在する正式な更新対象項目名
      */
-    public List<String> validatedNames(Schema.DescribeSObjectResult info, List<String> names) {
+    public List<String> getValidatedNames(Schema.DescribeSObjectResult info, List<String> names) {
         Map<String, Schema.SObjectField> fields = info.fields.getMap();
         Set<String> selected = new Set<String>();
         List<String> errors = new List<String>();
@@ -85,7 +101,8 @@ public with sharing class SandboxMaskingManualFieldService {
             }
         }
         Set<String> readOnly = selected.clone();
-        readOnly.removeAll(objects.writableFields(info, selected));
+        // 更新可能な項目を除いて拒否対象だけを残す
+        readOnly.removeAll(this.objects.getWritableFieldNames(info, selected));
         for (String name : readOnly) {
             errors.add(info.getName() + '.' + name + '：更新可能な項目を指定してください。');
         }

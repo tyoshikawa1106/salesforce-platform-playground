@@ -2,10 +2,12 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
+
     private SandboxMaskingService definition;
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
     private SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
+
     private String objectName;
     private Map<String, List<String>> manualFields = new Map<String, List<String>>();
     private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
@@ -18,10 +20,16 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     public static Id enqueue(Map<String, List<String>> selection, Integer size) {
         SandboxMaskingBatch batch = new SandboxMaskingBatch(selection);
-        batch.definition.requireAccess();
+        // 実行時点の実効権限と組織区分を確認
+        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        // 権限と実行環境を検証してから処理を開始
+        batch.definition.requireAccess(permissions);
         SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
         try {
-            if (jobs.hasActiveJob()) {
+            // 後続処理を含む実行中のジョブを照会
+            Boolean running = jobs.hasActiveJob();
+            // 二重実行を拒否
+            if (running) {
                 throw new SandboxMaskingService.MaskingException('Sandboxマスキングがすでに実行中です。');
             }
         } catch (QueryException e) {
@@ -34,7 +42,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * 取引先からのマスキング開始
      */
     private SandboxMaskingBatch() {
-        this('Account', new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService());
+        this('Account', new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService(SandboxMaskingController.createObjectService()));
     }
 
     /**
@@ -67,12 +75,23 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @return 対象レコードのカーソル
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
-        this.definition.requireAccess();
+        // 実行時点の実効権限と組織区分を確認
+        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        // 権限と実行環境を検証してから処理を開始
+        this.definition.requireAccess(permissions);
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
-        Set<String> columns = this.definition.rulesFor(info, this.manualFields.get(this.objectName)).keySet().clone();
-        columns.addAll(contextColumns(info.getSObjectType(), info.fields.getMap()));
-        String filter = this.definition.recordFilter(this.objectName);
-        return this.selector.records(this.objectName, filter, String.join(new List<String>(columns), ','));
+        // 手動指定と自動判定を合わせた置換対象を抽出
+        Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
+        // 置換方法の定義を保持したまま照会項目を拡張
+        Set<String> columns = rules.keySet().clone();
+        // レコード種別による置換判定に必要な列を追加
+        columns.addAll(getContextColumns(info.getSObjectType(), info.fields.getMap()));
+        // 対象オブジェクトに適用する抽出条件を確定
+        String filter = this.definition.getRecordFilter(this.objectName);
+        // マスキング対象のレコード範囲を固定
+        Database.QueryLocator records = this.selector.selectRecords(this.objectName, filter, String.join(new List<String>(columns), ','));
+        // 実行スコープを組み立てるカーソルを返却
+        return records;
     }
 
     /**
@@ -82,7 +101,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @return 更新ルールの判定に必要な項目名
      */
     @TestVisible
-    private static Set<String> contextColumns(Schema.SObjectType objectType, Map<String, Schema.SObjectField> fields) {
+    private static Set<String> getContextColumns(Schema.SObjectType objectType, Map<String, Schema.SObjectField> fields) {
         Set<String> columns = new Set<String>{'Id'};
         if (objectType == Account.SObjectType && fields.containsKey('IsPersonAccount')) {
             columns.add('IsPersonAccount');
@@ -96,9 +115,13 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @param scope 今回の処理対象レコード
      */
     public void execute(Database.BatchableContext context, List<SObject> scope) {
-        this.definition.requireAccess();
+        // 実行時点の実効権限と組織区分を確認
+        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        // 権限と実行環境を検証してから処理を開始
+        this.definition.requireAccess(permissions);
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
-        Map<String, String> rules = this.definition.rulesFor(info, this.manualFields.get(this.objectName));
+        // 対象オブジェクトの各項目に適用する置換方式を確定
+        Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
         List<SObject> updates = this.service.buildUpdates(scope, rules, info.getSObjectType());
         if (updates.isEmpty()) {
             return;
@@ -117,10 +140,15 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @param context 実行中のバッチコンテキスト
      */
     public void finish(Database.BatchableContext context) {
-        AsyncApexJob job = this.selector.getJob(context.getJobId());
+        // 実行中のジョブだけを照会
+        List<AsyncApexJob> jobs = this.selector.selectJobs(context.getJobId());
+        // 実行者を確認できたジョブに限り後続処理へ進む
+        AsyncApexJob job = this.service.requireJob(jobs);
+        // スコープ単位の失敗を対象別の集計に反映
         this.wrapper.scopeErrors = job.NumberOfErrors;
         this.results.put(this.objectName, this.wrapper);
-        List<String> order = SandboxMaskingService.runOrder(this.manualFields.keySet());
+        // 処理済みの対象に続くオブジェクトを特定
+        List<String> order = SandboxMaskingService.getRunOrder(this.manualFields.keySet());
         Integer next = order.indexOf(this.objectName) + 1;
         String warning = '';
         if (next < order.size()) {
@@ -129,7 +157,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
                 // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
                 nextBatch.service = this.service;
                 nextBatch.manualFields = this.manualFields;
-                Integer scopeSize = this.definition.scopeSize(order[next], this.manualFields.get(order[next]));
+                // 後続の対象項目の宣言長に応じて処理単位を調整
+                Integer scopeSize = this.definition.calculateScopeSize(order[next], this.manualFields.get(order[next]));
+                // 次のオブジェクトのマスキングを登録
                 Database.executeBatch(nextBatch, scopeSize);
                 return;
             } catch (Exception e) {

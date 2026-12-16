@@ -163,7 +163,7 @@ public inherited sharing class ObjectExplorerSelector {
             return new List<User>();
         }
         // ワイルドカードを検索文字として扱い、前方一致に限定
-        String pattern = term.trim().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
+        String pattern = term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
         List<User> records = [
             SELECT
                  Id
@@ -195,7 +195,7 @@ public inherited sharing class ObjectExplorerSelector {
             return new List<Group>();
         }
         // 公開グループ名も同じ前方一致で検索
-        String pattern = term.trim().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
+        String pattern = term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
         List<Group> records = [
             SELECT
                  Id

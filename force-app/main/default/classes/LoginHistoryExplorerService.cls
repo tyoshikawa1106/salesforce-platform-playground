@@ -2,6 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerService {
+
     private static final List<String> MATCH_COLUMNS = new List<String>{
         'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol',
         'ForwardedForIp', 'CountryIso', 'AuthMethodReference', 'AuthContextClassRef', 'CipherSuite',
@@ -12,6 +13,7 @@ public with sharing class LoginHistoryExplorerService {
      * ログイン履歴エクスプローラー画面
      */
     public class Criteria {
+
         public Date monthStart;
         public Date day;
         public Map<String, String> historyFilter;
@@ -33,15 +35,19 @@ public with sharing class LoginHistoryExplorerService {
          * SOQL 取得後に照合する履歴項目
          * @return ログイン履歴の項目 API 名と、各項目に完全一致させる値の対応
          */
-        public Map<String, String> historyTerms() {
+        public Map<String, String> getHistoryTerms() {
             Map<String, String> terms = new Map<String, String>();
-            if (String.isNotBlank(status)) {
-                terms.put('Status', status.trim());
+            // 状況が指定された場合だけ検索条件に反映
+            if (String.isNotBlank(this.status)) {
+                // 状況の前後空白による一致漏れを防止
+                terms.put('Status', this.status.trim());
             }
-            if (historyFilter != null) {
+            // 追加の列フィルターが指定された場合に適用
+            if (this.historyFilter != null) {
                 for (String column : MATCH_COLUMNS) {
                     String key = column.substring(0, 1).toLowerCase() + column.substring(1);
-                    String value = historyFilter.get(key);
+                    // 検索対象の列に対応する入力値を取得
+                    String value = this.historyFilter.get(key);
                     if (String.isNotBlank(value)) {
                         terms.put(column, value.trim());
                     }
@@ -55,17 +61,24 @@ public with sharing class LoginHistoryExplorerService {
          * @return 指定月との整合が取れた範囲。不正なら null。
          */
         public Criteria applyMonth() {
-            Date month = monthStart;
-            if (month == null || month.day() != 1 || (day != null && day.toStartOfMonth() != month)) {
+            // 日付の範囲を検証する基準月を取得
+            Date month = this.monthStart;
+            // 基準月の不正と対象月外の日付を拒否
+            if (month == null || month.day() != 1 || (this.day != null && this.day.toStartOfMonth() != month)) {
                 return null;
             }
-            Date start = day == null ? month : day;
-            Date finish = day == null ? month.addMonths(1) : day.addDays(1);
+            // 日付指定がない場合は月初から検索
+            Date start = this.day == null ? month : this.day;
+            // 検索対象に含めない翌日または翌月の初日を決定
+            Date finish = this.day == null ? month.addMonths(1) : this.day.addDays(1);
             Time midnight = Time.newInstance(0, 0, 0, 0);
-            startAt = Datetime.newInstance(start, midnight);
+            // 実行者のタイムゾーンで検索開始日時を確定
+            this.startAt = Datetime.newInstance(start, midnight);
             Datetime periodEnd = Datetime.newInstance(finish, midnight);
-            if (periodEnd < endAt) {
-                endAt = periodEnd;
+            // 選択した期間が既存の検索終了日時より早い場合に短縮
+            if (periodEnd < this.endAt) {
+                // 対象期間外の履歴を検索範囲から除外
+                this.endAt = periodEnd;
             }
             return this;
         }
@@ -110,6 +123,8 @@ public with sharing class LoginHistoryExplorerService {
         if (criteria.cutoff == null || criteria.cutoff > now) {
             criteria.cutoff = now;
         }
+        // 全期間・月別ともに検索前にIPアドレスの前後空白を除去
+        criteria.sourceIp = criteria.sourceIp?.trim();
         criteria.endAt = criteria.cutoff;
         criteria.startAt = null;
         if (criteria.allHistory == true) {
@@ -165,5 +180,26 @@ public with sharing class LoginHistoryExplorerService {
             page.usernames.put(person.Id, person.Username);
             page.displayNames.put(person.Id, person.Name);
         }
+    }
+
+    /**
+     * 参照可能な履歴項目と表示ラベル
+     * @return ログイン履歴の項目 API 名と実行ユーザーの言語での表示ラベルの対応
+     */
+    public Map<String, String> getFieldLabels() {
+        // 画面の列と照会項目を同じ定義から決定
+        Map<String, String> labels = new Map<String, String>();
+        // 組織で使用できるログイン履歴項目を走査
+        for (Schema.SObjectField field : LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().values()) {
+            // 実行者の言語と参照権限を取得
+            Schema.DescribeFieldResult definition = field.getDescribe();
+            // 参照権限のない項目を照会対象から除外
+            if (definition.isAccessible()) {
+                // API名と表示ラベルを対応付ける
+                labels.put(definition.getName(), definition.getLabel());
+            }
+        }
+        // 参照可能な項目だけを返却
+        return labels;
     }
 }

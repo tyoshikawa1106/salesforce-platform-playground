@@ -15,8 +15,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     static void testValidateSearch() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 検索語の前後空白を取り除き、検索対象のAPI名を検証
-            // ロール構造と検索を参照権限に従って停止
+            // ロールを参照できない場合の検索拒否
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.rolesEnabled = false;
             OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
@@ -26,11 +25,10 @@ private with sharing class OrgExplorerRequestServiceTest {
 
             Assert.areEqual('ACCESS_DENIED', searchCode);
 
-            // 検索語の正規化前後の入力値の保持
+            // 前後の空白を除いた検索語が上限ちょうどなら受理
             OrgExplorerSearchRequest normalRequest = new OrgExplorerSearchRequest();
             normalRequest.requestId = 'normalize-1';
-            normalRequest.term = '  検索対象  ';
-            // API名検索と一件カーソルの取得位置を直接確認
+            normalRequest.term = ' ' + 'x'.repeat(80) + ' ';
             access = new OrgExplorerAccessPolicy();
 
             String normalCode = requestService.validateSearch(normalRequest, access);
@@ -38,6 +36,7 @@ private with sharing class OrgExplorerRequestServiceTest {
             Assert.areEqual('', normalCode);
 
             access = new OrgExplorerAccessPolicy();
+            // API名の先頭文字とリクエストIDの必須チェック
             search = new OrgExplorerSearchRequest();
             search.requestId = 'default-role';
             search.developerName = 'SampleCompany';
@@ -65,7 +64,7 @@ private with sharing class OrgExplorerRequestServiceTest {
     }
 
     /**
-     * ロール構造と検索を参照権限に従って停止
+     * 要求IDの文字数上限と許可文字の検証
      */
     @IsTest
     static void testValidateEnvelope() {
@@ -75,8 +74,12 @@ private with sharing class OrgExplorerRequestServiceTest {
             page.mode = 'ROLE';
             page.scope = 'ROLE_STRUCTURE';
             Test.startTest();
+            String maximum = requestService.validateEnvelope(page, 'a'.repeat(64));
+            String oversized = requestService.validateEnvelope(page, 'a'.repeat(65));
             String badEnvelope = requestService.validateEnvelope(page, '改変した値');
             Test.stopTest();
+            Assert.areEqual('', maximum);
+            Assert.areEqual('INVALID_REQUEST', oversized);
             Assert.areEqual('INVALID_REQUEST', badEnvelope);
         }
     }
@@ -168,18 +171,24 @@ private with sharing class OrgExplorerRequestServiceTest {
             OrgExplorerAccessPolicy invalidAccess = new OrgExplorerAccessPolicy();
             OrgExplorerSearchRequest invalidRequest = new OrgExplorerSearchRequest();
             invalidRequest.requestId = 'invalid-search';
+            invalidRequest.term = '上司候補';
             invalidRequest.activityFilter = 'UNKNOWN';
             String missing = requestService.validateManagerSearch(null, invalidAccess);
             String filter = requestService.validateManagerSearch(invalidRequest, invalidAccess);
             invalidRequest.activityFilter = 'ALL';
             invalidRequest.term = null;
             String empty = requestService.validateManagerSearch(invalidRequest, invalidAccess);
+            // 上司候補は検索語の上限まで許可し、超過時は照会前に拒否
+            invalidAccess.managerEnabled = true;
+            invalidRequest.term = 'x'.repeat(80);
+            String maximum = requestService.validateManagerSearch(invalidRequest, invalidAccess);
             invalidRequest.term = 'x'.repeat(81);
             String oversized = requestService.validateManagerSearch(invalidRequest, invalidAccess);
             Integer queryCount = Limits.getQueries();
             Assert.areEqual('INVALID_REQUEST', missing);
             Assert.areEqual('INVALID_REQUEST', filter);
             Assert.areEqual('INVALID_REQUEST', empty);
+            Assert.areEqual('', maximum);
             Assert.areEqual('INVALID_REQUEST', oversized);
             Assert.areEqual(0, queryCount);
             Test.stopTest();

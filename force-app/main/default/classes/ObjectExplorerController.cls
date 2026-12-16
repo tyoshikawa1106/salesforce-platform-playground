@@ -7,8 +7,9 @@ public with sharing class ObjectExplorerController {
     private ObjectExplorerService structureService = new ObjectExplorerService();
     private ObjectExplorerClassifyService classifyService = new ObjectExplorerClassifyService();
     private ObjectExplorerSelector selector = new ObjectExplorerSelector();
-    private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
     private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
+
+    private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
     private ObjectExplorerOwnerService.CsvOwners csvOwners = new ObjectExplorerOwnerService.CsvOwners();
     private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
     private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
@@ -129,7 +130,7 @@ public with sharing class ObjectExplorerController {
             return results;
         } catch (Exception error) {
             // 安全な業務理由だけを公開例外へ変換
-            throw SalesforceApiProtocol.publicException(error, '保存要求の検証', ObjectExplorerAccessPolicy.errorPublication(error));
+            throw SalesforceApiProtocol.createPublicException(error, '保存要求の検証', ObjectExplorerAccessPolicy.getErrorPublication(error));
         }
     }
 
@@ -288,21 +289,17 @@ public with sharing class ObjectExplorerController {
      * @return 送信状態と個別拒否を反映した結果
      */
     private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
-        Map<String, ObjectExplorerClassifyService.FieldContext> selected = this.results.selectUpdates(contexts);
-        if (selected.isEmpty()) {
+        // 送信対象と結果の照合順を確定
+        ObjectExplorerClassifyService.UpdateRequest request = this.results.selectUpdates(contexts);
+        if (request.fields.isEmpty()) {
             return contexts;
         }
-        Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>();
         Set<String> customNames = this.results.getCustomReadIndexes(contexts).keySet();
-        for (String name : selected.keySet()) {
-            selected.get(name).sent = true;
-            fields.put(name, selected.get(name).metadata);
-        }
         try {
-            Map<String, String> results = this.client.updateFields(fields, customNames);
-            return this.results.applyUpdateResults(contexts, results);
+            Map<String, String> results = this.client.updateFields(request.fields, customNames);
+            return this.results.applyUpdateResults(request.contexts, results);
         } catch (Exception error) {
-            return this.results.failUpdates(contexts, error);
+            return this.results.failUpdates(request, error);
         }
     }
 
@@ -393,7 +390,7 @@ public with sharing class ObjectExplorerController {
             targets = controller.fieldService.createAuditTargets(info, definitions);
         } catch (Exception e) {
             // 対象確認の失敗は通信開始前の段階として公開する
-            throw SalesforceApiProtocol.publicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.errorPublication(e));
+            throw SalesforceApiProtocol.createPublicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.getErrorPublication(e));
         }
         return controller.readFieldAudit(targets);
     }
@@ -408,7 +405,7 @@ public with sharing class ObjectExplorerController {
     private Map<String, Object> readFieldAudit(Map<Id, String> targets) {
         String stage = '対象オブジェクト・項目の確認';
         try {
-            // URL長と取得件数を200件単位で制限
+            // URL長と取得件数の上限に合わせて照会を分割
             List<Set<Id>> batches = this.fieldService.createAuditBatches(targets.keySet());
             // カスタム項目がある場合だけ組織とユーザーを確認
             stage = 'API接続・本人確認';
@@ -429,7 +426,7 @@ public with sharing class ObjectExplorerController {
             return result;
         } catch (Exception error) {
             // 取得段階と安全な理由だけをLWCへ返す
-            throw SalesforceApiProtocol.publicException(error, stage, ObjectExplorerAccessPolicy.errorPublication(error));
+            throw SalesforceApiProtocol.createPublicException(error, stage, ObjectExplorerAccessPolicy.getErrorPublication(error));
         }
     }
 

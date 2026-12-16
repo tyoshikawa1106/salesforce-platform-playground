@@ -13,16 +13,19 @@ private with sharing class ObjectExplorerAccessPolicyTest {
      * 内部情報を伏せて公開可能な診断だけを選ぶ
      */
     @IsTest
-    static void testErrorPublication() {
+    static void testGetErrorPublication() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 例外が未指定の場合も内部情報として扱う
+            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, ObjectExplorerAccessPolicy.getErrorPublication(null));
+
             // 想定外の例外本文の非公開
-            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.errorPublication(new QueryException('PRIVATE_VALUE'));
+            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.getErrorPublication(new QueryException('PRIVATE_VALUE'));
 
             Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result);
 
             // 許可した API 診断のみの公開
-            result = ObjectExplorerAccessPolicy.errorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
+            result = ObjectExplorerAccessPolicy.getErrorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
 
             Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result);
             Test.stopTest();

@@ -1,13 +1,11 @@
 # Admin Toolkit のデプロイ
 
-Salesforce DX プロジェクトの `packages/` に `admin-toolkit.zip` を置き、`sfdx-project.json` があるディレクトリで実行します。`<org-name>` は認証済みの対象組織の別名に置き換えてください。
-
 ## ZIP の展開
 
 空の展開先を使用します。展開後は対象組織に応じて Sandbox または本番の手順に進みます。
 
 ```sh
-unzip packages/admin-toolkit.zip -x 'cleanup/*' 'README.md' -d packages/admin-toolkit
+unzip packages/admin-toolkit.zip -x 'README.md' -d packages/admin-toolkit
 ```
 
 ## Sandbox へのデプロイ

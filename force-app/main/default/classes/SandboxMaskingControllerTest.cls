@@ -9,24 +9,6 @@ private class SandboxMaskingControllerTest {
     private static ProductData products = new ProductData();
 
     /**
-     * 対象外の環境ではマスキング対象一覧の取得を拒否
-     */
-    @IsTest
-    static void testGetObjects1() {
-        System.runAs(testAdminUser) {
-            SandboxMaskingServiceTest.useNonSandbox();
-            Test.startTest();
-            try {
-                SandboxMaskingController.getObjects();
-                Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 対象外の環境ではマスキング内容のプレビューを拒否
      */
     @IsTest
@@ -48,12 +30,12 @@ private class SandboxMaskingControllerTest {
      * 対象外の環境ではマスキングの開始を拒否
      */
     @IsTest
-    static void testStartRun1() {
+    static void testStartRunWithFields3() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useNonSandbox();
             Test.startTest();
             try {
-                SandboxMaskingController.startRun();
+                SandboxMaskingController.startRunWithFields(null);
                 Assert.fail();
             } catch (AuraHandledException expected) {
                 Assert.isNotNull(expected);
@@ -82,27 +64,14 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 利用権限のあるSandboxでマスキング対象一覧を取得
-     */
-    @IsTest
-    static void testGetObjects2() {
-        System.runAs(testAdminUser) {
-            SandboxMaskingServiceTest.useSandbox();
-            Test.startTest();
-            Assert.isFalse(SandboxMaskingController.getObjects().isEmpty());
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 取引先責任者が未登録の場合はプレビューに0件と表示
      */
     @IsTest
-    static void testPreview1() {
+    static void testGetPreview4() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
-            Assert.areEqual(0, SandboxMaskingController.preview().get('Contact'));
+            Assert.areEqual(0, SandboxMaskingController.getPreview().get('Contact').recordCount);
             Test.stopTest();
         }
     }
@@ -143,7 +112,7 @@ private class SandboxMaskingControllerTest {
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
             String extra = 'Account';
-            for (SandboxMaskingWrapper option : new SandboxMaskingService().additionalObjects()) {
+            for (SandboxMaskingWrapper option : new SandboxMaskingService(SandboxMaskingController.createObjectService()).listAdditionalObjects()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
                     SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{'Name', 'Description'});
@@ -153,15 +122,15 @@ private class SandboxMaskingControllerTest {
             Test.startTest();
             Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
             Test.stopTest();
-            Set<String> expectedTargets = new Set<String>(SandboxMaskingService.runOrder());
+            Set<String> expectedTargets = new Set<String>(SandboxMaskingService.getRunOrder());
             expectedTargets.add(extra);
             Assert.areEqual(expectedTargets, initial.keySet());
             Assert.areEqual(new List<String>{'Description'}, initial.get('Account').initialFieldNames);
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
             Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
             Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-            SandboxMaskingService service = new SandboxMaskingService();
-            Assert.areEqual(service.rulesFor(service.getObject(extra)).size(), initial.get(extra).fields.size());
+            SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+            Assert.areEqual(service.getRulesFor(service.getObject(extra)).size(), initial.get(extra).fields.size());
         }
     }
 
@@ -252,12 +221,14 @@ private class SandboxMaskingControllerTest {
             Test.startTest();
             SandboxMaskingController.startRunWithFields(inputs);
             Test.stopTest();
-            Account savedAccount = [
+            List<Account> savedAccountRows = [
                 SELECT Description, NumberOfEmployees
                 FROM Account
                 WHERE Id = :accountRecord.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, savedAccountRows.size());
+            Account savedAccount = savedAccountRows[0];
             Assert.areEqual('********', savedAccount.Description);
             Assert.areEqual(12, savedAccount.NumberOfEmployees);
             products.assertMasked(product);
@@ -268,7 +239,7 @@ private class SandboxMaskingControllerTest {
      * 受付から全5対象の更新と後続ジョブ登録
      */
     @IsTest
-    static void testStartRun2() {
+    static void testStartRunWithFields4() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             Account company = new Account(Name='一括実行テスト');
@@ -285,9 +256,9 @@ private class SandboxMaskingControllerTest {
             Test.startTest();
             SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
             Assert.isFalse(jobs.hasActiveJob());
-            Id firstJob = SandboxMaskingController.startRun();
+            Id firstJob = SandboxMaskingController.startRunWithFields(null);
             Assert.isTrue(jobs.hasActiveJob());
-            // 別の受付入口からの再実行を拒否し、先行ジョブの後続処理は継続
+            // 受付済みの状態での再実行を拒否し、先行ジョブの後続処理は継続
             try {
                 SandboxMaskingController.startRunWithFields(new Map<String, String>());
                 Assert.fail('受付済みのマスキングを再登録できません。');
@@ -296,7 +267,7 @@ private class SandboxMaskingControllerTest {
                     WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE]);
             }
             Test.stopTest();
-            Account savedCompany = [
+            List<Account> savedCompanyRows = [
                 SELECT
                      Name
                 FROM
@@ -305,10 +276,16 @@ private class SandboxMaskingControllerTest {
                     Id =: company.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, savedCompanyRows.size());
+            Account savedCompany = savedCompanyRows[0];
             Assert.areEqual('テスト' + company.Id, savedCompany.Name);
             assertFollowingJobs(firstJob);
-            Task savedTask = [SELECT Subject, Description FROM Task WHERE Id = :todo.Id WITH USER_MODE];
-            Event savedEvent = [SELECT Subject, Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE];
+            List<Task> savedTaskRows = [SELECT Subject, Description FROM Task WHERE Id = :todo.Id WITH USER_MODE];
+            Assert.areEqual(1, savedTaskRows.size());
+            Task savedTask = savedTaskRows[0];
+            List<Event> savedEventRows = [SELECT Subject, Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE];
+            Assert.areEqual(1, savedEventRows.size());
+            Event savedEvent = savedEventRows[0];
             Assert.areEqual('********', savedTask.Description);
             Assert.areEqual(todo.Subject, savedTask.Subject);
             Assert.areEqual('********', savedEvent.Description);
@@ -386,24 +363,6 @@ private class SandboxMaskingControllerTest {
     }
 
     /**
-     * 対象外組織には対象件数を公開しない
-     */
-    @IsTest
-    static void testPreview2() {
-        System.runAs(testAdminUser) {
-            SandboxMaskingServiceTest.useNonSandbox();
-            Test.startTest();
-            try {
-                SandboxMaskingController.preview();
-                Assert.fail();
-            } catch (AuraHandledException expected) {
-                Assert.isNotNull(expected);
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 取引先に続く4件のマスキングジョブの登録を確認
      * @param firstJob 最初の取引先マスキングジョブID
      */
@@ -425,8 +384,12 @@ private class SandboxMaskingControllerTest {
      * @param leadId リードID
      */
     private static void assertMaskedNames(Id contactId, Id leadId) {
-        Contact savedContact = [SELECT LastName FROM Contact WHERE Id = :contactId WITH USER_MODE];
-        Lead savedLead = [SELECT LastName FROM Lead WHERE Id = :leadId WITH USER_MODE];
+        List<Contact> savedContactRows = [SELECT LastName FROM Contact WHERE Id = :contactId WITH USER_MODE];
+        Assert.areEqual(1, savedContactRows.size());
+        Contact savedContact = savedContactRows[0];
+        List<Lead> savedLeadRows = [SELECT LastName FROM Lead WHERE Id = :leadId WITH USER_MODE];
+        Assert.areEqual(1, savedLeadRows.size());
+        Lead savedLead = savedLeadRows[0];
         Assert.areEqual(String.valueOf(contactId), savedContact.LastName);
         Assert.areEqual(String.valueOf(leadId), savedLead.LastName);
     }
@@ -502,6 +465,22 @@ private class SandboxMaskingControllerTest {
                 return null;
             }
             return productType.newSObject();
+        }
+    }
+
+    /**
+     * 対象判定の初期化では定義を照会しない
+     */
+    @IsTest
+    static void testCreateObjectService() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Integer beforeQueries = Limits.getQueries();
+            SandboxMaskingObjectService objects = SandboxMaskingController.createObjectService();
+            Integer afterQueries = Limits.getQueries();
+            Test.stopTest();
+            Assert.isNotNull(objects);
+            Assert.areEqual(beforeQueries, afterQueries);
         }
     }
 }

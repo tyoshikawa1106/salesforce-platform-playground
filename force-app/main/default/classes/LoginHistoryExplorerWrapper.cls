@@ -2,6 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerWrapper {
+
     // Salesforce の保持期間内で読み取れた明細。
     @AuraEnabled public List<LoginHistory> records { get; set; }
     // 閲覧可能なユーザーだけログイン名を表示

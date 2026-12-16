@@ -2,6 +2,7 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerApiClient {
+
     private SalesforceApiClient client = new SalesforceApiClient();
     private Map<String, Dom.XmlNode> customDefinitions = new Map<String, Dom.XmlNode>();
 
@@ -122,7 +123,8 @@ public with sharing class ObjectExplorerApiClient {
         String body = new ObjectExplorerApiProtocol.CustomFieldCodec().createUpdateRequest(fields, definitions);
         HttpResponse response = this.client.sendMetadataUpdate(body);
         if (new Set<Integer>{401, 403, 429}.contains(response.getStatusCode())) {
-            throw new SalesforceApiClient.RejectedUpdateException(SalesforceApiProtocol.httpMessage(response));
+            // 更新が拒否されたことを送信結果不明のエラーと区別
+            throw new SalesforceApiClient.RejectedUpdateException(SalesforceApiProtocol.getHttpMessage(response));
         }
         return codec.readUpdateResults(response, fields.keySet());
     }

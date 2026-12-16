@@ -2,14 +2,16 @@
  * 共通クラス: Salesforce API 応答解析
  */
 public with sharing class SalesforceApiProtocol {
+
     // エラーが発生した要求だけで構築し、項目別の拒否が続いても再利用
     private static Set<String> allowedCodes;
+
     /**
      * 現在の組織の HTTPS 認証 URL の復元
      * @param value 標準認証APIの応答
      * @return 同じ組織の認証開始URL。確認できない場合はnull
      */
-    public static String organizationAuthenticationUrl(String value) {
+    public static String getOrganizationAuthenticationUrl(String value) {
         if (String.isBlank(value)) {
             return null;
         }
@@ -31,8 +33,9 @@ public with sharing class SalesforceApiProtocol {
      * @param response HTTP失敗の応答
      * @return 固定エラーコードとHTTP番号を含む公開メッセージ
      */
-    public static String httpMessage(HttpResponse response) {
-        return httpStatusMessage(response.getStatusCode()) + publicCode(response.getBody());
+    public static String getHttpMessage(HttpResponse response) {
+        // HTTP状態と公開可能なエラーコードだけを返却
+        return getHttpStatusMessage(response.getStatusCode()) + getPublicCode(response.getBody());
     }
 
     /**
@@ -40,7 +43,7 @@ public with sharing class SalesforceApiProtocol {
      * @param status HTTPステータス
      * @return 公開用の固定メッセージ
      */
-    public static String httpStatusMessage(Integer status) {
+    public static String getHttpStatusMessage(Integer status) {
         String code = status == 401 ? 'OE-AUTH-401' : 'OE-API-HTTP-' + status;
         Map<Integer, String> reasons = new Map<Integer, String>{
             401 => 'APIが認証を拒否しました。',
@@ -58,7 +61,7 @@ public with sharing class SalesforceApiProtocol {
      * @param value 応答に含まれる未検証のコード
      * @return 公式コード、未登録の値はUNRECOGNIZED_API_ERROR_CODE
      */
-    public static String safeCode(String value) {
+    public static String getSafeCode(String value) {
         // 公式コードの列挙を同じApex要求で繰り返さない
         if (allowedCodes == null) {
             // REST固有コードを含む従来の公開範囲を維持
@@ -77,7 +80,7 @@ public with sharing class SalesforceApiProtocol {
      * @param body エラー応答、画面とログへ本文を渡さない
      * @return Salesforceエラーコードの固定表記、取得不可時は空文字
      */
-    private static String publicCode(String body) {
+    private static String getPublicCode(String body) {
         // 巨大な本文の再解析や任意の識別子の公開を避ける
         if (String.isBlank(body) || body.length() > 20000) {
             return '';
@@ -93,7 +96,8 @@ public with sharing class SalesforceApiProtocol {
             }
             Object value = ((Map<String, Object>)records[0]).get('errorCode');
             if (value instanceof String) {
-                return ' Salesforceコード：' + safeCode((String)value);
+                // 外部の応答本文を含めずに診断用コードを表示
+                return ' Salesforceコード：' + getSafeCode((String)value);
             }
         } catch (Exception error) {
             // 不正な本文でも元のHTTP番号による診断を維持
@@ -107,7 +111,7 @@ public with sharing class SalesforceApiProtocol {
      * @param detail 通信例外の本文、固定文言の判定にのみ使用
      * @return 値を含まない固定メッセージ
      */
-    public static String connectionMessage(String detail) {
+    public static String getConnectionMessage(String detail) {
         String normalized = (detail ?? '').toLowerCase();
         if (normalized.contains('read timed out') || normalized.contains('connect timed out')) {
             return '[OE-API-TIMEOUT] API応答が制限時間内に届きませんでした。更新要求後の場合は最新状態を再取得してください。';
@@ -127,7 +131,7 @@ public with sharing class SalesforceApiProtocol {
      * @param policy 呼出元で確認した公開区分
      * @return 内部本文を含まない公開例外
      */
-    public static AuraHandledException publicException(Exception error, String stage, Publication policy) {
+    public static AuraHandledException createPublicException(Exception error, String stage, Publication policy) {
         String message = policy == Publication.CONTROLLED ? error.getMessage() : '処理に失敗しました。参照権限とAPI連携設定を確認してください。';
         return createPublicError(stage + '：' + message);
     }
@@ -148,12 +152,13 @@ public with sharing class SalesforceApiProtocol {
      * @param result 同じ項目と照合済みの失敗結果
      * @return 検証済みエラーコードだけを含む案内
      */
-    public static String metadataUpdateError(Dom.XmlNode result) {
+    public static String getMetadataUpdateError(Dom.XmlNode result) {
         // Salesforceの構造化属性で対象項目の拒否と分類値の拒否を区別
         Dom.XmlNode error = result.getChildElement('errors', 'http://soap.sforce.com/2006/04/metadata');
         // 自由文を解析せず公開コードだけを取得
         String code = error?.getChildElement('statusCode', 'http://soap.sforce.com/2006/04/metadata')?.getText();
-        String safeCode = SalesforceApiProtocol.safeCode(code);
+        // 通知に使用できる形式のコードだけを抽出
+        String safeCode = SalesforceApiProtocol.getSafeCode(code);
         // 項目名に対する選択リスト拒否を分類値や権限の問題と案内しない
         if (code == 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST' && error.getChildElement('fields', 'http://soap.sforce.com/2006/04/metadata')?.getText() == 'FieldOrColumn') {
             return '対象項目がMetadata APIの分類更新対象として拒否されました（' + safeCode + ' / FieldOrColumn）。この結果は分類値や権限不足を示すものではありません。';
@@ -188,6 +193,7 @@ public with sharing class SalesforceApiProtocol {
      * 共通クラス: Salesforce API 応答解析
      */
     public class RecordReader {
+
         /**
          * 日時取得結果のレコード変換
          * @param response Tooling APIの応答

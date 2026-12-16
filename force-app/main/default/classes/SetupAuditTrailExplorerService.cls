@@ -2,6 +2,7 @@
  * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerService {
+
     private static final Integer CSV_TEXT_BUDGET = 500000;
 
     /**
@@ -52,7 +53,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param day 指定日。未指定なら月全体。
      * @return 日付に対応する午前0時。
      */
-    public static Datetime midnight(Date day) {
+    public static Datetime getMidnight(Date day) {
         return Datetime.newInstance(day, Time.newInstance(0, 0, 0, 0));
     }
 
@@ -60,6 +61,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * 設定変更履歴エクスプローラー画面
      */
     public class CsvPage {
+
         public SetupAuditTrailExplorerWrapper result { get; private set; }
         private Integer maximum;
         @TestVisible private Integer textBudget = CSV_TEXT_BUDGET;
@@ -71,7 +73,8 @@ public with sharing class SetupAuditTrailExplorerService {
          */
         public CsvPage(Integer maximum) {
             this.maximum = maximum;
-            result = new SetupAuditTrailExplorerWrapper();
+            // ページごとに履歴と続きの位置を初期化
+            this.result = new SetupAuditTrailExplorerWrapper();
         }
 
         /**
@@ -81,16 +84,22 @@ public with sharing class SetupAuditTrailExplorerService {
          */
         public Boolean append(List<SetupAuditTrail> rows) {
             for (SetupAuditTrail row : rows) {
-                textLength += length(row.Action) + length(row.Display) + length(row.CreatedBy?.Username) +
-                    length(row.ResponsibleNamespacePrefix) + length(row.Section) + length(row.DelegateUser) +
-                    length(row.CreatedByContext) + length(row.CreatedByIssuer);
-                if (result.records.size() == maximum || (textLength > textBudget && !result.records.isEmpty())) {
-                    SetupAuditTrail last = result.records[result.records.size() - 1];
-                    result.nextId = last.Id;
-                    result.nextTime = last.CreatedDate;
+                // CSVに含める文字項目の合計長を加算
+                this.textLength += getTextLength(row.Action) + getTextLength(row.Display) + getTextLength(row.CreatedBy?.Username) +
+                    getTextLength(row.ResponsibleNamespacePrefix) + getTextLength(row.Section) + getTextLength(row.DelegateUser) +
+                    getTextLength(row.CreatedByContext) + getTextLength(row.CreatedByIssuer);
+                // 最初の行を確保し、件数または文字数の上限でページを区切る
+                if (this.result.records.size() == this.maximum || (this.textLength > this.textBudget && !this.result.records.isEmpty())) {
+                    // 未収録の行を次回取得できるように直前の履歴を基準に設定
+                    SetupAuditTrail last = this.result.records[this.result.records.size() - 1];
+                    // 同一時刻の履歴を区別する境界IDを保持
+                    this.result.nextId = last.Id;
+                    // 次回の取得範囲を決める変更日時を保持
+                    this.result.nextTime = last.CreatedDate;
                     return false;
                 }
-                result.records.add(row);
+                // ページに収まった履歴だけを収録
+                this.result.records.add(row);
             }
             return true;
         }
@@ -101,7 +110,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param value 判定または変換する値
      * @return 未入力を考慮した文字数
      */
-    private static Integer length(String value) {
+    private static Integer getTextLength(String value) {
         return value?.length() ?? 0;
     }
 
@@ -112,7 +121,8 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 取得ページと続きのカーソル。
      */
     public static SetupAuditTrailExplorerWrapper summarizeOptions(List<SetupAuditTrail> rows, Integer sizeLimit) {
-        SetupAuditTrailExplorerWrapper response = page(rows, sizeLimit);
+        // 候補抽出後の再開位置を確定
+        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
         Set<String> actions = new Set<String>();
         Set<String> sections = new Set<String>();
         Set<String> namespaces = new Set<String>();
@@ -163,7 +173,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param sizeLimit 取得件数の上限
      * @return 監査履歴の1ページ分
      */
-    private static SetupAuditTrailExplorerWrapper page(List<SetupAuditTrail> rows, Integer sizeLimit) {
+    private static SetupAuditTrailExplorerWrapper buildPage(List<SetupAuditTrail> rows, Integer sizeLimit) {
         SetupAuditTrailExplorerWrapper response = new SetupAuditTrailExplorerWrapper();
         if (rows.size() <= sizeLimit) {
             return response;
@@ -185,7 +195,8 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 一致行がなくても元ページの続きを取得できる応答。
      */
     public static SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
-        SetupAuditTrailExplorerWrapper result = page(rows, sizeLimit);
+        // 一致件数の集計を再開する境界を確定
+        SetupAuditTrailExplorerWrapper result = buildPage(rows, sizeLimit);
         if (String.isBlank(section)) {
             result.records = rows;
             return result;
@@ -205,7 +216,8 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 取得ページと続きのカーソル。
      */
     public static SetupAuditTrailExplorerWrapper summarizeDetails(List<SetupAuditTrail> rows, Integer sizeLimit) {
-        SetupAuditTrailExplorerWrapper response = page(rows, sizeLimit);
+        // 詳細一覧の続きの位置を確定
+        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
         response.records = rows;
         return response;
     }
@@ -217,7 +229,8 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 分析集計と続きのカーソル。
      */
     public static SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
-        SetupAuditTrailExplorerWrapper response = page(rows, sizeLimit);
+        // グラフの集計対象と次回の取得位置を確定
+        SetupAuditTrailExplorerWrapper response = buildPage(rows, sizeLimit);
         Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
         for (SetupAuditTrail row : rows) {
             String day = String.valueOf(row.CreatedDate.date());
@@ -235,12 +248,70 @@ public with sharing class SetupAuditTrailExplorerService {
                 bucket.section = row.Section;
                 bucket.namespacePrefix = row.ResponsibleNamespacePrefix;
                 bucket.delegateUser = row.DelegateUser;
-                bucket.count = 0;
                 buckets.put(key, bucket);
             }
             bucket.count++;
         }
         response.buckets = buckets.values();
         return response;
+    }
+
+    /**
+     * 代理ユーザーの表示名の索引
+     * @param delegates 実行者から参照可能な代理ユーザー
+     * @return 小文字のログイン名と表示名の対応
+     */
+    public static Map<String, String> getDelegateNames(List<User> delegates) {
+        // 代理操作のない履歴には空の索引を用意
+        Map<String, String> names = new Map<String, String>();
+        // 参照できたユーザーだけを候補に含める
+        for (User delegate : delegates) {
+            // 履歴とユーザーのログイン名の大文字小文字の違いを吸収
+            names.put(delegate.Username.toLowerCase(), delegate.Name);
+        }
+        // 一覧と分析画面の名前解決に同じ索引を使用
+        return names;
+    }
+
+    /**
+     * 画面とCSVに共通する設定変更履歴の列見出し
+     * @return 項目API名と利用者の言語での表示ラベル
+     */
+    public static Map<String, String> getColumnLabels() {
+        // 履歴と関連ユーザーのラベルを同じ索引に保持
+        Map<String, String> labels = new Map<String, String>();
+        // 一覧とCSVの表示対象項目に限定
+        for (Schema.SObjectField field : new List<Schema.SObjectField>{
+            SetupAuditTrail.CreatedDate, User.Username, SetupAuditTrail.ResponsibleNamespacePrefix,
+            SetupAuditTrail.Action, SetupAuditTrail.Display, SetupAuditTrail.Section, SetupAuditTrail.DelegateUser,
+            SetupAuditTrail.Id, SetupAuditTrail.CreatedById, SetupAuditTrail.SystemModstamp, SetupAuditTrail.CreatedByContext, SetupAuditTrail.CreatedByIssuer
+        }) {
+            // 実行者の言語で表示項目の定義を取得
+            Schema.DescribeFieldResult definition = field.getDescribe();
+            // 項目API名を画面の列名と対応付ける
+            labels.put(definition.getName(), definition.getLabel());
+        }
+        // 両方の出力で使用する列名を返却
+        return labels;
+    }
+
+    /**
+     * 代理操作のある履歴から照会対象を抽出
+     * @param rows 集計対象の履歴
+     * @return 重複を除いた代理ユーザーのログイン名
+     */
+    public static Set<String> collectDelegateNames(List<SetupAuditTrail> rows) {
+        // 同じ代理ユーザーを一度だけ照会
+        Set<String> delegates = new Set<String>();
+        // 現在のページに含まれる履歴だけを対象にする
+        for (SetupAuditTrail row : rows) {
+            // 本人による操作は照会対象から除外
+            if (String.isNotBlank(row.DelegateUser)) {
+                // 表示名の解決に必要なログイン名を保持
+                delegates.add(row.DelegateUser);
+            }
+        }
+        // 代理操作がなければ空の集合を返却
+        return delegates;
     }
 }

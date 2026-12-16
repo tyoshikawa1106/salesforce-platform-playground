@@ -2,6 +2,7 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchWrapper {
+
     public Integer succeeded = 0;
     public Integer scopeErrors = 0;
     public Integer failed = 0;

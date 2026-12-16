@@ -14,7 +14,9 @@ private class SetupAuditTrailExplorerWrapperTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             SetupAuditTrailExplorerWrapper result = new SetupAuditTrailExplorerWrapper();
+            SetupAuditTrailExplorerWrapper.Bucket bucket = new SetupAuditTrailExplorerWrapper.Bucket();
             Test.stopTest();
+            Assert.areEqual(0, bucket.count);
             Assert.areEqual(0, result.records.size());
             Assert.areEqual(0, result.buckets.size());
         }

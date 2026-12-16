@@ -2,12 +2,14 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerService {
+
     private static final String ROOT = '/services/data/v68.0/apps/oauth/credentials/';
 
     /**
      * 外部クライアントアプリ認証管理画面
      */
     public class ValidationException extends Exception {
+
     }
 
     /**
@@ -66,7 +68,7 @@ public with sharing class ExternalClientAppManagerService {
      * @param consumers 秘密を除去したコンシューマー一覧
      * @return 外部URLを含まないAPIパス
      */
-    public String stagePath(String appId, List<Object> consumers) {
+    public String buildStagePath(String appId, List<Object> consumers) {
         // アプリとコンシューマーを一意に特定してからパスへ使用
         requireId(appId, '0xI');
         if (consumers.size() != 1) {
@@ -121,6 +123,7 @@ public with sharing class ExternalClientAppManagerService {
      * 外部クライアントアプリ認証管理画面
      */
     public class Stages {
+
         /**
          * 操作結果とステージ一覧の照合
          * @param action 実行した変更操作
@@ -130,7 +133,8 @@ public with sharing class ExternalClientAppManagerService {
         public void requireOperationResult(String action, List<Object> rows, String stageId) {
             switch on action {
                 when 'generate' {
-                    if (generatedStageId(rows) != stageId) {
+                    // 生成したステージと処理対象の一致を確認
+                    if (getGeneratedStageId(rows) != stageId) {
                         throw new ValidationException('生成したステージを確認できません。');
                     }
                 }
@@ -161,7 +165,7 @@ public with sharing class ExternalClientAppManagerService {
          * @param rows 生成APIの公開応答
          * @return 適用対象のステージID
          */
-        public String generatedStageId(List<Object> rows) {
+        public String getGeneratedStageId(List<Object> rows) {
             // 旧資格情報から分離して未適用の生成結果を抽出
             List<Map<String, Object>> activeRows = new List<Map<String, Object>>();
             // 状態を確認して今回の生成候補だけを収集
@@ -276,12 +280,13 @@ public with sharing class ExternalClientAppManagerService {
      * 外部クライアントアプリ認証管理画面
      */
     public class View {
+
         /**
          * 管理対象アプリの選択候補
          * @param response Tooling APIの応答
          * @return 認証元を除いた候補
          */
-        public List<Object> applications(Map<String, Object> response) {
+        public List<Object> getApplications(Map<String, Object> response) {
             // 欠落した応答を空一覧として扱わない
             requireRows(response, 'records');
             // 取得済みの候補から管理対象の公開属性だけを取り出す
@@ -307,7 +312,7 @@ public with sharing class ExternalClientAppManagerService {
          * @param response 資格情報一覧APIの応答
          * @return コンシューマーの識別子と名前
          */
-        public List<Object> consumers(Map<String, Object> response) {
+        public List<Object> getConsumers(Map<String, Object> response) {
             List<Object> result = new List<Object>();
             // 応答欠落のまま生成・削除の完了判定へ進めない
             requireRows(response, 'consumers');
@@ -323,7 +328,7 @@ public with sharing class ExternalClientAppManagerService {
          * @param response ステージAPIの応答
          * @return ステージID・状態・有効期限
          */
-        public List<Object> stages(Map<String, Object> response) {
+        public List<Object> getStages(Map<String, Object> response) {
             List<Object> result = new List<Object>();
             // 応答欠落のまま生成・削除の完了判定へ進めない
             requireRows(response, 'stagedCredentials');

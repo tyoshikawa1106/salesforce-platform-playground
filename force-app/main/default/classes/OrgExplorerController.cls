@@ -4,10 +4,10 @@
 public with sharing class OrgExplorerController {
 
     private static OrgExplorerService service = new OrgExplorerService();
-    // 階層構造と独立した共通メンバー一覧の処理
     private static OrgExplorerMemberService memberService = new OrgExplorerMemberService();
     private static OrgExplorerRequestService requestService = new OrgExplorerRequestService();
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
+
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
 
     /**
@@ -37,7 +37,7 @@ public with sharing class OrgExplorerController {
             return response;
         } catch (Exception error) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.toPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(error);
         }
     }
 
@@ -68,7 +68,7 @@ public with sharing class OrgExplorerController {
             return loadStructurePage(request, access);
         } catch (Exception error) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.toPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(error);
         }
     }
 
@@ -126,10 +126,12 @@ public with sharing class OrgExplorerController {
             // 未入力は最上位、入力時は名称またはAPI名で可視候補を取得
             List<UserRole> records = selector.searchRoles(term, developerName);
             // 未公開の親IDを含まない候補へ変換
-            return service.createRoleSearchResults(records);
+            OrgExplorerPageResponse response = service.createRoleSearchResults(records);
+            // 検索候補と続きの有無を返却
+            return response;
         } catch (Exception error) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.toPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(error);
         }
     }
 
@@ -266,6 +268,7 @@ public with sharing class OrgExplorerController {
         // 参照可能な列とユーザーを含むページを返却
         return response;
     }
+
     /**
      * 氏名前方一致の上司候補
      * @param request 氏名と有効条件
@@ -298,7 +301,7 @@ public with sharing class OrgExplorerController {
             return response;
         } catch (Exception error) {
             // 既知の公開例外は保持し、内部エラーだけを安全な固定文へ変換
-            throw OrgExplorerAccessPolicy.toPublicException(error);
+            throw OrgExplorerAccessPolicy.createPublicException(error);
         }
     }
 

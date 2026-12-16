@@ -2,6 +2,7 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldCatalog {
+
     // ユーザー編集ページに対応する項目をセクション順に列挙
     private static final List<String> STANDARD_GROUPS = new List<String>{
         '一般情報|LastName UserRoleId FirstName UserLicenseId Alias ProfileId Email IsActive Username UserPermissionsMarketingUser CommunityNickname UserPermissionsOfflineUser Title UserPermissionsKnowledgeUser CompanyName UserPermissionsInteractionUser Department UserPermissionsSupportUser Division UserPermissionsSiteforceContributorUser UserPermissionsSiteforcePublisherUser UserPermissionsWorkDotComUserFeature UserPermissionsJigsawProspectingUser JigsawImportLimitOverride UserPermissionsSFContentUser ForecastEnabled CallCenterId Phone Extension Fax MobilePhone EmailEncodingKey EmployeeNumber IndividualId',
@@ -66,7 +67,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
      */
     public Map<String,String> getFieldGroups() {
         // 繰り返し取得しても以前の項目名を残さない
-        orderedNames = new List<String>();
+        this.orderedNames = new List<String>();
         Map<String,String> groups = new Map<String,String>();
         Set<String> remainingNames = USER_FIELDS.keySet().clone();
         // 設定画面の順序で標準項目を登録
@@ -75,7 +76,8 @@ public with sharing class UserCreateAssistantFieldCatalog {
             remainingNames.remove(name.toLowerCase());
             if (name == 'UserLicenseId') {
                 groups.put(name, STANDARD_SECTIONS.get(name));
-                orderedNames.add(name);
+                // 標準項目をフォームの定義順に保持
+                this.orderedNames.add(name);
             } else {
                 addFormField(groups, name);
             }
@@ -106,7 +108,8 @@ public with sharing class UserCreateAssistantFieldCatalog {
         String groupLabel = getFormGroup(field);
         if (groupLabel != null) {
             groups.put(field.getName(), groupLabel);
-            orderedNames.add(field.getName());
+            // 追加項目は正式なAPI名で表示順に追加
+            this.orderedNames.add(field.getName());
         }
     }
 
@@ -194,6 +197,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
         // 呼び出しごとの同じ項目一覧の再取得を回避
         return USER_FIELDS.get(name)?.getDescribe();
     }
+
     /**
      * 新規作成時の固定入力項目
      * @return 呼び出し側から定義を変更できない項目名のコピー

@@ -7,7 +7,6 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     private static OAuthTokenIssuanceService service = new OAuthTokenIssuanceService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
-
     private static final String REDIRECT_URI = 'https://example.test/return?view=setup';
     private static final String CODE = 'code+test&=';
     private static final String VERIFIER = 'A'.repeat(43);
@@ -111,6 +110,7 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * OAuth トークン発行画面
      */
     private class TokenResponse implements HttpCalloutMock {
+
         private final Integer statusCode;
         private final String body;
         private final String secret;
@@ -145,11 +145,11 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             Assert.areEqual(REDIRECT_URI, fields.get('redirect_uri'));
             Assert.areEqual(CODE, fields.get('code'));
             Assert.areEqual(VERIFIER, fields.get('code_verifier'));
-            Assert.areEqual(secret != null, fields.containsKey('client_secret'));
-            Assert.areEqual(secret, fields.get('client_secret'));
+            Assert.areEqual(this.secret != null, fields.containsKey('client_secret'));
+            Assert.areEqual(this.secret, fields.get('client_secret'));
             HttpResponse response = new HttpResponse();
-            response.setStatusCode(statusCode);
-            response.setBody(body);
+            response.setStatusCode(this.statusCode);
+            response.setBody(this.body);
             return response;
         }
     }

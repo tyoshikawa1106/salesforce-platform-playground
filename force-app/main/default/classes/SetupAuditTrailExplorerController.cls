@@ -2,6 +2,7 @@
  * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerController {
+
     private static final Integer CSV_PAGE_SIZE = 2000;
     private static final Integer CHART_PAGE_SIZE = 5000;
 
@@ -10,6 +11,7 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     @TestVisible
     private class MonthRequest extends SetupAuditTrailExplorerSelector.Criteria {
+
         public Date monthStart;
         public Date day;
         public Datetime cutoff;
@@ -28,15 +30,9 @@ public with sharing class SetupAuditTrailExplorerController {
     @AuraEnabled(cacheable=true)
     public static Map<String, String> getColumnLabels() {
         requireCurrentUserAccess();
-        Map<String, String> labels = new Map<String, String>();
-        for (Schema.SObjectField field : new List<Schema.SObjectField>{
-            SetupAuditTrail.CreatedDate, User.Username, SetupAuditTrail.ResponsibleNamespacePrefix,
-            SetupAuditTrail.Action, SetupAuditTrail.Display, SetupAuditTrail.Section, SetupAuditTrail.DelegateUser,
-            SetupAuditTrail.Id, SetupAuditTrail.CreatedById, SetupAuditTrail.SystemModstamp, SetupAuditTrail.CreatedByContext, SetupAuditTrail.CreatedByIssuer
-        }) {
-            Schema.DescribeFieldResult definition = field.getDescribe();
-            labels.put(definition.getName(), definition.getLabel());
-        }
+        // 画面とCSVで同じ列ラベルを使用
+        Map<String, String> labels = SetupAuditTrailExplorerService.getColumnLabels();
+        // 画面とCSVに共通する見出しを返却
         return labels;
     }
 
@@ -48,38 +44,6 @@ public with sharing class SetupAuditTrailExplorerController {
     public static Datetime startSearch() {
         requireCurrentUserAccess();
         return System.now();
-    }
-
-    /**
-     * 月別の履歴件数
-     * @param monthStart 対象月の初日。
-     * @return 対象月の件数。
-     */
-    @AuraEnabled
-    public static Integer countMonth(Date monthStart) {
-        requireCurrentUserAccess();
-        MonthRequest criteria = new MonthRequest();
-        criteria.monthStart = monthStart;
-        setPeriod(criteria);
-        return SetupAuditTrailExplorerSelector.countMatches(criteria);
-    }
-
-    /**
-     * 対象月の絞り込み候補
-     * @param monthStart 対象月の初日。
-     * @param nextId 直前ページの境界レコードID。
-     * @param nextTime 直前ページの境界日時。
-     * @return 取得ページと続きのカーソル。
-     */
-    @AuraEnabled
-    public static SetupAuditTrailExplorerWrapper loadDistinctFilterOptions(Date monthStart, Id nextId, Datetime nextTime) {
-        requireCurrentUserAccess();
-        MonthRequest criteria = new MonthRequest();
-        criteria.monthStart = monthStart;
-        criteria.nextId = nextId;
-        criteria.nextTime = nextTime;
-        setPeriod(criteria);
-        return loadFilterOptions(criteria);
     }
 
     /**
@@ -104,7 +68,10 @@ public with sharing class SetupAuditTrailExplorerController {
             criteria, SetupAuditTrailExplorerSelector.Projection.OPTIONS, CHART_PAGE_SIZE + 1
         );
         SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeOptions(rows, CHART_PAGE_SIZE);
-        wrapper.delegateNames = SetupAuditTrailExplorerSelector.selectDelegateNames(new Set<String>(wrapper.options.get('delegateUser')));
+        // 絞り込み候補に対応する代理ユーザーを照会
+        List<User> delegates = SetupAuditTrailExplorerSelector.selectDelegates(new Set<String>(wrapper.options.get('delegateUser')));
+        // 候補のログイン名を画面に表示する氏名と対応付ける
+        wrapper.delegateNames = SetupAuditTrailExplorerService.getDelegateNames(delegates);
         return wrapper;
     }
 
@@ -116,7 +83,11 @@ public with sharing class SetupAuditTrailExplorerController {
     @AuraEnabled
     public static Integer countMatches(String criteriaJson) {
         requireCurrentUserAccess();
-        return SetupAuditTrailExplorerSelector.countMatches(readCriteria(criteriaJson));
+        // 入力条件を検証してから件数照会に使用
+        MonthRequest criteria = readCriteria(criteriaJson);
+        Integer matchedCount = SetupAuditTrailExplorerSelector.countMatches(criteria);
+        // 指定範囲に一致する件数を返却
+        return matchedCount;
     }
 
     /**
@@ -154,7 +125,9 @@ public with sharing class SetupAuditTrailExplorerController {
             List<SetupAuditTrail> matches = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, CHART_PAGE_SIZE + 1
             );
-            return SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
+            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
+            // 一致件数と次回の集計開始位置を返却
+            return result;
         }
         if (criteria.chart == true) {
             List<SetupAuditTrail> rows = readSourcePage(
@@ -163,7 +136,8 @@ public with sharing class SetupAuditTrailExplorerController {
             SetupAuditTrailExplorerWrapper chart = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
             // 旧形式の要求には氏名を返す
             if (criteria.includeDelegateNames != false) {
-                chart.delegateNames = delegateNamesFor(rows);
+                // グラフの代理実行者を表示名と対応付ける
+                chart.delegateNames = getDelegateNamesFor(rows);
             }
             return chart;
         }
@@ -171,7 +145,9 @@ public with sharing class SetupAuditTrailExplorerController {
         List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
             criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, sizeLimit + 1
         );
-        return SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper details = SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
+        // 明細と続きの取得位置を返却
+        return details;
     }
 
     /**
@@ -197,14 +173,15 @@ public with sharing class SetupAuditTrailExplorerController {
      * @param rows 取得済みの監査履歴
      * @return 代理実行者の表示名
      */
-    private static Map<String, String> delegateNamesFor(List<SetupAuditTrail> rows) {
-        Set<String> delegates = new Set<String>();
-        for (SetupAuditTrail row : rows) {
-            if (String.isNotBlank(row.DelegateUser)) {
-                delegates.add(row.DelegateUser);
-            }
-        }
-        return SetupAuditTrailExplorerSelector.selectDelegateNames(delegates);
+    private static Map<String, String> getDelegateNamesFor(List<SetupAuditTrail> rows) {
+        // 代理ユーザーのログイン名を重複なく抽出
+        Set<String> delegates = SetupAuditTrailExplorerService.collectDelegateNames(rows);
+        // 集計対象の代理ユーザーに限定して氏名を照会
+        List<User> users = SetupAuditTrailExplorerSelector.selectDelegates(delegates);
+        // 分析画面で使用するログイン名ごとの表示名を返却
+        Map<String, String> names = SetupAuditTrailExplorerService.getDelegateNames(users);
+        // 照会対象の代理ユーザー名を返却
+        return names;
     }
 
     /**
@@ -238,7 +215,10 @@ public with sharing class SetupAuditTrailExplorerController {
      * 設定変更履歴の閲覧権限確認
      */
     private static void requireCurrentUserAccess() {
-        SetupAuditTrailExplorerService.requireAccess(SetupAuditTrailExplorerSelector.getPermissions());
+        // 実行ユーザーの実効権限を取得
+        List<UserPermissionAccess> permissions = SetupAuditTrailExplorerSelector.getPermissions();
+        // 履歴の参照を許可された場合だけ後続の検索へ進む
+        SetupAuditTrailExplorerService.requireAccess(permissions);
     }
 
     /**
@@ -271,9 +251,11 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     private static void setPeriod(MonthRequest criteria) {
         SetupAuditTrailExplorerService.checkPeriod(criteria.monthStart, criteria.day);
-        criteria.startAt = SetupAuditTrailExplorerService.midnight(criteria.day ?? criteria.monthStart);
+        // 選択日または対象月の初日を検索開始日時に設定
+        criteria.startAt = SetupAuditTrailExplorerService.getMidnight(criteria.day ?? criteria.monthStart);
         Date endDay = criteria.day == null ? criteria.monthStart.addMonths(1) : criteria.day.addDays(1);
-        Datetime periodEnd = SetupAuditTrailExplorerService.midnight(endDay);
+        // 翌日または翌月の開始日時を検索終了境界に設定
+        Datetime periodEnd = SetupAuditTrailExplorerService.getMidnight(endDay);
         criteria.endAt = criteria.cutoff != null && criteria.cutoff < periodEnd ? criteria.cutoff : periodEnd;
     }
 }

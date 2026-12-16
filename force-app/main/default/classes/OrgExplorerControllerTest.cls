@@ -4,12 +4,11 @@
 @IsTest
 private with sharing class OrgExplorerControllerTest {
 
-    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
 
+    private static OrgExplorerCursorCodec cursorCodec = new OrgExplorerCursorCodec();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
-
     private static TeamData teamData = new TeamData();
 
     /**
@@ -708,7 +707,7 @@ private with sharing class OrgExplorerControllerTest {
         request.parentId = rootId;
         request.includeInactive = true;
         // 既存ロールの総数によらず、作成したロールから始まるページを検証する。
-        for (UserRole previous : [
+        List<UserRole> previousRoles = [
             SELECT
                  Id
             FROM
@@ -717,7 +716,8 @@ private with sharing class OrgExplorerControllerTest {
                 Id <: firstRoleId
             ORDER BY Id DESC
             LIMIT 1
-        ]) {
+        ];
+        for (UserRole previous : previousRoles) {
             OrgExplorerCursorCodec.Cursor cursor = service.createPageCursor(request);
             cursor.lastId = previous.Id;
             request.cursor = cursorCodec.encode(cursor);

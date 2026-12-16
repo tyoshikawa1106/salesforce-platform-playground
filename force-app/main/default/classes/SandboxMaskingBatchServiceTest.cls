@@ -7,6 +7,28 @@ private class SandboxMaskingBatchServiceTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
+     * 実行ジョブの取得と照会結果が空または未指定の場合の拒否
+     */
+    @IsTest
+    static void testRequireJob() {
+        System.runAs(testAdminUser) {
+            SandboxMaskingBatchService service = new SandboxMaskingBatchService();
+            AsyncApexJob job = new AsyncApexJob();
+            Test.startTest();
+            Assert.areEqual(job, service.requireJob(new List<AsyncApexJob>{job}));
+            for (List<AsyncApexJob> missing : new List<List<AsyncApexJob>>{null, new List<AsyncApexJob>()}) {
+                try {
+                    service.requireJob(missing);
+                    Assert.fail();
+                } catch (SandboxMaskingService.MaskingException expected) {
+                    Assert.areEqual('マスキングの実行ジョブを取得できませんでした。', expected.getMessage());
+                }
+            }
+            Test.stopTest();
+        }
+    }
+
+    /**
      * 手動ルールの置換値と空欄・置換済みの保持
      */
     @IsTest
@@ -49,22 +71,24 @@ private class SandboxMaskingBatchServiceTest {
         System.runAs(testAdminUser) {
             Account source = new Account(Name='文字数の検証', Description='検証');
             insert as user source;
-            SandboxMaskingService definition = new SandboxMaskingService();
+            SandboxMaskingService definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
             Map<String, List<String>> selection = definition.resolveManualFields(
                 new Map<String, String>{'Account' => 'Description'}
             );
-            Map<String, String> rules = definition.rulesFor(definition.getObject('Account'), selection.get('Account'));
+            Map<String, String> rules = definition.getRulesFor(definition.getObject('Account'), selection.get('Account'));
             SandboxMaskingBatchService service = new SandboxMaskingBatchService();
             Test.startTest();
             List<SObject> updates = service.buildUpdates(new List<Account>{source}, rules, Account.SObjectType);
             update as user updates;
             Test.stopTest();
-            Account saved = [
+            List<Account> savedRows = [
                 SELECT Description
                 FROM Account
                 WHERE Id = :source.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, savedRows.size());
+            Account saved = savedRows[0];
             Assert.areEqual('********', saved.Description);
             Assert.isTrue(service.buildUpdates(new List<Account>{saved}, rules, Account.SObjectType).isEmpty());
         }
@@ -169,7 +193,7 @@ private class SandboxMaskingBatchServiceTest {
             Assert.areEqual('0005111223', repeated[0].get('Phone'));
             Assert.areEqual('0005111224', repeated[1].get('Phone'));
             update as user new Contact(Id=source.Id, Phone=masked.Phone);
-            Contact queriedContact = [
+            List<Contact> queriedContactRows = [
                 SELECT
                      Phone
                 FROM
@@ -178,6 +202,8 @@ private class SandboxMaskingBatchServiceTest {
                     Id=: source.Id
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, queriedContactRows.size());
+            Contact queriedContact = queriedContactRows[0];
             Assert.areEqual(masked.Phone, queriedContact.Phone);
             Assert.isNull(masked.Description);
             try {

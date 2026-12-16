@@ -24,9 +24,9 @@ private class SetupAuditTrailExplorerSelectorTest {
      * ユーザー名に対応する代理実行者名
      */
     @IsTest
-    static void testSelectDelegateNames() {
+    static void testSelectDelegates() {
         System.runAs(testAdminUser) {
-            User viewer = [
+            List<User> viewerRows = [
                 SELECT
                      Name
                     ,Username
@@ -36,15 +36,20 @@ private class SetupAuditTrailExplorerSelectorTest {
                     Id =: UserInfo.getUserId()
                 WITH USER_MODE
             ];
+            Assert.areEqual(1, viewerRows.size());
+            User viewer = viewerRows[0];
             Test.startTest();
-            Map<String, String> names = SetupAuditTrailExplorerSelector.selectDelegateNames(
+            List<User> delegates = SetupAuditTrailExplorerSelector.selectDelegates(
                 new Set<String>{viewer.Username.toUpperCase(), 'unknown@example.com'}
             );
             Integer queries = Limits.getQueries();
-            Map<String, String> empty = SetupAuditTrailExplorerSelector.selectDelegateNames(new Set<String>());
+            Assert.isTrue(SetupAuditTrailExplorerSelector.selectDelegates(null).isEmpty());
+            List<User> empty = SetupAuditTrailExplorerSelector.selectDelegates(new Set<String>());
             Assert.areEqual(queries, Limits.getQueries());
             Test.stopTest();
-            Assert.areEqual(new Map<String, String>{viewer.Username.toLowerCase() => viewer.Name}, names);
+            Assert.areEqual(1, delegates.size());
+            Assert.areEqual(viewer.Username, delegates[0].Username);
+            Assert.areEqual(viewer.Name, delegates[0].Name);
             Assert.isTrue(empty.isEmpty());
         }
     }

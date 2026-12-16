@@ -12,7 +12,7 @@ private with sharing class OrgEnvironmentTest {
     @IsTest
     static void testIsSandbox() {
         System.runAs(testAdminUser) {
-            Organization org = [
+            List<Organization> orgRows = [
                 SELECT
                      IsSandbox
                 FROM
@@ -20,6 +20,8 @@ private with sharing class OrgEnvironmentTest {
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];
+            Assert.areEqual(1, orgRows.size());
+            Organization org = orgRows[0];
             Test.startTest();
             Integer queriesBefore = Limits.getQueries();
             Boolean first = OrgEnvironment.isSandbox();

@@ -3,9 +3,7 @@
  */
 public with sharing class ObjectExplorerService {
 
-    // 候補の描画件数を検索処理と同じ上限で制御
     private static final Integer CANDIDATE_LIMIT = 2000;
-    // 項目一覧には残し、関連カードだけから除外する標準監査項目
     private static final Set<String> AUDIT_FIELDS = new Set<String>{'CreatedById', 'LastModifiedById'};
 
     /**

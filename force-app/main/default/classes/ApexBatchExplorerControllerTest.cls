@@ -5,6 +5,7 @@
 private class ApexBatchExplorerControllerTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
     /**
      * タブ別の列と予約情報を取得し、未対応タブは拒否
      */

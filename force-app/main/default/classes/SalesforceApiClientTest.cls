@@ -154,6 +154,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class DiagnosticMock implements HttpCalloutMock {
+
         private Integer status;
         private String body;
         private String exceptionMessage;
@@ -222,6 +223,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class JsonBodyMock implements HttpCalloutMock {
+
         /**
          * 要求本文の照合と本文なしの成功応答
          * @param request 共通通信の要求
@@ -340,6 +342,7 @@ private with sharing class SalesforceApiClientTest {
      * 共通クラス: Salesforce API 通信
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
+
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private Boolean fail = false;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
@@ -350,10 +353,10 @@ private with sharing class SalesforceApiClientTest {
          * @return 指定した標準認証状態
          */
         public override ConnectApi.CredentialAuthenticationStatus getStatus() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_STATUS');
             }
-            return status;
+            return this.status;
         }
 
         /**
@@ -361,20 +364,20 @@ private with sharing class SalesforceApiClientTest {
          * @return 現在組織の認証URL
          */
         public override String getUrl() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_AUTH_DETAIL');
             }
-            return authenticationUrl;
+            return this.authenticationUrl;
         }
 
         /**
          * 実際の資格情報を変更せず解除要求を記録
          */
         public override void revoke() {
-            if (fail) {
+            if (this.fail) {
                 throw new CalloutException('PRIVATE_AUTH_DETAIL');
             }
-            revocations++;
+            this.revocations++;
         }
     }
 

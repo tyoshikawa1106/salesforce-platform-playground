@@ -5,8 +5,8 @@
 private with sharing class ObjectExplorerOwnerServiceTest {
 
     private static ObjectExplorerOwnerService service = new ObjectExplorerOwnerService();
-    private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
 
+    private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

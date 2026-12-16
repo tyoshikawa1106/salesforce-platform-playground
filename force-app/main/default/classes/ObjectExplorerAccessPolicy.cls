@@ -76,8 +76,10 @@ public with sharing class ObjectExplorerAccessPolicy {
      * @param error 公開境界で捕捉した例外
      * @return 元の本文を公開できる区分
      */
-    public static SalesforceApiProtocol.Publication errorPublication(Exception error) {
+    public static SalesforceApiProtocol.Publication getErrorPublication(Exception error) {
+        // 画面向けに処理した例外とAPI診断だけを公開候補に限定
         Set<String> allowed = new Set<String>{AuraHandledException.class.getName(), SalesforceApiClient.IntegrationException.class.getName()};
+        // 未指定と想定外の例外は内部情報として扱う
         return allowed.contains(error?.getTypeName()) ? SalesforceApiProtocol.Publication.CONTROLLED : SalesforceApiProtocol.Publication.INTERNAL;
     }
 
@@ -112,6 +114,7 @@ public with sharing class ObjectExplorerAccessPolicy {
             throw createException('データ分類の変更には「データ分類の変更」または「オブジェクトのカスタマイズ」権限が必要です。システム管理者にお問い合わせください。');
         }
     }
+
     /**
      * 入力 JSON 配列の検証
      * @param inputJson 外部から受け取る配列JSON
@@ -125,9 +128,10 @@ public with sharing class ObjectExplorerAccessPolicy {
     }
 
     /**
-     * オブジェクトエクスプローラー画面
+     * オブジェクトエクスプローラーの分類保存要求と所有者の検証
      */
     public class RequestValidator {
+
         private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
         /**

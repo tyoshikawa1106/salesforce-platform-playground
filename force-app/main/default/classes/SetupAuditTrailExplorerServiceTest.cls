@@ -94,11 +94,11 @@ private class SetupAuditTrailExplorerServiceTest {
      * 監査履歴の検索日から当日午前0時を算出
      */
     @IsTest
-    static void testMidnight() {
+    static void testGetMidnight() {
         System.runAs(testAdminUser) {
             SetupAuditTrailExplorerService.checkCursor(null, null);
             Test.startTest();
-            Datetime midnight = SetupAuditTrailExplorerService.midnight(Date.newInstance(2026, 11, 1));
+            Datetime midnight = SetupAuditTrailExplorerService.getMidnight(Date.newInstance(2026, 11, 1));
             Test.stopTest();
             Assert.isNotNull(midnight);
         }
@@ -222,6 +222,22 @@ private class SetupAuditTrailExplorerServiceTest {
             return null;
         } catch (AuraHandledException error) {
             return error.getMessage();
+        }
+    }
+
+    /**
+     * ログイン名の大文字小文字を揃えた代理ユーザー名の取得
+     */
+    @IsTest
+    static void testGetDelegateNames() {
+        System.runAs(testAdminUser) {
+            User viewer = (User)JSON.deserialize('{"Username":"Delegate@Example.com","Name":"代理担当"}', User.class);
+            Test.startTest();
+            Map<String, String> names = SetupAuditTrailExplorerService.getDelegateNames(new List<User>{viewer});
+            Map<String, String> empty = SetupAuditTrailExplorerService.getDelegateNames(new List<User>());
+            Test.stopTest();
+            Assert.areEqual(new Map<String, String>{'delegate@example.com' => '代理担当'}, names);
+            Assert.isTrue(empty.isEmpty());
         }
     }
 }

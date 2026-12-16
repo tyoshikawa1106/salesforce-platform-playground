@@ -2,6 +2,7 @@
  * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceService {
+
     private static final Pattern VERIFIER = Pattern.compile('^[A-Za-z0-9._~-]{43,128}$');
     private static final String TOKEN_PATH = '/services/oauth2/token';
 

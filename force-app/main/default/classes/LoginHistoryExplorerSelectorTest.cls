@@ -22,7 +22,11 @@ private class LoginHistoryExplorerSelectorTest {
             criteria.loginType = 'Application';
             criteria.sourceIp = '192.0.2.1';
             criteria.status = 'Success';
-            List<LoginHistory> records = selector.getRecords(criteria, 2);
+            Integer before = Limits.getQueries();
+            Assert.isTrue(selector.getRecords(criteria, 2, null).isEmpty());
+            Assert.isTrue(selector.getRecords(criteria, 2, new Set<String>()).isEmpty());
+            Assert.areEqual(before, Limits.getQueries());
+            List<LoginHistory> records = selector.getRecords(criteria, 2, new Set<String>{'Id', 'LoginTime'});
             Assert.isTrue(records.isEmpty());
             Test.stopTest();
         }

@@ -2,7 +2,7 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantService {
-    // 日付・日時・時刻の値だけを標準の JSON 形式に変換
+
     private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
 
     /**
@@ -98,6 +98,7 @@ public with sharing class UserCreateAssistantService {
      * ユーザー作成アシスタント画面
      */
     private class FieldPresentation {
+
         private final Map<String,Object> values;
 
         /**
@@ -105,7 +106,8 @@ public with sharing class UserCreateAssistantService {
          * @param source 参照権限に従って取得したコピー元
          */
         private FieldPresentation(User source) {
-            values = source.getPopulatedFieldsAsMap();
+            // 取得済みのコピー元項目を表示行の組み立てに再利用
+            this.values = source.getPopulatedFieldsAsMap();
         }
 
         /**
@@ -113,7 +115,8 @@ public with sharing class UserCreateAssistantService {
          * @return ユーザーライセンス名
          */
         private String getLicenseName() {
-            SObject profile = (SObject)values.get('Profile');
+            // コピー元のライセンスを参照するプロファイルを取得
+            SObject profile = (SObject)this.values.get('Profile');
             SObject license = (SObject)profile?.getPopulatedFieldsAsMap().get('UserLicense');
             return (String)license?.get('Name');
         }
@@ -138,11 +141,11 @@ public with sharing class UserCreateAssistantService {
             // 参照項目や選択リストでは表示と入力の値を区別
             String inputType = UserCreateAssistantFieldCatalog.getInputType(field);
             // Apex 固有の日時表現をクライアントに渡さない
-            String raw = formatValue(values.get(name), inputType);
+            String raw = formatValue(this.values.get(name), inputType);
             // 取得できた関連先名を優先
             String display = raw;
             // 関連レコードを取得できた項目だけ、名称を表示できるか照合
-            SObject related = (SObject)values.get(field.getRelationshipName());
+            SObject related = (SObject)this.values.get(field.getRelationshipName());
             if (related != null && UserCreateAssistantFieldCatalog.getNamedRelation(field) != null) {
                 display = (String)related.get('Name');
             }
@@ -320,5 +323,15 @@ public with sharing class UserCreateAssistantService {
         }
         // グループ由来の割り当てと直接付与を区別
         return (item.PermissionSetGroupId != null ? request.copyPermissionSetGroups : request.copyPermissionSets) == true;
+    }
+
+    /**
+     * コピー元ユーザーの検索に使用するプロファイルIDの抽出
+     * @param profiles 実行者から参照できる社内向けプロファイル
+     * @return レコードピッカーの絞り込みに使用するID一覧
+     */
+    public List<Id> getSourceProfileIds(List<Profile> profiles) {
+        // 表示名に依存せずプロファイルIDで候補を制限
+        return new List<Id>(new Map<Id, Profile>(profiles).keySet());
     }
 }

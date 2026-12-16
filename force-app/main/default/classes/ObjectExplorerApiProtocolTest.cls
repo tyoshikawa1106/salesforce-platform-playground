@@ -243,10 +243,10 @@ private with sharing class ObjectExplorerApiProtocolTest {
      * 標準項目の分類を安全なSOAP要求へ変換
      */
     @IsTest
-    static void testSafeSaveMessage() {
+    static void testGetSafeSaveMessage() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            String safeMessage = ObjectExplorerApiProtocol.safeSaveMessage(new QueryException('PRIVATE'));
+            String safeMessage = ObjectExplorerApiProtocol.getSafeSaveMessage(new QueryException('PRIVATE'));
             Test.stopTest();
             Assert.areEqual('項目の保存に失敗しました。編集内容と権限を確認してください。', safeMessage);
         }
@@ -256,14 +256,14 @@ private with sharing class ObjectExplorerApiProtocolTest {
      * 送信後の未確認と明示拒否を区別
      */
     @IsTest
-    static void testSaveStage() {
+    static void testGetSaveStage() {
         System.runAs(testAdminUser) {
             Test.startTest();
             ObjectExplorerApiProtocol.SaveState state = new ObjectExplorerApiProtocol.SaveState();
             state.sent = true;
-            Assert.isTrue(ObjectExplorerApiProtocol.saveStage(state).startsWith('[OE-SAVE-UNCONFIRMED]'));
+            Assert.isTrue(ObjectExplorerApiProtocol.getSaveStage(state).startsWith('[OE-SAVE-UNCONFIRMED]'));
             state.rejected = true;
-            Assert.isTrue(ObjectExplorerApiProtocol.saveStage(state).startsWith('[OE-SAVE-REJECTED]'));
+            Assert.isTrue(ObjectExplorerApiProtocol.getSaveStage(state).startsWith('[OE-SAVE-REJECTED]'));
             Test.stopTest();
         }
     }
