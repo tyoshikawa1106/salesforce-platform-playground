@@ -1588,3 +1588,25 @@ it('メンバーは50行ずつ追加し、同じページの追加表示で再�
     expect(details.rows[50].recordId).toBe('member50');
     expect(rolePages).toHaveBeenCalledTimes(calls);
 });
+
+it('一覧の高さから本文上部だけを差し引き、非表示中は前回の計測値を保つ', async () => {
+    const element = createElement('c-org-explorer', { is: OrgExplorer });
+    document.body.appendChild(element);
+    await flush();
+    const main = element.shadowRoot.querySelector('main');
+    const rects = jest.spyOn(main, 'getClientRects').mockReturnValue([{}]);
+    const box = jest.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 137.5 });
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
+    rects.mockReturnValue([]);
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
+    rects.mockReturnValue([{}]);
+    box.mockReturnValue({ top: 112 });
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('112px');
+    element.remove();
+    box.mockClear();
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(box).not.toHaveBeenCalled();
+});

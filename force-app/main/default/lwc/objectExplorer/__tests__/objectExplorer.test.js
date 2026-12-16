@@ -310,7 +310,8 @@ it('対応環境では要素のサイズ変更を監視し画面破棄時に解�
     notify([{ contentRect: { width: 1400 } }]);
     await flush();
     expect(element.shadowRoot.querySelector('.c-card-grid-narrow')).toBeNull();
-    expect(add.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(0);
+    // ウインドウの監視は表の上部余白用だけで、図の幅は要素の監視を使う。
+    expect(add.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
     element.remove();
     expect(disconnect).toHaveBeenCalled();
 });
@@ -1518,4 +1519,26 @@ it.each(['reference', 'classify'])('項目一覧の追加表示と1,000件のペ
     root.querySelector('[data-step="-1"]').click();
     await flush();
     expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
+});
+
+it('一覧の高さから本文上部だけを差し引き、非表示中は前回の計測値を保つ', async () => {
+    const element = createElement('c-object-explorer', { is: ObjectExplorer });
+    document.body.appendChild(element);
+    await flush();
+    const main = element.shadowRoot.querySelector('main');
+    const rects = jest.spyOn(main, 'getClientRects').mockReturnValue([{}]);
+    const box = jest.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 137.5 });
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
+    rects.mockReturnValue([]);
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('138px');
+    rects.mockReturnValue([{}]);
+    box.mockReturnValue({ top: 112 });
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('112px');
+    element.remove();
+    box.mockClear();
+    window.dispatchEvent(new CustomEvent('resize'));
+    expect(box).not.toHaveBeenCalled();
 });

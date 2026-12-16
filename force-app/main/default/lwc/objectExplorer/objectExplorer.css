@@ -12,7 +12,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-table-scroll tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
 .c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
-.c-table-scroll { height: 60vh; isolation: isolate; }
+.c-table-scroll { height: max(18.75rem, calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem)); isolation: isolate; }
 /* 説明とヘルプテキストは改行・折り返しを含めて3行まで表示 */
 .c-field-text { max-block-size: 3lh; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* 縦横スクロール中も列見出しを一覧の上端へ固定 */

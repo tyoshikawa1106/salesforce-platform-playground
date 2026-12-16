@@ -456,7 +456,7 @@ export function memberColumns(fields = [], labels = {}) {
         // 参照列だけ固定見出しを優先し、その他は項目情報に従う。
         const label = column.label || labels[field];
         // 権限のない列や空の見出しを表示しない。
-        return fields.includes(field) && label ? [{ ...column, label }] : [];
+        return fields.includes(field) && label ? [{ ...column, label, hideDefaultActions: true, wrapText: true }] : [];
     });
 }
 

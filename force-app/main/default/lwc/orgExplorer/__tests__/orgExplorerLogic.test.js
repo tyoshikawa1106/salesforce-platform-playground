@@ -250,6 +250,7 @@ describe('所属ユーザー一覧の表示契約', () => {
         const columns = memberColumns(['profileName', 'label', 'UnknownField', 'department'], memberLabels);
         expect(columns.map((column) => column.label)).toEqual(['氏名', '部署', 'プロファイル']);
         expect(columns.every((column) => !Object.hasOwn(column, 'editable'))).toBe(true);
+        expect(columns.every(column => column.hideDefaultActions && column.wrapText)).toBe(true);
         expect(memberColumns()).toEqual([]);
     });
     it('氏名順で返されたユーザーの並びを保ちロールを一覧へ含めない', () => {
@@ -263,7 +264,7 @@ describe('所属ユーザー一覧の表示契約', () => {
 });
 
 it('従業員番号をプロファイルの直前へ表示し、非参照時は列を生成しない', () => {
-    expect(memberColumns(['profileName', 'employeeNumber'], memberLabels)).toEqual([
+    expect(memberColumns(['profileName', 'employeeNumber'], memberLabels)).toMatchObject([
         { label: '従業員番号', fieldName: 'employeeNumber', type: 'text' },
         { label: 'プロファイル', fieldName: 'profileName', type: 'text' }
     ]);
@@ -317,6 +318,8 @@ it.each([
 it('メールは専用セルへ元の値を渡し、独自URLや非参照列を作らない', () => {
     const column = memberColumns(['email'], memberLabels)[0];
     expect(column).toEqual({
+        hideDefaultActions: true,
+        wrapText: true,
         label: 'メールアドレス',
         fieldName: 'email',
         type: 'readOnlyEmail'
@@ -362,11 +365,11 @@ it('有効状態を読み取り専用のチェックボックス列へ渡し、�
         { ...node('b'), isActive: false }
     ]);
     expect(rows.map((row) => row.isActive)).toEqual([true, false]);
-    expect(memberColumns(['isActive'], { isActive: '有効' })).toEqual([
+    expect(memberColumns(['isActive'], { isActive: '有効' })).toMatchObject([
         { fieldName: 'isActive', type: 'readOnlyCheckbox', typeAttributes: { label: '有効' }, label: '有効' }
     ]);
     expect(memberColumns([], { isActive: '有効' })).toEqual([]);
-    expect(memberColumns(['managerName', 'profileName'])).toEqual([
+    expect(memberColumns(['managerName', 'profileName'])).toMatchObject([
         {
             label: 'マネージャー',
             fieldName: 'managerUrl',
@@ -584,7 +587,7 @@ it('参照可能なロール名をプロファイルの右側へリンクなし�
     const labels = { label: '氏名', isActive: '有効' };
     const columns = memberColumns(['label', 'profileName', 'roleName', 'isActive'], labels);
     expect(columns.map((column) => column.fieldName)).toEqual(['userUrl', 'profileName', 'roleName', 'isActive']);
-    expect(columns[2]).toEqual({ label: 'ロール', fieldName: 'roleName', type: 'text' });
+    expect(columns[2]).toMatchObject({ label: 'ロール', fieldName: 'roleName', type: 'text' });
     expect(memberColumns(['label', 'profileName'], labels).some((column) => column.fieldName === 'roleName')).toBe(false);
-    expect(memberColumns(['roleName'], {})).toEqual([{ label: 'ロール', fieldName: 'roleName', type: 'text' }]);
+    expect(memberColumns(['roleName'], {})).toMatchObject([{ label: 'ロール', fieldName: 'roleName', type: 'text' }]);
 });
