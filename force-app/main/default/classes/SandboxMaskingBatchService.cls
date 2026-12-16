@@ -5,7 +5,6 @@ public with sharing class SandboxMaskingBatchService {
 
     private static final String FIXED_MASK = '********';
     private static final Set<String> FIXED_METHODS = new Set<String>{'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL'};
-    @TestVisible private Integer nextSequence = 5111222;
 
     /**
      * 終了通知に使用する実行ジョブの確認
@@ -59,100 +58,116 @@ public with sharing class SandboxMaskingBatchService {
 
     /**
      * 入力済み項目のマスキング更新レコード
-     * @param scope 今回の処理対象レコード
+     * @param scope 今回の処理対象レコードと電話・FAXの開始番号
      * @param rules 項目 API 名ごとの置換方法
      * @param objectType 検証済みの対象型
-     * @return 同じ ID と更新対象項目を持つレコード
+     * @return 更新対象レコードと次のスコープの開始番号
      */
-    public List<SObject> buildUpdates(List<SObject> scope, Map<String, String> rules, Schema.SObjectType objectType) {
-        List<SObject> updates = new List<SObject>();
+    public ScopeUpdates buildUpdates(SandboxMaskingBatchWrapper.ScopeInput scope, Map<String, String> rules, Schema.SObjectType objectType) {
+        ScopeUpdates updates = new ScopeUpdates(scope.firstSequence);
         Map<String, Schema.SObjectField> tokens = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
         List<FieldRule> fields = new List<FieldRule>();
         for (String name : rules.keySet()) {
             fields.add(new FieldRule(name, rules.get(name), tokens.get(name)));
         }
-        for (SObject source : scope) {
+        for (SObject source : scope.records) {
             Id recordId = source.Id;
             if (recordId == null || recordId.getSObjectType() != objectType) {
                 throw new SandboxMaskingService.MaskingException('対象外のレコードが含まれています。');
             }
             // 元の値と置換結果が異なる項目だけを更新候補に含める
-            SObject target = buildMaskedFields(source, fields);
-            if (target != null) {
-                updates.add(target);
-            }
+            updates.addMaskedRecord(source, fields);
         }
         return updates;
     }
 
     /**
-     * マスキング対象の項目値の組み立て
-     * @param source 置換元のレコード
-     * @param fields スコープ内で共通の項目別の置換ルール
-     * @return 変更がある場合は ID と置換後の項目値、変更がない場合は null
+     * 1スコープの更新内容と次の電話・FAX番号
      */
-    private SObject buildMaskedFields(SObject source, List<FieldRule> fields) {
-        SObject target;
-        Map<String, Object> populated = source.getPopulatedFieldsAsMap();
-        Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
-        for (FieldRule field : fields) {
-            String original = (String)populated.get(field.name);
-            if (String.isBlank(original) || (person && field.name == 'Name')) {
-                continue;
-            }
-            // 固定値を優先し、未指定の項目だけ置換方式に従って生成
-            String masked = field.fixedValue ?? createReplacement(field.method, source.Id);
-            if (!masked.equals(original)) {
-                if (target == null) {
-                    target = source.getSObjectType().newSObject();
-                    target.put('Id', source.Id);
+    public class ScopeUpdates {
+
+        public List<SObject> records { get; private set; }
+        public Integer nextSequence { get; private set; }
+
+        /**
+         * スコープの更新結果の初期化
+         * @param nextSequence バッチから引き継いだ開始番号
+         */
+        public ScopeUpdates(Integer nextSequence) {
+            this.records = new List<SObject>();
+            this.nextSequence = nextSequence;
+        }
+
+        /**
+         * マスキング対象の項目値の組み立て
+         * @param source 置換元のレコード
+         * @param fields スコープ内で共通の項目別の置換ルール
+         */
+        public void addMaskedRecord(SObject source, List<FieldRule> fields) {
+            SObject target;
+            Map<String, Object> populated = source.getPopulatedFieldsAsMap();
+            Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
+            for (FieldRule field : fields) {
+                String original = (String)populated.get(field.name);
+                if (String.isBlank(original) || (person && field.name == 'Name')) {
+                    continue;
                 }
-                target.put(field.name, masked);
+                // 固定値を優先し、未指定の項目だけ置換方式に従って生成
+                String masked = field.fixedValue ?? createReplacement(field.method, source.Id);
+                if (!masked.equals(original)) {
+                    if (target == null) {
+                        target = source.getSObjectType().newSObject();
+                        target.put('Id', source.Id);
+                    }
+                    target.put(field.name, masked);
+                }
+            }
+            if (target != null) {
+                this.records.add(target);
             }
         }
-        return target;
-    }
 
-    /**
-     * 固定値のない項目に適用する代替値の生成
-     * @param method 項目ルールで指定した置換方式
-     * @param recordId 対象レコードのID
-     * @return 置換方式に対応するマスキング値
-     */
-    private String createReplacement(String method, Id recordId) {
-        switch on method {
-            when 'RECORD_ID' {
-                return String.valueOf(recordId);
-            }
-            when 'COMPANY' {
-                return '株式会社' + recordId;
-            }
-            when 'TEXT' {
-                return 'テスト' + String.valueOf(recordId);
-            }
-            when 'EMAIL' {
-                return String.valueOf(recordId).toLowerCase() + '@example.com';
-            }
-            when 'PHONE' {
-                return generateNextPhone();
-            }
-            when else {
-                throw new SandboxMaskingService.MaskingException('使用できない置換方法です。');
+        /**
+         * 固定値のない項目に適用する代替値の生成
+         * @param method 項目ルールで指定した置換方式
+         * @param recordId 対象レコードのID
+         * @return 置換方式に対応するマスキング値
+         */
+        private String createReplacement(String method, Id recordId) {
+            switch on method {
+                when 'RECORD_ID' {
+                    return String.valueOf(recordId);
+                }
+                when 'COMPANY' {
+                    return '株式会社' + recordId;
+                }
+                when 'TEXT' {
+                    return 'テスト' + String.valueOf(recordId);
+                }
+                when 'EMAIL' {
+                    return String.valueOf(recordId).toLowerCase() + '@example.com';
+                }
+                when 'PHONE' {
+                    return generateNextPhone();
+                }
+                when else {
+                    throw new SandboxMaskingService.MaskingException('使用できない置換方法です。');
+                }
             }
         }
-    }
 
-    /**
-     * マスキング後の電話番号の生成
-     * @return マスキング後の電話番号
-     */
-    private String generateNextPhone() {
-        if (this.nextSequence > 9999999) {
-            throw new SandboxMaskingService.MaskingException('電話・FAXの連番を使い切りました。');
+        /**
+         * マスキング後の電話番号の生成
+         * @return マスキング後の電話番号
+         */
+        private String generateNextPhone() {
+            if (this.nextSequence > 9999999) {
+                throw new SandboxMaskingService.MaskingException('電話・FAXの連番を使い切りました。');
+            }
+            // 入力済みの電話・FAXごとに共通の番号を1つ消費
+            Integer sequence = this.nextSequence++;
+            return String.valueOf(sequence).leftPad(10, '0');
         }
-        // 入力済みの電話・FAXごとに共通の番号を1つ消費
-        Integer sequence = this.nextSequence++;
-        return String.valueOf(sequence).leftPad(10, '0');
     }
 
     /**

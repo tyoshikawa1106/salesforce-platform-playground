@@ -47,7 +47,7 @@ public with sharing class ApexBatchExplorerSelector {
         // 対象の予約がなければ実行履歴を照会しない
         if (triggerIds == null || triggerIds.isEmpty()) { return new List<AggregateResult>(); }
         return [
-            SELECT CronTriggerId triggerKey, ApexClassId classKey, ApexClass.Name classLabel, ApexClass.NamespacePrefix ns
+            SELECT CronTriggerId triggerKey, ApexClassId classKey, ApexClass.Name classLabel, ApexClass.NamespacePrefix namespacePrefix
             FROM AsyncApexJob
             WHERE JobType = 'ScheduledApex' AND CronTriggerId IN :triggerIds AND ApexClassId != null
             WITH USER_MODE GROUP BY CronTriggerId, ApexClassId, ApexClass.Name, ApexClass.NamespacePrefix
@@ -61,7 +61,7 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<ApexTypeImplementor> getDefinitions(ApexBatchExplorerService.Criteria criteria, Integer size) {
         Map<String, Object> binds = new Map<String, Object>{
-            'iface' => criteria.iface, 'ns' => criteria.ns, 'size' => size, 'boundary' => criteria.boundary
+            'interfaceName' => criteria.interfaceName, 'namespacePrefix' => criteria.namespacePrefix, 'size' => size, 'boundary' => criteria.boundary
         };
         String boundary = String.isBlank(criteria.boundary) ? '' : ' AND DurableId > :boundary';
         // クラス定義共通の監査情報と、タブで実際に使う項目を取得する。
@@ -69,7 +69,7 @@ public with sharing class ApexBatchExplorerSelector {
         return Database.queryWithBinds('SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
             'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +
             tabFields + ' FROM ApexTypeImplementor ' +
-            'WHERE InterfaceName = :iface AND InterfaceNamespacePrefix = :ns AND InterfaceApexClassId = null AND IsConcrete = true' +
+            'WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix AND InterfaceApexClassId = null AND IsConcrete = true' +
             boundary + ' ORDER BY DurableId LIMIT :size', binds, AccessLevel.USER_MODE);
     }
 

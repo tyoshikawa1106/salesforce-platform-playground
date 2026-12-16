@@ -168,7 +168,7 @@ private class SetupAuditTrailExplorerServiceTest {
      * CSVページの文字数上限に応じて行追加と継続位置を確認
      */
     @IsTest
-    static void testAppend() {
+    static void testAppendRows() {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 文字数上限に達した行の日時・ID の引き継ぎ
@@ -185,14 +185,18 @@ private class SetupAuditTrailExplorerServiceTest {
             smallPage.textBudget = 1;
             SetupAuditTrailExplorerService.CsvPage countPage = new SetupAuditTrailExplorerService.CsvPage(2);
 
-            Assert.isTrue(textPage.append(new List<SetupAuditTrail>{limitedRows[0]}));
-            Assert.isFalse(textPage.append(new List<SetupAuditTrail>{limitedRows[1], limitedRows[2]}));
-            Assert.isFalse(smallPage.append(limitedRows));
-            Assert.isFalse(countPage.append(limitedRows));
+            textPage.appendRows(new List<SetupAuditTrail>{limitedRows[0]});
+            Assert.isNull(textPage.wrapper.nextId);
+            textPage.appendRows(new List<SetupAuditTrail>{limitedRows[1], limitedRows[2]});
+            Assert.isNotNull(textPage.wrapper.nextId);
+            smallPage.appendRows(limitedRows);
+            Assert.isNotNull(smallPage.wrapper.nextId);
+            countPage.appendRows(limitedRows);
+            Assert.isNotNull(countPage.wrapper.nextId);
 
-            SetupAuditTrailExplorerWrapper result = textPage.result;
-            SetupAuditTrailExplorerWrapper oversized = smallPage.result;
-            SetupAuditTrailExplorerWrapper counted = countPage.result;
+            SetupAuditTrailExplorerWrapper result = textPage.wrapper;
+            SetupAuditTrailExplorerWrapper oversized = smallPage.wrapper;
+            SetupAuditTrailExplorerWrapper counted = countPage.wrapper;
             Assert.areEqual(1, oversized.records.size());
             Assert.areEqual(limitedRows[0].Id, oversized.nextId);
             Assert.areEqual(2, counted.records.size());
@@ -204,8 +208,9 @@ private class SetupAuditTrailExplorerServiceTest {
             // 上限内のCSVページの取得
             List<SetupAuditTrail> acceptedRows = new List<SetupAuditTrail>{new SetupAuditTrail(), new SetupAuditTrail()};
             SetupAuditTrailExplorerService.CsvPage complete = new SetupAuditTrailExplorerService.CsvPage(2);
-            Assert.isTrue(complete.append(acceptedRows));
-            SetupAuditTrailExplorerWrapper page = complete.result;
+            complete.appendRows(acceptedRows);
+            Assert.isNull(complete.wrapper.nextId);
+            SetupAuditTrailExplorerWrapper page = complete.wrapper;
             Assert.areEqual(2, page.records.size());
             Assert.isNull(page.nextTime);
             Test.stopTest();

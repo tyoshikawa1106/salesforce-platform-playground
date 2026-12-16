@@ -62,7 +62,7 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public class CsvPage {
 
-        public SetupAuditTrailExplorerWrapper result { get; private set; }
+        public SetupAuditTrailExplorerWrapper wrapper { get; private set; }
         private Integer maximum;
         @TestVisible private Integer textBudget = CSV_TEXT_BUDGET;
         private Integer textLength = 0;
@@ -74,34 +74,32 @@ public with sharing class SetupAuditTrailExplorerService {
         public CsvPage(Integer maximum) {
             this.maximum = maximum;
             // ページごとに履歴と続きの位置を初期化
-            this.result = new SetupAuditTrailExplorerWrapper();
+            this.wrapper = new SetupAuditTrailExplorerWrapper();
         }
 
         /**
          * CSV ページへの明細追加と次ページへの繰り越し
          * @param rows 前回の照会に続く明細。
-         * @return 上限を超える行がまだ見つからなければtrue。
-         */
-        public Boolean append(List<SetupAuditTrail> rows) {
+             */
+        public void appendRows(List<SetupAuditTrail> rows) {
             for (SetupAuditTrail row : rows) {
                 // CSVに含める文字項目の合計長を加算
                 this.textLength += getTextLength(row.Action) + getTextLength(row.Display) + getTextLength(row.CreatedBy?.Username) +
                     getTextLength(row.ResponsibleNamespacePrefix) + getTextLength(row.Section) + getTextLength(row.DelegateUser) +
                     getTextLength(row.CreatedByContext) + getTextLength(row.CreatedByIssuer);
                 // 最初の行を確保し、件数または文字数の上限でページを区切る
-                if (this.result.records.size() == this.maximum || (this.textLength > this.textBudget && !this.result.records.isEmpty())) {
+                if (this.wrapper.records.size() == this.maximum || (this.textLength > this.textBudget && !this.wrapper.records.isEmpty())) {
                     // 未収録の行を次回取得できるように直前の履歴を基準に設定
-                    SetupAuditTrail last = this.result.records[this.result.records.size() - 1];
+                    SetupAuditTrail last = this.wrapper.records[this.wrapper.records.size() - 1];
                     // 同一時刻の履歴を区別する境界IDを保持
-                    this.result.nextId = last.Id;
+                    this.wrapper.nextId = last.Id;
                     // 次回の取得範囲を決める変更日時を保持
-                    this.result.nextTime = last.CreatedDate;
-                    return false;
+                    this.wrapper.nextTime = last.CreatedDate;
+                    return;
                 }
                 // ページに収まった履歴だけを収録
-                this.result.records.add(row);
+                this.wrapper.records.add(row);
             }
-            return true;
         }
     }
 
@@ -122,23 +120,23 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeOptions(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 候補抽出後の再開位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Set<String> actions = new Set<String>();
         Set<String> sections = new Set<String>();
         Set<String> namespaces = new Set<String>();
         Set<String> delegates = new Set<String>();
-        response.userOptions = new Map<String, String>();
-        response.userNames = new Map<String, String>();
+        wrapper.userOptions = new Map<String, String>();
+        wrapper.userNames = new Map<String, String>();
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
             SetupAuditTrail row = rows[index];
             // 参照できる作成者の情報だけを絞り込み候補に含める
             if (row.CreatedById != null && row.CreatedBy != null) {
                 String userId = String.valueOf(row.CreatedById);
                 if (String.isNotBlank(row.CreatedBy.Username)) {
-                    response.userOptions.put(userId, row.CreatedBy.Username);
+                    wrapper.userOptions.put(userId, row.CreatedBy.Username);
                 }
                 if (String.isNotBlank(row.CreatedBy.Name)) {
-                    response.userNames.put(userId, row.CreatedBy.Name);
+                    wrapper.userNames.put(userId, row.CreatedBy.Name);
                 }
             }
             actions.add(row.Action);
@@ -150,13 +148,13 @@ public with sharing class SetupAuditTrailExplorerService {
         sections.remove(null);
         namespaces.remove(null);
         delegates.remove(null);
-        response.options = new Map<String, List<String>>{
+        wrapper.options = new Map<String, List<String>>{
             'action' => new List<String>(actions),
             'section' => new List<String>(sections),
             'namespacePrefix' => new List<String>(namespaces),
             'delegateUser' => new List<String>(delegates)
         };
-        return response;
+        return wrapper;
     }
 
     /**
@@ -166,14 +164,14 @@ public with sharing class SetupAuditTrailExplorerService {
      * @return 次ページの境界だけを設定した応答
      */
     private static SetupAuditTrailExplorerWrapper buildPageBoundary(List<SetupAuditTrail> rows, Integer sizeLimit) {
-        SetupAuditTrailExplorerWrapper response = new SetupAuditTrailExplorerWrapper();
+        SetupAuditTrailExplorerWrapper wrapper = new SetupAuditTrailExplorerWrapper();
         if (rows.size() <= sizeLimit) {
-            return response;
+            return wrapper;
         }
         SetupAuditTrail lastRow = rows[sizeLimit - 1];
-        response.nextId = lastRow.Id;
-        response.nextTime = lastRow.CreatedDate;
-        return response;
+        wrapper.nextId = lastRow.Id;
+        wrapper.nextTime = lastRow.CreatedDate;
+        return wrapper;
     }
 
     /**
@@ -185,15 +183,15 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
         // 一致件数の集計を再開する境界を確定
-        SetupAuditTrailExplorerWrapper result = buildPageBoundary(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Boolean includeAll = String.isBlank(section);
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
             SetupAuditTrail row = rows[index];
             if (includeAll || section.equals(row.Section)) {
-                result.records.add(row);
+                wrapper.records.add(row);
             }
         }
-        return result;
+        return wrapper;
     }
 
     /**
@@ -204,12 +202,12 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeDetails(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 詳細一覧の続きの位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         // 先読みした1件は次のページで表示
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
-            response.records.add(rows[index]);
+            wrapper.records.add(rows[index]);
         }
-        return response;
+        return wrapper;
     }
 
     /**
@@ -220,7 +218,7 @@ public with sharing class SetupAuditTrailExplorerService {
      */
     public static SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // グラフの集計対象と次回の取得位置を確定
-        SetupAuditTrailExplorerWrapper response = buildPageBoundary(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
             SetupAuditTrail row = rows[index];
@@ -243,8 +241,8 @@ public with sharing class SetupAuditTrailExplorerService {
             }
             bucket.count++;
         }
-        response.buckets = buckets.values();
-        return response;
+        wrapper.buckets = buckets.values();
+        return wrapper;
     }
 
     /**

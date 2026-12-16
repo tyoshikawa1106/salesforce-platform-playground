@@ -364,7 +364,7 @@ private class SandboxMaskingBatchTest {
         } else {
             SandboxMaskingServiceTest.useNonSandbox();
         }
-        return new SandboxMaskingBatch(objectName, new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService(SandboxMaskingController.createObjectService()));
+        return new SandboxMaskingBatch(objectName, new Map<String, List<String>>());
     }
 
     /**
@@ -410,5 +410,30 @@ private class SandboxMaskingBatchTest {
         person.put('PersonOtherPostalCode', '1000005');
         insert as user person;
         return person;
+    }
+
+    /**
+     * 更新不要な番号も消費し、次スコープと後続バッチで連番を継続
+     */
+    @IsTest
+    static void testExecute8() {
+        System.runAs(testAdminUser) {
+            Account first = new Account(Name='確認1', Phone='0005111222');
+            Account second = new Account(Name='確認2', Phone='元の番号');
+            insert as user new List<Account>{first, second};
+            Contact person = new Contact(LastName='確認', Fax='元の番号');
+            insert as user person;
+            Test.startTest();
+            SandboxMaskingBatch batch = createBatch('Account', true);
+            batch.execute(null, new List<Account>{new Account(Id=first.Id, Phone=first.Phone)});
+            batch.execute(null, new List<Account>{new Account(Id=second.Id, Phone=second.Phone)});
+            SandboxMaskingBatch nextBatch = new SandboxMaskingBatch('Contact', batch);
+            nextBatch.execute(null, new List<Contact>{new Contact(Id=person.Id, Fax=person.Fax)});
+            Test.stopTest();
+            List<Account> accounts = [SELECT Phone FROM Account WHERE Id = :second.Id WITH USER_MODE];
+            List<Contact> contacts = [SELECT Fax FROM Contact WHERE Id = :person.Id WITH USER_MODE];
+            Assert.areEqual('0005111223', accounts[0].Phone);
+            Assert.areEqual('0005111224', contacts[0].Fax);
+        }
     }
 }

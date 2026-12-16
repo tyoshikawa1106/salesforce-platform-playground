@@ -125,29 +125,29 @@ public with sharing class SetupAuditTrailExplorerController {
             List<SetupAuditTrail> matches = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, CHART_PAGE_SIZE + 1
             );
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
+            SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
             // 一致件数と次回の集計開始位置を返却
-            return result;
+            return wrapper;
         }
         if (criteria.chart == true) {
             List<SetupAuditTrail> rows = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.CHART, CHART_PAGE_SIZE + 1
             );
-            SetupAuditTrailExplorerWrapper chart = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
+            SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
             // 旧形式の要求には氏名を返す
             if (criteria.includeDelegateNames != false) {
                 // グラフの代理実行者を表示名と対応付ける
-                chart.delegateNames = getDelegateNamesFor(rows);
+                wrapper.delegateNames = getDelegateNamesFor(rows);
             }
-            return chart;
+            return wrapper;
         }
         Integer sizeLimit = Math.max(1, Math.min(2000, criteria.pageSize ?? 50));
         List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
             criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, sizeLimit + 1
         );
-        SetupAuditTrailExplorerWrapper details = SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
         // 明細と続きの取得位置を返却
-        return details;
+        return wrapper;
     }
 
     /**
@@ -195,18 +195,19 @@ public with sharing class SetupAuditTrailExplorerController {
         SetupAuditTrailExplorerService.CsvPage page = new SetupAuditTrailExplorerService.CsvPage(sizeLimit);
         // 一覧と同じ照会で原文を取得し、大きな本文を一括でヒープに載せない。
         while (true) {
-            Integer batchSize = Math.min(200, sizeLimit - page.result.records.size() + 1);
+            Integer batchSize = Math.min(200, sizeLimit - page.wrapper.records.size() + 1);
             List<SetupAuditTrail> batch = SetupAuditTrailExplorerSelector.selectPage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, batchSize
             );
-            if (!page.append(batch) || batch.size() < batchSize) {
+            page.appendRows(batch);
+            if (page.wrapper.nextId != null || batch.size() < batchSize) {
                 break;
             }
             SetupAuditTrail last = batch[batch.size() - 1];
             criteria.nextTime = last.CreatedDate;
             criteria.nextId = last.Id;
         }
-        SetupAuditTrailExplorerWrapper wrapper = page.result;
+        SetupAuditTrailExplorerWrapper wrapper = page.wrapper;
         wrapper.cutoff = exportCutoff;
         return wrapper;
     }

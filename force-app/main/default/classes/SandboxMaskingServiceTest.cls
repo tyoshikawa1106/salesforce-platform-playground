@@ -5,6 +5,7 @@
 public class SandboxMaskingServiceTest {
 
     private static SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+    private static SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -298,7 +299,6 @@ public class SandboxMaskingServiceTest {
     @IsTest
     static void testValidatePreviewNames() {
         System.runAs(testAdminUser) {
-            SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
             List<String> names = new List<String>();
             for (Integer i = 0; i < 20; i++) {
                 names.add('Case');
@@ -323,7 +323,6 @@ public class SandboxMaskingServiceTest {
     @IsTest
     static void testBuildPreview() {
         System.runAs(testAdminUser) {
-            SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
             List<SandboxMaskingService.TargetCount> rows = new List<SandboxMaskingService.TargetCount>{
                 new SandboxMaskingService.TargetCount(service.getObject('Account'), 0)
             };

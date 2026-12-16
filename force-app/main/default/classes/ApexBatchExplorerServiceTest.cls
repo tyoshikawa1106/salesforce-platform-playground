@@ -75,7 +75,7 @@ private class ApexBatchExplorerServiceTest {
      * クラスごとにコールアウト可否と状態保持の有無を表示
      */
     @IsTest
-    static void testAddBatchInterfaces() {
+    static void testBuildBatchRows() {
         System.runAs(testAdminUser) {
             List<Map<String,Object>> rows = new List<Map<String,Object>>{
                 new Map<String,Object>{'className'=>'Outer.Work'},
@@ -85,12 +85,13 @@ private class ApexBatchExplorerServiceTest {
                 '[{"ClassName":"Outer.Work","InterfaceName":"AllowsCallouts"},{"ClassNamespacePrefix":"pkg","ClassName":"Outer.Work","InterfaceName":"Stateful"}]',
                 List<ApexTypeImplementor>.class);
             Test.startTest();
-            service.addBatchInterfaces(rows,interfaces);
+            List<Map<String,Object>> enrichedRows = service.buildBatchRows(rows, interfaces);
             Test.stopTest();
-            Assert.areEqual('あり',rows[0].get('allowsCallouts'));
-            Assert.areEqual('なし',rows[0].get('stateful'));
-            Assert.areEqual('なし',rows[1].get('allowsCallouts'));
-            Assert.areEqual('あり',rows[1].get('stateful'));
+            Assert.areEqual('あり',enrichedRows[0].get('allowsCallouts'));
+            Assert.areEqual('なし',enrichedRows[0].get('stateful'));
+            Assert.areEqual('なし',enrichedRows[1].get('allowsCallouts'));
+            Assert.areEqual('あり',enrichedRows[1].get('stateful'));
+            Assert.isFalse(rows[0].containsKey('stateful'));
         }
     }
 

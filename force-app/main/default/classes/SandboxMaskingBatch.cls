@@ -9,8 +9,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     private SandboxMaskingBatchWrapper wrapper = new SandboxMaskingBatchWrapper();
 
     private String objectName;
-    private Map<String, List<String>> manualFields = new Map<String, List<String>>();
-    private Map<String, SandboxMaskingBatchWrapper> results = new Map<String, SandboxMaskingBatchWrapper>();
+    private Integer nextSequence;
+    private Map<String, List<String>> manualFields;
+    private Map<String, SandboxMaskingBatchWrapper> results;
 
     /**
      * 初回ジョブの重複受付防止。後続ジョブはfinishから直接登録
@@ -39,34 +40,40 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     }
 
     /**
-     * 取引先からのマスキング開始
-     */
-    private SandboxMaskingBatch() {
-        this('Account', new Map<String, SandboxMaskingBatchWrapper>(), new SandboxMaskingService(SandboxMaskingController.createObjectService()));
-    }
-
-    /**
      * 今回の手動設定を持つ取引先バッチの作成
      * @param selection オブジェクト別の検証済み項目
      */
     @TestVisible
     private SandboxMaskingBatch(Map<String, List<String>> selection) {
-        this();
-        this.manualFields = selection.clone();
+        this('Account', selection);
     }
 
     /**
-     * 次のオブジェクトへの結果引き継ぎ
-     * テストでは組織区分を指定し、通常の権限確認と更新を検証する。
-     * @param objectName 次の対象
-     * @param results 既に終了した対象別集計
-     * @param definition 各段階で実行条件と対象項目を判定するサービス
+     * 新しい一括実行の初期化
+     * @param objectName 最初の対象オブジェクトのAPI名
+     * @param selection オブジェクト別の手動項目API名
      */
     @TestVisible
-    private SandboxMaskingBatch(String objectName, Map<String, SandboxMaskingBatchWrapper> results, SandboxMaskingService definition) {
-        this.definition = definition;
+    private SandboxMaskingBatch(String objectName, Map<String, List<String>> selection) {
+        this.definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
         this.objectName = objectName;
-        this.results = results.clone();
+        this.manualFields = selection.clone();
+        this.results = new Map<String, SandboxMaskingBatchWrapper>();
+        this.nextSequence = 5111222;
+    }
+
+    /**
+     * 後続バッチの作成
+     * @param objectName 次の対象オブジェクトのAPI名
+     * @param previous 直前のバッチ。集計結果と次の連番を引き継ぐ
+     */
+    @TestVisible
+    private SandboxMaskingBatch(String objectName, SandboxMaskingBatch previous) {
+        this.definition = previous.definition;
+        this.objectName = objectName;
+        this.manualFields = previous.manualFields;
+        this.results = previous.results.clone();
+        this.nextSequence = previous.nextSequence;
     }
 
     /**
@@ -122,12 +129,15 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
         // 対象オブジェクトの各項目に適用する置換方式を確定
         Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
-        List<SObject> updates = this.service.buildUpdates(scope, rules, info.getSObjectType());
-        if (updates.isEmpty()) {
+        SandboxMaskingBatchWrapper.ScopeInput input = new SandboxMaskingBatchWrapper.ScopeInput(scope, this.nextSequence);
+        SandboxMaskingBatchService.ScopeUpdates updates = this.service.buildUpdates(input, rules, info.getSObjectType());
+        // 置換前後の値が同じ場合も割り当て済みの番号は再使用しない
+        this.nextSequence = updates.nextSequence;
+        if (updates.records.isEmpty()) {
             return;
         }
         try {
-            List<Database.SaveResult> saved = Database.update(updates, false, AccessLevel.SYSTEM_MODE);
+            List<Database.SaveResult> saved = Database.update(updates.records, false, AccessLevel.SYSTEM_MODE);
             this.wrapper = this.service.summarize(this.wrapper, saved);
         } catch (DmlException e) {
             String reasons = SandboxMaskingBatchService.describeFailure(e);
@@ -153,10 +163,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         String warning = '';
         if (next < order.size()) {
             try {
-                SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this.results, this.definition);
-                // 同じ一括実行ではオブジェクトをまたいで電話・FAXの連番を共有
-                nextBatch.service = this.service;
-                nextBatch.manualFields = this.manualFields;
+                SandboxMaskingBatch nextBatch = new SandboxMaskingBatch(order[next], this);
                 // 後続の対象項目の宣言長に応じて処理単位を調整
                 Integer scopeSize = this.definition.calculateScopeSize(order[next], this.manualFields.get(order[next]));
                 // 次のオブジェクトのマスキングを登録

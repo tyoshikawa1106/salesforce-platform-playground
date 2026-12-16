@@ -70,13 +70,13 @@ public with sharing class ApexBatchExplorerController {
             reservations = service.getReservations(schedules,links);
         }
         List<ApexTypeImplementor> definitions = selector.getDefinitions(criteria,PAGE_SIZE+1);
-        ApexBatchExplorerWrapper page = service.buildClasses(definitions,reservations,PAGE_SIZE);
+        ApexBatchExplorerWrapper wrapper = service.buildClasses(definitions,reservations,PAGE_SIZE);
         if (criteria.tab == 'batch') {
             // 実装クラスの外部通信と状態保持の対応状況を照会
             List<ApexTypeImplementor> implementations = selector.getBatchInterfaces(definitions);
             // 対応状況を表示対象の各クラスに反映
-            service.addBatchInterfaces(page.rows, implementations);
+            wrapper.rows = service.buildBatchRows(wrapper.rows, implementations);
         }
-        return page;
+        return wrapper;
     }
 }

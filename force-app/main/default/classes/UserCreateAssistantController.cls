@@ -54,9 +54,9 @@ public with sharing class UserCreateAssistantController {
             // 選択した本人だけの情報を取得
             List<User> sources = selector.getUsers(sourceId, columns);
             // 型ごとの入力条件と表示値を生成
-            UserCreateAssistantWrapper form = service.createForm(groups, catalog.orderedNames, sources);
+            UserCreateAssistantWrapper wrapper = service.createForm(groups, catalog.orderedNames, sources);
             // 完成したフォームを返す
-            return form;
+            return wrapper;
         } catch (AuraHandledException e) {
             // 入力を修正できる案内は保持
             throw e;

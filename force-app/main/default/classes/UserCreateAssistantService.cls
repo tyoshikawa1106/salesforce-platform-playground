@@ -84,15 +84,15 @@ public with sharing class UserCreateAssistantService {
         // 未選択または不可視のユーザーを拒否
         User source = requireSource(sources);
         // 利用者に表示する行をまとめる
-        UserCreateAssistantWrapper form = new UserCreateAssistantWrapper();
+        UserCreateAssistantWrapper wrapper = new UserCreateAssistantWrapper();
         // 同じ表示規約で各行を整形
         FieldPresentation presentation = new FieldPresentation(source);
         // 画面用の値はサーバーで許可した項目だけから生成
         for (String name : orderedNames) {
-            form.fields.add(presentation.createRow(name, groups.get(name)));
+            wrapper.fields.add(presentation.createRow(name, groups.get(name)));
         }
         // 行の一覧を返却
-        return form;
+        return wrapper;
     }
 
     /**

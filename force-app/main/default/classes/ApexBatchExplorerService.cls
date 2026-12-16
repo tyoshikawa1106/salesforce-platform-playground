@@ -21,8 +21,8 @@ public with sharing class ApexBatchExplorerService {
      */
     public class Criteria {
 
-        public String iface;
-        public String ns;
+        public String interfaceName;
+        public String namespacePrefix;
         public Set<String> types = new Set<String>();
         public Datetime cutoff;
         public String boundary;
@@ -67,19 +67,19 @@ public with sharing class ApexBatchExplorerService {
         if (result.cutoff > System.now()) { throw new IllegalArgumentException('基準日時が不正です。'); }
         switch on result.tab {
             when 'history' { result.setHistory(); }
-            when 'batch' { result.iface = 'Batchable'; result.ns = 'Database'; }
-            when 'scheduler' { result.iface = 'Schedulable'; result.ns = 'System'; }
+            when 'batch' { result.interfaceName = 'Batchable'; result.namespacePrefix = 'Database'; }
+            when 'scheduler' { result.interfaceName = 'Schedulable'; result.namespacePrefix = 'System'; }
         }
         return result;
     }
 
     /** パッケージを含むクラス表記。
-     * @param ns クラスの名前空間
+     * @param namespacePrefix クラスの名前空間
      * @param name クラス名
      * @return 画面とCSVに表示する名前
      */
-    private String getQualifiedName(String ns, String name) {
-        return String.isBlank(ns) ? name : ns + '.' + name;
+    private String getQualifiedName(String namespacePrefix, String name) {
+        return String.isBlank(namespacePrefix) ? name : namespacePrefix + '.' + name;
     }
 
     /** 予約の照合対象を集める。
@@ -105,7 +105,7 @@ public with sharing class ApexBatchExplorerService {
             Id key = (Id)link.get('triggerKey');
             if (!names.containsKey(key)) { names.put(key,new List<String>()); }
             // 同名のスケジューラを名前空間で区別して予約に関連付ける
-            names.get(key).add(getQualifiedName((String)link.get('ns'),(String)link.get('classLabel')));
+            names.get(key).add(getQualifiedName((String)link.get('namespacePrefix'),(String)link.get('classLabel')));
         }
         for (CronTrigger schedule : schedules) {
             List<String> matches = names.get(schedule.Id);
@@ -181,8 +181,9 @@ public with sharing class ApexBatchExplorerService {
     /** クラス名と名前空間を照合し、標準インターフェースの実装有無を付与する。
      * @param rows バッチクラスの表示行
      * @param interfaces 標準インターフェースの実装情報
+     * @return 実装の有無を追加した新しい表示行
      */
-    public void addBatchInterfaces(List<Map<String,Object>> rows, List<ApexTypeImplementor> interfaces) {
+    public List<Map<String,Object>> buildBatchRows(List<Map<String,Object>> rows, List<ApexTypeImplementor> interfaces) {
         Set<String> callouts = new Set<String>();
         Set<String> stateful = new Set<String>();
         for (ApexTypeImplementor item : interfaces) {
@@ -192,21 +193,25 @@ public with sharing class ApexBatchExplorerService {
             if (item.InterfaceName == 'Stateful') { stateful.add(key); }
         }
         // 同じ外側のクラスに属する内部クラスも個別に照合する。
-        for (Map<String,Object> row : rows) {
+        List<Map<String,Object>> enrichedRows = new List<Map<String,Object>>();
+        for (Map<String,Object> source : rows) {
+            Map<String,Object> row = source.clone();
             // 一覧の各行と実装インターフェースを照合
             String key = createBatchTypeKey((String)row.get('namespace'),(String)row.get('className'));
             row.put('allowsCallouts',callouts.contains(key) ? 'あり' : 'なし');
             row.put('stateful',stateful.contains(key) ? 'あり' : 'なし');
+            enrichedRows.add(row);
         }
+        return enrichedRows;
     }
 
     /** 名前空間と内部クラスを含む型名から照合キーを作る。
-     * @param ns クラスの名前空間
+     * @param namespacePrefix クラスの名前空間
      * @param className 実装クラス名
      * @return 同名クラスを区別するキー
      */
-    private String createBatchTypeKey(String ns, String className) {
-        return (ns ?? '') + '/' + className;
+    private String createBatchTypeKey(String namespacePrefix, String className) {
+        return (namespacePrefix ?? '') + '/' + className;
     }
 
     /** ジョブ履歴と日時・IDの複合ページ境界。
