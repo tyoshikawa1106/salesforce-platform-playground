@@ -254,7 +254,8 @@ public inherited sharing class ObjectExplorerSelector {
         // 実効権限はプラットフォームの現在ユーザー用オブジェクトから取得
         List<UserPermissionAccess> records = [
             SELECT
-                 PermissionsModifyDataClassification
+                 PermissionsViewSetup
+                ,PermissionsModifyDataClassification
                 ,PermissionsCustomizeApplication
             FROM
                 UserPermissionAccess

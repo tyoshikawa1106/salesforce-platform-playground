@@ -7,6 +7,7 @@ import revokeApiAuthentication from '@salesforce/apex/ObjectExplorerController.r
 import { fieldTableColumns, safeClientDiagnostic } from './objectExplorerLogic';
 import locale from '@salesforce/i18n/locale';
 import timeZone from '@salesforce/i18n/timeZone';
+import hasViewSetup from '@salesforce/userPermission/ViewSetup';
 import hasModifyDataClassification from '@salesforce/userPermission/ModifyDataClassification';
 import hasCustomizeApplication from '@salesforce/userPermission/CustomizeApplication';
 import LightningConfirm from 'lightning/confirm';
@@ -20,8 +21,10 @@ import getObjectInfo from '@salesforce/apex/ObjectExplorerController.getObjectIn
 import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAudit';
 import { CLASSIFY_CSV_LIMITS, apiDiagnosticCode, classificationErrorGroups, classifySaveErrors, clientErrorDetails, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv, structureFieldView, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, createOwnerOptions, classifyInput, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
-// 固定ヘッダー内で一度に表示する項目数
-const FIELD_PAGE_SIZE = 400;
+// 構造と分類編集で共通のページ件数
+const FIELD_PAGE_SIZE = 1000;
+// 表の初期描画と追加描画の行数
+const FIELD_BATCH_SIZE = 50;
 
 /**
  * CSV ファイルの組み立て
@@ -58,13 +61,21 @@ function buildCsvBlob(groups, current, progress) {
 export default class ObjectExplorer extends LightningElement {
     // 操作した列の幅をページ移動や絞り込み後も維持する。
     columnWidths = {};
+    // 文字列の列ごとに切り詰め表示を保持
+    clipped = {};
+
+    /** 列見出しからの折り返し変更 */
+    handleWrapSelect(event) {
+        const key = event.currentTarget.dataset.key;
+        this.clipped = { ...this.clipped, [key]: event.detail.value === 'clip' };
+    }
     // ドラッグ中のみ開始位置と操作対象を保持する。
     columnDrag;
 
     /** 項目一覧の列見出し */
     get fieldColumns() {
         // 現在のモードと利用者の指定幅から表示する列を生成する。
-        return fieldTableColumns(this.isReference, this.columnWidths);
+        return fieldTableColumns(this.isReference, this.columnWidths, this.clipped);
     }
 
     /** 項目一覧の合計幅 */
@@ -222,6 +233,9 @@ export default class ObjectExplorer extends LightningElement {
      * オブジェクト探索画面の表示判定
      */
     get showExplorer() {
+        if (this.setupAccessDenied) {
+            return false;
+        }
         // 初回確認中と未認証時は空の枠を表示し、確認不能時は案内のみにする
         return this.apiAuthenticationReady || this.apiAuthenticationStatus === 'REQUIRED' || (this.apiAuthenticationSequence === 1 && this.apiAuthenticationPending);
     }
@@ -271,6 +285,9 @@ export default class ObjectExplorer extends LightningElement {
      * API 認証の待機状態
      */
     get apiAuthenticationPending() {
+        if (this.setupAccessDenied) {
+            return false;
+        }
         return this.apiAuthenticationStatus === 'CHECKING' || (this.apiAuthenticationChecking && !this.apiAuthenticationReady);
     }
     /**
@@ -490,11 +507,27 @@ export default class ObjectExplorer extends LightningElement {
     // 確認と分割保存を開始した画面接続を識別
     connectionVersion = 0;
     /**
+     * 一覧の高さから差し引く本文上部の領域を計測
+     */
+    fitTableViewport = () => {
+        const main = this.template.querySelector('main');
+        if (!main?.getClientRects().length)
+            return;
+        // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
+        const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        main.style.setProperty('--c-table-page-inset', inset + 'px');
+    };
+
+    /**
      * 探索画面の初期化
      */
     connectedCallback() {
+        if (this.setupAccessDenied) {
+            return;
+        }
         // 画面が有効な間だけ保存確認や非同期応答を受け付ける
         this.componentConnected = true;
+        window.addEventListener('resize', this.fitTableViewport);
         // 初回は認証状態を確認し、未選択のオブジェクトを自動選択しない
         if (!this.revokePending)
             this.apiAuthenticationPromise = this.refreshApiAuthentication();
@@ -502,7 +535,17 @@ export default class ObjectExplorer extends LightningElement {
     // 初期状態は参照専用
     mode = 'reference';
     // オブジェクト選択を共用する二つの作業モード
-    modeOptions = [{ label: 'オブジェクト構造', value: 'reference' }, { label: 'データ分類設定', value: 'classify' }];
+    get modeOptions() {
+        const options = [{ label: 'オブジェクト構造', value: 'reference' }];
+        if (this.canEditClassifyData) {
+            options.push({ label: 'データ分類設定', value: 'classify' });
+        }
+        return options;
+    }
+    // 設定参照権限がない場合は認証前に画面の利用を停止
+    get setupAccessDenied() {
+        return hasViewSetup !== true;
+    }
     // 編集変更時だけ算出する件数を保持
     changeCount = 0;
     // 確定できない入力がある間は保存を許可しない
@@ -592,6 +635,37 @@ export default class ObjectExplorer extends LightningElement {
     trackedOnly = false;
     // 項目のページ位置を保持
     fieldPage = 1;
+    visibleFieldCount = FIELD_BATCH_SIZE;
+    /**
+     * 項目一覧の先頭表示
+     */
+    resetFieldWindow() {
+        this.visibleFieldCount = FIELD_BATCH_SIZE;
+        const table = this.template.querySelector('.c-table-scroll');
+        if (table)
+            table.scrollTop = 0;
+    }
+    /**
+     * 項目一覧の追加表示
+     */
+    showMoreFields(event) {
+        const table = event.currentTarget;
+        const limit = Math.min(FIELD_PAGE_SIZE, this.filtered.length - (this.fieldPage - 1) * FIELD_PAGE_SIZE);
+        if (this.visibleFieldCount < limit && table.scrollHeight - table.scrollTop - table.clientHeight <= 800) {
+            this.visibleFieldCount += FIELD_BATCH_SIZE;
+            this.refreshClassifyRows();
+        }
+    }
+    /**
+     * 前後のページの有無
+     */
+    get hasPreviousPage() {
+        return this.fieldPage > 1;
+    }
+    /** 次ページの有無 */
+    get hasNextPage() {
+        return this.fieldPage * FIELD_PAGE_SIZE < this.filtered.length;
+    }
     // 通信中は起点変更の二重実行を抑止
     busy = false;
     // 起点の取得中だけ古い関連図を非表示にする
@@ -632,6 +706,7 @@ export default class ObjectExplorer extends LightningElement {
     renderedCallback() {
         // 描画後のレイアウト調整中の例外を捕捉
         try {
+            this.fitTableViewport();
             // 保存ボタンから離れたヘッダー直下の通知を開始時に一度だけ表示
             if (this.revealSaveProgress) {
                 this.revealSaveProgress = false;
@@ -785,6 +860,7 @@ export default class ObjectExplorer extends LightningElement {
         try {
             // 確認待ちや非同期応答が残っていても終了済み画面では保存しない
             this.componentConnected = false;
+            window.removeEventListener('resize', this.fitTableViewport);
             // 画面を離れたドラッグの監視を終了する。
             this.cancelColumnDrag();
             // 前の画面で開始した出力は再接続しても保存しない。
@@ -939,6 +1015,7 @@ export default class ObjectExplorer extends LightningElement {
             this.trackedOnly = false;
             // 項目一覧を先頭へ戻す
             this.fieldPage = 1;
+            this.resetFieldWindow();
             // 関連カードと項目一覧を再構築
             this.rebuild();
             // 分類モードでは選択先の分類も取得
@@ -1260,6 +1337,7 @@ export default class ObjectExplorer extends LightningElement {
             this.trackedOnly = false;
             // 表示ページを先頭へ戻す
             this.fieldPage = 1;
+            this.resetFieldWindow();
             // 前の対象のエラーを残さない
             this.error = '';
             // 関連・項目・変更件数を空の対象に同期
@@ -1482,6 +1560,7 @@ export default class ObjectExplorer extends LightningElement {
                 this.trackedOnly = false;
                 // 先頭ページから表示
                 this.fieldPage = 1;
+                this.resetFieldWindow();
                 // 読み込み完了後に一覧へ案内
                 this.revealFields = true;
                 // 図上の選択枠を更新
@@ -1547,6 +1626,7 @@ export default class ObjectExplorer extends LightningElement {
             this.fieldType = '';
             this.trackedOnly = false;
             this.fieldPage = 1;
+            this.resetFieldWindow();
 
             this.rebuild();
 
@@ -1578,6 +1658,7 @@ export default class ObjectExplorer extends LightningElement {
             }
             // 絞り込み後は先頭ページへ移動
             this.fieldPage = 1;
+            this.resetFieldWindow();
             // 利用者が条件を変えたときだけ全件を絞り込む
             this.refreshFields();
 
@@ -1598,6 +1679,7 @@ export default class ObjectExplorer extends LightningElement {
             }
             // 押された方向へ移動
             this.fieldPage += Number(event.currentTarget.dataset.step);
+            this.resetFieldWindow();
             // ページ内の分類行だけを生成し、以前のページのキャッシュを解放
             this.refreshClassifyRows();
 
@@ -1657,7 +1739,7 @@ export default class ObjectExplorer extends LightningElement {
     refreshClassifyRows() {
         // 構造モードでは分類の表示モデルを保持しない
         this.classifyView = this.isReference ? undefined : classifyFieldView({
-            fields: this.filtered.slice((this.fieldPage - 1) * FIELD_PAGE_SIZE, this.fieldPage * FIELD_PAGE_SIZE),
+            fields: this.filtered.slice((this.fieldPage - 1) * FIELD_PAGE_SIZE, (this.fieldPage - 1) * FIELD_PAGE_SIZE + this.visibleFieldCount),
             classifyData: this.classifyData, edits: this.classifyEdits,
             options: this.classifyOptions, canEdit: this.canEditClassifyData
         }, this.classifyView);
@@ -1677,7 +1759,7 @@ export default class ObjectExplorer extends LightningElement {
             return this.classifyView?.rows || [];
         }
         // 構造のページ移動では整形済みの必要な行を切り出すだけにする
-        return (this.structureView?.rows || []).slice((this.fieldPage - 1) * FIELD_PAGE_SIZE, this.fieldPage * FIELD_PAGE_SIZE);
+        return (this.structureView?.rows || []).slice((this.fieldPage - 1) * FIELD_PAGE_SIZE, (this.fieldPage - 1) * FIELD_PAGE_SIZE + this.visibleFieldCount);
     }
     /**
      * 選択中のリレーション
@@ -1722,7 +1804,7 @@ export default class ObjectExplorer extends LightningElement {
      * 項目一覧のページ表示
      */
     get pageLabel() {
-        return `${this.fieldPage} / ${Math.max(1, Math.ceil(this.filtered.length / FIELD_PAGE_SIZE))}ページ・${this.filtered.length}項目`;
+        return `${this.fieldPage} / ${Math.max(1, Math.ceil(this.filtered.length / FIELD_PAGE_SIZE))}ページ`;
     }
     /**
      * 起点切り替えの無効判定
@@ -1734,13 +1816,13 @@ export default class ObjectExplorer extends LightningElement {
      * 前ページの無効判定
      */
     get previousDisabled() {
-        return this.busy || this.fieldPage <= 1;
+        return this.busy || !this.hasPreviousPage;
     }
     /**
      * 次ページの無効判定
      */
     get nextDisabled() {
-        return this.busy || this.fieldPage * FIELD_PAGE_SIZE >= this.filtered.length;
+        return this.busy || !this.hasNextPage;
     }
     /**
      * 未保存の変更の破棄確認
@@ -1794,7 +1876,7 @@ export default class ObjectExplorer extends LightningElement {
             // キャンセルした場合に選択表示だけ先行させない
             control.value = this.mode;
             // 同じモードの再選択や処理中は状態を変えない
-            if (next === this.mode || this.searchControlsDisabled) {
+            if (!this.modeOptions.some(option => option.value === next) || next === this.mode || this.searchControlsDisabled) {
                 return;
             }
             // 対象の解除と同じ確認・検索状態の破棄を使用

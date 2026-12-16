@@ -456,7 +456,7 @@ export function memberColumns(fields = [], labels = {}) {
         // 参照列だけ固定見出しを優先し、その他は項目情報に従う。
         const label = column.label || labels[field];
         // 権限のない列や空の見出しを表示しない。
-        return fields.includes(field) && label ? [{ ...column, label }] : [];
+        return fields.includes(field) && label ? [{ ...column, label, hideDefaultActions: false, wrapText: true }] : [];
     });
 }
 
@@ -470,7 +470,7 @@ export function memberPageLabel(index, memberCount, hasNext) {
     if (!Number.isInteger(memberCount) || memberCount < 0)
         return `${current} / ${hasNext ? '—' : current}`;
     // 人数は表示せず、空一覧も先頭の1ページとして扱う。
-    const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 50));
+    const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 1000));
     // 全ユーザーの追加取得や件数照会を行わない。
     return `${current} / ${pages}`;
 }

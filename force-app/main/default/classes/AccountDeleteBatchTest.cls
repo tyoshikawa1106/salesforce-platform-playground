@@ -11,7 +11,6 @@ private with sharing class AccountDeleteBatchTest {
      */
     @IsTest
     static void testExecute1() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account account = new Account(Name = '削除対象');
@@ -55,7 +54,6 @@ private with sharing class AccountDeleteBatchTest {
      */
     @IsTest
     static void testExecute2() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             Account first = new Account(Name = '前半');
@@ -87,34 +85,5 @@ private with sharing class AccountDeleteBatchTest {
             ];
             Assert.areEqual(developmentEnvironment ? 0 : 2, accountCount);
         }
-    }
-
-    /**
-     * 取引先削除のテスト用権限の割り当て
-     */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet();
-        access.Name = 'AccountDeleteBatchTestAccess';
-        access.Label = '取引先削除バッチテスト用';
-        insert access;
-        SetupEntityAccess entityAccess = new SetupEntityAccess();
-        entityAccess.ParentId = access.Id;
-        entityAccess.SetupEntityId = permissions[0].Id;
-        insert entityAccess;
-        PermissionSetAssignment assignment = new PermissionSetAssignment();
-        assignment.AssigneeId = testAdminUser.Id;
-        assignment.PermissionSetId = access.Id;
-        insert assignment;
     }
 }

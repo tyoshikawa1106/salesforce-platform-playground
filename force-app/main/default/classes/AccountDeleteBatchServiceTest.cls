@@ -18,18 +18,16 @@ private with sharing class AccountDeleteBatchServiceTest {
             // 開発環境と権限の組み合わせに応じて削除可否と拒否理由を返す
             // 実行可能時に前回の拒否理由を解除
             String allowedMessage = service.getBlockMessageForConditions(true, true, true);
+            Assert.isTrue(service.getBlockMessageForConditions(true, false, true).contains('すべてのデータの編集'));
+            Assert.isTrue(service.getBlockMessageForConditions(true, null, true).contains('すべてのデータの編集'));
             Assert.areEqual('', allowedMessage);
 
             // 権限判定値だけで拒否理由と判定の優先順位を確認
-            String noFeature = service.getBlockMessageForConditions(true, false, true);
             String noCrud = service.getBlockMessageForConditions(true, true, false);
-            String environmentFirst = service.getBlockMessageForConditions(false, false, false);
-            String featureFirst = service.getBlockMessageForConditions(true, false, false);
+            String environmentFirst = service.getBlockMessageForConditions(false, true, false);
 
-            Assert.areEqual('取引先一括削除の利用権限が必要です。システム管理者にお問い合わせください。', noFeature);
             Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', noCrud);
             Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', environmentFirst);
-            Assert.areEqual(noFeature, featureFirst);
 
             // 開発環境の判定が未設定または無効なら削除を拒否
             String expectedMessage = 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
@@ -115,7 +113,6 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testGetBlockMessage() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
@@ -131,7 +128,6 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testCheckStartConditions() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
@@ -151,7 +147,6 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     @IsTest
     static void testCheckExecutionConditions() {
-        setupDeleteAccess();
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
@@ -382,7 +377,7 @@ private with sharing class AccountDeleteBatchServiceTest {
         Assert.isTrue(body.endsWith('なし'));
         Assert.isFalse(body.contains('JOB_NOT_FULLY_PROCESSED'));
         Assert.isTrue(body.contains('実行可能な環境: Scratch Org・Developer Edition・Sandbox'));
-        Assert.isTrue(body.contains('必要な権限: 取引先一括削除の利用権限、および取引先の参照・削除権限'));
+        Assert.isTrue(body.contains('必要な権限: すべてのデータの編集、取引先の参照・削除権限'));
         Assert.isTrue(body.contains('バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）'));
         Assert.isTrue(body.contains('実行ユーザーのレコード削除権限を適用'));
         Assert.isTrue(body.contains('通常削除（ごみ箱の完全削除は行わない）'));
@@ -409,35 +404,6 @@ private with sharing class AccountDeleteBatchServiceTest {
     private static List<Database.DeleteResult> deleteForResults(List<Account> accounts) {
         List<Database.DeleteResult> results = Database.delete(accounts, false, AccessLevel.USER_MODE);
         return results;
-    }
-
-    /**
-     * 取引先削除のテスト用権限の割り当て
-     */
-    private static void setupDeleteAccess() {
-        if (FeatureManagement.checkPermission('RunAccountDelete')) {
-            return;
-        }
-        List<CustomPermission> permissions = [
-            SELECT
-                 Id
-            FROM
-                CustomPermission
-            WHERE
-                DeveloperName = 'RunAccountDelete'
-        ];
-        PermissionSet access = new PermissionSet();
-        access.Name = 'AccountDeleteTestAccess';
-        access.Label = '取引先削除テスト用';
-        insert access;
-        SetupEntityAccess entityAccess = new SetupEntityAccess();
-        entityAccess.ParentId = access.Id;
-        entityAccess.SetupEntityId = permissions[0].Id;
-        insert entityAccess;
-        PermissionSetAssignment assignment = new PermissionSetAssignment();
-        assignment.AssigneeId = testAdminUser.Id;
-        assignment.PermissionSetId = access.Id;
-        insert assignment;
     }
 
     /**

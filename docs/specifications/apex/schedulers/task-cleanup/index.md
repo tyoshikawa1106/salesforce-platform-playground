@@ -59,8 +59,10 @@ System.assertNotEquals(null, scheduleId);
 
 スケジュール式 `0 0 3 * * ?` は登録ユーザーのタイムゾーンで毎日午前3時を表す。次のコマンドを実行すると、匿名Apexはタイムゾーンが `Asia/Tokyo` の場合にジョブを登録する。
 
+登録・確認コマンドの実行前に `<org-name>` を認証済みの対象組織の別名に置き換える。
+
 ```sh
-sf apex run --target-org salesforce-platform-playground --file schedule-task-cleanup.apex
+sf apex run --target-org "<org-name>" --file schedule-task-cleanup.apex
 ```
 
 設定画面から登録する場合は、「Apexクラス」で同じクラス・周期・開始時刻を指定。
@@ -68,7 +70,7 @@ sf apex run --target-org salesforce-platform-playground --file schedule-task-cle
 ### 登録の確認
 
 ```sh
-sf data query --target-org salesforce-platform-playground --query "
+sf data query --target-org "<org-name>" --query "
 SELECT
      CronJobDetail.Name
     ,CronExpression

@@ -623,13 +623,6 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(element.shadowRoot.querySelector('a').getAttribute('href')).toBe('/auth');
         expect(element.shadowRoot.querySelector('input[role="combobox"]')).toBeNull();
     });
-    it('機能権限不足では権限セットを案内し認証を要求しない', async () => {
-        const element = await createComponent({ status: 'NO_ACCESS' });
-        expect(element.shadowRoot.textContent).toContain('ExternalClientAppManagerAccess');
-        expect(element.shadowRoot.textContent).not.toContain('認証ボタンをクリック');
-        expect(getAuthenticationUrl).not.toHaveBeenCalled();
-        expect(execute).not.toHaveBeenCalled();
-    });
     it('接続確認不能でも有効な認証URLを表示する', async () => {
         const element = await createComponent({ status: 'UNAVAILABLE' });
         expect(element.shadowRoot.querySelector('.c-authentication a').getAttribute('href')).toBe('/auth');

@@ -17,6 +17,20 @@ export default class OrgExplorerDetails extends LightningElement {
     @api mode = 'ROLE';
     // 現在のページだけを表示
     @api rows = [];
+    @api remaining = 0;
+    /**
+     * 追加表示の可否
+     */
+    get hasMore() {
+        return this.remaining > 0;
+    }
+    /**
+     * 表の末尾に近づいたら次の行を要求
+     */
+    requestMore() {
+        if (this.hasMore)
+            this.dispatchEvent(new CustomEvent('more'));
+    }
     // 現在ページより前の取得件数を標準表の通し番号へ反映
     @api rowNumberOffset = 0;
     // サーバーで参照が許可された列だけを表示

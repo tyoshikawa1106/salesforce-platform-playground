@@ -11,26 +11,6 @@ public with sharing class ExternalClientAppManagerService {
     }
 
     /**
-     * 実行権限の確認
-     */
-    public void requireAccess() {
-        // 公開入口は実際のカスタム権限で判断
-        requireFeatureAccess(FeatureManagement.checkPermission('ManageExternalClientAppCredentials'));
-    }
-
-    /**
-     * 取得済み権限による実行判定
-     * @param allowed 機能利用権限の判定値
-     */
-    @TestVisible
-    private void requireFeatureAccess(Boolean allowed) {
-        // API管理権限とは別に画面機能の利用を制限
-        if (allowed != true) {
-            throw new ValidationException('資格情報の更新権限が必要です。システム管理者にお問い合わせください。');
-        }
-    }
-
-    /**
      * 操作名と必須入力の検証
      * @param input 操作と対象識別子
      */

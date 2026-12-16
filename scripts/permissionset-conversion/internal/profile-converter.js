@@ -32,12 +32,6 @@ const enabledAccessDefinitions = [
         targetOrder: ['enabled', 'name']
     },
     {
-        source: 'customPermissions',
-        target: 'customPermissions',
-        identifier: 'name',
-        targetOrder: ['enabled', 'name']
-    },
-    {
         source: 'customSettingAccesses',
         target: 'customSettingAccesses',
         identifier: 'name',
@@ -75,9 +69,10 @@ const enabledAccessDefinitions = [
     }
 ];
 
-// Permission Setへ移せずProfileに残すことが確認できている要素を定義する。
+// Permission Setへ移行しない要素を定義する。
 const retainedProfileElements = new Map([
     ['categoryGroupVisibilities', 'データカテゴリグループの可視性はProfileに残します。'],
+    ['customPermissions', 'カスタム権限は権限セットへの移行対象外。'],
     ['description', 'Profileの説明は権限ではないため、移行元Profileに残します。'],
     ['layoutAssignments', 'ページレイアウト割り当てはProfileで管理します。'],
     ['loginFlows', 'ログインフロー割り当てはProfileで管理します。'],

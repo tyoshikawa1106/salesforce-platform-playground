@@ -14,13 +14,9 @@ public with sharing class ExternalClientAppManagerController {
     @AuraEnabled
     public static Map<String, Object> getAuthentication() {
         try {
-            // 認証操作でも機能権限を必須にする
-            service.requireAccess();
             // 保存状態だけでなくAPI接続の本人性を検証
             String status = client.getAuthenticationStatus();
             return new Map<String, Object>{ 'status' => status };
-        } catch (ExternalClientAppManagerService.ValidationException denied) {
-            return new Map<String, Object>{ 'status' => 'NO_ACCESS' };
         } catch (Exception error) {
             // 接続確認の失敗は未認証と区別
             return new Map<String, Object>{ 'status' => 'UNAVAILABLE' };
@@ -34,8 +30,6 @@ public with sharing class ExternalClientAppManagerController {
     @AuraEnabled
     public static String getAuthenticationUrl() {
         try {
-            // URL取得でも管理機能の利用権限を確認
-            service.requireAccess();
             // 本人確認失敗時も別アカウントで認証し直せる標準URLを準備
             return client.getAuthenticationUrl();
         } catch (Exception error) {
@@ -49,7 +43,6 @@ public with sharing class ExternalClientAppManagerController {
     @AuraEnabled
     public static void revokeAuthentication() {
         try {
-            service.requireAccess();
             // 他の利用者や接続設定には触れない
             client.revokeAuthentication();
         } catch (Exception error) {
@@ -65,7 +58,6 @@ public with sharing class ExternalClientAppManagerController {
     @AuraEnabled
     public static Map<String, Object> execute(Map<String, String> input) {
         try {
-            service.requireAccess();
             service.requireRequest(input);
             // 改ざんされた接続主体で管理操作させない
             client.verifyIdentity();

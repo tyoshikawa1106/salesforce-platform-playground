@@ -315,42 +315,6 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 更新権限が不足する場合は機能の利用を拒否
-     */
-    @IsTest
-    static void testRequireFeatureAccess() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            service.requireFeatureAccess(true);
-            try {
-                service.requireFeatureAccess(false);
-                Assert.fail();
-            } catch (ExternalClientAppManagerService.ValidationException e) {
-                Assert.isTrue(e.getMessage().contains('更新権限'));
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 現在の利用権限とアクセス判定の一致を確認
-     */
-    @IsTest
-    static void testRequireAccess() {
-        System.runAs(testAdminUser) {
-            Boolean currentAccess = FeatureManagement.checkPermission('ManageExternalClientAppCredentials');
-            Test.startTest();
-            try {
-                service.requireAccess();
-                Assert.isTrue(currentAccess);
-            } catch (ExternalClientAppManagerService.ValidationException e) {
-                Assert.isFalse(currentAccess);
-            }
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 操作結果を確認できない応答を拒否
      */
     @IsTest

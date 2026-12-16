@@ -3,20 +3,21 @@ import { classifyInput, normalizeClassify, createOwnerOptions } from './objectEx
 import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExplorerFieldLogic';
 
 // 両モードで共通の項目列と初期幅（px）
-const COMMON_COLUMNS = [['項目ラベル', 180], ['API名', 200], ['データ型', 180], ['カスタム', 96]];
+const COMMON_COLUMNS = [['項目ラベル', 180, 'label'], ['API名', 200, 'apiName'], ['データ型', 180, 'typeLabel'], ['カスタム', 96]];
 // オブジェクト構造に表示する列と初期幅（px）
-const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['項目変更履歴', 140], ['説明', 240], ['ヘルプテキスト', 240], ['コンプライアンス分類', 264], ['データ機密度', 200], ['項目の利用状況', 200], ['データ所有者ID', 200], ['作成日', 160], ['作成者', 160], ['最終更新日', 160], ['最終更新者', 160]];
+const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['項目変更履歴', 140], ['説明', 240, 'description'], ['ヘルプテキスト', 240, 'help'], ['コンプライアンス分類', 264, 'compliance'], ['データ機密度', 200, 'security'], ['項目の利用状況', 200, 'status'], ['データ所有者ID', 200, 'owner'], ['作成日', 160, 'createdDate'], ['作成者', 160, 'createdBy'], ['最終更新日', 160, 'modifiedDate'], ['最終更新者', 160, 'modifiedBy']];
 // 分類の編集欄に必要な初期幅（px）
 const CLASSIFICATION_COLUMNS = [...COMMON_COLUMNS, ['コンプライアンス分類', 264], ['データ機密度', 200], ['項目の利用状況', 200], ['データ所有者', 264]];
 
 /** 項目一覧の列幅と列見出し */
-export function fieldTableColumns(isReference, widths) {
+export function fieldTableColumns(isReference, widths, clipped = {}) {
     // 表示モードの列順に見出しと列幅操作の読み上げ名をそろえる。
-    return (isReference ? STRUCTURE_COLUMNS : CLASSIFICATION_COLUMNS).map(([label, initialWidth]) => {
+    return (isReference ? STRUCTURE_COLUMNS : CLASSIFICATION_COLUMNS).map(([label, initialWidth, key]) => {
         // 操作済みの列だけ初期幅を置き換える。
         const width = widths[label] ?? initialWidth;
         // 見出しと操作ハンドルで幅と調整可能な範囲を共有する。
-        return { label, width, min: 80, max: 1600, style: `width: ${width}px`, resizeLabel: `${label}の列幅` };
+        return { label, key, menuLabel: label + 'の列メニュー', clipped: Boolean(clipped[key]), wrapped: !clipped[key],
+            width, min: 80, max: 1600, style: `width: ${width}px`, resizeLabel: `${label}の列幅` };
     });
 }
 

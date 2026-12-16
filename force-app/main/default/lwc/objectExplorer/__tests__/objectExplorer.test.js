@@ -21,6 +21,7 @@ jest.mock('@salesforce/apex/ObjectExplorerController.getClassifyData', () => ({ 
 jest.mock('@salesforce/apex/ObjectExplorerController.searchClassifyOwners', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/ObjectExplorerController.resolveClassifyOwners', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/ObjectExplorerController.saveClassifyData', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/userPermission/ViewSetup', () => ({ __esModule: true, default: true }), { virtual: true });
 jest.mock('@salesforce/userPermission/ModifyDataClassification', () => ({ __esModule: true, default: false }), { virtual: true });
 jest.mock('@salesforce/userPermission/CustomizeApplication', () => ({ __esModule: true, default: true }), { virtual: true });
 jest.mock('c/csvExportModal', () => ({ __esModule: true, default: { open: jest.fn() } }));
@@ -309,7 +310,8 @@ it('対応環境では要素のサイズ変更を監視し画面破棄時に解�
     notify([{ contentRect: { width: 1400 } }]);
     await flush();
     expect(element.shadowRoot.querySelector('.c-card-grid-narrow')).toBeNull();
-    expect(add.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(0);
+    // ウインドウの監視は表の上部余白用だけで、図の幅は要素の監視を使う。
+    expect(add.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1);
     element.remove();
     expect(disconnect).toHaveBeenCalled();
 });
@@ -1487,4 +1489,70 @@ it('候補の取得失敗と0件を区別し、再試行後は案内を解除す
     await flush();
     expect(lookup.candidateView.items.length).toBe(1);
     expect(element.shadowRoot.textContent).not.toContain('オブジェクト候補を取得できませんでした。もう一度お試しください。');
+});
+
+it.each(['reference', 'classify'])('項目一覧の追加表示と1,000件のページ境界 %s', async (mode) => {
+    const fields = Array.from({ length: 1001 }, (_, i) => ({
+        ...objectInfo.fields[0], apiName: 'Field' + i, label: '項目' + i
+    }));
+    getObjectInfo.mockResolvedValue({ ...objectInfo, fields });
+    getClassifyData.mockResolvedValue({ ...classify, rows: Object.fromEntries(fields.map(field => [field.apiName, classify.rows.Name])) });
+    const element = createComponent();
+    await flush();
+    const root = element.shadowRoot;
+    if (mode === 'classify') {
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: mode } }));
+        await flush();
+    }
+    await pickAccount(element);
+    const table = root.querySelector('.c-table-scroll');
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
+    table.scrollTop = 900;
+    table.dispatchEvent(new CustomEvent('scroll'));
+    await flush();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(100);
+    root.querySelector('[data-step="1"]').click();
+    await flush();
+    expect(table.scrollTop).toBe(0);
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(root.querySelector('[data-step="1"]')).toBeNull();
+    root.querySelector('[data-step="-1"]').click();
+    await flush();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(50);
+});
+
+it('分類設定でもスクロール量を除いた本文上端を使い、構造モードに戻っても維持する', async () => {
+    const element = createComponent();
+    await flush();
+    const root = element.shadowRoot;
+    const main = root.querySelector('main');
+    jest.spyOn(main, 'getClientRects').mockReturnValue([{}]);
+    jest.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: -220 });
+    const original = window.scrollY;
+    try {
+        window.scrollY = 356;
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+        await flush();
+        expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('136px');
+        root.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'reference' } }));
+        await flush();
+        expect(main.style.getPropertyValue('--c-table-page-inset')).toBe('136px');
+    } finally {
+        window.scrollY = original;
+    }
+});
+
+it('列メニューで指定した列だけを切り詰め、折り返しに戻せる', async () => {
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const root = element.shadowRoot;
+    const menu = root.querySelector('thead lightning-button-menu[data-key="apiName"]');
+    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'clip' } }));
+    await flush();
+    expect(root.querySelector('tbody td').dataset.clip).toBe('true');
+    expect(root.querySelector('tbody th').dataset.clip).not.toBe('true');
+    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
+    await flush();
+    expect(root.querySelector('tbody td').dataset.clip).toBe('false');
 });

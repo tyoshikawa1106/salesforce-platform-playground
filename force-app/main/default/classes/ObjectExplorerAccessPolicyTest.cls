@@ -363,4 +363,26 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             'ownerId' => ''
         };
     }
+
+    /**
+     * 設定参照権限の不足と取得不能時の拒否
+     */
+    @IsTest
+    static void testRequireViewSetup() {
+        System.runAs(testAdminUser) {
+            List<UserPermissionAccess> denied = (List<UserPermissionAccess>) JSON.deserialize(
+                '[{"PermissionsViewSetup":false}]', List<UserPermissionAccess>.class);
+            Test.startTest();
+            for (Integer i = 0; i < 2; i++) {
+                try {
+                    access.requireViewSetup(denied);
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('設定・定義を参照'));
+                }
+                denied.clear();
+            }
+            Test.stopTest();
+        }
+    }
 }

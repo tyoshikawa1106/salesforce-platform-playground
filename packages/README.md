@@ -19,6 +19,34 @@
 unzip packages/admin-toolkit.zip -x 'cleanup/*' 'README.md' -d packages/admin-toolkit
 ```
 
+### 手動設定一覧
+
+| 時期       | 対象                             | 設定内容                                                                            |
+| ---------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| デプロイ前 | 外部クライアントアプリケーション | Salesforce API、外部クライアントアプリ認証管理                                      |
+| デプロイ前 | 外部認証 ID プロバイダー         | 各アプリと同じ API 参照名で作成し、対応するコンシューマー鍵と秘密を登録             |
+| デプロイ後 | 指定ログイン情報                 | 各アプリと同じ API 参照名で作成し、導入先の URL と ZIP 同梱の外部ログイン情報を指定 |
+| デプロイ後 | アプリの事前承認                 | ［ポリシー］→［選択済みの権限セット］で各機能の権限セットを指定                     |
+| 利用開始前 | 権限付与・本人認証               | 利用者に権限セットまたは権限セットグループを割り当て、本人が認証                    |
+
+### Salesforce API の旧設定からの移行
+
+旧 API 参照名 InternalSalesforceApi を使用中の組織が対象。Sandbox では接続先とコールバック URL に対象 Sandbox のドメインを使用。
+
+| 手順 | 作業                                                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | 旧設定を残し、外部クライアントアプリケーションと外部認証 ID プロバイダーを SalesforceApi で新規作成。OAuth 範囲は api refresh_token openid |
+| 2    | ZIP をデプロイし、外部ログイン情報 Salesforce API とプリンシパル SalesforceApiUserPrincipal を確認                                         |
+| 3    | 指定ログイン情報 SalesforceApi を作成し、外部ログイン情報 Salesforce API を選択                                                            |
+| 4    | アプリの事前承認とプリンシパルアクセスを機能別の権限セットで確認。オブジェクトエクスプローラーは ObjectExplorerAccess                      |
+| 5    | 利用者に権限セットまたは権限セットグループを割り当てる                                                                                     |
+| 6    | 画面右上のユーザーアイコン →［設定］→［私の個人情報］→［外部ログイン情報］→ Salesforce API の［アクセスを許可］→ 本人のアカウントで認証    |
+| 7    | ［設定済み］とオブジェクトエクスプローラーでの項目情報の取得を確認                                                                         |
+| 8    | 旧設定を参照する処理や利用者が残っていないことを確認し、旧接続の認証を解除し、権限セット・プロファイルから旧プリンシパルへのアクセスを削除 |
+| 9    | 旧指定ログイン情報 → 旧外部ログイン情報 → 旧外部認証 ID プロバイダー → 旧外部クライアントアプリケーションの順に削除                        |
+
+削除前に API 参照名が InternalSalesforceApi であることを確認。ZIP のデプロイでは旧設定は削除されない。
+
 ---
 
 ## 旧メタデータの削除
@@ -45,29 +73,29 @@ unzip packages/admin-toolkit.zip 'cleanup/*' -d packages
 
 ## Sandbox へのデプロイ
 
-| 項目          | 内容                             |
-| ------------- | -------------------------------- |
-| `dev-sandbox` | 認証済み Sandbox の別名に置換    |
-| テスト        | `NoTestRun` で Apex テストを省略 |
+| 項目         | 内容                                   |
+| ------------ | -------------------------------------- |
+| 実行前の置換 | `<org-name>` → 認証済み Sandbox の別名 |
+| テスト       | `NoTestRun` で Apex テストを省略       |
 
 ```sh
-sf project deploy start --metadata-dir packages/admin-toolkit --target-org dev-sandbox --test-level NoTestRun --wait 60
+sf project deploy start --metadata-dir packages/admin-toolkit --target-org "<org-name>" --test-level NoTestRun --wait 60
 ```
 
 ---
 
 ## 本番リリース
 
-| 項目        | 条件                                                          |
-| ----------- | ------------------------------------------------------------- |
-| Apex テスト | ZIP に Apex クラスを含むため、本番では `NoTestRun` を使用不可 |
-| `prod`      | 認証済みの本番組織の別名に置換                                |
-| 展開先      | 最終導入用に準備したフォルダを指定                            |
+| 項目         | 条件                                                          |
+| ------------ | ------------------------------------------------------------- |
+| Apex テスト  | ZIP に Apex クラスを含むため、本番では `NoTestRun` を使用不可 |
+| 実行前の置換 | `<org-name>` → 認証済みの本番組織の別名                       |
+| 展開先       | 最終導入用に準備したフォルダを指定                            |
 
 ### 1. 事前検証
 
 ```sh
-sf project deploy validate --metadata-dir packages/admin-toolkit --target-org prod --test-level RunLocalTests --wait 60
+sf project deploy validate --metadata-dir packages/admin-toolkit --target-org "<org-name>" --test-level RunLocalTests --wait 60
 ```
 
 | 確認項目 | 内容                                                    |
@@ -84,7 +112,7 @@ sf project deploy validate --metadata-dir packages/admin-toolkit --target-org pr
 | 完了条件        | Quick Deploy の結果が `Succeeded`                                        |
 
 ```sh
-sf project deploy quick --job-id VALIDATION_ID --target-org prod --wait 60
+sf project deploy quick --job-id VALIDATION_ID --target-org "<org-name>" --wait 60
 ```
 
 ### 3. 60 分以内に完了しない場合
@@ -92,7 +120,7 @@ sf project deploy quick --job-id VALIDATION_ID --target-org prod --wait 60
 `JOB_ID` を**完了待ちのコマンドが返した ID** に置き換えて確認。
 
 ```sh
-sf project deploy report --job-id JOB_ID --target-org prod --wait 60
+sf project deploy report --job-id JOB_ID --target-org "<org-name>" --wait 60
 ```
 
 Salesforce CLI 公式リファレンスの[事前検証](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_project_deploy_validate.html)と[Quick Deploy](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_project_deploy_quick.html)を参照。
@@ -106,7 +134,7 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | 割り当て                  | デプロイ後、［設定］→［権限セットグループ］→［Admin Toolkit アクセス］→［割り当ての管理］で確認用の管理者を指定 |
 | `AdminToolkitAccess`      | アプリ用と各機能の権限セットを含むグループ                                                                      |
 | `AdminToolkitApplication` | アプリの表示のみ。アプリケーションランチャーで Admin Toolkit を確認                                             |
-| 各機能の権限セット        | タブ・Apex クラスへのアクセス。機能によってカスタム権限や外部ログイン情報のプリンシパルアクセスも付与           |
+| 各機能の権限セット        | タブ・Apex クラスへのアクセス。機能によって外部ログイン情報のプリンシパルアクセスも付与                         |
 | 外部接続                  | 機能別の手順で接続設定と利用者本人の OAuth 認証を実施                                                           |
 
 ### ナビゲーション
@@ -146,10 +174,9 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 
 ### タブと利用権限
 
-| 項目         | 必要な権限                                           |
-| ------------ | ---------------------------------------------------- |
-| カスタム権限 | `ManageExternalClientAppCredentials`                 |
-| 認証情報     | プリンシパルの利用とクライアントの秘密を扱う管理権限 |
+| 項目     | 必要な権限                                           |
+| -------- | ---------------------------------------------------- |
+| 認証情報 | プリンシパルの利用とクライアントの秘密を扱う管理権限 |
 
 ### 本人認証
 
@@ -194,12 +221,11 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 
 ### デプロイ前の接続設定
 
-| 対象                   | 作業                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 新規導入               | [画面別の設定手順](../docs/setup/external-client-apps/salesforce-api.md)の順に、アプリ作成 → 外部認証 ID プロバイダー作成  |
-| 既存環境の管理者       | `SalesforceApi` の外部クライアントアプリに `openid` を追加。外部ログイン情報のスコープを `api refresh_token openid` に更新 |
-| 既存環境の利用者       | オブジェクトエクスプローラーで再認証。ログイン中の組織と同じアカウントで許可                                               |
-| 認証済み表示が残る場合 | 未保存の入力を退避し、本人の接続を解除して再認証。画面を開き直して項目の作成・更新情報を確認                               |
+| 対象                    | 作業                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 新規導入                | [画面別の設定手順](../docs/setup/external-client-apps/salesforce-api.md)の順に、アプリ作成 → 外部認証 ID プロバイダー作成 |
+| 旧 API 参照名からの更新 | [Salesforce API の旧設定からの移行](#salesforce-api-の旧設定からの移行)                                                   |
+| SalesforceApi を使用中  | OAuth 範囲に openid がなければ追加し、デプロイ後に利用者本人が再認証                                                      |
 
 | 項目                                                | 入力・選択する値                                           |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -214,10 +240,11 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 
 ### タブと利用権限
 
-| 対象   | 必要な設定                                             |
-| ------ | ------------------------------------------------------ |
-| データ | 取引先・取引先責任者の参照。項目公開範囲は導入先で設定 |
-| 操作   | API の有効化、データ分類の変更、プリンシパルの利用     |
+| 対象           | 必要な設定                                                                     |
+| -------------- | ------------------------------------------------------------------------------ |
+| データ         | 取引先・取引先責任者の参照。項目公開範囲は導入先で設定                         |
+| 操作           | 設定・定義を参照、API の有効化、プリンシパルの利用                             |
+| データ分類設定 | 「データ分類の変更」または「アプリケーションのカスタマイズ」がある場合のみ表示 |
 
 ### 本人認証
 
@@ -261,7 +288,9 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | 項目     | 内容                                                                                                            |
 | -------- | --------------------------------------------------------------------------------------------------------------- |
 | 対象環境 | スクラッチ組織・Sandbox                                                                                         |
-| 実行者   | カスタム権限 `RunSandboxMasking` を持つ標準システム管理者                                                       |
+| 実行者   | 「すべてのデータの編集」が必要                                                                                  |
+| 注意     | システムモードで実行。実行者の項目権限で対象を絞り込まない。                                                    |
+| 重複実行 | 他の利用者を含め、待機中・実行中は新規受付を拒否。                                                              |
 | 操作     | Admin Toolkit の［Sandboxマスキング］からバッチを開始すると、顧客・活動・追加指定したオブジェクトのデータを更新 |
 | 結果     | 実行者の Chatter フィードに投稿。Chatter 無効時・投稿失敗時は標準の Apex ジョブで確認                           |
 
@@ -323,13 +352,12 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | ------------------------ | ------: |
 | CustomApplication        |       1 |
 | CustomTab                |       9 |
-| LightningComponentBundle |      25 |
+| LightningComponentBundle |      23 |
 | ApexClass                |     122 |
-| CustomPermission         |       2 |
 | ExternalCredential       |       2 |
 | PermissionSet            |      10 |
 | PermissionSetGroup       |       1 |
-| **合計**                 | **172** |
+| **合計**                 | **168** |
 
 ### アプリケーション
 
@@ -506,13 +534,6 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | —      | `UserCreateAssistantWrapper`              | ApexClass | ユーザー作成アシスタント       | 入出力データを保持する                         |
 | —      | `UserCreateAssistantWrapperTest`          | ApexClass | ユーザー作成アシスタント       | `UserCreateAssistantWrapper` のテスト          |
 
-### カスタム権限
-
-| ラベル                         | API名                                | 種別             | 対象機能                       | 備考           |
-| ------------------------------ | ------------------------------------ | ---------------- | ------------------------------ | -------------- |
-| 外部クライアントアプリ認証管理 | `ManageExternalClientAppCredentials` | CustomPermission | 外部クライアントアプリ認証管理 | 実行可否の判定 |
-| Sandboxマスキングを実行        | `RunSandboxMasking`                  | CustomPermission | Sandboxマスキング              | 実行可否の判定 |
-
 ### 外部ログイン情報
 
 | ラベル                         | API名                      | 種別               | 対象機能                       | 備考                     |
@@ -526,12 +547,12 @@ Salesforce CLI 公式リファレンスの[事前検証](https://developer.sales
 | -------------------------------------- | -------------------------------- | ------------- | ------------------------------ | -------------------------------------------------------- |
 | Admin Toolkit アプリケーション         | `AdminToolkitApplication`        | PermissionSet | 共通                           | アプリの表示のみ。タブ権限なし                           |
 | Apexバッチエクスプローラーアクセス     | `ApexBatchExplorerAccess`        | PermissionSet | Apexバッチエクスプローラー     | タブ、Apex                                               |
-| 外部クライアントアプリ認証管理アクセス | `ExternalClientAppManagerAccess` | PermissionSet | 外部クライアントアプリ認証管理 | タブ、Apex、カスタム権限、プリンシパル、システム権限     |
+| 外部クライアントアプリ認証管理アクセス | `ExternalClientAppManagerAccess` | PermissionSet | 外部クライアントアプリ認証管理 | タブ、Apex、プリンシパル、システム権限                   |
 | ログイン履歴エクスプローラーアクセス   | `LoginHistoryExplorerAccess`     | PermissionSet | ログイン履歴エクスプローラー   | タブ、Apex、システム権限                                 |
 | OAuth トークン発行アクセス             | `OAuthTokenIssuanceAccess`       | PermissionSet | OAuthトークン発行              | タブ、Apex                                               |
 | オブジェクトエクスプローラーアクセス   | `ObjectExplorerAccess`           | PermissionSet | オブジェクトエクスプローラー   | タブ、Apex、オブジェクト参照、プリンシパル、システム権限 |
 | 組織エクスプローラーアクセス           | `OrgExplorerAccess`              | PermissionSet | 組織エクスプローラー           | タブ、Apex                                               |
-| Sandboxマスキングアクセス              | `SandboxMaskingAccess`           | PermissionSet | Sandboxマスキング              | タブ、Apex、カスタム権限                                 |
+| Sandboxマスキングアクセス              | `SandboxMaskingAccess`           | PermissionSet | Sandboxマスキング              | タブ、Apex                                               |
 | 設定変更履歴エクスプローラーアクセス   | `SetupAuditTrailExplorerAccess`  | PermissionSet | 設定変更履歴エクスプローラー   | タブ、Apex、システム権限                                 |
 | ユーザー作成アシスタントアクセス       | `UserCreateAssistantAccess`      | PermissionSet | ユーザー作成アシスタント       | タブ、Apex                                               |
 

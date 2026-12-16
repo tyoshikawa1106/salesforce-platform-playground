@@ -69,7 +69,7 @@
 }
 
 .c-table {
-    height: max(var(--c-history-min-height), calc(100dvh - var(--c-history-page-inset, 0px) - 9.875rem));
+    height: max(var(--c-history-min-height), calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem));
 }
 
 

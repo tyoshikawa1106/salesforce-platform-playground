@@ -34,7 +34,7 @@ Salesforce API を使用するための認証設定
 | 認証フロー種別                 | ブラウザーフロー                        |
 | 範囲                           | api refresh_token openid                |
 | ID プロバイダー（種類）        | 外部認証 ID プロバイダー                |
-| ID プロバイダー（参照先）      | Salesforce API（SalesforceApi）         |
+| ID プロバイダー（参照先）      | Salesforce API                          |
 | トークン更新の追加の状況コード | -                                       |
 
 ---
@@ -60,12 +60,12 @@ Salesforce API を使用するための認証設定
 | 説明                             | Salesforce API を使用するための認証設定                   |
 | URL                              | https://xxxx.my.salesforce.com                            |
 | コールアウトに対応               | チェック                                                  |
-| 外部ログイン情報                 | Salesforce API（SalesforceApi）                           |
-| クライアント証明書               | 未選択                                                    |
+| 外部ログイン情報                 | Salesforce API                                            |
+| クライアント証明書               | -                                                         |
 | 認証ヘッダーを生成               | チェック                                                  |
 | HTTP ヘッダーの数式を許可        | -                                                         |
 | HTTP 本文の数式を許可            | チェック                                                  |
-| アウトバウンドネットワーク接続   | --なし--                                                  |
+| アウトバウンドネットワーク接続   | -                                                         |
 | コールアウトで許可される名前空間 | -                                                         |
 | 種別                             | セキュリティで保護されたエンドポイント（SecuredEndpoint） |
 | 呼び出し元の Apex クラス         | SalesforceApiClient                                       |

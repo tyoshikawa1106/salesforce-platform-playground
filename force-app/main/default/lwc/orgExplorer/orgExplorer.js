@@ -95,6 +95,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     memberError = '';
     // 所属ユーザーは選択ロールの一ページだけを保持
     memberRows = [];
+    // 現在ページの未描画分とリンク生成の状態
+    remainingMembers = [];
+    addingMembers = false;
     // ユーザー一覧で選択したロールまたは上司を保持
     memberTarget = null;
     // 前ページへの移動には取得位置だけを保持
@@ -147,6 +150,25 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     _disposed = false;
 
     /**
+     * 一覧の高さから差し引く本文上部の領域を計測
+     */
+    fitTableViewport = () => {
+        const main = this.template.querySelector('main');
+        if (!main?.getClientRects().length)
+            return;
+        // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
+        const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        main.style.setProperty('--c-table-page-inset', inset + 'px');
+    };
+
+    /**
+     * 組織図とメンバー一覧の描画後に表示領域を調整
+     */
+    renderedCallback() {
+        this.fitTableViewport();
+    }
+
+    /**
      * 組織図の初期表示
      */
     connectedCallback() {
@@ -154,6 +176,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 同じ要素の再接続でも新しい要求を受け付ける。
             this._disposed = false;
+            window.addEventListener('resize', this.fitTableViewport);
             // 既存の認証状態で初期表示を読み込む。
             this.initialize();
         } catch (boundaryError) {
@@ -171,6 +194,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             clearTimeout(this._searchTimer);
             // 実行済み要求の応答を無効にする。
             this._disposed = true;
+            window.removeEventListener('resize', this.fitTableViewport);
             // すべての範囲を古い世代にする。
             this._generation += 1;
             // 未送信の要求を解放
@@ -543,6 +567,8 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.memberTarget = null;
         // 別の対象のメンバーを表示し続けない。
         this.memberRows = [];
+        this.remainingMembers = [];
+        this.addingMembers = false;
         // 列の参照権限は次の応答で確定
         this.memberColumns = [];
         // 前の対象の取得失敗を引き継がない。
@@ -579,6 +605,8 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.memberError = '';
         // 再取得中に旧権限の項目を表示しない。
         this.memberRows = [];
+        this.remainingMembers = [];
+        this.addingMembers = false;
         // 応答で列権限を再確定
         this.memberColumns = [];
         // 失敗や読み込み中に前の上限案内を残さない。
@@ -604,14 +632,16 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             if (!response)
                 return;
             // 可視確認済みのIDだけから標準URLを生成
-            const urls = await this.createMemberUrls(response.nodes);
+            const initial = response.nodes.slice(0, 50);
+            const urls = await this.createMemberUrls(initial);
             // URL生成中のロール変更や画面終了後の応答を適用しない。
             if (this._memberToken !== token || this.memberTarget?.key !== role.key || this._disposed)
                 return;
             // サーバーが許可した列だけを表示
             this.memberColumns = memberColumns(response.memberColumns, response.memberColumnLabels);
             // 一覧は追加でなく一ページ分へ置換する。
-            this.memberRows = memberView(response.nodes, urls);
+            this.remainingMembers = response.nodes.slice(50);
+            this.memberRows = memberView(initial, urls);
             // 成功してからページ位置を進める。
             this.memberIndex = index;
             // 戻る操作には各ページの開始位置だけを保存
@@ -640,6 +670,32 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 旧応答から新しい取得中表示を解除しない。
             if (this._memberToken === token)
                 this.memberLoading = false;
+        }
+    }
+    /**
+     * メンバー一覧の追加表示
+     */
+    async showMoreMembers() {
+        if (this.addingMembers || !this.remainingMembers.length || this.memberLoading)
+            return;
+        const token = this._memberToken;
+        this.addingMembers = true;
+        try {
+            // 表示直前の行だけリンクを生成
+            const nodes = this.remainingMembers.slice(0, 50);
+            const urls = await this.createMemberUrls(nodes);
+            if (this._memberToken !== token || this._disposed)
+                return;
+            this.remainingMembers = this.remainingMembers.slice(nodes.length);
+            this.memberRows = [...this.memberRows, ...memberView(nodes, urls)];
+        } catch (error) {
+            if (this._memberToken === token && !this._disposed) {
+                this.reportClientError(error, 'showMoreMembers', 'processing');
+                this.memberError = 'メンバーのリンクを生成できませんでした。対象を選択し直してください。';
+            }
+        } finally {
+            if (this._memberToken === token)
+                this.addingMembers = false;
         }
     }
     /**
@@ -725,6 +781,12 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     get showMemberPagination() {
         // 標準カーソルが示す位置と取得済みのページ位置を使う。
         return this.memberRows.length > 0 || this.memberIndex > 0 || Boolean(this.memberNextIndex);
+    }
+    /**
+     * 前ページの有無
+     */
+    get hasPreviousMembers() {
+        return this.memberIndex > 0;
     }
     /**
      * メンバーの前ページへの移動可否

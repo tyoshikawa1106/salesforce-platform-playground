@@ -21,7 +21,7 @@
 | [AccountDeleteBatchWrapper](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapper.cls)   | 成功・失敗件数、コード別の件数と中止コード、実行可否のエラーメッセージの受け渡し | [AccountDeleteBatchWrapperTest](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   |
 | [OrgEnvironment](../../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 組織種別の判定                                                                   | [OrgEnvironmentTest](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
 
-`RunAccountDelete` CustomPermission、`AccountDeleteAccess` PermissionSet: 機能利用権限
+AccountDeleteAccess を直接または権限セットグループ経由で割り当て。
 
 カスタムオブジェクトへの実行履歴保存は行わない。画面側のクラス構成は[画面仕様](../../../lwc/account-delete/index.md)を参照。
 
@@ -64,11 +64,11 @@ SELECT Id FROM Account
 
 ### 権限・実行条件
 
-| 項目           | 内容                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------- |
-| 実行条件       | `OrgEnvironment` による開発環境判定、`RunAccountDelete`、Account の参照・削除権限が必須 |
-| 専用権限セット | Account の参照・編集・削除を付与                                                        |
-| レコード単位   | USER_MODE で権限を適用                                                                  |
+| 項目           | 内容                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| 実行条件       | `OrgEnvironment` による開発環境判定、「すべてのデータの編集」、Account の参照・削除権限が必須 |
+| 専用権限セット | Account の参照・編集・削除を付与                                                              |
+| レコード単位   | USER_MODE で権限を適用                                                                        |
 
 ---
 
@@ -88,7 +88,7 @@ SELECT Id FROM Account
 
 | 手順               | 操作・確認内容                                                                                                                                                                                                                    |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1                  | 画面のControllerで環境、機能利用権限、Accountの参照・削除権限を確認。                                                                                                                                                             |
+| 1                  | 画面のControllerで環境、すべてのデータの編集、Accountの参照・削除権限を確認。                                                                                                                                                     |
 | 2                  | 組織内の取引先をID昇順で1件選び、`FOR UPDATE`でロックして受付を直列化する。<br>取引先がない場合は行ロックを省略し、選択した行がロック前に消えた場合は登録しない。<br>`AsyncApexJob`に同機能の実行中ジョブがあれば受付を拒否する。 |
 | 3                  | `Database.executeBatch(..., 2000)`で起動する。                                                                                                                                                                                    |
 | 4                  | `start`でも環境と権限を確認し、自身以外の実行中の同機能ジョブがあれば空のカーソルを返す。<br>開始できる場合は`USER_MODE`のQueryLocatorで参照可能なAccountを取得。                                                                 |

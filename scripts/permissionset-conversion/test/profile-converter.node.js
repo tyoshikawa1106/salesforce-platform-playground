@@ -175,7 +175,6 @@ function assertProfilePermissionEquivalence({ conversion, profileXml }) {
         ['agentAccesses', 'agentName', 'agentAccesses'],
         ['classAccesses', 'apexClass', 'classAccesses'],
         ['customMetadataTypeAccesses', 'name', 'customMetadataTypeAccesses'],
-        ['customPermissions', 'name', 'customPermissions'],
         ['customSettingAccesses', 'name', 'customSettingAccesses'],
         ['externalDataSourceAccesses', 'externalDataSource', 'externalDataSourceAccesses'],
         ['flowAccesses', 'flow', 'flowAccesses'],
@@ -272,6 +271,7 @@ test('有効なProfile権限だけをPermission Set候補へ変換する', () =>
     // 基本属性と代表的なアクセス権がローカルProfileどおりに生成されることを確認する。
     assert.equal(conversion.canWrite, true);
     assert.equal(permissionSet.license, 'Salesforce Platform');
+    assert.equal(permissionSet.customPermissions, undefined);
     assert.equal(permissionSet.description, 'Platform_Test Profileから生成した権限セット');
     assert.equal(permissionSet.label, 'Platform_Test');
     assert.deepEqual(permissionSet.applicationVisibilities, { application: 'Test_App', visible: 'true' });
