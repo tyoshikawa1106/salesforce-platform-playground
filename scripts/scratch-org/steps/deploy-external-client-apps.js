@@ -31,6 +31,7 @@ function main({
             const orgInfo = getTargetOrgInfo({ repoRoot, runSfCommand: runSfQuery, targetOrg: alias });
             // 本番やSandboxなどへの反映を防ぐ。
             if (orgInfo.type !== orgTypes.SCRATCH) {
+                // 構築対象外の組織での接続設定変更を禁止
                 throw new Error('外部クライアントアプリの再現はScratch Orgだけに実行できます。');
             }
 
@@ -38,6 +39,7 @@ function main({
             const orgUrl = new URL(orgInfo.instanceUrl);
             // エンドポイント設定へ埋め込めるSalesforceのHTTPSオリジンだけを使用する。
             if (orgUrl.origin !== `https://${orgUrl.hostname}` || !orgUrl.hostname.endsWith('.my.salesforce.com')) {
+                // 接続先が不明な状態での変換を中止
                 throw new Error('Scratch OrgのMy Domainを確認できません。');
             }
 
@@ -60,17 +62,20 @@ function main({
             if (adminQuery.status !== 0) throw new Error('Scratch Orgの作成ユーザーを確認できません。');
             // 作成aliasのユーザーに一意に一致する応答を要求する。
             const admin = JSON.parse(adminQuery.stdout);
+            // 作成ユーザーが実行者に必要な条件を満たすか判定
             if (
                 admin.status !== 0 ||
                 admin.result?.records?.length !== 1 ||
                 admin.result.records[0].Username !== orgInfo.username ||
                 !['System Administrator', 'システム管理者'].includes(admin.result.records[0].Profile?.Name)
             ) {
+                // 実行ユーザーを確認できない場合は反映を中止
                 throw new Error('Scratch Orgの作成ユーザーが有効な標準システム管理者と確認できません。');
             }
 
             // Run Asを含むパッケージをGit管理外に作成する。
             const directory = mkdtempSync(path.join(tmpdir(), 'scratch-org-eca-'));
+            // 反映失敗時も組織固有の一時資材を除去
             try {
                 // 基本設定と後段ポリシーを同じ一時ルートの別パッケージへ分ける。
                 const packageDirectory = path.join(directory, 'base');
@@ -147,12 +152,14 @@ function main({
                         ],
                         repoRoot
                     );
+                    // 反映失敗の終了値を保持して登録を中止
                     if (deployment !== 0) return deployment;
                 }
                 // 資格情報は明示した関連付けに従い、同じ組織内だけで登録する。
                 prepareSecretAccess({ username: orgInfo.username, directory, runSfCommand }, () =>
                     registerCredentials(orgInfo.username, scratchOrg.externalClientAppProviders, runSfQuery)
                 );
+                // 接続情報の登録まで完了した場合に正常終了
                 return 0;
             } finally {
                 // 組織固有のユーザー名を含む一時パッケージは反映後に削除する。
@@ -164,6 +171,7 @@ function main({
 
 // 単独実行ではデプロイの終了状態を呼び出し元へ伝える。
 if (require.main === module) {
+    // 直接実行した結果を呼び出し元へ通知
     process.exitCode = main();
 }
 

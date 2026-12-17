@@ -5,6 +5,7 @@ const { buildSfCommand, runSfWithOutput } = require('../../common/run-command');
 const { sourceApiVersion } = require('../../../sfdx-project.json');
 const { repoRoot } = require('./context');
 
+// プロジェクトと同じAPIバージョンで接続先を組み立て
 const apiRoot = `/services/data/v${sourceApiVersion}`;
 
 // 認証済みCLIで同一組織へREST要求を送り、資格情報は標準入出力のパイプだけで渡す。
@@ -86,6 +87,7 @@ function registerProviderCredentials(
     if (query.status !== 0) throw new Error('Scratch OrgのローカルECAを照合できません。');
     // CLIのJSONエラーから生の応答が例外文へ混入しないようにする。
     let response;
+    // 取得応答の解析失敗から機密情報を除外
     try {
         // 対象アプリの照合に必要なレコードを解析する。
         response = JSON.parse(query.stdout);
@@ -102,6 +104,7 @@ function registerProviderCredentials(
         records.length !== appNames.length ||
         response.result.done === false
     ) {
+        // 組織内の対象を特定できない場合は登録を中止
         throw new Error('Scratch OrgのローカルECAを照合できません。');
     }
 

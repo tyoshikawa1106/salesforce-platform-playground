@@ -4,7 +4,9 @@ const { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync
 const path = require('node:path');
 const { XMLBuilder, XMLParser } = require('fast-xml-parser');
 
+// 一時定義をMetadata APIの名前空間で生成
 const namespace = 'http://soap.sforce.com/2006/04/metadata';
+// 接続先に依存する箇所を識別するための置換元
 const placeholder = 'https://scratch-org.example.com';
 // 識別子と真偽値の表記を保ち、属性を消さずに組織固有値だけ変更する。
 const parser = new XMLParser({ ignoreAttributes: false, parseTagValue: false, ignoreDeclaration: false });
@@ -81,11 +83,16 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
     for (const { fields } of apps) delete fields.orgScopedExternalApp;
     // 参照先の欠落と重複を、組織へ送信する前に検出する。
     const appNames = new Set(apps.map(({ name }) => name));
+    // 表示名が指定されたアプリごとに対応関係を検査
     for (const [name, label] of Object.entries(appLabels)) {
+        // API名で変換対象を特定
         const app = apps.find((component) => component.name === name);
+        // 未定義のアプリや空白の表示名を検出
         if (!app || typeof label !== 'string' || !label.trim()) {
+            // 無効な名前を含む一時パッケージの生成を中止
             throw new Error('Scratch Org向けECA表示名の対象または値が不正です。');
         }
+        // 確認済みの表示名を一時定義へ反映
         app.fields.label = label;
     }
     // typeごとに、各ECAへ一つの設定が対応することを確認する。
@@ -126,8 +133,10 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
         }
         // コピーから取得元のコンシューマー識別子を取り除き、新組織で発行する。
         delete global.fields.consumerKey;
+        // 取得元の秘密値を別組織へ引き継がない
         delete global.fields.consumerSecret;
     }
+    // 認証設定ごとに移植できない参照を除去
     for (const { fields } of settings) {
         // 取得元のリンクを新しい組織に持ち込まない
         delete fields.oauthLink;
@@ -144,54 +153,85 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
         // 一部のプロバイダーだけが未設定の状態を防ぐ。
         throw new Error('全認証プロバイダーとECAの対応設定を確認してください。');
     }
+    // プロバイダーごとの変換前の接続先を照合用に保持
     const providerOrigins = new Map();
+    // 変換を認めるパラメーター種別とパスの対応
     const providerEndpoints = new Map([
         ['AuthorizeUrl', '/services/oauth2/authorize'],
         ['TokenUrl', '/services/oauth2/token']
     ]);
+    // プロバイダーごとにアプリとの関連を確認
     for (const { name, fields } of providers) {
+        // 設定上の対応先のアプリ名を取得
         const app = providerApps[name];
+        // 参照名の形式と対応先の存在を確認
         if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name) || !appNames.has(app)) {
+            // 対応付けできない接続設定の生成を中止
             throw new Error('認証プロバイダーに対応するECAがありません。');
         }
+        // 単一または複数の接続設定を一覧として扱う
         const parameters = [fields.externalAuthIdentityProviderParameters ?? []].flat();
+        // 必要な接続先を種別ごとに検査
         const endpoints = [...providerEndpoints].map(([type, endpoint]) => {
+            // 照合する種別の重複と欠落を確認
             const matches = parameters.filter((parameter) => parameter.parameterType === type);
+            // URLの解析に使う設定値を取得
             const value = matches[0]?.parameterValue;
+            // 文字列の接続先だけをURLとして解析
             const url = typeof value === 'string' ? URL.parse(value) : null;
+            // 一意に変換できる正規の接続先か判定
             if (
                 matches.length !== 1 ||
                 !url ||
                 (url.origin !== placeholder && !/^https:\/\/[a-z0-9.-]+\.my\.salesforce\.com$/.test(url.origin)) ||
                 value !== url.origin + endpoint
             ) {
+                // 一部だけ異なる環境に接続する変換を防止
                 throw new Error('認証プロバイダーの接続先を同じScratch Orgに変換できません。');
             }
+            // 検証済みの設定とパスと接続元を組にして返却
             return { parameter: matches[0], endpoint, origin: url.origin };
         });
+        // 認可と発行の接続先を相互照合用に分離
         const [authorize, token] = endpoints;
+        // 両工程で利用する接続元の一致を判定
         if (authorize.origin !== token.origin) {
+            // 認可と発行を別の組織に向ける設定を拒否
             throw new Error('認証プロバイダーの認可先とトークン発行先が一致しません。');
         }
+        // 後続のログイン情報の検査用に元の接続先を保存
         providerOrigins.set(name, authorize.origin);
+        // 検証済みの認可先と発行先を順に変換
         for (const { parameter, endpoint } of endpoints) {
+            // パスを維持したまま新しい接続先に変更
             parameter.parameterValue = instanceUrl + endpoint;
         }
 
+        // アプリに対応するコールバック設定を特定
         const global = globals.find(({ fields }) => fields.externalClientApplication === app)?.fields;
+        // 組織内プロバイダーへの戻り先を固定
         const callbackPath = '/services/extidp/callback';
+        // 変換前の認可先と戻り先を照合
         if (global?.callbackUrl !== authorize.origin + callbackPath) {
+            // 関連を確認できない戻り先の書き換えを拒否
             throw new Error('組織内ECAのコールバックURLと認証プロバイダーの接続先が一致しません。');
         }
+        // 新しい組織内で認可が完結するよう戻り先を更新
         global.callbackUrl = instanceUrl + callbackPath;
     }
+    // 外部ログイン情報の参照元ごとに接続先を記録
     const credentialOrigins = new Map();
     // 外部ログイン情報の参照先を検証する。
     for (const { name, fields } of credentials) {
+        // 外部ログイン情報のパラメーターを一覧に統一
         const parameters = [fields.externalCredentialParameters ?? []].flat();
+        // プロバイダーを参照する項目に限定
         const references = parameters.filter((parameter) => parameter.externalAuthIdentityProvider);
+        // 参照先の検証済み接続元を取得
         const origin = providerOrigins.get(references[0]?.externalAuthIdentityProvider);
+        // 参照先が一意に決まるかを確認
         if (references.length !== 1 || !origin) {
+            // 参照不足や複数の参照を含む設定を拒否
             throw new Error('外部ログイン情報の認証プロバイダー参照を確認してください。');
         }
         // 外部ログイン情報側の要求範囲が異なる場合はデプロイ前に中止する。
@@ -204,25 +244,39 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
             const scopes = parameters.filter((parameter) => parameter.parameterName === 'Scope');
             // 認証画面と本人確認で使う権限を一致させる。
             if (scopes.length !== 1 || scopes[0].parameterValue !== 'api refresh_token openid') {
+                // 許可したAPIの範囲と異なる設定を拒否
                 throw new Error('組織内APIのOAuthスコープを確認してください。');
             }
         }
+        // 確認済みの接続元を指定ログイン情報の照合用に登録
         credentialOrigins.set(name, origin);
     }
+    // 各指定ログイン情報の参照とURLを確認
     for (const { fields } of namedCredentials) {
+        // 指定ログイン情報のパラメーターを一覧に統一
         const parameters = [fields.namedCredentialParameters ?? []].flat();
+        // 外部ログイン情報との関連を抽出
         const references = parameters.filter((parameter) => parameter.externalCredential);
+        // 関連を通じて変換元の接続先を特定
         const origin = credentialOrigins.get(references[0]?.externalCredential);
+        // 外部ログイン情報を一つに特定できるか判定
         if (references.length !== 1 || !origin) {
+            // 間違った接続元に向く可能性のある定義を拒否
             throw new Error('指定ログイン情報の外部ログイン情報参照を確認してください。');
         }
+        // 接続先を指定するURL項目を抽出
         const urls = parameters.filter((parameter) => parameter.parameterType === 'Url');
+        // 設定が一件で検証済みの接続元に一致するか確認
         if (urls.length !== 1 || urls[0].parameterValue !== origin) {
+            // 参照先と異なるURLの書き換えを拒否
             throw new Error('指定ログイン情報と認証プロバイダーの接続先が一致しません。');
         }
+        // 確認した定義だけを新しい接続先へ変更
         urls[0].parameterValue = instanceUrl;
     }
+    // 検証した資材を一時パッケージへ反映
     for (const { filepath, document } of [...apps, ...globals, ...settings, ...providers, ...namedCredentials]) {
+        // 変換済み定義を対応するXMLとして保存
         writeFileSync(filepath, builder.build(document));
     }
     // 有効な全Client Credentials Flowの実行者を、作成管理者へ置換する。
@@ -240,18 +294,26 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
             policy.fields.commaSeparatedProfile ||
             policy.fields.commaSeparatedPermissionSet ||
             policy.fields.isClientCredentialsFlowEnabled === 'true';
+        // 取得元組織のプロファイル割り当てを除外
         delete policy.fields.commaSeparatedProfile;
+        // 既存の権限セット割り当てを新しい設定から分離
         delete policy.fields.commaSeparatedPermissionSet;
+        // 管理者の事前承認が必要な構成だけを選択
         if (hasAccess && policy.fields.permittedUsersPolicyType === 'AdminApprovedPreAuthorized') {
+            // 承認先のアプリをポリシーから特定
             const app = policy.fields.externalClientApplication;
+            // 新しい組織で承認する権限セットを参照
             const names = appPermissionSets?.[app];
+            // 承認先の形式と対象範囲を検証
             if (
                 !Array.isArray(names) ||
                 names.length === 0 ||
                 names.some((name) => typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(name))
             ) {
+                // 不完全な事前承認を拒否して対象アプリを通知
                 throw new Error(`事前承認用の権限セットを確認してください: ${app}`);
             }
+            // 検証済みの権限セット名をポリシーに反映
             policy.fields.commaSeparatedPermissionSet = names.join(',');
         }
         // アプリごとに反映用のポリシーを保存する。
@@ -271,6 +333,7 @@ function prepareEcaPackage(directory, { username, appPermissionSets, instanceUrl
     mkdirSync(policyDirectory);
     // ポリシー未定義の構成では移動を行わない。
     if (policies.length > 0)
+        // 本体の反映後に適用するポリシーを専用の一時領域に分離
         renameSync(
             path.join(directory, 'extlClntAppOauthPolicies'),
             path.join(policyDirectory, 'extlClntAppOauthPolicies')

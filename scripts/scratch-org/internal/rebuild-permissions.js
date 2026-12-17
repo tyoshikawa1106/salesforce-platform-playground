@@ -38,6 +38,7 @@ function hasPersonAccounts(username, runSfQuery) {
         result.totalSize > 1 ||
         result.records.some((field) => field.QualifiedApiName !== 'IsPersonAccount')
     )
+        // 不明な項目への権限付与を避けるため生成を中止
         throw new Error('取引先の項目定義を確認できません。');
     // 個人取引先の標準項目がある場合だけ依存権限を補う。
     return result.totalSize === 1;
@@ -91,6 +92,7 @@ function preparePermissions(directory, personAccounts, shellsOnly) {
             if (contact) contact.allowRead = 'true';
             // 新規項目は参照だけを許可する。
             else
+                // 対象オブジェクトの権限が未定義なら参照権限だけを追加
                 objects.push({
                     allowCreate: 'false',
                     allowDelete: 'false',
