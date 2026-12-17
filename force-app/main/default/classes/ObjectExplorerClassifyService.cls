@@ -230,8 +230,10 @@ public with sharing class ObjectExplorerClassifyService {
             this.ownerService.validateSelectedOwner(context.expectedOwnerId, owners, context.ownerId);
             // 選択した実レコードからAPI参照値を生成
             context.draft = this.ownerService.createMetadataDraft(values, owners);
-            // 複数選択の並び順を競合と誤判定しない
-            Map<String, Object> baseline = this.ownerService.createMetadataDraft(original, this.ownerService.selectCachedOwner(context.ownerId, ownerRecords));
+            // 変更前の所有者を取得済みレコードから特定
+            List<SObject> originalOwners = this.ownerService.selectCachedOwner(context.ownerId, ownerRecords);
+            // 変更前の分類を比較用のメタデータ形式に変換
+            Map<String, Object> baseline = this.ownerService.createMetadataDraft(original, originalOwners);
             // 複数選択の順序を比較基準へ正規化
             baseline = this.service.createSnapshot(baseline);
             // カスタム項目の追加通信より前に競合を拒否

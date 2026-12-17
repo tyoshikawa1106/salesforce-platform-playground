@@ -232,7 +232,6 @@ public with sharing class ObjectExplorerController {
 
     /**
      * 参照可能な項目 ID の監査情報
-     * 組織の項目構成に依存せず、取得失敗を含む通信経路をテストする。
      * @param targets 参照可能なカスタム項目のIDと正式名
      * @return 項目ごとの日時とユーザー名
      */
@@ -303,7 +302,6 @@ public with sharing class ObjectExplorerController {
 
         /**
          * 編集可能な項目の分類更新と照合
-         * 組織にカスタム項目を追加せず混在バッチを検証できるよう内部処理をテストに公開する。
          * @param changes 画面の変更要求
          * @param inputContexts Describeで確認した対象と編集内容
          * @param definitions 最新の項目定義
