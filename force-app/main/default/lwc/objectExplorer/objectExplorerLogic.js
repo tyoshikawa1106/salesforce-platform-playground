@@ -1,4 +1,4 @@
-import { createLogDetails } from 'c/lwcLoggerUtils';
+import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 import { normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { compareFieldLabels, fieldTypeLabel, fieldTypeGroup } from './objectExplorerFieldLogic';
 
@@ -481,15 +481,9 @@ export function applyClassifyBatch(changes, edits, classifyData, results) {
 }
 
 /**
- * 画面エラーの診断情報
+ * 画面のファイル名を固定した診断情報の生成
  */
-export function clientErrorDetails(error, operation, phase) {
-    // 例外名がなければ Salesforce の応答形式から種類を判定
-    const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
-        ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 処理名・発生箇所・エラー種別から診断情報を作成
-    return createLogDetails({ source: 'objectExplorer.js', operation, phase, errorType, stack: error?.stack });
-}
+export const clientErrorDetails = createDiagnosticDetails.bind(null, 'objectExplorer.js');
 
 /**
  * API エラーの診断コード抽出

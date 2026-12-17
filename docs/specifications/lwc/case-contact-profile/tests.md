@@ -20,9 +20,9 @@
 
 ### 画面操作を再現するテスト
 
-| テストファイル                                                                                                                         | 代表的な確認内容                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [caseContactProfile.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfile.test.js)           | ケース切替直後は旧プロフィールとリンクを表示しない。removes old links while new parent URLs are pending and keeps them absent on failure。 |
-| [caseContactProfileLogic.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfileLogic.test.js) | ContactとCase Accountを優先してプロフィールを生成する。ContactとAccountがない場合はWeb入力と代替値を使用する。                             |
-| [localError.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/localError.test.js)                           | 画面固有の処理位置と例外の分類を維持する。                                                                                                 |
-| [lwcLoggerUtils.test.js](../../../../force-app/main/default/lwc/lwcLoggerUtils/__tests__/lwcLoggerUtils.test.js)                       | 本文・接続先・端末パスを除き、フレームの重複と件数を制限する。スタックが欠落しても呼び出し元の種類と固定位置を維持する。                   |
+| テストファイル                                                                                                                         | 代表的な確認内容                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [caseContactProfile.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfile.test.js)           | ケース切替直後は旧プロフィールとリンクを表示しない。removes old links while new parent URLs are pending and keeps them absent on failure。                 |
+| [caseContactProfileLogic.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfileLogic.test.js) | ContactとCase Accountを優先してプロフィールを生成する。ContactとAccountがない場合はWeb入力と代替値を使用する。                                             |
+| [localError.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/localError.test.js)                           | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)           | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |

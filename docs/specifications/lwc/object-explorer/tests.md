@@ -29,12 +29,12 @@
 
 ### 画面操作を再現するテスト
 
-| テストファイル                                                                                                                     | 代表的な確認内容                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [lwcLoggerUtils.test.js](../../../../force-app/main/default/lwc/lwcLoggerUtils/__tests__/lwcLoggerUtils.test.js)                   | 本文・接続先・端末パスを除き、フレームの重複と件数を制限する。スタックが欠落しても呼び出し元の種類と固定位置を維持する。 |
-| [localDiagnostic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/localDiagnostic.test.js)                 | 画面固有の例外分類とログの処理位置を維持する。                                                                           |
-| [objectExplorer.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorer.test.js)                   | 未選択の初期表示では照会せず、候補選択後に同じ対象を表示する。古い検索応答で最新の候補を上書きしない。                   |
-| [objectExplorerLogic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerLogic.test.js)         | 構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける。項目の絞り込みと再利用で入力を変更しない。                    |
-| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)   | 設定参照権限がなければ認証前に停止。分類編集権限がなければ構造だけを表示し、分類設定への切り替えを拒否。                 |
-| [objectExplorerLookup.test.js](../../../../force-app/main/default/lwc/objectExplorerLookup/__tests__/objectExplorerLookup.test.js) | 検索と候補選択を値だけのイベントで親へ通知する。IME変換中は確定せず、キー移動にはDOMの座標だけを通知する。               |
-| [csvExportModalLogic.test.js](../../../../force-app/main/default/lwc/csvExportModal/__tests__/csvExportModalLogic.test.js)         | distinguishes a pending count from an empty result and formats the confirmed count。                                     |
+| テストファイル                                                                                                                     | 代表的な確認内容                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)       | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
+| [localDiagnostic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/localDiagnostic.test.js)                 | 画面固有の処理位置と共通の例外分類を確認する。                                                                                                             |
+| [objectExplorer.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorer.test.js)                   | 未選択の初期表示では照会せず、候補選択後に同じ対象を表示する。古い検索応答で最新の候補を上書きしない。                                                     |
+| [objectExplorerLogic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerLogic.test.js)         | 構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける。項目の絞り込みと再利用で入力を変更しない。                                                      |
+| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)   | 設定参照権限がなければ認証前に停止。分類編集権限がなければ構造だけを表示し、分類設定への切り替えを拒否。                                                   |
+| [objectExplorerLookup.test.js](../../../../force-app/main/default/lwc/objectExplorerLookup/__tests__/objectExplorerLookup.test.js) | 検索と候補選択を値だけのイベントで親へ通知する。IME変換中は確定せず、キー移動にはDOMの座標だけを通知する。                                                 |
+| [csvExportModalLogic.test.js](../../../../force-app/main/default/lwc/csvExportModal/__tests__/csvExportModalLogic.test.js)         | distinguishes a pending count from an empty result and formats the confirmed count。                                                                       |

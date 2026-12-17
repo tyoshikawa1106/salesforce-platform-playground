@@ -38,9 +38,9 @@
 
 ### 画面操作を再現するテスト
 
-| テストファイル                                                                                                                      | 代表的な確認内容                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [accountMassUpdate.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdate.test.js)           | 検索が失敗したときは前の検索の0件案内を表示しない。初期表示では検索せず、検索後に編集行をハイライトして取消できる。      |
-| [accountMassUpdateLogic.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdateLogic.test.js) | 元の値へ戻すと変更行を解除し、クリア要求はnullで保持する。変更項目と元の日時だけを送信する。                             |
-| [localError.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/localError.test.js)                         | 画面固有の処理位置と例外の分類を維持する。                                                                               |
-| [lwcLoggerUtils.test.js](../../../../force-app/main/default/lwc/lwcLoggerUtils/__tests__/lwcLoggerUtils.test.js)                    | 本文・接続先・端末パスを除き、フレームの重複と件数を制限する。スタックが欠落しても呼び出し元の種類と固定位置を維持する。 |
+| テストファイル                                                                                                                      | 代表的な確認内容                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [accountMassUpdate.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdate.test.js)           | 検索が失敗したときは前の検索の0件案内を表示しない。初期表示では検索せず、検索後に編集行をハイライトして取消できる。                                        |
+| [accountMassUpdateLogic.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdateLogic.test.js) | 元の値へ戻すと変更行を解除し、クリア要求はnullで保持する。変更項目と元の日時だけを送信する。                                                               |
+| [localError.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/localError.test.js)                         | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)        | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |

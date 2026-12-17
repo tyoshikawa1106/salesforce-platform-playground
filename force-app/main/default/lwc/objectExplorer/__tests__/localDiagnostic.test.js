@@ -10,7 +10,7 @@ it.each(['PRIVATE', 'toString', '__proto__', null, {
     expect(safeClientDiagnostic(code).code).toBe('OE-JS-UNEXPECTED');
 });
 
-it('画面固有の例外分類とログの処理位置を維持する', () => {
+it('画面固有の処理位置と共通の例外分類を確認する', () => {
     expect(clientErrorDetails(new TypeError(), 'load', 'render')).toMatchObject({
         location: 'objectExplorer.js / load / render', errorType: 'TypeError'
     });
