@@ -3,6 +3,7 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 // 一覧の取得件数、照合の区切り、表示行番号に共通のページサイズを使う。
 export const PAGE_SIZE = 1000;
 
+// 履歴の日時を一覧で統一する列書式
 const DATE_COLUMN = { type: 'date', initialWidth: 185, typeAttributes: {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
     timeZone: TIME_ZONE
@@ -35,15 +36,19 @@ export function historyColumnDefinitions(labels) {
     const columns = [];
     // CSVの見出しを出力順に格納
     const header = [];
+    // 履歴定義の順序で出力列と画面列を組み立て
     for (const [field, settings] of HISTORY_FIELDS) {
         // 利用者の言語で項目名を取得
         const label = labels[field];
         // 見出しを取得できない列を除外
         if (!label)
+            // 見出しが不足したままの出力を防止
             throw new Error('設定変更履歴の項目ラベルを取得できませんでした。もう一度お試しください。');
+        // 区切り文字や数式として扱われる見出しを保護
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         // 一覧の列設定がある項目を判定
         if (settings) {
+            // 取得した表示名と項目の書式を一覧の列へ反映
             columns.push({ fieldName: field, ...settings, label, hideDefaultActions: false,
                 cellAttributes: { class: 'slds-text-body_small' } });
         }
@@ -125,9 +130,11 @@ export function matchPageBoundary(records, placesLeft, sourceCursor) {
     }
     // 元データの終端なら、表示件数にかかわらず次ページはない。
     if (!sourceCursor.nextId)
+        // 元の履歴の末尾なら次ページ確認を省略
         return { next: {}, probe: null };
     // ちょうど満杯なら表示を先に行い、その先に一致行があるかを調べる。
     if (records.length === placesLeft)
+        // 表示枠が埋まった境界から続きの有無を確認
         return { next: {}, probe: sourceCursor };
     // 一致行が不足しているので、次の元ページからもこの表示ページに取り込む。
     return null;
@@ -194,10 +201,12 @@ export function collectFilterOptions(buckets) {
     for (const bucket of buckets) {
         // ログイン名と表示名は取得できたものを個別に保持
         if (bucket.userId && bucket.loginName) {
+            // ログイン名をユーザー選択肢に登録
             userOptions[bucket.userId] = bucket.loginName;
         }
         // 変更者のIDと氏名がそろった場合だけ採用
         if (bucket.userId && bucket.userName) {
+            // 利用者の表示名をIDで参照可能にする
             userNames[bucket.userId] = bucket.userName;
         }
         // 検索可能な項目だけを調べる。
@@ -266,6 +275,7 @@ export function auditExportSignal() {
         addEventListener(type, listener) {
             // 取消通知の受信先を追加
             if (type === 'abort')
+                // 出力中断の通知先を登録
                 listeners.add(listener);
         },
         /**
@@ -274,6 +284,7 @@ export function auditExportSignal() {
         removeEventListener(type, listener) {
             // 解除した受信先への通知を停止
             if (type === 'abort')
+                // 完了した処理を中断通知から解除
                 listeners.delete(listener);
         },
         /**
@@ -282,9 +293,13 @@ export function auditExportSignal() {
         cancel() {
             // 取消通知の重複を防止
             if (aborted)
+                // 中断した出力から後続処理へ進まない
                 return;
+            // 進行中の取得からの保存を禁止
             aborted = true;
+            // 待機している操作に中断を伝達
             listeners.forEach(listener => listener());
+            // 通知後は終了したモーダルへの参照を破棄
             listeners.clear();
         }
     };
@@ -311,6 +326,7 @@ export function formatCsvPage(records) {
         let stamp = '';
         // 更新日時がある場合だけ整形
         if (row.SystemModstamp) {
+            // 作成日時と同じなら整形済みの日時を再利用
             stamp = row.SystemModstamp === row.CreatedDate ? formattedDate : CSV_DATE_FORMAT.format(new Date(row.SystemModstamp));
         }
         // 既存の7列に続けて監査レコード自身のID・更新日時・認証情報を書く。
@@ -371,6 +387,7 @@ export function matchingLookupValues(field, input, sources) {
         (field === 'userId' && sources.userOptions[value]?.toLocaleLowerCase().includes(term)));
 }
 
+// 名前検索できる条件と表示ラベルの組み合わせ
 const LOOKUP_FIELDS = [
     { key: 'userId', label: 'ユーザー' },
     { key: 'namespacePrefix', label: '名前空間プレフィックス' },
@@ -385,9 +402,11 @@ const LOOKUP_FIELDS = [
 export function appliedFilterLabels(filters, sources) {
     // 日付を指定した場合は条件の先頭に表示
     const labels = filters.day ? ['日付：' + filters.day] : [];
+    // 指定済みの絞り込みを表示順に確認
     for (const { key, label } of LOOKUP_FIELDS) {
         // 指定された検索条件だけを採用
         if (filters[key]) {
+            // 表示名がなければ条件値を直接案内
             labels.push(label + '：' + (lookupLabel(key, filters[key], sources) || filters[key]));
         }
     }
@@ -457,6 +476,7 @@ export function mergeChartPage(totals, buckets) {
     let count = 0;
     // 今回の集計ページをこれまでの結果に統合する。
     for (const bucket of buckets) {
+        // グループ内の履歴件数を総数へ加算
         count += bucket.count;
         // 日・ユーザー・操作・セクション・名前空間・代理ユーザーで集計を区別
         const key = JSON.stringify([
