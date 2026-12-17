@@ -333,6 +333,29 @@ test('横型はIDで分割結果を照合し指定列順・最新順・空欄・
     );
 });
 
+test('横型は数式開始文字と先頭の制御文字を保護し、数値や通常の文字列を維持する', () => {
+    const fields = [field('Name')];
+    for (const value of ['=', '+', '-', '@', '＝', '＋', '－', '＠', '  =1', '　＋1', '\ttext', '\rtext', '\ntext']) {
+        assert.equal(toCsv({ fields, records: [{ Name: value }] }, 'records'), `"Name"\r\n"'${value}"\r\n`);
+    }
+    const records = [-12, 0, false, 'A+B', "'=1"].map((Name) => ({ Name }));
+    assert.equal(toCsv({ fields, records }, 'records'), `"Name"\r\n"-12"\r\n"0"\r\n"false"\r\n"A+B"\r\n"'=1"\r\n`);
+});
+
+test('縦型は表示ラベル・値・エラー詳細を保護し、引用符もエスケープする', () => {
+    const result = {
+        fields: [field('Name', { label: '@label', type: 'string' })],
+        records: [{ Name: '=1,"A"' }],
+        latestId: newest.Id,
+        sources: new Map([['Name', newest.Id]]),
+        errorDetails: new Map([['Name', '+detail']])
+    };
+    assert.equal(
+        toCsv(result, 'record-fields-preview').split('\r\n')[1],
+        `"Name","'@label","string","'=1,""A""","取得成功","${newest.Id}","'+detail"`
+    );
+});
+
 test('縦型は空欄だけを非NULLの最新1件で補完し日時境界を付けず実値は維持する', async () => {
     const queries = [];
     const result = await collectRecords(
@@ -1551,7 +1574,7 @@ test('レコード分割後の停止では完成行を途中公開し、未完�
     fs.writeFileSync(path.join(cwd, 'fields.txt'), 'Name');
     const args = ['--output', 'resume.csv'];
     const runner = runnerFor([
-        { ...newest, Name: 'first' },
+        { ...newest, Name: '=1+1' },
         { ...older, Name: 'second' }
     ]);
     await assert.rejects(
@@ -1570,12 +1593,12 @@ test('レコード分割後の停止では完成行を途中公開し、未完�
                             code: 'CLI_TIMEOUT',
                             diagnostic: '終了コード: 1 / 識別子: OriginalTimeout'
                         });
-                    return cli(response([{ Id: newest.Id, Name: 'first' }]));
+                    return cli(response([{ Id: newest.Id, Name: '=1+1' }]));
                 }
             }),
         /timeout/
     );
-    assert.equal(fs.readFileSync(path.join(cwd, 'resume.partial.csv'), 'utf8'), '"Name"\r\n"first"\r\n');
+    assert.equal(fs.readFileSync(path.join(cwd, 'resume.partial.csv'), 'utf8'), '"Name"\r\n"\'=1+1"\r\n');
     // 強制終了で残った未確定ファイルは再開時に確定断片として扱わない。
     fs.writeFileSync(path.join(cwd, 'resume.csv.resume/chunk-00000001.json.tmp'), '{incomplete');
     assert.equal(
@@ -1593,7 +1616,7 @@ test('レコード分割後の停止では完成行を途中公開し、未完�
         }),
         0
     );
-    assert.equal(fs.readFileSync(path.join(cwd, 'resume.csv'), 'utf8'), '"Name"\r\n"first"\r\n"second"\r\n');
+    assert.equal(fs.readFileSync(path.join(cwd, 'resume.csv'), 'utf8'), '"Name"\r\n"\'=1+1"\r\n"second"\r\n');
 });
 
 test('強制終了したプロセスの保存値を復元し、同時再開は一つだけ許可する', { timeout: 15000 }, async (t) => {
