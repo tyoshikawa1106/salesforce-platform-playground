@@ -64,4 +64,20 @@ public class SandboxMaskingStandardRulesTest {
             Assert.isFalse(caseRules.containsKey('ContactEmail'));
         }
     }
+
+    /** 受付の候補抽出では更新可否を照会せず、追加対象の連絡先項目を残す */
+    @IsTest
+    static void testGetCandidateRules() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Integer before = Limits.getQueries();
+            Map<String, String> rules = service.getCandidateRules(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Assert.areEqual(before, Limits.getQueries());
+            Test.stopTest();
+            Assert.areEqual('EMAIL', rules.get('SuppliedEmail'));
+            Assert.areEqual('PHONE', rules.get('ContactPhone'));
+            // SuppliedPhone は名前に Phone を含むが文字列型
+            Assert.isFalse(rules.containsKey('SuppliedPhone'));
+        }
+    }
 }

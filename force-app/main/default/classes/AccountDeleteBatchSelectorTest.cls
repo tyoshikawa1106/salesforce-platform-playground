@@ -51,4 +51,16 @@ private with sharing class AccountDeleteBatchSelectorTest {
         }
     }
 
+    /**
+     * 標準管理者の実効権限を取得
+     */
+    @IsTest
+    static void testGetPermissions() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            UserPermissionAccess permissions = selector.getPermissions();
+            Test.stopTest();
+            Assert.isTrue(permissions.PermissionsModifyAllData);
+        }
+    }
 }

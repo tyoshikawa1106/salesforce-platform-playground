@@ -22,7 +22,7 @@ import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAud
 import { classifyInput, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { structureFieldView } from './objectExplorerFieldLogic';
 import { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
-import { apiDiagnosticCode, classificationErrorGroups, classifySaveErrors, clientErrorDetails, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
+import { apiDiagnosticCode, classificationErrorGroups, clientErrorDetails, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
 // 構造と分類編集で共通のページ件数
 const FIELD_PAGE_SIZE = 1000;
@@ -551,6 +551,8 @@ export default class ObjectExplorer extends LightningElement {
     pendingInput;
     // 解除を送信した後は結果の確定まで再接続時の認証確認を待つ。
     revokePending = false;
+    // 未送信の後続処理と区別して、送信した一回分だけを追跡
+    pendingSave;
     // 確認と分割保存を開始した画面接続を識別
     connectionVersion = 0;
     /**
@@ -605,6 +607,8 @@ export default class ObjectExplorer extends LightningElement {
     changeCount = 0;
     // 確定できない入力がある間は保存を許可しない
     inputErrorCount = 0;
+    // 候補の開閉や再描画のたびに全行を走査しない
+    saveErrors = [];
     // 項目定義と検索条件に対応する整列済み一覧を保持
     fieldView;
     // 構造の日時・ユーザー名は条件変更時だけ整形して保持
@@ -942,6 +946,21 @@ export default class ObjectExplorer extends LightningElement {
             this.releaseDownload();
             // 復帰後も離脱前の確認・認証待ち・保存応答を無効にする
             this.connectionVersion += 1;
+            // 復帰時に古い候補・詳細・分類の応答を採用しない
+            this.closeCandidates();
+            this.detailSequence += 1;
+            this.classifySequence += 1;
+            this.rootLoading = false;
+            // 送信済みの変更がない照会のロックだけを解放
+            if (!this.revokePending && !this.saving)
+                this.busy = false;
+            // 未保存の選択値は残し、離脱前の所有者検索だけを無効化
+            const edits = Object.entries(this.classifyEdits);
+            if (edits.some(([, state]) => state.ownerLoading || state.ownerOpen)) {
+                this.classifyEdits = Object.fromEntries(edits.map(([name, state]) => [name, {
+                    ...state, ownerLoading: false, ownerOpen: false, ownerQuery: undefined, ownerRequest: undefined
+                }]));
+            }
             // 確認待ち・CSV読取中の画面ロックを次の接続へ持ち越さない。
             if (this.pendingInput) {
                 // 前の取込進捗を終了し、未保存入力は維持
@@ -1025,8 +1044,9 @@ export default class ObjectExplorer extends LightningElement {
             // 対象未指定や取得中の切り替えを防止
             return;
         }
-        // オブジェクト変更前に未保存の編集を確認
-        if (!(await this.confirmDiscard())) {
+        // 確認後も同じ画面で開始した探索だけを継続
+        const version = this.connectionVersion;
+        if (!(await this.confirmDiscard()) || version !== this.connectionVersion || !this.componentConnected || this.busy) {
             // 破棄しない編集内容を維持
             return;
         }
@@ -1070,8 +1090,17 @@ export default class ObjectExplorer extends LightningElement {
         this.rebuild();
         // 読み取り結果で画面全体を更新
         try {
+            // 離脱前に送信した分類保存よりも先に古い値を読み込まない
+            if (this.pendingSave) {
+                await Promise.allSettled([this.pendingSave]);
+                if (version !== this.connectionVersion)
+                    return;
+            }
             // 起点に必要な構造を取得
             const data = await this.readObjectInfo(name);
+            // 再接続先で新しい対象を上書きしない
+            if (version !== this.connectionVersion)
+                return;
             // 初期読み込み以外では選択先の項目一覧を表示
             this.revealFields = revealFields;
             // 新しい起点を保持
@@ -1103,15 +1132,19 @@ export default class ObjectExplorer extends LightningElement {
                 await this.loadClassifyData();
             }
         } catch (error) {
+            // 前の接続の取得失敗で新しい画面を変更しない
+            if (version !== this.connectionVersion)
+                return;
             // 取得失敗の処理場所をこの画面内へ表示
             this.reportClientError(error, 'loadRoot', 'object-info');
             // Apexの公開メッセージだけを表示
             this.error = getApexMessage(error, 'オブジェクト構造を取得できませんでした。もう一度お試しください。');
         } finally {
-            // 成功・失敗のどちらでも確定した図の表示へ戻す
-            this.rootLoading = false;
-            // 次の探索操作を許可
-            this.busy = false;
+            // 再接続後に開始した探索のロックを維持
+            if (version === this.connectionVersion) {
+                this.rootLoading = false;
+                this.busy = false;
+            }
         }
     }
     /**
@@ -1119,7 +1152,11 @@ export default class ObjectExplorer extends LightningElement {
      */
     async readObjectInfo(name, scope = this.mode) {
         // 構造と参照可否を従来の取得元で確定
+        const sequence = this.detailSequence;
+        // 詳細の切り替え後に監査情報や分類を追加取得しない
         const info = await getObjectInfo({ objectName: name, mode: scope });
+        if (sequence !== this.detailSequence)
+            return info;
         // 監査情報を補う必要があるか確認
         if (!this.isReference || !info.fields.length) {
             // 監査照会が不要な場合は取得内容を維持
@@ -1166,7 +1203,11 @@ export default class ObjectExplorer extends LightningElement {
             return data;
         }
         // 初期状態の確認結果を待ち、未認証で既知のAPI失敗を起こさない
+        const sequence = this.detailSequence;
+        // 認証待ちの間に前の対象が破棄された場合は照会しない
         await this.apiAuthenticationPromise;
+        if (sequence !== this.detailSequence)
+            return data;
         // 権限不足・確認不能も共通案内へまとめ、構造の閲覧は維持
         if (this.apiAuthenticationStatus !== 'AUTHENTICATED')
             return data;
@@ -1869,7 +1910,9 @@ export default class ObjectExplorer extends LightningElement {
      */
     refreshClassifySummary() {
         // 候補操作や検索条件の変更では呼び出さない
-        const summary = classifySummary(this.classifyEdits);
+        const summary = classifySummary(this.classifyEdits, this.detail?.fields);
+        // 件数と同じ時点のエラーだけを表示
+        this.saveErrors = summary.saveErrors;
         // 保存と未保存確認に必要な変更件数を確定
         this.changeCount = summary.changeCount;
         // 未確定入力が残る間は保存を許可しない
@@ -1990,6 +2033,7 @@ export default class ObjectExplorer extends LightningElement {
         if (!this.changeCount && !this.inputErrorCount) {
             // 保持する必要のない編集状態を消去
             this.classifyEdits = {};
+            this.saveErrors = [];
             // 編集内容の確認なしで移動を許可
             return true;
         }
@@ -2063,7 +2107,7 @@ export default class ObjectExplorer extends LightningElement {
     /**
      * 分類設定の取得
      */
-    async loadClassifyData(preserveEdits = false) {
+    async loadClassifyData() {
         // 未選択や読み取りモードでは通信しない
         if (this.isReference || !this.detail) {
             // 構造参照中や対象未選択時の分類取得を省略
@@ -2080,15 +2124,13 @@ export default class ObjectExplorer extends LightningElement {
                 // 以前の分類応答を無視
                 return;
             }
-            // 認証確認の待機中に始めた編集も破棄しない
-            if (preserveEdits && (this.changeCount || this.hasInputErrors))
-                return;
             // 項目API名の索引を保持
             this.classifyData = result.rows;
             // API名と表示ラベルを分けた選択肢を保持
             this.classifyOptions = result.options;
             // 権限がある場合だけ編集用の初期値を作成
-            this.classifyEdits = this.canEditClassifyData ? createClassifyEdits(result.rows) : {};
+            // 行の生成は取得した項目一覧を反映するrefreshFieldsで一度だけ行う
+            this.classifyState = this.canEditClassifyData ? createClassifyEdits(result.rows) : {};
             // 値または入力エラーの変更を保存可否へ反映
             this.refreshClassifySummary();
             // 読み取り完了後だけ編集開始を許可
@@ -2098,6 +2140,9 @@ export default class ObjectExplorer extends LightningElement {
             // 正常に取得したら前回の通知を消す
             this.setClassifyNotice('');
         } catch (error) {
+            // 切り替え前の失敗で新しい対象の案内を消さない
+            if (sequence !== this.classifySequence)
+                return;
             // 分類取得と画面モデルの生成失敗を識別
             this.reportClientError(error, 'loadClassifyData', 'classify-data');
             // 取得できなかった情報を未設定値として扱わない
@@ -2914,7 +2959,14 @@ export default class ObjectExplorer extends LightningElement {
             // 未確定の項目を処理済みに数えない
             this.setClassifyNotice(`${processed} / ${changes.length}項目を処理済み…`);
             // 各行の対象・基準値・編集値を同じ要求へまとめる
-            const results = await saveClassifyData({ objectName, changesJson: JSON.stringify(batch) });
+            this.pendingSave = saveClassifyData({ objectName, changesJson: JSON.stringify(batch) });
+            // 応答内容は送信時の接続だけが使い、復帰時は完了だけを待つ
+            let results;
+            try {
+                results = await this.pendingSave;
+            } finally {
+                this.pendingSave = undefined;
+            }
             // 送信済み要求の応答で新しい画面状態を変更しない
             if (!this.componentConnected || operationVersion !== this.connectionVersion) {
                 // 最新の画面の操作状態を維持
@@ -2937,18 +2989,11 @@ export default class ObjectExplorer extends LightningElement {
         }), Promise.resolve());
     }
     /**
-     * 分類設定の保存エラー
-     */
-    get saveErrors() {
-        // 分類の保存に失敗した項目を抽出
-        return this.isClassify ? classifySaveErrors(this.classifyEdits, this.detail?.fields) : [];
-    }
-    /**
      * 保存エラーの有無
      */
     get hasSaveErrors() {
         // 詳細表示中に保存エラーの有無を確認
-        return this.detail && this.saveErrors.length > 0;
+        return this.detail && this.isClassify && this.saveErrors.length > 0;
     }
     /** CSV取込内容の確認中判定 */
     get checkingCsv() {

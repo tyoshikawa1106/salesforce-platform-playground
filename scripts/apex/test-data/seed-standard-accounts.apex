@@ -208,6 +208,6 @@ for (Database.SaveResult result : results) {
 // Node.js側が抽出できる共通ラベルで実行結果を記録
 System.debug('Seed run key: ' + seedRunKey);
 System.debug('Created records: Account: ' + successCount);
-if (!errors.isEmpty()) {
-    System.debug('Skipped records: Account: ' + String.join(errors, ' / '));
+if (results.size() > successCount) {
+    System.debug('Skipped records: Account: ' + (results.size() - successCount) + ' / ' + String.join(errors, ' / '));
 }

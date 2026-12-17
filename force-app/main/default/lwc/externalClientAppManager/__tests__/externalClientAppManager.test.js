@@ -5,6 +5,7 @@ import ExternalClientAppCredentialModal from 'c/externalClientAppCredentialModal
 import ExternalClientAppManager from 'c/externalClientAppManager';
 import execute from '@salesforce/apex/ExternalClientAppManagerController.execute';
 import getAuthentication from '@salesforce/apex/ExternalClientAppManagerController.getAuthentication';
+import revokeAuthentication from '@salesforce/apex/ExternalClientAppManagerController.revokeAuthentication';
 import getAuthenticationUrl from '@salesforce/apex/ExternalClientAppManagerController.getAuthenticationUrl';
 
 jest.mock('@salesforce/apex/ExternalClientAppManagerController.execute', () => ({ default: jest.fn() }), {
@@ -507,6 +508,26 @@ describe('外部クライアントアプリ認証管理', () => {
         await flush();
         expect(actions()).not.toContain('apply');
     });
+    it('送信済みの認証解除を待ち、最後の接続だけが再照会する', async () => {
+        const element = await createComponent();
+        let finish;
+        LightningConfirm.open.mockResolvedValueOnce(true);
+        revokeAuthentication.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        button(element, '認証解除').click();
+        await flush();
+        element.remove();
+        document.body.appendChild(element);
+        element.remove();
+        document.body.appendChild(element);
+        await flush();
+        expect(getAuthentication).toHaveBeenCalledTimes(1);
+        getAuthentication.mockResolvedValueOnce({ status: 'REQUIRED' });
+        finish();
+        await flush();
+        expect(getAuthentication).toHaveBeenCalledTimes(2);
+        expect(button(element, '認証解除')).toBeUndefined();
+        expect(execute).toHaveBeenCalledTimes(1);
+    });
     it('適用待機中に離脱して戻るとサーバーの適用済み状態を再取得する', async () => {
         const element = await createComponent();
         await select(element);
@@ -524,6 +545,7 @@ describe('外部クライアントアプリ認証管理', () => {
             .mockResolvedValueOnce({ stages: [{ ...stage, state: 'rotated' }] });
         document.body.appendChild(element);
         await flush();
+        expect(actions()).toEqual(['stages', 'generate', 'apply']);
         resolve({ state: 'complete', stages: [{ ...stage, state: 'rotated' }] });
         await flush();
         expect(actions()).toEqual(['stages', 'generate', 'apply', 'list', 'stages']);

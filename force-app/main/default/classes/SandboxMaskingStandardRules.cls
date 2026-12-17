@@ -40,6 +40,23 @@ public with sharing class SandboxMaskingStandardRules {
      * @return 項目 API 名と固定の置換方法
      */
     public Map<String, String> getFixedRules(Schema.DescribeSObjectResult info) {
+        // プレビューとバッチでは更新できる項目だけに置換方法を適用
+        Map<String, String> rules = getCandidateRules(info);
+        Set<String> writable = this.objects.getWritableFieldNames(info, rules.keySet());
+        for (String name : rules.keySet().clone()) {
+            if (!writable.contains(name)) {
+                rules.remove(name);
+            }
+        }
+        return rules;
+    }
+
+    /**
+     * 受付時に複数対象の更新可否をまとめて確認するための固定・自動項目
+     * @param info 対象オブジェクト定義
+     * @return 更新可否を照合する前の項目 API 名と置換方法
+     */
+    public Map<String, String> getCandidateRules(Schema.DescribeSObjectResult info) {
         Map<String, Schema.SObjectField> fields = info.fields.getMap();
         Boolean activity = info.getSObjectType() == Task.SObjectType || info.getSObjectType() == Event.SObjectType;
         Map<String, String> rules = new Map<String, String>();
@@ -50,14 +67,7 @@ public with sharing class SandboxMaskingStandardRules {
             rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
         }
         // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する
-        addCommunicationFields(rules, fields);
-        // 固定・自動対象を同じ項目定義で絞り込む
-        Set<String> writable = this.objects.getWritableFieldNames(info, rules.keySet());
-        for (String name : rules.keySet().clone()) {
-            if (!writable.contains(name)) {
-                rules.remove(name);
-            }
-        }
+        rules.putAll(getCommunicationFields(fields));
         return rules;
     }
 
@@ -90,11 +100,13 @@ public with sharing class SandboxMaskingStandardRules {
     }
 
     /**
-     * マスキング対象の連絡先項目の追加
-     * @param rules 項目ごとのマスキング規則
+     * 組織に追加された連絡先項目の規則
      * @param fields 処理対象の項目定義
+     * @return 電話・メール項目に適用する置換方法
      */
-    private void addCommunicationFields(Map<String, String> rules, Map<String, Schema.SObjectField> fields) {
+    private Map<String, String> getCommunicationFields(Map<String, Schema.SObjectField> fields) {
+        // 固定規則を変更せず、電話とメールの項目だけを集める
+        Map<String, String> rules = new Map<String, String>();
         for (Schema.SObjectField token : fields.values()) {
             Schema.DescribeFieldResult field = token.getDescribe();
             if (field.getType() == Schema.DisplayType.Phone) {
@@ -103,5 +115,6 @@ public with sharing class SandboxMaskingStandardRules {
                 rules.put(field.getName(), 'EMAIL');
             }
         }
+        return rules;
     }
 }

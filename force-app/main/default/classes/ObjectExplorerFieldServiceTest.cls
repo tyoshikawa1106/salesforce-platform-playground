@@ -130,7 +130,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
                 );
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('すべて取得できませんでした'));
             }
             Test.stopTest();
         }
@@ -208,7 +208,7 @@ private with sharing class ObjectExplorerFieldServiceTest {
                 service.readAuditRecords(new Map<String, Object>{ 'done' => false, 'records' => new List<Object>() });
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('すべて取得できませんでした'));
             }
 
             // 日時応答のnull・null要素・必須ID欠落を拒否

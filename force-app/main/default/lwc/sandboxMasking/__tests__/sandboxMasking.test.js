@@ -481,6 +481,26 @@ describe('Sandboxマスキング', () => {
         expect(startRun).toHaveBeenCalledTimes(1);
     });
 
+    it.each([true, false])('受付中に再接続しても同じ要求の結果を確認する 成功=%s', async success => {
+        let finish;
+        startRun.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            finish = () => (success ? resolve('job') : reject({ body: { message: '受付拒否' } }));
+        }));
+        const element = await mount();
+        const root = element.shadowRoot;
+        buttonByLabel(root, 'マスキングを実行').click();
+        await flush();
+        element.remove();
+        document.body.appendChild(element);
+        await flush();
+        expect(buttonByLabel(root, 'マスキングを実行').disabled).toBe(true);
+        finish();
+        await flush();
+        expect(root.textContent).toContain(success ? '実行を受け付けました' : '受付拒否');
+        expect(buttonByLabel(root, 'マスキングを実行').disabled).toBe(success);
+        expect(startRun).toHaveBeenCalledTimes(1);
+    });
+
     it('離脱前のOK応答は再接続後の受付を開始しない', async () => {
         let resolveOld;
         LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));

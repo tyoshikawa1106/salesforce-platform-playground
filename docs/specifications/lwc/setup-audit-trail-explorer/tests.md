@@ -4,12 +4,13 @@
 
 ## 確認する振る舞い
 
-| 検証内容                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------ |
-| `setupAuditTrailChart.test.js` は同名ユーザーの識別、曜日表示と棒の選択を検証する。CSVでは数式開始文字の保護と負の数値の維持を確認。 |
-| `setupAuditTrailExplorer.test.js` は各ダウンロード操作、ページ境界、ファイル名と CSV の内容を確認。                                  |
-| `setupAuditTrailExplorerLogic.test.js` は日付をまたぐ時刻、セル内改行、Unicode 文字を確認。                                          |
-| `SetupAuditTrailExplorerSelectorTest` と `SetupAuditTrailExplorerServiceTest` は検索条件とページ処理を検証する。                     |
+| 検証内容                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setupAuditTrailChart.test.js` は同名ユーザーの識別、曜日表示と棒の選択を検証する。CSVでは数式開始文字の保護と負の数値の維持を確認。                |
+| `setupAuditTrailExplorer.test.js` は各ダウンロード操作、ページ境界、ファイル名と CSV の内容を確認。                                                 |
+| `setupAuditTrailExplorerLogic.test.js` は日付をまたぐ時刻、セル内改行、Unicode 文字を確認。                                                         |
+| `SetupAuditTrailExplorerSelectorTest` と `SetupAuditTrailExplorerServiceTest` は検索期間の境界、一覧とCSVの取得条件、文字数と件数の上限を検証する。 |
+| `SetupAuditTrailExplorerControllerTest` は全期間CSVの1ページにつき、権限確認と明細取得が各1回で、後続ページも基準時刻を引き継ぐことを確認。         |
 
 ### 画面操作を再現するテスト
 

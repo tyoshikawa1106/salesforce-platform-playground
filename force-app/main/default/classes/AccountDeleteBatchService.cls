@@ -5,9 +5,12 @@ public with sharing class AccountDeleteBatchService {
 
     /**
      * 削除を開始できない理由
+     * @param permissions 実行者の実効権限
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
-    public String getBlockMessage() {
+    // 環境と権限を組み合わせた拒否理由を単独で検証するために公開
+    @TestVisible
+    private String getBlockMessage(UserPermissionAccess permissions) {
         // 公開入口では必ず実際の組織環境と実行ユーザーの権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
         // 取引先オブジェクトの権限定義を取得
@@ -15,7 +18,7 @@ public with sharing class AccountDeleteBatchService {
         // 参照と削除の両方が許可されているか確認
         Boolean canReadAndDelete = accountDescribe.isAccessible() && accountDescribe.isDeletable();
         // 共通判定から優先される拒否理由を返す
-        return getBlockMessageForConditions(developmentEnvironment, AccountDeleteBatchSelector.canModifyAllData(), canReadAndDelete);
+        return getBlockMessageForConditions(developmentEnvironment, permissions?.PermissionsModifyAllData, canReadAndDelete);
     }
 
     /**
@@ -48,11 +51,12 @@ public with sharing class AccountDeleteBatchService {
      * 削除開始時の条件確認
      * @param current これまでの集計結果
      * @param others 自身を除く実行中の取引先削除ジョブ
+     * @param permissions この処理単位での実効権限
      * @return 開始可否と拒否理由を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others) {
+    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others, UserPermissionAccess permissions) {
         // 開始時の実環境と権限による判定結果を反映
-        String reason = getBlockMessage();
+        String reason = getBlockMessage(permissions);
         // 環境・権限が許可されていても他の削除が進行中なら対象を取得しない
         if (String.isEmpty(reason) && !others.isEmpty()) {
             reason = '実行中の取引先削除があります。';
@@ -75,7 +79,7 @@ public with sharing class AccountDeleteBatchService {
         wrapper.errorMessage = blockMessage;
         if (String.isNotEmpty(wrapper.errorMessage)) {
             // 対象取得前のため件数を推測せず拒否理由だけを保持
-            wrapper = addFailures(wrapper, 0, 'START_BLOCKED');
+            wrapper.errorCounts.put('START_BLOCKED', 0);
         }
         // メインクラスへ開始可否を返す
         return wrapper;
@@ -85,11 +89,12 @@ public with sharing class AccountDeleteBatchService {
      * 削除直前の条件確認と中止件数の集計
      * @param current これまでの集計結果
      * @param accounts 今回の削除対象
+     * @param permissions この処理単位での実効権限
      * @return 実行可否と集計結果を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts) {
+    public AccountDeleteBatchWrapper checkExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts, UserPermissionAccess permissions) {
         // 削除直前に実環境と権限を再確認して反映
-        return applyExecutionConditions(current, accounts, getBlockMessage());
+        return applyExecutionConditions(current, accounts, getBlockMessage(permissions));
     }
 
     /**
@@ -109,7 +114,7 @@ public with sharing class AccountDeleteBatchService {
         if (String.isNotEmpty(wrapper.errorMessage)) {
             // 今回の対象を削除できないため全件を失敗に加算
             wrapper.failureCount += accounts.size();
-            addErrorCount(wrapper, 'EXECUTION_BLOCKED', accounts.size());
+            wrapper.errorCounts.put('EXECUTION_BLOCKED', (wrapper.errorCounts.get('EXECUTION_BLOCKED') ?? 0) + accounts.size());
         }
         // メインクラスへ実行可否と集計値を返す
         return wrapper;
@@ -136,37 +141,9 @@ public with sharing class AccountDeleteBatchService {
                 codes.add(String.valueOf(error.getStatusCode()));
             }
             for (String code : codes) {
-                addErrorCount(wrapper, code, 1);
+                wrapper.errorCounts.put(code, (wrapper.errorCounts.get(code) ?? 0) + 1);
             }
         }
-        return wrapper;
-    }
-
-    /**
-     * コード別の件数加算
-     * @param wrapper 更新対象の集計結果
-     * @param code DMLステータスまたは固定の中止コード
-     * @param count このコードに該当する件数
-     */
-    private void addErrorCount(AccountDeleteBatchWrapper wrapper, String code, Integer count) {
-        // スコープをまたいで同じコードの件数を累積
-        wrapper.errorCounts.put(code, (wrapper.errorCounts.get(code) ?? 0) + count);
-    }
-
-    /**
-     * 未削除レコードの失敗件数加算
-     * @param current これまでの集計結果
-     * @param failureCount 削除を実行できなかった対象件数
-     * @param code 公開可能な固定理由コード
-     * @return 失敗件数と理由を反映した新しい集計結果
-     */
-    public AccountDeleteBatchWrapper addFailures(AccountDeleteBatchWrapper current, Integer failureCount, String code) {
-        // 呼び出し元の状態を変更せず更新後の値を用意
-        AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
-        // 対象件数が分かる処理中止を失敗件数へ含める
-        wrapper.failureCount += failureCount;
-        addErrorCount(wrapper, code, failureCount);
-        // 更新後の集計結果を呼び出し元へ返す
         return wrapper;
     }
 
@@ -201,7 +178,7 @@ public with sharing class AccountDeleteBatchService {
         // finish中のProcessingを失敗扱いせず、未処理例外を確認
         if (job.NumberOfErrors > 0) {
             // 失敗したスコープのレコード件数は推測しない
-            wrapper = addFailures(wrapper, 0, 'JOB_NOT_FULLY_PROCESSED');
+            wrapper.errorCounts.put('JOB_NOT_FULLY_PROCESSED', 0);
         }
         // 処理中止時は対象件数を推測せずコードだけを通知
         List<String> codes = new List<String>(wrapper.errorCounts.keySet());

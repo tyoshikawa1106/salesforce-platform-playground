@@ -65,4 +65,32 @@ private with sharing class AccountDeleteSelectorTest {
             Test.stopTest();
         }
     }
+
+    /**
+     * 標準管理者の実効権限を取得
+     */
+    @IsTest
+    static void testGetPermissions() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            UserPermissionAccess permissions = selector.getPermissions();
+            Test.stopTest();
+            Assert.isTrue(permissions.PermissionsModifyAllData);
+        }
+    }
+
+    /**
+     * 取引先なしでも受付可能で、存在する場合は同じ取引先をロックできる
+     */
+    @IsTest
+    static void testAcquire() {
+        System.runAs(testAdminUser) {
+            AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
+            Test.startTest();
+            Assert.isTrue(acceptance.acquire());
+            insert new Account(Name = '受付ロック対象');
+            Assert.isTrue(acceptance.acquire());
+            Test.stopTest();
+        }
+    }
 }

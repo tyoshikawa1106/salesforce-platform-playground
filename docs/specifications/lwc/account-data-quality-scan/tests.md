@@ -10,6 +10,7 @@
 | [AccountDataQualityScanSelectorTest](../../../../force-app/main/default/classes/AccountDataQualityScanSelectorTest.cls)     | USER_MODE Cursor、分割取得、管理レコードI/O、一意制約                                                              |
 | [AccountDataQualityScanQueueableTest](../../../../force-app/main/default/classes/AccountDataQualityScanQueueableTest.cls)   | 0件、1区間完了、端数区間、複数段の連鎖、入力不足の拒否、Finalizerの失敗記録                                        |
 | [AccountDataQualityScanControllerTest](../../../../force-app/main/default/classes/AccountDataQualityScanControllerTest.cls) | 初期表示、開始、分割境界をまたぐ完了、重複開始拒否、直近結果、参照拒否応答で取得・保存・非同期登録が行われないこと |
+| [AccountDataQualityScanWrapperTest](../../../../force-app/main/default/classes/AccountDataQualityScanWrapperTest.cls)       | 集計値の変換、保存拒否理由の重複排除、項目ラベルとDML例外の表示                                                    |
 | `accountDataQualityScan.test.js`                                                                                            | 画面状態、開始、手動更新、エラー、権限不足時の結果非表示・開始抑止・回復、アクセシビリティ                         |
 | `accountDataQualityScanLogic.test.js`                                                                                       | 状態ラベル、操作可否、表示値の正規化                                                                               |
 

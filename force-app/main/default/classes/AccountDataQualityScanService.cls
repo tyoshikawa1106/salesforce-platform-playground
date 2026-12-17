@@ -108,7 +108,11 @@ public with sharing class AccountDataQualityScanService {
         updatedScan.MissingAccountNumberCount__c = toInteger(scanRecord.MissingAccountNumberCount__c) + chunkCounts.missingAccountNumberCount;
 
         if (safeNextPosition >= totalCount) {
-            completeScan(updatedScan);
+            // 最終区間の集計と同時に次回受付を可能にする
+            updatedScan.Status__c = STATUS_COMPLETED;
+            updatedScan.CompletedAt__c = System.now();
+            updatedScan.ErrorMessage__c = null;
+            updatedScan.ActiveKey__c = null;
         }
         return updatedScan;
     }
@@ -216,17 +220,6 @@ public with sharing class AccountDataQualityScanService {
         if (!isProcessable) {
             throw new ScanException('終了済みのスキャンは更新できません。');
         }
-    }
-
-    /**
-     * スキャン完了時の集計結果の確定
-     * @param scanRecord 進行状況を判定するスキャン
-     */
-    private static void completeScan(DataQualityScan__c scanRecord) {
-        scanRecord.Status__c = STATUS_COMPLETED;
-        scanRecord.CompletedAt__c = System.now();
-        scanRecord.ErrorMessage__c = null;
-        scanRecord.ActiveKey__c = null;
     }
 
     /**

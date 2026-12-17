@@ -5,6 +5,7 @@ public with sharing class AccountDeleteController {
 
     private static AccountDeleteService service = new AccountDeleteService();
     private static AccountDeleteSelector selector = new AccountDeleteSelector();
+    private static AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
 
     /**
      * 現在の権限と削除ジョブの取得
@@ -15,18 +16,10 @@ public with sharing class AccountDeleteController {
     public static AccountDeleteWrapper getView(Id jobId) {
         // 参照権限のないユーザーへジョブを検索しない
         try {
-            // 検索前に実行条件の判定結果を取得
-            List<AsyncApexJob> jobs = new List<AsyncApexJob>();
-            AccountDeleteWrapper wrapper = service.createView(jobs);
-            // 開始できない場合は理由を返す
-            if (String.isNotEmpty(wrapper.blockMessage)) {
-                return wrapper;
-            }
-            // 実行者のジョブ情報を取得
-            jobs = selector.getJobs(jobId);
-            // 取得した情報から画面の応答を生成
-            wrapper = service.createView(jobs);
-            return wrapper;
+            // 権限不足の場合はジョブ情報を参照しない
+            String blockMessage = service.getBlockMessage(selector.getPermissions());
+            List<AsyncApexJob> jobs = String.isBlank(blockMessage) ? selector.getJobs(jobId) : new List<AsyncApexJob>();
+            return service.createView(blockMessage, jobs);
         } catch (Exception e) {
             // 内部の検索エラーを利用者へ公開しない
             throw new AuraHandledException('実行状態を取得できませんでした。ジョブの参照権限を確認してください。');
@@ -42,21 +35,16 @@ public with sharing class AccountDeleteController {
         // 組織判定の予期しない失敗も画面用の安全な例外へ変換
         try {
             // 検索前に実行条件の判定結果を取得
-            List<AsyncApexJob> jobs = new List<AsyncApexJob>();
-            AccountDeleteWrapper wrapper = service.createView(jobs);
-            // 開始できない場合は理由を返す
-            if (String.isNotEmpty(wrapper.blockMessage)) {
-                return wrapper;
+            AccountDeleteWrapper wrapper = new AccountDeleteWrapper();
+            wrapper.blockMessage = service.getBlockMessage(selector.getPermissions());
+            // 受付可能な要求だけを直列化し、待機後の権限と先行ジョブを再確認
+            if (String.isBlank(wrapper.blockMessage)) {
+                if (acceptance.acquire()) {
+                    wrapper = service.createStartView(selector.getPermissions(), selector.getActiveJobs());
+                } else {
+                    wrapper.blockMessage = '受付対象の取引先が見つかりません。実行状況を確認してください。';
+                }
             }
-            // 同時受付を直列化し、先行要求の確定後に重複を確認
-            AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
-            if (!acceptance.acquire()) {
-                wrapper.blockMessage = '受付対象の取引先が見つかりません。実行状況を確認してください。';
-                return wrapper;
-            }
-            jobs = selector.getActiveJobs();
-            // 重複起動の可否を判定
-            wrapper = service.createStartView(jobs);
             // 開始できない場合は理由を返す
             if (String.isNotEmpty(wrapper.blockMessage)) {
                 return wrapper;

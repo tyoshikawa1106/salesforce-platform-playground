@@ -81,8 +81,10 @@ public with sharing class ObjectExplorerApiClient {
         List<String> names = new List<String>();
         for (String name : fieldNames) {
             if (String.isBlank(name)) {
-            throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。');
-        } requireFullName(objectName + '.' + name);
+                throw new SalesforceApiClient.IntegrationException('項目識別子が不正です。');
+            }
+            // 結合後の完全名も照会前に検証
+            requireFullName(objectName + '.' + name);
             names.add('\'' + name + '\'');
         }
         String query = 'SELECT' +

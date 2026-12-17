@@ -16,6 +16,7 @@ private class ApexBatchExplorerWrapperTest {
             ApexBatchExplorerWrapper wrapper = new ApexBatchExplorerWrapper();
             Assert.isTrue(wrapper.rows.isEmpty());
             Assert.areEqual('',wrapper.nextCursor);
+            Assert.isNull(wrapper.columns);
             Assert.isNull(wrapper.cutoff);
             Test.stopTest();
         }

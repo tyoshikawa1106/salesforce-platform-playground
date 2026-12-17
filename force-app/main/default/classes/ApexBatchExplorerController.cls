@@ -39,7 +39,11 @@ public with sharing class ApexBatchExplorerController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            throw new AuraHandledException('一覧を取得できません。参照権限を確認してから、もう一度お試しください。');
+            // 内部例外を公開せず、画面と呼び出し元に同じ案内を返す
+            String message = '一覧を取得できません。参照権限を確認してから、もう一度お試しください。';
+            AuraHandledException error = new AuraHandledException(message);
+            error.setMessage(message);
+            throw error;
         }
     }
 

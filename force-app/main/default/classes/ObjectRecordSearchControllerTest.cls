@@ -247,8 +247,6 @@ private with sharing class ObjectRecordSearchControllerTest {
      */
     @IsTest
     static void testSearchRecordsForRequest() {
-
-        ObjectRecordSearchController controller = new ObjectRecordSearchController();
         System.runAs(testAdminUser) {
             // 同じ検索フローに取得件数2を渡し、3件で継続と復帰を確認
             List<Account> accounts = new List<Account>();
@@ -260,15 +258,15 @@ private with sharing class ObjectRecordSearchControllerTest {
             ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
             request.metricKey = 'accounts';
             request.searchTerm = 'Pagination';
-            ObjectRecordSearchResultWrapper first = controller.searchRecordsForRequest(request, 2);
+            ObjectRecordSearchResultWrapper first = ObjectRecordSearchController.searchRecordsForRequest(request, 2);
             request.paginationCursor = first.paginationCursor;
             request.startIndex = first.nextIndex;
             request.pageNumber = 2;
             request = (ObjectRecordSearchRequestWrapper) JSON.deserialize(JSON.serialize(request), ObjectRecordSearchRequestWrapper.class);
-            ObjectRecordSearchResultWrapper nextPage = controller.searchRecordsForRequest(request, 2);
+            ObjectRecordSearchResultWrapper nextPage = ObjectRecordSearchController.searchRecordsForRequest(request, 2);
             request.startIndex = 0;
             request.pageNumber = 1;
-            ObjectRecordSearchResultWrapper previous = controller.searchRecordsForRequest(request, 2);
+            ObjectRecordSearchResultWrapper previous = ObjectRecordSearchController.searchRecordsForRequest(request, 2);
             Test.stopTest();
             Assert.areEqual(2, first.records.size());
             Assert.isTrue(first.hasNextPage);
@@ -322,5 +320,27 @@ private with sharing class ObjectRecordSearchControllerTest {
         request.metricKey = metricKey;
         request.searchTerm = searchTerm;
         return request;
+    }
+
+    /**
+     * 無効ユーザーは検索語に一致してもカードからの一覧に含めない
+     */
+    @IsTest
+    static void testSearchRecords4() {
+        System.runAs(testAdminUser) {
+            String uniqueName = 'Inactive' + System.now().getTime();
+            insert new User(
+                LastName = uniqueName, Alias = 'inactive', IsActive = false, ProfileId = UserInfo.getProfileId(),
+                Username = uniqueName + UserInfo.getOrganizationId() + '@example.invalid', Email = 'inactive@example.invalid',
+                LanguageLocaleKey = 'ja', LocaleSidKey = 'ja_JP', TimeZoneSidKey = 'Asia/Tokyo', EmailEncodingKey = 'UTF-8'
+            );
+            ObjectRecordSearchRequestWrapper request = createSearchRequest('users', uniqueName);
+            Test.startTest();
+            ObjectRecordSearchResultWrapper filtered = ObjectRecordSearchController.searchRecords(request);
+            ObjectRecordSearchResultWrapper visible = ObjectRecordSearchController.searchRecords(createSearchRequest('users', ''));
+            Test.stopTest();
+            Assert.isTrue(filtered.records.isEmpty());
+            Assert.isFalse(visible.records.isEmpty());
+        }
     }
 }

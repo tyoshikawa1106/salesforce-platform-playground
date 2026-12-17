@@ -64,18 +64,8 @@ public with sharing class OAuthTokenIssuanceService {
         request.setHeader('Accept', 'application/json');
         // エンドポイントに送る値を本文へ設定
         request.setBody(body);
-        // コールアウト失敗時に社内設定や秘密値を露出させない
-        HttpResponse response;
-        try {
-            // 一度限りの認可コードなのでリクエストを自動再試行しない
-            response = new Http().send(request);
-        } catch (CalloutException e) {
-            // 設定不足と到達性の確認を促す固定文言
-            OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
-            wrapper.errorMessage = 'トークン交換先に接続できませんでした。組織の通信許可を確認してください。';
-            // 失敗の詳細をレスポンスに含めず終了
-            return wrapper;
-        }
+        // 一度限りのコードを再送せず、通信失敗時の公開文言は入口で確定
+        HttpResponse response = new Http().send(request);
         // 応答の機密値のうち画面に必要なフィールドだけを抽出
         return readResponse(response);
     }
@@ -88,18 +78,10 @@ public with sharing class OAuthTokenIssuanceService {
     private OAuthTokenIssuanceResult readResponse(HttpResponse response) {
         // トークン応答から画面に渡す項目の格納先を初期化
         OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
-        // 不正な JSON や異なる型が返る場合に備える
-        Object decoded;
-        Boolean invalidJson = false;
-        try {
-            // 生の OAuth 応答はこの処理内だけで扱う
-            decoded = JSON.deserializeUntyped(response.getBody());
-        } catch (JSONException e) {
-            // 不正な本文と JSON の null を区別
-            invalidJson = true;
-        }
-        // 解析できない応答と想定外の型を同じエラーとして通知
-        if (invalidJson || (decoded != null && !(decoded instanceof Map<String, Object>))) {
+        // 不正なJSONの例外本文は画面へ渡さず、入口で固定文へ変換する
+        Object decoded = JSON.deserializeUntyped(response.getBody());
+        // JSONのnullと、仕様にない応答形式を区別
+        if (decoded != null && !(decoded instanceof Map<String, Object>)) {
             wrapper.errorMessage = 'トークン交換で有効な応答を受け取れませんでした。';
             // 応答の詳細を露出せず終了
             return wrapper;

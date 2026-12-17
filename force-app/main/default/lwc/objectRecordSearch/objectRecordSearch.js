@@ -569,6 +569,10 @@ export default class ObjectRecordSearch extends LightningElement {
     handleBack() {
         // 検索画面からの復帰中の例外を捕捉
         try {
+            // 削除結果を通知するまで画面を保持し、再描画前の連続操作も抑止
+            if (this.isDeleting) {
+                return;
+            }
             // 親コンポーネントへ画面切り替えイベントを送信
             this.dispatchEvent(new CustomEvent('back'));
         } catch (boundaryError) {

@@ -71,7 +71,7 @@ public with sharing class ObjectExplorerService {
         Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 省略を含む許可済みの取得範囲だけを受け付ける
         if (!new Set<String>{null, 'reference', 'classify', 'fields'}.contains(mode)) {
-            throw new AuraHandledException('表示モードを選択してください。');
+            throw ObjectExplorerAccessPolicy.createException('表示モードを選択してください。');
         }
         // 省略時は従来の構造表示を維持
         Boolean withRelations = mode == null || mode == 'reference';

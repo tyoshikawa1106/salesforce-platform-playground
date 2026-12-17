@@ -136,8 +136,6 @@ export default class AccountMassUpdate extends LightningElement {
                 }
                 // 同一画面の別レコードタイプを順番に取得
                 this.loadNextPicklist();
-                // 入力値と変更状態を一覧へ反映
-                this.refreshRows();
             }
         } catch (boundaryError) {
             // 処理名とエラー種別を記録

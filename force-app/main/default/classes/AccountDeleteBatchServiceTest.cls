@@ -8,6 +8,10 @@ private with sharing class AccountDeleteBatchServiceTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    private static final UserPermissionAccess ADMIN_PERMISSIONS = (UserPermissionAccess) JSON.deserialize(
+        '{"PermissionsModifyAllData":true}', UserPermissionAccess.class
+    );
+
     /**
      * 環境と権限の組み合わせごとに開始可否と拒否理由を確認
      */
@@ -117,7 +121,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             Test.startTest();
-            String message = service.getBlockMessage();
+            String message = service.getBlockMessage(ADMIN_PERMISSIONS);
             Test.stopTest();
             Assert.areEqual(expectedMessage, message);
         }
@@ -133,8 +137,8 @@ private with sharing class AccountDeleteBatchServiceTest {
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
-            AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>());
-            AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() });
+            AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>(), ADMIN_PERMISSIONS);
+            AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() }, ADMIN_PERMISSIONS);
             Assert.areEqual(developmentEnvironment ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage);
             Test.stopTest();
             Assert.areEqual(expectedMessage, started.errorMessage);
@@ -152,7 +156,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
-            AccountDeleteBatchWrapper executed = service.checkExecutionConditions(current, new List<Account>());
+            AccountDeleteBatchWrapper executed = service.checkExecutionConditions(current, new List<Account>(), ADMIN_PERMISSIONS);
             Test.stopTest();
             Assert.areEqual(expectedMessage, executed.errorMessage);
             Assert.areEqual(0, executed.failureCount);

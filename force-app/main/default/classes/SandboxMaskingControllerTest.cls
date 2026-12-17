@@ -20,7 +20,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.getPreview();
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('Sandbox でのみ実行'));
             }
             Test.stopTest();
         }
@@ -38,7 +38,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.startRunWithFields(null);
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('Sandbox でのみ実行'));
             }
             Test.stopTest();
         }
@@ -56,7 +56,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.getFields('User');
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('選択したオブジェクトを更新できません'));
             }
             Assert.isFalse(SandboxMaskingController.getFields('Contact').isEmpty());
             Test.stopTest();
@@ -112,7 +112,8 @@ private class SandboxMaskingControllerTest {
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
             String extra = 'Account';
-            for (SandboxMaskingWrapper option : new SandboxMaskingService(SandboxMaskingController.createObjectService()).listAdditionalObjects()) {
+            SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+            for (SandboxMaskingWrapper option : service.listAdditionalObjects()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
                     SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{'Name', 'Description'});
@@ -129,7 +130,6 @@ private class SandboxMaskingControllerTest {
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
             Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
             Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-            SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
             Assert.areEqual(service.getRulesFor(service.getObject(extra)).size(), initial.get(extra).fields.size());
         }
     }
@@ -177,7 +177,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.getPopulatedPreview(new List<String>{'User'});
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('選択したオブジェクトを更新できません'));
             }
             Test.stopTest();
         }
@@ -197,7 +197,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.startRunWithFields(inputs);
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('Task.MissingFieldForMasking__c'));
             }
             Test.stopTest();
             Integer jobs = [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch' WITH USER_MODE];
@@ -332,7 +332,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.getAdditionalObjects();
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('Sandbox でのみ実行'));
             }
             Test.stopTest();
         }
@@ -350,7 +350,7 @@ private class SandboxMaskingControllerTest {
                 SandboxMaskingController.getAdditionalCount('Account');
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('既定の対象です'));
             }
             SObject product = products.newEditableProduct();
             if (product != null) {

@@ -134,6 +134,10 @@ public with sharing class ObjectRecordSearchSelector {
             request.context.config.objectApiName;
         // 検索語とカーソルの複数条件を保持
         List<String> whereClauses = new List<String>();
+        // ユーザーカードの集計と同じ有効範囲でページを確定
+        if (request.context.config.objectApiName == 'User') {
+            whereClauses.add('IsActive = true');
+        }
         // 名称検索 bind がある場合だけ LIKE 条件を追加
         Boolean hasNameSearch = bindValues.containsKey('nameSearchTerm');
         // 利用者の検索語を Name 相当項目の部分一致条件に限定

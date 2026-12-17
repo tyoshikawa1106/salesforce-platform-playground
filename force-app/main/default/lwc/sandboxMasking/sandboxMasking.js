@@ -50,6 +50,8 @@ export default class SandboxMasking extends LightningElement {
     confirming = false;
     // 実行受付の多重送信を防ぐ
     submitting = false;
+    // 受付中の離脱でのみ、再接続時に結果と入力を引き継ぐ
+    restoreSubmission = false;
     // 項目表の行高の監視
     tableObserver;
     // プレビューを更新した直後だけ行高を計測する
@@ -59,6 +61,13 @@ export default class SandboxMasking extends LightningElement {
      * 接続時の初期化
      */
     connectedCallback() {
+        // 送信済みの受付結果と手動入力は再初期化で消さない
+        if (this.restoreSubmission) {
+            this.restoreSubmission = false;
+            // 再描画した表に高さ監視を付け直す
+            this.observeTablesAfterPreview = true;
+            return;
+        }
         // 現在の組織の定義・件数を取得
         this.initialize();
     }
@@ -99,8 +108,10 @@ export default class SandboxMasking extends LightningElement {
     disconnectedCallback() {
         // 以前の表に対する監視を解除
         this.tableObserver?.disconnect();
-        // 切断前に送った操作の結果を無効化
-        this.version++;
+        // 照会と確認だけを無効にし、送信済みの受付は結果を待つ
+        this.restoreSubmission = this.submitting;
+        if (!this.submitting)
+            this.version++;
         // 確認ダイアログによる操作ロックを解除
         this.confirming = false;
     }

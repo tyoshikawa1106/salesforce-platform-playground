@@ -10,7 +10,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param permissions 実行ユーザーの実効権限
      * @throws AuraHandledException 権限を確認できないか、権限が不足する場合
      */
-    public static void requireAccess(List<UserPermissionAccess> permissions) {
+    public void requireAccess(List<UserPermissionAccess> permissions) {
         // 権限不足と照会失敗で、それぞれの対処方法を伝える
         String message;
         if (permissions.isEmpty()) {
@@ -31,9 +31,13 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param monthStart 対象月の初日。
      * @param day 指定日。未指定なら月全体。
      */
-    public static void checkPeriod(Date monthStart, Date day) {
+    public void checkPeriod(Date monthStart, Date day) {
         if (monthStart?.day() != 1 || (day ?? monthStart).toStartOfMonth() != monthStart) {
-            throw new AuraHandledException('対象月と日付を確認してください。');
+            // 内部例外を公開せず、画面と呼び出し元に同じ案内を返す
+            String message = '対象月と日付を確認してください。';
+            AuraHandledException error = new AuraHandledException(message);
+            error.setMessage(message);
+            throw error;
         }
     }
 
@@ -42,23 +46,43 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param nextId 直前ページの境界レコードID。
      * @param nextTime 直前ページの境界日時。
      */
-    public static void checkCursor(Id nextId, Datetime nextTime) {
+    public void checkCursor(Id nextId, Datetime nextTime) {
         if ((nextId == null) != (nextTime == null)) {
-            throw new AuraHandledException('ページの取得条件が不正です。');
+            // 内部例外を公開せず、画面と呼び出し元に同じ案内を返す
+            String message = 'ページの取得条件が不正です。';
+            AuraHandledException error = new AuraHandledException(message);
+            error.setMessage(message);
+            throw error;
         }
     }
 
     /**
      * 利用者のタイムゾーンでの日付境界
-     * @param day 指定日。未指定なら月全体。
+     * @param day 対象月の初日または指定日
      * @return 日付に対応する午前0時。
      */
-    public static Datetime getMidnight(Date day) {
+    public Datetime getMidnight(Date day) {
         return Datetime.newInstance(day, Time.newInstance(0, 0, 0, 0));
     }
 
     /**
-     * 設定変更履歴エクスプローラー画面
+     * 検索開始後に追加された履歴を除外する終了境界
+     * @param monthStart 検証済みの対象月の初日
+     * @param day 対象日。未指定の場合は月全体
+     * @param cutoff 初回の検索基準時刻。未指定の場合は対象期間の末尾まで取得
+     * @return 履歴の作成日時がこの値未満の行だけを取得する
+     */
+    public Datetime getPeriodEnd(Date monthStart, Date day, Datetime cutoff) {
+        // 日単位では翌日、月単位では翌月初日を含めない
+        Date endDay = day?.addDays(1) ?? monthStart.addMonths(1);
+        // 利用者のタイムゾーンで境界を確定
+        Datetime periodEnd = this.getMidnight(endDay);
+        // 初回検索の基準時刻が先に来るときだけ期間を短縮
+        return (cutoff ?? periodEnd) < periodEnd ? cutoff : periodEnd;
+    }
+
+    /**
+     * CSVの件数と本文の合計文字数によるページ境界
      */
     public class CsvPage {
 
@@ -119,7 +143,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param sizeLimit ページに含める最大件数。
      * @return 取得ページと続きのカーソル。
      */
-    public static SetupAuditTrailExplorerWrapper summarizeOptions(List<SetupAuditTrail> rows, Integer sizeLimit) {
+    public SetupAuditTrailExplorerWrapper summarizeOptions(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 候補抽出後の再開位置を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Set<String> actions = new Set<String>();
@@ -135,16 +159,16 @@ public with sharing class SetupAuditTrailExplorerService {
             // 現在の履歴にある変更者と操作を参照
             SetupAuditTrail row = rows[index];
             // 参照できる作成者の情報だけを絞り込み候補に含める
-            if (row.CreatedById != null && row.CreatedBy != null) {
+            if (row.CreatedById != null) {
                 // 変更者の候補をユーザーIDで区別
                 String userId = String.valueOf(row.CreatedById);
                 // ログイン名を取得できた場合だけ候補に追加
-                if (String.isNotBlank(row.CreatedBy.Username)) {
+                if (String.isNotBlank(row.CreatedBy?.Username)) {
                     // 変更者IDにログイン名を対応付け
                     wrapper.userOptions.put(userId, row.CreatedBy.Username);
                 }
                 // 表示可能な氏名がある場合だけ採用
-                if (String.isNotBlank(row.CreatedBy.Name)) {
+                if (String.isNotBlank(row.CreatedBy?.Name)) {
                     // 変更者IDに氏名を対応付け
                     wrapper.userNames.put(userId, row.CreatedBy.Name);
                 }
@@ -198,7 +222,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param section 表示言語のセクション名。未指定なら全行を返す。
      * @return 一致行がなくても元ページの続きを取得できる応答。
      */
-    public static SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
+    public SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
         // 一致件数の集計を再開する境界を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         // セクション未指定なら全履歴を採用
@@ -223,7 +247,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param sizeLimit ページに含める最大件数。
      * @return 取得ページと続きのカーソル。
      */
-    public static SetupAuditTrailExplorerWrapper summarizeDetails(List<SetupAuditTrail> rows, Integer sizeLimit) {
+    public SetupAuditTrailExplorerWrapper summarizeDetails(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // 詳細一覧の続きの位置を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         // 先読みした1件は次のページで表示
@@ -241,7 +265,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param sizeLimit ページに含める最大件数。
      * @return 分析集計と続きのカーソル。
      */
-    public static SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
+    public SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // グラフの集計対象と次回の取得位置を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
@@ -279,7 +303,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param delegates 実行者から参照可能な代理ユーザー
      * @return 小文字のログイン名と表示名の対応
      */
-    public static Map<String, String> getDelegateNames(List<User> delegates) {
+    public Map<String, String> getDelegateNames(List<User> delegates) {
         // 代理操作のない履歴には空の索引を用意
         Map<String, String> names = new Map<String, String>();
         // 参照できたユーザーだけを候補に含める
@@ -295,7 +319,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * 画面とCSVに共通する設定変更履歴の列見出し
      * @return 項目API名と利用者の言語での表示ラベル
      */
-    public static Map<String, String> getColumnLabels() {
+    public Map<String, String> getColumnLabels() {
         // 履歴と関連ユーザーのラベルを同じ索引に保持
         Map<String, String> labels = new Map<String, String>();
         // 一覧とCSVの表示対象項目に限定
@@ -318,7 +342,7 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param rows 集計対象の履歴
      * @return 重複を除いた代理ユーザーのログイン名
      */
-    public static Set<String> collectDelegateNames(List<SetupAuditTrail> rows) {
+    public Set<String> collectDelegateNames(List<SetupAuditTrail> rows) {
         // 同じ代理ユーザーを一度だけ照会
         Set<String> delegates = new Set<String>();
         // 現在のページに含まれる履歴だけを対象にする

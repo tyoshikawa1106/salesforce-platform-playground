@@ -848,6 +848,15 @@ export default class LoginHistoryExplorer extends LightningElement {
             // 無効になった要求を後続処理へ引き継がない。
             if (!current())
                 return;
+            // 続きが消えた場合は未確定の入力を使わず、確定済みの条件で先頭から取り直す
+            if (number > 1 && !page.records.length && !page.nextId) {
+                // 古いページ境界と件数は新しい検索結果に使えない
+                this.boundaries = [null];
+                this.resultTotal = undefined;
+                this.next = undefined;
+                await this.readPage(1);
+                return;
+            }
             // 次ページと出力も初回と同じ上限に固定
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示

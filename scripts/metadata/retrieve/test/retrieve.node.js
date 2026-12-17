@@ -595,3 +595,16 @@ test('長時間retrieve中は30秒ごとに経過時間とローカル日時を�
         console.log = originalConsoleLog;
     }
 });
+
+test('コメントだけの対象・空要素の混在・不完全なXMLは拒否し、実際の対象だけを使う', () => {
+    const type = '<types><members>Example</members><name>ApexClass</name></types>';
+    const validate = (body) => {
+        const source = '<Package>' + body + '<version>' + projectConfig.sourceApiVersion + '</version></Package>';
+        validateManifestDefinitions([{ label: 'sample.xml', source }], projectConfig.sourceApiVersion);
+    };
+    assert.throws(() => validate('<!--' + type + '-->'), /対象/);
+    assert.throws(() => validate(type.replace('<name>', '<members/><name>')), /不正|解釈/);
+    assert.throws(() => validate(type.replace('</types>', '')), /XML/);
+    assert.throws(() => validate(type.replace('<name>', '<name>Other</name><name>')), /不正|解釈/);
+    assert.doesNotThrow(() => validate(type + '<!--' + type.replace('Example', '*') + '-->'));
+});

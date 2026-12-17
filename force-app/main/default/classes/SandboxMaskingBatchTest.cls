@@ -4,6 +4,8 @@
 @IsTest
 private class SandboxMaskingBatchTest {
 
+    private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -18,7 +20,7 @@ private class SandboxMaskingBatchTest {
             Test.startTest();
             Id jobId = Database.executeBatch(batch, 200);
             Test.stopTest();
-            List<AsyncApexJob> jobs = new SandboxMaskingBatchSelector().selectJobs(jobId);
+            List<AsyncApexJob> jobs = selector.selectJobs(jobId);
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(0, jobs[0].NumberOfErrors);
             List<Contact> savedRows = [
@@ -231,7 +233,7 @@ private class SandboxMaskingBatchTest {
             Test.startTest();
             Id jobId = Database.executeBatch(batch, 200);
             Test.stopTest();
-            List<AsyncApexJob> jobs = new SandboxMaskingBatchSelector().selectJobs(jobId);
+            List<AsyncApexJob> jobs = selector.selectJobs(jobId);
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(0, jobs[0].NumberOfErrors);
             Assert.areEqual('テスト' + company.Id, [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE].Name);

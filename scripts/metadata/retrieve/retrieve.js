@@ -2,6 +2,7 @@
 // 用途: Default Target Orgから、責務別のmanifestに定義したメタデータを順番に取得する。
 
 const fs = require('node:fs');
+const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
@@ -77,39 +78,36 @@ const manifests = [
 
 // manifestのXML文字列を、API versionとmetadata type名の集合へ変換する。
 function parseManifestSource(source, manifestLabel) {
-    // API versionが1件だけ定義されていることを確認する。
-    const versions = [...source.matchAll(/<version>([^<]+)<\/version>/g)].map((match) => match[1]);
-
-    // versionの欠落や重複をmanifest構成エラーとして拒否する。
-    if (versions.length !== 1) {
-        // 問題のあるmanifestを利用者が特定できるエラーにする。
-        throw new Error(`${manifestLabel}のAPI versionを一意に確認できませんでした。`);
+    // コメント中の定義は無視し、不正なXMLの部分取得を防ぐ。
+    if (XMLValidator.validate(source) !== true) {
+        throw new Error(manifestLabel + 'のXML形式が不正です。');
+    }
+    // バージョンの小数部と数値のようなメンバー名を文字列のまま保つ。
+    const parser = new XMLParser({
+        parseTagValue: false,
+        isArray: (name) => name === 'types' || name === 'members'
+    });
+    const definition = parser.parse(source).Package;
+    const version = definition?.version;
+    if (typeof version !== 'string' || !version) {
+        throw new Error(manifestLabel + 'のAPI versionを一意に確認できませんでした。');
     }
 
-    // manifest内のmetadata type名を重複しない集合として保持する。
     const types = new Set();
-
-    // package.xml内のtypesブロックを順に解析する。
-    for (const typeMatch of source.matchAll(/<types>([\s\S]*?)<\/types>/g)) {
-        // 現在のtypesブロックからmetadata type名を取得する。
-        const names = [...typeMatch[1].matchAll(/<name>([^<]+)<\/name>/g)].map((match) => match[1]);
-        // 現在のtypesブロックから取得対象memberを取得する。
-        const members = [...typeMatch[1].matchAll(/<members>([^<]+)<\/members>/g)].map((match) => match[1]);
-
-        // type名またはmemberを一意に解釈できないブロックを拒否する。
-        if (names.length !== 1 || members.length === 0) {
-            // XMLの対象位置を推測せずmanifest全体を構成エラーにする。
-            throw new Error(`${manifestLabel}に解釈できないtypes定義があります。`);
+    for (const { name, members } of definition.types ?? []) {
+        // 重複したnameや空のmembersがあれば分割manifest全体を拒否する。
+        if (
+            typeof name !== 'string' ||
+            !name ||
+            !members?.length ||
+            members.some((value) => typeof value !== 'string' || !value)
+        ) {
+            throw new Error(manifestLabel + 'に解釈できないtypes定義があります。');
         }
-
-        // 同じmanifest内でtypeブロックが重複すると取得範囲が不明瞭になるため拒否する。
-        if (types.has(names[0])) {
-            // 重複したmetadata typeを修正対象として明示する。
-            throw new Error(`${manifestLabel}でmetadata typeが重複しています: ${names[0]}`);
+        if (types.has(name)) {
+            throw new Error(manifestLabel + 'でmetadata typeが重複しています: ' + name);
         }
-
-        // 構造を確認できたmetadata type名を追加する。
-        types.add(names[0]);
+        types.add(name);
     }
 
     // 取得対象がないmanifestを実行対象として扱わない。
@@ -119,7 +117,7 @@ function parseManifestSource(source, manifestLabel) {
     }
 
     // 後続のversion比較とtype数集計に必要な解析結果を返す。
-    return { types, version: versions[0] };
+    return { types, version };
 }
 
 // 分割manifestを唯一の取得定義として、構造とAPI versionを検証する。

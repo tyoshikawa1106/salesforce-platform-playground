@@ -21,6 +21,7 @@ private with sharing class TaskCleanupBatchTest {
 
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
+            batch.isSandbox = true;
             Database.QueryLocatorIterator candidates = batch.start(null).iterator();
             Set<Id> selected = new Set<Id>();
             while (candidates.hasNext()) {
@@ -61,6 +62,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
+            batch.isSandbox = true;
             Id jobId = Database.executeBatch(batch);
             Test.stopTest();
 
@@ -128,6 +130,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
+            batch.isSandbox = true;
             Database.executeBatch(batch);
             Test.stopTest();
 
@@ -165,6 +168,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
+            batch.isSandbox = true;
             Database.QueryLocator locator = batch.start(null);
             Database.QueryLocatorIterator candidates = locator.iterator();
             Task selected = (Task)candidates.next();
@@ -185,6 +189,31 @@ private with sharing class TaskCleanupBatchTest {
                     IsClosed = true
             ];
             Assert.areEqual(1, closedCount);
+        }
+    }
+
+    /**
+     * Sandbox以外では直接起動でも候補取得と削除を拒否
+     */
+    @IsTest
+    static void testStart() {
+        System.runAs(testAdminUser) {
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            batch.isSandbox = false;
+            Test.startTest();
+            try {
+                batch.start(null);
+                Assert.fail('対象外の組織で候補が取得されました。');
+            } catch (AsyncException e) {
+                Assert.isTrue(e.getMessage().contains('Sandbox'));
+            }
+            try {
+                batch.execute(null, new List<Task>());
+                Assert.fail('開始前の処理単位が受け付けられました。');
+            } catch (AsyncException e) {
+                Assert.isTrue(e.getMessage().contains('開始条件'));
+            }
+            Test.stopTest();
         }
     }
 }

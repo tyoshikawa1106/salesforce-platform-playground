@@ -58,11 +58,18 @@ export function fieldListView(fields, search, type, previous, classifyData, trac
 /**
  * 分類設定の編集サマリー
  */
-export function classifySummary(edits) {
+export function classifySummary(edits, fields = []) {
     // 件数と対象のAPI名を同じ結果へまとめる
-    const result = { changeCount: 0, inputErrorCount: 0 };
+    const result = { changeCount: 0, inputErrorCount: 0, saveErrors: [] };
+    // 保存エラーがあるときだけ表示名の索引を作る
+    let labels;
     // 同じ行の変更判定を集計と絞り込みで共有
-    for (const state of Object.values(edits)) {
+    for (const [apiName, state] of Object.entries(edits)) {
+        // 編集状態を変更せず失敗理由に表示名を付与
+        if (state.error) {
+            labels ??= new Map(fields.map(field => [field.apiName, field.label]));
+            result.saveErrors.push({ apiName, label: labels.get(apiName) || apiName, message: state.error });
+        }
         // 分類値と所有者IDの比較は各行で一度だけ行う
         const changed = classifyChanged(state);
         // 未確定入力は変更件数と分けて数える
@@ -174,7 +181,7 @@ export function createClassifyEdits(rows) {
 /**
  * 分類設定の変更判定
  */
-export function classifyChanged(state) {
+function classifyChanged(state) {
     // 編集開始前の行を変更ありと扱わない
     if (!state?.original) {
         // 初期値がない項目は変更対象から除外
@@ -190,7 +197,7 @@ export function classifyChanged(state) {
 /**
  * 現在値を含む選択肢
  */
-export function includeCurrentOptions(options, values) {
+function includeCurrentOptions(options, values) {
     // 有効な候補を元の順番で維持
     const result = [...options];
     // 同じ値を重複させない
@@ -360,7 +367,7 @@ export function classifyChanges(edits) {
 /**
  * 分類設定の入力検証
  */
-export function hasInvalidClassifyInput(state) {
+function hasInvalidClassifyInput(state) {
     // 所有者と各分類属性のエラーを別々に保持
     return Object.values(state?.inputErrors || {}).some(Boolean);
 }
@@ -474,16 +481,6 @@ export function clientErrorDetails(error, operation, phase) {
         ? error.name : (error?.body ? 'SalesforceError' : 'Error');
     // 処理名・発生箇所・エラー種別から診断情報を作成
     return createLogDetails({ source: 'objectExplorer.js', operation, phase, errorType, stack: error?.stack });
-}
-
-/**
- * 分類保存エラーの一覧
- */
-export function classifySaveErrors(edits = {}, fields = []) {
-    // 同じAPI名の表示ラベルだけを対応付け
-    const labels = new Map(fields.map((field) => [field.apiName, field.label]));
-    // 編集中の値を変更せずサーバーが返した失敗理由を保持
-    return Object.entries(edits).filter(([, edit]) => edit.error).map(([apiName, edit]) => ({ apiName, label: labels.get(apiName) || apiName, message: edit.error }));
 }
 
 /**

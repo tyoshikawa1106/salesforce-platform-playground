@@ -514,6 +514,18 @@ describe('処理場所付きエラー表示', () => {
         expect(element.isConnected).toBe(true);
         await expect(element).toBeAccessible();
     });
+    it('ケース切替後の正常な一覧には前の件数取得エラーを表示しない', async () => {
+        const element = createComponent();
+        getEmailMessageCount.error({ message: '件数の取得に失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        element.recordId = '500000000000002AAA';
+        await flushPromises();
+        await emitCountAndPage(0, emptyPage);
+        expect(element.shadowRoot.querySelector('lightning-card').title).toContain('(0)');
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
 });
 
 it('件数取得後に末尾のメールが消えたら再読み込みを案内する', async () => {

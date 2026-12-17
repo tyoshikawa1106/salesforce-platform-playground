@@ -3,6 +3,8 @@
  */
 public with sharing class TestDataDeleteBatchWrapper {
 
+    private static TestDataDeleteService service = new TestDataDeleteService();
+
     public List<String> objectNames;
     public Integer position;
     // カスタム価格の削除後だけ標準価格の段階へ進む
@@ -21,7 +23,7 @@ public with sharing class TestDataDeleteBatchWrapper {
      */
     public TestDataDeleteBatchWrapper() {
         // ファイルは全バージョンを含むContentDocument単位で削除
-        this.objectNames = new TestDataDeleteService().getObjectNames();
+        this.objectNames = service.getObjectNames();
         // 状態は独自レコードに保存せずバッチインスタンスで保持
         this.position = 0;
         this.standardPricePhase = false;

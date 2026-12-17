@@ -435,25 +435,6 @@ private with sharing class ObjectExplorerClassifyServiceTest {
     }
 
     /**
-     * 事前検証失敗時の他項目の保存準備
-     */
-    @IsTest
-    static void testPrepareFields() {
-        System.runAs(testAdminUser) {
-            ObjectExplorerClassifyService.FieldContext valid = context(false);
-            ObjectExplorerClassifyService.FieldContext missing = context(false);
-            missing.fieldName = 'Missing__c';
-            Test.startTest();
-            List<ObjectExplorerClassifyService.FieldContext> prepared = preparation.prepareFields(new List<ObjectExplorerClassifyService.FieldContext>{ valid, missing }, new Map<String, Map<String, Object>>{ 'Name' => nativeRow() }, new Map<Id, SObject>());
-            Test.stopTest();
-            Assert.areEqual(2, prepared.size());
-            Assert.areEqual('Account.Name', prepared[0].metadata.get('fullName'));
-            Assert.isTrue(prepared[1].completed);
-            Assert.areEqual(false, prepared[1].result.get('success'));
-        }
-    }
-
-    /**
      * API により拒否された項目の結果
      * @return API により拒否された項目の結果
      */

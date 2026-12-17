@@ -15,7 +15,7 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     public Database.QueryLocator start(Database.BatchableContext context) {
         // 自身以外の実行中ジョブを取得して開始条件を再確認
         List<AsyncApexJob> others = this.selector.getOtherActiveJobs(context.getJobId());
-        this.wrapper = this.service.checkStartConditions(this.wrapper, others);
+        this.wrapper = this.service.checkStartConditions(this.wrapper, others, this.selector.getPermissions());
         // 判定済みの理由に従って対象を選択
         return createStartQuery(this.wrapper.errorMessage);
     }
@@ -48,7 +48,7 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
         // DML結果と照合する削除対象を保持
         List<Account> accounts = (List<Account>) scope;
         // 削除可否を判定し、中止した対象を失敗件数へ反映
-        this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts);
+        this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts, this.selector.getPermissions());
         // エラーがあれば今回の削除を終了
         if (String.isNotEmpty(this.wrapper.errorMessage)) {
             return;

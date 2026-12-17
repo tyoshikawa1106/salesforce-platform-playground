@@ -25,11 +25,11 @@ public with sharing class SandboxMaskingObjectService {
 
         /**
          * 更新可能な項目定義の取得
-         * @param objectName 対象オブジェクトのAPI名
+         * @param objectNames 対象オブジェクトのAPI名
          * @param names 確認する項目のAPI名
          * @return 候補のうち更新可能な項目定義
          */
-        List<EntityParticle> getWritableFields(String objectName, Set<String> names);
+        List<EntityParticle> getWritableFields(Set<String> objectNames, Set<String> names);
     }
 
     /**
@@ -132,32 +132,73 @@ public with sharing class SandboxMaskingObjectService {
      * @return 更新可能な候補の正式な項目名
      */
     public Set<String> getWritableFieldNames(Schema.DescribeSObjectResult info, Set<String> names) {
-        Map<String, Schema.SObjectField> fields = info.fields.getMap();
-        Set<String> writable = new Set<String>();
-        Set<String> unresolved = new Set<String>();
-        for (String name : names) {
-            Schema.SObjectField token = fields.get(name);
-            if (token == null) {
-                continue;
-            }
-            Schema.DescribeFieldResult field = token.getDescribe();
-            if (field.isCalculated() || field.isAutoNumber()) {
-                continue;
-            }
-            if (field.isUpdateable()) {
-                writable.add(field.getName());
-            } else {
-                // FLSを含むDescribeで判定できない項目は組織の項目定義で確認
-                unresolved.add(field.getName());
+        // 単一対象の再検証にも受付と同じ判定を適用
+        Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{info.getSObjectType() => names};
+        return getWritableFieldsByObject(candidates).get(info.getName());
+    }
+
+    /**
+     * Describeで確定しない項目だけを全対象で一度に照合
+     * @param candidates 対象の型ごとの置換候補の項目 API 名
+     * @return オブジェクト API 名ごとの更新可能な候補。該当項目がなければ空集合
+     */
+    public Map<String, Set<String>> getWritableFieldsByObject(Map<Schema.SObjectType, Set<String>> candidates) {
+        Map<String, Set<String>> writableByObject = new Map<String, Set<String>>();
+        // 照会結果を元のオブジェクトと項目の組で照合できるように保持
+        Map<String, Set<String>> unresolvedByObject = new Map<String, Set<String>>();
+        Set<String> unresolvedNames = new Set<String>();
+        for (Schema.SObjectType objectType : candidates.keySet()) {
+            Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+            FieldAccess access = new FieldAccess(info, candidates.get(objectType));
+            writableByObject.put(info.getName(), access.writable);
+            if (!access.unresolved.isEmpty()) {
+                unresolvedByObject.put(info.getName(), access.unresolved);
+                unresolvedNames.addAll(access.unresolved);
             }
         }
-        // Describeで確定しない候補をまとめて照合
-        String objectName = info.getName();
-        // Describeだけでは判定できなかった項目の更新可否を取得
-        List<EntityParticle> definitions = this.provider.getWritableFields(objectName, unresolved);
+        // Describeで全候補が確定した場合はメタデータを照会しない
+        if (unresolvedNames.isEmpty()) {
+            return writableByObject;
+        }
+        List<EntityParticle> definitions = this.provider.getWritableFields(unresolvedByObject.keySet(), unresolvedNames);
         for (EntityParticle definition : definitions) {
-            writable.add(definition.QualifiedApiName);
+            String objectName = definition.EntityDefinition.QualifiedApiName;
+            // 別の対象でのみ指定された同名項目を取り込まない
+            if (unresolvedByObject.get(objectName).contains(definition.QualifiedApiName)) {
+                writableByObject.get(objectName).add(definition.QualifiedApiName);
+            }
         }
-        return writable;
+        return writableByObject;
+    }
+
+    /** 一対象の置換候補を、更新可能な項目と定義の照合が必要な項目に分類 */
+    private class FieldAccess {
+        public Set<String> writable = new Set<String>();
+        public Set<String> unresolved = new Set<String>();
+
+        /**
+         * 自動採番と計算項目を除外し、実行ユーザーの更新権限を確認
+         * @param info 対象オブジェクトの定義
+         * @param names 置換候補の項目名
+         */
+        public FieldAccess(Schema.DescribeSObjectResult info, Set<String> names) {
+            Map<String, Schema.SObjectField> fields = info.fields.getMap();
+            for (String name : names) {
+                Schema.SObjectField token = fields.get(name);
+                if (token == null) {
+                    continue;
+                }
+                Schema.DescribeFieldResult field = token.getDescribe();
+                if (field.isCalculated() || field.isAutoNumber()) {
+                    continue;
+                }
+                if (field.isUpdateable()) {
+                    writable.add(field.getName());
+                } else {
+                    // FLSを含むDescribeで判定できない項目は組織の項目定義で確認
+                    unresolved.add(field.getName());
+                }
+            }
+        }
     }
 }

@@ -32,7 +32,7 @@ sf project deploy quick --job-id VALIDATION_ID --target-org "<org-name>" --wait 
 
 ## リリース対象資材一覧
 
-`admin-toolkit.zip` の `package.xml`（API 68.0）に準拠。LWC はバンドル単位で集計し、Apex テストも含む。「—」は独立した表示名のない資材。
+`admin-toolkit.zip` の `package.xml`（API 68.0）に準拠。LWC はバンドル単位で集計。ApexClass は本体 61 件と同名テスト 61 件を含む。「—」は独立した表示名のない資材。
 
 | 種別                     |    件数 |
 | ------------------------ | ------: |

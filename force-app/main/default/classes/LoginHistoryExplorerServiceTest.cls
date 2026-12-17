@@ -24,6 +24,12 @@ private class LoginHistoryExplorerServiceTest {
             Assert.areEqual(Date.newInstance(2024, 3, 1), valid.endAt.date());
             Assert.areEqual(Date.newInstance(2024, 2, 29), valid.startAt.date());
 
+            // 全期間検索は初回の基準時刻を保持し、状況の空白だけを除去
+            LoginHistoryExplorerService.Criteria entire = service.readCriteria('{"allHistory":true,"cutoff":"2024-03-01T00:00:00Z","status":" Success "}');
+            Assert.isNull(entire.startAt);
+            Assert.areEqual(Datetime.newInstanceGmt(2024, 3, 1, 0, 0, 0), entire.endAt);
+            Assert.areEqual('Success', entire.getHistoryTerms().get('Status'));
+
             // 指定日・複数項目の行単位の照合
             String request = '{"monthStart":"2024-02-01","day":"2024-02-10","historyFilter":{'
                 + '"application":"Browser","browser":"Chrome","platform":"Linux","loginUrl":"example.test","loginSubType":"Other","tlsProtocol":"TLS 1.3","countryIso":"JP","optionsIsPost":"false"}}';
@@ -49,6 +55,12 @@ private class LoginHistoryExplorerServiceTest {
             LoginHistoryExplorerWrapper excluded = service.buildPage(records, 1, new Map<String, String>{'Status' => 'Success'});
             Assert.isTrue(excluded.records.isEmpty());
             Assert.areEqual(records[0].LoginTime, excluded.nextTime);
+
+            // 全期間検索は初回の基準時刻を保持し、状況の空白だけを除去
+            LoginHistoryExplorerService.Criteria entire = service.readCriteria('{"allHistory":true,"cutoff":"2024-03-01T00:00:00Z","status":" Success "}');
+            Assert.isNull(entire.startAt);
+            Assert.areEqual(Datetime.newInstanceGmt(2024, 3, 1, 0, 0, 0), entire.endAt);
+            Assert.areEqual('Success', entire.getHistoryTerms().get('Status'));
 
             // 指定日・複数項目の行単位の照合
             String request = '{"monthStart":"2024-02-01","day":"2024-02-10","historyFilter":{'
@@ -99,6 +111,18 @@ private class LoginHistoryExplorerServiceTest {
             Test.stopTest();
             Assert.areEqual(users[0].Username, labels.usernames.get(testAdminUser.Id));
             Assert.areEqual(users[0].Name, labels.displayNames.get(testAdminUser.Id));
+        }
+    }
+
+    /** 同じ利用者の複数のログインを一つの照会対象にまとめる */
+    @IsTest
+    static void testCollectUserIds() {
+        System.runAs(testAdminUser) {
+            LoginHistory row = (LoginHistory)JSON.deserialize(JSON.serialize(new Map<String, Id>{'UserId' => testAdminUser.Id}), LoginHistory.class);
+            Test.startTest();
+            Set<Id> ids = service.collectUserIds(new List<LoginHistory>{row, row});
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{testAdminUser.Id}, ids);
         }
     }
 }

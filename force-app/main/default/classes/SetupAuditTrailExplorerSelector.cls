@@ -13,21 +13,16 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * 実行ユーザーの履歴参照権限
      * @return 現在のセッションに適用される権限
      */
-    public static List<UserPermissionAccess> getPermissions() {
-        try {
-            // 権限の付与元を問わず、現在のユーザーに対する実効値を取得
-            return [
-                SELECT
-                     PermissionsViewSetupAuditTrail
-                FROM
-                    UserPermissionAccess
-                WITH USER_MODE
-                LIMIT 1
-            ];
-        } catch (QueryException e) {
-            // 照会できない場合は権限未確認として扱う
-            return new List<UserPermissionAccess>();
-        }
+    public List<UserPermissionAccess> getPermissions() {
+        // 権限の付与元を問わず、現在のユーザーに対する実効値を取得
+        return [
+            SELECT
+                 PermissionsViewSetupAuditTrail
+            FROM
+                UserPermissionAccess
+            WITH USER_MODE
+            LIMIT 1
+        ];
     }
 
     /**
@@ -51,7 +46,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @param usernames 履歴に含まれるログイン名
      * @return 参照できる代理ユーザー、未指定の場合は空の一覧
      */
-    public static List<User> selectDelegates(Set<String> usernames) {
+    public List<User> selectDelegates(Set<String> usernames) {
         // 代理操作のないページでは照会を省略
         if (usernames == null || usernames.isEmpty()) {
             // 候補を全ユーザーに拡大しない
@@ -71,7 +66,7 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @param criteria 取得範囲と絞り込み条件。
      * @return 条件に一致する件数。
      */
-    public static Integer countMatches(Criteria criteria) {
+    public Integer countMatches(Criteria criteria) {
         Map<String, Object> binds = buildFilterBinds(criteria);
         // 選択された絞り込み条件とバインド値を対応付ける
         String whereClause = buildFilters(criteria);
@@ -88,8 +83,36 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @param sizeLimit ページに含める最大件数。
      * @return 指定条件の履歴レコード。
      */
-    public static List<SetupAuditTrail> selectPage(Criteria criteria, Projection fieldSet, Integer sizeLimit) {
-        // 条件値はすべてバインド変数で渡す
+    public List<SetupAuditTrail> selectPage(Criteria criteria, Projection fieldSet, Integer sizeLimit) {
+        // 一覧とCSVで同じ期間・絞り込み・再開位置を適用
+        Map<String, Object> binds = buildPageBinds(criteria, sizeLimit);
+        // 表示に必要な項目だけを一括取得
+        return Database.queryWithBinds(buildPageQuery(criteria, fieldSet), binds, AccessLevel.USER_MODE);
+    }
+
+    /**
+     * CSVの明細を先読み行まで一度の照会で取得
+     * @param criteria 一覧と共通の検索条件と前ページ末尾の日時・ID
+     * @param sizeLimit 先読みを含む最大取得件数
+     * @return 大きな本文をまとめて保持せずに順次読み取れる照会結果
+     */
+    public Database.QueryLocator selectCsvRows(Criteria criteria, Integer sizeLimit) {
+        // 出力列と履歴の並び順を一覧に合わせる
+        String query = buildPageQuery(criteria, Projection.DETAIL);
+        // 取得を再開する場合だけ日時とIDを指定
+        Map<String, Object> binds = buildPageBinds(criteria, sizeLimit);
+        // 実行ユーザーから見える履歴だけを出力対象にする
+        return Database.getQueryLocatorWithBinds(query, binds, AccessLevel.USER_MODE);
+    }
+
+    /**
+     * 再開位置と先読みを含めた取得範囲
+     * @param criteria 一覧またはCSVの検索条件
+     * @param sizeLimit 取得件数の上限
+     * @return 履歴ページのSOQLに渡すバインド値
+     */
+    private static Map<String, Object> buildPageBinds(Criteria criteria, Integer sizeLimit) {
+        // 件数照会と同じ絞り込み条件を適用
         Map<String, Object> binds = buildFilterBinds(criteria);
         // 画面ごとの取得上限を照会に適用
         binds.put('sizeLimit', sizeLimit);
@@ -100,8 +123,8 @@ public with sharing class SetupAuditTrailExplorerSelector {
             // 直前ページの最終日時を境界に指定
             binds.put('nextTime', criteria.nextTime);
         }
-        // 画面で必要なページを一括取得
-        return Database.queryWithBinds(buildPageQuery(criteria, fieldSet), binds, AccessLevel.USER_MODE);
+        // 呼び出し元の検索条件は変更しない
+        return binds;
     }
 
     /**

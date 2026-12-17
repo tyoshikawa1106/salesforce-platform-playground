@@ -90,7 +90,8 @@ export default class CaseEmailMessageList extends LightningElement {
             this.loadedRecordId = undefined;
             // 新しいケースの初期ページが届くまで操作を待つ
             this.hasLoadedInitialPage = false;
-            // 前のケースの全体エラーを破棄
+            // 診断情報もケース単位で破棄し、次の正常な一覧に残さない
+            this.clientError = undefined;
             this.errorMessage = undefined;
             // 前のケースの追加取得エラーを破棄
             this.loadMoreErrorMessage = undefined;

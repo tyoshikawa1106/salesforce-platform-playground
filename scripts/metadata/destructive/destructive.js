@@ -2,6 +2,7 @@
 // 用途: Default Target Orgを確認・承認し、dry-run成功後に同じ対象のメタデータを削除する。
 
 const fs = require('node:fs');
+const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const os = require('node:os');
 const path = require('node:path');
 const { createApprovalPrompt, isApproved } = require('../../common/approval');
@@ -23,42 +24,36 @@ function validateDestructiveManifest({
     readFileSync = fs.readFileSync,
     contents = readFileSync(path.join(defaultRepoRoot, destructiveManifest))
 } = {}) {
-    // XMLの内容を文字列として検証する。
+    // コメントを対象から除外し、閉じタグの欠落や不正な構造は組織照合前に拒否する。
     const manifest = contents.toString('utf8');
-
-    // 作業用プレースホルダーを実在するmetadata名として扱わない。
-    if (manifest.includes('REPLACE_WITH_')) {
-        throw new Error('manifest/destructiveChanges.xmlにプレースホルダーが残っています。');
+    if (XMLValidator.validate(manifest) !== true) {
+        throw new Error('manifest/destructiveChanges.xmlのXML形式が不正です。');
     }
-
-    // types要素の開始と終了が一致しないmanifestを部分的に解釈しない。
-    const openingTypeCount = manifest.match(/<types>/g)?.length ?? 0;
-    // 閉じタグ数を数えて開始タグ数と照合する。
-    const closingTypeCount = manifest.match(/<\/types>/g)?.length ?? 0;
-
-    // 削除対象が空または不完全な状態では組織確認やSalesforce CLIを開始しない。
-    if (openingTypeCount === 0 || openingTypeCount !== closingTypeCount) {
+    // 空のmembersも検出できるよう、単一要素を含めて配列で扱う。
+    const parser = new XMLParser({
+        parseTagValue: false,
+        isArray: (name) => name === 'types' || name === 'members'
+    });
+    const types = parser.parse(manifest).Package?.types;
+    if (!types?.length) {
         throw new Error('manifest/destructiveChanges.xmlに削除対象が設定されていません。');
     }
-
-    // 各metadata typeの要素を個別に検査する。
-    for (const match of manifest.matchAll(/<types>([\s\S]*?)<\/types>/g)) {
-        // 検査するtypes要素の内容を取り出す。
-        const typeBody = match[1];
-        // 空白を除いたmetadata type名を列挙する。
-        const names = [...typeBody.matchAll(/<name>\s*([^<]+?)\s*<\/name>/g)].map((nameMatch) => nameMatch[1].trim());
-        // 明示指定された削除対象名を列挙する。
-        const members = [...typeBody.matchAll(/<members>\s*([^<]+?)\s*<\/members>/g)].map((memberMatch) =>
-            memberMatch[1].trim()
-        );
-
-        // type名を推測せず、1つのnameと1件以上のmembersがある場合だけ許可する。
-        if (names.length !== 1 || names[0] === '' || members.length === 0 || members.some((member) => member === '')) {
+    for (const { name, members } of types) {
+        // 未置換の作業用名称を実在するメタデータ名として扱わない。
+        if ([name, ...(members ?? [])].some((value) => typeof value === 'string' && value.includes('REPLACE_WITH_'))) {
+            throw new Error('manifest/destructiveChanges.xmlにプレースホルダーが残っています。');
+        }
+        // 重複したnameや空の対象を部分的に解釈しない。
+        if (
+            typeof name !== 'string' ||
+            !name ||
+            !members?.length ||
+            members.some((value) => typeof value !== 'string' || !value)
+        ) {
             throw new Error('manifest/destructiveChanges.xmlの削除対象形式が不正です。');
         }
-
-        // ワイルドカードでは削除範囲を個別指定できないため許可しない。
-        if (members.includes('*')) {
+        // 削除範囲を個別指定できないパターンは許可しない。
+        if (members.some((member) => member.includes('*'))) {
             throw new Error('manifest/destructiveChanges.xmlの削除対象にワイルドカードは使用できません。');
         }
     }

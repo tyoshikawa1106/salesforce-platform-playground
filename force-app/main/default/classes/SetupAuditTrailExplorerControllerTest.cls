@@ -4,6 +4,8 @@
 @IsTest
 private class SetupAuditTrailExplorerControllerTest {
 
+    private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -37,7 +39,7 @@ private class SetupAuditTrailExplorerControllerTest {
             Map<String, Object> query = new Map<String, Object>{ 'monthStart' => month, 'cutoff' => cutoff };
             Assert.areEqual(cutoff, SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
             query.put('monthStart', month.addMonths(-1));
-            Assert.areEqual(SetupAuditTrailExplorerService.getMidnight(month),
+            Assert.areEqual(service.getMidnight(month),
                 SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
             Test.stopTest();
         }
@@ -107,10 +109,12 @@ private class SetupAuditTrailExplorerControllerTest {
     static void testExportAllHistory() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 初回照会時の取得上限
+            // 収録件数にかかわらず、権限確認とCSV明細は各一度だけ照会
+            Integer beforeQueries = Limits.getQueries();
             Datetime beforeRequest = System.now();
             SetupAuditTrailExplorerWrapper initialResult = SetupAuditTrailExplorerController.exportAllHistory(null, null, null);
             Datetime afterRequest = System.now();
+            Assert.areEqual(beforeQueries + 2, Limits.getQueries());
             Assert.isTrue(initialResult.cutoff >= beforeRequest && initialResult.cutoff <= afterRequest);
 
             // 継続ページへの取得上限の引き継ぎ

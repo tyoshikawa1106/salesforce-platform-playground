@@ -29,6 +29,15 @@ private class ApexBatchExplorerServiceTest {
             ApexBatchExplorerService.Criteria next = service.getCriteria(filters);
             Assert.areEqual(job.Id,next.beforeId);
             Assert.areEqual(job.CreatedDate,next.beforeTime);
+            filters = new ApexBatchExplorerService.Filters();
+            filters.tab = 'batch';
+            criteria = service.getCriteria(filters);
+            Assert.areEqual('Batchable', criteria.interfaceName);
+            Assert.areEqual('Database', criteria.namespacePrefix);
+            filters.tab = 'scheduler';
+            criteria = service.getCriteria(filters);
+            Assert.areEqual('Schedulable', criteria.interfaceName);
+            Assert.areEqual('System', criteria.namespacePrefix);
             Test.stopTest();
         }
     }
@@ -67,6 +76,15 @@ private class ApexBatchExplorerServiceTest {
             Assert.areEqual('更新者',page.rows[0].get('modifiedBy'));
             Assert.areEqual(63.0,page.rows[0].get('apiVersion'));
             Assert.areEqual('A',page.nextCursor);
+
+            // 内部クラスの予約を外側のクラスの予約として数えない
+            ApexTypeImplementor outerClass = (ApexTypeImplementor)JSON.deserialize('{"ClassName":"Daily","ApexClassId":"01p000000000001"}', ApexTypeImplementor.class);
+            ApexTypeImplementor innerClass = (ApexTypeImplementor)JSON.deserialize('{"ClassName":"Daily.Sub","ApexClassId":"01p000000000001"}', ApexTypeImplementor.class);
+            Map<Id, List<String>> names = new Map<Id, List<String>>{outerClass.ApexClassId => new List<String>{'朝','夜'}};
+            ApexBatchExplorerWrapper schedulers = service.buildClasses(new List<ApexTypeImplementor>{outerClass, innerClass}, names, 2);
+            Assert.areEqual(2, schedulers.rows[0].get('count'));
+            Assert.areEqual('朝、夜', schedulers.rows[0].get('reservations'));
+            Assert.isFalse(schedulers.rows[1].containsKey('count'));
             Test.stopTest();
         }
     }
@@ -133,4 +151,61 @@ private class ApexBatchExplorerServiceTest {
         }
     }
 
+    /** 予約の識別子を照会条件へ反映 */
+    @IsTest
+    static void testGetScheduleIds() {
+        System.runAs(testAdminUser) {
+            CronTrigger schedule = (CronTrigger)JSON.deserialize('{"Id":"08e000000000001"}', CronTrigger.class);
+            Test.startTest();
+            Set<Id> ids = service.getScheduleIds(new List<CronTrigger>{schedule});
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{schedule.Id}, ids);
+        }
+    }
+
+    /** 関連ジョブのない予約をクラスに割り当てない */
+    @IsTest
+    static void testGetReservations() {
+        System.runAs(testAdminUser) {
+            CronTrigger schedule = (CronTrigger)JSON.deserialize('{"Id":"08e000000000001"}', CronTrigger.class);
+            Test.startTest();
+            Map<Id, List<String>> reservations = service.getReservations(new List<CronTrigger>{schedule}, new List<AggregateResult>());
+            Test.stopTest();
+            Assert.isTrue(reservations.isEmpty());
+        }
+    }
+
+    /** 同じ所有者の予約を一つの参照先にまとめる */
+    @IsTest
+    static void testCollectOwnerIds() {
+        System.runAs(testAdminUser) {
+            CronTrigger schedule = (CronTrigger)JSON.deserialize(JSON.serialize(new Map<String, Id>{'OwnerId' => testAdminUser.Id}), CronTrigger.class);
+            Test.startTest();
+            Set<Id> ids = service.collectOwnerIds(new List<CronTrigger>{schedule, schedule});
+            Test.stopTest();
+            Assert.areEqual(new Set<Id>{testAdminUser.Id}, ids);
+        }
+    }
+
+    /** 履歴のジョブ識別子と予約の時刻表示を各タブの列に対応付ける */
+    @IsTest
+    static void testGetColumns() {
+        System.runAs(testAdminUser) {
+            ApexBatchExplorerService.ColumnBuilder builder = new ApexBatchExplorerService.ColumnBuilder();
+            Test.startTest();
+            List<Map<String, String>> history = builder.getColumns('history');
+            List<Map<String, String>> schedule = builder.getColumns('schedule');
+            List<Map<String, String>> batches = builder.getColumns('batch');
+            List<Map<String, String>> schedulers = builder.getColumns('scheduler');
+            Assert.areEqual('allowsCallouts', batches[3].get('fieldName'));
+            Assert.areEqual('stateful', batches[4].get('fieldName'));
+            Assert.areEqual('count', schedulers[3].get('fieldName'));
+            Assert.areEqual('reservations', schedulers[4].get('fieldName'));
+            Test.stopTest();
+            Assert.areEqual(10, history.size());
+            Assert.areEqual('id', history[0].get('fieldName'));
+            Assert.areEqual('cron', schedule[3].get('fieldName'));
+            Assert.areEqual('予約タイムゾーン', schedule[4].get('label'));
+        }
+    }
 }

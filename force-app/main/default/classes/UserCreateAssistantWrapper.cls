@@ -254,4 +254,26 @@ public with sharing class UserCreateAssistantWrapper {
             throw issues.createException();
         }
     }
+
+    /**
+     * コピー元の権限付与を照会する条件
+     * @return 個別またはグループの引き継ぎを要求した場合にtrue
+     */
+    public Boolean shouldCopyAccess() {
+        return this.copyPermissionSets == true || this.copyPermissionSetGroups == true;
+    }
+
+    /**
+     * 登録後に確定したユーザーだけを権限付与の対象にする
+     * @param createdId 登録に成功したユーザーID
+     * @return フォームの値を含まない権限付与条件
+     */
+    public UserCreateAssistantWrapper createGrantRequest(Id createdId) {
+        // 画面入力からは引き継ぎの選択だけを使用
+        UserCreateAssistantWrapper wrapper = new UserCreateAssistantWrapper();
+        wrapper.targetId = createdId;
+        wrapper.copyPermissionSets = this.copyPermissionSets;
+        wrapper.copyPermissionSetGroups = this.copyPermissionSetGroups;
+        return wrapper;
+    }
 }

@@ -19,18 +19,18 @@ public with sharing class SandboxMaskingSelector {
 
     /**
      * スキーマ上で更新可能な候補項目の取得
-     * @param objectName 対象オブジェクトAPI名
+     * @param objectNames 対象オブジェクトAPI名
      * @param names 定義を確認する候補項目名
      * @return 更新可能な項目定義
      */
-    public List<EntityParticle> selectWritableFields(String objectName, Set<String> names) {
-        if (String.isBlank(objectName) || names == null || names.isEmpty()) {
+    public List<EntityParticle> selectWritableFields(Set<String> objectNames, Set<String> names) {
+        if (objectNames == null || objectNames.isEmpty() || names == null || names.isEmpty()) {
             return new List<EntityParticle>();
         }
         return [
-            SELECT QualifiedApiName
+            SELECT EntityDefinition.QualifiedApiName, QualifiedApiName
             FROM EntityParticle
-            WHERE EntityDefinition.QualifiedApiName = :objectName AND QualifiedApiName IN :names AND IsUpdatable = true
+            WHERE EntityDefinition.QualifiedApiName IN :objectNames AND QualifiedApiName IN :names AND IsUpdatable = true
             WITH SYSTEM_MODE
         ];
     }
@@ -83,7 +83,7 @@ public with sharing class SandboxMaskingSelector {
      * マスキング実行権限の照会
      * @return 実行ユーザーの実効権限、取得できなければ空の一覧
      */
-    public static List<UserPermissionAccess> selectPermissions() {
+    public List<UserPermissionAccess> selectPermissions() {
         // 画面とバッチの実行者本人の権限に限定
         return [
             SELECT PermissionsModifyAllData

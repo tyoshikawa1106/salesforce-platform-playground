@@ -80,7 +80,7 @@ describe('オブジェクトエクスプローラーの表示・分類契約', (
     it('分類変更と不正入力を独立して集計する', () => {
         const edits = changedEdits();
         edits.Name.inputErrors = { owner: '候補を選択' };
-        expect(classifySummary(edits)).toEqual({ changeCount: 1, inputErrorCount: 1 });
+        expect(classifySummary(edits)).toEqual({ changeCount: 1, inputErrorCount: 1, saveErrors: [] });
         expect(classifyInput('businessStatus', 'Unknown', options, edits.Name.original).valid).toBe(false);
         expect(classifyInput('businessStatus', '', options, edits.Name.original)).toEqual({ valid: true, value: '' });
         expect(classifyChanges(edits)[0]).toMatchObject({ apiName: 'Name', draft: { businessStatus: 'Active', ownerId: '' } });
@@ -265,13 +265,12 @@ it('スタックのないAPIエラーでも処理名と種別を表示する', (
 
 
 it('保存失敗一覧は編集入力を変更せずAPI名と表示ラベルを対応付ける', () => {
-    const { classifySaveErrors } = require('../objectExplorerLogic');
     const edits = Object.freeze({ Name: Object.freeze({ error: 'HTTP 403' }), Other__c: Object.freeze({ error: '競合' }), Success__c: Object.freeze({ error: '' }) });
-    expect(classifySaveErrors(edits, [{ apiName: 'Name', label: '名前' }])).toEqual([
+    expect(classifySummary(edits, [{ apiName: 'Name', label: '名前' }]).saveErrors).toEqual([
         { apiName: 'Name', label: '名前', message: 'HTTP 403' },
         { apiName: 'Other__c', label: 'Other__c', message: '競合' }
     ]);
-    expect(classifySaveErrors()).toEqual([]);
+    expect(classifySummary({}).saveErrors).toEqual([]);
 });
 
 

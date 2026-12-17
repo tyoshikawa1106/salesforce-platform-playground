@@ -10,13 +10,28 @@ public with sharing class SandboxMaskingService {
     private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
     @TestVisible
     private static OrganizationContext currentOrganization = new OrganizationContext();
-    private OrganizationContext organization = currentOrganization;
+    // 画面は現在の判定元を使い、バッチは受付時の判定元を次のトランザクションへ渡す
+    private OrganizationContext organization;
+
+    /** 組織判定の有効期間を決める実行経路 */
+    public enum Execution { SCREEN, BATCH }
 
     /**
      * マスキング対象の判定処理を設定
      * @param objects オブジェクトと項目の判定処理
      */
     public SandboxMaskingService(SandboxMaskingObjectService objects) {
+        this(objects, Execution.BATCH);
+    }
+
+    /**
+     * 画面と非同期処理で対象定義を共用し、組織の判定結果自体は保存しない
+     * @param objects 対象のオブジェクトと項目定義の取得元
+     * @param mode 受付後も判定元を引き継ぐかを決める実行経路
+     */
+    public SandboxMaskingService(SandboxMaskingObjectService objects, Execution mode) {
+        // バッチは判定元だけを引き継ぎ、実行者の権限は毎回確認
+        this.organization = mode == Execution.BATCH ? currentOrganization : null;
         // 対象の定義を各置換規則で共有
         this.objects = objects;
         // 組織の項目定義に基づく標準規則を設定
@@ -58,7 +73,7 @@ public with sharing class SandboxMaskingService {
      * @param permissions 実行者の実効権限、未取得時は実行を拒否
      */
     public void requireAccess(List<UserPermissionAccess> permissions) {
-        // 変更前に受付済みのジョブには現在の組織判定を適用する
+        // 画面と判定元を保持していない旧ジョブでは実行時点の判定元を使う
         OrganizationContext context = this.organization ?? currentOrganization;
         // 権限を一意に確認できる場合にだけ全件更新を許可
         Boolean allowed = permissions != null && permissions.size() == 1 && permissions[0]?.PermissionsModifyAllData == true;
@@ -152,14 +167,14 @@ public with sharing class SandboxMaskingService {
     public Map<String, String> getRulesFor(Schema.DescribeSObjectResult info, List<String> manualNames) {
         // 自動対象を手動指定と統合する基準に設定
         Map<String, String> rules = this.standard.getFixedRules(info);
-        if (manualNames != null) {
-            // 手動入力された項目を検証して正式名に統一
-            List<String> names = this.manual.getValidatedNames(info, manualNames);
-            for (String name : names) {
-                // 画面に表示した既定の置換方法を維持する
-                if (!rules.containsKey(name)) {
-                    rules.put(name, 'MANUAL');
-                }
+        if (manualNames == null || manualNames.isEmpty()) {
+            return rules;
+        }
+        // 画面に表示した自動置換を優先し、追加分だけを手動置換にする
+        List<String> names = this.manual.getValidatedNames(info, manualNames);
+        for (String name : names) {
+            if (!rules.containsKey(name)) {
+                rules.put(name, 'MANUAL');
             }
         }
         return rules;
@@ -192,7 +207,7 @@ public with sharing class SandboxMaskingService {
      */
     public List<SandboxMaskingWrapper> getFields(Schema.DescribeSObjectResult info) {
         // 画面の項目ごとに表示する自動置換方式を取得
-        Map<String, String> rules = this.standard.getFixedRules(info);
+        Map<String, String> rules = getRulesFor(info);
         Map<String, Schema.SObjectField> available = info.fields.getMap();
         List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
         for (String name : rules.keySet()) {
