@@ -69,6 +69,7 @@ export default class CaseContactProfile extends NavigationMixin(
      * プロフィール取得エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -83,6 +84,7 @@ export default class CaseContactProfile extends NavigationMixin(
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -103,6 +105,7 @@ export default class CaseContactProfile extends NavigationMixin(
      */
     @api
     get recordId() {
+        // 親ページで選択されたケースを取得先に指定
         return this._recordId;
     }
 
@@ -112,10 +115,13 @@ export default class CaseContactProfile extends NavigationMixin(
     set recordId(value) {
         // 同じケースへの再設定では表示を維持
         if (value === this._recordId)
+            // 同じレコードの取得状態を維持
             return;
         // 次のCase応答まで前のケースを表示しない
         this._recordId = value;
+        // 切り替え先のプロフィール取得を待つ
         this.hasLoaded = false;
+        // 前のケースの診断を破棄
         this.clientError = undefined;
     }
 
@@ -153,6 +159,7 @@ export default class CaseContactProfile extends NavigationMixin(
             if (data) {
                 // 15桁と18桁のIDを照合し、移動前のケースの応答を破棄
                 if (!this.recordId || data.id?.slice(0, 15) !== this.recordId.slice(0, 15))
+                    // 別レコードの応答による上書きを防止
                     return;
                 // 更新前のContact IDを件数リセット判定用に保持
                 const previousContactId = this.contactId;
@@ -615,8 +622,10 @@ export default class CaseContactProfile extends NavigationMixin(
             // URLを作れない場合はリンクを表示せず、失敗箇所を通知
             // 表示対象が変わった後の古いURL生成失敗は表示しない
             if (recordId === this.contactId || recordId === this.accountId) {
+                // レコードへのリンク生成失敗を記録
                 this.reportClientError(error, 'generateRecordUrl', 'navigation');
             }
+            // 遷移先が確定できない場合はリンクを省略
             return undefined;
         });
     }
