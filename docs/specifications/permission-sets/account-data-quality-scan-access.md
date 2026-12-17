@@ -1,6 +1,6 @@
 # 取引先データ品質スキャンアクセス
 
-取引先データ品質スキャン機能にアクセスするための権限セット
+スキャンの管理を担当する管理者にだけ割り当てる。非同期処理が利用者権限で進捗と失敗結果を保存するため、管理レコードを直接作成・編集する権限も含む。実行中は管理項目を手動で変更しない。
 
 API 参照名　[AccountDataQualityScanAccess](../../../force-app/main/default/permissionsets/AccountDataQualityScanAccess.permissionset-meta.xml)
 

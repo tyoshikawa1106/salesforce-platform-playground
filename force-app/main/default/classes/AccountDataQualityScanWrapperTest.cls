@@ -63,7 +63,7 @@ private with sharing class AccountDataQualityScanWrapperTest {
             Test.startTest();
             try {
                 update as user new DataQualityScan__c();
-                Assert.fail('ID未指定の更新が成功しました。');
+                Assert.fail();
             } catch (DmlException e) {
                 String reason = AccountDataQualityScanWrapper.describeScanSave(e);
                 Assert.isTrue(reason.contains(e.getDmlMessage(0)));

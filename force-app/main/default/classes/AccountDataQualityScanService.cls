@@ -82,6 +82,22 @@ public with sharing class AccountDataQualityScanService {
     }
 
     /**
+     * 受付済みの実行状態と保存された進捗の照合
+     * @param scanRecord 現在の管理レコード
+     * @param position 次の取得開始位置
+     * @param totalCount Cursorの対象総件数
+     * @throws ScanException 実行中キーや処理範囲が一致しない場合
+     */
+    public void validateScanPosition(DataQualityScan__c scanRecord, Integer position, Integer totalCount) {
+        // 実行中キーを失ったジョブや別の区間の集計を引き継がない
+        if (scanRecord?.ActiveKey__c != ACCOUNT_ACTIVE_KEY ||
+            scanRecord.TotalCount__c != totalCount || scanRecord.ProcessedCount__c != position) {
+            // 不一致のまま進捗を上書きせずジョブを中止
+            throw new ScanException('スキャンの実行状態と保存された進捗が一致しません。');
+        }
+    }
+
+    /**
      * 区間ごとの累積件数と進捗の更新
      *
      * @param scanRecord 更新対象のスキャン管理レコード
@@ -269,9 +285,10 @@ public with sharing class AccountDataQualityScanService {
      * @param e 保存または削除時の例外
      * @return 元の例外と行ごとの理由を保持した例外
      */
-    public static AsyncException jobFailure(String operation, DmlException e) {
-        // 画面とジョブで同じスキャン保存結果を使用する。
+    public static AsyncException createJobFailure(String operation, DmlException e) {
+        // 画面とジョブに共通の行別の失敗理由を取得
         String detail = AccountDataQualityScanWrapper.describeScanSave(e);
+        // ジョブの失敗箇所と元の例外を後続の失敗処理へ引き継ぐ
         return new AsyncException(operation + '：' + detail, e);
     }
 }
