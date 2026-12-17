@@ -608,3 +608,44 @@ test('コメントだけの対象・空要素の混在・不完全なXMLは拒�
     assert.throws(() => validate(type.replace('<name>', '<name>Other</name><name>')), /不正|解釈/);
     assert.doesNotThrow(() => validate(type + '<!--' + type.replace('Example', '*') + '-->'));
 });
+
+test('文字参照やCDATAだけの空白を拒否し、通常の取得対象は許可する', () => {
+    const validate = (member) =>
+        validateManifestDefinitions(
+            [
+                {
+                    label: 'test.xml',
+                    source:
+                        '<Package><types><name>ApexClass</name><members>' +
+                        member +
+                        '</members></types><version>' +
+                        projectConfig.sourceApiVersion +
+                        '</version></Package>'
+                }
+            ],
+            projectConfig.sourceApiVersion
+        );
+    for (const value of ['&#32;', '&#x20;', '<![CDATA[  ]]>']) {
+        assert.throws(() => validate(value), /解釈/);
+    }
+    assert.doesNotThrow(() => validate('*'));
+    assert.doesNotThrow(() => validate('A&amp;B'));
+});
+
+test('ファイル名やエラー本文を欠く取得失敗を成功に含めない', () => {
+    const result = parseRetrieveCommandResult(
+        createSfResult({
+            files: [
+                { state: 'Failed', type: 'ApexClass', fullName: 'Example' },
+                { problemType: 'Error' },
+                { filePath: 'ok.cls' }
+            ]
+        })
+    );
+    assert.equal(result.outcome, 'partial');
+    assert.equal(result.fileCount, 1);
+    assert.deepEqual(result.warnings, ['ApexClass:Example', '取得失敗（対象不明）']);
+    for (const invalid of [null, [], {}, 'file']) {
+        assert.equal(parseRetrieveCommandResult(createRetrieveResult({ inboundFiles: [invalid] })).outcome, 'failure');
+    }
+});
