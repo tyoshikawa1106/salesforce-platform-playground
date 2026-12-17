@@ -503,3 +503,16 @@ for (const type of ['sandbox', 'production']) {
         assert.equal(calls, 2);
     });
 }
+
+test('コメントだけの対象・空要素の混在・不完全なXMLは拒否し、実際の対象だけを使う', () => {
+    const type = '<types><members>Example</members><name>ApexClass</name></types>';
+    const validate = (body) => {
+        const source = '<Package>' + body + '<version>' + '68.0' + '</version></Package>';
+        validateDestructiveManifest({ contents: source });
+    };
+    assert.throws(() => validate('<!--' + type + '-->'), /対象/);
+    assert.throws(() => validate(type.replace('<name>', '<members/><name>')), /不正|解釈/);
+    assert.throws(() => validate(type.replace('</types>', '')), /XML/);
+    assert.throws(() => validate(type.replace('<name>', '<name>Other</name><name>')), /不正|解釈/);
+    assert.doesNotThrow(() => validate(type + '<!--' + type.replace('Example', '*') + '-->'));
+});
