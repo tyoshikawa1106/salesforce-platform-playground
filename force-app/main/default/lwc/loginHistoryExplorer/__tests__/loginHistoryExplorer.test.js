@@ -251,6 +251,20 @@ it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the lo
     expect(load).toHaveBeenCalledTimes(1);
 });
 
+it('続きの履歴がなくなったら同じ検索条件の先頭に戻る', async () => {
+    load.mockResolvedValueOnce({ ...page, nextId: 'first', nextTime: cutoff });
+    const root = mount().shadowRoot;
+    await flush();
+    load.mockResolvedValueOnce({ ...page, records: [] }).mockResolvedValueOnce(page);
+    button(root, '次へ').click();
+    await flush();
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(load.mock.lastCall[0].request).nextId).toBeUndefined();
+    expect(root.querySelector('lightning-datatable').data).toHaveLength(page.records.length);
+    expect(button(root, '次へ')).toBeUndefined();
+    expect(button(root, '前へ')).toBeUndefined();
+});
+
 it('ページ取得の複数理由をヘッダー直下の1枠にまとめ、同じ境界で再試行する', async () => {
     load.mockResolvedValueOnce({ ...page, nextId: 'first', nextTime: cutoff });
     const root = mount().shadowRoot;

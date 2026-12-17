@@ -28,6 +28,11 @@ private class LoginHistoryExplorerSelectorTest {
             Assert.areEqual(before, Limits.getQueries());
             List<LoginHistory> records = selector.getRecords(criteria, 2, new Set<String>{'Id', 'LoginTime'});
             Assert.isTrue(records.isEmpty());
+            // 履歴IDとページ境界を併用しても保持期間外の明細を返さない
+            criteria.recordId = Id.valueOf(LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            criteria.nextId = criteria.recordId;
+            criteria.nextTime = criteria.startAt;
+            Assert.isTrue(selector.getRecords(criteria, 2, new Set<String>{'Id','LoginTime'}).isEmpty());
             Test.stopTest();
         }
     }
@@ -60,7 +65,23 @@ private class LoginHistoryExplorerSelectorTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.isTrue(selector.getUsers(new Set<Id>()).isEmpty());
+            List<User> users = selector.getUsers(new Set<Id>{testAdminUser.Id});
             Test.stopTest();
+            Assert.areEqual(1, users.size());
+            Assert.areEqual(testAdminUser.Id, users[0].Id);
+            Assert.areEqual(UserInfo.getUserName(), users[0].Username);
+        }
+    }
+
+    /** 実効権限を本人の一件に限定し、操作の判定項目を取得 */
+    @IsTest
+    static void testGetPermissions() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            List<UserPermissionAccess> permissions = selector.getPermissions();
+            Test.stopTest();
+            Assert.areEqual(1, permissions.size());
+            Assert.isTrue(permissions[0].PermissionsMonitorLoginHistory || permissions[0].PermissionsManageUsers);
         }
     }
 }

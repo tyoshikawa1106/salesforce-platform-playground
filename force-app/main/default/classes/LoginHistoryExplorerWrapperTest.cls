@@ -13,9 +13,11 @@ private class LoginHistoryExplorerWrapperTest {
     static void testLoginHistoryExplorerWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            LoginHistoryExplorerWrapper page = new LoginHistoryExplorerWrapper();
-            Assert.isTrue(page.records.isEmpty());
-            Assert.isNull(page.nextId);
+            LoginHistoryExplorerWrapper wrapper = new LoginHistoryExplorerWrapper();
+            Assert.isTrue(wrapper.records.isEmpty());
+            Assert.isNull(wrapper.nextId);
+            Assert.isNull(wrapper.nextTime);
+            Assert.isNull(wrapper.cutoff);
             Test.stopTest();
         }
     }
