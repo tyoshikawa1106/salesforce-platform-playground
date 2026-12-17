@@ -88,7 +88,16 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
             }
             ids.add(recordId);
         }
-        // 親に連動する取引先責任者と価格の削除順序を保護
+        // 型の確認を終えた対象だけを段階別に照合
+        validateStage(objectName, ids);
+    }
+
+    /**
+     * 取引先責任者の連動削除と価格の削除順序の保護
+     * @param objectName 固定計画の対象名
+     * @param ids 型を照合済みの対象ID
+     */
+    private void validateStage(String objectName, Set<Id> ids) {
         if (!ids.isEmpty() && (objectName == 'Contact' || objectName == 'PricebookEntry')) {
             String filter = this.service.getStageRecordFilter(this.wrapper);
             Integer matched = this.selector.countStageRecords(objectName, filter, ids);

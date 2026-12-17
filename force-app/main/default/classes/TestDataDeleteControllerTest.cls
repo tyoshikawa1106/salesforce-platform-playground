@@ -187,7 +187,6 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
-
     /** 実組織の区分に依存せず受付拒否と許可を両方検証 */
     @IsTest
     static void testStartRun3() {
