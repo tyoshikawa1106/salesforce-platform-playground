@@ -96,7 +96,9 @@ export default class ObjectExplorerLookup extends LightningElement {
         if (this.selected) {
             // 他のキーでは現在の選択を変更しない
             if (event.key === 'Delete') {
+                // 削除キーの操作を対象オブジェクトの解除に限定
                 event.preventDefault();
+                // 選択済みオブジェクトを解除して検索を再開
                 this.handleClearObject();
             }
             // 選択済みの名称から検索を開始しない
@@ -104,6 +106,7 @@ export default class ObjectExplorerLookup extends LightningElement {
         }
         // 対応するキーだけブラウザ標準の移動を抑止
         if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
+            // 候補の操作中は入力カーソルの移動や送信を抑止
             event.preventDefault();
         }
         // 候補の現在の表示領域を取得
@@ -147,6 +150,7 @@ export default class ObjectExplorerLookup extends LightningElement {
     handleOptionMouseDown(event) {
         // スクロール領域全体の操作は妨げない
         if (event.target.closest('[role="option"]')) {
+            // 候補を選び終える前に検索欄からフォーカスが外れるのを防止
             event.preventDefault();
         }
     }
