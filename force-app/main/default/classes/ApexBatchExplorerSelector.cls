@@ -65,7 +65,7 @@ public with sharing class ApexBatchExplorerSelector {
         };
         String boundary = String.isBlank(criteria.boundary) ? '' : ' AND DurableId > :boundary';
         // クラス定義共通の監査情報と、タブで実際に使う項目を取得する
-        String tabFields = criteria.tab == 'batch' ? ', ApexClass.Status, ApexClass.LengthWithoutComments' : ', ApexClassId';
+        String tabFields = criteria.tab == 'batch' ? ', ApexClass.LengthWithoutComments' : ', ApexClassId';
         return Database.queryWithBinds('SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
             'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +
             tabFields + ' FROM ApexTypeImplementor ' +
@@ -106,7 +106,7 @@ public with sharing class ApexBatchExplorerSelector {
         };
         String boundary = criteria.beforeId == null ? '' : ' AND (CreatedDate < :before OR (CreatedDate = :before AND Id < :lastId))';
         return Database.queryWithBinds('SELECT Id,ApexClass.Name,ApexClass.NamespacePrefix,CreatedBy.Name,CreatedDate,CompletedDate,' +
-            'JobType,Status,JobItemsProcessed,TotalJobItems,NumberOfErrors FROM AsyncApexJob WHERE JobType IN :types ' +
+            'JobType,Status,ExtendedStatus,JobItemsProcessed,TotalJobItems,NumberOfErrors FROM AsyncApexJob WHERE JobType IN :types ' +
             'AND CreatedDate <= :cutoff' + boundary +
             ' ORDER BY CreatedDate DESC, Id DESC LIMIT :size', binds, AccessLevel.USER_MODE);
     }

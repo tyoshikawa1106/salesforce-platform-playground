@@ -28,7 +28,7 @@ private class ApexBatchExplorerControllerTest {
      * タブごとの表示列と予約情報の見出しを確認
      */
     private static void verifySupportedTabs() {
-        Map<String,Integer> expectedSizes = new Map<String,Integer>{'schedule'=>13,'history'=>10,'batch'=>11,'scheduler'=>9};
+        Map<String,Integer> expectedSizes = new Map<String,Integer>{'schedule'=>13,'history'=>11,'batch'=>10,'scheduler'=>9};
         for (String tab : new List<String>{'schedule','batch','scheduler','history'}) {
             ApexBatchExplorerWrapper page = ApexBatchExplorerController.loadPage(JSON.serialize(new Map<String,Object>{'tab'=>tab}));
             Assert.isNotNull(page.rows);
@@ -44,19 +44,21 @@ private class ApexBatchExplorerControllerTest {
                 Assert.areEqual(firstAudit + 1, fields.indexOf('createdBy'));
                 Assert.areEqual(firstAudit + 2, fields.indexOf('modified'));
                 Assert.areEqual(firstAudit + 3, fields.indexOf('modifiedBy'));
-            } else {
-                Assert.areEqual(tab == 'history' ? 'submitted' : 'created',fields[fields.size()-1]);
-            }
-            if (tab == 'schedule') {
+            } else if (tab == 'schedule') {
+                Assert.areEqual('created',fields[fields.size()-1]);
                 Assert.areEqual('cron', fields[3]);
                 Assert.areEqual('Cron式', page.columns[3].get('label'));
                 Assert.areEqual('zone', fields[4]);
                 Assert.areEqual('予約タイムゾーン', page.columns[4].get('label'));
-            }
-            if (tab == 'history') {
-                Assert.areEqual(AsyncApexJob.CreatedDate.getDescribe().getLabel(),page.columns[page.columns.size()-1].get('label'));
-                Assert.areEqual('errors',page.columns[page.columns.size()-2].get('fieldName'));
-                Assert.areEqual(AsyncApexJob.CompletedDate.getDescribe().getLabel(),page.columns[4].get('label'));
+            } else if (tab == 'history') {
+                Integer last = fields.size() - 1;
+                Assert.areEqual('errors',fields[last-2]);
+                Assert.areEqual('submitted',fields[last-1]);
+                Assert.areEqual('submitter',fields[last]);
+                Assert.areEqual(AsyncApexJob.CreatedDate.getDescribe().getLabel(),page.columns[last-1].get('label'));
+                Assert.areEqual(User.Name.getDescribe().getLabel(),page.columns[last].get('label'));
+                Assert.areEqual(AsyncApexJob.ExtendedStatus.getDescribe().getLabel(),page.columns[4].get('label'));
+                Assert.areEqual(AsyncApexJob.CompletedDate.getDescribe().getLabel(),page.columns[5].get('label'));
             }
             Assert.isNotNull(page.cutoff);
         }

@@ -6,7 +6,7 @@
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ApexBatchExplorerControllerTest | Cron式・予約タイムゾーン列の位置と見出し、4タブの公開入口と対象外タブの拒否                                                                                                              |
 | ApexBatchExplorerSelectorTest   | 未指定IDの照会抑止とクラス定義のページ境界                                                                                                                                               |
-| ApexBatchExplorerServiceTest    | 履歴の対象4種別、クラス一覧の項目、予約の起動先が不明な場合、履歴の複合境界                                                                                                              |
+| ApexBatchExplorerServiceTest    | 履歴の対象が BatchApex のみであること、クラス一覧の項目、予約の起動先が不明な場合、履歴の複合境界                                                                                        |
 | ApexBatchExplorerWrapperTest    | 空ページの初期値                                                                                                                                                                         |
 | apexBatchExplorer.test.js       | タブ切替中の応答順逆転、再試行、全件表示・タブ内でのCSV保存、アクセシビリティ                                                                                                            |
 | apexBatchExplorerLogic.test.js  | Cron式の原文と単発予約の空欄、現地時刻が同じ予約のCSVでの区別、実行タイミングの表記、複雑なCRON式の維持、CSVの引用符・改行、空白に続く半角・全角の数式開始文字の保護、数値型の負数の維持 |

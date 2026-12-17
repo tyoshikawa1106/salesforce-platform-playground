@@ -3,7 +3,7 @@
  */
 public with sharing class ApexBatchExplorerService {
 
-    private static final Set<String> JOB_TYPES = new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'};
+    private static final Set<String> JOB_TYPES = new Set<String>{'BatchApex'};
     private static final Set<String> TABS = new Set<String>{'batch','scheduler','schedule','history'};
 
     /**
@@ -30,7 +30,7 @@ public with sharing class ApexBatchExplorerService {
         public Id beforeId;
         public String tab;
 
-        /** 全対象種別の履歴を取得するためのページ境界を復元。 */
+        /** バッチ履歴を取得するためのページ境界を復元。 */
         public void setHistory() {
             // 検索ごとに対象ジョブ種別の変更を独立させる
             this.types.addAll(JOB_TYPES);
@@ -134,9 +134,8 @@ public with sharing class ApexBatchExplorerService {
             'apiVersion' => info?.ApiVersion, 'created' => info?.CreatedDate, 'modified' => info?.LastModifiedDate,
             'createdBy' => info?.CreatedBy?.Name, 'modifiedBy' => info?.LastModifiedBy?.Name
         };
-        // 予約を照合しないBatchタブのみ、クラスの状況・文字数を返す
+        // 予約を照合しないBatchタブのみ、クラスの文字数を返す
         if (reservations == null) {
-            row.put('classStatus',info?.Status);
             row.put('codeLength',info?.LengthWithoutComments);
             return row;
         }
@@ -230,7 +229,7 @@ public with sharing class ApexBatchExplorerService {
             AsyncApexJob job = jobs[i];
             wrapper.rows.add(new Map<String,Object>{
                 'id' => job.Id, 'className' => getQualifiedName(job.ApexClass?.NamespacePrefix,job.ApexClass?.Name), 'kind' => job.JobType,
-                'state' => job.Status, 'submitted' => job.CreatedDate, 'completed' => job.CompletedDate,
+                'state' => job.Status, 'extendedStatus' => job.ExtendedStatus, 'submitted' => job.CreatedDate, 'completed' => job.CompletedDate,
                 'submitter' => job.CreatedBy?.Name, 'processed' => job.JobItemsProcessed,
                 'total' => job.TotalJobItems, 'errors' => job.NumberOfErrors
             });
@@ -263,12 +262,13 @@ public with sharing class ApexBatchExplorerService {
                     createColumn('className',ApexClass.Name.getDescribe().getLabel()),
                     createColumn('kind',AsyncApexJob.JobType.getDescribe().getLabel()),
                     createColumn('state',AsyncApexJob.Status.getDescribe().getLabel()),
+                    createColumn('extendedStatus',AsyncApexJob.ExtendedStatus.getDescribe().getLabel()),
                     createColumn('completed',AsyncApexJob.CompletedDate.getDescribe().getLabel()),
-                    createColumn('submitter',User.Name.getDescribe().getLabel()),
                     createColumn('processed',AsyncApexJob.JobItemsProcessed.getDescribe().getLabel()),
                     createColumn('total',AsyncApexJob.TotalJobItems.getDescribe().getLabel()),
                     createColumn('errors',AsyncApexJob.NumberOfErrors.getDescribe().getLabel()),
-                    createColumn('submitted',AsyncApexJob.CreatedDate.getDescribe().getLabel())
+                    createColumn('submitted',AsyncApexJob.CreatedDate.getDescribe().getLabel()),
+                    createColumn('submitter',User.Name.getDescribe().getLabel())
                 };
             } else if (tab == 'schedule') {
                 // 予約を識別するジョブ名を先頭に配置
@@ -310,8 +310,6 @@ public with sharing class ApexBatchExplorerService {
                     columns.add(createColumn('allowsCallouts','外部コールアウト許可'));
                     // スコープ間の状態保持の有無を表示
                     columns.add(createColumn('stateful','状態保持'));
-                    // クラスの有効状態を表示
-                    columns.add(createColumn('classStatus',ApexClass.Status.getDescribe().getLabel()));
                     // コメントを除いたコード量を表示
                     columns.add(createColumn('codeLength',ApexClass.LengthWithoutComments.getDescribe().getLabel()));
                 } else {

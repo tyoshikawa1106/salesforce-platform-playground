@@ -53,6 +53,8 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
 .c-filters > * { flex: 1 1 12rem; min-width: 0; }
 .c-filter-toolbar .c-filters { flex: 0 1 32rem; min-width: 0; }
 .c-filter-toolbar .c-filters[data-mode="reference"] { flex-grow: 1; align-items: flex-start; }
+.c-filters[data-mode="reference"] > lightning-combobox { max-width: calc(var(--slds-g-sizing-15, 20rem) * 0.625); }
+.c-filters[data-mode="reference"] > .c-field-search { max-width: var(--slds-g-sizing-15, 20rem); }
 .c-filters > .c-history-filter { flex: 0 0 auto; }
 .c-csv-label { gap: var(--slds-g-spacing-1, .25rem); }
 

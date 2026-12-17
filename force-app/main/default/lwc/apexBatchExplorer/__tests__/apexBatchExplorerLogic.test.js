@@ -1,4 +1,4 @@
-import { scheduleTiming, buildCsv, displayRow, columnsFor } from '../apexBatchExplorerLogic';
+import { filterByClass, scheduleTiming, buildCsv, displayRow, columnsFor } from '../apexBatchExplorerLogic';
 
 describe('監査に提出するスケジュールとCSV', () => {
     it.each([
@@ -71,4 +71,17 @@ it('実行タイミングと元のCron式を別の列に表示し、式がない
 it.each(['＝', '＋', '－', '＠', '　＝', ' +', '\t'])('文字列の先頭 %s を保護し、負数は変換しない', (prefix) => {
     const csv = buildCsv([{label:'値', fieldName:'value'}], [{value: prefix + '1'}, {value: -1}]);
     expect(csv.split('\r\n').slice(1, 3)).toEqual(["\"'" + prefix + '1"', '"-1"']);
+});
+
+it.each(['history', 'batch', 'scheduler'])('%s でクラス名の完全一致と部分一致を切り替える', tab => {
+    const rows = [{className: 'AccountBatch'}, {className: 'Other'}, {className: null}];
+    expect(filterByClass(rows, tab, ' COUNT ', true)).toEqual([]);
+    expect(filterByClass(rows, tab, ' COUNT ', false)).toEqual([rows[0]]);
+    expect(filterByClass(rows, tab, ' accountBATCH ', true)).toEqual([rows[0]]);
+    expect(filterByClass(rows, tab, ' ', false)).toEqual(rows);
+});
+
+it('クラス名や日時を含む列の幅はデータテーブルに委ねる', () => {
+    const columns = columnsFor(['className', 'codeLength', 'allowsCallouts', 'created'].map(fieldName => ({ fieldName })));
+    expect(columns.every(column => column.initialWidth === undefined && column.fixedWidth === undefined)).toBe(true);
 });

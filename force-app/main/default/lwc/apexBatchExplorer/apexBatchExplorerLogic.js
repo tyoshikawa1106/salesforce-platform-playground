@@ -1,13 +1,36 @@
 // 週の指定は Salesforce の曜日名に合わせる。
 const WEEKDAYS = { SUN: '日', MON: '月', TUE: '火', WED: '水', THU: '木', FRI: '金', SAT: '土' };
 
-// 監査画面と CSV は同じ列定義を使う。
+// タブ名はCSVのファイル名にも使用する。
 export const TABS = [
     { value: 'schedule', label: 'ジョブ予定' },
     { value: 'history', label: 'ジョブ履歴' },
-    { value: 'batch', label: 'Batch' },
-    { value: 'scheduler', label: 'Scheduler' }
+    { value: 'scheduler', label: 'スケジューラクラス' },
+    { value: 'batch', label: 'バッチクラス' }
 ];
+
+/** 検索欄と絞り込み処理で共通の対象列。 */
+export function classFieldFor(tab) {
+    // ジョブ予定は登録名ではなく紐づいたクラスを使う
+    return tab === 'schedule' ? 'scheduler' : 'className';
+}
+
+/** 予約は紐づいたスケジューラ、その他は一覧のクラス名で絞り込む。 */
+export function filterByClass(rows, tab, search, exactMatch) {
+    // 前後の空白と英字の大小を無視
+    const keyword = search.trim().toLowerCase();
+    // 入力を消したときは未関連の予約も含めて全件に戻す
+    if (!keyword) return rows;
+    // ジョブ登録名はクラス名と区別する
+    const field = classFieldFor(tab);
+    // 一覧とCSVの並び順を維持
+    return rows.filter(row => {
+        // クラス名がない予約は検索時に除外
+        const name = row[field]?.toLowerCase();
+        // チェックを外したときだけ部分一致を許可
+        return exactMatch ? name === keyword : name?.includes(keyword);
+    });
+}
 
 /** 定期予約の日本語表記。解釈できない式は原文を残す。 */
 export function scheduleTiming(expression, type) {
@@ -45,9 +68,9 @@ function csvCell(value) {
     return '"' + safe.replace(/"/g, '""') + '"';
 }
 
-/** 表示中の一覧と同じ項目・順番で全行をCSVに出力する。 */
+/** Apexの列定義に従って検索結果をCSVに出力する。 */
 export function buildCsv(columns, rows) {
-    // 表示列と同じ順序でCSVの見出しを構成
+    // 画面で非表示のジョブIDとジョブ種別も含めて見出しを構成
     const lines = [columns.map(column => csvCell(column.label)).join(',')];
     // 現在の表示順で各行を出力対象に選択
     for (const row of rows) {
@@ -64,12 +87,11 @@ const STATES = { WAITING: '待機中', ACQUIRED: '開始準備中', EXECUTING: '
     Aborted: '中止', Completed: '完了', Failed: '失敗', Holding: '保留', Preparing: '準備中', Processing: '処理中', Queued: '待機中' };
 
 /** タブ別の列見出しと行を結び付ける。 */
-export function columnsFor(columns) {
+export function columnsFor(columns, tab) {
+    // ジョブ履歴のIDと種別はCSVに残し、IDは行キーにも使う
+    const visible = tab === 'history' ? columns.filter(({ fieldName }) => fieldName !== 'id' && fieldName !== 'kind') : columns;
     // セルを折り返して長いクラス名・予約名も確認できるようにする。
-    return columns.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: true, cellAttributes: { class: 'slds-text-body_small' },
-        ...(fieldName === 'codeLength' ? {initialWidth: 205} : {}),
-        ...(['allowsCallouts', 'classStatus'].includes(fieldName) ? {initialWidth: 165} : {}),
-        ...(['created', 'modified', 'nextFire', 'previousFire', 'startTime', 'endTime', 'submitted', 'completed'].includes(fieldName) ? {initialWidth: 160} : {}) }));
+    return visible.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: true, cellAttributes: { class: 'slds-text-body_small' } }));
 }
 
 // 同じタイムゾーンの日時書式を一覧の各行で再利用する。

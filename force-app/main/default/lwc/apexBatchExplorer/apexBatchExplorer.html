@@ -14,7 +14,8 @@
                     </div>
                 </div>
                 <div class="slds-page-header__col-actions">
-                    <lightning-button label="更新" icon-name="utility:refresh" disabled={loading} onclick={refresh}></lightning-button>
+                    <lightning-button-icon icon-name="utility:refresh" alternative-text="更新" title="更新"
+                        disabled={loading} onclick={refresh}></lightning-button-icon>
                 </div>
             </div>
         </header>
@@ -32,22 +33,25 @@
                 <template for:each={tabs} for:item="item">
                     <lightning-tab key={item.value} label={item.label} value={item.value} onactive={handleTab}>
                         <template lwc:if={item.selected}>
-                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
-                                <p lwc:if={hasRows} role="status" class="slds-text-body_small slds-text-color_weak">{records.length}件</p>
+                            <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-m-bottom_medium">
+                                <lightning-input class="c-class-search slds-size_1-of-1" type="search" label={searchLabel}
+                                    placeholder={searchPlaceholder} value={classSearch} onchange={handleSearch} disabled={loading}></lightning-input>
+                                <lightning-input class="slds-m-horizontal_small slds-p-bottom_xx-small" type="checkbox" label="完全一致"
+                                    checked={exactMatch} onchange={handleSearch} disabled={loading}></lightning-input>
                                 <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
                             </div>
                             <div lwc:if={loading} class="c-table" aria-hidden="true"></div>
                             <template lwc:elseif={hasRows}>
                                 <section class="c-table" aria-label={item.label}>
                                     <lightning-datatable class="c-results-table" key-field="id" columns={columns} data={records}
-                                        show-row-number-column hide-checkbox-column></lightning-datatable>
+                                        hide-checkbox-column></lightning-datatable>
                                 </section>
                             </template>
                         </template>
                     </lightning-tab>
                 </template>
             </lightning-tabset>
-            <p lwc:if={loadedAt} class="slds-text-body_small slds-text-color_weak slds-m-top_small">取得基準日時　{loadedAt}（{zone}）</p>
+            <p lwc:if={loadedAt} role="status" class="slds-text-body_small slds-text-color_weak slds-m-top_small">{countLabel}・取得基準日時　{loadedAt}（{zone}）</p>
             <a data-export hidden tabindex="-1"></a>
         </div>
     </main>
