@@ -39,6 +39,7 @@ export default class ExternalClientAppCredentialModal extends LightningModal {
         input.reportValidity();
         // 検証済みの入力だけを更新処理へ渡す
         if (valid)
+            // 前後の空白を除いた確認用IDを呼び出し元へ返却
             this.close(this.confirmationId.trim());
     }
 

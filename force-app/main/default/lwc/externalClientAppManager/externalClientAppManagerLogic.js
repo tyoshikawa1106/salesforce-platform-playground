@@ -49,6 +49,7 @@ export function stageRows(stages) {
 export function stageOperation(action, application, stage, confirmationId) {
     // 公開された参照・更新操作だけをサーバーへ送る
     if (!['stages', 'generate', 'apply', 'deleteStage'].includes(action))
+        // 対応する操作だけを要求に変換
         throw new Error('操作が不正です。');
     // 適用と削除では同じ確認済みの行をサーバーへ照合させる
     const input = {
@@ -88,6 +89,7 @@ export function normalizedApplicationId(value) {
     const id = (value || '').trim();
     // 外部クライアントアプリの正式な長さと文字だけを受け付ける
     if (!/^0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id))
+        // 形式が正しくないアプリIDを照合から除外
         return '';
     // 15桁部分の大文字位置からSalesforceのチェックサムを計算
     const suffix = [0, 5, 10]
