@@ -14,9 +14,9 @@
 
 ### 画面操作を再現するテスト
 
-| テストファイル                                                                                                             | 代表的な確認内容                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [lwcLoggerUtils.test.js](../../../../force-app/main/default/lwc/lwcLoggerUtils/__tests__/lwcLoggerUtils.test.js)           | 本文・接続先・端末パスを除き、フレームの重複と件数を制限する。スタックが欠落しても呼び出し元の種類と固定位置を維持する。     |
-| [localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)                   | 画面固有の処理位置と例外の分類を維持する。                                                                                   |
-| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)           | 再接続前の確認が成立しても送信せず、新しい確認のロックを維持する。送信後の再接続では受付結果を待ち、削除を二重に開始しない。 |
-| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js) | 未取得をゼロ件と扱わない。全対象を確認してから実行を許可する。                                                               |
+| テストファイル                                                                                                               | 代表的な確認内容                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
+| [localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)                     | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)             | 再接続前の確認が成立しても送信せず、新しい確認のロックを維持する。送信後の再接続では受付結果を待ち、削除を二重に開始しない。                               |
+| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js)   | 未取得をゼロ件と扱わない。全対象を確認してから実行を許可する。                                                                                             |

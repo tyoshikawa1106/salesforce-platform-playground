@@ -1,5 +1,5 @@
 import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { recordLog } from 'c/lwcLoggerUtils';
+import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
 import { clientErrorDetails } from './testDataDeleteLogic';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
@@ -38,7 +38,7 @@ export default class TestDataDelete extends LightningElement {
         // 例外から処理箇所とエラー種別を取得
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details))
+        if (!shouldUpdateDiagnostic(this.clientError, details))
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映

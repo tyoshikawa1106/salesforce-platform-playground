@@ -1,5 +1,5 @@
 import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
-import { recordLog } from 'c/lwcLoggerUtils';
+import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
 import getApiAuthenticationUrl from '@salesforce/apex/ObjectExplorerController.getApiAuthenticationUrl';
@@ -555,10 +555,10 @@ export default class ObjectExplorer extends LightningElement {
         const apiCode = apiDiagnosticCode(message);
         // JSは固定理由を使用し、APIの公開理由と混同しない
         const diagnostic = safeClientDiagnostic(code || 'OE-JS-UNEXPECTED');
-        // APIコードがある場合も本文を診断ログへ含めない
+        // API応答から診断用のコードを抽出
         const details = { ...clientErrorDetails(error, operation, phase), code: apiCode || (error?.body ? 'OE-API-UNCLASSIFIED' : diagnostic.code), message: message || diagnostic.reason };
         // 直前と同じ診断なら表示を維持
-        if (!recordLog(this.clientError, details, 'ObjectExplorer'))
+        if (!shouldUpdateDiagnostic(this.clientError, details))
             // 同じ診断の再描画を省略
             return;
         // 今回のエラーを画面に反映

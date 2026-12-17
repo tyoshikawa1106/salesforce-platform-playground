@@ -1,4 +1,4 @@
-import { createLogDetails } from 'c/lwcLoggerUtils';
+import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 // 件数を日本語ロケールの桁区切りへ変換
 const NUMBER_FORMATTER = new Intl.NumberFormat('ja-JP');
 // カタログにアイコンがない場合の既定値
@@ -88,12 +88,6 @@ export function createCountCards(metricItems = [], loading = false) {
     });
 }
 /**
- * 画面エラーの診断情報
+ * 画面のファイル名を固定した診断情報の生成
  */
-export function clientErrorDetails(error, operation, phase) {
-    // 例外名がなければ Salesforce の応答形式から種類を判定
-    const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
-        ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 処理名・発生箇所・エラー種別から診断情報を作成
-    return createLogDetails({ source: 'objectMetricsOverview.js', operation, phase, errorType, stack: error?.stack });
-}
+export const clientErrorDetails = createDiagnosticDetails.bind(null, 'objectMetricsOverview.js');

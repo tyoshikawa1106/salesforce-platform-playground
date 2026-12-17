@@ -1,4 +1,4 @@
-import { createLogDetails } from 'c/lwcLoggerUtils';
+import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 // 狭いサイドバーで一覧が長くなりすぎないよう表示数を制限
 const DISPLAY_LIMIT = 20;
 // 参照できない表示値を空欄にせず代替表示
@@ -123,12 +123,6 @@ export function createCaseCard({
     };
 }
 /**
- * 画面エラーの診断情報
+ * 画面のファイル名を固定した診断情報の生成
  */
-export function clientErrorDetails(error, operation, phase) {
-    // 例外名がなければ Salesforce の応答形式から種類を判定
-    const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
-        ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 処理名・発生箇所・エラー種別から診断情報を作成
-    return createLogDetails({ source: 'caseRelatedCaseList.js', operation, phase, errorType, stack: error?.stack });
-}
+export const clientErrorDetails = createDiagnosticDetails.bind(null, 'caseRelatedCaseList.js');

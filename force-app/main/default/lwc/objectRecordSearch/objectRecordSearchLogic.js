@@ -1,4 +1,4 @@
-import { createLogDetails } from 'c/lwcLoggerUtils';
+import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 import { reduceErrors } from 'c/salesforceApiUtils';
 import {
     createColumns,
@@ -469,15 +469,9 @@ function isAccessError(error) {
         .includes('insufficient access');
 }
 /**
- * 画面エラーの診断情報
+ * 画面のファイル名を固定した診断情報の生成
  */
-export function clientErrorDetails(error, operation, phase) {
-    // 例外名がなければ Salesforce の応答形式から種類を判定
-    const errorType = typeof error?.name === 'string' && /^(?:Error|[A-Za-z]+Error)$/.test(error.name)
-        ? error.name : (error?.body ? 'SalesforceError' : 'Error');
-    // 処理名・発生箇所・エラー種別から診断情報を作成
-    return createLogDetails({ source: 'objectRecordSearch.js', operation, phase, errorType, stack: error?.stack });
-}
+export const clientErrorDetails = createDiagnosticDetails.bind(null, 'objectRecordSearch.js');
 
 /**
  * トーストの表示メッセージ

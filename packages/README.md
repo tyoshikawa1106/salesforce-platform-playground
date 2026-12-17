@@ -81,7 +81,7 @@ sf project deploy quick --job-id VALIDATION_ID --target-org "<org-name>" --wait 
 | —                              | `loginHistoryChart`                | LightningComponentBundle | ログイン履歴エクスプローラー   | 集計グラフ               |
 | ログイン履歴エクスプローラー   | `loginHistoryExplorer`             | LightningComponentBundle | ログイン履歴エクスプローラー   | タブの画面               |
 | —                              | `lookupObjectIcon`                 | LightningComponentBundle | 共通                           | オブジェクトアイコン     |
-| —                              | `lwcLoggerUtils`                   | LightningComponentBundle | 共通                           | ログ出力                 |
+| —                              | `lwcDiagnosticUtils`               | LightningComponentBundle | 共通                           | 画面エラーの診断         |
 | OAuthトークン発行              | `oauthTokenIssuance`               | LightningComponentBundle | OAuthトークン発行              | タブの画面               |
 | オブジェクトエクスプローラー   | `objectExplorer`                   | LightningComponentBundle | オブジェクトエクスプローラー   | タブの画面               |
 | —                              | `objectExplorerLookup`             | LightningComponentBundle | オブジェクトエクスプローラー   | 検索候補の選択           |

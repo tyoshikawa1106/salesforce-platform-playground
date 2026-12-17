@@ -25,9 +25,9 @@
 
 ### 画面操作を再現するテスト
 
-| テストファイル                                                                                                                            | 代表的な確認内容                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | 次のケースを受信するまで旧ケースのカードを表示しない。renders the loading state before the case wire responds。          |
-| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する。表示中Caseを含めて作成日時の降順で最大20件を選別する。   |
-| [localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)                             | 画面固有の処理位置と例外の分類を維持する。                                                                               |
-| [lwcLoggerUtils.test.js](../../../../force-app/main/default/lwc/lwcLoggerUtils/__tests__/lwcLoggerUtils.test.js)                          | 本文・接続先・端末パスを除き、フレームの重複と件数を制限する。スタックが欠落しても呼び出し元の種類と固定位置を維持する。 |
+| テストファイル                                                                                                                            | 代表的な確認内容                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | 次のケースを受信するまで旧ケースのカードを表示しない。renders the loading state before the case wire responds。                                            |
+| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する。表示中Caseを含めて作成日時の降順で最大20件を選別する。                                     |
+| [localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)                             | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)              | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |

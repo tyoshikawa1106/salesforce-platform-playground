@@ -260,7 +260,7 @@ it('エラー位置から組織URL・端末パス・入力値・応答本文を�
     }
 });
 it('スタックのないAPIエラーでも処理名と種別を表示する', () => {
-    expect(clientErrorDetails({ body: { message: 'server value' } }, 'readObjectInfo', 'field-audit')).toEqual({ location: 'objectExplorer.js / readObjectInfo / field-audit', errorType: 'SalesforceError', frames: [], frame: '' });
+    expect(clientErrorDetails({ body: { message: 'server value' } }, 'readObjectInfo', 'field-audit')).toEqual({ location: 'objectExplorer.js / readObjectInfo / field-audit', errorType: 'SalesforceError', frames: [] });
 });
 
 
