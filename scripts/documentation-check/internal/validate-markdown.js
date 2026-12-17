@@ -87,10 +87,12 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
         const fence = getNextFenceMarker(line, fenceMarker);
         // フェンス外から開始markerへ遷移した行を、未完了時の報告位置として保持する。
         if (fenceMarker === null && fence.marker !== null && fence.isFenceLine) {
+            // 閉じ忘れの報告用に開始行を一始まりで保存
             fenceStartLine = index + 1;
         }
         // 対応する終了markerを検出した場合は、未完了フェンスの開始位置を解除する。
         if (fenceMarker !== null && fence.marker === null) {
+            // 対応する終端を確認したため未閉鎖状態を解除
             fenceStartLine = null;
         }
         // 短い同種markerでは閉じない状態を次の行へ引き継ぐ。
@@ -165,6 +167,7 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
 
     // 文書末尾まで閉じられなかったコードフェンスを、開始行付きの構造問題として扱う。
     if (fenceMarker !== null) {
+        // 開始行を添えて未閉鎖のコードフェンスを報告
         issues.push(
             `${getRelativePath(projectRoot, filePath)}:${fenceStartLine}: コードフェンスが閉じられていません。`
         );

@@ -12,6 +12,7 @@ export default class OrgExplorerCard extends LightningElement {
     handlePointerDown(event) {
         // 右クリックや複数指による操作では標準動作を変更しない。
         if (event.button !== 0 || event.isPrimary === false)
+            // 主ポインター以外のドラッグ開始を無視
             return;
         // 背景へ開始イベントを渡さず、カード選択を図のドラッグと分離する。
         event.stopPropagation();

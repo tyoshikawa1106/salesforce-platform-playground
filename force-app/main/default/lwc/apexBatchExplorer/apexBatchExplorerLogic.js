@@ -40,7 +40,7 @@ function csvCell(value) {
     // 数値は型を保ち、文字列に含まれる数式開始文字を保護する。
     const raw = String(value ?? '');
     // タブや改行、先頭の空白に続く数式にも対応する。
-    const safe = typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(raw) ? "'" + raw : raw;
+    const safe = typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u.test(raw) ? "'" + raw : raw;
     // コンマ、改行、引用符を含む項目を一つのセルに収める。
     return '"' + safe.replace(/"/g, '""') + '"';
 }
@@ -49,7 +49,9 @@ function csvCell(value) {
 export function buildCsv(columns, rows) {
     // 表示列と同じ順序でCSVの見出しを構成
     const lines = [columns.map(column => csvCell(column.label)).join(',')];
+    // 現在の表示順で各行を出力対象に選択
     for (const row of rows) {
+        // 列定義の順に値を保護して一行分のCSVへ変換
         lines.push(columns.map(column => csvCell(row[column.fieldName])).join(','));
     }
     // 日本語版 Excel の文字コードとレコード区切りを明示する。
@@ -79,6 +81,7 @@ export function localDateTime(value, zone) {
     if (!value) return '';
     // 監査用日時は年月日を省略しない。
     if (!dateFormats.has(zone)) {
+        // 同じ時間帯の日時変換で書式を再利用
         dateFormats.set(zone, new Intl.DateTimeFormat('sv-SE', {
             timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -101,6 +104,7 @@ export function displayRow(tab, record, zone) {
         submitted: localDateTime(record.submitted, zone), completed: localDateTime(record.completed, zone)};
     // バージョンがあるクラスだけ表示用に整形
     if (record.apiVersion != null) {
+        // APIバージョンの小数部を揃えて表示
         record = {...record, apiVersion: Number(record.apiVersion).toFixed(1)};
     }
     // クラスの作成日と最終更新日を利用者タイムゾーンで示す。

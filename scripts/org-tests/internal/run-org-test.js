@@ -81,8 +81,11 @@ function createOrgTestMain({ testLabel, testType, usage }) {
 
         // Apexでは既存の承認前に並列実行状態を知らせ、利用者が判断できるようにする。
         if (testType === 'apex') {
+            // 並列実行設定を事前に照会し確認失敗を区別
             try {
+                // Apexテストが並行して動く組織かを判定
                 if (isParallelApexTestingEnabled({ runSfWithOutputCommand: runOrgInfoCommand, targetOrg })) {
+                    // 同時実行による競合の可能性を実行者に案内
                     writeLine('注意: 対象組織ではApexテストの並列実行オプションが有効です。');
                 }
             } catch (error) {

@@ -20,12 +20,12 @@ public with sharing class OrgExplorerService {
 
     /**
      * 上限を指定した階層取得の初期化
-     * @param structurePageSize ロール・上司構造の正の取得上限、テストだけで指定可能
-     * @param roleCandidateLimit ロール候補の正の表示上限、テストだけで指定可能
+     * @param structurePageSize ロール・上司構造の正の取得上限
+     * @param roleCandidateLimit ロール候補の正の表示上限
      */
     @TestVisible
     private OrgExplorerService(Integer structurePageSize, Integer roleCandidateLimit) {
-        // 可変の共有状態やテスト実行判定を使わず、インスタンスごとに固定
+        // 取得範囲はインスタンスごとに固定
         this.structurePageSize = structurePageSize;
         // 本番と同じ候補変換を少量データで確認
         this.roleCandidateLimit = roleCandidateLimit;

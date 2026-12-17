@@ -1,3 +1,4 @@
+// 戻り先に認可結果が含まれるかを識別するキー
 const OAUTH_CALLBACK_KEYS = ['code', 'state', 'error', 'error_description'];
 
 /**

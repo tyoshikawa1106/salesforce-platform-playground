@@ -381,6 +381,65 @@ describe('c-object-record-search', () => {
         expect(back).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        ['成功', 1, [], true],
+        ['部分成功', 1, ['旧結果'], true],
+        ['全件失敗', 0, ['旧結果'], false],
+        ['通信失敗', null, [], false],
+        ['切断中の完了', 1, [], false]
+    ])('削除要求の%s後、再接続先には古い通知を出さず一度だけ同期する', async (label, deletedCount, errors, reconnectFirst) => {
+        const element = createComponent();
+        const change = jest.fn();
+        const toast = jest.fn();
+        element.addEventListener('recordschanged', change);
+        element.addEventListener('lightning__showtoast', toast);
+        const records = [...searchResponse.records];
+        if (deletedCount && errors.length) {
+            records.push({ ...records[0], id: '001xx000003DGbZAAW', name: '追加の取引先' });
+        }
+        searchRecords.emit({ ...searchResponse, records });
+        await flushPromises();
+        let finish;
+        deleteRecords.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            finish = () => {
+                if (deletedCount === null) {
+                    reject(new Error('旧結果'));
+                } else {
+                    resolve({ requestedCount: records.length, deletedCount, errors });
+                }
+            };
+        }));
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+            new CustomEvent('rowselection', { detail: { selectedRows: records } })
+        );
+        await flushPromises();
+        findButton(element, '選択したレコードを削除').click();
+        await flushPromises();
+        element.remove();
+        if (reconnectFirst) {
+            document.body.appendChild(element);
+            searchRecords.emit(searchResponse);
+            await flushPromises();
+        }
+        expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
+        finish();
+        await flushPromises();
+        expect(change).toHaveBeenCalledTimes(reconnectFirst ? 1 : 0);
+        if (!reconnectFirst) {
+            document.body.appendChild(element);
+            searchRecords.emit(searchResponse);
+        }
+        await flushPromises();
+        await flushPromises();
+        expect(deleteRecords).toHaveBeenCalledTimes(1);
+        expect(deleteRecords).toHaveBeenCalledWith({metricKey: 'accounts', recordIds: records.map(row => row.id)});
+        expect(toast).not.toHaveBeenCalled();
+        expect(element.shadowRoot.textContent).not.toContain('旧結果');
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(refreshApex).toHaveBeenCalledTimes(1);
+        expect(element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]').disabled).toBe(false);
+    });
+
     it('dispatches back when the back action is clicked', async () => {
         const element = createComponent();
         const backHandler = jest.fn();

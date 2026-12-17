@@ -80,6 +80,7 @@ function sampleForField(field, definitions) {
     if (field.type === 'address') return { value: { ...SAMPLE_ADDRESS }, status: 'GENERATED' };
     // 単独の位置情報も住所内の座標と同じ値を使う。
     if (field.type === 'location')
+        // 住所と整合する座標と生成済み状態を返す
         return {
             value: { latitude: SAMPLE_ADDRESS.latitude, longitude: SAMPLE_ADDRESS.longitude },
             status: 'GENERATED'

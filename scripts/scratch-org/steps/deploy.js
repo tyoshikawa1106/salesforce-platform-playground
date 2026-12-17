@@ -126,6 +126,7 @@ function main({ argv = process.argv.slice(2), runSfCommand = runSf, runSfQuery =
             if (!personAccounts && !shellsOnly) return deploy(['--manifest', scratchOrg.manifest]);
             // 取得済みの原本を保持して、再実行ごとに独立したパッケージを作成する。
             const temporary = mkdtempSync(path.join(tmpdir(), 'scratch-rebuild-'));
+            // 再構築が中断した場合も一時領域を解放
             try {
                 // 通常構築では元の manifest の範囲を維持する。
                 let manifest = path.join(repoRoot, scratchOrg.manifest);

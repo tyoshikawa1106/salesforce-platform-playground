@@ -8,22 +8,22 @@ public with sharing class AccountDeleteBatchService {
      * @param permissions 実行者の実効権限
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
-    // 環境と権限を組み合わせた拒否理由を単独で検証するために公開
     @TestVisible
-    private String getBlockMessage(UserPermissionAccess permissions) {
+    private String getBlockMessage(List<UserPermissionAccess> permissions) {
         // 公開入口では必ず実際の組織環境と実行ユーザーの権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
         // 取引先オブジェクトの権限定義を取得
         Schema.DescribeSObjectResult accountDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 参照と削除の両方が許可されているか確認
         Boolean canReadAndDelete = accountDescribe.isAccessible() && accountDescribe.isDeletable();
-        // 共通判定から優先される拒否理由を返す
-        return getBlockMessageForConditions(developmentEnvironment, permissions?.PermissionsModifyAllData, canReadAndDelete);
+        // 実効権限が取得できない場合も許可しない
+        UserPermissionAccess access = permissions == null || permissions.isEmpty() ? null : permissions[0];
+        // 組織区分と全データ編集権限、取引先の操作権限から中止理由を決定
+        return getBlockMessageForConditions(developmentEnvironment, access?.PermissionsModifyAllData, canReadAndDelete);
     }
 
     /**
      * 環境・権限による開始拒否理由の判定
-     * 組織やユーザーの設定を変更せず各拒否条件をテストできるよう公開
      * @param developmentEnvironment 開発環境ならtrue、falseまたはnullの場合は実行不可
      * @param canModifyAllData すべてのデータの編集権限
      * @param canReadAndDelete 取引先の参照・削除権限の両方があるか
@@ -54,7 +54,7 @@ public with sharing class AccountDeleteBatchService {
      * @param permissions この処理単位での実効権限
      * @return 開始可否と拒否理由を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others, UserPermissionAccess permissions) {
+    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others, List<UserPermissionAccess> permissions) {
         // 開始時の実環境と権限による判定結果を反映
         String reason = getBlockMessage(permissions);
         // 環境・権限が許可されていても他の削除が進行中なら対象を取得しない
@@ -66,7 +66,6 @@ public with sharing class AccountDeleteBatchService {
 
     /**
      * 開始判定の集計結果への反映
-     * 拒否時の状態保持を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由
      * @return 開始可否と拒否理由を設定した新しいWrapper
@@ -92,14 +91,15 @@ public with sharing class AccountDeleteBatchService {
      * @param permissions この処理単位での実効権限
      * @return 実行可否と集計結果を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts, UserPermissionAccess permissions) {
+    public AccountDeleteBatchWrapper checkExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts, List<UserPermissionAccess> permissions) {
         // 削除直前に実環境と権限を再確認して反映
-        return applyExecutionConditions(current, accounts, getBlockMessage(permissions));
+        String blockMessage = getBlockMessage(permissions);
+        // 拒否理由と今回の対象をもとに累計を反映した結果を返す
+        return applyExecutionConditions(current, accounts, blockMessage);
     }
 
     /**
      * 実行拒否時の件数集計
-     * 拒否時の失敗集計を組織環境に依存せずテストできるよう公開
      * @param current これまでの集計結果
      * @param accounts 今回の削除対象
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由

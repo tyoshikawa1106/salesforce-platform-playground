@@ -73,9 +73,10 @@ private with sharing class AccountDeleteSelectorTest {
     static void testGetPermissions() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            UserPermissionAccess permissions = selector.getPermissions();
+            List<UserPermissionAccess> permissions = selector.getPermissions();
             Test.stopTest();
-            Assert.isTrue(permissions.PermissionsModifyAllData);
+            Assert.areEqual(1, permissions.size());
+            Assert.isTrue(permissions[0].PermissionsModifyAllData);
         }
     }
 

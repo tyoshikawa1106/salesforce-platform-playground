@@ -4,9 +4,11 @@
 
 ## 確認する振る舞い
 
+進捗の照合では、501件のうち500件が処理済みの状態を用いる。実行中キーの欠落、総件数の変更、処理位置の巻き戻りを個別に拒否し、一致する場合だけ次の区間へ進む。
+
 | 項目                                                                                                                        | 内容                                                                                                               |
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [AccountDataQualityScanServiceTest](../../../../force-app/main/default/classes/AccountDataQualityScanServiceTest.cls)       | 各不足条件、累積、完了、失敗、禁止状態遷移                                                                         |
+| [AccountDataQualityScanServiceTest](../../../../force-app/main/default/classes/AccountDataQualityScanServiceTest.cls)       | 各不足条件、累積、完了、失敗、禁止状態遷移、ジョブ例外の処理名と行別理由、原因の保持                               |
 | [AccountDataQualityScanSelectorTest](../../../../force-app/main/default/classes/AccountDataQualityScanSelectorTest.cls)     | USER_MODE Cursor、分割取得、管理レコードI/O、一意制約                                                              |
 | [AccountDataQualityScanQueueableTest](../../../../force-app/main/default/classes/AccountDataQualityScanQueueableTest.cls)   | 0件、1区間完了、端数区間、複数段の連鎖、入力不足の拒否、Finalizerの失敗記録                                        |
 | [AccountDataQualityScanControllerTest](../../../../force-app/main/default/classes/AccountDataQualityScanControllerTest.cls) | 初期表示、開始、分割境界をまたぐ完了、重複開始拒否、直近結果、参照拒否応答で取得・保存・非同期登録が行われないこと |

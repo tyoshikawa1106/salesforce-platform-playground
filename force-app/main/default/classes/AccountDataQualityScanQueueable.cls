@@ -75,14 +75,22 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
             throw new AccountDataQualityScanService.ScanException('スキャンを継続するための状態がありません。');
         }
 
+        // 受付時のカーソルから対象の総件数を取得
+        Integer totalCount = this.accountCursor.getNumRecords();
+        // 保存済みの進捗と今回の取得範囲を照合して二重集計や読み飛ばしを防止
+        this.service.validateScanPosition(scanRecord, this.position, totalCount);
         List<Account> accounts = this.selector.fetchAccounts(this.accountCursor, this.position, this.fetchSize);
-        Integer nextPosition = Math.min(this.position + this.fetchSize, this.accountCursor.getNumRecords());
+        // 末尾の区間では総件数を次の位置とする
+        Integer nextPosition = Math.min(this.position + this.fetchSize, totalCount);
         DataQualityScan__c updatedScan = this.service.applyChunk(scanRecord, accounts, nextPosition);
         // 区間処理後の進捗と集計値を利用者権限で保存
         try {
             update as user updatedScan;
         } catch (DmlException e) {
-            throw AccountDataQualityScanService.jobFailure('スキャン進捗の保存', e);
+            // 保存対象と行ごとの失敗理由を含むジョブ例外を作成
+            AsyncException saveFailure = AccountDataQualityScanService.createJobFailure('スキャン進捗の保存', e);
+            // 保存できない区間から次のジョブを起動しない
+            throw saveFailure;
         }
 
         Boolean completed = this.service.isCompleted(updatedScan);
@@ -123,7 +131,10 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
             try {
                 update as user failedScan;
             } catch (DmlException e) {
-                throw AccountDataQualityScanService.jobFailure('スキャン失敗状態の保存', e);
+                // 失敗状態自体を保存できなかった箇所をジョブ例外に記録
+                AsyncException saveFailure = AccountDataQualityScanService.createJobFailure('スキャン失敗状態の保存', e);
+                // 管理レコードで通知できない失敗を非同期ジョブへ伝達
+                throw saveFailure;
             }
         }
     }

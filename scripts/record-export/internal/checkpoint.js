@@ -53,6 +53,7 @@ function openCheckpoint(directory, context, resume) {
     } catch (error) {
         // この短い区間で強制終了した場合は自動解除せず、確認を求める。
         if (error.code === 'EEXIST')
+            // ロック取得中の強制解除を避けるため確認手順を案内
             throw new Error(
                 '再開ロックを取得中です。再実行しても続く場合は、同じ出力先の全処理が終了したことを確認し、再開フォルダ内のlock-acquire空フォルダだけを削除してください。'
             );
@@ -67,6 +68,7 @@ function openCheckpoint(directory, context, resume) {
             const owner = readJson(lock);
             // 別PCの稼働状態は推測しない。
             if (owner.host !== os.hostname() || !Number.isSafeInteger(owner.pid) || owner.pid < 1)
+                // 排他状態が不明な場合も同時更新を防止
                 throw new Error('再開データは別の実行で使用中、またはロックを確認できません。');
             // PIDが存在する場合は生存中として扱う。
             try {
@@ -107,9 +109,11 @@ function openCheckpoint(directory, context, resume) {
             const savedContext = readJson(metadata);
             // 旧版の実値を新しいサンプル生成へ混在させない。
             if (savedContext.version !== context.version)
+                // 互換性のない再開データは新規出力へ案内
                 throw new Error('この再開データは旧版の形式です。別の出力先で新規実行してください。');
             // 同じ形式でも接続先や生成値が変わった再開は拒否する。
             if (JSON.stringify(savedContext) !== JSON.stringify(context))
+                // 保存時と異なる取得条件での継続を拒否
                 throw new Error(
                     '再開元と組織・実行ユーザー・取得条件・項目定義が一致しません。元の条件で再実行してください。'
                 );
@@ -133,8 +137,11 @@ function openCheckpoint(directory, context, resume) {
                         !/^[A-Za-z0-9]{15}(?:[A-Za-z0-9]{3})?$/.test(row?.Id)
                 )
             )
+                // 対象行の識別情報が不足した再開を拒否
                 throw new Error('再開用の対象レコード情報が不正です。');
+            // 選択時の順序でレコードIDを復元
             selectedIds = selected.map((row) => row.Id);
+            // 同じレコードの二重処理を防止
             if (new Set(selectedIds).size !== selected.length) throw new Error('再開用の対象レコード情報が不正です。');
         }
     } catch (error) {
@@ -151,6 +158,7 @@ function openCheckpoint(directory, context, resume) {
         saveJson(path.join(directory, 'selected.json'), rows);
         // 後続の断片検証へ同じ集合を渡す。
         selected = rows;
+        // 初回の選択順を再開用に記録
         selectedIds = rows.map((row) => row.Id);
     }
     // 保存済み断片は一件ずつ読み、CSV退避領域を再構築する。
@@ -166,6 +174,7 @@ function openCheckpoint(directory, context, resume) {
         for (const filename of chunks) {
             // 連番の欠落を部分取得として隠さない。
             if (filename !== `chunk-${String(sequence).padStart(8, '0')}.json`)
+                // 未保存の範囲を飛ばす再開を拒否
                 throw new Error('再開用データに欠落があります。');
             // 保存済みの値と取得元を復元する。
             const chunk = readJson(path.join(directory, filename));
@@ -182,11 +191,13 @@ function openCheckpoint(directory, context, resume) {
                 !chunk.record ||
                 chunk.record.Id !== chunk.id
             )
+                // 取得範囲外のデータが混入した場合は中止
                 throw new Error('再開用データのレコードまたは項目範囲が不正です。');
             // 断片に含まれるべき全項目の存在を検査する。
             const group = context.fields.slice(chunk.offset, chunk.offset + chunk.count);
             // 欠落は空欄に変換しない。
             if (group.some((field) => !Object.hasOwn(chunk.record, field.name)))
+                // 項目値が欠落した状態を取得済みとして扱わない
                 throw new Error('再開用データに項目値の欠落があります。');
             // 新形式の補完状態は項目範囲と固定形式を検査し、旧形式の省略は許可する。
             if (
@@ -203,6 +214,7 @@ function openCheckpoint(directory, context, resume) {
                             )
                     ))
             )
+                // 不完全な補完情報での再開を防止
                 throw new Error('再開用データの補完状態が不正です。');
             // 診断は該当項目の短い文字列だけを許可し、旧形式の省略は許容する。
             if (
@@ -217,15 +229,18 @@ function openCheckpoint(directory, context, resume) {
                             entry[1].length > 4096
                     ))
             )
+                // 復元できない失敗理由を検出して中止
                 throw new Error('再開用データのエラー詳細が不正です。');
             // 後日追加された置換情報も検証し、完了項目を勝手に上書きしない。
             if (chunk.update && (typeof chunk.update !== 'object' || chunk.update.replace !== true))
+                // 保存時と異なる条件での更新を拒否
                 throw new Error('再開用データの更新条件が不正です。');
             // 置換はプレビューの保留済み一項目に限定する。
             if (
                 chunk.update?.replace &&
                 (context.mode !== 'record-fields-preview' || group.length !== 1 || !pending.has(group[0].name))
             )
+                // 照合できない行への置換を防止
                 throw new Error('再開用データの置換対象が不正です。');
             // 元の項目順でCSVを再構築する。
             await append(
@@ -262,9 +277,11 @@ function openCheckpoint(directory, context, resume) {
             update?.replace &&
             (context.mode !== 'record-fields-preview' || group.length !== 1 || !pending.has(group[0].name))
         )
+            // 保存済みの範囲外への書き換えを拒否
             throw new Error('再開用データの置換対象が不正です。');
         // 表示やクエリ応答順によらず指定位置を保持する。
         if (group.some((field, i) => context.fields[offset + i]?.name !== field.name))
+            // 列の位置がずれた状態での継続を防止
             throw new Error('再開用データの項目順が一致しません。');
         // 取得範囲に含まれない値を重複して保存しない。
         const values = Object.fromEntries(group.map((field) => [field.name, record[field.name]]));
@@ -307,9 +324,11 @@ function openCheckpoint(directory, context, resume) {
     // ファイルの実値を公開せず、再開に必要な操作だけを返す。
     return {
         get selected() {
+            // 選択済みのレコードを再開処理へ渡す
             return selected;
         },
         get selectedIds() {
+            // 照会対象を固定するID一覧を返却
             return selectedIds;
         },
         offsets,

@@ -32,11 +32,13 @@ export function structurePageNodes(response) {
 export function createStructureGraph(index, rootId, kind = 'ROLE') {
     // 未指定の起点で複数の最上位ロールとその親子関係を保持
     if (!rootId)
+        // 起点が未選択でも候補用のノード情報を維持
         return { ...createGraph(), nodes: { ...index } };
     // 起点が削除・非可視なら別の枝へ切り替えない。
     const root = index[`${kind}:${rootId}`];
     // 非表示の起点から別の枝を組み立てない。
     if (!root)
+        // 指定された起点が参照できない場合はグラフを作らない
         return null;
     // 親の列挙を一度で終え、深さに比例した再検索を避ける。
     const children = new Map();
@@ -96,6 +98,7 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
     const root = nodes[`ROLE:${targetId}`];
     // 解除済みまたは非表示のロールでは階層を作らない。
     if (!root || root.kind !== 'ROLE')
+        // ロール以外の起点を階層選択から除外
         return null;
     // 参照可能なロールだけを候補と集計の共通母集団にする。
     const roles = Object.values(nodes).filter((node) => node.kind === 'ROLE');
@@ -105,6 +108,7 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
     roles.forEach((node) => {
         // 自己参照を下位ロールへ数えない。
         if (node.parentKey && node.parentKey !== node.key)
+            // 親キーごとに直下のノード数を集計
             childCounts.set(node.parentKey, (childCounts.get(node.parentKey) || 0) + 1);
     });
     // 孫以下や別の枝を含めず、名称とIDで順序を固定
@@ -167,6 +171,7 @@ export function managerBrowseCandidates(index) {
             candidates.push(lookupCandidate(node));
             // 上限超過を確認できたら余分な子孫を探索しない。
             if (candidates.length === 21)
+                // 追加候補の有無が判明した時点で探索を終了
                 break;
             // 各ユーザーは一つの親に属するため重複追加しない。
             next.push(...(children.get(node.key) || []));
@@ -215,6 +220,7 @@ export function selectView(model, selectedKey) {
         const selected = row.key === selectedKey;
         // 選択状態が変わらない行は子部品へ渡す値を作り直さない。
         if (row.selected === selected)
+            // 選択状態が同じ行は再生成せず再利用
             return row;
         // 再描画が必要な行があることを記録
         changed = true;
@@ -247,6 +253,7 @@ function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree
     for (const root of [...roots, ...keys]) {
         // 配置済みの起点を除外
         if (positions.has(root))
+            // 配置済みの枝は再走査を省略
             continue;
         // 起点を最上位として階層の走査を開始
         const stack = [{ key: root, depth: 0 }];
@@ -266,17 +273,23 @@ function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree
             const { key, depth } = stack.pop();
             // 同じノードの重複配置を防止
             if (positions.has(key))
+                // 同じノードを別の位置に重複配置しない
                 continue;
             // 全体表示では最上位直下の枝同士に広い間隔を取る。
             if (depth <= previousDepth)
+                // 階層の深さに応じた縦の余白を確保
                 y += cardHeight + (depth === 1 && !isSubtree ? 32 : 16);
+            // 次のノードとの段差判定に現在の深さを保持
             previousDepth = depth;
             // 階層の深さに合わせてカードを右に配置
             const x = columnX + depth * (cardWidth + 80);
+            // ノードごとの座標と深さを描画用に登録
             positions.set(key, { x, y, depth });
+            // 最も右にあるカードの端まで幅を拡張
             right = Math.max(right, x + cardWidth);
             // 下位のノードを取得
             const siblings = children.get(key);
+            // 取り出すときに元の順序になるよう兄弟を逆順に登録
             for (let index = siblings.length - 1; index >= 0; index -= 1)
                 stack.push({ key: siblings[index], depth: depth + 1 });
         }
@@ -286,8 +299,11 @@ function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree
             width: right - columnX + padding * 2,
             height: y - top + cardHeight + padding * 2
         };
+        // 枝を囲む枠を描画対象に追加
         frames.push(frame);
+        // 右端の枠と外側の余白を収める幅を確保
         width = Math.max(width, frame.x + frame.width + outerMargin);
+        // 下端の枠と外側の余白を収める高さを確保
         height = Math.max(height, frame.y + frame.height + outerMargin);
         // 枠線の間を32px空けて次の最上位を配置する。
         frameX += frame.width + 32;
@@ -398,6 +414,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
 export function memberSelectionLabel(node, mode) {
     // 未選択では見出しの対象名称を空にする。
     if (!node)
+        // ノードがない場合は補足欄を空にする
         return '';
     // 上司モードで登録済みの役職だけを補足へ使用
     const title = mode === 'MANAGER' && node.titleState === 'VALUE' ? node.title?.trim() : '';
@@ -489,6 +506,7 @@ export function memberPageLabel(index, memberCount, hasNext) {
     const current = index + 1;
     // 未集計を0件と推定せず、分かっているページ位置だけを表示
     if (!Number.isInteger(memberCount) || memberCount < 0)
+        // 次ページがある間は総ページ数を未確定として表示
         return `${current} / ${hasNext ? '—' : current}`;
     // 人数は表示せず、空一覧も先頭の1ページとして扱う。
     const pages = Math.max(1, current + (hasNext ? 1 : 0), Math.ceil(Math.min(memberCount, 100000) / 1000));

@@ -1,7 +1,7 @@
 /**
  * Sandboxマスキング画面
  */
-public with sharing class SandboxMaskingSelector {
+public with sharing class SandboxMaskingSelector implements SandboxMaskingObjectService.MetadataProvider {
 
     /**
      * 一般のレコード画面を持つ標準オブジェクト候補のメタデータ

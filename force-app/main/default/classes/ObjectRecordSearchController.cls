@@ -189,9 +189,12 @@ public with sharing class ObjectRecordSearchController {
             throw e;
         } catch (Exception e) {
             // 拒否理由がある DML 例外だけを操作全体の案内より詳しく表示
-            String message = e instanceof DmlException
-                ? ObjectRecordSearchService.describeDelete((DmlException) e)
-                : DELETE_ERROR_MESSAGE;
+            String message = DELETE_ERROR_MESSAGE;
+            // 削除処理で行別の拒否理由を取得できる場合を判別
+            if (e instanceof DmlException) {
+                // 画面に表示できる削除失敗の理由へ変換
+                message = ObjectRecordSearchService.describeDelete((DmlException) e);
+            }
             throw createHandledException(message);
         }
     }
@@ -214,7 +217,7 @@ public with sharing class ObjectRecordSearchController {
      * @return 画面に返すエラー
      */
     private static AuraHandledException createHandledException(String message) {
-        // ApexテストとLWC応答で同じ安全な案内を参照可能にする
+        // 例外の内部情報を含めず画面用の案内を設定
         AuraHandledException handledException = new AuraHandledException(message);
         handledException.setMessage(message);
         return handledException;

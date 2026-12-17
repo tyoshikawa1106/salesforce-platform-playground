@@ -179,8 +179,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
                 Assert.fail();
             } catch (DmlException e) {
                 FailedFinalizerContext context = new FailedFinalizerContext();
-                context.failure = AccountDataQualityScanService.jobFailure('スキャン進捗の保存', e);
-                Assert.isTrue(context.failure.getMessage().contains(e.getDmlMessage(0)));
+                context.failure = AccountDataQualityScanService.createJobFailure('スキャン進捗の保存', e);
                 new AccountDataQualityScanQueueable(null, 0, scan.Id).execute(context);
                 DataQualityScan__c failed = getScan(scan.Id);
                 Assert.isTrue(failed.ErrorMessage__c.contains(e.getDmlMessage(0)));

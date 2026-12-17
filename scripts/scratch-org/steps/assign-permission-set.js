@@ -21,6 +21,7 @@ function main({ argv = process.argv.slice(2), runSfCommand = runSf, runSfQuery =
             const orgInfo = getTargetOrgInfo({ repoRoot, runSfCommand: runSfQuery, targetOrg: alias });
             // 通常組織のユーザーには再構築用の権限を付与しない。
             if (orgInfo.type !== orgTypes.SCRATCH) {
+                // 再構築対象以外への権限付与を拒否
                 throw new Error('再構築用の権限割り当てはScratch Orgだけに実行できます。');
             }
             // 途中再開でも、確認済みの本人への有効な直接割り当てだけを既存と扱う。
@@ -38,6 +39,7 @@ function main({ argv = process.argv.slice(2), runSfCommand = runSf, runSfQuery =
                 result.totalSize !== result.records.length ||
                 result.records.some((row) => typeof row.PermissionSet?.Name !== 'string')
             )
+                // 割り当てを確認できないまま後続の処理に進ませない
                 throw new Error('利用権限の割り当てを確認できません。');
             // 設定したメンバーだけを割り当て対象として比較する。
             const assigned = new Set(result.records.map((row) => row.PermissionSet.Name));

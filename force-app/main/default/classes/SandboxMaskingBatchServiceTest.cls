@@ -4,6 +4,8 @@
 @IsTest
 private class SandboxMaskingBatchServiceTest {
 
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingService definition = new SandboxMaskingService(objects);
     private static SandboxMaskingBatchService service = new SandboxMaskingBatchService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -71,7 +73,6 @@ private class SandboxMaskingBatchServiceTest {
         System.runAs(testAdminUser) {
             Account source = new Account(Name='文字数の検証', Description='検証');
             insert as user source;
-            SandboxMaskingService definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
             Map<String, List<String>> selection = definition.resolveManualFields(
                 new Map<String, String>{'Account' => 'Description'}
             );

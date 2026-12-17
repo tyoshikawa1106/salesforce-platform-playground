@@ -17,7 +17,6 @@ public with sharing class SandboxApexScheduler {
 
     /**
      * 組織区分と管理ジョブ名に基づく日次登録
-     * 既存組織のスケジュールに依存せず、同じ登録処理をテストできるようにする。
      * @param sandbox Sandbox区分
      * @param jobName 日次ジョブの名前
      */

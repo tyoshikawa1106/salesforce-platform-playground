@@ -80,33 +80,46 @@ const manifests = [
 function parseManifestSource(source, manifestLabel) {
     // コメント中の定義は無視し、不正なXMLの部分取得を防ぐ。
     if (XMLValidator.validate(source) !== true) {
+        // 構造が壊れた取得定義を実行前に拒否
         throw new Error(manifestLabel + 'のXML形式が不正です。');
     }
     // バージョンの小数部と数値のようなメンバー名を文字列のまま保つ。
     const parser = new XMLParser({
+        // 数値文字参照を一度だけ展開し、記号や空白も通常の文字と同じ条件で検査する。
+        htmlEntities: true,
         parseTagValue: false,
         isArray: (name) => name === 'types' || name === 'members'
     });
+    // 検証済みの取得定義からパッケージを参照
     const definition = parser.parse(source).Package;
+    // 取得に使用するAPIバージョンを取り出す
     const version = definition?.version;
+    // バージョンの欠落や重複を確認
     if (typeof version !== 'string' || !version) {
+        // APIバージョンを特定できない定義での取得を中止
         throw new Error(manifestLabel + 'のAPI versionを一意に確認できませんでした。');
     }
 
+    // 重複確認用に検証済みの種別を保持
     const types = new Set();
+    // 各種別の名前と対象一覧を検査
     for (const { name, members } of definition.types ?? []) {
         // 重複したnameや空のmembersがあれば分割manifest全体を拒否する。
         if (
             typeof name !== 'string' ||
-            !name ||
+            !name.trim() ||
             !members?.length ||
-            members.some((value) => typeof value !== 'string' || !value)
+            members.some((value) => typeof value !== 'string' || !value.trim())
         ) {
+            // 解釈できない対象を除外した部分取得を防止
             throw new Error(manifestLabel + 'に解釈できないtypes定義があります。');
         }
+        // 同一種別の複数定義を検出
         if (types.has(name)) {
+            // 重複した種別を示して取得を中止
             throw new Error(manifestLabel + 'でmetadata typeが重複しています: ' + name);
         }
+        // 確認済みの種別を次の比較に登録
         types.add(name);
     }
 
@@ -226,11 +239,13 @@ function collectWarnings(...warningGroups) {
 function normalizeFileProperties(fileProperties) {
     // 複数件の標準応答はそのまま利用する。
     if (Array.isArray(fileProperties)) {
+        // 複数のファイル情報は応答順を維持
         return fileProperties;
     }
 
     // 1件だけオブジェクトで返る応答も同じ集計へ含める。
     if (fileProperties && typeof fileProperties === 'object') {
+        // 一件の応答も同じ一覧形式で返却
         return [fileProperties];
     }
 
@@ -297,15 +312,15 @@ function parseRetrieveCommandResult(commandResult) {
     }
 
     // CLI最上位とretrieve resultのwarning候補を先に集約する。
-    const result = payload.result;
+    const result = payload?.result;
     // JSON失敗応答でもwarningを報告できるよう最上位から収集する。
-    const topLevelWarnings = collectWarnings(payload.warnings);
+    const topLevelWarnings = collectWarnings(payload?.warnings);
 
     // processまたはCLI JSONが非0ならretrieve失敗として扱う。
-    if (commandResult.status !== 0 || payload.status !== 0) {
+    if (commandResult.status !== 0 || payload?.status !== 0) {
         // CLIが返した主原因を優先し、不明な場合だけ終了コードを表示する。
         const errorMessage =
-            payload.message ?? `Salesforce CLIが終了コード${commandResult.status ?? '不明'}を返しました。`;
+            payload?.message ?? `Salesforce CLIが終了コード${commandResult.status ?? '不明'}を返しました。`;
         // warningを保持した失敗結果を返す。
         return { outcome: 'failure', error: errorMessage, warnings: topLevelWarnings };
     }
@@ -335,14 +350,34 @@ function parseRetrieveCommandResult(commandResult) {
 
     // CLI version差を吸収し、filesまたは標準的なinboundFilesを取得結果一覧として扱う。
     const files = Array.isArray(result.files) ? result.files : result.inboundFiles;
-    // failure状態のfile responseをwarningとして検出する。
-    const failedFiles = files.filter((file) => file?.state === 'Failed' || file?.problemType === 'Error');
+    // 壊れた一覧要素を取得件数に加えず、識別情報のない失敗も必ず要確認にする。
+    const failedFiles = [];
+    // 成功したファイルだけを数えるために分離
+    const retrievedFiles = [];
+    // 取得応答をファイルごとに分類
+    for (const file of files) {
+        // CLIの状態または診断で失敗を判定
+        if (file?.state === 'Failed' || file?.problemType === 'Error') {
+            // パスのない失敗でも種別と名称から対象を識別
+            const component = [file.type, file.fullName].filter(Boolean).join(':');
+            // 詳細がなければ資材名か対象不明の案内を記録
+            failedFiles.push(getWarningText(file) || component || '取得失敗（対象不明）');
+        } else if (file?.filePath || file?.fileName || (file?.type && file.fullName)) {
+            // 失敗のない資材を集計対象に追加
+            retrievedFiles.push(file);
+        } else {
+            // 取得ファイルと失敗理由を分けて返却
+            return {
+                outcome: 'failure',
+                error: 'Salesforce CLIのretrieveファイル結果に不正な要素があります。',
+                warnings: collectWarnings(topLevelWarnings, result.warnings, result.messages, failedFiles)
+            };
+        }
+    }
     // Metadata APIの取得対象不足やfile失敗を、CLI自体の案内warningと分けて保持する。
     const retrieveWarnings = collectWarnings(result.warnings, result.messages, failedFiles);
     // 表示用にはCLI warningと取得warningを重複しない一覧へ統合する。
     const warnings = collectWarnings(topLevelWarnings, retrieveWarnings);
-    // failure以外のfile responseだけを取得件数へ含める。
-    const retrievedFiles = files.filter((file) => file?.state !== 'Failed' && file?.problemType !== 'Error');
     // 同じcomponentのsourceとmeta XMLを1件へまとめる集合を作る。
     const components = new Set();
 
@@ -390,7 +425,7 @@ function parseRetrieveCommandResult(commandResult) {
     const attentionReasons = [];
 
     // Metadata APIの取得warningは個別componentの未取得候補として最終結果へ残す。
-    if (retrieveWarnings.length !== 0) {
+    if (failedFiles.length || retrieveWarnings.length) {
         // CLI案内warningだけでは一括retrieve全体を要確認にしない。
         attentionReasons.push(`取得warning ${retrieveWarnings.length}件を記録しました。`);
     }
@@ -432,18 +467,22 @@ function runRetrieveWithOutput(args, workingDirectory, execFileCommand = execFil
                 (error, stdout = '', stderr = '') => {
                     // 出力上限超過を既存の完全性エラーへ変換する。
                     if (error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+                        // 出力上限の超過を呼び出し元が扱える失敗に変換
                         resolve({
                             error: Object.assign(error, { code: 'ENOBUFS' }),
                             status: null,
                             stdout,
                             stderr
                         });
+                        // 処理済みの結果を重複して通知しない
                         return;
                     }
 
                     // 数値終了コードがあるCLIエラーはJSON本文から原因を解析できる形で返す。
                     if (error && typeof error.code === 'number') {
+                        // CLIの終了値と出力をまとめて結果判定へ引き渡す
                         resolve({ status: error.code, stdout, stderr });
+                        // 終了コードと両出力が確定したので正常終了へ進ませない
                         return;
                     }
 
@@ -464,6 +503,7 @@ function printRetrieveSummary(summary, elapsedMilliseconds) {
     const elapsedSeconds = (elapsedMilliseconds / 1000).toFixed(1);
     // 成功、継続可能な要確認、停止が必要な失敗をmanifest処理直後に表示する。
     const resultLabels = { success: '成功', partial: '要確認', failure: '失敗' };
+    // 未定義の結果は失敗として表示
     console.log(`・結果: ${resultLabels[summary.outcome] ?? '失敗'}`);
     // 応答形式を確認できた場合だけcomponent件数を表示する。
     if (summary.componentCount !== undefined) {
@@ -491,7 +531,9 @@ function printRetrieveSummary(summary, elapsedMilliseconds) {
     if ((summary.metadataTypeCounts?.length ?? 0) > metadataTypeDisplayLimit) {
         // 省略された内訳もAPIファイル総数と照合できるよう件数を合計する。
         const omittedCounts = summary.metadataTypeCounts.slice(metadataTypeDisplayLimit);
+        // 非表示にした種別のファイル件数を合算
         const omittedFileCount = omittedCounts.reduce((total, entry) => total + entry.count, 0);
+        // 省略した範囲を種別数とファイル件数で案内
         console.log(`・APIファイル種別: 他${omittedCounts.length}種別（${omittedFileCount}件）を省略しました。`);
     }
     // 追加API呼び出しなしで実測した所要時間を表示する。
@@ -593,6 +635,7 @@ async function main({
 
     // 取得中に元のmanifestが編集されても、検査時の内容から取得する。
     const manifestDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-retrieve-'));
+    // 取得に失敗した場合も一時定義を解放
     try {
         // 全取得の完了まで一時manifestを保持する。
         return await retrieveManifests({

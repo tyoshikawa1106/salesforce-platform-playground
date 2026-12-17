@@ -258,12 +258,24 @@ test('Scratch Org準備では標準データ成功後に確認済みユーザー
 });
 
 for (const type of ['sandbox', 'developer']) {
-    test(`${type}ではロールとユーザーの追加投入を行わない`, async () => {
+    test('Scratch Org専用の入口は承認と投入の前に拒否する ' + type, async () => {
+        await assert.rejects(
+            () =>
+                runTest({
+                    argv: ['--only', 'standard-objects-accounts'],
+                    targetOrg: 'test-org',
+                    createPrompt: () => assert.fail('承認を開始しない'),
+                    runSfCommand: createRunSfCommand(() => assert.fail('標準データを投入しない'), type),
+                    runOrgExplorerSeedCommand: () => assert.fail('追加データを投入しない')
+                }),
+            /Scratch Org以外/
+        );
+    });
+    test('通常の入口は標準データだけを投入する ' + type, async () => {
         let seedCount = 0;
         const prompt = createPrompt(['y']);
         await runTest({
             argv: ['--only', 'standard-objects-accounts'],
-            targetOrg: 'test-org',
             createPrompt: () => prompt.prompt,
             runSfCommand: createRunSfCommand(() => ({ status: 0, stdout: '', stderr: '' }), type),
             async runOrgExplorerSeedCommand() {

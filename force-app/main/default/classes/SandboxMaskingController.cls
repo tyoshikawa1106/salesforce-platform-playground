@@ -3,8 +3,9 @@
  */
 public with sharing class SandboxMaskingController {
 
-    private static SandboxMaskingService service = new SandboxMaskingService(createObjectService(), SandboxMaskingService.Execution.SCREEN);
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(selector);
+    private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);
 
     // 手動設定の初期値。キーはオブジェクトAPI名、値は画面に表示する項目API名
     // 例：'Account' => new List<String>{'Description'}, 'Product2' => new List<String>{'Name'}
@@ -153,8 +154,10 @@ public with sharing class SandboxMaskingController {
             List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
-            // 既定対象の利用可否を受付前に確認し、置換ルールの確定はバッチ開始時に行う
-            for (String name : SandboxMaskingService.getRunOrder()) {
+            // バッチと同じ順序で検証する既定対象を取得
+            List<String> order = SandboxMaskingService.getRunOrder();
+            // 実行順に各オブジェクトの利用可否を確認
+            for (String name : order) {
                 service.getObject(name);
             }
             // 手動指定と自動項目だけで実行する追加対象を一括で検証
@@ -166,45 +169,6 @@ public with sharing class SandboxMaskingController {
         } catch (SandboxMaskingService.MaskingException e) {
             throw createMaskingError(e);
         }
-    }
-
-    /**
-     * 対象判定で必要になった定義だけを照会する
-     */
-    private class TargetMetadata implements SandboxMaskingObjectService.MetadataProvider {
-
-        /**
-         * 対象オブジェクト定義の取得
-         * @return レコードを保持するオブジェクト定義
-         */
-        public List<EntityDefinition> getRecordObjectDefinitions() {
-            // レコードを持つ対象の定義を取得
-            List<EntityDefinition> definitions = SandboxMaskingController.selector.selectRecordObjectDefinitions();
-            return definitions;
-        }
-
-        /**
-         * 更新可能な項目の取得
-         * @param objectNames オブジェクトAPI名
-         * @param names 更新可否の確認が必要な項目API名
-         * @return 更新可能な項目定義
-         */
-        public List<EntityParticle> getWritableFields(Set<String> objectNames, Set<String> names) {
-            // 対象の書き込み可能な項目を取得
-            List<EntityParticle> fields = SandboxMaskingController.selector.selectWritableFields(objectNames, names);
-            return fields;
-        }
-    }
-
-    /**
-     * 画面とバッチで共通の対象判定処理を生成
-     * @return 必要に応じて定義を照会する対象判定処理
-     */
-    public static SandboxMaskingObjectService createObjectService() {
-        // 組織の定義を参照する窓口を設定
-        TargetMetadata provider = new TargetMetadata();
-        // 組織の定義を使って対象を解決
-        return new SandboxMaskingObjectService(provider);
     }
 
     /**

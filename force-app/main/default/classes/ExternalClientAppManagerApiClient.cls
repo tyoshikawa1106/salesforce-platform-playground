@@ -3,7 +3,6 @@
  */
 public with sharing class ExternalClientAppManagerApiClient {
 
-    // 標準認証APIの境界だけをテストで置き換える
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
 

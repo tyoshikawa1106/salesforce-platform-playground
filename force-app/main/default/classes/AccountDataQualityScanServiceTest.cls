@@ -14,6 +14,52 @@ private with sharing class AccountDataQualityScanServiceTest {
     );
 
     /**
+     * 保存処理名と行別の失敗理由を後続処理へ引き継ぐ例外
+     */
+    @IsTest
+    static void testCreateJobFailure() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            try {
+                update as user new DataQualityScan__c();
+                Assert.fail();
+            } catch (DmlException e) {
+                AsyncException failure = AccountDataQualityScanService.createJobFailure('スキャン進捗の保存', e);
+                Assert.isTrue(failure.getMessage().startsWith('スキャン進捗の保存：'));
+                Assert.isTrue(failure.getMessage().contains(e.getDmlMessage(0)));
+                Assert.areEqual(e.getMessage(), failure.getCause().getMessage());
+            }
+            Test.stopTest();
+        }
+    }
+
+    /** 保存済みの実行中キー、総件数、処理位置の不一致を個別に拒否 */
+    @IsTest
+    static void testValidateScanPosition() {
+        System.runAs(testAdminUser) {
+            DataQualityScan__c scan = service.createPendingScan(501, testAdminUser.Id);
+            scan.ProcessedCount__c = 500;
+            DataQualityScan__c noKey = scan.clone();
+            noKey.ActiveKey__c = null;
+            DataQualityScan__c differentTotal = scan.clone();
+            differentTotal.TotalCount__c = 500;
+            DataQualityScan__c differentPosition = scan.clone();
+            differentPosition.ProcessedCount__c = 0;
+            Test.startTest();
+            service.validateScanPosition(scan, 500, 501);
+            for (DataQualityScan__c invalid : new List<DataQualityScan__c>{noKey, differentTotal, differentPosition}) {
+                try {
+                    service.validateScanPosition(invalid, 500, 501);
+                    Assert.fail();
+                } catch (AccountDataQualityScanService.ScanException e) {
+                    Assert.areEqual('スキャンの実行状態と保存された進捗が一致しません。', e.getMessage());
+                }
+            }
+            Test.stopTest();
+        }
+    }
+
+    /**
      * 不足件数の累積と途中・最終区間の遷移、処理対象外の状態を確認
      */
     @IsTest

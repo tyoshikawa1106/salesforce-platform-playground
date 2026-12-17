@@ -10,17 +10,25 @@ const MISSING_SUBJECT = '（件名なし）';
  * ケースのレイアウト項目
  */
 export function getCaseLayoutFields(layout) {
+    // API名から表示情報を引ける空の索引を用意
     const fields = {};
+    // レイアウト未取得時はセクションを走査しない
     for (const section of layout?.sections ?? []) {
+        // 各セクションの配置順で行を参照
         for (const row of section.layoutRows) {
+            // 行の各配置枠から表示項目を選択
             for (const item of row.layoutItems) {
+                // 単一項目の判定に使う先頭要素を取得
                 const [component] = item.layoutComponents;
+                // 複合要素やラベルのない配置を除外
                 if (item.layoutComponents.length === 1 && component.componentType === 'Field' && item.label) {
+                    // レイアウト固有のラベルを項目API名に対応付け
                     fields[component.apiName] = { label: item.label };
                 }
             }
         }
     }
+    // 一覧の列見出しに利用できる項目を返却
     return fields;
 }
 

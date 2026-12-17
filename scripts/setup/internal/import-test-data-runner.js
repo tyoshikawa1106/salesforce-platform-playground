@@ -45,7 +45,14 @@ function executeSfCommand({ entry, repoRoot, runSfCommand, sfArgs, stderr, stdou
     }
 
     // anonymous Apexのデバッグログから、投入結果として必要な行だけを取り出す。
-    for (const line of extractSfSummary(`${result.stdout || ''}\n${result.stderr || ''}`)) {
+    const summary = extractSfSummary(`${result.stdout || ''}\n${result.stderr || ''}`);
+    // 実行済みのデータを重複投入しないように、集計欠落は警告として通知する。
+    if (!summary.some((line) => /^(Created|Deleted|Skipped) records:/.test(line))) {
+        // 件数不明の投入を再送する前に確認を案内
+        stderr.write(`警告: 投入件数を確認できませんでした（${entry.label}）。再実行前に結果を確認してください。\n`);
+    }
+    // 成功と失敗の集計を実行順に表示
+    for (const line of summary) {
         // seed処理が出力した集計行を利用者へ表示する。
         writeLine(line);
     }

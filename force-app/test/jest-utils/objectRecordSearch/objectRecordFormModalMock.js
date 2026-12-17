@@ -1,5 +1,3 @@
-/* global jest */
-
 import { createElement } from 'lwc';
 import ObjectRecordFormModal from 'c/objectRecordFormModal';
 

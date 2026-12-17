@@ -26,20 +26,34 @@ export default class OauthTokenIssuance extends LightningElement {
         return errorNoticePreview(this.error);
     }
 
+    // 認可要求に使うアプリ識別子
     clientId = '';
+    // 登録済みの戻り先との照合に使う入力値
     redirectUri = '';
+    // 交換要求まで画面内でのみ扱う秘密値
     clientSecret = '';
+    // 認可後に受け取った戻り先の入力欄
     callbackUrl = '';
+    // 認可準備と交換で生じた失敗の案内
     error = '';
+    // 認可開始先の組織を特定する起点
     origin;
+    // 認可開始と交換を対応付ける検証情報
     proof;
+    // 利用者が開く認可先のリンク
     authorizationLink;
+    // 開始済みの認可要求と応答を照合するための控え
     attempt;
 
+    // 戻り先から抽出した一度限りの認可コード
     code;
+    // 交換完了時に表示する応答
     result;
+    // 認可リンクの準備中は再生成を抑止
     preparing = false;
+    // トークン交換中の二重送信を防止
     exchanging = false;
+    // 入力変更前の非同期応答を識別
     generation = 0;
 
     @wire(getRecord, { recordId: CURRENT_USER_ID, fields: [USER_NAME, USER_USERNAME] })
@@ -120,6 +134,7 @@ export default class OauthTokenIssuance extends LightningElement {
             // 必要な設定や検証値が不足する場合は生成を中止
             return;
         }
+        // 入力から認可先を組み立てられない場合の案内を用意
         try {
             // 登録済みの戻り先として扱える入力からリンクを組み立てる
             const href = createAuthorizationUrl(this.origin, config, this.proof);
@@ -196,9 +211,11 @@ export default class OauthTokenIssuance extends LightningElement {
     async showIssueError(message) {
         // 認可に失敗した理由を表示
         this.error = message;
+        // エラーの描画後に表示位置を調整
         await Promise.resolve();
         // 同じエラーが表示中の画面だけを案内先に移動
         if (this.isConnected && this.error === message && this.template.querySelector('main > [role="alert"]')) {
+            // 処理後の案内が見えるよう画面先頭へ移動
             scrollToScreenStart(this.template.querySelector('main'));
         }
     }
@@ -235,7 +252,9 @@ export default class OauthTokenIssuance extends LightningElement {
             const message = '認可の準備ができませんでした。利用権限を確認し、もう一度準備してください。';
             // 準備を再試行する場合の状態を確認
             if (retry)
+                // 発行操作の失敗を利用者の見える位置に表示
                 this.showIssueError(message);
+            // 画面移動が不要な場合はエラー欄だけを更新
             else this.error = message;
         }
         // ブラウザが前の認可リンクを開いたあと、次のリンクへ差し替える
@@ -250,6 +269,7 @@ export default class OauthTokenIssuance extends LightningElement {
     clearCallback() {
         // PKCE 検証値とコールバックを取引ごとに廃棄
 
+        // 入力変更前の認可要求を照合対象から除外
         this.attempt = undefined;
         // 以前のコードで発行できないようにする
         this.code = undefined;
@@ -286,6 +306,7 @@ export default class OauthTokenIssuance extends LightningElement {
         this[name] = value;
         // 秘密の変更では認可リンクを作り直さない
         if (authorizationConfigChanged) {
+            // 変更後の入力に合わせて認可先を再構成
             this.updateAuthorizationLink();
         }
     }
@@ -331,24 +352,29 @@ export default class OauthTokenIssuance extends LightningElement {
         const link = this.authorizationLink;
         // 表示中の遷移先と最新の認可URLを照合
         if (!link || event.currentTarget.getAttribute('href') !== link.href) {
+            // 現在の入力と一致しない認可リンクへの遷移を中止
             event.preventDefault();
+            // 開始先を作れない場合に登録内容の確認を案内
             this.showIssueError('認可を開始できませんでした。登録済みのコールバック URL を確認してください。');
             // 認可要求が成立しない場合は遷移を中止
             return;
         }
         // 次のリンクを準備する前に、検証に保持する URL そのものを同期的に開く。
         event.preventDefault();
+        // 呼び出し元への参照を渡さず別タブで認可を開始
         window.open(link.href, '_blank', 'noopener,noreferrer');
         // 前回の認可コードを破棄
         this.code = undefined;
         // 貼り付け済みのコールバックを消去
         this.callbackUrl = '';
 
+        // 開始時の条件を保存してコールバックに備える
         this.attempt = link;
         // 同じ PKCE 検証値 を次の認可で再利用しない
         this.proof = undefined;
         // 前回の発行エラーを解除
         this.error = '';
+        // 次の認可に必要な検証情報を準備
         this.prepare();
     }
 
@@ -358,6 +384,7 @@ export default class OauthTokenIssuance extends LightningElement {
     handleAuxiliaryAuthorize(event) {
         // 中ボタンで開く場合も、そのタブに対応する認可を開始
         if (event.button === 1) {
+            // キー操作を通常の認可開始手順へ合流
             this.handleAuthorize(event);
         }
     }
@@ -382,6 +409,7 @@ export default class OauthTokenIssuance extends LightningElement {
             // 次の貼り付けを待つ
             return;
         }
+        // コールバックの検証失敗を入力欄に表示
         try {
             // 登録済みの戻り先と照合して認可コードを抽出
             this.code = readAuthorizationCallback(this.callbackUrl, this.attempt.redirectUri);
@@ -420,6 +448,7 @@ export default class OauthTokenIssuance extends LightningElement {
         this.error = '';
         // 結果を受け取るまで次の操作をロック
         this.exchanging = true;
+        // コード交換の成否にかかわらず送信状態を解除
         try {
             // 送信したコードの交換結果を受け取る
             const result = await exchangeCode({ authorization: request });

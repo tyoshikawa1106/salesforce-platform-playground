@@ -17,6 +17,8 @@ test.beforeEach((t) => {
 
 // destructiveスクリプトをリポジトリルート基準で実行する。
 const repoRoot = path.resolve(__dirname, '../../../..');
+const { sourceApiVersion } = require('../../../../sfdx-project.json');
+const version = '<version>' + sourceApiVersion + '</version>';
 
 test('削除用の両 manifest は通常時に対象を含まず、プロジェクトの API バージョンを使う', () => {
     const project = JSON.parse(fs.readFileSync(path.join(repoRoot, 'sfdx-project.json'), 'utf8'));
@@ -32,7 +34,11 @@ test('削除対象manifestにプレースホルダーが残る場合は拒否す
         () =>
             validateDestructiveManifest({
                 readFileSync() {
-                    return '<Package><types><members>REPLACE_WITH_APEX_CLASS_NAME</members></types></Package>';
+                    return (
+                        '<Package><types><members>REPLACE_WITH_APEX_CLASS_NAME</members></types>' +
+                        version +
+                        '</Package>'
+                    );
                 }
             }),
         /プレースホルダーが残っています/
@@ -55,7 +61,11 @@ test('削除対象manifestにmetadata名がある場合は許可する', () => {
     assert.doesNotThrow(() =>
         validateDestructiveManifest({
             readFileSync() {
-                return '<Package><types><members>UnusedClass</members><name>ApexClass</name></types></Package>';
+                return (
+                    '<Package><types><members>UnusedClass</members><name>ApexClass</name></types>' +
+                    version +
+                    '</Package>'
+                );
             }
         })
     );
@@ -68,7 +78,9 @@ test('削除対象manifestの複数typeとmembersを許可する', () => {
                 return (
                     '<Package><types><members>OldClass</members><name>ApexClass</name></types>' +
                     '<types><members>Account.OldField__c</members><members>Contact.OldField__c</members>' +
-                    '<name>CustomField</name></types></Package>'
+                    '<name>CustomField</name></types>' +
+                    version +
+                    '</Package>'
                 );
             }
         })
@@ -80,7 +92,9 @@ test('削除範囲を個別指定できないワイルドカードは拒否す�
         () =>
             validateDestructiveManifest({
                 readFileSync() {
-                    return '<Package><types><members>*</members><name>ApexClass</name></types></Package>';
+                    return (
+                        '<Package><types><members>*</members><name>ApexClass</name></types>' + version + '</Package>'
+                    );
                 }
             }),
         /ワイルドカードは使用できません/
@@ -301,8 +315,9 @@ test('検査後に作業ツリーのmanifestが変わってもdry-runと実削�
     fs.mkdirSync(path.join(project, 'manifest'));
     const packageFile = path.join(project, 'manifest/destructivePackage.xml');
     const changesFile = path.join(project, 'manifest/destructiveChanges.xml');
-    const emptyPackage = '<Package><version>67.0</version></Package>';
-    const changes = '<Package><types><members>OldClass</members><name>ApexClass</name></types></Package>';
+    const emptyPackage = '<Package>' + version + '</Package>';
+    const changes =
+        '<Package><types><members>OldClass</members><name>ApexClass</name></types>' + version + '</Package>';
     fs.writeFileSync(packageFile, emptyPackage);
     fs.writeFileSync(changesFile, changes);
     const contents = [];
@@ -311,7 +326,7 @@ test('検査後に作業ツリーのmanifestが変わってもdry-runと実削�
         argv: [],
         repoRoot: project,
         createPrompt() {
-            fs.writeFileSync(packageFile, emptyPackage.replace('67.0', '65.0'));
+            fs.writeFileSync(packageFile, emptyPackage.replace(sourceApiVersion, '65.0'));
             return createPrompt(['y']).prompt;
         },
         runSfWithOutputCommand: createOrgInfoCommand(),
@@ -319,7 +334,7 @@ test('検査後に作業ツリーのmanifestが変わってもdry-runと実削�
             const readArg = (flag) =>
                 fs.readFileSync(path.resolve(project, deployArgs[deployArgs.indexOf(flag) + 1]), 'utf8');
             contents.push([readArg('--manifest'), readArg('--post-destructive-changes')]);
-            fs.writeFileSync(packageFile, emptyPackage.replace('67.0', '66.0'));
+            fs.writeFileSync(packageFile, emptyPackage.replace(sourceApiVersion, '66.0'));
             fs.writeFileSync(changesFile, changes.replace('OldClass', 'OtherClass'));
             return 0;
         }
@@ -507,7 +522,7 @@ for (const type of ['sandbox', 'production']) {
 test('コメントだけの対象・空要素の混在・不完全なXMLは拒否し、実際の対象だけを使う', () => {
     const type = '<types><members>Example</members><name>ApexClass</name></types>';
     const validate = (body) => {
-        const source = '<Package>' + body + '<version>' + '68.0' + '</version></Package>';
+        const source = '<Package>' + body + version + '</Package>';
         validateDestructiveManifest({ contents: source });
     };
     assert.throws(() => validate('<!--' + type + '-->'), /対象/);
@@ -515,4 +530,42 @@ test('コメントだけの対象・空要素の混在・不完全なXMLは拒�
     assert.throws(() => validate(type.replace('</types>', '')), /XML/);
     assert.throws(() => validate(type.replace('<name>', '<name>Other</name><name>')), /不正|解釈/);
     assert.doesNotThrow(() => validate(type + '<!--' + type.replace('Example', '*') + '-->'));
+});
+
+test('削除対象の数値文字参照を解決し、空白とワイルドカードを拒否する', () => {
+    const validate = (member) =>
+        validateDestructiveManifest({
+            contents:
+                '<Package><types><name>ApexClass</name><members>' +
+                member +
+                '</members></types>' +
+                version +
+                '</Package>'
+        });
+    for (const value of ['&#42;', '&#x2A;', 'A&#0042;', '&#32;', '<![CDATA[  ]]>']) {
+        assert.throws(() => validate(value), /ワイルドカード|不正/);
+    }
+    assert.doesNotThrow(() => validate('A&amp;B'));
+});
+
+test('削除用通常manifestは同一APIバージョンだけを許可する', () => {
+    const type = '<types><name>ApexClass</name><members>Example</members></types>';
+    const contents = '<Package>' + type + version + '</Package>';
+    const validate = (packageContents) => validateDestructiveManifest({ contents, packageContents });
+    for (const source of [
+        contents,
+        '<Package/>',
+        '<Package>',
+        '<Other/>',
+        '<Package>' + version.repeat(2) + '</Package>',
+        '<Package><version>1.0</version></Package>'
+    ]) {
+        assert.throws(() => validate(source), /不正|version/);
+    }
+    const packageContents = '<Package><!--' + type + '-->' + version + '</Package>';
+    assert.doesNotThrow(() => validate(packageContents));
+    assert.throws(
+        () => validateDestructiveManifest({ packageContents, contents: contents.replace(version, '') }),
+        /version/
+    );
 });

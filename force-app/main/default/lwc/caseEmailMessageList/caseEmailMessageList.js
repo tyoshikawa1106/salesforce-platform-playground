@@ -21,6 +21,7 @@ export default class CaseEmailMessageList extends LightningElement {
      * メール取得エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -28,6 +29,7 @@ export default class CaseEmailMessageList extends LightningElement {
      * 追加読み込みエラーの要約
      */
     get loadMoreErrorMessagePreview() {
+        // 追加読み込みの失敗理由を通知欄に収まる長さで返す
         return errorNoticePreview(this.loadMoreErrorMessage);
     }
 
@@ -42,6 +44,7 @@ export default class CaseEmailMessageList extends LightningElement {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -84,6 +87,10 @@ export default class CaseEmailMessageList extends LightningElement {
             this.paginationGeneration++;
             // 新しいケースをwireへ渡す
             this._recordId = value;
+            // 切り替え先の件数を受け取る前に以前のwireを更新しない
+            this.wiredEmailMessageCountResult = undefined;
+            // 切り替え前の件数を新しいケースの見出しから除外
+            this.totalEmailMessageCount = 0;
             // 新しいケースで以前の一覧とカーソルを使用しない
             Object.assign(this, createEmptyPaginationState());
             // 同じケースへ戻った場合も初期ページを取り直す
@@ -92,6 +99,7 @@ export default class CaseEmailMessageList extends LightningElement {
             this.hasLoadedInitialPage = false;
             // 診断情報もケース単位で破棄し、次の正常な一覧に残さない
             this.clientError = undefined;
+            // 前の失敗表示を解除して次の結果に備える
             this.errorMessage = undefined;
             // 前のケースの追加取得エラーを破棄
             this.loadMoreErrorMessage = undefined;
@@ -186,8 +194,8 @@ export default class CaseEmailMessageList extends LightningElement {
      * 先頭ページの取得
      */
     async loadInitialPage() {
-        // 件数取得失敗中はページを取得せず、進行中の初期取得も重複させない
-        if (!this.recordId || this.isLoadingInitialPage || this.wiredEmailMessageCountResult?.error) {
+        // 旧ケースの取得完了時も、現在の件数が確定した場合だけ初期取得へ進む
+        if (!this.recordId || this.isLoadingInitialPage || this.wiredEmailMessageCountResult?.data === undefined) {
             // 件数取得の復旧または現在の初期取得完了を待つ
             return;
         }
@@ -201,6 +209,7 @@ export default class CaseEmailMessageList extends LightningElement {
         // 初期ページ取得中の重複操作を抑止
         this.isLoadingInitialPage = true;
 
+        // 先頭ページの取得と表示変換の失敗を一括処理
         try {
             // 初回カーソル作成と先頭ページ取得を同じ要求で実行
             const page = await getEmailMessages({
@@ -273,6 +282,7 @@ export default class CaseEmailMessageList extends LightningElement {
     get emptyListMessage() {
         // 件数と一覧の再取得が完了してから結果を表示
         if (!this.hasLoaded || this.isBusy)
+            // 取得中は該当なしの案内を保留
             return '';
         // 別々に取得した件数と一覧に食い違いがあれば手動更新を案内
         return this.totalEmailMessageCount > 0

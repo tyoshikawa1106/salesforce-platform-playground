@@ -96,6 +96,7 @@ function validateDescribe(describe, names, options) {
             !Number.isFinite(Date.parse(options.createdBefore)) ||
             !definitions.get('createddate')?.filterable)
     )
+        // 検索に利用できない作成日条件を通知
         throw new Error('作成日の絞り込みには正しい日時と検索可能なCreatedDateが必要です。');
     // レコードタイプ指定時だけ、項目の検索可否とオブジェクトへの所属を確認する。
     if (options.recordTypeId !== undefined) {
@@ -240,6 +241,7 @@ async function collectRecords(
         const soql = buildQuery(['Id', field.name], [...conditions, `${field.name} != NULL`], 1, true);
         // 不正な長さのクエリをサーバーへ送らない。
         if (soql.length > 100000)
+            // 長すぎる検索式を実行前に分割対象として通知
             throw Object.assign(new Error('SOQLの文字数上限を超えました。'), { code: 'QUERY_LENGTH_LIMIT' });
         // 通信の失敗はそのまま補完の原因別判定へ渡す。
         const result = await query.supplement(soql, controls);
@@ -330,6 +332,7 @@ async function collectRecords(
             }
             // 1項目・1レコードでも送れない場合は停止する。
             if (!low)
+                // 分割で解消できない長さの超過を通知
                 throw Object.assign(new Error('最小単位でもSOQLの文字数上限を超えます。'), {
                     code: 'QUERY_LENGTH_LIMIT'
                 });
@@ -440,6 +443,7 @@ async function collectRecords(
                 for (const field of group) {
                     // 生成対象は空欄でも補完しない。
                     if (field.invalid || field.sample || hasValue(record[field.name]) || !canFilterNonNull(field))
+                        // 補完できない項目や入力済みの項目は個別検索を省略
                         continue;
                     // 未検索と登録レコードなしを区別して保存する。
                     statuses.set(field.name, 'PENDING_SUPPLEMENT');
@@ -516,6 +520,7 @@ async function collectRecords(
                 end < group.length &&
                 (!checked.has(group[end].name) || checked.get(group[end].name) === selected.length)
             )
+                // 候補の確認が完了した連続範囲を一項目拡張
                 end++;
             // 全候補を確認した一件分だけを保存し、残った空欄は後段の個別検索へ渡す。
             if (end > saved) await storeRecords([record], group.slice(saved, end), previewSources);
@@ -553,6 +558,7 @@ async function collectRecords(
                     }
                     // 分割されたレコード範囲の確認件数を、各項目へ加算する。
                     for (const field of part)
+                        // 確認した行数を未確定の項目に加算
                         if (checked.has(field.name)) checked.set(field.name, checked.get(field.name) + rows.length);
                     // 項目分割の前半が揃った時点でも途中保存できるようにする。
                     await saveReady();
@@ -633,6 +639,7 @@ async function collectRecords(
                 });
                 // CSV上では初回取得済みの同じ行だけを置き換える。
                 if (onChunk)
+                    // 補完結果を初回取得済みの行へ反映
                     await onChunk(
                         record.Id,
                         [field],

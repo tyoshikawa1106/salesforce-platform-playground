@@ -27,6 +27,7 @@ export function panTo(viewport, point) {
 function scrollAxis(offset, delta, size, visibleSize) {
     // 奥へ進むときは、図の末端が枠内に収まる位置で止める。
     if (delta > 0)
+        // 図の末端が見える位置で前方への移動を止める
         return offset - Math.min(delta, Math.max(0, offset + size - visibleSize));
     // 手前へ戻るときは、図の先頭が見えた位置で止める。
     return offset + Math.min(-delta, Math.max(0, -offset));
@@ -75,6 +76,7 @@ export function alignRoot(node, bounds) {
     const layout = node?.layout;
     // 未描画や不正な座標では等倍の原点へ戻す。
     if (!layout || ![layout.x, layout.y, layout.width].every(Number.isFinite) || layout.width <= 0)
+        // 位置と倍率を初回の表示条件に戻す
         return { x: 0, y: 0, scale: BASE_SCALE };
     // カードの半幅を考慮し、上端には余白を確保
     return {
@@ -94,6 +96,7 @@ export function isCanvasModel(model) {
     if (frames !== undefined && !(Array.isArray(frames) && frames.every(frame =>
         frame && typeof frame.key === 'string' && [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)
         && frame.width > 0 && frame.height > 0)))
+        // 座標や寸法が不正な枠を描画対象から除外
         return false;
     // 描画に必要な行と接続情報の形式を確認
     return Boolean(model && Array.isArray(model.rows) && Array.isArray(model.edges) && Number.isFinite(model.width) && model.width > 0 && Number.isFinite(model.height) && model.height > 0 && model.rows.every((row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key.length > 0) && model.edges.every((edge) => edge && typeof edge.key === 'string' && typeof edge.d === 'string'));

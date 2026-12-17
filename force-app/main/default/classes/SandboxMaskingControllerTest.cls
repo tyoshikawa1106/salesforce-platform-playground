@@ -4,6 +4,9 @@
 @IsTest
 private class SandboxMaskingControllerTest {
 
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static ProductData products = new ProductData();
@@ -112,7 +115,6 @@ private class SandboxMaskingControllerTest {
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
             String extra = 'Account';
-            SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
             for (SandboxMaskingWrapper option : service.listAdditionalObjects()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
@@ -261,7 +263,7 @@ private class SandboxMaskingControllerTest {
             // 受付済みの状態での再実行を拒否し、先行ジョブの後続処理は継続
             try {
                 SandboxMaskingController.startRunWithFields(new Map<String, String>());
-                Assert.fail('受付済みのマスキングを再登録できません。');
+                Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.areEqual(1, [SELECT COUNT() FROM AsyncApexJob
                     WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE]);
@@ -465,22 +467,6 @@ private class SandboxMaskingControllerTest {
                 return null;
             }
             return productType.newSObject();
-        }
-    }
-
-    /**
-     * 対象判定の初期化では定義を照会しない
-     */
-    @IsTest
-    static void testCreateObjectService() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Integer beforeQueries = Limits.getQueries();
-            SandboxMaskingObjectService objects = SandboxMaskingController.createObjectService();
-            Integer afterQueries = Limits.getQueries();
-            Test.stopTest();
-            Assert.isNotNull(objects);
-            Assert.areEqual(beforeQueries, afterQueries);
         }
     }
 }

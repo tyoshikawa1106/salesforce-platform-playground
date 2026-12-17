@@ -123,8 +123,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     monthlyAnalyses = new Map();
     // 表示月の完了済み分析と、進行中の要求を区別
     analysis;
+    // 分析結果と取得時点を対応付ける条件
     analysisContext;
+    // 分析の重複要求を防止
     analysisLoading = false;
+    // 分析だけが失敗した場合の案内
     analysisError = '';
     // 現在の分析で集計が終わった履歴件数だけを表示
     analysisRows = 0;
@@ -158,8 +161,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     lookupIndex = -1;
     // 一致値は入力と月別候補が変わるまでキーボード操作とスクロールで共有
     lookupMatches = [];
+    // 表示する候補を先頭から開始
     lookupStart = 0;
+    // 実測するまで候補行の高さを未確定に維持
     lookupRowHeight = 0;
+    // キー操作後に選択行を表示範囲へ移動する予約
     revealLookupOption = false;
     // 候補取得の世代を識別
     optionsRequest = 0;
@@ -212,7 +218,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
 
     // 接続をまたいだ権限確認の応答を識別する番号
     accessVersion = 0;
+    // 確認が済むまで履歴へのアクセスを保留
     accessGranted = false;
+    // 参照権限の取得失敗を履歴の失敗と分離
     accessError = '';
 
     /**
@@ -225,11 +233,13 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         const version = ++this.accessVersion;
         // 前回の権限エラーを解除
         this.accessError = '';
+        // 初期の権限確認と基準時刻の取得失敗を処理
         try {
             // 権限確認時の検索基準時刻を取得
             const cutoff = await startSearch();
             // 古い権限確認の応答を除外
             if (version !== this.accessVersion)
+                // 古いアクセス判定で実行可否を上書きしない
                 return;
             // 一覧と集計で同じ基準時刻を共有
             this.historyContext = { cutoffRequest: Promise.resolve(cutoff) };
@@ -244,6 +254,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             // 確認失敗時は履歴取得を中止
             return;
         }
+        // 権限確認時の基準時刻を維持して履歴を表示
         this.refresh({ keepCutoff: true });
     }
 
@@ -253,6 +264,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     async observeAccess(request) {
         // 操作開始時の権限確認の世代を記録
         const version = this.accessVersion;
+        // 権限変更時に進行中の要求を無効化できるよう監視
         try {
             // 権限の変化を監視しながら結果を取得
             return await request;
@@ -261,6 +273,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const message = getApexMessage(error, '');
             // 現在の画面で権限の失効を判定
             if (version === this.accessVersion && message.startsWith('利用権限の確認：')) {
+                // 利用できなくなった接続の表示情報を破棄
                 this.endSession();
                 // アクセスを再確認する理由を通知
                 this.accessError = message;
@@ -276,6 +289,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     disconnectedCallback() {
         // 表示を終えた画面のサイズ監視を解除
         window.removeEventListener('resize', this.fitTableViewport);
+        // 切断前の表示内容と要求を破棄
         this.endSession();
     }
 
@@ -283,6 +297,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 参照セッションの終了
      */
     endSession() {
+        // 以前のアクセス判定を失効させる
         this.accessVersion += 1;
         // 再確認まで履歴の参照を停止
         this.accessGranted = false;
@@ -298,6 +313,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.analysisLoading = false;
         // 前回の分析エラーを消去
         this.analysisError = '';
+        // 接続をまたいで過去の分析を表示しないよう破棄
         this.monthlyAnalyses.clear();
         // 離脱前の履歴応答を無効にする。
         this.request += 1;
@@ -307,6 +323,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.monthTotalLoading = false;
         // 再接続時にフォーカスのない候補欄や古い入力文字を復元しない。
         this.lookupToFocus = null;
+        // 候補を閉じて入力欄の選択状態を解除
         this.closeLookup();
         // 離脱前の候補取得を無効にする。
         this.optionsRequest += 1;
@@ -458,9 +475,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     get emptyMessage() {
         // 権限や取得エラーによる表示制限を確認
         if (!this.accessGranted || this.accessError || this.downloadError || this.visibleListError || this.visibleAnalysisError)
+            // 初期化中や失敗時は空の案内を保留
             return '';
         // 分析タブの表示内容を選択
         if (this.tab === 'chart')
+            // 月内に分析対象がなければ月変更を案内
             return !this.analysisLoading && this.analysis && !this.showChart ? 'この月の設定変更履歴はありません。対象月を変更してください。' : '';
         // 正常取得後の空結果だけを案内
         return !this.loading && this.listReady && !this.records.length ? '条件に一致する設定変更履歴はありません。対象月または検索条件を変更してください。' : '';
@@ -574,11 +593,13 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const pending = this.observeAccess(startSearch()).catch(error => {
                 // 失敗した要求だけを再取得可能に変更
                 if (context.cutoffRequest === pending) {
+                    // 完了済みの時刻照会を待機対象から解除
                     context.cutoffRequest = undefined;
                 }
                 // 基準時刻の取得失敗を要求元に伝達
                 throw error;
             });
+            // 同時に開始した取得で基準時刻を共有
             context.cutoffRequest = pending;
         }
         // 同じ検索の基準時刻を共有
@@ -588,6 +609,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     // 月別・絞り込みの件数照会を、検索結果CSVの確認画面でも共有
     pendingCounts;
 
+    // 同じ検索条件の件数照会をまとめる処理
     fetchCount = criteria => {
         // 月、適用済み条件、検索基準時刻が一致する要求だけをまとめる。
         const criteriaJson = JSON.stringify(criteria);
@@ -597,6 +619,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         if (!pendingCounts.has(criteriaJson)) {
             // 成功・失敗とも完了後に外し、後続の再取得を妨げない。
             const pending = this.observeAccess(countMatches({ criteriaJson })).finally(() => pendingCounts.delete(criteriaJson));
+            // 条件ごとに進行中の件数要求を保持
             pendingCounts.set(criteriaJson, pending);
         }
         // 該当条件の件数取得結果を共有
@@ -615,6 +638,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.monthTotal = null;
         // 前回の件数取得エラーを取り下げる。
         this.monthTotalError = false;
+        // 月全体の件数に限って失敗を処理
         try {
             // 表示月の全件数を問い合わせる。
             const monthStart = this.monthDate;
@@ -674,6 +698,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         const monthStart = this.monthDate;
         // 最初の候補ページから始める。
         let cursor = {};
+        // 候補取得の失敗時に不完全な候補を採用しない
         try {
             // 候補と明細の基準時刻を統一
             const cutoff = await this.getCutoff();
@@ -705,6 +730,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                 Object.assign(users, result.userOptions);
                 // 表示名をページ間で統合する。
                 Object.assign(names, result.userNames);
+                // 代理ユーザー名をページ間で統合
                 Object.assign(delegateNames, result.delegateNames);
                 // 次ページの開始境界を引き継ぐ。
                 cursor = pageCursor(result);
@@ -715,6 +741,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.delegateNames = delegateNames;
             // 並べ替えた候補をまとめて公開する。
             this.filterOptions = sortFilterOptions(groups);
+            // 現在の入力条件で候補一覧を再構成
             this.updateLookupMatches();
         } catch {
             // 現在の候補要求の失敗だけを反映
@@ -753,7 +780,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     setUserLookup(logins, names) {
         // ログイン名から候補一覧を初期化
         const options = { ...logins };
+        // 取得した名前に対応するユーザーを確認
         for (const id of Object.keys(names)) {
+            // 候補表示名がなければIDで識別可能にする
             options[id] ??= id;
         }
         // 確定したユーザー候補を反映
@@ -784,6 +813,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         const list = this.template.querySelector('ul[role="listbox"]');
         // 描画済みの候補だけ位置を調整
         if (list) {
+            // 絞り込み直後の候補を先頭から表示
             list.scrollTop = 0;
         }
     }
@@ -819,6 +849,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.lookupTerm = '';
             // 項目ごとに違う候補行の高さを再計測する。
             this.lookupRowHeight = 0;
+            // 現在の入力条件で候補一覧を再構成
             this.updateLookupMatches();
         }
         // 失敗状態では暗黙の再取得を避ける。
@@ -836,6 +867,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.openLookup(event);
         // 現在の入力を検索条件に使う。
         this.lookupTerm = event.target.value;
+        // 現在の入力条件で候補一覧を再構成
         this.updateLookupMatches();
     }
 
@@ -861,6 +893,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     leaveLookup(event) {
         // 入力欄の外に移動したかを確認
         if (!event.currentTarget.contains(event.relatedTarget)) {
+            // 候補を閉じて入力欄の選択状態を解除
             this.closeLookup();
         }
     }
@@ -871,6 +904,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     retryLookupOptions(event) {
         // 解除後に戻る検索欄を記録
         this.lookupToFocus = event.currentTarget.dataset.field;
+        // 未取得の検索候補を問い合わせる
         this.readFilterOptions();
     }
 
@@ -880,6 +914,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     keepLookupFocus(event) {
         // 候補のクリック前にフォーカスが外れるのを防ぐ。
         if (event.target.closest('[role="option"]')) {
+            // 候補の確定前にフォーカスが外れるのを防止
             event.preventDefault();
         }
     }
@@ -897,7 +932,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         if (this[event.currentTarget.dataset.field]) {
             // 削除キーによる条件の解除を判定
             if (event.key === 'Delete' || event.key === 'Backspace') {
+                // 入力内容の削除と選択解除の重複を防止
                 event.preventDefault();
+                // キーボード操作で現在の絞り込みを解除
                 this.clearLookupSelection(event);
             }
             // 選択済みの欄では候補移動を省略
@@ -943,6 +980,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const value = this.lookupMatches[this.lookupIndex];
             // 現在の候補だけを確定
             if (value !== undefined) {
+                // 選択値を対応する絞り込み欄へ反映
                 this.applyFilter(this.lookupField, value);
             }
         }
@@ -983,6 +1021,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const input = this.template.querySelector(`[role="combobox"][data-field="${this.lookupToFocus}"]`);
             // フォーカス移動の予約を解除
             this.lookupToFocus = null;
+            // 再描画後の検索入力欄にフォーカスを復元
             input?.focus();
         }
         // キーボードで候補を移動した場合に位置を調整
@@ -1015,6 +1054,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 文書座標で計測し、検索条件の高さやページのスクロール量で表の高さが変わるのを防ぐ。
         const inset = Math.ceil(main.getBoundingClientRect().top + window.scrollY);
+        // 画面上部の占有高さを負にならない範囲で表に反映
         main.style.setProperty('--c-table-page-inset', Math.max(0, inset) + 'px');
     };
 
@@ -1032,6 +1072,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     clearLookupSelection(event) {
         // 候補を空にし、未指定の条件へ戻す。
         this.lookupToFocus = event.currentTarget.dataset.field;
+        // フォーカスを戻す項目の絞り込みを解除
         this.applyFilter(this.lookupToFocus, null);
     }
 
@@ -1116,8 +1157,10 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.closeLookup();
             // 分析への切り替えを判定
             if (selected === 'chart') {
+                // 現在の対象月で分析表示を更新
                 this.readAnalysis();
             } else if (!this.loading && !this.probingNextPage) {
+                // 確定した条件で履歴を再取得
                 this.read();
             }
         }
@@ -1135,6 +1178,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.historyContext = this.analysis.context;
             // 現在の候補は別時点のため、分析済みの候補に置き換える。
             this.filterOptions = null;
+            // 分析の基準時点を履歴側に引き継ぐ
             this.useAnalysisForHistory();
         }
         // 候補を未取得でも、選択した棒のユーザー名を明細の検索欄に表示
@@ -1172,6 +1216,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 検索結果の件数反映
      */
     setResultCount(count) {
+        // 前の条件に対する件数応答を無効化
         this.matchRequest += 1;
         // 一致件数の取得状態を解除
         this.matchLoading = false;
@@ -1192,6 +1237,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 最終ページでは境界から確定した件数を使い、先に開始した件数照会を無効にする。
         if (!this.hasNextPage) {
+            // 最終行の位置から一致件数を確定
             this.setResultCount(this.rowNumberOffset + this.records.length);
             // 最終ページから求めた件数を採用
             return;
@@ -1209,6 +1255,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.matchLoading = true;
         // 新しい取得が完了するまで再試行を重ねない。
         this.matchCountError = false;
+        // 一致件数の失敗を履歴表示と分離
         try {
             // 確定した条件の一致件数を取得
             const criteria = this.searchCriteria;
@@ -1256,6 +1303,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         if (!keepMonthData) {
             // 再検索と期限切れからの復旧では件数も取り直す。
             this.pendingCounts = new Map();
+            // 絞り込み前の月全体の件数を照会
             this.readMonthTotal();
             // 月全体の候補は同じ基準時刻のドリルダウンで再利用
             this.optionsRequest += 1;
@@ -1263,6 +1311,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.filterOptions = null;
             // 月別のユーザー候補を破棄
             this.userOptions = {};
+            // 現在の入力条件で候補一覧を再構成
             this.updateLookupMatches();
             // 候補の取得失敗を解除
             this.optionsError = false;
@@ -1270,9 +1319,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             this.optionsLoading = false;
             // 自動復旧時に入力中の欄があれば、同じ検索文字で新しい候補の取得を続ける。
             if (this.lookupField) {
+                // 対象月の候補を取得して検索欄に反映
                 this.readFilterOptions();
             }
         }
+        // 条件変更前の表示ページを破棄
         this.pageCache.clear();
         // 次ページの確認位置を破棄
         this.probeCursor = null;
@@ -1363,6 +1414,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         for (const page of this.pageCache.keys()) {
             // 次ページへの移動を判定
             if (page > this.page) {
+                // 再取得が必要なページだけをキャッシュから除外
                 this.pageCache.delete(page);
             }
         }
@@ -1372,6 +1424,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 再試行付きのページ取得
      */
     async readPageWithRetry(fetchPage, query, isCurrent) {
+        // 一時的な取得失敗時に同じ条件で復旧を試みる
         try {
             // 指定された境界から履歴を取得
             return await this.observeAccess(fetchPage(query));
@@ -1398,6 +1451,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
      * 履歴ページの順次取得
      */
     async *sourcePages(query, cursor, isCurrent) {
+        // 元の履歴が続く間は境界を更新して取得
         do {
             // 次のページは直前の応答の境界に依存する。
             // eslint-disable-next-line no-await-in-loop
@@ -1407,7 +1461,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                 // 以前の照会結果を破棄
                 return;
             }
+            // 今回の履歴を照合処理へ引き渡す
             yield page;
+            // 次の照会を取得済みの末尾から再開
             cursor = pageCursor(page);
         } while (cursor.nextId && isCurrent());
     }
@@ -1422,7 +1478,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         const remaining = remainingMatchRecords(cached, start);
         // 取得済みの行で続きが読めるか判定
         if (remaining) {
+            // 前回の境界に残った一致行を先に供給
             yield { records: remaining, cursor: cached.cursor };
+            // 保持済みの範囲の直後から照合を再開
             start = cached.cursor;
             // 最終行または要求の失効を確認
             if (!start.nextId || !isCurrent()) {
@@ -1430,6 +1488,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                 return;
             }
         }
+        // 明細を取得する前に候補IDを順に照合
         for await (const page of this.sourcePages({ ...query, matchIndex: true }, start, isCurrent)) {
             // 取得した一致行を取り出す
             const records = page.records;
@@ -1437,7 +1496,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const cursor = pageCursor(page);
             // 開始位置と明細を次回の照合に保持
             this.matchBatch = { start, records, cursor };
+            // 一致した行と再開位置を組にして渡す
             yield { records, cursor };
+            // 消費済みの行を飛ばす位置を更新
             start = cursor;
         }
     }
@@ -1448,6 +1509,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     async readIndexedPage(query, start, isCurrent) {
         // 表示順を固定する履歴IDを格納
         const ids = [];
+        // 一致した行を表示枠が埋まるまで収集
         for await (const { records, cursor } of this.matchingBatches(query, start, isCurrent)) {
             // 照合中の条件変更を確認
             if (!isCurrent()) {
@@ -1456,11 +1518,13 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             }
             // 取得済みの一致行を残して、表示に足りない件数だけ取り込む。
             const needed = PAGE_SIZE - ids.length;
+            // 残りの表示枠に必要なIDだけを選択
             ids.push(...records.slice(0, needed).map(row => row.Id));
             // 一覧を確定できるまで複数の元ページから一致行を集める。
             const boundary = matchPageBoundary(records, needed, cursor);
             // 次の照会境界の有無を判定
             if (!boundary)
+                // 境界未確定なら次の候補からも一致行を収集
                 continue;
             // 表示するIDだけを同じ基準時刻の明細として取得
             const details = ids.length ? await this.readPageWithRetry(load,
@@ -1481,6 +1545,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             }
             // ちょうど満杯で続きが未確認のときだけ、元ページ境界を保存
             this.probeCursor = boundary.probe;
+            // 次ページの位置を保持して今回の明細を表示
             await this.showDetailPage(details, boundary.next);
             // 対象ページが有効かを確認
             if (!isCurrent()) {
@@ -1491,8 +1556,10 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             if (this.probeCursor) {
                 // 次の一致を確認する間も、取得済みの明細は操作できる。
                 this.loading = false;
+                // 次の一致行の有無を表示後に確認
                 await this.probeNextPage(query, isCurrent);
             } else if (!boundary.next.nextId) {
+                // 末尾までの表示件数を検索結果の総数に反映
                 this.setResultCount(this.rowNumberOffset + details.records.length);
             }
             // 現在のページを維持して処理を終了
@@ -1506,6 +1573,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     async probeNextPage(query, isCurrent) {
         // 次ページの探索位置を復元
         let start = this.probeCursor;
+        // 次ページに利用できる一致行を探索
         for await (const { records, cursor } of this.matchingBatches(query, start, isCurrent)) {
             // 探索中に条件が変わったか確認
             if (!isCurrent()) {
@@ -1516,11 +1584,14 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             if (records.length || !cursor.nextId) {
                 // 追加照会の予約を解除
                 this.probeCursor = null;
+                // 続きがなければ次ページへの移動を無効化
                 this.rememberNextPage(records.length ? start : {});
                 // 一致する続きがない場合を判定
                 if (!records.length) {
+                    // 次の一致行がない場合に現在の末尾を総件数に確定
                     this.setResultCount(this.rowNumberOffset + this.records.length);
                 }
+                // 照合済みページを再表示用に保存
                 this.cachePage();
                 // 確定したページを再利用できる状態で終了
                 return;
@@ -1538,9 +1609,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     cachePage() {
         // 挿入順を利用して、戻って表示したページも最新の利用位置へ移す。
         this.pageCache.delete(this.page);
+        // 現在のページ番号に明細を対応付け
         this.pageCache.set(this.page, this.records);
         // 保持ページ数の上限を確認
         if (this.pageCache.size > 5) {
+            // 保持上限を超えた最も古いページを破棄
             this.pageCache.delete(this.pageCache.keys().next().value);
         }
     }
@@ -1558,9 +1631,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 現在ページの履歴を取得した順に表示
         this.setPageRecords(result.records.map(historyRow));
+        // 表示後の続きの取得位置を保存
         this.rememberNextPage(cursor);
         // 次ページの判定が完了したか確認
         if (!this.probeCursor) {
+            // 表示済みの明細を戻る操作で再利用
             this.cachePage();
         }
         // 一覧を操作できる状態に変更
@@ -1603,6 +1678,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         query.cutoff = await this.getCutoff();
         // 確認画面を閉じた後に追加の件数照会を送らない。
         if (!isCurrent())
+            // 失効した出力条件で件数を確定しない
             return undefined;
         // 照合が必要な検索は一致IDを確認と出力で共用する。
         if (indexed) {
@@ -1620,6 +1696,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         if (count === null) {
             // 出力時に使う条件と基準時刻を渡す。
             const criteria = filtered ? query : { monthStart: query.monthStart, cutoff: query.cutoff };
+            // 確定条件で出力対象の件数を照会
             count = await this.readPageWithRetry(this.fetchCount, criteria, isCurrent);
         }
         // 直接検索の明細は固定した条件を使って全ページ取得
@@ -1651,6 +1728,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     async openExportDialog(period, filters) {
         // 一つの操作で複数の確認画面を開かない。
         if (this.exportSignal)
+            // 出力中の二重要求を抑止
             return;
         // 再接続や別の出力と進行中の操作を区別
         const signal = auditExportSignal();
@@ -1677,6 +1755,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                     query.cutoff ??= await this.observeAccess(startSearch());
                     // 時刻の取得中にキャンセルされた場合は明細を要求しない。
                     if (isCurrent())
+                        // 進捗を通知しながら指定範囲のファイルを生成
                         file = await this.buildCsv(period, query, selection, isCurrent, progress);
                 }
             });
@@ -1688,6 +1767,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         } catch (error) {
             // 現在の画面に属する開始・保存エラーだけを表示
             if (!signal.aborted)
+                // 出力開始の失敗を専用の案内欄に表示
                 this.downloadError = getApexMessage(error, 'CSV出力を開始できませんでした。');
         } finally {
             // 前のモーダルの終了で再接続後の操作を解除しない。
@@ -1708,11 +1788,13 @@ export default class SetupAuditTrailExplorer extends LightningElement {
     async *csvPages(fetchPage, query, isCurrent, period, ids) {
         // 対象IDの件数から照会回数を算出
         const groups = ids ? Math.ceil(ids.length / PAGE_SIZE) : 1;
+        // 一度に照会する範囲ごとに出力対象を分割
         for (let group = 0; group < groups; group++) {
             // 今回の照会対象に履歴IDを限定
             const criteria = ids ? { ...query, recordIds: ids.slice(group * PAGE_SIZE, (group + 1) * PAGE_SIZE) } : query;
             // 対象ごとにページの先頭から出力
             let cursor = {};
+            // 同じ範囲に続きがある間は次のページを取得
             do {
                 // 出力開始後の画面変更を確認
                 if (!isCurrent()) {
@@ -1731,7 +1813,9 @@ export default class SetupAuditTrailExplorer extends LightningElement {
                     // 続きが取得できない場合は部分出力を拒否
                     throw new ScreenInputError('続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。');
                 }
+                // 取得済みの履歴をCSVの変換処理に渡す
                 yield result;
+                // 今回の末尾から次の出力分を再開
                 cursor = pageCursor(result);
             } while (cursor.nextId);
         }
@@ -1749,6 +1833,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         const fetchPage = period === 'all' ? exportAllHistory : pageQuery => load({ criteriaJson: JSON.stringify(pageQuery) });
         // 一覧を開く前に出力した場合も、同じ項目定義を取得
         if (!this.columns)
+            // 出力に必要な見出しと列順を確定
             await this.loadColumns();
         // UTF-8のBOMと列名をファイルの先頭に置く。
         const chunks = ['\uFEFF', this.exportHeader];
@@ -1765,6 +1850,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 中断したときは部分的なファイルを作らない。
         if (!isCurrent())
+            // 中断した出力ではファイルを返さない
             return undefined;
         // 確認時の一致件数と出力件数が違う場合は保存前に知らせる。
         if (selection && rows !== selection.count) {
@@ -1811,15 +1897,18 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.error = '';
         // 選択タブの結果が取得済みか確認
         if (this.pageCache.has(this.page) && !this.listReady) {
+            // 再訪したページの明細を保存済みの内容から表示
             this.setPageRecords(this.pageCache.get(this.page));
             // 取得済みのページを表示可能に設定
             this.listReady = true;
+            // 再利用したページの保持順を更新
             this.cachePage();
         }
         // 続きの確認なしで一覧を表示できるか判定
         if (this.listReady && !this.probeCursor) {
             // 取得済み明細へ戻った際に前回の件数照会が失敗していれば再試行する。
             if (this.matchCount === null) {
+                // 現在の絞り込みでの一致件数を取得
                 this.readMatchCount();
             }
             // キャッシュ利用時は読み込み完了とする。
@@ -1839,6 +1928,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
          * 対象のリクエストが現在も有効かを判定する
          */
         const isCurrent = () => request === this.request;
+        // 項目定義から明細までの取得失敗を処理
         try {
             // 明細と列見出しが同じ画面で揃うよう、基準時刻と項目定義を取得
             [query.cutoff] = await Promise.all([this.getCutoff(), this.loadColumns()]);
@@ -1851,14 +1941,17 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             if (this.listReady && this.probeCursor) {
                 // 一覧の読込表示を解除
                 this.loading = false;
+                // 表示対象の次に一致する行の有無を確認
                 await this.probeNextPage(query, isCurrent);
             } else if (this.usesMatchIndex) {
+                // 照合済みの位置から該当ページの明細を取得
                 await this.readIndexedPage(query, cursor, isCurrent);
             } else {
                 // 一時的な障害に備えて同じページを再取得
                 const result = await this.readPageWithRetry(load, { criteriaJson: JSON.stringify({ ...query, ...cursor }) }, isCurrent);
                 // 現在の検索条件にだけ結果を反映
                 if (isCurrent()) {
+                    // 取得した明細と末尾位置を一覧に反映
                     await this.showDetailPage(result, pageCursor(result));
                 }
             }
@@ -1925,6 +2018,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.analysisLoading = true;
         // 以前の分析エラーを解除
         this.analysisError = '';
+        // 月別分析の失敗後も明細を利用可能にする
         try {
             // 履歴側の絞り込みを含めず、月全体に共通の取得時刻を固定
             const cutoff = await this.getCutoff(context);
@@ -1941,9 +2035,11 @@ export default class SetupAuditTrailExplorer extends LightningElement {
             const analysis = await this.collectAnalysisPages(query, isCurrent);
             // 現在の分析だけを後続処理の対象に限定
             if (!isCurrent())
+                // 現在の要求に関係しない応答を破棄
                 return;
             // 集計結果に取得時の条件と基準時刻を付加
             this.analysis = { context, cutoff, ...analysis };
+            // 完了した分析を月ごとに再利用
             this.monthlyAnalyses.set(month, this.analysis);
             // 同じ検索期間の結果だけを再利用
             if (context === this.historyContext) {
@@ -1984,6 +2080,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         }
         // 日付・ユーザー・操作などの集計行から一意な候補を抽出
         const options = collectFilterOptions(this.analysis.buckets);
+        // 集計結果の名前と選択肢をユーザー検索に反映
         this.setUserLookup(options.userOptions, options.userNames);
         // 集計済みの代理ユーザー名を候補に反映
         this.delegateNames = this.analysis.delegateNames;
@@ -1995,6 +2092,7 @@ export default class SetupAuditTrailExplorer extends LightningElement {
         this.optionsError = false;
         // 分析結果から作成した候補を検索欄に設定
         this.filterOptions = options.filterOptions;
+        // 現在の入力条件で候補一覧を再構成
         this.updateLookupMatches();
     }
 

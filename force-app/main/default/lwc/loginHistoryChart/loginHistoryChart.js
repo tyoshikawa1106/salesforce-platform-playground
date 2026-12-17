@@ -81,11 +81,13 @@ export default class LoginHistoryChart extends LightningElement {
         const chart = this.charts[index];
         // 全件表示中は再描画しない
         if (chart.start == null)
+            // 表示範囲が未確定のグラフは移動しない
             return;
         // 実際の行高でスクロール位置を換算
         const height = area.querySelector('.c-chart-row')?.getBoundingClientRect().height;
         // 非表示で行高がない場合は位置を維持
         if (!height)
+            // 高さの確定後に表示範囲を計算
             return;
         // 切り出し前の全行を参照
         const group = this.loginGroups[index];
@@ -93,6 +95,7 @@ export default class LoginHistoryChart extends LightningElement {
         const start = Math.max(0, Math.min(group.rows.length - WINDOW_SIZE, Math.floor(area.scrollTop / height) - WINDOW_BUFFER));
         // 同じ範囲の再描画を省略
         if (start === chart.start)
+            // 表示範囲が同じなら再描画を省略
             return;
         // 描画対象外になった行の選択情報を解放
         for (const row of chart.rows) this.selections.delete(row.id);

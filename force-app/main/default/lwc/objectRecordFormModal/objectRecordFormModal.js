@@ -13,6 +13,7 @@ export default class ObjectRecordFormModal extends LightningModal {
      * フォームエラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -27,6 +28,7 @@ export default class ObjectRecordFormModal extends LightningModal {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -65,7 +67,9 @@ export default class ObjectRecordFormModal extends LightningModal {
         try {
             // 進行中の保存へ追加送信しない
             if (this.isSaving) {
+                // 送信中のフォームに対する二重送信を取り消す
                 event.preventDefault();
+                // 先行する保存の進捗表示を維持
                 return;
             }
             // 不正な項目をすべて表示し、最初のエラーで検証を止めない
@@ -75,13 +79,16 @@ export default class ObjectRecordFormModal extends LightningModal {
             );
             // 標準フォームが不正な値を送信しないよう中止
             if (!isValid) {
+                // 入力エラーがあるフォームの標準送信を取り消す
                 event.preventDefault();
+                // 保存中に切り替えず入力欄の修正を待つ
                 return;
             }
             // 再試行で以前のエラーを残さない
             this.errorMessage = undefined;
             // 保存完了まで送信ボタンを無効化
             this.revealSaveProgress = true;
+            // 送信後の再操作を抑止
             this.isSaving = true;
         } catch (boundaryError) {
             // 入力エラーがあれば送信を中止
@@ -89,6 +96,7 @@ export default class ObjectRecordFormModal extends LightningModal {
             event.preventDefault();
             // 入力検証で失敗したら修正後の再送信を許可
             this.isSaving = false;
+            // 送信処理の失敗箇所を記録
             this.reportClientError(boundaryError, 'handleSubmit', 'ui-event');
         }
     }
@@ -97,8 +105,11 @@ export default class ObjectRecordFormModal extends LightningModal {
      * 処理開始時のモーダル先頭へのスクロール
      */
     renderedCallback() {
+        // 保存開始後の最初の描画か確認
         if (this.revealSaveProgress) {
+            // 再描画ごとのスクロールを防止
             this.revealSaveProgress = false;
+            // 保存の進捗が見える位置まで移動
             scrollToScreenStart(this.refs?.bodyStart);
         }
     }
@@ -143,6 +154,7 @@ export default class ObjectRecordFormModal extends LightningModal {
             this.errorMessage = createSaveError(event.detail, this.objectLabel);
             // 項目やレコードの拒否理由はモーダル内の通知に集約
             if (!event.detail?.output)
+                // 保存先から届いた失敗を診断欄に記録
                 this.reportClientError(event.detail, 'handleError', 'record-save');
         } catch (boundaryError) {
             // 保存エラーの表示で発生したエラーを記録
@@ -154,6 +166,7 @@ export default class ObjectRecordFormModal extends LightningModal {
      * 閉じるボタンの表示名
      */
     get dismissLabel() {
+        // 送信済みの場合は取り消しと誤認しない表示に変更
         return this.isSaving ? '閉じる' : 'キャンセル';
     }
 

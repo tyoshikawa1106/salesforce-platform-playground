@@ -4,7 +4,8 @@
 @IsTest
 public class SandboxMaskingStandardRulesTest {
 
-    private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules(SandboxMaskingController.createObjectService());
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules(objects);
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

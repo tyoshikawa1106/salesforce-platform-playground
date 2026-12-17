@@ -4,6 +4,10 @@
 
 ## 確認する振る舞い
 
+通常manifestへの資材混入、バージョン不一致、数値文字参照で表したワイルドカード、空白だけのCDATAを拒否する。進捗中の69は監視を継続し、完了時に終了コードかJSONのstatusが非0なら実削除へ進まず、同じジョブの照会方法を表示する。
+
+共通処理は [approval.node.js](../../../../scripts/common/test/approval.node.js) で明示承認、[target-org.node.js](../../../../scripts/common/test/target-org.node.js) で接続先の照合と組織種別、[run-command.node.js](../../../../scripts/common/test/run-command.node.js) でOSごとのコマンド生成と異常終了を確認する。
+
 ### 削除フロー
 
 次のコマンドで、manifest検査、接続先と組織種別の承認、dry-runと実削除の順序、CLI引数、完了メッセージを確認。

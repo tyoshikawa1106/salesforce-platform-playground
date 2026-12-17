@@ -17,9 +17,11 @@ function valuesMatch(field, raw, otherValue) {
     const right = String(raw ?? '').trim();
     // 未入力の項目には重複の案内を出さない
     if (!left || !right)
+        // 片方の値が欠けた場合は一致対象から除外
         return false;
     // 数値の等価性は表示上の桁数に依存しない
     if (field.type === 'number')
+        // 数値の表記差をそろえて比較
         return numericValue.format(left) === numericValue.format(right);
     // テキストは項目定義の大文字・小文字の区別に従う
     return field.caseSensitive ? left === right : left.toLowerCase() === right.toLowerCase();
@@ -33,6 +35,7 @@ function isBlankValue(value, richText) {
     const text = String(value ?? '');
     // リッチテキスト固有の空欄判定を選択
     if (richText)
+        // 画像と空白以外の本文の有無から空欄を判定
         return !/<img\b/i.test(text) && !text.replace(/<[^>]*>|&nbsp;/gi, '').trim();
     // 空白だけの文字列を未入力と判定
     return !text.trim();
@@ -52,11 +55,13 @@ function formatErrorText(message) {
 export function buildErrorNotice(message) {
     // 表示するエラーの有無を確認
     if (!message)
+        // メッセージがなければエラー欄を生成しない
         return undefined;
     // 理由の件数と表示対象を原文で決めてから、各理由内の改行タグを変換
     const preview = errorNoticePreview(message);
     // 要約を作成できない場合を区別
     if (!preview)
+        // 表示用の改行を反映した案内を返す
         return { text: formatErrorText(message) };
     // 画面表示用に理由と案内を整理
     return {
@@ -81,6 +86,7 @@ function getEntries(fields) {
         entries.push({ key: label, title: label, section: true });
         // 空のセクションは参照可能な項目がないことを示す
         if (!items.length)
+            // 値がない位置でも確認欄の配置を保持
             entries.push({ key: label + '-empty', empty: true });
         // 標準画面内の小見出しを連続する項目間で共有
         let previousGroup;
@@ -88,6 +94,7 @@ function getEntries(fields) {
         for (const [index, field] of items.entries()) {
             // カスタム項目を表示単位で区切る
             if (field.custom && index > 0 && index % 4 === 0) {
+                // 区切り行を対象項目ごとに識別
                 entries.push({ key: 'divider-' + field.apiName, divider: true });
             }
             // 標準のグループが切り替わる位置に見出しを挿入
@@ -137,9 +144,11 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
         let controller = Object.hasOwn(draft, field.controllerName) ? draft[field.controllerName] : source ? originalController : null;
         // 無効化予定の状態を制御値に反映
         if (source && deactivate && field.controllerName === 'IsActive')
+            // 無効化するコピー元の連動候補を無効状態で評価
             controller = false;
         // 制御値に対応する候補の位置を取得
         const index = dependency?.controllerValues?.[String(controller)];
+        // 制御元の値に対応する候補だけを提示
         choices = dependency?.values.filter(option => option.validFor.includes(index)) || [];
     }
     // 多値項目の保存形式と画面上の配列を変換
@@ -152,6 +161,7 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
     // 編集対象の無効な選択だけを検証
     const invalidChoice = unavailable.length > 0 && (!source || Object.hasOwn(draft, field.apiName) || Object.hasOwn(draft, field.controllerName)
         || field.controllerName === 'IsActive' && deactivate);
+    // 候補外の保存値を選び直せるよう区別して表示
     choices = choices.concat(unavailable.map(item => ({ label: item + '（選択対象外）', value: item })));
     // 列の入力可否、型と表示値をまとめて返す
     return {
@@ -193,6 +203,7 @@ export function buildFieldLines(fields) {
     for (const entry of getEntries(fields)) {
         // 直前の行に相方のない項目があれば隣に配置する
         if (entry.field?.controllerName)
+            // 連動元の初期値を変更前の比較に使用
             entry.originalController = originals.get(entry.field.controllerName);
         // 直前の表示行の空き状況を取得
         const previous = lines[lines.length - 1];
@@ -200,6 +211,7 @@ export function buildFieldLines(fields) {
         const paired = Boolean(entry.field) && entry.field.type !== 'multipicklist';
         // 同じ行に並べられる項目か判定
         if (paired && previous?.paired && previous.entries.length === 1) {
+            // 直前のグループへ関連項目を追加
             previous.entries.push(entry);
         } else {
             // 最初の項目のキーを行の識別にも使う
@@ -260,6 +272,7 @@ export function buildConfirmationSections(fields, sourceDraft, target, options) 
     const source = Object.fromEntries(fields.map(field => [field.apiName, field.value]));
     // コピー元を無効化する選択を確認
     if (options.deactivateSource)
+        // コピー元の入力変更を送信用データに反映
         Object.assign(source, sourceDraft);
     // コピー元の有効状態を比較用の文字列に変換
     const sourceActive = source.IsActive == null ? null : String(source.IsActive) === 'true';

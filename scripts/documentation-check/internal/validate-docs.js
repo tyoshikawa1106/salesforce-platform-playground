@@ -67,11 +67,14 @@ function validateDocumentation({
             const [rawPath, rawAnchor] = target.split('#', 2);
             // 不正なURLエンコードを検証全体の例外にせず、リンク単位の問題として扱う。
             let decodedPath;
+            // 比較に使う復号後の見出し名を保持
             let decodedAnchor;
 
+            // 不正なURL表現をリンク単位の違反に変換
             try {
                 // URL encoded文字を戻し、ファイルパスとアンカーを解析可能な文字列へ揃える。
                 decodedPath = decodeURIComponent(rawPath);
+                // アンカーが指定された場合だけ見出し名を復元
                 decodedAnchor = rawAnchor === undefined ? undefined : decodeURIComponent(rawAnchor);
             } catch {
                 // 修正場所を特定できるよう、リンク元の行番号と指定値を問題一覧へ追加する。

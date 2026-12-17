@@ -9,7 +9,6 @@ public with sharing class SalesforceApiClient {
     private static final Long REQUEST_BUDGET_MS = 100000;
     private static final Long DEADLINE = DateTime.now().getTime() + REQUEST_BUDGET_MS;
 
-    // 標準認証APIへの接続境界だけをテストで置換
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
 

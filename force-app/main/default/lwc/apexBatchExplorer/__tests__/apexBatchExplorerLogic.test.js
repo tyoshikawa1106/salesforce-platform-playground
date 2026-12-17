@@ -67,3 +67,8 @@ it('実行タイミングと元のCron式を別の列に表示し、式がない
     expect(csv).toContain('"月〜金 09:00","0 0 9 ? * MON-FRI"');
     expect(csv).toContain('"単発",""');
 });
+
+it.each(['＝', '＋', '－', '＠', '　＝', ' +', '\t'])('文字列の先頭 %s を保護し、負数は変換しない', (prefix) => {
+    const csv = buildCsv([{label:'値', fieldName:'value'}], [{value: prefix + '1'}, {value: -1}]);
+    expect(csv.split('\r\n').slice(1, 3)).toEqual(["\"'" + prefix + '1"', '"-1"']);
+});

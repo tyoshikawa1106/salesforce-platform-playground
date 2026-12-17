@@ -16,6 +16,7 @@ export default class OrgExplorerHierarchyModal extends LightningModal {
         const key = event.currentTarget.dataset.key;
         // 一覧にないキーは選択結果として採用しない。
         if (this.hierarchy.children.some((child) => child.key === key))
+            // 選択されたロールのキーを呼び出し元に返却
             this.close(key);
     }
 

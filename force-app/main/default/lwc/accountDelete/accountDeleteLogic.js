@@ -28,6 +28,7 @@ export function createDeleteView(response, isBusy, acceptedJobId, acceptanceUnkn
     const acceptedJobCompleted = Boolean(acceptedJobId && run?.Id === acceptedJobId && completed);
     // 受付したジョブと異なる履歴を今回の処理状態として表示しない
     const belongsToCurrentView = acceptedJobId ? run?.Id === acceptedJobId : !completed;
+    // 表示対象と異なるジョブの結果を除外
     const displayedRun = belongsToCurrentView ? run : undefined;
     // 受付応答では待機中と表示し、取得失敗では状態を断定しない
     const acceptedStatus = response?.jobId === acceptedJobId && acceptedJobId ? '待機中' : '状態未確認';

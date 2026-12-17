@@ -37,6 +37,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * 削除結果の通知要約
      */
     get deleteNoticeMessagePreview() {
+        // 削除結果を通知欄に収まる長さで返す
         return errorNoticePreview(this.deleteNotice?.message);
     }
 
@@ -44,6 +45,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * 検索エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -58,6 +60,7 @@ export default class ObjectRecordSearch extends LightningElement {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -104,9 +107,12 @@ export default class ObjectRecordSearch extends LightningElement {
     errorTitle;
     // 検索失敗時の利用者向けメッセージを保持
     errorMessage;
+    // 一覧の再描画後も削除結果の注意事項を保持
     deleteNotice;
     // 一括削除中の操作抑止状態を保持
     isDeleting = false;
+    // 離脱中に完了した削除要求は再接続時に一覧と親の件数を同期する
+    pendingDeleteRefresh = false;
     // 再取得中の検索・保存・削除操作を抑止
     isRefreshing = false;
     // 検索条件変更後の応答待ちを初回wireとは別に管理
@@ -146,11 +152,18 @@ export default class ObjectRecordSearch extends LightningElement {
     /**
      * 検索画面の初期化
      */
-    connectedCallback() {
+    async connectedCallback() {
         // 接続時の状態初期化も画面の例外境界内で扱う
         try {
             // 接続状態はLWC標準のコールバックで確定
             this.componentConnected = true;
+            // 切断中に完了した要求だけを一度同期する
+            if (this.pendingDeleteRefresh) {
+                // 再接続で消費した同期要求を解除
+                this.pendingDeleteRefresh = false;
+                // 離脱中の変更を親の件数と一覧に反映
+                await this.refreshRecordsAndNotifyChange();
+            }
         } catch (boundaryError) {
             // 初期化失敗を画面内に表示して未処理の例外にしない
             this.reportClientError(boundaryError, 'connectedCallback', 'lifecycle');
@@ -161,6 +174,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * 画面離脱時の後始末
      */
     disconnectedCallback() {
+        // 以前の削除結果を新しい表示に残さない
         this.deleteNotice = undefined;
         // 画面離脱時の後始末中の例外を捕捉
         try {
@@ -245,6 +259,7 @@ export default class ObjectRecordSearch extends LightningElement {
             this.objectInfoResult = result;
             // 権限・レイアウト取得の失敗を処理場所付きで通知
             if (result.error) {
+                // オブジェクト情報の取得失敗を記録
                 this.reportClientError(result.error, 'wiredObjectInfo', 'wire');
             }
             // 既定レコードタイプと項目権限をフォーム状態へ反映
@@ -271,6 +286,7 @@ export default class ObjectRecordSearch extends LightningElement {
             this.createLayoutResult = result;
             // 作成レイアウトの取得失敗を編集レイアウトと区別
             if (result.error) {
+                // 新規作成レイアウトの取得失敗を記録
                 this.reportClientError(result.error, 'wiredCreateLayout', 'wire');
             }
             // 作成項目と新規ボタンの可否を更新
@@ -301,6 +317,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 : undefined;
             // 編集レイアウトの取得失敗を作成レイアウトと区別
             if (result.error) {
+                // 編集レイアウトの取得失敗を記録
                 this.reportClientError(result.error, 'wiredEditLayout', 'wire');
             }
             // 編集対象に対応するレイアウトが確定してからフォームを開く
@@ -493,6 +510,7 @@ export default class ObjectRecordSearch extends LightningElement {
     get editRecordTypeId() {
         // 編集対象がない間は既定タイプの編集レイアウトを先行取得
         if (!this.formRecordId) {
+            // レコード固有の指定がないときは既定タイプを使用
             return this.defaultRecordTypeId;
         }
         // 既存行の未指定値は利用者の既定タイプへ置き換えずMasterとして扱う
@@ -553,6 +571,7 @@ export default class ObjectRecordSearch extends LightningElement {
     get emptyMessage() {
         // カーソル作成後の削除で途中ページだけが空になる場合を区別
         if (this.pageNumber > 1)
+            // 空ページから前ページへの移動を案内
             return 'このページに表示できるレコードはありません。前のページへ戻れます。';
         // 検索実行後は条件不一致であることを明示
         if (this.searchTerm) {
@@ -571,6 +590,7 @@ export default class ObjectRecordSearch extends LightningElement {
         try {
             // 削除結果を通知するまで画面を保持し、再描画前の連続操作も抑止
             if (this.isDeleting) {
+                // 削除結果が確定するまで再操作を抑止
                 return;
             }
             // 親コンポーネントへ画面切り替えイベントを送信
@@ -585,6 +605,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * 検索結果の再読み込み
      */
     async handleRefresh() {
+        // 以前の削除結果を新しい表示に残さない
         this.deleteNotice = undefined;
         // 検索結果の再読み込み中の例外を捕捉
         try {
@@ -636,6 +657,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * レコードの検索
      */
     handleSearch() {
+        // 以前の削除結果を新しい表示に残さない
         this.deleteNotice = undefined;
         // レコードの検索中の例外を捕捉
         try {
@@ -752,6 +774,7 @@ export default class ObjectRecordSearch extends LightningElement {
         });
         // 同じ問い合わせでは取得済みの次ページ情報を保持
         if (previousRequest === JSON.stringify(nextRequest)) {
+            // 同じ条件の再送信を省略
             return;
         }
         // ページと検索条件を同じ状態遷移で更新
@@ -764,6 +787,7 @@ export default class ObjectRecordSearch extends LightningElement {
      * 検索結果行の選択
      */
     handleRowSelection(event) {
+        // 以前の削除結果を新しい表示に残さない
         this.deleteNotice = undefined;
         // 検索結果行の選択中の例外を捕捉
         try {
@@ -827,9 +851,13 @@ export default class ObjectRecordSearch extends LightningElement {
                 return;
             }
 
+            // 削除の進捗と結果を確認できる位置へ移動
             scrollToScreenStart(this.template.querySelector('lightning-card'));
-            // 削除完了まで重複操作を抑止
+            // 送信後の画面離脱を完了時に識別するため現在の接続を記録
+            const connectionVersion = this.connectionVersion;
+            // 削除送信後は同じ選択の再送を禁止
             this.isDeleting = true;
+            // 以前の削除結果を新しい表示に残さない
             this.deleteNotice = undefined;
             // Apex削除、結果通知、一覧更新を1つの処理単位で実行
             try {
@@ -840,6 +868,13 @@ export default class ObjectRecordSearch extends LightningElement {
                     // 現在選択中のレコードID一覧を指定
                     recordIds: this.selectedRowIds
                 });
+                // 旧画面の通知は破棄し、確定後の状態だけを取り直す
+                if (connectionVersion !== this.connectionVersion) {
+                    // 離脱中の確定結果を新しい接続に同期
+                    await this.syncAfterDisconnectedDelete();
+                    // 再接続先に以前の削除結果を通知しない
+                    return;
+                }
                 // 1件以上削除できた場合だけ成功件数を利用者へ通知
                 if (result.deletedCount > 0) {
                     // 成功件数と要求件数を利用者へ通知
@@ -858,15 +893,25 @@ export default class ObjectRecordSearch extends LightningElement {
                             : '削除できませんでした';
                     // 再取得後も失敗理由を読み返せるよう画面に残す
                     const message = createToastMessage(result.errors, '一部のレコードを削除できませんでした。');
+                    // 再描画後も確認できるよう注意事項を保存
                     this.deleteNotice = { title: warningTitle, message };
+                    // 削除できなかった行があることを即時通知
                     this.showToast(warningTitle, message, 'warning');
                 }
                 // 削除後の一覧を再取得して親件数を更新
                 await this.refreshRecordsAndNotifyChange();
             // Apex削除失敗時は一覧をエラー状態へ移行
             } catch (error) {
+                // 通信失敗時も送信済みの要求が反映された可能性がある
+                if (connectionVersion !== this.connectionVersion) {
+                    // 送信結果が不明でも次の表示で最新状態を照会
+                    await this.syncAfterDisconnectedDelete();
+                    // 再接続先に以前の削除結果を通知しない
+                    return;
+                }
                 // 例外本文を記録せず、失敗した処理だけを通知
                 if (!getApexMessage(error))
+                    // 利用者向けの失敗理由を取得できない場合に診断を記録
                     this.reportClientError(error, 'handleDeleteSelected', 'processing');
                 // 削除処理全体の失敗を画面上のエラーへ反映
                 this.errorMessage = reduceErrors(
@@ -884,6 +929,21 @@ export default class ObjectRecordSearch extends LightningElement {
             // 選択レコードの削除で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleDeleteSelected', 'ui-event');
         }
+    }
+
+    /**
+     * 切断をまたいだ削除要求の完了後に表示を同期
+     */
+    async syncAfterDisconnectedDelete() {
+        // 親へのイベントが届かない間は再接続まで保留
+        if (!this.componentConnected) {
+            // 親へ通知できる次の接続まで同期を保留
+            this.pendingDeleteRefresh = true;
+            // 再接続時に親の件数と一覧をまとめて更新
+            return;
+        }
+        // 接続済みの一覧と親の件数を同時に更新
+        await this.refreshRecordsAndNotifyChange();
     }
 
     /**
@@ -956,6 +1016,7 @@ export default class ObjectRecordSearch extends LightningElement {
         try {
             // 二重起動を拒否し、標準モーダルが戻すフォーカス先のボタンは保持
             if (this.showRecordForm) {
+                // 入力フォーム表示中は一覧側の操作を保留
                 return;
             }
             // 編集対象を確定
@@ -973,6 +1034,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 )) {
                     // 古いレイアウトで項目と必須条件を決めない
                     await new Promise((resolve) => {
+                        // レイアウトの応答後に編集を再開する通知先を保持
                         this.pendingEditLayout = resolve;
                     });
                     // 確定した編集レイアウトを表示モデルへ反映
@@ -980,6 +1042,7 @@ export default class ObjectRecordSearch extends LightningElement {
                 }
                 // 画面離脱後にモーダルを開かない
                 if (!this.componentConnected || connectionVersion !== this.connectionVersion) {
+                    // 以前の接続から届いた結果を破棄
                     return;
                 }
 
@@ -1004,6 +1067,7 @@ export default class ObjectRecordSearch extends LightningElement {
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 if (connectionVersion !== this.connectionVersion)
+                    // 離脱前の応答で再接続先を更新しない
                     return;
                 // 現在のフォームの失敗だけを表示
                 this.reportClientError(error, 'openRecordForm', 'processing');

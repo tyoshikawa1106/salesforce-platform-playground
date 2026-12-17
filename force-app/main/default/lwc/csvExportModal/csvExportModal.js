@@ -44,6 +44,7 @@ export default class CsvExportModal extends LightningModal {
     handleCancel = () => {
         // 既に閉じ始めたモーダルへ終了理由を再度渡さない。
         if (this.closing)
+            // 終了処理の重複を防止
             return;
         // 次ページの取得と遅れて届く進捗を直ちに無効にする。
         this.closing = true;
@@ -53,6 +54,7 @@ export default class CsvExportModal extends LightningModal {
 
     // 切断後の応答を表示や保存に使用しない。
     componentConnected = false;
+    // 閉じたモーダルや呼び出し元が中断した要求を無効化
     isCurrent = () => this.componentConnected && !this.closing && !this.ownerSignal.aborted;
 
     /**
@@ -72,6 +74,7 @@ export default class CsvExportModal extends LightningModal {
         this.ownerSignal.addEventListener('abort', this.handleCancel);
         // 月別・全期間では事前の件数照会を必要としない。
         if (this.period !== 'results')
+            // 検索結果以外の期間設定を維持
             return;
         // 検索条件と件数が確定するまで出力ボタンを無効にする。
         try {
@@ -79,10 +82,12 @@ export default class CsvExportModal extends LightningModal {
             const selection = await this.prepareSelection(this.isCurrent);
             // 閉じた確認画面に件数を反映しない。
             if (this.isCurrent())
+                // 件数確認済みの出力範囲を保持
                 this.selection = selection;
         } catch (error) {
             // 件数取得を再開できるように閉じて開き直す手順を表示
             if (this.isCurrent())
+                // 件数取得の失敗時にダイアログの開き直しを案内
                 this.error = getApexMessage(error, '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。');
         }
     }
@@ -127,6 +132,7 @@ export default class CsvExportModal extends LightningModal {
     async handleExport() {
         // 二重クリックや画面離脱後の開始を防ぐ。
         if (this.confirmDisabled || !this.isCurrent())
+            // 有効なダイアログでの確定操作だけを受け付ける
             return;
         // 再試行時は前回の進捗とエラーを取り下げる。
         this.rows = 0;
@@ -140,6 +146,7 @@ export default class CsvExportModal extends LightningModal {
             await this.buildFile(this.selection, this.isCurrent, rows => {
                 // 中断済みの画面に進捗を反映しない。
                 if (this.isCurrent())
+                    // 完了したページまでの出力件数を進捗欄に反映
                     this.rows = rows;
             });
             // Esc・キャンセル・離脱が先なら保存を通知しない。

@@ -190,7 +190,7 @@ private with sharing class UserCreateAssistantWrapperTest {
             Test.startTest();
             try {
                 UserCreateAssistantWrapper.checkGrantResults(results, grants);
-                Assert.fail('部分成功を全件成功として扱わない');
+                Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().startsWith('権限セットグループ：'));
                 Assert.isTrue(e.getMessage().contains(PermissionSetAssignment.AssigneeId.getDescribe().getLabel()));

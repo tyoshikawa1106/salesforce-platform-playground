@@ -20,7 +20,10 @@ public with sharing class CaseEmailMessageController {
     public static Integer getEmailMessageCount(Id caseId) {
         Id validatedCaseId = getValidatedCaseId(caseId);
         try {
-            return SELECTOR.getCountByCaseId(validatedCaseId);
+            // 検証済みのケースに関連するメールの総数を照会
+            Integer count = SELECTOR.getCountByCaseId(validatedCaseId);
+            // メールがない場合も件数を見出しに反映
+            return count;
         } catch (Exception e) {
             throw createHandledException(LOAD_ERROR_MESSAGE);
         }

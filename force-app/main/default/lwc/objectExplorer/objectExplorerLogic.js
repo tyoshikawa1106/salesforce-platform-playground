@@ -67,7 +67,9 @@ export function classifySummary(edits, fields = []) {
     for (const [apiName, state] of Object.entries(edits)) {
         // 編集状態を変更せず失敗理由に表示名を付与
         if (state.error) {
+            // 最初の失敗時にだけAPI名と表示名の索引を作成
             labels ??= new Map(fields.map(field => [field.apiName, field.label]));
+            // ラベル未取得時はAPI名で保存エラーを識別
             result.saveErrors.push({ apiName, label: labels.get(apiName) || apiName, message: state.error });
         }
         // 分類値と所有者IDの比較は各行で一度だけ行う
@@ -76,10 +78,12 @@ export function classifySummary(edits, fields = []) {
         const invalid = hasInvalidClassifyInput(state);
         // 一つの行で複数属性が変わっても一件として扱う
         if (changed) {
+            // 保存対象となる変更件数に加算
             result.changeCount += 1;
         }
         // 入力エラーのある行を数える
         if (invalid) {
+            // 修正の必要な入力件数に加算
             result.inputErrorCount += 1;
         }
     }
@@ -99,6 +103,7 @@ export function classificationErrorGroups(csvErrors, saveErrors) {
     const csvRows = csvErrors.slice(0, limit).map(error => ({ key: error.line, text: `${error.line}行目：${error.message}` }));
     // 取込エラーがある場合だけ見出しを追加
     if (csvRows.length) {
+        // CSVの違反行を一つの案内に集約
         groups.push({ label: 'CSVの検証エラー', rows: csvRows });
     }
     // 残りの表示枠に保存エラーを配置
@@ -107,12 +112,14 @@ export function classificationErrorGroups(csvErrors, saveErrors) {
     }));
     // 保存に失敗した項目があれば追加
     if (failedFields.length) {
+        // 保存できなかった項目を入力検証の失敗と区別
         groups.push({ label: '保存失敗の詳細', title: '保存できなかった項目', rows: failedFields });
     }
     // 取込と保存のエラー件数を合算
     const total = csvErrors.length + saveErrors.length;
     // 表示枠を超えた件数の案内を追加
     if (total > limit) {
+        // 全件数と実際に表示した範囲を先頭に案内
         groups[0].summary = `全${total}件のうち先頭${limit}件を表示しています。`;
     }
     // 原因別のエラー一覧を返却
@@ -206,6 +213,7 @@ function includeCurrentOptions(options, values) {
     for (const value of values.filter(Boolean)) {
         // 組織の有効な選択肢はラベルもそのまま使用
         if (present.has(value)) {
+            // 既存の選択肢と同じ値を重複して追加しない
             continue;
         }
         // 有効な候補でないことが分かる表示にする

@@ -4,13 +4,12 @@ import '../../../../../test/jest-utils/objectRecordSearch/objectRecordSearchApex
 import ObjectRecordSearch from 'c/objectRecordSearch';
 import { refreshApex } from '@salesforce/apex';
 import ObjectRecordFormModal from 'c/objectRecordFormModal';
+import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import { getLayout } from 'lightning/uiLayoutApi';
 import searchRecords from '@salesforce/apex/ObjectRecordSearchController.searchRecords';
 import {
     createComponent,
     createSearchResponse,
-    emitLayout,
-    emitObjectInfo,
     findButton,
     flushPromises,
     searchResponse
@@ -618,6 +617,77 @@ describe('c-object-record-search form flows', () => {
     });
 
 });
+
+/** フォームで参照する項目権限と既定のレコードタイプを配信する */
+function emitObjectInfo(fieldOverrides = {}, defaultRecordTypeId = '012000000000000AAA') {
+    getObjectInfo.emit({
+        defaultRecordTypeId,
+        fields: {
+            Name: createFieldInfo(),
+            Industry: createFieldInfo(),
+            FirstName: createFieldInfo(),
+            LastName: createFieldInfo(),
+            Company: createFieldInfo(),
+            StageName: createFieldInfo(),
+            CloseDate: createFieldInfo(),
+            Custom_Text__c: createFieldInfo({ custom: true }),
+            ...fieldOverrides
+        }
+    });
+}
+
+/** 対象モードとレコードタイプが一致したフォームにレイアウトを配信する */
+function emitLayout({
+    objectApiName = 'Account',
+    mode,
+    recordTypeId,
+    fields = ['Name', 'Industry'],
+    sections
+} = {}) {
+    const layoutSections = (sections ?? [{ heading: '基本情報', fields }]).map((section) => ({
+        heading: section.heading,
+        layoutRows: [
+            {
+                layoutItems: section.fields.map((field) => ({
+                    editableForNew: true,
+                    editableForUpdate: true,
+                    required: true,
+                    layoutComponents: [
+                        {
+                            apiName: field,
+                            componentType: 'Field'
+                        }
+                    ]
+                }))
+            }
+        ]
+    }));
+
+    for (const targetMode of mode ? [mode] : ['Create', 'Edit']) {
+        getLayout.emit(
+            {
+                layouts: {
+                    [objectApiName]: {
+                        Full: {
+                            [targetMode]: { sections: layoutSections }
+                        }
+                    }
+                }
+            },
+            (config) => config.mode === targetMode && (!recordTypeId || config.recordTypeId === recordTypeId)
+        );
+    }
+}
+
+/** 項目ごとに編集可否を上書きできる標準の定義を作成する */
+function createFieldInfo(overrides = {}) {
+    return {
+        custom: false,
+        createable: true,
+        updateable: true,
+        ...overrides
+    };
+}
 
 /**
  * レコードフォームを開ける状態のコンポーネントを生成する

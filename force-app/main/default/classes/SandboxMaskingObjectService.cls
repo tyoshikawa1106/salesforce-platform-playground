@@ -21,7 +21,7 @@ public with sharing class SandboxMaskingObjectService {
          * 対象オブジェクト定義の取得
          * @return レコードを保持するオブジェクト定義
          */
-        List<EntityDefinition> getRecordObjectDefinitions();
+        List<EntityDefinition> selectRecordObjectDefinitions();
 
         /**
          * 更新可能な項目定義の取得
@@ -29,7 +29,7 @@ public with sharing class SandboxMaskingObjectService {
          * @param names 確認する項目のAPI名
          * @return 候補のうち更新可能な項目定義
          */
-        List<EntityParticle> getWritableFields(Set<String> objectNames, Set<String> names);
+        List<EntityParticle> selectWritableFields(Set<String> objectNames, Set<String> names);
     }
 
     /**
@@ -77,7 +77,7 @@ public with sharing class SandboxMaskingObjectService {
         if (standardRecordNames == null) {
             standardRecordNames = new Set<String>();
             // レコードを保持するオブジェクト定義から追加候補を抽出
-            List<EntityDefinition> definitions = this.provider.getRecordObjectDefinitions();
+            List<EntityDefinition> definitions = this.provider.selectRecordObjectDefinitions();
             // 標準オブジェクトのAPI参照名を収集
             for (EntityDefinition objectInfo : definitions) {
                 standardRecordNames.add(objectInfo.QualifiedApiName.toLowerCase());
@@ -160,7 +160,8 @@ public with sharing class SandboxMaskingObjectService {
         if (unresolvedNames.isEmpty()) {
             return writableByObject;
         }
-        List<EntityParticle> definitions = this.provider.getWritableFields(unresolvedByObject.keySet(), unresolvedNames);
+        // Describeだけで決まらない候補を全対象分まとめて照合
+        List<EntityParticle> definitions = this.provider.selectWritableFields(unresolvedByObject.keySet(), unresolvedNames);
         for (EntityParticle definition : definitions) {
             String objectName = definition.EntityDefinition.QualifiedApiName;
             // 別の対象でのみ指定された同名項目を取り込まない

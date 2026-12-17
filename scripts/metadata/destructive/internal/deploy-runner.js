@@ -51,7 +51,7 @@ function registerInterruptHandler(handler, processRef = process) {
 }
 
 // CLIのJSON応答を解析し、外側のstatusとdeploy結果を分けて返す。
-function parseSfJson(result, operation, { allowNonZero = false } = {}) {
+function parseSfJson(result, operation, { isReport = false } = {}) {
     // CLI起動失敗と応答解析を分けて扱う。
     if (result.error) {
         // CLIプロセスが返せなかった理由を上位へ伝える。
@@ -70,10 +70,14 @@ function parseSfJson(result, operation, { allowNonZero = false } = {}) {
         throw new Error(`${operation}のJSONを解析できませんでした: ${error.message}`);
     }
 
-    // 開始時はプロセスとCLI双方の成功が必要になる。
-    if (!allowNonZero && (result.status !== 0 || parsed.status !== 0)) {
+    // 進捗照会中の未完了コードだけを許容し、完了時はプロセスとCLI双方の成功を求める。
+    const pending = isReport && parsed?.result?.done === false;
+    // 進捗待ちの間だけCLIの未完了コードを許容
+    const validStatus = (status) => status === 0 || (pending && status === 69);
+    // プロセスとJSONの片方でも失敗した場合を検出
+    if (!validStatus(result.status) || !validStatus(parsed?.status)) {
         // 利用可能なCLIメッセージだけを理由へ添える。
-        const detail = typeof parsed.message === 'string' ? `: ${parsed.message}` : '';
+        const detail = typeof parsed?.message === 'string' ? `: ${parsed.message}` : '';
         // 失敗応答からjob監視を開始しない。
         throw new Error(`${operation}に失敗しました${detail}`);
     }
@@ -81,7 +85,7 @@ function parseSfJson(result, operation, { allowNonZero = false } = {}) {
     // CLI外側の成功だけでdeploy本体の結果を補完しない。
     if (!parsed.result || typeof parsed.result !== 'object' || Array.isArray(parsed.result)) {
         // 利用可能なCLIメッセージだけを理由へ添える。
-        const detail = typeof parsed.message === 'string' ? `: ${parsed.message}` : '';
+        const detail = typeof parsed?.message === 'string' ? `: ${parsed.message}` : '';
         // 結果本体がなければ安全に監視状態を判断できない。
         throw new Error(`${operation}の応答にresultがありません${detail}`);
     }
@@ -294,7 +298,7 @@ async function runAndMonitorDeploy({
             activeSignal.throwIfAborted();
             // 別jobや不完全な応答を成功扱いしない。
             const result = validateProgressResult(
-                parseSfJson(commandResult, 'deploy進捗の取得', { allowNonZero: true }),
+                parseSfJson(commandResult, 'deploy進捗の取得', { isReport: true }),
                 deployId
             );
             // 現在件数と状態を表示用に変換する。

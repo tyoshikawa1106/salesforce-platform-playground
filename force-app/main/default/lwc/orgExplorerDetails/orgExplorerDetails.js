@@ -32,6 +32,7 @@ export default class OrgExplorerDetails extends LightningElement {
     requestMore() {
         // 続きがある場合だけ追加取得を要求
         if (this.hasMore)
+            // 表示中のロールの続きの取得を親に依頼
             this.dispatchEvent(new CustomEvent('more'));
     }
     // 現在ページより前の取得件数を標準表の通し番号へ反映

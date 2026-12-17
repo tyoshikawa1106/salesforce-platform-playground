@@ -48,6 +48,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         const details = { ...clientErrorDetails(error, operation, phase), ...(diagnosticCode ? safeClientDiagnostic(diagnosticCode) : {}) };
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -98,6 +99,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     memberRows = [];
     // 現在ページの未描画分とリンク生成の状態
     remainingMembers = [];
+    // メンバー追加中の連打を抑止
     addingMembers = false;
     // ユーザー一覧で選択したロールまたは上司を保持
     memberTarget = null;
@@ -158,9 +160,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         const main = this.template.querySelector('main');
         // 非表示の領域への移動を防止
         if (!main?.getClientRects().length)
+            // 非表示の表では余白を再計算しない
             return;
         // スクロールによる移動量を除き、組織図や検索条件の高さには依存させない。
         const inset = Math.max(0, Math.ceil(main.getBoundingClientRect().top + window.scrollY));
+        // ページ上部の占有分を表の高さ計算に反映
         main.style.setProperty('--c-table-page-inset', inset + 'px');
     };
 
@@ -168,6 +172,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      * 組織図とメンバー一覧の描画後に表示領域を調整
      */
     renderedCallback() {
+        // 画面内の残り高さに合わせて表の表示領域を調整
         this.fitTableViewport();
     }
 
@@ -179,6 +184,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 同じ要素の再接続でも新しい要求を受け付ける。
             this._disposed = false;
+            // ブラウザのサイズ変更に合わせて表の高さを調整
             window.addEventListener('resize', this.fitTableViewport);
             // 既存の認証状態で初期表示を読み込む。
             this.initialize();
@@ -197,6 +203,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             clearTimeout(this._searchTimer);
             // 実行済み要求の応答を無効にする。
             this._disposed = true;
+            // 離脱後に表の高さを再計算しないよう監視を解除
             window.removeEventListener('resize', this.fitTableViewport);
             // すべての範囲を古い世代にする。
             this._generation += 1;
@@ -289,7 +296,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                     (error) => {
                         // Apexの公開例外は現在の要求だけに通知
                         if (this.isCurrentRequest(task))
+                            // 最新の要求だけを失敗として呼び出し元に通知
                             task.reject(error);
+                        // 失効した要求は表示を変更しない空応答で完了
                         else task.resolve(null);
                     }
                 )
@@ -314,6 +323,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     showRequestError(error, source = 'structure') {
         // 候補検索の失敗で構造取得の失敗を上書きしない。
         if (source === 'lookup' && this.error && this._errorSource !== 'lookup')
+            // 候補検索よりも画面本体のエラー表示を優先
             return;
         // 別用途の成功でこの失敗を消さないよう出所を保持
         this._errorSource = source;
@@ -326,6 +336,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     accepted(response, source = 'structure') {
         // 取り消された応答から表示状態を更新しない。
         if (!response)
+            // 結果がない場合は採用を見送る
             return false;
         // 成功した用途に属する失敗だけを解除
         if (this._errorSource === source) {
@@ -362,6 +373,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const response = await this.request('capabilities', getCapabilities, this.requestId());
             // 読み取り権限を確認できた場合だけ表示を進める。
             if (!this.accepted(response))
+                // 採用できない応答では表示状態を維持
                 return;
             // 現在の権限を画面操作へ反映
             this.capabilities = response;
@@ -377,6 +389,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             }
             // 初期値の解決に失敗した場合は、構造取得へ進まない。
             if (this.mode === 'ROLE' && !this._rootInitialized && !(await this.initializeDefaultRole()))
+                // 起点ロールを確定できない場合は階層取得を中止
                 return;
             // 選択済みの起点だけを再検証して表示
             await this.loadStructure();
@@ -408,6 +421,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             });
             // 通信失敗と古い応答を、初期値なしとして確定しない。
             if (!this.accepted(response))
+                // 起点の取得に失敗した場合は階層表示を中止
                 return false;
             // 存在しない・参照できない場合は空欄を維持
             role = response.nodes.length === 1 ? lookupCandidate(response.nodes[0]) : null;
@@ -457,6 +471,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         } finally {
             // 古い要求から新しいスピナーを解除しない。
             if (this._structureToken === token)
+                // 完了した構成取得の識別子を解除
                 this._structureToken = null;
         }
     }
@@ -466,6 +481,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     async loadStructurePage(state, cursor) {
         // 起点・表示条件が変わった後は継続しない。
         if (state.generation !== this._generation || this._structureToken !== state.token || this._disposed)
+            // 旧世代や破棄済みの構成を反映しない
             return;
         // 現在のモードと起点を含めた一ページだけを要求する。
         const response = await this.request('structure', getPage, {
@@ -478,6 +494,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         });
         // 古い応答や取得失敗を部分木へ統合しない。
         if (!this.accepted(response) || this._structureToken !== state.token)
+            // 再取得前の構成による上書きを防止
             return;
         // 表示モデルへ公開していない取得中の索引だけにページ分を追加
         // ロールの継続は可視行を先読みしているため、空なら構造を公開する前に中止する。
@@ -487,6 +504,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 未取得の階層を描画せず終了
             return;
         }
+        // ページごとのノードをキーで統合
         Object.assign(state.nodes, structurePageNodes(response));
         // 続きがある間は部分的な組織図を公開しない。
         if (response.hasMore) {
@@ -506,9 +524,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         }
         // 表示用の部分木へ絞る前に全階層の上位候補だけを確定
         if (this.mode === 'MANAGER')
+            // 統合した構成から上司選択用の候補を生成
             this._managerBrowse = managerBrowseCandidates(state.nodes);
         // 部分木の外にいる直属の親も現在の可視性で選択できるようにする。
         if (this.mode === 'ROLE')
+            // 階層選択にも同じロール情報を使用
             this._roleHierarchyNodes = state.nodes;
         // 指定時は配下、未指定時は全ロールの親子を接続する。
         const graph = createStructureGraph(state.nodes, this.rootTarget?.targetId, this.mode === 'ROLE' ? 'ROLE' : 'USER');
@@ -535,9 +555,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const key = event.detail.key;
             // イベントから未知のノードを追加しない。
             if (!this.graph.nodes[key])
+                // 既に表示対象から外れたノードの操作を中止
                 return;
             // 同じ対象の再クリックではページ位置を維持し、失敗時だけ再試行を許可
             if (this.graph.selectedKey === key && this.memberTarget?.key === key && !this.memberError)
+                // 選択中のメンバー一覧を再利用
                 return;
             // 選択だけでは構造の配置をやり直さず、表示中の座標と線を維持
             this.graph = { ...this.graph, selectedKey: key };
@@ -554,6 +576,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.memberError = this.membersEnabled ? '' : 'ユーザー一覧を参照する権限が必要です。システム管理者にお問い合わせください。';
             // ユーザー参照が可能な場合だけ所属一覧を照会する。
             if (this.memberTarget && this.membersEnabled)
+                // 選択中のロールのメンバーを先頭から取得
                 this.loadMemberPage(0, 0);
         } catch (boundaryError) {
             // 組織図カードの選択で発生したエラーを記録
@@ -599,6 +622,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     async loadMemberPage(startIndex, index) {
         // 対象ロールがない操作や重複クリックを送らない。
         if (!this.memberTarget || this.memberLoading)
+            // 対象未選択時と取得中の重複照会を抑止
             return;
         // ページ取得中に別のロールへ切り替わる場合へ備える。
         const role = this.memberTarget;
@@ -636,9 +660,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             });
             // 別ロールや旧ページの応答を一覧へ混ぜない。
             if (this._memberToken !== token || this.memberTarget?.key !== role.key)
+                // 選択し直す前のロールの応答を破棄
                 return;
             // 失敗をゼロ件として表示しない。
             if (!response)
+                // 取得結果がない場合は既存表示を維持
                 return;
             // 可視確認済みのIDだけから標準URLを生成
             const initial = response.nodes.slice(0, 50);
@@ -646,6 +672,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const urls = await this.createMemberUrls(initial);
             // URL生成中のロール変更や画面終了後の応答を適用しない。
             if (this._memberToken !== token || this.memberTarget?.key !== role.key || this._disposed)
+                // 離脱後や別ロールの選択後に一覧を変更しない
                 return;
             // サーバーが許可した列だけを表示
             this.memberColumns = memberColumns(response.memberColumns, response.memberColumnLabels);
@@ -680,6 +707,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         } finally {
             // 旧応答から新しい取得中表示を解除しない。
             if (this._memberToken === token)
+                // 取得完了後にメンバーの操作を再開
                 this.memberLoading = false;
         }
     }
@@ -689,11 +717,13 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     async showMoreMembers() {
         // 取得中や残りがない場合は追加を省略
         if (this.addingMembers || !this.remainingMembers.length || this.memberLoading)
+            // 追加できるメンバーが確定するまで操作を保留
             return;
         // 追加開始時の選択対象を記録
         const token = this._memberToken;
         // 行の重複追加を防止
         this.addingMembers = true;
+        // 追加表示に必要なリンクの生成失敗を処理
         try {
             // 表示直前の行だけリンクを生成
             const nodes = this.remainingMembers.slice(0, 50);
@@ -701,6 +731,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const urls = await this.createMemberUrls(nodes);
             // 選択変更前や離脱後の応答を無視
             if (this._memberToken !== token || this._disposed)
+                // 古い取得結果をメンバーに追加しない
                 return;
             // 表示済みのメンバーを残りから除外
             this.remainingMembers = this.remainingMembers.slice(nodes.length);
@@ -709,6 +740,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         } catch (error) {
             // 選択中のメンバーだけにエラーを反映
             if (this._memberToken === token && !this._disposed) {
+                // 追加したメンバーの表示失敗を診断欄に記録
                 this.reportClientError(error, 'showMoreMembers', 'processing');
                 // リンク生成の再試行方法を案内
                 this.memberError = 'メンバーのリンクを生成できませんでした。対象を選択し直してください。';
@@ -716,6 +748,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         } finally {
             // 同じ対象の場合だけ操作制限を解除
             if (this._memberToken === token)
+                // 次のメンバー追加を許可
                 this.addingMembers = false;
         }
     }
@@ -747,6 +780,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const index = this.memberIndex + (next ? 1 : -1);
             // 初回より前や続きなしの操作を送らない。
             if (index < 0 || (next && !this.memberNextIndex))
+                // 一覧の先頭と末尾を越える移動を防止
                 return;
             // 戻る際も一覧情報を再取得
             this.loadMemberPage(next ? this.memberNextIndex : this.memberPositions[index], index);
@@ -777,6 +811,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 無効な対象や取得中の操作を受け付けない。
             if (!this.canCenterMemberRole || this.centerMemberRoleDisabled)
+                // 移動できない場合は現在の表示位置を維持
                 return;
             // 現在表示できるロールだけを候補形式へ変換
             this.candidateTarget = lookupCandidate(this.graph.nodes[this.memberTarget.key]);
@@ -896,6 +931,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             clearTimeout(this._searchTimer);
             // 同じ候補を取得中は二重送信しない。
             if (!this.searching)
+                // 一覧表示は空の検索語、手入力は前後の空白を除いて照会
                 this.lookupTargets(event.detail?.browse ? '' : this.term.trim());
         } catch (boundaryError) {
             // 検索候補の展開で発生したエラーを記録
@@ -940,6 +976,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         } finally {
             // 古い探索で新しい要求のスピナーを解除しない。
             if (this._lookupToken === token)
+                // 候補の取得完了後に検索操作を再開
                 this.searching = false;
         }
     }
@@ -981,6 +1018,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         );
         // 入力変更・モード変更・後続要求後の結果を使用しない。
         if (generation !== this._generation || this._lookupToken !== token || !response)
+            // 新しい候補を古い検索結果で置き換えない
             return;
         // 復旧した候補検索の失敗表示だけを解除
         this.accepted(response, 'lookup');
@@ -1001,6 +1039,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const target = this.results.find((item) => item.targetId === event.detail.targetId);
             // 古い候補の操作を捨てる。
             if (!target)
+                // 移動先がなければ現在の表示を維持
                 return;
             // 選択したIDと名称を保持
             this.candidateTarget = target;
@@ -1035,6 +1074,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 未選択・取得中・二重起動ではモーダルを開かない。
             if (this.hierarchyDisabled || this.roleHierarchy)
+                // 利用不可または取得済みの階層は再照会しない
                 return;
             // 現在参照できる直下ロールだけを一覧へ渡す。
             this.roleHierarchy = roleHierarchyView(this._roleHierarchyNodes, this.candidateTarget.targetId, event.currentTarget.dataset.hierarchyDirection || 'children');
@@ -1046,14 +1086,17 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             });
             // キャンセル結果では表示対象を変更しない。
             if (key && generation === this._generation)
+                // 選んだ階層を新しい表示対象に反映
                 this.handleHierarchySelect(key);
         } catch (error) {
             // 入力値を含めず操作箇所を報告する。
             if (generation === this._generation)
+                // 階層切り替えの失敗箇所を記録
                 this.reportClientError(error, 'handleHierarchyToggle', 'ui-event');
         } finally {
             // モーダル終了後に次の起動を許可
             if (generation === this._generation)
+                // 閉じた階層の選択状態を破棄
                 this.roleHierarchy = null;
         }
     }
@@ -1065,9 +1108,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         try {
             // 読み込み中の旧候補を選択させない。
             if (this.hierarchyDisabled)
+                // 階層を操作できる状態になるまで待機
                 return;
             // 任意のキーをイベントから追加しない。
             if (!this.roleHierarchy?.children.some((child) => child.key === key))
+                // 表示中の子ロール以外への移動を拒否
                 return;
             // 既存のルックアップと同じ選択値の形式へ変換
             this.candidateTarget = lookupCandidate(this._roleHierarchyNodes[key]);
@@ -1097,6 +1142,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const mode = event.currentTarget.dataset.mode;
             // 選択済みのモードへ重複照会しない。
             if (mode === this.mode || !['ROLE', 'MANAGER'].includes(mode))
+                // 未対応の表示方法や同一表示への切り替えを省略
                 return;
             // 現在の選択をモードごとに退避する。
             this._modeSelections[this.mode] = {
@@ -1198,20 +1244,25 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             const canvas = this.template.querySelector('c-org-explorer-canvas');
             // 描画されてから操作する。
             if (!canvas)
+                // 描画先が用意されるまで更新を保留
                 return;
             // 固定された操作だけを受け付ける。
             const action = event.currentTarget.dataset.action;
             // 中央を保って倍率を上げる。
             if (action === 'in')
+                // 図の倍率を一段階上げる
                 canvas.adjustZoom(0.15);
             // 中央を保って倍率を下げる。
             else if (action === 'out')
+                // 図の倍率を一段階下げる
                 canvas.adjustZoom(-0.15);
             // 可視集合全体を表示枠へ収める。
             else if (action === 'fit')
+                // 全体が表示領域に収まる倍率に調整
                 canvas.fit();
             // 最上位ロールを上部中央へ配置して等倍へ戻す。
             else if (action === 'reset')
+                // 図を標準の拡大率へ戻す
                 canvas.resetZoom();
         } catch (boundaryError) {
             // 表示領域の変更で発生したエラーを記録

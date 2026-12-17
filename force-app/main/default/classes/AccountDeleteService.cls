@@ -8,13 +8,15 @@ public with sharing class AccountDeleteService {
      * @param permissions 実行者の実効権限
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
-    public String getBlockMessage(UserPermissionAccess permissions) {
+    public String getBlockMessage(List<UserPermissionAccess> permissions) {
         // 公開入口では現在の環境と実効権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
         // 参照と削除の両方の権限を必須にする
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-        // 共通判定へ実際の条件を渡す
-        return getBlockMessageForConditions(developmentEnvironment, permissions?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
+        // 実効権限が取得できない場合も許可しない
+        UserPermissionAccess access = permissions == null || permissions.isEmpty() ? null : permissions[0];
+        // 許可された環境で全データ編集と取引先の参照・削除が可能か判定
+        return getBlockMessageForConditions(developmentEnvironment, access?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
     }
 
     /**
@@ -61,7 +63,7 @@ public with sharing class AccountDeleteService {
      * @param activeJobs 実行中の同機能ジョブ
      * @return 開始を妨げる権限・実行環境・重複ジョブの理由を含む受付判定
      */
-    public AccountDeleteWrapper createStartView(UserPermissionAccess permissions, List<AsyncApexJob> activeJobs) {
+    public AccountDeleteWrapper createStartView(List<UserPermissionAccess> permissions, List<AsyncApexJob> activeJobs) {
         // 起動直前の実行条件を応答へ反映
         AccountDeleteWrapper wrapper = new AccountDeleteWrapper();
         wrapper.blockMessage = getBlockMessage(permissions);

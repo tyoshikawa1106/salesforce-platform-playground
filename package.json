@@ -7,7 +7,7 @@
         "node": ">=24.22.1 <25"
     },
     "scripts": {
-        "lint": "eslint \"**/{aura,lwc}/**/*.js\" \"scripts/**/*.js\" --no-error-on-unmatched-pattern",
+        "lint": "eslint \"**/{aura,lwc}/**/*.js\" \"scripts/**/*.js\" \"force-app/test/**/*.js\" --no-error-on-unmatched-pattern",
         "lint:slds": "slds-linter lint force-app/main/default/lwc",
         "test": "npm run test:scripts && npm run test:unit",
         "test:scripts": "node --test scripts/common/test/*.node.js scripts/ci/test/*.node.js scripts/scratch-org/test/*.node.js scripts/documentation-check/test/*.node.js scripts/setup/test/*.node.js scripts/metadata/destructive/test/*.node.js scripts/permissionset-conversion/test/*.node.js scripts/metadata/retrieve/test/*.node.js scripts/org-tests/test/*.node.js scripts/record-export/test/*.node.js",

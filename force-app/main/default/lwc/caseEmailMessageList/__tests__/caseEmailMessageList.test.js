@@ -212,6 +212,30 @@ describe('c-case-email-message-list', () => {
         expect(element.shadowRoot.textContent).toContain('(宛先なし)');
     });
 
+    it.each(['success', 'failure'])('旧ケースの初期取得が%sでも切替先の件数応答を待つ', async (outcome) => {
+        const element = createComponent();
+        let finish;
+        getEmailMessages.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            finish = () => (outcome === 'success' ? resolve(initialPage) : reject(new Error('旧ケース')));
+        })).mockResolvedValueOnce(emptyPage);
+        getEmailMessageCount.emit(8);
+        await flushPromises();
+        element.recordId = '500000000000002AAA';
+        await flushPromises();
+        finish();
+        await flushPromises();
+        await flushPromises();
+        expect(getEmailMessages).toHaveBeenCalledTimes(1);
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
+        expect(element.shadowRoot.textContent).not.toContain('一致していません');
+        getEmailMessageCount.emit(0);
+        await flushPromises();
+        await flushPromises();
+        expect(getEmailMessages).toHaveBeenCalledTimes(2);
+        expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ (0)');
+        expect(element.shadowRoot.textContent).toContain('このケースに紐づくメールメッセージはありません。');
+    });
+
     it('loads the new case when navigation changes during refresh', async () => {
         const element = createComponent();
         await emitCountAndPage(100, initialPage);
@@ -472,6 +496,54 @@ describe('c-case-email-message-list', () => {
         expect(pageSeparator.getAttribute('aria-label')).toBe('3件目から3件目を読み込みました');
         expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ (3)');
         expect(element.shadowRoot.querySelector('lightning-button')).toBeNull();
+    });
+
+    it('最終ページまで読み込んだ後の再読み込みとケース切り替えで表示範囲をリセットする', async () => {
+        const element = createComponent();
+        const root = element.shadowRoot;
+        const messages = Array.from({ length: 248 }, (_, index) => ({
+            ...emailMessages[0],
+            Id: '02s' + String(index + 1).padStart(12, '0'),
+            Subject: 'メール' + (index + 1)
+        }));
+        const subjects = () => [...root.querySelectorAll('ul.slds-timeline h3 a')].map((link) => link.textContent);
+        const firstPage = { ...initialPage, emailMessages: messages.slice(0, 50) };
+        await emitCountAndPage(messages.length, firstPage);
+        const loadNextPage = async (startIndex) => {
+            const nextIndex = Math.min(startIndex + 50, messages.length);
+            getEmailMessages.mockResolvedValueOnce({
+                emailMessages: messages.slice(startIndex, nextIndex),
+                hasNextPage: nextIndex < messages.length,
+                nextIndex
+            });
+            root.querySelector('lightning-button').click();
+            await flushPromises();
+            expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor, startIndex });
+            expect(subjects()).toHaveLength(nextIndex);
+        };
+        await loadNextPage(50);
+        await loadNextPage(100);
+        await loadNextPage(150);
+        await loadNextPage(200);
+        expect(subjects()).toEqual(messages.map((message) => message.Subject));
+        expect(root.querySelector('lightning-button')).toBeNull();
+        expect(root.textContent).not.toContain('件数と一覧が一致していません');
+
+        getEmailMessages.mockResolvedValueOnce(firstPage);
+        root.querySelector('lightning-button-icon').click();
+        await flushPromises();
+        await flushPromises();
+        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor: null, startIndex: 0 });
+        expect(subjects()).toEqual(firstPage.emailMessages.map((message) => message.Subject));
+        expect(root.querySelector('lightning-card').title).toBe('メールログ (248)');
+
+        element.recordId = '500000000000002AAA';
+        await flushPromises();
+        await emitCountAndPage(0, emptyPage);
+        expect(subjects()).toHaveLength(0);
+        expect(root.querySelector('lightning-card').title).toBe('メールログ (0)');
+        expect(root.querySelector('lightning-button')).toBeNull();
+        expect(getEmailMessages).toHaveBeenCalledTimes(7);
     });
 
     it('keeps loaded email messages when loading the next page fails', async () => {

@@ -493,3 +493,31 @@ test(
         assert.deepEqual(messages, ['waiting', 130]);
     }
 );
+
+for (const [exitCode, jsonStatus] of [
+    [1, 1],
+    [1, 0],
+    [0, 1],
+    [69, 69]
+]) {
+    test('完了したdry-runの終了コードとJSONに異常があれば後続を止める ' + [exitCode, jsonStatus], async () => {
+        const lines = [];
+        const results = [
+            createSfResult({ id: deployId }),
+            { ...createSfResult(createSuccessfulDeployResult({ checkOnly: true }), jsonStatus), status: exitCode }
+        ];
+        const status = await runAndMonitorDeploy({
+            deployArgs: ['project', 'deploy', 'start'],
+            operation: deployOperations.DRY_RUN,
+            targetOrg: 'test-org',
+            repoRoot: '/repo',
+            runSfWithOutputCommand: () => results.shift(),
+            progressReporter: createReporter().reporter,
+            writeLine: (message) => lines.push(message),
+            writeError() {}
+        });
+        assert.equal(status, 1);
+        assert.equal(results.length, 0);
+        assert.ok(lines.at(-1).includes(getReportCommand(deployId, 'test-org')));
+    });
+}

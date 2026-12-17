@@ -42,6 +42,7 @@ function main({
             const username = parseSfJson(created, 'Scratch Orgの作成')?.username;
             // 作成済み組織を特定できない場合はaliasへフォールバックしない。
             if (typeof username !== 'string' || !username.trim()) {
+                // 作成先を識別できない場合は後続の設定を中止
                 throw new Error('Scratch Orgの作成結果にユーザー名がありません。');
             }
             // 作成した組織でmetadata反映からデータ投入まで進める。
