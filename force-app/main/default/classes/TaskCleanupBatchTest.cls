@@ -203,13 +203,13 @@ private with sharing class TaskCleanupBatchTest {
             Test.startTest();
             try {
                 batch.start(null);
-                Assert.fail('対象外の組織で候補が取得されました。');
+                Assert.fail();
             } catch (AsyncException e) {
                 Assert.isTrue(e.getMessage().contains('Sandbox'));
             }
             try {
                 batch.execute(null, new List<Task>());
-                Assert.fail('開始前の処理単位が受け付けられました。');
+                Assert.fail();
             } catch (AsyncException e) {
                 Assert.isTrue(e.getMessage().contains('開始条件'));
             }
