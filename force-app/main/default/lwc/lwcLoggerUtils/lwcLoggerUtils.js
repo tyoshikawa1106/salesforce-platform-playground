@@ -22,6 +22,7 @@ export function recordLog(previous, details) {
         && previous.message === details.message;
     // 表示中の状態は呼び出し元に残し、重複では更新を省略
     if (duplicate)
+        // 既に通知済みの診断は表示更新の対象外
         return false;
     // コンソールへ出力せず、画面側の診断状態を更新可能とする
     return true;
