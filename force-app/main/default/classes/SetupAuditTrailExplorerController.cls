@@ -3,7 +3,11 @@
  */
 public with sharing class SetupAuditTrailExplorerController {
 
+    private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
+    private static SetupAuditTrailExplorerSelector selector = new SetupAuditTrailExplorerSelector();
+
     private static final Integer CSV_PAGE_SIZE = 2000;
+    private static final Integer CSV_READ_SIZE = 200;
     private static final Integer CHART_PAGE_SIZE = 5000;
 
     /**
@@ -25,13 +29,14 @@ public with sharing class SetupAuditTrailExplorerController {
 
     /**
      * 一覧・CSV の項目ラベル
+     * 読み取り専用。表示中は項目ラベルをキャッシュし、定義や言語を変更した場合は再取得する。
      * @return 実行ユーザーの言語で取得した項目API名とラベルの対応。
      */
     @AuraEnabled(cacheable=true)
     public static Map<String, String> getColumnLabels() {
         requireCurrentUserAccess();
         // 画面とCSVで同じ列ラベルを使用
-        Map<String, String> labels = SetupAuditTrailExplorerService.getColumnLabels();
+        Map<String, String> labels = service.getColumnLabels();
         // 画面とCSVに共通する見出しを返却
         return labels;
     }
@@ -63,15 +68,15 @@ public with sharing class SetupAuditTrailExplorerController {
      * @return 監査履歴の絞り込み候補
      */
     private static SetupAuditTrailExplorerWrapper loadFilterOptions(MonthRequest criteria) {
-        SetupAuditTrailExplorerService.checkCursor(criteria.nextId, criteria.nextTime);
+        service.checkCursor(criteria.nextId, criteria.nextTime);
         List<SetupAuditTrail> rows = readSourcePage(
             criteria, SetupAuditTrailExplorerSelector.Projection.OPTIONS, CHART_PAGE_SIZE + 1
         );
-        SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeOptions(rows, CHART_PAGE_SIZE);
+        SetupAuditTrailExplorerWrapper wrapper = service.summarizeOptions(rows, CHART_PAGE_SIZE);
         // 絞り込み候補に対応する代理ユーザーを照会
-        List<User> delegates = SetupAuditTrailExplorerSelector.selectDelegates(new Set<String>(wrapper.options.get('delegateUser')));
+        List<User> delegates = selector.selectDelegates(new Set<String>(wrapper.options.get('delegateUser')));
         // 候補のログイン名を画面に表示する氏名と対応付ける
-        wrapper.delegateNames = SetupAuditTrailExplorerService.getDelegateNames(delegates);
+        wrapper.delegateNames = service.getDelegateNames(delegates);
         return wrapper;
     }
 
@@ -86,7 +91,7 @@ public with sharing class SetupAuditTrailExplorerController {
         // 入力条件を検証してから件数照会に使用
         MonthRequest criteria = readCriteria(criteriaJson);
         // 指定条件で件数照会できる履歴の総数を取得
-        Integer matchedCount = SetupAuditTrailExplorerSelector.countMatches(criteria);
+        Integer matchedCount = selector.countMatches(criteria);
         // 指定範囲に一致する件数を返却
         return matchedCount;
     }
@@ -101,12 +106,12 @@ public with sharing class SetupAuditTrailExplorerController {
     @AuraEnabled
     public static SetupAuditTrailExplorerWrapper exportAllHistory(Datetime cutoff, Id nextId, Datetime nextTime) {
         requireCurrentUserAccess();
-        SetupAuditTrailExplorerService.checkCursor(nextId, nextTime);
+        service.checkCursor(nextId, nextTime);
         SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
         criteria.endAt = cutoff ?? System.now();
         criteria.nextId = nextId;
         criteria.nextTime = nextTime;
-        return loadDetails(criteria, CSV_PAGE_SIZE, criteria.endAt);
+        return loadCsvPage(criteria, criteria.endAt);
     }
 
     /**
@@ -118,16 +123,16 @@ public with sharing class SetupAuditTrailExplorerController {
     public static SetupAuditTrailExplorerWrapper load(String criteriaJson) {
         requireCurrentUserAccess();
         MonthRequest criteria = readCriteria(criteriaJson);
-        SetupAuditTrailExplorerService.checkCursor(criteria.nextId, criteria.nextTime);
+        service.checkCursor(criteria.nextId, criteria.nextTime);
         if (criteria.csv == true) {
-            return loadDetails(criteria, CSV_PAGE_SIZE, criteria.cutoff);
+            return loadCsvPage(criteria, criteria.cutoff);
         }
         if (criteria.matchIndex == true) {
             List<SetupAuditTrail> matches = readSourcePage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, CHART_PAGE_SIZE + 1
             );
             // 選択したセクションの履歴と次ページ境界を取得
-            SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
+            SetupAuditTrailExplorerWrapper wrapper = service.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
             // 一致件数と次回の集計開始位置を返却
             return wrapper;
         }
@@ -136,7 +141,7 @@ public with sharing class SetupAuditTrailExplorerController {
                 criteria, SetupAuditTrailExplorerSelector.Projection.CHART, CHART_PAGE_SIZE + 1
             );
             // 取得した履歴をグラフ表示用に集計
-            SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeChart(rows, CHART_PAGE_SIZE);
+            SetupAuditTrailExplorerWrapper wrapper = service.summarizeChart(rows, CHART_PAGE_SIZE);
             // 旧形式の要求には氏名を返す
             if (criteria.includeDelegateNames != false) {
                 // グラフの代理実行者を表示名と対応付ける
@@ -146,11 +151,11 @@ public with sharing class SetupAuditTrailExplorerController {
             return wrapper;
         }
         Integer sizeLimit = Math.max(1, Math.min(2000, criteria.pageSize ?? 50));
-        List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
+        List<SetupAuditTrail> rows = selector.selectPage(
             criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, sizeLimit + 1
         );
         // 表示件数の範囲で履歴明細を構成
-        SetupAuditTrailExplorerWrapper wrapper = SetupAuditTrailExplorerService.summarizeDetails(rows, sizeLimit);
+        SetupAuditTrailExplorerWrapper wrapper = service.summarizeDetails(rows, sizeLimit);
         // 明細と続きの取得位置を返却
         return wrapper;
     }
@@ -165,7 +170,7 @@ public with sharing class SetupAuditTrailExplorerController {
     private static List<SetupAuditTrail> readSourcePage(
         SetupAuditTrailExplorerSelector.Criteria criteria, SetupAuditTrailExplorerSelector.Projection projection, Integer sizeLimit
     ) {
-        List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(criteria, projection, sizeLimit);
+        List<SetupAuditTrail> rows = selector.selectPage(criteria, projection, sizeLimit);
         // 先読み済みの続きが空なら、履歴の再取得を案内
         if (criteria.nextId != null && rows.isEmpty()) {
             throw new AuraHandledException('続きの履歴を取得できませんでした。もう一度お試しください。');
@@ -180,44 +185,44 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     private static Map<String, String> getDelegateNamesFor(List<SetupAuditTrail> rows) {
         // 代理ユーザーのログイン名を重複なく抽出
-        Set<String> delegates = SetupAuditTrailExplorerService.collectDelegateNames(rows);
+        Set<String> delegates = service.collectDelegateNames(rows);
         // 集計対象の代理ユーザーに限定して氏名を照会
-        List<User> users = SetupAuditTrailExplorerSelector.selectDelegates(delegates);
+        List<User> users = selector.selectDelegates(delegates);
         // 分析画面で使用するログイン名ごとの表示名を返却
-        Map<String, String> names = SetupAuditTrailExplorerService.getDelegateNames(users);
+        Map<String, String> names = service.getDelegateNames(users);
         // 照会対象の代理ユーザー名を返却
         return names;
     }
 
     /**
-     * 監査履歴の明細取得
-     * @param criteria 確定済みの検索条件
-     * @param sizeLimit 取得件数の上限
-     * @param exportCutoff エクスポート対象の基準日時
-     * @return 監査履歴の明細取得
+     * 基準日時を維持したまま、文字数と件数が上限に収まるCSV明細を取得
+     * @param criteria 確定済みの検索条件と前ページの境界
+     * @param exportCutoff エクスポート開始時の基準日時
+     * @return 続きがある場合のみ最終収録行の日時とIDを含むCSVページ
      */
-    private static SetupAuditTrailExplorerWrapper loadDetails(SetupAuditTrailExplorerSelector.Criteria criteria, Integer sizeLimit, Datetime exportCutoff) {
-        SetupAuditTrailExplorerService.CsvPage page = new SetupAuditTrailExplorerService.CsvPage(sizeLimit);
-        // 一覧と同じ照会で原文を取得し、大きな本文を一括でヒープに載せない
-        while (true) {
-            // ページの残り件数を超えない範囲で照会件数を決定
-            Integer batchSize = Math.min(200, sizeLimit - page.wrapper.records.size() + 1);
-            List<SetupAuditTrail> batch = SetupAuditTrailExplorerSelector.selectPage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, batchSize
-            );
-            // 取得した明細を文字数と件数の範囲内で収録
-            page.appendRows(batch);
-            // 次ページの境界が確定した場合か最終行に達した場合に終了
-            if (page.wrapper.nextId != null || batch.size() < batchSize) {
-                break;
+    private static SetupAuditTrailExplorerWrapper loadCsvPage(SetupAuditTrailExplorerSelector.Criteria criteria, Datetime exportCutoff) {
+        // ちょうど上限で終わるページと続きがあるページを先読みで区別
+        Database.QueryLocator source = selector.selectCsvRows(criteria, CSV_PAGE_SIZE + 1);
+        // 取得済みの結果を一方向に読み、途中で検索条件を組み直さない
+        Database.QueryLocatorIterator rows = source.iterator();
+        // 応答に収まる件数と文字数の判定をページ内で共有
+        SetupAuditTrailExplorerService.CsvPage page = new SetupAuditTrailExplorerService.CsvPage(CSV_PAGE_SIZE);
+        // 文字数の上限でページが確定したら残りの本文は読み取らない
+        while (page.wrapper.nextId == null && rows.hasNext()) {
+            // 収録前の大きな本文を一度に保持しない
+            List<SetupAuditTrail> batch = new List<SetupAuditTrail>();
+            // 照会済みの明細を表示順に小分けで渡す
+            while (batch.size() < CSV_READ_SIZE && rows.hasNext()) {
+                // 先読み行も含めて収録の可否はServiceで判定
+                batch.add((SetupAuditTrail)rows.next());
             }
-            SetupAuditTrail last = batch[batch.size() - 1];
-            criteria.nextTime = last.CreatedDate;
-            criteria.nextId = last.Id;
+            // 文字数を超えた行を次の応答に繰り越す
+            page.appendRows(batch);
         }
-        // 確定した明細と再開位置を取り出す
+        // 後続ページに同じ検索基準時刻を引き継ぐ
         SetupAuditTrailExplorerWrapper wrapper = page.wrapper;
         wrapper.cutoff = exportCutoff;
+        // 一覧と同じ並び順で確定した明細だけを返却
         return wrapper;
     }
 
@@ -226,15 +231,22 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     private static void requireCurrentUserAccess() {
         // 実行ユーザーの実効権限を取得
-        List<UserPermissionAccess> permissions = SetupAuditTrailExplorerSelector.getPermissions();
+        List<UserPermissionAccess> permissions;
+        try {
+            // 本人の実効権限に限定して取得
+            permissions = selector.getPermissions();
+        } catch (QueryException e) {
+            // 照会不能の場合は未確認として操作を拒否
+            permissions = new List<UserPermissionAccess>();
+        }
         // 履歴の参照を許可された場合だけ後続の検索へ進む
-        SetupAuditTrailExplorerService.requireAccess(permissions);
+        service.requireAccess(permissions);
     }
 
     /**
-     * 監査履歴の検索条件の読み取り
+     * 対象月・日と検索基準時刻から照会期間を確定
      * @param criteriaJson 検索条件を格納したJSON
-     * @return 監査履歴の検索条件の読み取り
+     * @return 開始日時と終了境界を設定した検索条件
      */
     @TestVisible
     private static MonthRequest readCriteria(String criteriaJson) {
@@ -251,21 +263,13 @@ public with sharing class SetupAuditTrailExplorerController {
             // 後続ページも同じ取得開始時刻に固定
             criteria.cutoff = criteria.cutoff ?? System.now();
         }
-        setPeriod(criteria);
-        return criteria;
-    }
-
-    /**
-     * 監査履歴の検索期間の設定
-     * @param criteria 確定済みの検索条件
-     */
-    private static void setPeriod(MonthRequest criteria) {
-        SetupAuditTrailExplorerService.checkPeriod(criteria.monthStart, criteria.day);
+        // 入力を検証してから対象期間を確定
+        service.checkPeriod(criteria.monthStart, criteria.day);
         // 選択日または対象月の初日を検索開始日時に設定
-        criteria.startAt = SetupAuditTrailExplorerService.getMidnight(criteria.day ?? criteria.monthStart);
-        Date endDay = criteria.day == null ? criteria.monthStart.addMonths(1) : criteria.day.addDays(1);
-        // 翌日または翌月の開始日時を検索終了境界に設定
-        Datetime periodEnd = SetupAuditTrailExplorerService.getMidnight(endDay);
-        criteria.endAt = criteria.cutoff != null && criteria.cutoff < periodEnd ? criteria.cutoff : periodEnd;
+        criteria.startAt = service.getMidnight(criteria.day ?? criteria.monthStart);
+        // 月別・日別ともに検索開始後に追加された履歴を除外
+        criteria.endAt = service.getPeriodEnd(criteria.monthStart, criteria.day, criteria.cutoff);
+        // ページ取得と件数照会で同じ期間を使用
+        return criteria;
     }
 }

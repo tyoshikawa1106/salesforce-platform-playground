@@ -4,6 +4,8 @@
 @IsTest
 private class SetupAuditTrailExplorerSelectorTest {
 
+    private static SetupAuditTrailExplorerSelector selector = new SetupAuditTrailExplorerSelector();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,7 +15,7 @@ private class SetupAuditTrailExplorerSelectorTest {
     static void testGetPermissions() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<UserPermissionAccess> permissions = SetupAuditTrailExplorerSelector.getPermissions();
+            List<UserPermissionAccess> permissions = selector.getPermissions();
             Test.stopTest();
             Assert.areEqual(1, permissions.size());
             Assert.isTrue(permissions[0].PermissionsViewSetupAuditTrail);
@@ -39,12 +41,12 @@ private class SetupAuditTrailExplorerSelectorTest {
             Assert.areEqual(1, viewerRows.size());
             User viewer = viewerRows[0];
             Test.startTest();
-            List<User> delegates = SetupAuditTrailExplorerSelector.selectDelegates(
+            List<User> delegates = selector.selectDelegates(
                 new Set<String>{viewer.Username.toUpperCase(), 'unknown@example.com'}
             );
             Integer queries = Limits.getQueries();
-            Assert.isTrue(SetupAuditTrailExplorerSelector.selectDelegates(null).isEmpty());
-            List<User> empty = SetupAuditTrailExplorerSelector.selectDelegates(new Set<String>());
+            Assert.isTrue(selector.selectDelegates(null).isEmpty());
+            List<User> empty = selector.selectDelegates(new Set<String>());
             Assert.areEqual(queries, Limits.getQueries());
             Test.stopTest();
             Assert.areEqual(1, delegates.size());
@@ -66,7 +68,7 @@ private class SetupAuditTrailExplorerSelectorTest {
             criteria.endAt = System.now();
             criteria.recordIds = new List<Id>();
 
-            List<SetupAuditTrail> rows = SetupAuditTrailExplorerSelector.selectPage(
+            List<SetupAuditTrail> rows = selector.selectPage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, 200
             );
 
@@ -79,14 +81,18 @@ private class SetupAuditTrailExplorerSelectorTest {
             criteria.endAt = startAt.addDays(1);
             criteria.userId = UserInfo.getUserId();
             criteria.action = 'PermSetCreate';
+            criteria.namespacePrefix = 'example';
+            criteria.delegateUser = 'delegate@example.test';
             criteria.nextId = UserInfo.getUserId();
             criteria.nextTime = startAt;
 
-            rows = SetupAuditTrailExplorerSelector.selectPage(
+            rows = selector.selectPage(
                 criteria, SetupAuditTrailExplorerSelector.Projection.CHART, 51
             );
 
             Assert.areEqual(0, rows.size());
+            List<SetupAuditTrail> matches = selector.selectPage(criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, 2);
+            Assert.isTrue(matches.isEmpty());
             Test.stopTest();
         }
     }
@@ -102,10 +108,29 @@ private class SetupAuditTrailExplorerSelectorTest {
             criteria.startAt = startAt;
             criteria.endAt = startAt.addMonths(1);
             Test.startTest();
-            Integer total = SetupAuditTrailExplorerSelector.countMatches(criteria);
+            Integer total = selector.countMatches(criteria);
             Test.stopTest();
             Assert.areEqual(0, total);
         }
     }
 
+    /** 一覧とCSVが同じ履歴IDの絞り込みを使い、検索境界を保持する */
+    @IsTest
+    static void testSelectCsvRows() {
+        System.runAs(testAdminUser) {
+            SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
+            criteria.endAt = System.now();
+            criteria.recordIds = new List<Id>();
+            Id boundary = Id.valueOf(SetupAuditTrail.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            criteria.nextId = boundary;
+            criteria.nextTime = criteria.endAt.addMinutes(-1);
+            Test.startTest();
+            Database.QueryLocator source = selector.selectCsvRows(criteria, 2);
+            Database.QueryLocatorIterator rows = source.iterator();
+            Test.stopTest();
+            Assert.isFalse(rows.hasNext());
+            Assert.areEqual(boundary, criteria.nextId);
+            Assert.areEqual(criteria.endAt.addMinutes(-1), criteria.nextTime);
+        }
+    }
 }

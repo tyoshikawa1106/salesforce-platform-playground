@@ -4,6 +4,8 @@
 @IsTest
 private class SetupAuditTrailExplorerServiceTest {
 
+    private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
+
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -35,7 +37,7 @@ private class SetupAuditTrailExplorerServiceTest {
             // 重複を除いたセクション候補の生成
             SetupAuditTrail row = (SetupAuditTrail) JSON.deserialize('{"Section":"Apex クラス"}', SetupAuditTrail.class);
 
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeOptions(
+            SetupAuditTrailExplorerWrapper result = service.summarizeOptions(
                 new List<SetupAuditTrail>{row, row, new SetupAuditTrail()}, 3
             );
 
@@ -48,10 +50,25 @@ private class SetupAuditTrailExplorerServiceTest {
                 SetupAuditTrail.class
             );
 
-            result = SetupAuditTrailExplorerService.summarizeOptions(new List<SetupAuditTrail>{ row }, 1);
+            result = service.summarizeOptions(new List<SetupAuditTrail>{ row }, 1);
 
             Assert.areEqual('監査担当', result.userNames.get(userId));
             Assert.isFalse(result.userOptions.containsKey(userId));
+
+            // 変更者を参照できないときはログイン名も表示名も補完しない
+            SetupAuditTrail hidden = (SetupAuditTrail) JSON.deserialize('{"CreatedById":"' + userId + '"}', SetupAuditTrail.class);
+            result = service.summarizeOptions(new List<SetupAuditTrail>{hidden}, 1);
+            Assert.isTrue(result.userNames.isEmpty());
+            Assert.isTrue(result.userOptions.isEmpty());
+
+            // 先読み行の作成者は候補へ混ぜず、参照できたログイン名で区別
+            SetupAuditTrail visible = (SetupAuditTrail) JSON.deserialize(
+                '{"CreatedById":"' + userId + '","CreatedBy":{"attributes":{"type":"User"},"Username":"audit@example.test"}}',
+                SetupAuditTrail.class
+            );
+            result = service.summarizeOptions(new List<SetupAuditTrail>{visible, row}, 1);
+            Assert.areEqual('audit@example.test', result.userOptions.get(userId));
+            Assert.isTrue(result.userNames.isEmpty());
             Test.stopTest();
         }
     }
@@ -64,10 +81,10 @@ private class SetupAuditTrailExplorerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             try {
-                SetupAuditTrailExplorerService.checkPeriod(Date.newInstance(2026, 11, 1), Date.newInstance(2026, 12, 1));
+                service.checkPeriod(Date.newInstance(2026, 11, 1), Date.newInstance(2026, 12, 1));
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('対象月と日付'));
             }
             Test.stopTest();
         }
@@ -81,10 +98,10 @@ private class SetupAuditTrailExplorerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             try {
-                SetupAuditTrailExplorerService.checkCursor(null, System.now());
+                service.checkCursor(null, System.now());
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('ページの取得条件'));
             }
             Test.stopTest();
         }
@@ -96,9 +113,9 @@ private class SetupAuditTrailExplorerServiceTest {
     @IsTest
     static void testGetMidnight() {
         System.runAs(testAdminUser) {
-            SetupAuditTrailExplorerService.checkCursor(null, null);
+            service.checkCursor(null, null);
             Test.startTest();
-            Datetime midnight = SetupAuditTrailExplorerService.getMidnight(Date.newInstance(2026, 11, 1));
+            Datetime midnight = service.getMidnight(Date.newInstance(2026, 11, 1));
             Test.stopTest();
             Assert.isNotNull(midnight);
         }
@@ -114,9 +131,9 @@ private class SetupAuditTrailExplorerServiceTest {
                 '{"CreatedDate":"2026-11-01T00:00:00.000Z","Action":"suOrgAdminLogin","CreatedById":"005000000000001"}', SetupAuditTrail.class
             );
             List<SetupAuditTrail> rows = new List<SetupAuditTrail>{row, row, row};
-            SetupAuditTrailExplorerService.checkCursor(null, null);
+            service.checkCursor(null, null);
             Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerService.summarizeChart(rows, 2);
+            SetupAuditTrailExplorerWrapper result = service.summarizeChart(rows, 2);
             Test.stopTest();
             Assert.areEqual(row.CreatedDate, result.nextTime);
             Assert.areEqual(1, result.buckets.size());
@@ -136,7 +153,7 @@ private class SetupAuditTrailExplorerServiceTest {
             );
             List<SetupAuditTrail> rows = new List<SetupAuditTrail>{row, row};
             Test.startTest();
-            SetupAuditTrailExplorerWrapper detail = SetupAuditTrailExplorerService.summarizeDetails(rows, 3);
+            SetupAuditTrailExplorerWrapper detail = service.summarizeDetails(rows, 3);
             Test.stopTest();
             Assert.areEqual(2, detail.records.size());
         }
@@ -153,8 +170,8 @@ private class SetupAuditTrailExplorerServiceTest {
             );
             SetupAuditTrail match = (SetupAuditTrail) JSON.deserialize('{"Id":"0Ym000000000002","Section":"Apex"}', SetupAuditTrail.class);
             Test.startTest();
-            SetupAuditTrailExplorerWrapper first = SetupAuditTrailExplorerService.summarizeMatches(new List<SetupAuditTrail>{other, match}, 1, 'Apex');
-            SetupAuditTrailExplorerWrapper last = SetupAuditTrailExplorerService.summarizeMatches(new List<SetupAuditTrail>{match}, 1, 'Apex');
+            SetupAuditTrailExplorerWrapper first = service.summarizeMatches(new List<SetupAuditTrail>{other, match}, 1, 'Apex');
+            SetupAuditTrailExplorerWrapper last = service.summarizeMatches(new List<SetupAuditTrail>{match}, 1, 'Apex');
             Test.stopTest();
             Assert.isTrue(first.records.isEmpty());
             Assert.areEqual(other.Id, first.nextId);
@@ -224,7 +241,7 @@ private class SetupAuditTrailExplorerServiceTest {
      */
     private static String accessError(List<UserPermissionAccess> permissions) {
         try {
-            SetupAuditTrailExplorerService.requireAccess(permissions);
+            service.requireAccess(permissions);
             return null;
         } catch (AuraHandledException e) {
             return e.getMessage();
@@ -239,11 +256,53 @@ private class SetupAuditTrailExplorerServiceTest {
         System.runAs(testAdminUser) {
             User viewer = (User)JSON.deserialize('{"Username":"Delegate@Example.com","Name":"代理担当"}', User.class);
             Test.startTest();
-            Map<String, String> names = SetupAuditTrailExplorerService.getDelegateNames(new List<User>{viewer});
-            Map<String, String> empty = SetupAuditTrailExplorerService.getDelegateNames(new List<User>());
+            Map<String, String> names = service.getDelegateNames(new List<User>{viewer});
+            Map<String, String> empty = service.getDelegateNames(new List<User>());
             Test.stopTest();
             Assert.areEqual(new Map<String, String>{'delegate@example.com' => '代理担当'}, names);
             Assert.isTrue(empty.isEmpty());
+        }
+    }
+
+    /** CSVと画面の列見出しに現在の言語のラベルを使う */
+    @IsTest
+    static void testGetColumnLabels() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            Map<String, String> labels = service.getColumnLabels();
+            Test.stopTest();
+            Assert.areEqual(12, labels.size());
+            Assert.areEqual(SetupAuditTrail.Display.getDescribe().getLabel(), labels.get('Display'));
+            Assert.areEqual(User.Username.getDescribe().getLabel(), labels.get('Username'));
+        }
+    }
+
+    /** 本人の操作を除外し、同一の代理実行者を一度だけ照会 */
+    @IsTest
+    static void testCollectDelegateNames() {
+        System.runAs(testAdminUser) {
+            SetupAuditTrail delegated = (SetupAuditTrail)JSON.deserialize('{"DelegateUser":"delegate@example.invalid"}', SetupAuditTrail.class);
+            Test.startTest();
+            Set<String> names = service.collectDelegateNames(new List<SetupAuditTrail>{delegated, new SetupAuditTrail(), delegated});
+            Test.stopTest();
+            Assert.areEqual(new Set<String>{'delegate@example.invalid'}, names);
+        }
+    }
+
+    /** 閏日の翌日と翌月初日を同じ境界にし、検索基準時刻を越えない */
+    @IsTest
+    static void testGetPeriodEnd() {
+        System.runAs(testAdminUser) {
+            Date month = Date.newInstance(2024, 2, 1);
+            Date leapDay = Date.newInstance(2024, 2, 29);
+            Datetime march = Datetime.newInstance(2024, 3, 1, 0, 0, 0);
+            Datetime cutoff = march.addSeconds(-1);
+            Test.startTest();
+            Assert.areEqual(march, service.getPeriodEnd(month, null, null));
+            Assert.areEqual(march, service.getPeriodEnd(month, leapDay, march.addDays(1)));
+            Assert.areEqual(cutoff, service.getPeriodEnd(month, leapDay, cutoff));
+            Assert.areEqual(Datetime.newInstance(2024, 2, 2, 0, 0, 0), service.getPeriodEnd(month, month, cutoff));
+            Test.stopTest();
         }
     }
 }
