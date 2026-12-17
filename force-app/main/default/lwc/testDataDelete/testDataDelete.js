@@ -16,6 +16,7 @@ export default class TestDataDelete extends LightningElement {
      * 削除を開始できない理由
      */
     get viewBlockmessagePreview() {
+        // 削除の実行を制限している条件を通知欄向けに要約
         return errorNoticePreview(this.view?.blockMessage);
     }
 
@@ -23,6 +24,7 @@ export default class TestDataDelete extends LightningElement {
      * 削除エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -37,6 +39,7 @@ export default class TestDataDelete extends LightningElement {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -84,6 +87,7 @@ export default class TestDataDelete extends LightningElement {
         try {
             // 初期状態では全件削除を開始しない
             if (!this.startPending)
+                // 接続時に削除の実行可否と最新状態を取得
                 this.loadView();
         } catch (boundaryError) {
             // 削除状況の初回取得で発生したエラーを記録
@@ -125,6 +129,7 @@ export default class TestDataDelete extends LightningElement {
             const response = await getView({ jobId: this.acceptedJobId || null });
             // 離脱後の応答で新しい画面を上書きしない。
             if (version !== this.connectionVersion)
+                // 離脱前の結果を現在の画面に反映しない
                 return;
             // 最新の応答から権限とジョブ状態を更新
             this.response = response;
@@ -139,6 +144,7 @@ export default class TestDataDelete extends LightningElement {
             const results = await Promise.all(objectNames.map((objectName) => getRemaining({ objectName })));
             // 再接続した画面へ前回の件数を反映しない。
             if (version !== this.connectionVersion)
+                // 離脱前の結果を現在の画面に反映しない
                 return;
             // 権限拒否の応答をゼロ件として取り込まない
             for (const result of results) {
@@ -158,10 +164,12 @@ export default class TestDataDelete extends LightningElement {
             const latest = await getView({ jobId: this.acceptedJobId || null });
             // 件数取得後の再照会にも同じ世代を適用
             if (version === this.connectionVersion)
+                // 最新ジョブの応答で画面の状態を更新
                 this.response = latest;
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
             if (version !== this.connectionVersion)
+                // 離脱前の結果を現在の画面に反映しない
                 return;
             // 削除条件と残件数の取得で発生したエラーを記録
             this.reportClientError(caughtError, 'loadView', 'processing');
@@ -172,6 +180,7 @@ export default class TestDataDelete extends LightningElement {
         } finally {
             // 読み取りの再実行を許可
             if (version === this.connectionVersion)
+                // 操作の完了を画面に反映して再試行を許可
                 this.isBusy = false;
         }
     }
@@ -209,6 +218,7 @@ export default class TestDataDelete extends LightningElement {
                     // 削除要求を送らない
                     return;
                 }
+                // 処理後の案内が見えるよう画面先頭へ移動
                 scrollToScreenStart(this.template.querySelector('main'));
                 // 新しい受付を過去のジョブで完了扱いしない
                 this.acceptedJobId = '';
@@ -225,6 +235,7 @@ export default class TestDataDelete extends LightningElement {
             } catch (caughtError) {
                 // 前の画面の確認失敗を新しい操作へ混ぜない。
                 if (!requested && version !== this.connectionVersion)
+                    // 未送信の処理を旧画面から開始しない
                     return;
                 // 削除の確認と受付で発生したエラーを記録
                 this.reportClientError(caughtError, 'handleExecute', 'processing');
@@ -239,9 +250,11 @@ export default class TestDataDelete extends LightningElement {
             } finally {
                 // 結果照会を可能にする
                 if (requested)
+                    // 受付処理が終了したら実行状態を確認可能にする
                     this.startPending = false;
                 // 古い確認の終了で再接続後の確認や照会を解放しない。
                 if (requested || version === this.connectionVersion)
+                    // 操作の完了を画面に反映して再試行を許可
                     this.isBusy = false;
             }
         } catch (boundaryError) {
