@@ -254,6 +254,7 @@ async function main({
                 );
                 // 集計を確認できない場合は成功と通知しない。
                 if (!summary)
+                    // 結果が不明な場合は再投入より先に既存状態の検証を案内
                     throw new Error('投入結果の集計を確認できません。再実行前に--verifyで状態を確認してください。');
                 // 作成件数を要求全体で一度だけ表示する。
                 rolesCreated += Number(summary[1]);
