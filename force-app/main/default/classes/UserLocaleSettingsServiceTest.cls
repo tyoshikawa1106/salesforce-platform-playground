@@ -104,7 +104,7 @@ private class UserLocaleSettingsServiceTest {
             Test.startTest();
             try {
                 update as user new User();
-                Assert.fail('ID未指定の更新が成功しました。');
+                Assert.fail();
             } catch (DmlException e) {
                 String reason = UserLocaleSettingsService.describeLocaleSave(e);
                 Assert.isTrue(reason.contains(e.getDmlMessage(0)));
