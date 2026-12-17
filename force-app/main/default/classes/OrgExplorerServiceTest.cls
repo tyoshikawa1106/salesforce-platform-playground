@@ -4,6 +4,7 @@
 @IsTest
 private with sharing class OrgExplorerServiceTest {
 
+    private static OrgExplorerService singleNodeService = new OrgExplorerService(1, 50);
     private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerService limitedService = new OrgExplorerService(3, 50);
 
@@ -74,7 +75,7 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(1);
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
 
-            OrgExplorerPageResponse response = new OrgExplorerService(1, 50)
+            OrgExplorerPageResponse response = singleNodeService
                 .createManagerStructure(wrapper, request, new OrgExplorerAccessPolicy());
             OrgExplorerCursorCodec.Cursor cursor = cursorCodec.decode(response.nextCursor);
 
@@ -112,7 +113,7 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(0);
             Test.startTest();
             try {
-                new OrgExplorerService(1, 50)
+                singleNodeService
                     .createManagerStructure(
                         wrapper,
                         managerRequest('MANAGER_STRUCTURE', null),

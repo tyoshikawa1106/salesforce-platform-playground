@@ -284,9 +284,12 @@ public with sharing class OrgExplorerController {
             // 入力不正や権限不足で候補を照会しない
             OrgExplorerAccessPolicy.requireValidRequest(code);
             // 検索語の意味を確定してからSelectorへ渡す
-            request.term = requestService.normalizeSearchTerm(request.term);
+            OrgExplorerSearchRequest criteria = new OrgExplorerSearchRequest();
+            // 入力を保持したまま照会に使う条件だけを引き渡す
+            criteria.term = requestService.normalizeSearchTerm(request.term);
+            criteria.activityFilter = request.activityFilter;
             // 部下を持つ上司の候補を一括取得
-            List<AggregateResult> groups = selector.searchManagerGroups(request);
+            List<AggregateResult> groups = selector.searchManagerGroups(criteria);
             // 先読み行を除いて候補本人のIDを取得
             Set<Id> managerIds = service.getManagerGroupIds(groups, 50);
             // 候補に表示できる項目を確定
