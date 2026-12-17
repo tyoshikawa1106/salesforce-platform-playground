@@ -61,6 +61,7 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
             : positions.get(id) || 0;
         // 置換は保存済みの縦型一項目に限定する。
         if (update?.replace && (mode !== 'record-fields-preview' || group.length !== 1 || !previewFiles.has(offset)))
+            // 一致を確認できない行の上書きを拒否
             throw new Error('CSVの置換対象が不正です。');
         // 再分割の重複や欠落を誤ったCSVとして確定しない。
         if (group.some((field, index) => fields[offset + index]?.name !== field.name)) {
@@ -136,6 +137,7 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
                     if (previewFiles.has(index)) copyContents(previewFiles.get(index), destination, buffer);
                     // 未取得の行も指定位置に置き、値なしや取得失敗とは区別する。
                     else
+                        // 未取得であることを識別できる行を指定位置へ保存
                         fs.writeFileSync(
                             destination,
                             toCsv(

@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { QUERY_ERROR_CODES, QUERY_TIMEOUT_CODES } = require('./error-definitions');
+// 応答の一括処理で使用するメモリ量を制限
 const RESPONSE_LIMIT = 64 * 1024 * 1024;
 
 // 長いSOQLをURL引数ではなくPOST本文に格納し、読み取りだけを実行する。
@@ -68,15 +69,18 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
         const outerContext = `HTTP: ${Number.isInteger(response?.statusCode) ? response.statusCode : '情報なし'} / ${context}`;
         // 外側のエラーでは個別結果が存在しないため、検索全体の失敗として返す。
         if (response?.statusCode !== 200 || Array.isArray(body))
+            // 全体要求の失敗を対応する診断情報に関連付け
             fail(Array.isArray(body) ? body[0]?.errorCode : undefined, outerContext);
         // 呼び出しごとの保持量を制限し、上限超過は既存の再分割へ渡す。
         if (Buffer.byteLength(JSON.stringify(body) || '', 'utf8') > RESPONSE_LIMIT)
+            // 大きすぎる応答を分割可能な失敗として通知
             throw Object.assign(new Error('検索結果が応答サイズ上限を超えました。'), {
                 code: 'BUFFER_LIMIT',
                 diagnostic: `分類コード: BUFFER_LIMIT / 受信上限: ${RESPONSE_LIMIT}バイト / ${outerContext}`
             });
         // 応答欠落・重複・別リクエストの混入を検知する。
         if (!Array.isArray(body?.compositeResponse) || body.compositeResponse.length !== requests.length)
+            // 要求の欠落や余分な結果を検出して中止
             throw Object.assign(new Error('Composite応答の件数が要求と一致しません。'), {
                 code: 'INVALID_QUERY_RESPONSE',
                 diagnostic: outerContext
@@ -85,6 +89,7 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
         const parts = new Map(body.compositeResponse.map((part) => [part?.referenceId, part]));
         // 参照IDが重複している応答は取り違えを防ぐため使用しない。
         if (parts.size !== requests.length || requests.some((item) => !parts.has(item.referenceId)))
+            // 別の要求の結果を誤って採用しないよう拒否
             throw Object.assign(new Error('Composite応答の識別子が要求と一致しません。'), {
                 code: 'INVALID_QUERY_RESPONSE',
                 diagnostic: outerContext
@@ -112,12 +117,14 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
             bytes += Buffer.byteLength(JSON.stringify(part), 'utf8');
             // 合計サイズ超過は既存の分割処理へ渡す。
             if (bytes > RESPONSE_LIMIT)
+                // 個別検索の応答超過を呼び出し元へ通知
                 throw Object.assign(new Error('検索結果が応答サイズ上限を超えました。'), {
                     code: 'BUFFER_LIMIT',
                     diagnostic: `分類コード: BUFFER_LIMIT / 受信上限: ${RESPONSE_LIMIT}バイト / ${part.diagnosticContext}`
                 });
             // サブリクエストの失敗を値なしに変換しない。
             if (part.httpStatusCode !== 200)
+                // 失敗した個別要求に対応する診断情報を付加
                 fail(
                     part.body?.[0]?.errorCode,
                     `検索HTTP: ${Number.isInteger(part.httpStatusCode) ? part.httpStatusCode : '情報なし'} / ${part.diagnosticContext}`
@@ -131,11 +138,13 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
                 !Number.isSafeInteger(page.totalSize) ||
                 page.totalSize < 0
             )
+                // ページの形式や総数が不正な場合は取得を中止
                 fail(undefined, part.diagnosticContext);
             // 初回だけ総件数を確定する。
             total ??= page.totalSize;
             // 不整合なページを連結しない。
             if (total !== page.totalSize || (!page.done && !page.records.length))
+                // 総件数の変化や空の中間ページをエラー扱い
                 fail(undefined, part.diagnosticContext);
             // 大量配列を引数展開せず追加する。
             for (const record of page.records) records.push(record);
@@ -151,6 +160,7 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
                 !/^\/services\/data\/v\d+\.\d+\/query\/[A-Za-z0-9-]+$/.test(page.nextRecordsUrl) ||
                 visited.has(page.nextRecordsUrl)
             )
+                // 不正な継続先や同じページの循環を拒否
                 fail(undefined, part.diagnosticContext);
             // 次ページの重複を検知する。
             visited.add(page.nextRecordsUrl);
@@ -162,6 +172,7 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
     query.supplement = async (soql, controls = {}) => {
         // 複数検索の配列や空のクエリを送信しない。
         if (typeof soql !== 'string' || !soql.trim())
+            // 一項目の補完に限定できない問い合わせを拒否
             throw new Error('補完検索には一項目分のSOQL文字列を指定してください。');
         // SOQLをシェル引数へ展開せず、既存の一時ディレクトリへ保存する。
         const file = path.join(directory, 'supplement-query.soql');
@@ -179,6 +190,7 @@ function createQueryClient(directory, targetOrg, invoke, sobjectUrl) {
             !Array.isArray(result.records) ||
             result.records.length !== result.totalSize
         )
+            // 不完全な補完結果で既存値を置換しないよう中止
             throw Object.assign(new Error('補完検索の応答が不完全です。'), { code: 'INVALID_QUERY_RESPONSE' });
         // 取得元IDと項目値は収集側でも検証する。
         return result;

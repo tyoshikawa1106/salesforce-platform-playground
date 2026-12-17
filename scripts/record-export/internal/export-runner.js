@@ -60,6 +60,7 @@ function parseOptions(args, mode = 'records') {
             !Number.isFinite(Date.parse(`${beforeDate}T00:00:00Z`)) ||
             new Date(`${beforeDate}T00:00:00Z`).toISOString().slice(0, 10) !== beforeDate)
     )
+        // 実在しない日付や範囲外の指定を拒否
         throw new Error(
             '--created-beforeには1700年以降の実在する日付をYYYY-MM-DD形式で指定してください（日本時間・当日を含まない）。'
         );
@@ -485,6 +486,7 @@ async function main(
     const checkpointDirectory = `${output}.resume`;
     // 初回は他の実行の途中結果を上書きしない。
     if (!options.resume && !options.checkAuth && (fs.existsSync(partialOutput) || fs.existsSync(checkpointDirectory)))
+        // 未指定の再開による途中結果の上書きを防止
         throw new Error('途中結果が存在します。元の条件に--resumeを追加するか、別の--outputを指定してください。');
     // 既存の出力や入力ファイルを上書きしない。
     if (!options.checkAuth && fs.existsSync(output)) {
@@ -693,6 +695,7 @@ async function main(
                 resumeSupplements.delete(field.name);
                 // 未検索で保存した空欄だけを初回補完へ戻す。
                 if (args[5]?.get(field.name) === 'PENDING_SUPPLEMENT')
+                    // 項目単位の補完値を再開時に復元できるよう保持
                     resumeSupplements.set(field.name, { field, value: args[2][field.name] });
             }
             // 取得済みの値を再検索せずにそのまま保存する。
@@ -755,9 +758,11 @@ async function main(
         const invalidCount = fields.filter((field) => field.invalid).length;
         // 修正対象数を表示し、正常な空欄と取得できなかった空欄を区別する。
         if (invalidCount)
+            // 空欄出力した項目数と権限の確認先を案内
             writeLine(`項目エラー: ${invalidCount}項目を空欄で出力しました。API名と項目参照権限を確認してください。`);
         // 補完を断念した項目も含めて全行を書き終えたことを知らせる。
         if (skipped.size)
+            // 補完を省略した件数と理由の参照先を通知
             writeLine(
                 `補完スキップ: ${skipped.size}項目。CSVのStatusに理由を記録しました。全項目の処理と保存は完了しています。`
             );
