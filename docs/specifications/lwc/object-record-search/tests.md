@@ -16,7 +16,7 @@
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ObjectRecordSearchControllerTest](../../../../force-app/main/default/classes/ObjectRecordSearchControllerTest.cls)、[ObjectRecordSearchSelectorTest](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)、[ObjectRecordSearchServiceTest](../../../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls) で、設定取得、検索語の正規化、任意フィルターなしの初期一覧、ページング、削除、不正入力を確認すること                            |
 | [ObjectRecordSearchSelectorTest](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)、[ObjectRecordSearchQueryPlanTest](../../../../force-app/main/default/classes/ObjectRecordSearchQueryPlanTest.cls)、[ObjectRecordSearchSortSupportTest](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls) で、動的 SOQL と bind、許可済み検索条件、取得件数の許容範囲、昇順・降順ソート、カーソル、不正ページ取得位置を確認すること |
-| `objectRecordSearch.test.js`、`objectRecordSearchPaging.test.js`、`objectRecordSearchFormFlow.test.js` で、一覧表示、検索、ページ移動、レコード操作、権限メッセージ、エラー、親イベント通知を確認すること                                                                                                                                                                                                                                                                           |
+| `objectRecordSearch.test.js`、`objectRecordSearchPaging.test.js`、`objectRecordSearchFormFlow.test.js` で、削除中の復帰抑止と通知後の復帰、一覧表示、検索、ページ移動、レコード操作、権限メッセージ、エラー、親イベント通知を確認すること                                                                                                                                                                                                                                           |
 | 対応する各オブジェクトで `Name` 相当項目と追加表示項目が正しく表示されることを確認。                                                                                                                                                                                                                                                                                                                                                                                                |
 | 権限の異なるユーザーでボタン状態、表示列、検索、各 DML を確認。                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -40,12 +40,12 @@
 
 ### 検索・ソート・ページング
 
-| 項目       | 内容                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Apex       | `ObjectRecordSearchControllerTest` で設定順と字句順が異なる商談フェーズ、Booleanの両値、同値のページ境界、nullを含む一覧を検証する。 |
-| 全ページ   | 全ページを連結したIDと順序を同じORDER BYの結果と比較する。標準カーソルのJSON往復と先頭ページへの復帰も確認する。                     |
-| Controller | Controller、Service、Selector、QueryPlan、SortSupportの関連テストで検索語、権限、ソート指定、不正な取得位置と空結果を確認。          |
-| LWC        | LWCテストでサーバーへのソート指定、前後ページ、検索条件変更、再読み込み、日時表示、操作待機と失敗後の復帰を確認。                    |
+| 項目       | 内容                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apex       | `ObjectRecordSearchControllerTest` で設定順と字句順が異なる商談フェーズ、Booleanの両値、同値のページ境界、nullを含む一覧を検証する。                            |
+| 全ページ   | 全ページを連結したIDと順序を同じORDER BYの結果と比較する。標準カーソルのJSON往復と先頭ページへの復帰も確認する。                                                |
+| Controller | Controller、Service、Selector、QueryPlan、SortSupportの関連テストで検索語、権限、ソート指定、不正な取得位置、空結果、無効ユーザーが一覧に含まれないことを確認。 |
+| LWC        | LWCテストでサーバーへのソート指定、前後ページ、検索条件変更、再読み込み、日時表示、操作待機と失敗後の復帰を確認。                                               |
 
 ### 画面操作を再現するテスト
 

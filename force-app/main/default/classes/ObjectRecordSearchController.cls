@@ -31,8 +31,8 @@ public with sharing class ObjectRecordSearchController {
         ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION => INVALID_PAGE_POSITION_MESSAGE
     };
 
-    private ObjectRecordSearchService service = new ObjectRecordSearchService();
-    private ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
+    private static ObjectRecordSearchService service = new ObjectRecordSearchService();
+    private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
 
     /**
      * 表示キー別の検索画面設定
@@ -42,20 +42,9 @@ public with sharing class ObjectRecordSearchController {
      */
     @AuraEnabled(cacheable=true)
     public static ObjectRecordSearchConfigWrapper getObjectConfig(String metricKey) {
-        // 静的 Apex 入口から内部インスタンスへ処理を委譲
-        ObjectRecordSearchController controller = new ObjectRecordSearchController();
-        return controller.getObjectConfigForMetricKey(metricKey);
-    }
-
-    /**
-     * 指標キーに対応するオブジェクト設定
-     * @param metricKey 対象の指標キー
-     * @return 指標キーに対応するオブジェクト設定
-     */
-    private ObjectRecordSearchConfigWrapper getObjectConfigForMetricKey(String metricKey) {
         try {
             // 表示キーと権限に応じた検索画面の準備結果を取得
-            ObjectRecordSearchService.SearchContextResult contextResult = this.service.resolveSearchContext(
+            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
                 metricKey
             );
             if (!contextResult.isSuccess()) {
@@ -83,9 +72,8 @@ public with sharing class ObjectRecordSearchController {
      */
     @AuraEnabled(cacheable=true)
     public static ObjectRecordSearchResultWrapper searchRecords(ObjectRecordSearchRequestWrapper request) {
-        // 静的 Apex 入口から検索フローの組み立てへ処理を委譲
-        ObjectRecordSearchController controller = new ObjectRecordSearchController();
-        return controller.searchRecordsForRequest(request, ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE);
+        // 通常の検索では画面のページサイズを使用
+        return searchRecordsForRequest(request, ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE);
     }
 
     /**
@@ -95,11 +83,11 @@ public with sharing class ObjectRecordSearchController {
      * @return 取得した行と継続位置
      */
     @TestVisible
-    private ObjectRecordSearchResultWrapper searchRecordsForRequest(ObjectRecordSearchRequestWrapper request, Integer fetchSize) {
+    private static ObjectRecordSearchResultWrapper searchRecordsForRequest(ObjectRecordSearchRequestWrapper request, Integer fetchSize) {
         try {
             // リクエストの表示キーで検索対象オブジェクトを確定
             String metricKey = request?.metricKey;
-            ObjectRecordSearchService.SearchContextResult contextResult = this.service.resolveSearchContext(
+            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
                 metricKey
             );
             if (!contextResult.isSuccess()) {
@@ -111,12 +99,12 @@ public with sharing class ObjectRecordSearchController {
             }
             ObjectRecordSearchContext context = contextResult.context;
             // 許可済み項目だけで検索用ソート条件を作成
-            ObjectRecordSearchSortSupport.SortSpec sortSpec = this.service.createSortSpec(
+            ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(
                 context,
                 request
             );
             // Selector の検索と Service の結果整形で共有する検索条件を作成
-            ObjectRecordSearchService.SearchQueryRequestResult requestResult = this.service.createSearchQueryRequest(
+            ObjectRecordSearchService.SearchQueryRequestResult requestResult = service.createSearchQueryRequest(
                 context,
                 request,
                 sortSpec
@@ -132,11 +120,11 @@ public with sharing class ObjectRecordSearchController {
             // 公開入口では50件、内部の境界確認では指定件数を使用
             searchQueryRequest.fetchSize = fetchSize;
             // カーソルの取得結果を入口で保持し、Selectorへ副作用を要求しない
-            searchQueryRequest.paginationCursor = this.selector.createPaginationCursor(searchQueryRequest);
+            searchQueryRequest.paginationCursor = selector.createPaginationCursor(searchQueryRequest);
             // 既存カーソルの位置からページを取得
-            Database.CursorFetchResult records = this.selector.searchRecords(searchQueryRequest);
+            Database.CursorFetchResult records = selector.searchRecords(searchQueryRequest);
             // 検索結果を LWC 返却用の行とページ状態へ変換
-            ObjectRecordSearchResultWrapper result = this.service.createSearchResult(
+            ObjectRecordSearchResultWrapper result = service.createSearchResult(
                 searchQueryRequest,
                 records
             );
@@ -157,21 +145,9 @@ public with sharing class ObjectRecordSearchController {
      */
     @AuraEnabled
     public static ObjectRecordSearchDeleteWrapper deleteRecords(String metricKey, List<Id> recordIds) {
-        // 静的 Apex 入口から削除フローの組み立てへ処理を委譲
-        ObjectRecordSearchController controller = new ObjectRecordSearchController();
-        return controller.deleteSelectedRecords(metricKey, recordIds);
-    }
-
-    /**
-     * 選択したレコードの削除
-     * @param metricKey 対象の指標キー
-     * @param recordIds 操作対象のレコードID一覧
-     * @return 選択したレコードの削除
-     */
-    private ObjectRecordSearchDeleteWrapper deleteSelectedRecords(String metricKey, List<Id> recordIds) {
         try {
             // 削除対象オブジェクトの権限と表示設定を確定
-            ObjectRecordSearchService.SearchContextResult contextResult = this.service.resolveSearchContext(
+            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
                 metricKey
             );
             if (!contextResult.isSuccess()) {
@@ -183,13 +159,13 @@ public with sharing class ObjectRecordSearchController {
             }
             ObjectRecordSearchContext context = contextResult.context;
             ObjectRecordSearchConfigWrapper config = context.config;
-            Boolean canDeleteRecords = this.service.canDeleteRecords(
+            Boolean canDeleteRecords = service.canDeleteRecords(
                 config,
                 recordIds
             );
             // 削除対象がない場合も要求件数を画面へ返せる結果にする
             if (!canDeleteRecords) {
-                ObjectRecordSearchDeleteWrapper emptyResult = this.service.createDeleteResult(
+                ObjectRecordSearchDeleteWrapper emptyResult = service.createDeleteResult(
                     recordIds,
                     new List<Database.DeleteResult>()
                 );
@@ -198,13 +174,13 @@ public with sharing class ObjectRecordSearchController {
             // 削除要求された ID を重複のない検索条件へ変換
             Set<Id> recordIdsToDelete = new Set<Id>(recordIds);
             // Selector 内で ID 条件の動的 SOQL と bind 値を組み立てて実行
-            List<SObject> recordsToDelete = this.selector.getRecordsById(
+            List<SObject> recordsToDelete = selector.getRecordsById(
                 config.objectApiName,
                 recordIdsToDelete
             );
             // 部分成功を許容した DML 結果を画面向け結果へ変換
             List<Database.DeleteResult> deleteResults = Database.delete(recordsToDelete, false, AccessLevel.USER_MODE);
-            ObjectRecordSearchDeleteWrapper result = this.service.createDeleteResult(
+            ObjectRecordSearchDeleteWrapper result = service.createDeleteResult(
                 recordIds,
                 deleteResults
             );

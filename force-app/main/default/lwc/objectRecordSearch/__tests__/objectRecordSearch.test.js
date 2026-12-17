@@ -350,6 +350,37 @@ describe('c-object-record-search', () => {
         );
     });
 
+    it('削除中の復帰を止め、結果通知後はデータボードへ戻れる', async () => {
+        const element = createComponent();
+        const back = jest.fn();
+        const toast = jest.fn();
+        element.addEventListener('back', back);
+        element.addEventListener('lightning__showtoast', toast);
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        let finish;
+        deleteRecords.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+            new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
+        );
+        await flushPromises();
+
+        const button = element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]');
+        findButton(element, '選択したレコードを削除').click();
+        button.click();
+        await flushPromises();
+        expect(button.disabled).toBe(true);
+        expect(back).not.toHaveBeenCalled();
+        finish({ requestedCount: 1, deletedCount: 1, errors: [] });
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+        expect(toast.mock.calls[0][0].detail.title).toBe('削除しました');
+        expect(button.disabled).toBe(false);
+        button.click();
+        expect(back).toHaveBeenCalledTimes(1);
+    });
+
     it('dispatches back when the back action is clicked', async () => {
         const element = createComponent();
         const backHandler = jest.fn();
