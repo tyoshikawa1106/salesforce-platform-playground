@@ -32,9 +32,9 @@ module.exports = defineConfig([
         }
     },
 
-    // Jest共通モック向けの設定
+    // Jest共通モックとテストユーティリティ向けの設定
     {
-        files: ['**/jest-mocks/**/*.js'],
+        files: ['force-app/test/**/*.js'],
         languageOptions: {
             sourceType: 'module',
             ecmaVersion: 'latest',
@@ -47,7 +47,7 @@ module.exports = defineConfig([
         plugins: {
             eslintJs
         },
-        extends: ['eslintJs/recommended']
+        extends: [lwcConfig, 'eslintJs/recommended']
     },
 
     // リポジトリ運用Node.jsスクリプト向けの標準設定
