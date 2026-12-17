@@ -5,18 +5,28 @@ import { TABS, columnsFor, localDateTime, displayRow, buildCsv } from './apexBat
 
 /** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
 export default class ApexBatchExplorer extends LightningElement {
+    // 初回はジョブ予定を表示
     tab = 'schedule';
+    // 実行日時を利用者の時間帯に合わせる
     zone = TIME_ZONE;
+    // 取得完了までジョブ行を空にする
     records = [];
+    // 選択タブに応じた列定義の反映先
     columns = [];
+    // タブ変更前の応答を識別する世代
     requestVersion = 0;
+    // 取得前は更新日時を表示しない
     loadedAt = '';
+    // 再取得中の操作を制御
     loading = false;
+    // 初回取得前はエラー表示を隠す
     error = '';
+    // 保存用の一時URLを離脱時に解放するため保持
     downloadUrl = '';
 
     /** 選択中のタブの全件取得。 */
     connectedCallback() {
+        // 画面接続時に選択中のジョブ一覧を取得
         this.refresh();
     }
 
@@ -30,9 +40,13 @@ export default class ApexBatchExplorer extends LightningElement {
         this.downloadUrl = '';
     }
 
+    // 選択中のタブだけを強調する表示定義
     get tabs() { return TABS.map(tab => ({ ...tab, selected: tab.value === this.tab })); }
+    // 取得に成功して該当行がない場合の案内
     get empty() { return !this.error && !this.loading && !this.hasRows; }
+    // 一覧を表示する行の有無
     get hasRows() { return this.records.length > 0; }
+    // 取得中や失敗時と空一覧での出力制限
     get exportDisabled() { return this.loading || Boolean(this.error) || !this.hasRows; }
 
     /** タブ変更時は新しい対象に対して検索する。 */
@@ -41,6 +55,7 @@ export default class ApexBatchExplorer extends LightningElement {
         if (event.target.value === this.tab) return;
         // 選択されたタブに検索対象を変更
         this.tab = event.target.value;
+        // 切り替え先の種別で一覧を取得
         this.refresh();
     }
 
@@ -64,7 +79,9 @@ export default class ApexBatchExplorer extends LightningElement {
         let cursor = '';
         // 初回の応答で検索基準時刻を確定
         let cutoff = null;
+        // 途中ページの取得失敗も一覧全体のエラーとして処理
         try {
+            // 後続ページがなくなるまで同じ基準時点で取得
             do {
                 // 次ページはサーバーが返した境界から取得する。
                 // eslint-disable-next-line no-await-in-loop -- 前ページの境界が次の要求に必要。
@@ -75,8 +92,11 @@ export default class ApexBatchExplorer extends LightningElement {
                 if (result.nextCursor && result.nextCursor === cursor) throw new Error();
                 // 先頭ページの列定義を一覧全体に適用
                 if (!cursor) this.columns = columnsFor(result.columns);
+                // 最初の応答が確定した基準時刻を引き継ぐ
                 cutoff = result.cutoff;
+                // 次の取得位置がなければ巡回を終了
                 cursor = result.nextCursor || '';
+                // 取得順を保って日時などを画面表示用に変換
                 rows.push(...result.rows.map(row => displayRow(this.tab, row, this.zone)));
             } while (cursor);
             // 全ページの取得後に一覧を更新
@@ -104,8 +124,11 @@ export default class ApexBatchExplorer extends LightningElement {
         this.downloadUrl = URL.createObjectURL(blob);
         // ダウンロードを開始する画面内のリンクを取得
         const link = this.template.querySelector('a[data-export]');
+        // 生成したCSVをダウンロード先に設定
         link.href = this.downloadUrl;
+        // タブ名と取得日で保存先のファイル名を識別
         link.download = TABS.find(tab => tab.value === this.tab).label + '_' + this.loadedAt.slice(0, 10) + '.csv';
+        // 利用者のブラウザで保存を開始
         link.click();
     }
 }
