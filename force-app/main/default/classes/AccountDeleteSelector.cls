@@ -105,15 +105,17 @@ public with sharing class AccountDeleteSelector {
 
     /**
      * 実行ユーザーの権限取得
-     * @return 「すべてのデータの編集」を含む実効権限、取得不可ならnull
+     * @return 「すべてのデータの編集」を含む実効権限、取得できなければ空リスト
      */
-    public UserPermissionAccess getPermissions() {
-        List<UserPermissionAccess> permissions = [
-            SELECT PermissionsModifyAllData
-            FROM UserPermissionAccess
+    public List<UserPermissionAccess> getPermissions() {
+        // 現在の実行者に対する全データ編集権限だけを照会
+        return [
+            SELECT
+                PermissionsModifyAllData
+            FROM
+                UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];
-        return permissions.isEmpty() ? null : permissions[0];
     }
 }

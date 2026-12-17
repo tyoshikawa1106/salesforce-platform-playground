@@ -8,8 +8,8 @@ private with sharing class AccountDeleteBatchServiceTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static final UserPermissionAccess ADMIN_PERMISSIONS = (UserPermissionAccess) JSON.deserialize(
-        '{"PermissionsModifyAllData":true}', UserPermissionAccess.class
+    private static final List<UserPermissionAccess> ADMIN_PERMISSIONS = (List<UserPermissionAccess>) JSON.deserialize(
+        '[{"PermissionsModifyAllData":true}]', List<UserPermissionAccess>.class
     );
 
     /**
@@ -150,7 +150,7 @@ private with sharing class AccountDeleteBatchServiceTest {
      * 処理開始前に実行条件を再確認し、対象がない場合は失敗件数を増やさない
      */
     @IsTest
-    static void testCheckExecutionConditions() {
+    static void testCheckExecutionConditions1() {
         System.runAs(testAdminUser) {
             Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
             String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
@@ -160,6 +160,28 @@ private with sharing class AccountDeleteBatchServiceTest {
             Test.stopTest();
             Assert.areEqual(expectedMessage, executed.errorMessage);
             Assert.areEqual(0, executed.failureCount);
+        }
+    }
+
+    /**
+     * 開始後に権限が取得できなくなった処理単位だけを失敗に加算
+     */
+    @IsTest
+    static void testCheckExecutionConditions2() {
+        System.runAs(testAdminUser) {
+            AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
+            current.successCount = 3;
+            List<Account> scope = new List<Account>{new Account(), new Account()};
+            Test.startTest();
+            AccountDeleteBatchWrapper wrapper = service.checkExecutionConditions(current, scope, new List<UserPermissionAccess>());
+            AccountDeleteBatchWrapper denied = service.checkStartConditions(current, new List<AsyncApexJob>(), null);
+            Test.stopTest();
+            Assert.isTrue(String.isNotBlank(wrapper.errorMessage));
+            Assert.areEqual(wrapper.errorMessage, denied.errorMessage);
+            Assert.areEqual(2, wrapper.failureCount);
+            Assert.areEqual(2, wrapper.errorCounts.get('EXECUTION_BLOCKED'));
+            Assert.areEqual(3, wrapper.successCount);
+            Assert.areEqual(0, current.failureCount);
         }
     }
 

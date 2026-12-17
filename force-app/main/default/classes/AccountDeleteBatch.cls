@@ -15,14 +15,16 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     public Database.QueryLocator start(Database.BatchableContext context) {
         // 自身以外の実行中ジョブを取得して開始条件を再確認
         List<AsyncApexJob> others = this.selector.getOtherActiveJobs(context.getJobId());
-        this.wrapper = this.service.checkStartConditions(this.wrapper, others, this.selector.getPermissions());
+        // 受付後の権限変更を反映するため開始時点で再取得
+        List<UserPermissionAccess> permissions = this.selector.getPermissions();
+        // 先行ジョブと実効権限から開始可否を確定
+        this.wrapper = this.service.checkStartConditions(this.wrapper, others, permissions);
         // 判定済みの理由に従って対象を選択
         return createStartQuery(this.wrapper.errorMessage);
     }
 
     /**
      * 開始判定に応じた削除対象の取得
-     * 拒否時の空の対象を組織環境に依存せずテストできるよう公開
      * @param blockMessage 実行可能なら空文字、それ以外は拒否理由
      * @return 削除対象の QueryLocator。開始できない場合は対象 0 件
      */
@@ -47,8 +49,10 @@ public with sharing class AccountDeleteBatch implements Database.Batchable<SObje
     public void execute(Database.BatchableContext context, List<SObject> scope) {
         // DML結果と照合する削除対象を保持
         List<Account> accounts = (List<Account>) scope;
-        // 削除可否を判定し、中止した対象を失敗件数へ反映
-        this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts, this.selector.getPermissions());
+        // スコープを処理する時点の権限を確認
+        List<UserPermissionAccess> permissions = this.selector.getPermissions();
+        // 実行できない場合は今回の対象を失敗件数に反映
+        this.wrapper = this.service.checkExecutionConditions(this.wrapper, accounts, permissions);
         // エラーがあれば今回の削除を終了
         if (String.isNotEmpty(this.wrapper.errorMessage)) {
             return;

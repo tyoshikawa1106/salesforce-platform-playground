@@ -8,9 +8,24 @@ private with sharing class AccountDeleteServiceTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static final UserPermissionAccess ADMIN_PERMISSIONS = (UserPermissionAccess) JSON.deserialize(
-        '{"PermissionsModifyAllData":true}', UserPermissionAccess.class
+    private static final List<UserPermissionAccess> ADMIN_PERMISSIONS = (List<UserPermissionAccess>) JSON.deserialize(
+        '[{"PermissionsModifyAllData":true}]', List<UserPermissionAccess>.class
     );
+
+    /**
+     * 実効権限が欠落している場合は受付不可
+     */
+    @IsTest
+    static void testGetBlockMessage() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            String absent = service.getBlockMessage(null);
+            String empty = service.getBlockMessage(new List<UserPermissionAccess>());
+            Test.stopTest();
+            Assert.isTrue(absent.contains(OrgEnvironment.isDevelopmentEnvironment() ? 'すべてのデータの編集' : 'でのみ実行'));
+            Assert.areEqual(absent, empty);
+        }
+    }
 
     /**
      * 標準ジョブを画面応答へ反映
@@ -19,9 +34,10 @@ private with sharing class AccountDeleteServiceTest {
     static void testCreateView() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            String blockMessage = service.getBlockMessage(ADMIN_PERMISSIONS);
             AccountDeleteWrapper wrapper = service
                 .createView(
-                    service.getBlockMessage(ADMIN_PERMISSIONS),
+                    blockMessage,
                     new List<AsyncApexJob>{
                         (AsyncApexJob) JSON.deserialize('{"Status":"Aborted"}', AsyncApexJob.class)
                     }
