@@ -57,7 +57,7 @@ private with sharing class ObjectExplorerServiceTest {
                 service.getObjectInfo('Account', 'invalid');
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('表示モードを選択してください'));
             }
             Test.stopTest();
         }

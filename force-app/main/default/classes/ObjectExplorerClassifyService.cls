@@ -170,28 +170,6 @@ public with sharing class ObjectExplorerClassifyService {
         private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
 
         /**
-         * 保存前の項目別エラー
-         * @param contexts 検証済みの対象一覧
-         * @param rows 現在の分類と所有者ID
-         * @param owners 可視な所有者の索引
-         * @return 入力順を維持した事前確認結果
-         */
-        public List<FieldContext> prepareFields(List<FieldContext> contexts, Map<String, Map<String, Object>> rows, Map<Id, SObject> owners) {
-            List<FieldContext> prepared = new List<FieldContext>();
-            SaveResults results = new SaveResults();
-            for (FieldContext context : contexts) {
-                try {
-                    prepared.add(prepareField(context, rows.get(context.fieldName), owners));
-                }
-                catch (Exception e) {
-                    // 失敗した項目だけを更新対象から外して理由を保持
-                    prepared.add(results.failField(context, e));
-                }
-            }
-            return prepared;
-        }
-
-        /**
          * 最新分類と所有者の照合値
          * @param source 検証済みの対象と入力
          * @param row 最新API応答の一項目

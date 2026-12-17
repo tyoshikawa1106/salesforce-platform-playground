@@ -367,14 +367,4 @@ public with sharing class ObjectExplorerAccessPolicy {
             throw createException('「設定・定義を参照」権限が必要です。');
         }
     }
-
-    /**
-     * 認証・参照操作の前に設定参照権限を確認
-     */
-    public static void requireScreenAccess() {
-        // 設定参照の判定に使う実行ユーザーの権限を取得
-        List<UserPermissionAccess> permissions = new ObjectExplorerSelector().selectCurrentPermissions();
-        // 権限を確認できない場合も画面へのアクセスを拒否
-        new ObjectExplorerAccessPolicy().requireViewSetup(permissions);
-    }
 }

@@ -105,6 +105,65 @@ it('未選択の初期表示では照会せず、候補選択後に同じ対象�
     expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
     await expect(element).toBeAccessible();
 });
+it('離脱前の候補を再接続後に反映せず新しい検索を許可する', async () => {
+    const element = createComponent();
+    await flush();
+    let finish;
+    searchObjects.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    element.shadowRoot.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('searchchange', { detail: { value: 'old' } }));
+    element.remove();
+    document.body.appendChild(element);
+    await flush();
+    finish([{ apiName: 'Contact', label: '古い候補' }]);
+    await flush();
+    const lookup = element.shadowRoot.querySelector('c-object-explorer-lookup');
+    expect(lookup.candidateView.items).toHaveLength(0);
+    lookup.dispatchEvent(new CustomEvent('searchchange', { detail: { value: 'new' } }));
+    await flush();
+    expect(lookup.candidateView.items.map(item => item.value)).toEqual(['Account']);
+});
+it.each([true, false])('再接続前の構造取得の成否を新しい探索に反映しない 成功=%s', async success => {
+    let finish;
+    getObjectInfo.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        finish = () => (success ? resolve(objectInfo) : reject({ body: { message: '以前の失敗' } }));
+    }));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    element.remove();
+    document.body.appendChild(element);
+    await flush();
+    finish();
+    await flush();
+    expect(getClassifyData).not.toHaveBeenCalled();
+    expect(element.shadowRoot.textContent).not.toContain('以前の失敗');
+    expect(element.shadowRoot.querySelector('.c-detail-title')).toBeNull();
+    await pickAccount(element);
+    expect(getObjectInfo).toHaveBeenCalledTimes(2);
+    expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
+});
+
+it('送信済みの分類保存が終わるまで同じ対象を取り直さない', async () => {
+    const element = createComponent();
+    await editClassify(element);
+    let finish;
+    saveClassifyData.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
+    await flush();
+    element.remove();
+    document.body.appendChild(element);
+    await flush();
+    element.shadowRoot.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('clear'));
+    await flush();
+    await pickAccount(element);
+    expect(getObjectInfo).toHaveBeenCalledTimes(1);
+    finish([]);
+    await flush();
+    expect(getObjectInfo).toHaveBeenCalledTimes(2);
+    expect(getClassifyData).toHaveBeenCalledTimes(2);
+    expect(saveClassifyData).toHaveBeenCalledTimes(1);
+});
+
 it('古い検索応答で最新の候補を上書きしない', async () => {
     const element = createComponent();
     await flush();

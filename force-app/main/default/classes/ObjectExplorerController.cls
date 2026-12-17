@@ -3,19 +3,19 @@
  */
 public with sharing class ObjectExplorerController {
 
-    private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
+    private static ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
     private static ObjectExplorerAuthenticationService authenticationService = new ObjectExplorerAuthenticationService();
     private static ObjectExplorerService structureService = new ObjectExplorerService();
-    private ObjectExplorerClassifyService classifyService = new ObjectExplorerClassifyService();
-    private ObjectExplorerSelector selector = new ObjectExplorerSelector();
-    private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
+    private static ObjectExplorerClassifyService classifyService = new ObjectExplorerClassifyService();
+    private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
+    private static ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
 
-    private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
-    private ObjectExplorerOwnerService.CsvOwners csvOwners = new ObjectExplorerOwnerService.CsvOwners();
-    private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
-    private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
-    private ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
-    private ObjectExplorerClassifyService.SaveResults results = new ObjectExplorerClassifyService.SaveResults();
+    private static SalesforceApiClient apiClient = new SalesforceApiClient();
+    private static ObjectExplorerOwnerService.CsvOwners csvOwners = new ObjectExplorerOwnerService.CsvOwners();
+    private static ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
+    private static ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
+    private static ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
+    private static ObjectExplorerClassifyService.SaveResults saveResults = new ObjectExplorerClassifyService.SaveResults();
 
     /**
      * 実行ユーザーの API 認証状態
@@ -24,10 +24,10 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static Map<String, Object> getApiAuthentication() {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
+        requireScreenAccess();
         try {
             // 本人のPer Userトークンと接続先組織を標準の通信境界で確認
-            ConnectApi.CredentialAuthenticationStatus status = new SalesforceApiClient().getAuthenticationStatus();
+            ConnectApi.CredentialAuthenticationStatus status = apiClient.getAuthenticationStatus();
             // 資格情報を含まない画面用状態へ変換
             Map<String, Object> state = authenticationService.createAuthenticationState(status);
             return state;
@@ -45,9 +45,9 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static String getApiAuthenticationUrl() {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
+        requireScreenAccess();
         // 標準URLの取得順序を公開入口に残す
-        String value = new SalesforceApiClient().getAuthenticationUrl();
+        String value = apiClient.getAuthenticationUrl();
         // 認証固有の接続先検証を同じServiceに集約
         String authenticationUrl = authenticationService.requireAuthenticationUrl(value);
         return authenticationUrl;
@@ -59,9 +59,9 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static void revokeApiAuthentication() {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
+        requireScreenAccess();
         // 固定したPer User資格情報だけを通信境界で削除する
-        new SalesforceApiClient().revokeAuthentication();
+        apiClient.revokeAuthentication();
     }
 
     /**
@@ -72,27 +72,25 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static Map<String, Object> getClassifyData(String objectName) {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
-        // 公開入口から取得順序を持つ同じControllerへ委譲
-        ObjectExplorerController controller = new ObjectExplorerController();
+        requireScreenAccess();
         // 保存と共通のオブジェクト参照条件を適用
-        Schema.SObjectType objectType = controller.access.requireObject(objectName);
+        Schema.SObjectType objectType = access.requireObject(objectName);
         // 正式名で同じオブジェクトの分類を取得
         String canonicalName = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getName();
         // 一覧はネイティブ項目定義から取得
-        List<FieldDefinition> records = controller.selector.selectFields(canonicalName);
+        List<FieldDefinition> records = selector.selectFields(canonicalName);
         // 所有者は項目単位で取得しない
-        Set<Id> ownerIds = controller.fieldService.collectOwnerIds(records);
+        Set<Id> ownerIds = fieldService.collectOwnerIds(records);
         // 表示名に必要なユーザーをまとめて取得
-        List<User> users = controller.selector.selectOwnerUsers(ownerIds);
+        List<User> users = selector.selectOwnerUsers(ownerIds);
         // 公開グループも同じ所有者集合を使用
-        List<Group> groups = controller.selector.selectOwnerGroups(ownerIds);
+        List<Group> groups = selector.selectOwnerGroups(ownerIds);
         // 表示ラベルは同じレコードのIDへ対応付け
-        Map<Id, String> ownerLabels = controller.ownerService.createOwnerLabels(users, groups);
+        Map<Id, String> ownerLabels = ownerService.createOwnerLabels(users, groups);
         // 分類の表示と編集可否を同じ対象から生成
-        Map<String, Object> rows = controller.fieldService.createRows(records, objectType, ownerLabels);
+        Map<String, Object> rows = fieldService.createRows(records, objectType, ownerLabels);
         // 選択肢の値とラベルは組織定義を使用
-        Map<String, Object> options = controller.access.getOptions();
+        Map<String, Object> options = access.getOptions();
         // 画面に必要な一覧と候補だけを公開
         return new Map<String, Object>{'rows' => rows, 'options' => options};
     }
@@ -107,27 +105,26 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static List<Object> saveClassifyData(String objectName, String changesJson) {
         try {
-            // 公開入口では要求ごとに処理状態を分離
-            ObjectExplorerController controller = new ObjectExplorerController();
             // 入力を解釈する前に実効権限を確認
-            controller.requireEditAccess();
+            requireEditAccess();
             // 要求の形式と件数を更新前に確定
-            List<Object> changes = controller.requests.parseChanges(changesJson);
+            List<Object> changes = requests.parseChanges(changesJson);
             // 表記揺れをDescribeの正式名へ統一
-            Schema.SObjectType objectType = controller.access.requireObject(objectName);
+            Schema.SObjectType objectType = access.requireObject(objectName);
             // 全更新対象で同じオブジェクトのDescribeを共用
             Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
             // API要求には確認済みの正式名だけを使用
             String canonicalName = info.getName();
             // 業務入力の確認は通信開始より前に完了
-            List<ObjectExplorerClassifyService.FieldContext> contexts = controller.requests.createFieldContexts(info, changes);
+            List<ObjectExplorerClassifyService.FieldContext> contexts = requests.createFieldContexts(info, changes);
             // 一括問い合わせの対象を同じ項目から生成
-            Set<String> names = controller.classifyService.getFieldNames(contexts);
+            Set<String> names = classifyService.getFieldNames(contexts);
             // 定義はSelectorから未加工で取得
-            List<FieldDefinition> definitions = controller.selector.selectFieldsByNames(canonicalName, names);
+            List<FieldDefinition> definitions = selector.selectFieldsByNames(canonicalName, names);
             // 画面の認証状態に依存せず、一括更新の直前に本人確認を完了
-            new SalesforceApiClient().verifyIdentity();
-            List<Object> results = controller.saveDefinedFields(changes, contexts, definitions);
+            apiClient.verifyIdentity();
+            ClassificationSave operation = new ClassificationSave();
+            List<Object> results = operation.saveDefinedFields(changes, contexts, definitions);
             // 確認済みの結果だけを画面へ返却
             return results;
         } catch (Exception e) {
@@ -144,17 +141,16 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static List<Object> searchClassifyOwners(String term) {
         // 所有者の検索も分類変更を許可された利用者に限定
-        ObjectExplorerController controller = new ObjectExplorerController();
         // UIの有効状態に依存せず実効権限を確認
-        controller.requireEditAccess();
+        requireEditAccess();
         // 検索語の前後空白を除き、空欄はSelectorで照会しない
-        String searchTerm = controller.ownerService.normalizeSearchTerm(term);
+        String searchTerm = ownerService.normalizeSearchTerm(term);
         // 所有者候補は現在の利用者が参照可能な範囲から取得
-        List<User> users = controller.selector.selectUsers(searchTerm);
+        List<User> users = selector.selectUsers(searchTerm);
         // 公開グループも同じ検索条件で取得
-        List<Group> groups = controller.selector.selectGroups(searchTerm);
+        List<Group> groups = selector.selectGroups(searchTerm);
         // ユーザーと公開グループの ID・表示名を所有者候補に変換
-        List<Object> rows = controller.ownerService.createOwnerChoices(users, groups);
+        List<Object> rows = ownerService.createOwnerChoices(users, groups);
         // 検索結果だけを画面へ返却
         return rows;
     }
@@ -166,195 +162,29 @@ public with sharing class ObjectExplorerController {
      */
     @AuraEnabled
     public static Map<String, Object> resolveClassifyOwners(String idsJson) {
-        // 通常の分類編集と同じ権限境界を使用
-        ObjectExplorerController controller = new ObjectExplorerController();
         // CSV経由でもカスタマイズ権限を必須にする
-        controller.requireEditAccess();
+        requireEditAccess();
         // 表示名や識別名をIDとして検索しない
-        Set<Id> ids = controller.csvOwners.parseIds(idsJson);
+        Set<Id> ids = csvOwners.parseIds(idsJson);
         // 同じID集合から可視ユーザーを取得
-        List<User> users = controller.selector.selectOwnerUsers(ids);
+        List<User> users = selector.selectOwnerUsers(ids);
         // 公開グループ以外は候補に含めない
-        List<Group> groups = controller.selector.selectOwnerGroups(ids);
+        List<Group> groups = selector.selectOwnerGroups(ids);
         // 返却するID・表示名・有効状態は同じ実レコードから生成
-        Map<String, Object> owners = controller.csvOwners.createChoices(users, groups);
+        Map<String, Object> owners = csvOwners.createChoices(users, groups);
         // この入口では分類の更新もMetadata API呼出しも行わない
         return owners;
     }
 
     /**
-     * 編集可能な項目の分類更新と照合
-     * 組織にカスタム項目を追加せず混在バッチを検証できるよう内部処理をテストに公開する。
-     * @param changes 画面の変更要求
-     * @param contexts Describeで確認した対象と編集内容
-     * @param definitions 最新の項目定義
-     * @return 入力と同じ順番の保存結果
-     */
-    @TestVisible
-    private List<Object> saveDefinedFields(List<Object> changes,
-            List<ObjectExplorerClassifyService.FieldContext> contexts, List<FieldDefinition> definitions) {
-        // 取得した項目 ID と API 名を照合
-        contexts = this.requests.bindDefinitions(contexts, definitions);
-        // 項目別失敗にもAPI要求の段階を残す
-        String stage = '保存前の分類取得';
-        try {
-            // 保存開始時の接続確認後、各バッチでは取得済みの分類を照合
-            // 同じ項目定義を分類照合へ渡し重複したAPI照会を省略
-            Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(definitions);
-            // 所有者は現在値と選択値をまとめて取得
-            stage = '所有者の参照';
-            // 同じ要求の所有者を実行ユーザーの権限で取得
-            Map<Id, SObject> owners = readOwners(rows, changes);
-            // 項目ごとの事前確認失敗を分離
-            stage = '更新前の確認';
-            // 現在値と編集基準を照合
-            contexts = this.preparation.prepareFields(contexts, rows, owners);
-            // 変更するカスタム項目の定義をまとめて照合
-            contexts = prepareCustomFields(contexts);
-            // 検証済みの変更だけを各通信方式で送信
-            stage = '分類の更新';
-            // 項目ごとの成功と拒否を保持
-            contexts = updateFields(contexts);
-            // 確定済みの拒否を維持して保存値を確認
-            stage = '保存結果の再取得・照合';
-            // 更新の受付だけで成功とせず保存値まで確認
-            contexts = verifyFields(contexts[0].objectName, contexts);
-        } catch (Exception e) {
-            // 通信全体の失敗でも確定した項目別結果を維持
-            Exception failure = e;
-            // 共通クライアントの固定メッセージだけに段階を付加
-            if (e instanceof SalesforceApiClient.IntegrationException) {
-                // 接続エラーの案内に失敗した段階を付加
-                failure = new SalesforceApiClient.IntegrationException(stage + '：' + e.getMessage());
-            }
-            // 想定外の例外本文はSaveResults側で固定文へ置換
-            contexts = this.results.failPendingFields(contexts, failure);
-        }
-        // 結果の順序と確定状態をServiceで確認
-        List<Object> results = this.results.createSaveResults(contexts);
-        // 名前付きの結果から公開契約へ返却
-        return results;
-    }
-
-    /**
-     * 現在と変更後の所有者の一括取得
-     * @param rows APIの最新分類
-     * @param changes 保存要求、再取得時は空リスト
-     * @return 同じ所有者IDの実レコードの索引
-     */
-    private Map<Id, SObject> readOwners(Map<String, Map<String, Object>> rows, List<Object> changes) {
-        // 表示名から逆引きせず要求内のIDだけを使用
-        Set<Id> ids = this.ownerService.collectRequestedOwnerIds(rows, changes);
-        // 取得結果の型を維持してServiceへ渡す
-        List<User> users = this.selector.selectOwnerUsers(ids);
-        // 公開グループも同じID集合で取得
-        List<Group> groups = this.selector.selectOwnerGroups(ids);
-        // 呼び出し間で所有者の古いキャッシュを共有しない
-        Map<Id, SObject> owners = this.ownerService.createOwnerIndex(users, groups);
-        // 次段には同じIDの索引だけを渡す
-        return owners;
-    }
-
-    /**
-     * 変更対象のカスタム項目定義の照合
-     * @param contexts 入力と競合を確認済みの状態
-     * @return 個別の読取・照合結果を反映した状態
-     */
-    private List<ObjectExplorerClassifyService.FieldContext> prepareCustomFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
-        Map<String, Integer> indexes = this.results.getCustomReadIndexes(contexts);
-        if (indexes.isEmpty()) {
-            return contexts;
-        }
-        Map<String, Map<String, Object>> records;
-        try {
-            records = this.client.readCustomFields(indexes.keySet());
-        }
-        catch (Exception e) {
-            for (Integer index : indexes.values()) {
-                contexts[index] = this.results.failField(contexts[index], e);
-            }
-            return contexts;
-        }
-        for (Integer index : indexes.values()) {
-            ObjectExplorerClassifyService.FieldContext context = contexts[index];
-            try {
-                contexts[index] = this.preparation.prepareCustomField(context, records.get(context.objectName + '.' + context.fieldName));
-            } catch (Exception e) {
-                contexts[index] = this.results.failField(context, e);
-            }
-        }
-        return contexts;
-    }
-
-    /**
-     * 標準・カスタム項目の一括更新
-     * @param contexts 事前確認結果
-     * @return 送信状態と個別拒否を反映した結果
-     */
-    private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
-        // 送信対象と結果の照合順を確定
-        ObjectExplorerClassifyService.UpdateRequest request = this.results.selectUpdates(contexts);
-        // 送信できる変更がない場合は通信を省略
-        if (request.fields.isEmpty()) {
-            return contexts;
-        }
-        Set<String> customNames = this.results.getCustomReadIndexes(contexts).keySet();
-        try {
-            Map<String, String> results = this.client.updateFields(request.fields, customNames);
-            // 項目別のAPI応答を送信時の状態に反映
-            return this.results.applyUpdateResults(request.contexts, results);
-        } catch (Exception e) {
-            // 通信失敗を今回の更新対象に限定して反映
-            return this.results.failUpdates(request, e);
-        }
-    }
-
-    /**
-     * 保存後の分類値の照合
-     * @param objectName 確認済み対象オブジェクト
-     * @param contexts 保存対象
-     * @return 保存後の確認結果
-     */
-    private List<ObjectExplorerClassifyService.FieldContext> verifyFields(String objectName, List<ObjectExplorerClassifyService.FieldContext> contexts) {
-        // 個別拒否済みの対象を成功へ戻さない
-        Set<String> names = this.results.getVerificationNames(contexts);
-        // 全項目が失敗確定なら追加通信しない
-        if (names.isEmpty()) {
-            return contexts;
-        }
-        // 同一トランザクションのFieldDefinitionは古い値を返すため別APIで最新値を確認
-        Map<String, Map<String, Object>> rows = this.client.readClassifyData(objectName, names);
-        // 保存後の所有者も新しいID集合で取得
-        Map<Id, SObject> owners = readOwners(rows, new List<Object>());
-        // 元の入力順で同じ対象だけを確認
-        for (Integer index = 0; index < contexts.size(); index++) {
-            // 確認済み項目の結果は上書きしない
-            ObjectExplorerClassifyService.FieldContext context = contexts[index];
-            // 再取得が不要な対象を除外
-            if (context.completed) {
-                continue;
-            }
-            try {
-                // 値と所有者IDの両方が一致する場合だけ成功
-                contexts[index] = this.preparation.verifyField(context, rows.get(context.fieldName), owners);
-            } catch (Exception e) {
-                // 更新後の不一致を同じ項目の確認不能として保持
-                contexts[index] = this.results.failField(context, e);
-            }
-        }
-        // 項目ごとの保存結果を返す
-        return contexts;
-    }
-
-    /**
      * 分類変更権限の確認
      */
-    private void requireEditAccess() {
+    private static void requireEditAccess() {
         // 現在ユーザーの標準権限を取得してから判定
-        List<UserPermissionAccess> permissions = this.selector.selectCurrentPermissions();
+        List<UserPermissionAccess> permissions = selector.selectCurrentPermissions();
         // 不明な権限を許可として扱わない
-        this.access.requireViewSetup(permissions);
-        this.access.requireClassificationEditAccess(permissions);
+        access.requireViewSetup(permissions);
+        access.requireClassificationEditAccess(permissions);
     }
 
     /**
@@ -365,7 +195,7 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static List<Map<String, Object>> searchObjects(String term) {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
+        requireScreenAccess();
         // 検索条件と参照可否を同じServiceで確認
         List<Map<String, Object>> rows = structureService.searchObjects(term);
         // 候補だけを画面へ返却
@@ -380,25 +210,24 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static Map<String, Object> getFieldAudit(String objectName) {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
-        ObjectExplorerController controller = new ObjectExplorerController();
+        requireScreenAccess();
         Map<Id, String> targets;
         try {
             // 日時取得もオブジェクトの参照権限を照会前に確認
-            Schema.SObjectType objectType = controller.access.requireObject(objectName);
+            Schema.SObjectType objectType = access.requireObject(objectName);
             // 日時取得でも同じ要求のDescribeを後段へ渡す
             Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
             // Describeで確認済みの正式名だけを照会に使用
             String canonicalName = info.getName();
             // 項目識別子だけをまとめて取得
-            List<FieldDefinition> definitions = controller.selector.selectFieldAuditTargets(canonicalName);
+            List<FieldDefinition> definitions = selector.selectFieldAuditTargets(canonicalName);
             // 可視なカスタム項目だけをIDへ対応付け
-            targets = controller.fieldService.createAuditTargets(info, definitions);
+            targets = fieldService.createAuditTargets(info, definitions);
         } catch (Exception e) {
             // 対象確認の失敗は通信開始前の段階として公開する
             throw SalesforceApiProtocol.createPublicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.getErrorPublication(e));
         }
-        return controller.readFieldAudit(targets);
+        return readFieldAudit(targets);
     }
 
     /**
@@ -408,26 +237,27 @@ public with sharing class ObjectExplorerController {
      * @return 項目ごとの日時とユーザー名
      */
     @TestVisible
-    private Map<String, Object> readFieldAudit(Map<Id, String> targets) {
+    private static Map<String, Object> readFieldAudit(Map<Id, String> targets) {
         String stage = '対象オブジェクト・項目の確認';
         try {
             // URL長と取得件数の上限に合わせて照会を分割
-            List<Set<Id>> batches = this.fieldService.createAuditBatches(targets.keySet());
+            List<Set<Id>> batches = fieldService.createAuditBatches(targets.keySet());
             // カスタム項目がある場合だけ組織とユーザーを確認
             stage = 'API接続・本人確認';
             if (!batches.isEmpty()) {
-                new SalesforceApiClient().verifyIdentity();
+                apiClient.verifyIdentity();
             }
             // 全バッチの取得結果を対応付け前に保持
             stage = '項目の作成・更新情報のAPI取得';
-            List<Map<String, Object>> records = this.client.readFieldAuditBatches(batches);
+            ObjectExplorerApiClient client = new ObjectExplorerApiClient();
+            List<Map<String, Object>> records = client.readFieldAuditBatches(batches);
             // Userの参照可否を確認して人物IDをまとめる
             stage = '作成者・更新者の参照と項目の照合';
-            Set<Id> userIds = this.fieldService.collectAuditUserIds(records);
+            Set<Id> userIds = fieldService.collectAuditUserIds(records);
             // 人物名とリンクには実行ユーザーの可視Userだけを使用
-            List<User> users = this.selector.selectAuditUsers(userIds);
+            List<User> users = selector.selectAuditUsers(userIds);
             // 同じ項目の日時と可視な人物だけを表示モデルへ変換
-            Map<String, Object> result = this.fieldService.createAuditView(targets, records, users);
+            Map<String, Object> result = fieldService.createAuditView(targets, records, users);
             // 検証済みの可視項目だけを返却
             return result;
         } catch (Exception e) {
@@ -445,16 +275,222 @@ public with sharing class ObjectExplorerController {
     @AuraEnabled
     public static Map<String, Object> getObjectInfo(String objectName, String mode) {
         // 設定の参照権限がない場合は処理開始前に拒否
-        ObjectExplorerAccessPolicy.requireScreenAccess();
-        // ServiceとSelectorを同じ要求内で使用
-        ObjectExplorerController controller = new ObjectExplorerController();
+        requireScreenAccess();
         // オブジェクトと項目の参照可否をDescribeで検証
         Map<String, Object> data = structureService.getObjectInfo(objectName, mode);
         // 項目ごとの通信を避けて型表記を一括取得
-        List<EntityParticle> types = controller.selector.selectFieldTypes((String)data.get('apiName'));
+        List<EntityParticle> types = selector.selectFieldTypes((String)data.get('apiName'));
         // API用の型と表示用の表記を分離
-        Map<String, Object> result = controller.fieldService.createFieldTypeView(data, types);
+        Map<String, Object> result = fieldService.createFieldTypeView(data, types);
         // 表示モデルだけを画面へ返却
         return result;
+    }
+
+    /**
+     * 認証・参照操作の前に設定参照権限を確認
+     */
+    private static void requireScreenAccess() {
+        // 設定参照の判定に使う実行ユーザーの権限を取得
+        List<UserPermissionAccess> permissions = selector.selectCurrentPermissions();
+        // 権限を確認できない場合も画面へのアクセスを拒否
+        access.requireViewSetup(permissions);
+    }
+
+    /** 保存要求内で読み取ったカスタム項目定義を同じ要求の更新・照合まで保持 */
+    @TestVisible
+    private class ClassificationSave {
+        private ObjectExplorerApiClient client = new ObjectExplorerApiClient();
+
+        /**
+         * 編集可能な項目の分類更新と照合
+         * 組織にカスタム項目を追加せず混在バッチを検証できるよう内部処理をテストに公開する。
+         * @param changes 画面の変更要求
+         * @param inputContexts Describeで確認した対象と編集内容
+         * @param definitions 最新の項目定義
+         * @return 入力と同じ順番の保存結果
+         */
+        public List<Object> saveDefinedFields(List<Object> changes,
+                List<ObjectExplorerClassifyService.FieldContext> inputContexts, List<FieldDefinition> definitions) {
+            // 取得した項目 ID と API 名を照合
+            List<ObjectExplorerClassifyService.FieldContext> contexts = ObjectExplorerController.requests.bindDefinitions(inputContexts, definitions);
+            // 項目別失敗にもAPI要求の段階を残す
+            String stage = '保存前の分類取得';
+            try {
+                // 保存開始時の接続確認後、各バッチでは取得済みの分類を照合
+                // 同じ項目定義を分類照合へ渡し重複したAPI照会を省略
+                Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(definitions);
+                // 所有者は現在値と選択値をまとめて取得
+                stage = '所有者の参照';
+                // 同じ要求の所有者を実行ユーザーの権限で取得
+                Map<Id, SObject> owners = readOwners(rows, changes);
+                // 項目ごとの事前確認失敗を分離
+                stage = '更新前の確認';
+                // 現在値と編集基準を照合
+                contexts = prepareFields(contexts, rows, owners);
+                // 変更するカスタム項目の定義をまとめて照合
+                contexts = prepareCustomFields(contexts);
+                // 検証済みの変更だけを各通信方式で送信
+                stage = '分類の更新';
+                // 項目ごとの成功と拒否を保持
+                contexts = updateFields(contexts);
+                // 確定済みの拒否を維持して保存値を確認
+                stage = '保存結果の再取得・照合';
+                // 更新の受付だけで成功とせず保存値まで確認
+                contexts = verifyFields(contexts[0].objectName, contexts);
+            } catch (Exception e) {
+                // 通信全体の失敗でも確定した項目別結果を維持
+                Exception failure = e;
+                // 共通クライアントの固定メッセージだけに段階を付加
+                if (e instanceof SalesforceApiClient.IntegrationException) {
+                    // 接続エラーの案内に失敗した段階を付加
+                    failure = new SalesforceApiClient.IntegrationException(stage + '：' + e.getMessage());
+                }
+                // 想定外の例外本文はSaveResults側で固定文へ置換
+                contexts = ObjectExplorerController.saveResults.failPendingFields(contexts, failure);
+            }
+            // 結果の順序と確定状態をServiceで確認
+            List<Object> results = ObjectExplorerController.saveResults.createSaveResults(contexts);
+            // 名前付きの結果から公開契約へ返却
+            return results;
+        }
+
+        /**
+         * 現在と変更後の所有者の一括取得
+         * @param rows APIの最新分類
+         * @param changes 保存要求、再取得時は空リスト
+         * @return 同じ所有者IDの実レコードの索引
+         */
+        private Map<Id, SObject> readOwners(Map<String, Map<String, Object>> rows, List<Object> changes) {
+            // 表示名から逆引きせず要求内のIDだけを使用
+            Set<Id> ids = ObjectExplorerController.ownerService.collectRequestedOwnerIds(rows, changes);
+            // 取得結果の型を維持してServiceへ渡す
+            List<User> users = selector.selectOwnerUsers(ids);
+            // 公開グループも同じID集合で取得
+            List<Group> groups = selector.selectOwnerGroups(ids);
+            // 呼び出し間で所有者の古いキャッシュを共有しない
+            Map<Id, SObject> owners = ObjectExplorerController.ownerService.createOwnerIndex(users, groups);
+            // 次段には同じIDの索引だけを渡す
+            return owners;
+        }
+
+        /**
+         * 変更対象のカスタム項目定義の照合
+         * @param source 入力と競合を確認済みの状態
+         * @return 個別の読取・照合結果を反映した状態
+         */
+        private List<ObjectExplorerClassifyService.FieldContext> prepareCustomFields(List<ObjectExplorerClassifyService.FieldContext> source) {
+            // 項目ごとの結果を置換しても入力順と呼び出し元の一覧を維持
+            List<ObjectExplorerClassifyService.FieldContext> contexts = source.clone();
+            Map<String, Integer> indexes = ObjectExplorerController.saveResults.getCustomReadIndexes(contexts);
+            if (indexes.isEmpty()) {
+                return contexts;
+            }
+            Map<String, Map<String, Object>> records;
+            try {
+                records = this.client.readCustomFields(indexes.keySet());
+            }
+            catch (Exception e) {
+                for (Integer index : indexes.values()) {
+                    contexts[index] = ObjectExplorerController.saveResults.failField(contexts[index], e);
+                }
+                return contexts;
+            }
+            for (Integer index : indexes.values()) {
+                ObjectExplorerClassifyService.FieldContext context = contexts[index];
+                try {
+                    contexts[index] = ObjectExplorerController.preparation.prepareCustomField(context, records.get(context.objectName + '.' + context.fieldName));
+                } catch (Exception e) {
+                    contexts[index] = ObjectExplorerController.saveResults.failField(context, e);
+                }
+            }
+            return contexts;
+        }
+
+        /**
+         * 標準・カスタム項目の一括更新
+         * @param contexts 事前確認結果
+         * @return 送信状態と個別拒否を反映した結果
+         */
+        private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
+            // 送信対象と結果の照合順を確定
+            ObjectExplorerClassifyService.UpdateRequest request = ObjectExplorerController.saveResults.selectUpdates(contexts);
+            // 送信できる変更がない場合は通信を省略
+            if (request.fields.isEmpty()) {
+                return contexts;
+            }
+            Set<String> customNames = ObjectExplorerController.saveResults.getCustomReadIndexes(contexts).keySet();
+            try {
+                Map<String, String> results = this.client.updateFields(request.fields, customNames);
+                // 項目別のAPI応答を送信時の状態に反映
+                return ObjectExplorerController.saveResults.applyUpdateResults(request.contexts, results);
+            } catch (Exception e) {
+                // 通信失敗を今回の更新対象に限定して反映
+                return ObjectExplorerController.saveResults.failUpdates(request, e);
+            }
+        }
+
+        /**
+         * 保存後の分類値の照合
+         * @param objectName 確認済み対象オブジェクト
+         * @param source 保存対象
+         * @return 保存後の確認結果
+         */
+        private List<ObjectExplorerClassifyService.FieldContext> verifyFields(String objectName, List<ObjectExplorerClassifyService.FieldContext> source) {
+            // 項目ごとの結果を置換しても入力順と呼び出し元の一覧を維持
+            List<ObjectExplorerClassifyService.FieldContext> contexts = source.clone();
+            // 個別拒否済みの対象を成功へ戻さない
+            Set<String> names = ObjectExplorerController.saveResults.getVerificationNames(contexts);
+            // 全項目が失敗確定なら追加通信しない
+            if (names.isEmpty()) {
+                return contexts;
+            }
+            // 同一トランザクションのFieldDefinitionは古い値を返すため別APIで最新値を確認
+            Map<String, Map<String, Object>> rows = this.client.readClassifyData(objectName, names);
+            // 保存後の所有者も新しいID集合で取得
+            Map<Id, SObject> owners = readOwners(rows, new List<Object>());
+            // 元の入力順で同じ対象だけを確認
+            for (Integer index = 0; index < contexts.size(); index++) {
+                // 確認済み項目の結果は上書きしない
+                ObjectExplorerClassifyService.FieldContext context = contexts[index];
+                // 再取得が不要な対象を除外
+                if (context.completed) {
+                    continue;
+                }
+                try {
+                    // 値と所有者IDの両方が一致する場合だけ成功
+                    contexts[index] = ObjectExplorerController.preparation.verifyField(context, rows.get(context.fieldName), owners);
+                } catch (Exception e) {
+                    // 更新後の不一致を同じ項目の確認不能として保持
+                    contexts[index] = ObjectExplorerController.saveResults.failField(context, e);
+                }
+            }
+            // 項目ごとの保存結果を返す
+            return contexts;
+        }
+
+        /**
+         * 事前確認に失敗した項目を分離して入力順を維持
+         * @param contexts 検証済みの対象一覧
+         * @param rows 最新の分類と所有者ID
+         * @param owners 参照できる所有者
+         * @return 保存準備または拒否理由が確定した一覧
+         */
+        private List<ObjectExplorerClassifyService.FieldContext> prepareFields(List<ObjectExplorerClassifyService.FieldContext> contexts,
+                Map<String, Map<String, Object>> rows, Map<Id, SObject> owners) {
+            // 入力を上書きせず項目別の状態を保持
+            List<ObjectExplorerClassifyService.FieldContext> prepared = new List<ObjectExplorerClassifyService.FieldContext>();
+            for (ObjectExplorerClassifyService.FieldContext context : contexts) {
+                ObjectExplorerClassifyService.FieldContext item;
+                try {
+                    // 最新の分類と編集基準を照合
+                    item = ObjectExplorerController.preparation.prepareField(context, rows.get(context.fieldName), owners);
+                } catch (Exception e) {
+                    // 競合した項目だけを除外して他の更新を継続
+                    item = ObjectExplorerController.saveResults.failField(context, e);
+                }
+                prepared.add(item);
+            }
+            return prepared;
+        }
     }
 }

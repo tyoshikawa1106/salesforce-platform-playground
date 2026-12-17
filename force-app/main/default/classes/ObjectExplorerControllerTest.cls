@@ -4,6 +4,8 @@
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
 
+    private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
+
     private static ObjectExplorerApiProtocol.RecordReader recordReader = new ObjectExplorerApiProtocol.RecordReader();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -75,7 +77,7 @@ private with sharing class ObjectExplorerControllerTest {
             mock.responses.add(httpResponse(200, JSON.serialize(new Map<String, Object>{'done' => true, 'records' => new List<Object>{row}})));
             Test.setMock(HttpCalloutMock.class, mock);
             Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(
-                JSON.serialize(new ObjectExplorerController().readFieldAudit(auditTargets()))
+                JSON.serialize(ObjectExplorerController.readFieldAudit(auditTargets()))
             );
             Assert.isTrue(result.containsKey('Example1__c'));
             Map<String, Object> field = (Map<String, Object>) result.get('Example1__c');
@@ -457,7 +459,7 @@ private with sharing class ObjectExplorerControllerTest {
                 context.change = change;
                 contexts.add(context);
             }
-            return new ObjectExplorerController().saveDefinedFields(changes, contexts, this.definitions);
+            return new ObjectExplorerController.ClassificationSave().saveDefinedFields(changes, contexts, this.definitions);
         }
 
         /**
@@ -757,7 +759,7 @@ private with sharing class ObjectExplorerControllerTest {
                 custom.add(new Map<String, Object>{'QualifiedApiName' => name,
                     'DurableId' => objectName + '.00N' + suffix.leftPad(12, '0')});
             }
-            List<FieldDefinition> definitions = new ObjectExplorerSelector().selectFieldsByNames(objectName, standardNames);
+            List<FieldDefinition> definitions = selector.selectFieldsByNames(objectName, standardNames);
             definitions.addAll((List<FieldDefinition>)JSON.deserialize(JSON.serialize(custom), List<FieldDefinition>.class));
             return definitions;
         }
@@ -815,7 +817,7 @@ private with sharing class ObjectExplorerControllerTest {
         mock.responses = responses;
         Test.setMock(HttpCalloutMock.class, mock);
         try {
-            new ObjectExplorerController().readFieldAudit(auditTargets());
+            ObjectExplorerController.readFieldAudit(auditTargets());
             Assert.fail();
         } catch (AuraHandledException e) {
             Assert.isTrue(e.getMessage().contains(expected));
@@ -911,5 +913,26 @@ private with sharing class ObjectExplorerControllerTest {
         return httpResponse(200, JSON.serialize(new Map<String, Object>{
             'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
         }));
+    }
+
+    /** 一部の項目で競合があっても他の項目の保存を継続する */
+    @IsTest
+    static void testSaveClassifyData10() {
+        System.runAs(testAdminUser) {
+            SaveMock mock = new SaveMock('Account', new Set<String>{'Name', 'Phone'}, 'success');
+            Test.setMock(HttpCalloutMock.class, mock);
+            List<Object> entries = (List<Object>) JSON.deserializeUntyped(changes(new List<String>{'Name', 'Phone'}, ChangeMode.CHANGE_STATUS));
+            Map<String, Object> changed = (Map<String, Object>) entries[1];
+            Map<String, Object> original = (Map<String, Object>) changed.get('original');
+            original.put('securityClassification', 'Conflict');
+            Test.startTest();
+            List<Object> results = ObjectExplorerController.saveClassifyData('Account', JSON.serialize(entries));
+            Test.stopTest();
+            Assert.areEqual(2, results.size());
+            Assert.areEqual(true, ((Map<String, Object>) results[0]).get('success'));
+            Assert.areEqual(false, ((Map<String, Object>) results[1]).get('success'));
+            Assert.isTrue(String.valueOf(((Map<String, Object>) results[1]).get('message')).contains('編集中に分類が変更'));
+            Assert.areEqual(1, mock.writes);
+        }
     }
 }
