@@ -536,6 +536,9 @@ it('オブジェクト構造で説明・ヘルプテキストを項目ごとに�
     expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(11).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
     expect(cells[4].querySelector('lightning-icon').alternativeText).toBe('項目変更履歴の対象');
     const filter = [...element.shadowRoot.querySelectorAll('lightning-input')].find(input => input.name === 'trackedOnly');
+    expect(filter.label).toBe('項目変更履歴');
+    expect(filter.variant).toBe('label-hidden');
+    expect(filter.closest('.slds-form-element').textContent.trim()).toBe('項目変更履歴');
     filter.checked = true;
     filter.dispatchEvent(new CustomEvent('change'));
     await flush();

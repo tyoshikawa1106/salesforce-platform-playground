@@ -191,14 +191,14 @@ it('CSV取得時の権限喪失で履歴とモーダルを閉じ、部分ファ�
 
 it('uses the field labels returned by Salesforce when the list is retried', async () => {
     load.request.mockResolvedValue({ records: [{ Id: 'row' }] });
-    getColumnLabels.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ...labels, Action: 'Action' });
+    getColumnLabels.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ...labels, Action: 'Action', Display: 'Display' });
     const root = mount().shadowRoot;
     await flush();
     expect(root.querySelector('lightning-datatable')).toBeNull();
     [...root.querySelectorAll('lightning-button')].find(button => button.label === '再試行').click();
     await flush();
     expect(root.querySelector('lightning-datatable').columns.map(column => column.label)).toEqual([
-        '作成日', 'ユーザー名', 'ソースの名前空間プレフィックス', 'Action', 'セクション', '代理ユーザー',
+        '作成日', 'ユーザー名', 'ソースの名前空間プレフィックス', 'Action', 'Display', 'セクション', '代理ユーザー',
         '設定変更履歴 ID', '作成者 ID', 'System Modstamp', 'コンテキストによって作成', '発行者によって作成'
     ]);
 });
@@ -960,7 +960,11 @@ it('shows recorded usernames and actions on screen and indexes the section acros
     const table = () => component.shadowRoot.querySelector('lightning-datatable');
     expect(table().data.map(row => row.displayedUser)).toEqual(['admin', undefined]);
     expect(table().data.map(row => row.DelegateUser)).toEqual(['admin', undefined]);
-    expect(table().data[1].actionDetail).toBe('[PermSetEntityPermChanged]\n' + changed.Display);
+    expect(table().columns.slice(3, 5)).toMatchObject([
+        { fieldName: 'Action', label: 'アクション' },
+        { fieldName: 'Display', label: '表示' }
+    ]);
+    expect(table().data[1]).toMatchObject({ Action: 'PermSetEntityPermChanged', Display: changed.Display });
     await chooseLookup(component, 'section', 'ログイン');
     await chooseLookup(component, 'userId', 'targetId');
     await search(component);

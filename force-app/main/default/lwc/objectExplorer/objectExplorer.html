@@ -275,7 +275,7 @@
                     </div>
                 </template>
                 <div class="c-filter-toolbar slds-m-vertical_medium slds-grid slds-grid_vertical-align-end slds-wrap">
-                    <div class="c-filters slds-grid slds-grid_vertical-align-end slds-wrap">
+                    <div data-mode={mode} class="c-filters slds-grid slds-grid_vertical-align-end slds-wrap">
                         <lightning-combobox
                             name="type"
                             label="データ型"
@@ -295,8 +295,13 @@
                             disabled={busy}
                         ></lightning-input>
                         <template lwc:if={isReference}>
-                            <lightning-input name="trackedOnly" type="checkbox" label="項目変更履歴の対象のみ"
-                                checked={trackedOnly} onchange={handleFilter} disabled={busy}></lightning-input>
+                            <div class="c-history-filter slds-form-element">
+                                <span class="slds-form-element__label" aria-hidden="true">項目変更履歴</span>
+                                <div class="slds-form-element__control">
+                                    <lightning-input name="trackedOnly" type="checkbox" label="項目変更履歴" variant="label-hidden"
+                                        checked={trackedOnly} onchange={handleFilter} disabled={busy}></lightning-input>
+                                </div>
+                            </div>
                         </template>
                     </div>
                     <template lwc:if={isReference}>

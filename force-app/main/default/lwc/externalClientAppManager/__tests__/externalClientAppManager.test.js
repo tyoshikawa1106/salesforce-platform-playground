@@ -31,7 +31,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 /**
  * ラベルに対応するボタンを取得する
  */
-const button = (element, label = '適用') =>
+const button = (element, label = '選択') =>
     [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
 /**
  * 呼び出されたアクションの順序を取得する
