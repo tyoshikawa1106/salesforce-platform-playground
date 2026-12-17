@@ -19,7 +19,7 @@ private class ApexBatchExplorerControllerTest {
             try {
                 ApexBatchExplorerController.loadPage('{"tab":"unknown"}');
                 Assert.fail();
-            } catch (AuraHandledException e) { Assert.isNotNull(e); }
+            } catch (AuraHandledException e) { Assert.isTrue(e.getMessage().contains('一覧を取得できません')); }
             Test.stopTest();
         }
     }

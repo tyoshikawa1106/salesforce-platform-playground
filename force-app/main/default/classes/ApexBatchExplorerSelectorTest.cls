@@ -10,7 +10,7 @@ private class ApexBatchExplorerSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 照会対象のIDが空ならリンクを検索しない
+     * 空の指定は検索せず、予約が存在しない場合は紐付けを返さない
      */
     @IsTest
     static void testGetLinks() {
@@ -20,6 +20,9 @@ private class ApexBatchExplorerSelectorTest {
             Assert.isTrue(selector.getLinks(null).isEmpty());
             Assert.isTrue(selector.getLinks(new Set<Id>()).isEmpty());
             Assert.areEqual(before,Limits.getQueries());
+            Id missingId = Id.valueOf(CronTrigger.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000');
+            Assert.isTrue(selector.getLinks(new Set<Id>{missingId}).isEmpty());
+            Assert.areEqual(before + 1, Limits.getQueries());
             Test.stopTest();
         }
     }
@@ -67,7 +70,7 @@ private class ApexBatchExplorerSelectorTest {
     }
 
     /**
-     * バッチクラスがない場合の実装インターフェース照会の省略
+     * バッチ指定が空なら照会せず、存在しない指定では実装を返さない
      */
     @IsTest
     static void testGetBatchInterfaces() {
@@ -77,6 +80,48 @@ private class ApexBatchExplorerSelectorTest {
             Assert.isTrue(selector.getBatchInterfaces(null).isEmpty());
             Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>()).isEmpty());
             Assert.areEqual(before, Limits.getQueries());
+            // 存在しないクラスを指定しても他クラスの実装情報を混ぜない
+            ApexTypeImplementor missing = (ApexTypeImplementor)JSON.deserialize('{"ClassName":"Missing.ExampleBatchForTest"}', ApexTypeImplementor.class);
+            Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>{missing}).isEmpty());
+            Test.stopTest();
+        }
+    }
+
+    /** 実効権限を本人の一件に限定し、操作の判定項目を取得 */
+    @IsTest
+    static void testGetPermissions() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            List<UserPermissionAccess> permissions = selector.getPermissions();
+            Test.stopTest();
+            Assert.areEqual(1, permissions.size());
+            Assert.isTrue(permissions[0].PermissionsViewSetup);
+        }
+    }
+
+    /** 基準日時より新しい予約は取得しない */
+    @IsTest
+    static void testGetSchedules() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            List<CronTrigger> schedules = selector.getSchedules(Datetime.newInstanceGMT(1900, 1, 1, 0, 0, 0));
+            Test.stopTest();
+            Assert.isTrue(schedules.isEmpty());
+        }
+    }
+
+    /** 履歴の先頭と同一時刻の継続条件で基準日時より新しいジョブを除外 */
+    @IsTest
+    static void testGetJobs() {
+        System.runAs(testAdminUser) {
+            ApexBatchExplorerService.Criteria criteria = new ApexBatchExplorerService.Criteria();
+            criteria.types.add('BatchApex');
+            criteria.cutoff = Datetime.newInstanceGMT(1900, 1, 1, 0, 0, 0);
+            Test.startTest();
+            Assert.isTrue(selector.getJobs(criteria, 1).isEmpty());
+            criteria.beforeId = Id.valueOf(AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '1'.leftPad(12, '0'));
+            criteria.beforeTime = criteria.cutoff;
+            Assert.isTrue(selector.getJobs(criteria, 1).isEmpty());
             Test.stopTest();
         }
     }
