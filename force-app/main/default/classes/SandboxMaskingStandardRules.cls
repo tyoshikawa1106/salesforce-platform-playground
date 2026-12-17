@@ -62,9 +62,14 @@ public with sharing class SandboxMaskingStandardRules {
         Map<String, String> rules = new Map<String, String>();
         if (activity) {
             rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
-        } else if (SandboxMaskingService.getRunOrder().contains(info.getName())) {
-            // 個人取引先の利用状況に合わせて顧客情報の置換方法を選択
-            rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
+        } else {
+            // 活動以外で既定の置換規則が必要な対象を取得
+            List<String> defaults = SandboxMaskingService.getRunOrder();
+            // 追加オブジェクトには顧客専用の置換規則を適用しない
+            if (defaults.contains(info.getName())) {
+                // 個人取引先の利用状況に合わせて顧客情報の置換方法を選択
+                rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
+            }
         }
         // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する
         rules.putAll(getCommunicationFields(fields));
@@ -73,7 +78,6 @@ public with sharing class SandboxMaskingStandardRules {
 
     /**
      * 顧客オブジェクトの固定項目と置換方法
-     * テストでは個人取引先の有効・無効を指定する。
      * @param objectType 取引先・取引先責任者・リードの型
      * @param personAccounts 個人取引先の項目を含めるか
      * @return 固定対象の項目 API 名と置換方法

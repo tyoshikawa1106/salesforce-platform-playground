@@ -4,9 +4,58 @@
 @IsTest
 private class SandboxMaskingBatchTest {
 
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingService definition = new SandboxMaskingService(objects);
     private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
+
+    /** 実行不可の環境で受付を拒否し、ジョブを登録しない */
+    @IsTest
+    static void testEnqueue1() {
+        System.runAs(testAdminUser) {
+            SandboxMaskingServiceTest.useNonSandbox();
+            Test.startTest();
+            try {
+                SandboxMaskingBatch.enqueue(new Map<String, List<String>>(), 200);
+                Assert.fail();
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('Sandbox'));
+            }
+            Test.stopTest();
+            List<AsyncApexJob> jobs = [
+                SELECT Id FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE
+            ];
+            Assert.isTrue(jobs.isEmpty());
+        }
+    }
+
+    /** 同じトランザクションでの二重受付を拒否し、先行ジョブを維持 */
+    @IsTest
+    static void testEnqueue2() {
+        System.runAs(testAdminUser) {
+            SandboxMaskingServiceTest.useSandbox();
+            Map<String, List<String>> selection = new Map<String, List<String>>();
+            Test.startTest();
+            Id jobId = SandboxMaskingBatch.enqueue(selection, 200);
+            try {
+                SandboxMaskingBatch.enqueue(selection, 200);
+                Assert.fail();
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('すでに実行中'));
+            }
+            System.abortJob(jobId);
+            Test.stopTest();
+            List<AsyncApexJob> jobs = [
+                SELECT Id, Status FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE
+            ];
+            Assert.areEqual(1, jobs.size());
+            Assert.areEqual(jobId, jobs[0].Id);
+            Assert.areEqual('Aborted', jobs[0].Status);
+        }
+    }
 
     /**
      * 取引先責任者の電話・メール・氏名の更新と正常終了
@@ -310,7 +359,7 @@ private class SandboxMaskingBatchTest {
      * @return 有効かつ利用可能なレコードタイプのID。該当なしの場合はnull
      */
     private static Id findPersonRecordType() {
-        if (!new SandboxMaskingService(SandboxMaskingController.createObjectService()).hasPersonAccounts()) {
+        if (!definition.hasPersonAccounts()) {
             return null;
         }
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);

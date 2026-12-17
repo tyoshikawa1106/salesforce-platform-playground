@@ -4,7 +4,8 @@
 @IsTest
 public class SandboxMaskingServiceTest {
 
-    private static SandboxMaskingService service = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingService service = new SandboxMaskingService(objects);
     private static SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -24,6 +25,10 @@ public class SandboxMaskingServiceTest {
             this.sandbox = sandbox;
         }
 
+        /**
+         * 指定した環境での実行可否判定に使う組織区分
+         * @return Sandbox として扱う場合は true
+         */
         public override Boolean isSandbox() {
             return this.sandbox;
         }
@@ -177,7 +182,13 @@ public class SandboxMaskingServiceTest {
             Assert.areEqual(200, service.calculateScopeSize('Account', null));
             Assert.areEqual(50, service.calculateScopeSize('Task', new List<String>()));
             Integer length = Account.Description.getDescribe().getLength();
-            Assert.areEqual(Math.min(200, Math.max(1, 500000 / length)), service.calculateScopeSize('Account', new List<String>{'Description'}));
+            Integer size = service.calculateScopeSize('Account', new List<String>{'Description'});
+            // 長文を含む場合に文字数上限内で最大件数を取得し、短い項目では通常の上限を維持
+            Assert.isTrue(size > 0 && size <= 200);
+            Assert.isTrue(size * length <= 500000);
+            Assert.isTrue(size == 200 || (size + 1) * length > 500000);
+            Assert.areEqual(200, service.calculateScopeSize('Account', new List<String>{'Phone'}));
+            Assert.areEqual(50, service.calculateScopeSize('Event', new List<String>{'Subject'}));
             Test.stopTest();
         }
     }
@@ -261,7 +272,7 @@ public class SandboxMaskingServiceTest {
     static void testRequireAccess() {
         System.runAs(testAdminUser) {
             useSandbox();
-            SandboxMaskingService target = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+            SandboxMaskingService target = new SandboxMaskingService(objects);
             Test.startTest();
             for (List<UserPermissionAccess> missing : new List<List<UserPermissionAccess>>{null, new List<UserPermissionAccess>()}) {
                 try {
@@ -308,7 +319,7 @@ public class SandboxMaskingServiceTest {
             names.add('Case');
             try {
                 builder.validatePreviewNames(names);
-                Assert.fail('21件の入力は拒否');
+                Assert.fail();
             } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isTrue(e.getMessage().contains('20件'));
             }

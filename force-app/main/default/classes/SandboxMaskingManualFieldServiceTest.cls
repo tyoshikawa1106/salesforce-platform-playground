@@ -4,7 +4,7 @@
 @IsTest
 public class SandboxMaskingManualFieldServiceTest {
 
-    private static SandboxMaskingObjectService objects = SandboxMaskingController.createObjectService();
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules(objects);
     private static SandboxMaskingManualFieldService service = new SandboxMaskingManualFieldService(objects, standard);
 

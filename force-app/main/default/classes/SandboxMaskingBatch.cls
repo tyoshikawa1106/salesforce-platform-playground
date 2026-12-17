@@ -4,6 +4,8 @@
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
 
     private static SandboxMaskingSelector accessSelector = new SandboxMaskingSelector();
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(accessSelector);
+    private static SandboxMaskingSelector.MaskingJobs maskingJobs = new SandboxMaskingSelector.MaskingJobs();
     private SandboxMaskingService definition;
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
@@ -26,10 +28,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         batch.definition.requireAccess(permissions);
-        SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
         try {
             // 後続処理を含む実行中のジョブを照会
-            Boolean running = jobs.hasActiveJob();
+            Boolean running = maskingJobs.hasActiveJob();
             // 二重実行を拒否
             if (running) {
                 throw new SandboxMaskingService.MaskingException('Sandboxマスキングがすでに実行中です。');
@@ -58,7 +59,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     @TestVisible
     private SandboxMaskingBatch(String objectName, Map<String, List<String>> selection) {
         // 対象の定義を解決するための参照先を設定
-        this.definition = new SandboxMaskingService(SandboxMaskingController.createObjectService());
+        this.definition = new SandboxMaskingService(objects);
         // 今回のバッチが処理する対象を記録
         this.objectName = objectName;
         this.manualFields = selection.clone();
@@ -112,7 +113,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     }
 
     /**
-     * マスキング対象に加えて照会する識別項目。テストでは個人取引先の項目構成を指定する。
+     * マスキング対象に加えて照会する識別項目
      * @param objectType 対象の型
      * @param fields 対象の項目定義
      * @return 更新ルールの判定に必要な項目名
