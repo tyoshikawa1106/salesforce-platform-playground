@@ -57,6 +57,48 @@ test('未知のAPIエラーでも元コードとHTTP診断を保持し、生本�
     }
 });
 
+for (const failure of ['行の途中', '改行', '改行と切り戻し']) {
+    test(`横型の途中CSVで${failure}に失敗しても同じ値を重複して追記しない`, (t) => {
+        const dir = temp(t);
+        const output = path.join(dir, 'out.partial.csv');
+        const spool = createCsvSpool(dir, fields, 'records', output);
+        spool.activatePartial();
+        spool.append(ids[0], fields, data[0]);
+        spool.publishPartial(ids);
+        const first = fs.readFileSync(output, 'utf8');
+        spool.append(ids[1], fields, data[1]);
+        const write = fs.writeSync;
+        // 本文の一部または改行の直前まで実際に書いてから失敗させる。
+        const mock =
+            failure === '行の途中'
+                ? t.mock.method(fs, 'writeSync', (fd, buffer, offset) => {
+                      write(fd, buffer, offset, 3);
+                      throw error('EIO');
+                  })
+                : t.mock.method(fs, 'writeFileSync', () => {
+                      throw error('EIO');
+                  });
+        if (failure === '改行と切り戻し') {
+            const truncate = t.mock.method(fs, 'ftruncateSync', () => {
+                throw error('ENOSPC');
+            });
+            assert.throws(() => spool.publishPartial(ids), /切り戻し/);
+            truncate.mock.restore();
+            mock.mock.restore();
+            const failed = fs.readFileSync(output, 'utf8');
+            assert.throws(() => spool.publishPartial(ids, true), /切り戻し/);
+            assert.equal(fs.readFileSync(output, 'utf8'), failed);
+            return;
+        }
+        assert.throws(() => spool.publishPartial(ids), { code: 'EIO' });
+        mock.mock.restore();
+        assert.equal(fs.readFileSync(output, 'utf8'), first);
+        // 終了処理と同じ再試行で、改行を含む日本語の値も一度だけ出力する。
+        spool.publishPartial(ids, true);
+        assert.equal(fs.readFileSync(output, 'utf8'), toCsv({ fields, records: data.slice(0, 2) }, 'records'));
+    });
+}
+
 test('サイズ・複雑さによる再分割後もIDと項目順で完全なCSVを生成する', async (t) => {
     const dir = temp(t),
         spool = createCsvSpool(dir, fields, 'records');

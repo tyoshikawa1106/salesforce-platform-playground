@@ -787,8 +787,10 @@ async function supplementPreviewField({
 function csv(value) {
     // 複合値は1セルにJSONで保存する。
     const text = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    // 表計算ソフトで数式になり得る文字列だけを保護し、負の数値の符号は維持する。
+    const prefix = typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u.test(value) ? "'" : '';
     // CSVの引用符を二重化する。
-    return `"${text.replace(/"/g, '""')}"`;
+    return `"${prefix}${text.replace(/"/g, '""')}"`;
 }
 
 // 再開用の内部コードは変えず、途中・完成CSVに共通の日本語を表示する。

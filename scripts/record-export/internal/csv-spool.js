@@ -41,6 +41,8 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
     if (currentPartial) fs.writeFileSync(currentPartial, toCsv({ fields, records: [] }, mode), { mode: 0o600 });
     // 横型は全項目が揃ったレコードだけを選択順で公開する。
     let publishedRows = 0;
+    // 未完了行を取り消せなかった場合は終了処理でも追記を止める。
+    let rollbackError;
     // レコード値ではなく、保存済み列数だけを保持する。
     const positions = new Map();
     // IDは収集処理で検証済みだが、ファイル名には連番だけを使う。
@@ -166,16 +168,32 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
             // 横型のレコード追記は実行しない。
             return;
         }
+        if (rollbackError) throw rollbackError;
         // 途中CSVを先頭から書き直さず、完成済み行だけ追記する。
         const destination = fs.openSync(currentPartial, 'a');
         // 読み書きエラー時も出力ハンドルを解放する。
         try {
             // APIの応答順によらず選択順を維持する。
             while (publishedRows < ids.length && positions.get(ids[publishedRows]) === fields.length) {
-                // 一レコードの全項目が揃ってからファイルをコピーする。
-                copyContents(files.get(ids[publishedRows]), destination, buffer);
-                // 横型CSVのレコード境界を確定する。
-                fs.writeFileSync(destination, '\r\n');
+                // 改行までを一行として扱い、直前までの確定済みバイト数を保持する。
+                const start = fs.fstatSync(destination).size;
+                try {
+                    copyContents(files.get(ids[publishedRows]), destination, buffer);
+                    fs.writeFileSync(destination, '\r\n');
+                } catch (error) {
+                    // 終了時の再試行で同じ行を二重に書かないよう、未完了の追記だけを戻す。
+                    try {
+                        fs.ftruncateSync(destination, start);
+                    } catch (cause) {
+                        // 復元できない途中CSVは再開記録から作り直す。
+                        rollbackError = new AggregateError(
+                            [error, cause],
+                            '途中CSVの切り戻しに失敗しました。再開用データから再開してください。'
+                        );
+                        throw rollbackError;
+                    }
+                    throw error;
+                }
                 // 同じレコードを二度公開しない。
                 publishedRows++;
             }
