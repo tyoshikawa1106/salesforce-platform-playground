@@ -75,4 +75,42 @@ private class UserLocaleSettingsServiceTest {
         }
     }
 
+    /**
+     * 重複した拒否理由をまとめ、参照可能な項目だけをラベルで表示
+     */
+    @IsTest
+    static void testDescribeLocaleSave1() {
+        System.runAs(testAdminUser) {
+            Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
+                '{"success":false,"errors":[' +
+                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["LocaleSidKey","UnknownField"]},' +
+                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["LocaleSidKey"]},' +
+                '{"statusCode":"STRING_TOO_LONG","message":"長さ超過","fields":[]}]}', Database.SaveResult.class
+            );
+            Test.startTest();
+            String reasons = UserLocaleSettingsService.describeLocaleSave(result.getErrors());
+            Test.stopTest();
+            String label = User.LocaleSidKey.getDescribe().getLabel();
+            Assert.areEqual('「' + label + '」：入力必須（REQUIRED_FIELD_MISSING）\n長さ超過（STRING_TOO_LONG）', reasons);
+        }
+    }
+
+    /**
+     * IDのない更新で発生した例外から本文とエラーコードを引き継ぐ
+     */
+    @IsTest
+    static void testDescribeLocaleSave2() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            try {
+                update as user new User();
+                Assert.fail('ID未指定の更新が成功しました。');
+            } catch (DmlException e) {
+                String reason = UserLocaleSettingsService.describeLocaleSave(e);
+                Assert.isTrue(reason.contains(e.getDmlMessage(0)));
+                Assert.isTrue(reason.contains('（' + e.getDmlType(0) + '）'));
+            }
+            Test.stopTest();
+        }
+    }
 }
