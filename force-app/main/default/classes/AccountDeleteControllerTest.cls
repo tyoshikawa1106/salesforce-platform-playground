@@ -20,9 +20,9 @@ private with sharing class AccountDeleteControllerTest {
                 Test.stopTest();
                 return;
             }
-            AccountDeleteWrapper response = AccountDeleteController.startRun();
-            Assert.isNotNull(response.jobId);
-            System.abortJob(response.jobId);
+            AccountDeleteWrapper wrapper = AccountDeleteController.startRun();
+            Assert.isNotNull(wrapper.jobId);
+            System.abortJob(wrapper.jobId);
             Test.stopTest();
         }
     }
@@ -41,12 +41,12 @@ private with sharing class AccountDeleteControllerTest {
                 return;
             }
             Assert.areEqual('', initial.blockMessage);
-            AccountDeleteWrapper response = AccountDeleteController.startRun();
+            AccountDeleteWrapper wrapper = AccountDeleteController.startRun();
             Assert.areEqual(
-                response.jobId,
-                String.valueOf(AccountDeleteController.getView(Id.valueOf(response.jobId)).latestJob.Id)
+                wrapper.jobId,
+                String.valueOf(AccountDeleteController.getView(Id.valueOf(wrapper.jobId)).latestJob.Id)
             );
-            System.abortJob(response.jobId);
+            System.abortJob(wrapper.jobId);
             Test.stopTest();
         }
     }

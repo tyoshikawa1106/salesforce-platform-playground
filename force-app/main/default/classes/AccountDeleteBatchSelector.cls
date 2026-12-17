@@ -87,16 +87,16 @@ public with sharing class AccountDeleteBatchSelector {
     }
 
     /**
-     * 「すべてのデータの編集」の確認
-     * @return 実行者が実効権限を持つ場合のみtrue
+     * 実行ユーザーの権限取得
+     * @return 「すべてのデータの編集」を含む実効権限、取得不可ならnull
      */
-    public static Boolean canModifyAllData() {
+    public UserPermissionAccess getPermissions() {
         List<UserPermissionAccess> permissions = [
             SELECT PermissionsModifyAllData
             FROM UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];
-        return permissions.size() == 1 && permissions[0].PermissionsModifyAllData == true;
+        return permissions.isEmpty() ? null : permissions[0];
     }
 }

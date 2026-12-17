@@ -8,6 +8,10 @@ private with sharing class AccountDeleteServiceTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
+    private static final UserPermissionAccess ADMIN_PERMISSIONS = (UserPermissionAccess) JSON.deserialize(
+        '{"PermissionsModifyAllData":true}', UserPermissionAccess.class
+    );
+
     /**
      * 標準ジョブを画面応答へ反映
      */
@@ -15,14 +19,15 @@ private with sharing class AccountDeleteServiceTest {
     static void testCreateView() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            AccountDeleteWrapper response = service
+            AccountDeleteWrapper wrapper = service
                 .createView(
+                    service.getBlockMessage(ADMIN_PERMISSIONS),
                     new List<AsyncApexJob>{
                         (AsyncApexJob) JSON.deserialize('{"Status":"Aborted"}', AsyncApexJob.class)
                     }
                 );
             Test.stopTest();
-            Assert.areEqual(OrgEnvironment.isDevelopmentEnvironment() ? 'Aborted' : null, response.latestJob.Status);
+            Assert.areEqual(OrgEnvironment.isDevelopmentEnvironment() ? 'Aborted' : null, wrapper.latestJob.Status);
         }
     }
 
@@ -33,11 +38,11 @@ private with sharing class AccountDeleteServiceTest {
     static void testCreateStartView() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            AccountDeleteWrapper response = service
-                .createStartView(new List<AsyncApexJob>{ new AsyncApexJob() });
+            AccountDeleteWrapper wrapper = service
+                .createStartView(ADMIN_PERMISSIONS, new List<AsyncApexJob>{ new AsyncApexJob() });
             Test.stopTest();
-            Assert.isTrue(response.blockMessage.contains(OrgEnvironment.isDevelopmentEnvironment() ? '実行中' : 'でのみ実行'));
-            Assert.areEqual('', response.jobId);
+            Assert.isTrue(wrapper.blockMessage.contains(OrgEnvironment.isDevelopmentEnvironment() ? '実行中' : 'でのみ実行'));
+            Assert.areEqual('', wrapper.jobId);
         }
     }
 
@@ -65,10 +70,10 @@ private with sharing class AccountDeleteServiceTest {
         System.runAs(testAdminUser) {
             Id jobId = Id.valueOf(AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
             Test.startTest();
-            AccountDeleteWrapper response = service.createAcceptedView(jobId);
+            AccountDeleteWrapper wrapper = service.createAcceptedView(jobId);
             Test.stopTest();
-            Assert.areEqual(String.valueOf(jobId), response.jobId);
-            Assert.areEqual('バッチを受け付けました。処理結果をメールで通知します。', response.message);
+            Assert.areEqual(String.valueOf(jobId), wrapper.jobId);
+            Assert.areEqual('バッチを受け付けました。処理結果をメールで通知します。', wrapper.message);
         }
     }
 }

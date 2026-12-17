@@ -5,15 +5,16 @@ public with sharing class AccountDeleteService {
 
     /**
      * 削除を開始できない理由
+     * @param permissions 実行者の実効権限
      * @return 実行可能なら空文字、それ以外は公開可能な理由
      */
-    public String getBlockMessage() {
+    public String getBlockMessage(UserPermissionAccess permissions) {
         // 公開入口では現在の環境と実効権限を取得
         Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
         // 参照と削除の両方の権限を必須にする
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 共通判定へ実際の条件を渡す
-        return getBlockMessageForConditions(developmentEnvironment, AccountDeleteSelector.canModifyAllData(), info.isAccessible() && info.isDeletable());
+        return getBlockMessageForConditions(developmentEnvironment, permissions?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
     }
 
     /**
@@ -41,31 +42,34 @@ public with sharing class AccountDeleteService {
 
     /**
      * 実行ユーザーの削除状況
+     * @param blockMessage 検索前に確定した拒否理由
      * @param jobs 実行ユーザーの最新の削除ジョブ。履歴がなければ空リスト
      * @return 実行可能なら最新ジョブ（履歴がある場合）、実行できなければその理由
      */
-    public AccountDeleteWrapper createView(List<AsyncApexJob> jobs) {
-        AccountDeleteWrapper response = new AccountDeleteWrapper();
-        response.blockMessage = getBlockMessage();
-        if (String.isBlank(response.blockMessage) && !jobs.isEmpty()) {
-            response.latestJob = jobs[0];
+    public AccountDeleteWrapper createView(String blockMessage, List<AsyncApexJob> jobs) {
+        AccountDeleteWrapper wrapper = new AccountDeleteWrapper();
+        wrapper.blockMessage = blockMessage;
+        if (String.isBlank(wrapper.blockMessage) && !jobs.isEmpty()) {
+            wrapper.latestJob = jobs[0];
         }
-        return response;
+        return wrapper;
     }
 
     /**
      * 削除要求の受付可否
+     * @param permissions ロック取得後の実効権限
      * @param activeJobs 実行中の同機能ジョブ
      * @return 開始を妨げる権限・実行環境・重複ジョブの理由を含む受付判定
      */
-    public AccountDeleteWrapper createStartView(List<AsyncApexJob> activeJobs) {
+    public AccountDeleteWrapper createStartView(UserPermissionAccess permissions, List<AsyncApexJob> activeJobs) {
         // 起動直前の実行条件を応答へ反映
-        AccountDeleteWrapper response = createView(new List<AsyncApexJob>());
+        AccountDeleteWrapper wrapper = new AccountDeleteWrapper();
+        wrapper.blockMessage = getBlockMessage(permissions);
         // 権限の拒否理由を優先し、受付済みジョブの重複も防ぐ
-        if (String.isBlank(response.blockMessage) && !activeJobs.isEmpty()) {
-            response.blockMessage = '実行中の取引先削除があります。完了するまでお待ちください。';
+        if (String.isBlank(wrapper.blockMessage) && !activeJobs.isEmpty()) {
+            wrapper.blockMessage = '実行中の取引先削除があります。完了するまでお待ちください。';
         }
-        return response;
+        return wrapper;
     }
 
     /**
@@ -75,9 +79,9 @@ public with sharing class AccountDeleteService {
      */
     public AccountDeleteWrapper createAcceptedView(Id jobId) {
         // 登録済みのジョブを受付結果として返す
-        AccountDeleteWrapper response = new AccountDeleteWrapper();
-        response.jobId = String.valueOf(jobId);
-        response.message = 'バッチを受け付けました。処理結果をメールで通知します。';
-        return response;
+        AccountDeleteWrapper wrapper = new AccountDeleteWrapper();
+        wrapper.jobId = String.valueOf(jobId);
+        wrapper.message = 'バッチを受け付けました。処理結果をメールで通知します。';
+        return wrapper;
     }
 }
