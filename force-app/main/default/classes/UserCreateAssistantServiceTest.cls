@@ -226,4 +226,18 @@ private with sharing class UserCreateAssistantServiceTest {
     private static Id sampleId(Schema.SObjectType objectType) {
         return (Id)(objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
     }
+
+    /** コピー元の選択に必要なプロファイルIDだけを抽出 */
+    @IsTest
+    static void testGetSourceProfileIds() {
+        System.runAs(testAdminUser) {
+            Id profileId = UserInfo.getProfileId();
+            Profile source = new Profile(Id = profileId);
+            Test.startTest();
+            List<Id> ids = service.getSourceProfileIds(new List<Profile>{source});
+            Assert.isTrue(service.getSourceProfileIds(new List<Profile>()).isEmpty());
+            Test.stopTest();
+            Assert.areEqual(new List<Id>{profileId}, ids);
+        }
+    }
 }

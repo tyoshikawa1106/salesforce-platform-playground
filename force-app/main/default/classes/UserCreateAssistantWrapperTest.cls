@@ -51,6 +51,12 @@ private with sharing class UserCreateAssistantWrapperTest {
     static void testCreateException() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            // 個別の原因を取得できない場合も引き継ぎの設定変更を案内
+            UserCreateAssistantWrapper.SaveContext empty = new UserCreateAssistantWrapper.SaveContext('grant');
+            String guidance = empty.createException().getMessage();
+            Assert.isTrue(guidance.contains('権限セットまたは権限セットグループ'));
+            Assert.isTrue(guidance.contains('引き継ぎをオフ'));
+
             // ライセンス上限とユーザー名重複のエラーを改行して順番に通知
             UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
             Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
@@ -129,6 +135,81 @@ private with sharing class UserCreateAssistantWrapperTest {
                 Assert.isFalse(errors.needsUsernameCheck());
             }
             Test.stopTest();
+        }
+    }
+
+    /** 画面入力のIDを上書きせず、作成済みのユーザーへ選択した権限だけを付与 */
+    @IsTest
+    static void testCreateGrantRequest() {
+        System.runAs(testAdminUser) {
+            UserCreateAssistantWrapper request = new UserCreateAssistantWrapper();
+            request.sourceId = testAdminUser.Id;
+            request.sourceValuesJson = '{"FirstName":"Before"}';
+            request.targetValuesJson = '{"FirstName":"After"}';
+            request.copyPermissionSets = false;
+            Test.startTest();
+            UserCreateAssistantWrapper wrapper = request.createGrantRequest(testAdminUser.Id);
+            Test.stopTest();
+            Assert.isNull(request.targetId);
+            Assert.isNull(wrapper.sourceId);
+            Assert.isNull(wrapper.sourceValuesJson);
+            Assert.isNull(wrapper.targetValuesJson);
+            Assert.areEqual(testAdminUser.Id, wrapper.targetId);
+            Assert.isFalse(wrapper.copyPermissionSets);
+            Assert.isTrue(wrapper.copyPermissionSetGroups);
+        }
+    }
+
+    /** 両方の引き継ぎが無効なときだけ照会を省略 */
+    @IsTest
+    static void testShouldCopyAccess() {
+        System.runAs(testAdminUser) {
+            UserCreateAssistantWrapper wrapper = new UserCreateAssistantWrapper();
+            Test.startTest();
+            Assert.isTrue(wrapper.shouldCopyAccess());
+            wrapper.copyPermissionSets = false;
+            Assert.isTrue(wrapper.shouldCopyAccess());
+            wrapper.copyPermissionSetGroups = false;
+            Assert.isFalse(wrapper.shouldCopyAccess());
+            Test.stopTest();
+        }
+    }
+
+    /** 一部の権限割り当てが失敗したときに対象と理由を取り違えない */
+    @IsTest
+    static void testCheckGrantResults() {
+        System.runAs(testAdminUser) {
+            Id groupId = Id.valueOf(PermissionSetGroup.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>{
+                new PermissionSetAssignment(), new PermissionSetAssignment(PermissionSetGroupId = groupId)
+            };
+            List<Database.SaveResult> results = (List<Database.SaveResult>)JSON.deserialize(
+                '[{"success":true,"errors":[]},{"success":false,"errors":[{"statusCode":"REQUIRED_FIELD_MISSING",' +
+                '"message":"missing assignee","fields":["AssigneeId"]}]}]', List<Database.SaveResult>.class
+            );
+            Test.startTest();
+            try {
+                UserCreateAssistantWrapper.checkGrantResults(results, grants);
+                Assert.fail('部分成功を全件成功として扱わない');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().startsWith('権限セットグループ：'));
+                Assert.isTrue(e.getMessage().contains(PermissionSetAssignment.AssigneeId.getDescribe().getLabel()));
+                Assert.isTrue(e.getMessage().contains('missing assignee（REQUIRED_FIELD_MISSING）'));
+            }
+            Test.stopTest();
+        }
+    }
+
+    /** ユーザー名の重複が後から確定しても同じ案内は1件だけ表示 */
+    @IsTest
+    static void testAddConfirmedUsernameConflict() {
+        System.runAs(testAdminUser) {
+            UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
+            Test.startTest();
+            errors.addConfirmedUsernameConflict();
+            errors.addConfirmedUsernameConflict();
+            Test.stopTest();
+            Assert.areEqual('同じ組織で「新規ユーザー」の「ユーザー名」がすでに使われています。', errors.createException().getMessage());
         }
     }
 }

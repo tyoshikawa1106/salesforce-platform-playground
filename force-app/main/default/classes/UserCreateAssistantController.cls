@@ -31,7 +31,14 @@ public with sharing class UserCreateAssistantController {
      * 実行ユーザーの操作権限の確認
      */
     private static void checkCurrentUserAccess() {
-        List<UserPermissionAccess> permissions = selector.getPermissions();
+        List<UserPermissionAccess> permissions;
+        try {
+            // 本人の実効権限に限定して取得
+            permissions = selector.getPermissions();
+        } catch (QueryException e) {
+            // 照会不能の場合は未確認として操作を拒否
+            permissions = new List<UserPermissionAccess>();
+        }
         service.requireAccess(permissions);
     }
 
@@ -87,7 +94,7 @@ public with sharing class UserCreateAssistantController {
                 throw new AuraHandledException('保存するユーザー情報を指定してください。');
             }
             // 割り当てを選択した場合だけ設定オブジェクトを参照
-            Boolean assignAccess = request.copyPermissionSets == true || request.copyPermissionSetGroups == true;
+            Boolean assignAccess = request.shouldCopyAccess();
             beforeSave = Database.setSavepoint();
             // 元ユーザーの最新の固定項目を取得
             List<User> sources = selector.getSourceForSave(request.sourceId);
@@ -124,9 +131,8 @@ public with sharing class UserCreateAssistantController {
                 // 自動付与等による重複を検出
                 List<PermissionSetAssignment> existing = selector.getAssignments(target.Id);
                 // 権限セットとグループの期限付き割り当てを用意
-                request.targetId = target.Id;
-                // 期限と二重割り当てを確認
-                grants = service.createAssignments(request, assignments, existing);
+                UserCreateAssistantWrapper grantsRequest = request.createGrantRequest(target.Id);
+                grants = service.createAssignments(grantsRequest, assignments, existing);
                 // いずれかに失敗すると全処理を取り消す
                 List<Database.SaveResult> assigned = Database.insert(grants, false, AccessLevel.USER_MODE);
                 UserCreateAssistantWrapper.checkGrantResults(assigned, grants);

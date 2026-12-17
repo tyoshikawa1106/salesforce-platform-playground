@@ -5,23 +5,18 @@ public with sharing class UserCreateAssistantSelector {
 
     /**
      * 設定参照・ユーザー管理の実効権限
-     * @return 設定の参照権限とユーザー管理権限。照会に失敗した場合は空リスト
+     * @return 設定の参照権限とユーザー管理権限
      */
     public List<UserPermissionAccess> getPermissions() {
-        try {
-            return [
-                SELECT
-                     PermissionsViewSetup
-                    ,PermissionsManageUsers
-                FROM
-                    UserPermissionAccess
-                WITH USER_MODE
-                LIMIT 1
-            ];
-        } catch (QueryException e) {
-            // 照会できない場合も、取得結果がない場合と同じ権限取得エラーを表示
-            return new List<UserPermissionAccess>();
-        }
+        return [
+            SELECT
+                 PermissionsViewSetup
+                ,PermissionsManageUsers
+            FROM
+                UserPermissionAccess
+            WITH USER_MODE
+            LIMIT 1
+        ];
     }
 
     /**
