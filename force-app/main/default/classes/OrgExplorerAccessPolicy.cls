@@ -275,7 +275,7 @@ public with sharing class OrgExplorerAccessPolicy {
         };
         // 未定義コードも固定の一般メッセージへ統一
         String message = messages.get(messages.containsKey(code) ? code : 'SERVER_ERROR');
-        // クライアントとApexテストで同じ公開メッセージを参照
+        // エラーコードに対応する公開可能な案内だけを画面へ返す
         AuraHandledException error = new AuraHandledException(message);
         error.setMessage(message);
         return error;
