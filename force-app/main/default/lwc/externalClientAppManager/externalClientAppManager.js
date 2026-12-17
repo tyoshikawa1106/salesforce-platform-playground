@@ -75,6 +75,22 @@ export default class ExternalClientAppManager extends LightningElement {
     stagesLoaded = false;
     // 画面を離れる前に開始した非同期処理を復帰後へ持ち越さない
     operationVersion = 0;
+    // 再接続が送信済みの変更を追い越さないよう完了まで保持
+    pendingChange;
+
+    /**
+     * 送信後の変更を追跡し、成否の判定は送信した操作へ返す
+     */
+    async trackChange(request) {
+        // 変更の重複送信は操作ロックで防止
+        this.pendingChange = request;
+        try {
+            return await request;
+        } finally {
+            // 次の照会では完了済みの変更を待たない
+            this.pendingChange = undefined;
+        }
+    }
 
     pageConnected = false;
 
@@ -155,6 +171,13 @@ export default class ExternalClientAppManager extends LightningElement {
         // 認証状態と一覧を取得する間は操作を固定
         this.busy = true;
         try {
+            // 結果不明の場合も更新終了後にサーバーで状態を確認する
+            if (this.pendingChange) {
+                await Promise.allSettled([this.pendingChange]);
+                // 待機中にさらに離脱した接続からの再照会を抑止
+                if (!this.pageConnected || operationVersion !== this.operationVersion)
+                    return;
+            }
             // 未認証の接続へアプリ一覧を要求しない
             let authentication;
             try {
@@ -288,7 +311,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 古い認証URLを無効にする
             this.authenticationUrl = '';
             // 本人のPer User資格情報だけを解除
-            await revokeAuthentication();
+            await this.trackChange(revokeAuthentication());
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 return;
@@ -695,7 +718,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 結果不明時に古い表示から再削除させない
             this.stagesLoaded = false;
             // 指定した一件だけを削除する
-            const response = await execute({ input: operation.input });
+            const response = await this.trackChange(execute({ input: operation.input }));
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 return;
@@ -808,9 +831,9 @@ export default class ExternalClientAppManager extends LightningElement {
                 // 削除失敗を生成失敗と区別
                 phase = '未適用資格情報の削除';
                 // サーバーでIDと状態を再照合してから削除する
-                const deleted = await execute({
+                const deleted = await this.trackChange(execute({
                     input: stageOperation('deleteStage', app, row, confirmationId.trim()).input
-                });
+                }));
                 // 離脱または再接続後は後続のAPI送信と画面更新を行わない
                 if (!this.pageConnected || operationVersion !== this.operationVersion)
                     return;
@@ -844,9 +867,9 @@ export default class ExternalClientAppManager extends LightningElement {
             // 生成に失敗した場合は適用へ進めない
             phase = '生成';
             // ステージが残っていないことをサーバー側でも再検証
-            const generated = await execute({
+            const generated = await this.trackChange(execute({
                 input: stageOperation('generate', app, undefined, confirmationId.trim()).input
-            });
+            }));
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 return;
@@ -871,9 +894,9 @@ export default class ExternalClientAppManager extends LightningElement {
             // 適用の失敗を生成の失敗と区別
             phase = '適用';
             // 今回生成した同じIDだけを適用
-            const applied = await execute({
+            const applied = await this.trackChange(execute({
                 input: stageOperation('apply', app, stage, confirmationId.trim()).input
-            });
+            }));
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 return;
