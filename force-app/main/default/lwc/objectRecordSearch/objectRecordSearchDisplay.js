@@ -125,6 +125,7 @@ function createDisplayFieldColumn(field) {
 
     // 日時列では日付だけでなく時刻も識別できるようにする
     if (type === 'date') {
+        // 日付列を年月日単位の表示に統一
         column.typeAttributes = {
             year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit'
