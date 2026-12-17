@@ -17,6 +17,7 @@ export default class AccountDeleteConfirm extends LightningModal {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
