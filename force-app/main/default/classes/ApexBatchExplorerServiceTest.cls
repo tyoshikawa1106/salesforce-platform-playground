@@ -18,7 +18,7 @@ private class ApexBatchExplorerServiceTest {
             ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
             filters.tab = 'history';
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
-            Assert.areEqual(new Set<String>{'BatchApex','ScheduledApex','Queueable','Future'},criteria.types);
+            Assert.areEqual(new Set<String>{'BatchApex'},criteria.types);
 
             AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A",' +
                 '"NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
@@ -69,7 +69,7 @@ private class ApexBatchExplorerServiceTest {
             Assert.areEqual(1,page.rows.size());
             Assert.areEqual('A',page.rows[0].get('id'));
             Assert.areEqual('ExampleBatch',page.rows[0].get('className'));
-            Assert.areEqual(new Set<String>{'id','className','namespace','apiVersion','created','modified','createdBy','modifiedBy','classStatus','codeLength'},page.rows[0].keySet());
+            Assert.areEqual(new Set<String>{'id','className','namespace','apiVersion','created','modified','createdBy','modifiedBy','codeLength'},page.rows[0].keySet());
             Assert.areEqual(Datetime.newInstanceGmt(2025,1,1,1,0,0),page.rows[0].get('created'));
             Assert.areEqual(Datetime.newInstanceGmt(2026,2,1,2,0,0),page.rows[0].get('modified'));
             Assert.areEqual('登録者',page.rows[0].get('createdBy'));
@@ -137,16 +137,17 @@ private class ApexBatchExplorerServiceTest {
     }
 
     /**
-     * 履歴のクラス名に名前空間を付ける
+     * 履歴の名前空間付きクラス名と状況の詳細を確認
      */
     @IsTest
     static void testBuildJobs() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A",' +
+            AsyncApexJob job = (AsyncApexJob)JSON.deserialize('{"Id":"707000000000001","ExtendedStatus":"First error: example","CreatedDate":"2026-01-01T00:00:00Z","ApexClass":{"Name":"A",' +
                 '"NamespacePrefix":"pkg"},"CreatedBy":{"Name":"担当者"}}',AsyncApexJob.class);
             ApexBatchExplorerWrapper history = service.buildJobs(new List<AsyncApexJob>{job,job},1);
             Assert.areEqual('pkg.A',history.rows[0].get('className'));
+            Assert.areEqual('First error: example',history.rows[0].get('extendedStatus'));
             Test.stopTest();
         }
     }
@@ -202,7 +203,8 @@ private class ApexBatchExplorerServiceTest {
             Assert.areEqual('count', schedulers[3].get('fieldName'));
             Assert.areEqual('reservations', schedulers[4].get('fieldName'));
             Test.stopTest();
-            Assert.areEqual(10, history.size());
+            Assert.areEqual(11, history.size());
+            Assert.areEqual('extendedStatus', history[4].get('fieldName'));
             Assert.areEqual('id', history[0].get('fieldName'));
             Assert.areEqual('cron', schedule[3].get('fieldName'));
             Assert.areEqual('予約タイムゾーン', schedule[4].get('label'));

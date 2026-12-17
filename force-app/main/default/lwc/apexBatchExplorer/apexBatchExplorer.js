@@ -1,7 +1,7 @@
 import { LightningElement } from 'lwc';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 import loadPage from '@salesforce/apex/ApexBatchExplorerController.loadPage';
-import { TABS, columnsFor, localDateTime, displayRow, buildCsv } from './apexBatchExplorerLogic';
+import { TABS, classFieldFor, columnsFor, localDateTime, displayRow, filterByClass, buildCsv } from './apexBatchExplorerLogic';
 
 /** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
 export default class ApexBatchExplorer extends LightningElement {
@@ -9,9 +9,17 @@ export default class ApexBatchExplorer extends LightningElement {
     tab = 'schedule';
     // 実行日時を利用者の時間帯に合わせる
     zone = TIME_ZONE;
+    // 再検索用に全ページ分を保持
+    allRows = [];
+    // 選択タブの検索入力
+    classSearch = '';
+    // 初期表示はクラス名の完全一致
+    exactMatch = true;
     // 取得完了までジョブ行を空にする
     records = [];
-    // 選択タブに応じた列定義の反映先
+    // CSVには先頭ページの列をすべて残す
+    csvColumns = [];
+    // 選択タブの画面表示用の列
     columns = [];
     // タブ変更前の応答を識別する世代
     requestVersion = 0;
@@ -49,12 +57,56 @@ export default class ApexBatchExplorer extends LightningElement {
     // 取得中や失敗時と空一覧での出力制限
     get exportDisabled() { return this.loading || Boolean(this.error) || !this.hasRows; }
 
+    /** 一覧と同じ列定義から検索対象の表示名を取得する。 */
+    get searchLabel() {
+        // 絞り込みと同じキーで列を特定
+        const field = classFieldFor(this.tab);
+        // 列定義を取得するまでは汎用のラベルを表示
+        return this.columns.find(column => column.fieldName === field)?.label ?? '検索';
+    }
+
+    /** 入力例にも現在の検索対象を反映する。 */
+    get searchPlaceholder() {
+        // 初回取得中は対象列が未確定
+        return this.columns.length ? `${this.searchLabel}で検索` : '';
+    }
+
+    /** 一覧下部に表示する件数。 */
+    get countLabel() {
+        // 絞り込み中は取得総数と該当件数を併記
+        return this.classSearch.trim() ? `全${this.allRows.length}件中 ${this.records.length}件` : `${this.records.length}件`;
+    }
+
+    /** クラス名と一致条件の変更を一覧とCSVに反映する。 */
+    handleSearch(event) {
+        // チェック状態と検索文字列をそれぞれ保持
+        if (event.target.type === 'checkbox') {
+            // 入力中のクラス名を変えずに一致条件を切り替える
+            this.exactMatch = event.target.checked;
+        } else {
+            // 検索欄のクリアも反映
+            this.classSearch = event.target.value;
+        }
+        // 再照会せず取得済みの全行に適用
+        this.applyFilter();
+    }
+
+    /** 更新と検索で同じ条件を使用する。 */
+    applyFilter() {
+        // 両方の出力で共有する表示行を作成
+        this.records = filterByClass(this.allRows, this.tab, this.classSearch, this.exactMatch);
+    }
+
     /** タブ変更時は新しい対象に対して検索する。 */
     handleTab(event) {
         // 再描画時に発生する同じタブの active イベントを除く。
         if (event.target.value === this.tab) return;
         // 選択されたタブに検索対象を変更
         this.tab = event.target.value;
+        // 対象クラスが変わるため別タブの条件を引き継がない
+        this.classSearch = '';
+        // 新しいタブは初期の一致条件に戻す
+        this.exactMatch = true;
         // 切り替え先の種別で一覧を取得
         this.refresh();
     }
@@ -64,9 +116,13 @@ export default class ApexBatchExplorer extends LightningElement {
         // タブや条件の変更後に古い応答が画面を上書きするのを防ぐ。
         const version = ++this.requestVersion;
         // 前のタブの明細を消去
+        this.allRows = [];
+        // 再取得中に古い行を出力させない
         this.records = [];
         // 新しい列定義の到着まで見出しを消去
         this.columns = [];
+        // 前回の出力列も破棄
+        this.csvColumns = [];
         // 前回の取得エラーを解除
         this.error = '';
         // 新しい基準日時が届くまで取得時刻を消去
@@ -91,7 +147,12 @@ export default class ApexBatchExplorer extends LightningElement {
                 // 同一境界を繰り返す応答で取得を続けない。
                 if (result.nextCursor && result.nextCursor === cursor) throw new Error();
                 // 先頭ページの列定義を一覧全体に適用
-                if (!cursor) this.columns = columnsFor(result.columns);
+                if (!cursor) {
+                    // ジョブIDとジョブ種別を含む元の列順でCSVを出力
+                    this.csvColumns = result.columns;
+                    // 画面にはタブ別の表示列を設定
+                    this.columns = columnsFor(result.columns, this.tab);
+                }
                 // 最初の応答が確定した基準時刻を引き継ぐ
                 cutoff = result.cutoff;
                 // 次の取得位置がなければ巡回を終了
@@ -100,7 +161,9 @@ export default class ApexBatchExplorer extends LightningElement {
                 rows.push(...result.rows.map(row => displayRow(this.tab, row, this.zone)));
             } while (cursor);
             // 全ページの取得後に一覧を更新
-            this.records = rows;
+            this.allRows = rows;
+            // 更新時は現在の検索条件を新しい一覧に適用
+            this.applyFilter();
             // 基準時刻を利用者のタイムゾーンで表示
             this.loadedAt = localDateTime(cutoff, this.zone);
         } catch (error) {
@@ -112,12 +175,12 @@ export default class ApexBatchExplorer extends LightningElement {
         }
     }
 
-    /** 選択中の一覧の全件を CSV に保存する。 */
+    /** 検索結果の全件を CSV に保存する。 */
     exportCsv() {
         // 出力可能な一覧がない場合は終了
         if (this.exportDisabled) return;
         // LWS が許可するバイナリ形式で UTF-8 BOM 付きファイルを作成する。
-        const blob = new Blob([buildCsv(this.columns, this.records)], {type: 'application/octet-stream'});
+        const blob = new Blob([buildCsv(this.csvColumns, this.records)], {type: 'application/octet-stream'});
         // 前回のファイル参照を解放
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
         // 作成したCSVをダウンロード用URLに変換
