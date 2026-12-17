@@ -91,8 +91,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
             Database.Cursor accountCursor = scanSelector.createAccountCursor();
-            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id);
-            job.setFetchSizeForTest(2);
+            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, scanRecord.Id, 2);
             Test.startTest();
 
             job.enqueueInitialJob();
@@ -123,8 +122,7 @@ private with sharing class AccountDataQualityScanQueueableTest {
             DataQualityScan__c scanRecord = createPendingScan(accounts.size());
             insert scanRecord;
             Database.Cursor accountCursor = scanSelector.createAccountCursor();
-            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, 0, scanRecord.Id);
-            job.setFetchSizeForTest(1);
+            AccountDataQualityScanQueueable job = new AccountDataQualityScanQueueable(accountCursor, scanRecord.Id, 1);
             Test.startTest();
 
             job.enqueueInitialJob();

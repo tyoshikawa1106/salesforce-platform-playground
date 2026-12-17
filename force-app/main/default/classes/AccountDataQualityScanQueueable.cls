@@ -21,19 +21,22 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
      * @param scanId 更新対象のスキャン管理レコードID
      */
     public AccountDataQualityScanQueueable(Database.Cursor accountCursor, Integer position, Id scanId) {
-        this.accountCursor = accountCursor;
+        this(accountCursor, scanId, DEFAULT_FETCH_SIZE);
         this.position = Math.max(position ?? 0, 0);
-        this.scanId = scanId;
-        this.fetchSize = DEFAULT_FETCH_SIZE;
     }
 
     /**
-     * テスト用の取得件数設定
-     *
-     * @param fetchSize テストで使用する取得件数
+     * 後続ジョブでも同じ取得単位で再開
+     * 少量データで連鎖の境界を検証できるよう内部コンストラクタを公開
+     * @param accountCursor 引き継ぐ取引先Cursor
+     * @param scanId スキャン管理レコードID
+     * @param fetchSize 1区間の取得件数
      */
     @TestVisible
-    private void setFetchSizeForTest(Integer fetchSize) {
+    private AccountDataQualityScanQueueable(Database.Cursor accountCursor, Id scanId, Integer fetchSize) {
+        this.accountCursor = accountCursor;
+        this.position = 0;
+        this.scanId = scanId;
         this.fetchSize = fetchSize == null || fetchSize <= 0 ? DEFAULT_FETCH_SIZE : fetchSize;
     }
 
@@ -86,10 +89,10 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         if (!completed) {
             AccountDataQualityScanQueueable nextJob = new AccountDataQualityScanQueueable(
                 this.accountCursor,
-                nextPosition,
-                this.scanId
+                this.scanId,
+                this.fetchSize
             );
-            nextJob.fetchSize = this.fetchSize;
+            nextJob.position = nextPosition;
             System.enqueueJob(nextJob);
         }
     }
