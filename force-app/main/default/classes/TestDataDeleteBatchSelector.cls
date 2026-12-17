@@ -37,6 +37,23 @@ public with sharing class TestDataDeleteBatchSelector {
     }
 
     /**
+     * 任意オブジェクトが存在しないステージを終了処理へ進める空カーソル
+     * @return 対象レコードを含まないQueryLocator
+     */
+    public Database.QueryLocator getEmptyRecords() {
+        // 常に存在する標準オブジェクトを使用し、既存レコードは一切取得しない
+        return Database.getQueryLocator([
+            SELECT
+                 Id
+            FROM
+                Account
+            WHERE
+                Id = null
+            WITH USER_MODE
+        ]);
+    }
+
+    /**
      * 検証済みオブジェクトの全件取得
      * @param objectName Serviceで検証済みのAPI名
      * @param recordFilter Serviceで検証済みのレコード抽出条件

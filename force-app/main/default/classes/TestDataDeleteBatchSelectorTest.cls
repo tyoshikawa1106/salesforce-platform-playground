@@ -10,6 +10,20 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
+     * 他のステージのデータが存在しても空カーソルから取得しない
+     */
+    @IsTest
+    static void testGetEmptyRecords() {
+        System.runAs(testAdminUser) {
+            insert as user new Account(Name = '対象外の取引先');
+            Test.startTest();
+            Database.QueryLocator records = selector.getEmptyRecords();
+            Test.stopTest();
+            Assert.isFalse(records.iterator().hasNext());
+        }
+    }
+
+    /**
      * 投入対象オブジェクトの取得クエリを検証
      */
     @IsTest

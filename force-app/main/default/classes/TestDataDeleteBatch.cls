@@ -36,16 +36,17 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         // 組織に存在しないoptional objectでは空のカーソルを使用
         String objectName = this.wrapper.objectNames[this.wrapper.position];
         if (!this.wrapper.targetObjectExists) {
-            return Database.getQueryLocator('SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' Account ' +
-                'WHERE' +
-                ' Id = null');
+            // 対象が導入されていない段階でも後続処理へ進めるよう空の検索結果を用意
+            Database.QueryLocator emptyRecords = this.selector.getEmptyRecords();
+            // 削除処理を呼び出さずにこの段階を終了
+            return emptyRecords;
         }
         // 連動削除と価格の依存順序に対応する抽出条件を使用
         String recordFilter = this.service.getStageRecordFilter(this.wrapper);
-        return this.selector.getRecords(objectName, recordFilter);
+        // 現在のオブジェクトに段階別の抽出条件を適用
+        Database.QueryLocator records = this.selector.getRecords(objectName, recordFilter);
+        // 依存先を先に処理できる対象範囲をバッチに渡す
+        return records;
     }
 
     /**
