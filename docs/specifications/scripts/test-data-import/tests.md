@@ -4,6 +4,8 @@
 
 ## 確認する振る舞い
 
+Scratch Org準備用の内部指定でDeveloper EditionやSandboxを渡すと、承認入力や標準データ投入を開始しない。通常の投入では両環境を許可する。実行キーだけが返る場合は再投入せず警告する。
+
 `scripts/setup/test/*.node.js`で、引数、リポジトリ外パス拒否、planとApex構成、dry-run、対象組織、承認、本番禁止、CLI失敗、一時ファイル削除を確認。
 
 ```sh

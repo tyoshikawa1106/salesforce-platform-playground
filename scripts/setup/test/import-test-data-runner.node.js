@@ -150,3 +150,24 @@ test('Salesforce CLIを開始できない場合も一時ファイルを削除す
 
     assert.equal(fs.existsSync(generatedFilePath), false);
 });
+
+test('CLIが成功しても実行キーしか得られない場合は再投入せず警告する', () => {
+    const stderr = createOutput();
+    let calls = 0;
+    runPreparedEntries({
+        dryRun: false,
+        fileSystem: fs,
+        operatingSystem: os,
+        preparedEntries: createPreparedEntries(),
+        repoRoot: '/repo',
+        runSfCommand() {
+            calls++;
+            return { status: 0, stdout: 'USER_DEBUG|[1]|DEBUG|Seed run key: example' };
+        },
+        stderr: stderr.stream,
+        stdout: createOutput().stream,
+        targetOrg: 'test-org'
+    });
+    assert.equal(calls, 1);
+    assert.match(stderr.value(), /投入件数を確認できません/);
+});

@@ -89,7 +89,14 @@ async function run({
 
         // 本番相当の組織には承認を求めず、禁止条件として直ちに停止する。
         if (orgInfo.type === orgTypes.PRODUCTION) {
+            // 本番データへのテストレコード混入を防止
             throw new Error('本番環境へのテストデータ投入は許可されていません。');
+        }
+
+        // Scratch Org準備の内部指定を通常の投入先へ流用させない。
+        if (internalTargetOrg && orgInfo.type !== orgTypes.SCRATCH) {
+            // 再構築の呼び出しで別種別の組織への投入を拒否
+            throw new Error('Scratch Orgの準備ではScratch Org以外へ投入できません。');
         }
 
         // 表示された接続組織を実行者が承認した場合だけ実投入へ進む。
