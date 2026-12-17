@@ -7,7 +7,7 @@ public with sharing class TestDataDeleteService {
      * 一括削除の実行環境
      */
     public enum Environment {
-        DEVELOPMENT,
+        SANDBOX,
         DISALLOWED
     }
 
@@ -46,35 +46,24 @@ public with sharing class TestDataDeleteService {
     }
 
     /**
-     * Developer Edition・有効なスクラッチ組織の判定
-     * @param organizations 現在組織の種別と有効期限
-     * @return 削除機能専用の環境判定
+     * 実行先の組織区分の判定
+     * @return Scratch Org・Sandboxのみ許可
      */
-    public Environment getEnvironment(List<Organization> organizations) {
-        // 情報が取れない場合は削除を許可しない
-        if (organizations == null || organizations.isEmpty()) {
-            return Environment.DISALLOWED;
-        }
-        // SandboxのEditionだけを見てDeveloper Editionと誤認しない
-        Organization organization = organizations[0];
-        // 組織区分に対応する条件だけを評価し、通常Sandboxを拒否
-        Boolean allowed = organization.IsSandbox == true
-            ? organization.TrialExpirationDate != null && organization.TrialExpirationDate > System.now()
-            : organization.IsSandbox == false && organization.OrganizationType == 'Developer Edition';
-        return allowed ? Environment.DEVELOPMENT : Environment.DISALLOWED;
+    public Environment getEnvironment() {
+        return OrgEnvironment.isSandbox() ? Environment.SANDBOX : Environment.DISALLOWED;
     }
 
     /**
      * 実行環境と権限に応じた削除対象
      * @param permissions 実行ユーザーの実効権限
-     * @param executionEnvironment 開発環境の判定結果
+     * @param executionEnvironment 実行環境の判定結果
      * @return 画面の対象一覧と拒否理由
      */
     public TestDataDeleteWrapper createView(List<UserPermissionAccess> permissions, Environment executionEnvironment) {
         // 権限を確認するまで対象データを問い合わせない
         TestDataDeleteWrapper wrapper = new TestDataDeleteWrapper();
-        if (executionEnvironment != Environment.DEVELOPMENT) {
-            wrapper.errorMessage = '開発組織でのみ実行できます。';
+        if (executionEnvironment != Environment.SANDBOX) {
+            wrapper.errorMessage = 'Scratch Org・Sandboxでのみ実行できます。';
             return wrapper;
         }
         // 個別の権限セット名に依存せずSalesforceの実効権限を使用

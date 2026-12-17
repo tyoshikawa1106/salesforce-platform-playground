@@ -11,7 +11,7 @@ public with sharing class AccountDeleteBatchService {
     @TestVisible
     private String getBlockMessage(List<UserPermissionAccess> permissions) {
         // 公開入口では必ず実際の組織環境と実行ユーザーの権限を取得
-        Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
+        Boolean sandbox = OrgEnvironment.isSandbox();
         // 取引先オブジェクトの権限定義を取得
         Schema.DescribeSObjectResult accountDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 参照と削除の両方が許可されているか確認
@@ -19,22 +19,22 @@ public with sharing class AccountDeleteBatchService {
         // 実効権限が取得できない場合も許可しない
         UserPermissionAccess access = permissions == null || permissions.isEmpty() ? null : permissions[0];
         // 組織区分と全データ編集権限、取引先の操作権限から中止理由を決定
-        return getBlockMessageForConditions(developmentEnvironment, access?.PermissionsModifyAllData, canReadAndDelete);
+        return getBlockMessageForConditions(sandbox, access?.PermissionsModifyAllData, canReadAndDelete);
     }
 
     /**
      * 環境・権限による開始拒否理由の判定
-     * @param developmentEnvironment 開発環境ならtrue、falseまたはnullの場合は実行不可
+     * @param sandbox Sandbox区分ならtrue、falseまたはnullの場合は実行不可
      * @param canModifyAllData すべてのデータの編集権限
      * @param canReadAndDelete 取引先の参照・削除権限の両方があるか
      * @return 実行可能なら空文字、それ以外は公開可能な拒否理由
      */
     @TestVisible
-    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canModifyAllData, Boolean canReadAndDelete) {
+    private String getBlockMessageForConditions(Boolean sandbox, Boolean canModifyAllData, Boolean canReadAndDelete) {
         // 本番と判定不能な組織で削除を拒否
-        if (developmentEnvironment != true) {
+        if (sandbox != true) {
             // 環境判定に失敗しても許可側へ倒さない
-            return 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            return 'Scratch Org・Sandboxでのみ実行できます。';
         }
         if (canModifyAllData != true) {
             return '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
@@ -194,7 +194,7 @@ public with sharing class AccountDeleteBatchService {
             '\nジョブID: ' + job.Id +
             '\n件数は個人取引先を含むAccount単位です。連動削除された関連レコードは含みません。' +
             '\n\n【実行条件】' +
-            '\n・実行可能な環境: Scratch Org・Developer Edition・Sandbox' +
+            '\n・実行可能な環境: Scratch Org・Sandbox' +
             '\n・必要な権限: すべてのデータの編集、取引先の参照・削除権限' +
             '\n・削除対象: バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）' +
             '\n・削除時の権限: 実行ユーザーのレコード削除権限を適用' +

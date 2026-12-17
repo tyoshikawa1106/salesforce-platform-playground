@@ -22,7 +22,7 @@ private with sharing class AccountDeleteServiceTest {
             String absent = service.getBlockMessage(null);
             String empty = service.getBlockMessage(new List<UserPermissionAccess>());
             Test.stopTest();
-            Assert.isTrue(absent.contains(OrgEnvironment.isDevelopmentEnvironment() ? 'すべてのデータの編集' : 'でのみ実行'));
+            Assert.isTrue(absent.contains(OrgEnvironment.isSandbox() ? 'すべてのデータの編集' : 'でのみ実行'));
             Assert.areEqual(absent, empty);
         }
     }
@@ -43,7 +43,7 @@ private with sharing class AccountDeleteServiceTest {
                     }
                 );
             Test.stopTest();
-            Assert.areEqual(OrgEnvironment.isDevelopmentEnvironment() ? 'Aborted' : null, wrapper.latestJob.Status);
+            Assert.areEqual(OrgEnvironment.isSandbox() ? 'Aborted' : null, wrapper.latestJob.Status);
         }
     }
 
@@ -57,7 +57,7 @@ private with sharing class AccountDeleteServiceTest {
             AccountDeleteWrapper wrapper = service
                 .createStartView(ADMIN_PERMISSIONS, new List<AsyncApexJob>{ new AsyncApexJob() });
             Test.stopTest();
-            Assert.isTrue(wrapper.blockMessage.contains(OrgEnvironment.isDevelopmentEnvironment() ? '実行中' : 'でのみ実行'));
+            Assert.isTrue(wrapper.blockMessage.contains(OrgEnvironment.isSandbox() ? '実行中' : 'でのみ実行'));
             Assert.areEqual('', wrapper.jobId);
         }
     }
@@ -72,7 +72,7 @@ private with sharing class AccountDeleteServiceTest {
             Assert.areEqual('', service.getBlockMessageForConditions(true, true, true));
             Assert.isTrue(service.getBlockMessageForConditions(true, false, true).contains('すべてのデータの編集'));
             Assert.isTrue(service.getBlockMessageForConditions(true, null, true).contains('すべてのデータの編集'));
-            Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', service.getBlockMessageForConditions(false, true, true));
+            Assert.areEqual('Scratch Org・Sandboxでのみ実行できます。', service.getBlockMessageForConditions(false, true, true));
             Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', service.getBlockMessageForConditions(true, true, false));
             Test.stopTest();
         }

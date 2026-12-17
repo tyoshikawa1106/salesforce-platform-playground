@@ -19,7 +19,7 @@ private with sharing class AccountDeleteBatchServiceTest {
     static void testGetBlockMessageForConditions() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            // 開発環境と権限の組み合わせに応じて削除可否と拒否理由を返す
+            // Sandbox区分と権限の組み合わせに応じて削除可否と拒否理由を返す
             // 実行可能時に前回の拒否理由を解除
             String allowedMessage = service.getBlockMessageForConditions(true, true, true);
             Assert.isTrue(service.getBlockMessageForConditions(true, false, true).contains('すべてのデータの編集'));
@@ -31,10 +31,10 @@ private with sharing class AccountDeleteBatchServiceTest {
             String environmentFirst = service.getBlockMessageForConditions(false, true, false);
 
             Assert.areEqual('取引先の参照・削除権限が必要です。システム管理者にお問い合わせください。', noCrud);
-            Assert.areEqual('Scratch Org・Developer Edition・Sandboxでのみ実行できます。', environmentFirst);
+            Assert.areEqual('Scratch Org・Sandboxでのみ実行できます。', environmentFirst);
 
-            // 開発環境の判定が未設定または無効なら削除を拒否
-            String expectedMessage = 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            // Sandbox区分の判定が未設定または無効なら削除を拒否
+            String expectedMessage = 'Scratch Org・Sandboxでのみ実行できます。';
             String deniedMessage = service.getBlockMessageForConditions(false, true, true);
             Assert.areEqual(expectedMessage, service.getBlockMessageForConditions(null, true, true));
             Assert.areEqual(expectedMessage, deniedMessage);
@@ -61,7 +61,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             AccountDeleteBatchWrapper deniedCurrent = new AccountDeleteBatchWrapper();
             deniedCurrent.successCount = 2;
             deniedCurrent.failureCount = 1;
-            String expectedMessage = 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            String expectedMessage = 'Scratch Org・Sandboxでのみ実行できます。';
             String deniedMessage = service.getBlockMessageForConditions(false, true, true);
             AccountDeleteBatchWrapper deniedStarted = service.applyStartConditions(deniedCurrent, deniedMessage);
             Assert.areEqual(expectedMessage, deniedStarted.errorMessage);
@@ -92,7 +92,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             AccountDeleteBatchWrapper deniedCurrent = new AccountDeleteBatchWrapper();
             deniedCurrent.successCount = 2;
             deniedCurrent.failureCount = 1;
-            String expectedMessage = 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            String expectedMessage = 'Scratch Org・Sandboxでのみ実行できます。';
             String accountPrefix = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix();
             List<Account> accounts = new List<Account>{
                 new Account(Id = Id.valueOf(accountPrefix + '000000000001'), Name = '拒否A'),
@@ -118,8 +118,8 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testGetBlockMessage() {
         System.runAs(testAdminUser) {
-            Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-            String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            Boolean sandbox = OrgEnvironment.isSandbox();
+            String expectedMessage = sandbox ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
             Test.startTest();
             String message = service.getBlockMessage(ADMIN_PERMISSIONS);
             Test.stopTest();
@@ -133,13 +133,13 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testCheckStartConditions() {
         System.runAs(testAdminUser) {
-            Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-            String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            Boolean sandbox = OrgEnvironment.isSandbox();
+            String expectedMessage = sandbox ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
             AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>(), ADMIN_PERMISSIONS);
             AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() }, ADMIN_PERMISSIONS);
-            Assert.areEqual(developmentEnvironment ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage);
+            Assert.areEqual(sandbox ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage);
             Test.stopTest();
             Assert.areEqual(expectedMessage, started.errorMessage);
             Assert.areEqual(0, started.failureCount);
@@ -152,8 +152,8 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testCheckExecutionConditions1() {
         System.runAs(testAdminUser) {
-            Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
-            String expectedMessage = developmentEnvironment ? '' : 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+            Boolean sandbox = OrgEnvironment.isSandbox();
+            String expectedMessage = sandbox ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
             AccountDeleteBatchWrapper executed = service.checkExecutionConditions(current, new List<Account>(), ADMIN_PERMISSIONS);
@@ -402,7 +402,7 @@ private with sharing class AccountDeleteBatchServiceTest {
         Assert.isTrue(body.contains('削除成功件数（確定済み）: 0'));
         Assert.isTrue(body.endsWith('なし'));
         Assert.isFalse(body.contains('JOB_NOT_FULLY_PROCESSED'));
-        Assert.isTrue(body.contains('実行可能な環境: Scratch Org・Developer Edition・Sandbox'));
+        Assert.isTrue(body.contains('実行可能な環境: Scratch Org・Sandbox'));
         Assert.isTrue(body.contains('必要な権限: すべてのデータの編集、取引先の参照・削除権限'));
         Assert.isTrue(body.contains('バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）'));
         Assert.isTrue(body.contains('実行ユーザーのレコード削除権限を適用'));

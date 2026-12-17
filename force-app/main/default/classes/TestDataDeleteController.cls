@@ -15,11 +15,8 @@ public with sharing class TestDataDeleteController {
         try {
             // 権限判定をデータ検索より先に実施
             List<UserPermissionAccess> permissions = selector.getPermissions();
-            List<Organization> organizations = selector.getOrganizations();
-            // 一般Sandboxを許可しない削除専用の環境判定
-            TestDataDeleteService.Environment environment = service.getEnvironment(
-                organizations
-            );
+            // 共通のSandbox判定で実行先を確認
+            TestDataDeleteService.Environment environment = service.getEnvironment();
             // 実際の環境と権限を同じ処理経路へ渡す
             return getViewForConditions(jobId, permissions, environment);
         } catch (Exception e) {
@@ -38,11 +35,8 @@ public with sharing class TestDataDeleteController {
         try {
             // 画面を経由しない照会にも権限と対象の制限を適用
             List<UserPermissionAccess> permissions = selector.getPermissions();
-            List<Organization> organizations = selector.getOrganizations();
-            // 一般Sandboxを許可しない削除専用の環境判定
-            TestDataDeleteService.Environment environment = service.getEnvironment(
-                organizations
-            );
+            // 共通のSandbox判定で実行先を確認
+            TestDataDeleteService.Environment environment = service.getEnvironment();
             // 実際の環境と権限を同じ処理経路へ渡す
             return getRemainingForConditions(objectName, permissions, environment);
         } catch (Exception e) {
@@ -60,11 +54,8 @@ public with sharing class TestDataDeleteController {
         try {
             // ボタンの表示状態に依存せず実効権限を確認
             List<UserPermissionAccess> permissions = selector.getPermissions();
-            List<Organization> organizations = selector.getOrganizations();
-            // 一般Sandboxを許可しない削除専用の環境判定
-            TestDataDeleteService.Environment environment = service.getEnvironment(
-                organizations
-            );
+            // 共通のSandbox判定で実行先を確認
+            TestDataDeleteService.Environment environment = service.getEnvironment();
             // 実際の環境と権限を同じ処理経路へ渡す
             return startRunForConditions(confirmation, permissions, environment);
         } catch (Exception e) {

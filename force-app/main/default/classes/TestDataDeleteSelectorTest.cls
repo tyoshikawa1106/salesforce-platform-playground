@@ -65,21 +65,6 @@ private with sharing class TestDataDeleteSelectorTest {
     }
 
     /**
-     * テストデータ削除の環境判定に使う組織情報を1件取得
-     */
-    @IsTest
-    static void testGetOrganizations() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Id jobId = Database.executeBatch(new TestDataDeleteBatch(new TestDataDeleteBatchWrapper()), 200);
-            List<Organization> organizations = selector.getOrganizations();
-            Assert.areEqual(1, organizations.size());
-            System.abortJob(jobId);
-            Test.stopTest();
-        }
-    }
-
-    /**
      * 指定IDの削除ジョブを追跡用に取得
      */
     @IsTest

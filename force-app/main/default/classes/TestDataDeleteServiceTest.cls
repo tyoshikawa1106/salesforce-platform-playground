@@ -23,7 +23,7 @@ private with sharing class TestDataDeleteServiceTest {
             );
             TestDataDeleteWrapper permissionsResult = service.createView(
                 new List<UserPermissionAccess>{ permissionsPermission },
-                TestDataDeleteService.Environment.DEVELOPMENT
+                TestDataDeleteService.Environment.SANDBOX
             );
             Assert.isTrue(permissionsResult.errorMessage.contains('すべてのデータの編集'));
             Assert.isTrue(permissionsResult.objectNames.isEmpty());
@@ -33,7 +33,7 @@ private with sharing class TestDataDeleteServiceTest {
                 new List<UserPermissionAccess>(),
                 TestDataDeleteService.Environment.DISALLOWED
             );
-            Assert.isTrue(permissionsResult.errorMessage.contains('開発組織'));
+            Assert.isTrue(permissionsResult.errorMessage.contains('Scratch Org・Sandbox'));
 
             // 全ファイル照会権限がない場合の削除条件
             permissionsPermission = (UserPermissionAccess) JSON.deserialize(
@@ -43,7 +43,7 @@ private with sharing class TestDataDeleteServiceTest {
 
             permissionsResult = service.createView(
                 new List<UserPermissionAccess>{ permissionsPermission },
-                TestDataDeleteService.Environment.DEVELOPMENT
+                TestDataDeleteService.Environment.SANDBOX
             );
 
             Assert.isTrue(permissionsResult.objectNames.contains('ContentDocument'));
@@ -56,7 +56,7 @@ private with sharing class TestDataDeleteServiceTest {
             );
             TestDataDeleteWrapper planResult = service.createView(
                 new List<UserPermissionAccess>{ planPermission },
-                TestDataDeleteService.Environment.DEVELOPMENT
+                TestDataDeleteService.Environment.SANDBOX
             );
             Assert.isTrue(planResult.objectNames.contains('Account'));
             Assert.isTrue(planResult.labels.containsKey('Account'));
@@ -127,31 +127,16 @@ private with sharing class TestDataDeleteServiceTest {
     }
 
     /**
-     * 組織種別・有効期限と組織情報の有無による実行環境の判定
+     * Sandbox区分による許可と拒否
      */
     @IsTest
     static void testGetEnvironment() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Datetime now = System.now();
-            List<Organization> allowed = new List<Organization>{
-                organization(false, 'Developer Edition', null),
-                organization(true, 'Enterprise Edition', now.addDays(1))
-            };
-            List<Organization> denied = new List<Organization>{
-                organization(true, 'Developer Edition', null),
-                organization(false, 'Enterprise Edition', null),
-                organization(false, 'Enterprise Edition', now.addDays(1)),
-                organization(true, 'Developer Edition', now.addDays(-1))
-            };
-            for (Organization org : allowed) {
-                Assert.areEqual(TestDataDeleteService.Environment.DEVELOPMENT, service.getEnvironment(new List<Organization>{org}));
-            }
-            for (Organization org : denied) {
-                Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(new List<Organization>{org}));
-            }
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(new List<Organization>()));
-            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment(null));
+            OrgEnvironment.sandboxOverride = true;
+            Assert.areEqual(TestDataDeleteService.Environment.SANDBOX, service.getEnvironment());
+            OrgEnvironment.sandboxOverride = false;
+            Assert.areEqual(TestDataDeleteService.Environment.DISALLOWED, service.getEnvironment());
             Test.stopTest();
         }
     }
@@ -170,25 +155,5 @@ private with sharing class TestDataDeleteServiceTest {
             Assert.isFalse(wrapper.unavailableObjects.contains('Account'));
             Assert.areEqual('Accountの参照・削除権限が必要です。システム管理者にお問い合わせください。', wrapper.errorMessage);
         }
-    }
-
-    /**
-     * 削除対象の組織条件の準備
-     * @param sandbox Sandboxとして扱うか
-     * @param edition 組織のエディション
-     * @param expiration 組織の有効期限
-     * @return 削除対象の組織条件
-     */
-    private static Organization organization(Boolean sandbox, String edition, Datetime expiration) {
-        return (Organization) JSON.deserialize(
-            JSON.serialize(
-                new Map<String, Object>{
-                    'IsSandbox' => sandbox,
-                    'OrganizationType' => edition,
-                    'TrialExpirationDate' => expiration
-                }
-            ),
-            Organization.class
-        );
     }
 }

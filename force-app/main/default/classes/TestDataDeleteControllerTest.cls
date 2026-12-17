@@ -4,20 +4,9 @@
 @IsTest
 private with sharing class TestDataDeleteControllerTest {
 
-    private static TestDataDeleteService service = new TestDataDeleteService();
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static List<Organization> organizations = [
-        SELECT
-             IsSandbox
-            ,OrganizationType
-            ,TrialExpirationDate
-        FROM
-            Organization
-        LIMIT 1
-    ];
-    private static String environmentError = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT ? '' : '開発組織でのみ実行できます。';
+    private static String environmentError = OrgEnvironment.isSandbox() ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
 
     /**
      * 一括削除の確認後に環境を判定し、受付後の重複起動を防止
@@ -155,7 +144,7 @@ private with sharing class TestDataDeleteControllerTest {
         System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(null, new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
+            TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(null, new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
             Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
@@ -172,7 +161,7 @@ private with sharing class TestDataDeleteControllerTest {
         System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions('Account', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
+            TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions('Account', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
             Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
@@ -189,7 +178,7 @@ private with sharing class TestDataDeleteControllerTest {
         System.runAs(testAdminUser) {
             UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions('DELETE_ALL', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.DEVELOPMENT);
+            TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions('DELETE_ALL', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
             Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
@@ -198,4 +187,22 @@ private with sharing class TestDataDeleteControllerTest {
         }
     }
 
+
+    /** 実組織の区分に依存せず受付拒否と許可を両方検証 */
+    @IsTest
+    static void testStartRun3() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            TestDataDeleteWrapper blocked = TestDataDeleteController.startRun('DELETE_ALL');
+            Assert.isTrue(blocked.errorMessage.contains('Sandbox'));
+            Assert.isTrue(String.isBlank(blocked.jobId));
+            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex']);
+            OrgEnvironment.sandboxOverride = true;
+            TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
+            Assert.isTrue(String.isNotBlank(accepted.jobId));
+            System.abortJob(accepted.jobId);
+            Test.stopTest();
+        }
+    }
 }
