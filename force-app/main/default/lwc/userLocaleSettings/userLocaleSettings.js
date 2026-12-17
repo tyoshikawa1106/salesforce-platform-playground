@@ -12,6 +12,7 @@ export default class UserLocaleSettings extends LightningElement {
      * 設定エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -62,6 +63,7 @@ export default class UserLocaleSettings extends LightningElement {
     handleRetry() {
         // 処理中の重複取得を防止
         if (this.isBusy)
+            // 先行する要求の完了まで操作を抑止
             return;
         // 取得に失敗した設定を再取得
         this.loadSettings();
@@ -91,12 +93,14 @@ export default class UserLocaleSettings extends LightningElement {
                 await this.pendingSave.catch(() => undefined);
                 // 待機中に切断または再接続された取得は開始しない
                 if (!this.isConnected || version !== this.operationVersion)
+                    // 離脱前の設定を現在の画面へ反映しない
                     return;
             }
             // キャッシュを使わず最新の本人設定を取得
             const settings = await getSettings();
             // 古い接続の応答を破棄
             if (!this.isConnected || version !== this.operationVersion)
+                // 離脱前の設定を現在の画面へ反映しない
                 return;
             // サーバーで判定された取得失敗を表示
             if (settings.errorMessage) {
@@ -134,6 +138,7 @@ export default class UserLocaleSettings extends LightningElement {
     handleEdit() {
         // 未取得や権限不足の編集を禁止
         if (this.editDisabled)
+            // 変更可能な状態でのみ編集を開始
             return;
         // 現在の言語をそのまま引き継ぐ
         this.language = this.settings.language;
@@ -151,9 +156,11 @@ export default class UserLocaleSettings extends LightningElement {
     handleLanguageChange(event) {
         // 保存中や参照中は編集しない
         if (this.isBusy || !this.isEditing)
+            // 保存中や参照中の言語変更を無視
             return;
         // 同じ言語の通知では手動選択した地域を維持
         if (this.language === event.detail.value)
+            // 言語が変わらない場合は選択肢を維持
             return;
         // 新しい言語を編集値へ反映
         this.language = event.detail.value;
@@ -169,6 +176,7 @@ export default class UserLocaleSettings extends LightningElement {
     handleLocaleChange(event) {
         // 保存中や参照中は編集しない
         if (this.isBusy || !this.isEditing)
+            // 編集できない状態での地域の上書きを防止
             return;
         // 利用者が選んだ地域を保持
         this.locale = event.detail.value;
@@ -182,6 +190,7 @@ export default class UserLocaleSettings extends LightningElement {
     handleCancel() {
         // 保存中は結果が確定するまで待機
         if (this.isBusy)
+            // 先行する要求の完了まで操作を抑止
             return;
         // 編集値を保存済みの言語へ戻す
         this.language = this.settings.language;
@@ -199,14 +208,17 @@ export default class UserLocaleSettings extends LightningElement {
     async handleSave() {
         // 二重保存と参照中の更新を防止
         if (this.isBusy || !this.isEditing)
+            // 編集していない値の送信や二重保存を防止
             return;
         // 候補外の値をサーバーへ送信しない
         const request = createSaveRequest(this.language, this.locale, this.languageOptions, this.localeOptions);
         // 項目を修正できる形で入力エラーを表示
         scrollToScreenStart(this.template.querySelector('lightning-card'));
+        // 保存要求の不備を設定画面に反映
         this.errorMessage = request.errorMessage;
         // 不正な入力は保存しない
         if (this.errorMessage)
+            // エラーが解消するまで後続処理を保留
             return;
         // 保存開始時の接続を記録
         const version = this.operationVersion;
@@ -220,6 +232,7 @@ export default class UserLocaleSettings extends LightningElement {
             const result = await this.pendingSave;
             // 画面を離れた後に再読み込みしない
             if (!this.isConnected || version !== this.operationVersion)
+                // 離脱前の設定を現在の画面へ反映しない
                 return;
             // サーバー側の入力・権限エラーを表示
             if (result.errorMessage) {
