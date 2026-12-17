@@ -1,4 +1,5 @@
 import { createLogDetails } from 'c/lwcLoggerUtils';
+// 取引先レコードだけを帳票の出力対象に制限
 const ACCOUNT_ID_PATTERN = /^001[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/;
 
 /**
