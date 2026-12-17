@@ -66,7 +66,7 @@ public class SandboxMaskingServiceTest {
                 service.getObject('User');
                 Assert.fail();
             } catch (SandboxMaskingService.MaskingException e) {
-                Assert.isNotNull(e);
+                Assert.isTrue(e.getMessage().contains('選択したオブジェクトを更新できません'));
             }
             Test.stopTest();
         }
@@ -333,6 +333,18 @@ public class SandboxMaskingServiceTest {
             Test.stopTest();
             Assert.areEqual(initial.get('Account'), configured.get('Account').initialFieldNames);
             Assert.isTrue(automatic.isEmpty());
+        }
+    }
+
+    /** 個人取引先に対応する取引先責任者だけを重複処理から除外 */
+    @IsTest
+    static void testGetRecordFilter() {
+        System.runAs(testAdminUser) {
+            Boolean personAccounts = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
+            Test.startTest();
+            Assert.areEqual('', service.getRecordFilter('Account'));
+            Assert.areEqual(personAccounts ? ' WHERE IsPersonAccount = false' : '', service.getRecordFilter('Contact'));
+            Test.stopTest();
         }
     }
 }

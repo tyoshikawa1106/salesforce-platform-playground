@@ -59,4 +59,31 @@ public class SandboxMaskingObjectServiceTest {
             Assert.areEqual(new Set<String>{'Subject'}, names);
         }
     }
+
+    /**
+     * Describeで確定した場合は照会せず、複数対象の未確定項目は一回で照合する
+     */
+    @IsTest
+    static void testGetWritableFieldsByObject() {
+        System.runAs(testAdminUser) {
+            Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{
+                Task.SObjectType => new Set<String>{'Description'},
+                Contact.SObjectType => new Set<String>{'LastName'}
+            };
+            Test.startTest();
+            Integer before = Limits.getQueries();
+            Map<String, Set<String>> first = service.getWritableFieldsByObject(candidates);
+            Assert.areEqual(before, Limits.getQueries());
+            // Task.AccountId は参照専用。照会で返る Contact.AccountId は手動指定に含まれない
+            candidates.get(Task.SObjectType).add('AccountId');
+            candidates.get(Contact.SObjectType).add('CreatedDate');
+            Map<String, Set<String>> second = service.getWritableFieldsByObject(candidates);
+            Assert.areEqual(before + 1, Limits.getQueries());
+            Test.stopTest();
+            Assert.areEqual(new Set<String>{'LastName'}, first.get('Contact'));
+            Assert.areEqual(new Set<String>{'Description'}, first.get('Task'));
+            Assert.areEqual(first, second);
+            Assert.areEqual(new Set<String>{'LastName', 'CreatedDate'}, candidates.get(Contact.SObjectType));
+        }
+    }
 }

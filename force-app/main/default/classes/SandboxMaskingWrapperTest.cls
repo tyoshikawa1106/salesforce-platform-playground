@@ -15,6 +15,8 @@ private class SandboxMaskingWrapperTest {
             Test.startTest();
             SandboxMaskingWrapper wrapper = new SandboxMaskingWrapper('メール', 'Email', new List<String>{'EMAIL'});
             Test.stopTest();
+            Assert.isNull(wrapper.dataType);
+            Assert.areEqual('メール', wrapper.label);
             Assert.areEqual('EMAIL', wrapper.methods[0]);
             Assert.areEqual('Email', wrapper.value);
         }

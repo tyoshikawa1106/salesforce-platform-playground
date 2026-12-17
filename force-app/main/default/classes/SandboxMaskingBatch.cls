@@ -3,6 +3,7 @@
  */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
 
+    private static SandboxMaskingSelector accessSelector = new SandboxMaskingSelector();
     private SandboxMaskingService definition;
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
@@ -22,7 +23,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
     public static Id enqueue(Map<String, List<String>> selection, Integer size) {
         SandboxMaskingBatch batch = new SandboxMaskingBatch(selection);
         // 実行時点の実効権限と組織区分を確認
-        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         batch.definition.requireAccess(permissions);
         SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
@@ -92,7 +93,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
         // 実行時点の実効権限と組織区分を確認
-        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         this.definition.requireAccess(permissions);
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
@@ -132,7 +133,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      */
     public void execute(Database.BatchableContext context, List<SObject> scope) {
         // 実行時点の実効権限と組織区分を確認
-        List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+        List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         this.definition.requireAccess(permissions);
         Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);

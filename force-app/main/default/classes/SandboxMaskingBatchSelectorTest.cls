@@ -27,7 +27,7 @@ private class SandboxMaskingBatchSelectorTest {
     }
 
     /**
-     * ジョブID未指定時の照会省略
+     * ジョブID未指定時は照会を省略し、存在しないIDで他のジョブを返さない
      */
     @IsTest
     static void testSelectJobs() {
@@ -36,7 +36,13 @@ private class SandboxMaskingBatchSelectorTest {
             Integer before = Limits.getQueries();
             List<AsyncApexJob> jobs = selector.selectJobs(null);
             Assert.areEqual(before, Limits.getQueries());
+            Assert.isTrue(jobs.isEmpty());
+            // 未指定と異なり、有効な形式で存在しないIDは照会で判定
+            Id missingId = Id.valueOf(AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000');
+            jobs = selector.selectJobs(missingId);
+            Integer queries = Limits.getQueries();
             Test.stopTest();
+            Assert.areEqual(before + 1, queries);
             Assert.isTrue(jobs.isEmpty());
         }
     }

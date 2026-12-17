@@ -3,6 +3,7 @@
  */
 public with sharing class SandboxMaskingController {
 
+    private static SandboxMaskingService service = new SandboxMaskingService(createObjectService(), SandboxMaskingService.Execution.SCREEN);
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
 
     // 手動設定の初期値。キーはオブジェクトAPI名、値は画面に表示する項目API名
@@ -17,16 +18,15 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static List<SandboxMaskingWrapper> getAdditionalObjects() {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 権限確認済みの追加候補を画面へ返却
-            return service.listAdditionalObjects();
+            List<SandboxMaskingWrapper> options = service.listAdditionalObjects();
+            return options;
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
     }
 
@@ -38,18 +38,17 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static Integer getAdditionalCount(String objectName) {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 既定の対象を除いた有効なAPI名を確認
             Schema.DescribeSObjectResult info = service.getAdditionalObject(objectName);
             // 追加先は全レコードを集計対象にする
-            return selector.countRecords(info.getName(), '');
+            Integer recordCount = selector.countRecords(info.getName(), '');
+            return recordCount;
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
     }
 
@@ -61,18 +60,17 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static List<SandboxMaskingWrapper> getFields(String objectName) {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 選択されたオブジェクトの対応可否を確認
             Schema.DescribeSObjectResult info = service.getObject(objectName);
             // 各対象項目と置換方法を決定
-            return service.getFields(info);
+            List<SandboxMaskingWrapper> fields = service.getFields(info);
+            return fields;
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
     }
 
@@ -83,10 +81,8 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static Map<String, SandboxMaskingPreviewWrapper> getPreview() {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 設定済みの項目をプレビューへ反映する準備
@@ -107,7 +103,7 @@ public with sharing class SandboxMaskingController {
             // 設定済みの対象と初期選択項目を画面に返却
             return builder.buildPreview(rows, INITIAL_MANUAL_FIELDS, SandboxMaskingService.PreviewMode.CONFIGURED);
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
     }
 
@@ -119,10 +115,8 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static Map<String, SandboxMaskingPreviewWrapper> getPopulatedPreview(List<String> objectNames) {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 追加候補に自動選択の規則を適用する準備
@@ -143,7 +137,7 @@ public with sharing class SandboxMaskingController {
             // 自動選択できる項目がある候補だけを返却
             return builder.buildPreview(rows, INITIAL_MANUAL_FIELDS, SandboxMaskingService.PreviewMode.AUTOMATIC_ONLY);
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
     }
 
@@ -155,39 +149,23 @@ public with sharing class SandboxMaskingController {
     @AuraEnabled
     public static Id startRunWithFields(Map<String, String> fieldsByObject) {
         try {
-            // 実行時点の実効権限と組織区分を確認
-            SandboxMaskingService service = createMaskingService();
             // 実行ユーザーの有効な権限を取得
-            List<UserPermissionAccess> permissions = SandboxMaskingSelector.selectPermissions();
+            List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
-            // 一括実行に含める既定の対象を確定
-            List<String> order = SandboxMaskingService.getRunOrder();
-            // バッチと同じ順序で対象を検証
-            for (String name : order) {
-                Schema.DescribeSObjectResult info = service.getObject(name);
-                // ジョブの登録前に各対象の置換方法を検証
-                service.getRulesFor(info);
+            // 既定対象の利用可否を受付前に確認し、置換ルールの確定はバッチ開始時に行う
+            for (String name : SandboxMaskingService.getRunOrder()) {
+                service.getObject(name);
             }
+            // 手動指定と自動項目だけで実行する追加対象を一括で検証
             Map<String, List<String>> selection = service.resolveManualFields(fieldsByObject);
             // 最初の取引先バッチの処理単位を手動指定に合わせて調整
             Integer size = service.calculateScopeSize('Account', selection.get('Account'));
             // 選択内容と処理単位を指定し先頭ジョブのIDを返却
             return SandboxMaskingBatch.enqueue(selection, size);
         } catch (SandboxMaskingService.MaskingException e) {
-            throw new AuraHandledException(e.getMessage());
+            throw createMaskingError(e);
         }
-    }
-
-    /**
-     * マスキング処理の生成
-     * @return 今回の要求で使用するマスキング処理
-     */
-    private static SandboxMaskingService createMaskingService() {
-        // 置換対象の項目定義を参照できるように設定
-        SandboxMaskingObjectService objects = createObjectService();
-        // 標準規則と手動設定で同じ定義を使用
-        return new SandboxMaskingService(objects);
     }
 
     /**
@@ -201,18 +179,20 @@ public with sharing class SandboxMaskingController {
          */
         public List<EntityDefinition> getRecordObjectDefinitions() {
             // レコードを持つ対象の定義を取得
-            return SandboxMaskingController.selector.selectRecordObjectDefinitions();
+            List<EntityDefinition> definitions = SandboxMaskingController.selector.selectRecordObjectDefinitions();
+            return definitions;
         }
 
         /**
          * 更新可能な項目の取得
-         * @param objectName オブジェクトAPI名
+         * @param objectNames オブジェクトAPI名
          * @param names 更新可否の確認が必要な項目API名
          * @return 更新可能な項目定義
          */
-        public List<EntityParticle> getWritableFields(String objectName, Set<String> names) {
+        public List<EntityParticle> getWritableFields(Set<String> objectNames, Set<String> names) {
             // 対象の書き込み可能な項目を取得
-            return SandboxMaskingController.selector.selectWritableFields(objectName, names);
+            List<EntityParticle> fields = SandboxMaskingController.selector.selectWritableFields(objectNames, names);
+            return fields;
         }
     }
 
@@ -225,5 +205,17 @@ public with sharing class SandboxMaskingController {
         TargetMetadata provider = new TargetMetadata();
         // 組織の定義を使って対象を解決
         return new SandboxMaskingObjectService(provider);
+    }
+
+    /**
+     * マスキング対象と権限の検証で確定した案内を呼び出し元へ返す
+     * @param failure 利用者に表示できる業務エラー
+     * @return 画面とApexの両方で同じ理由を取得できる例外
+     */
+    private static AuraHandledException createMaskingError(SandboxMaskingService.MaskingException failure) {
+        // プラットフォーム既定の例外文言に置き換わらないようにする
+        AuraHandledException error = new AuraHandledException(failure.getMessage());
+        error.setMessage(failure.getMessage());
+        return error;
     }
 }
