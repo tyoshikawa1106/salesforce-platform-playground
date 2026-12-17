@@ -20,7 +20,7 @@ it('不一致は入力欄に表示して閉じず、修正後だけ閉じる', a
     const input = modal.shadowRoot.querySelector('lightning-input');
     input.setCustomValidity = jest.fn();
     input.reportValidity = jest.fn();
-    const submit = [...modal.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === '適用');
+    const submit = [...modal.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === '実行');
     input.value = 'wrong';
     input.dispatchEvent(new CustomEvent('change'));
     submit.click();

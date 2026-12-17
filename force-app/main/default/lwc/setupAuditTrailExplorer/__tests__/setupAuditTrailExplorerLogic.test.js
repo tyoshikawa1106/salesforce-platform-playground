@@ -15,12 +15,12 @@ it('escapes metadata labels that contain CSV separators', () => {
 });
 
 it.each([
-    ['PermSetEntityPermChanged', 'Changed permission set Sample', '[PermSetEntityPermChanged]\nChanged permission set Sample'],
-    ['suOrgAdminLogin', null, '[suOrgAdminLogin]'],
-    [null, '本文', '本文'],
-    [null, null, '']
-])('renders the recorded action and description on separate lines', (Action, Display, expected) => {
-    expect(historyRow({ Action, Display }).actionDetail).toBe(expected);
+    ['PermSetEntityPermChanged', 'Changed permission set Sample'],
+    ['suOrgAdminLogin', null],
+    [null, '本文'],
+    [null, null]
+])('keeps action and display independent when either value is missing', (Action, Display) => {
+    expect(historyRow({ Action, Display })).toMatchObject({ Action, Display });
 });
 
 it('formats midnight and afternoon in local time and retains Unicode across line breaks', () => {
@@ -48,7 +48,7 @@ it.each([
 ])('preserves the recorded username and action for the table and CSV', (creator, username) => {
     const row = { CreatedDate: '2026-11-18T00:00:00Z', CreatedById: 'id', CreatedBy: creator,
         Display: '権限セット X を変更: Account オブジェクト権限を 参照', DelegateUser: 'Admin' };
-    expect(historyRow(row)).toEqual({ ...row, displayedUser: creator?.Username, actionDetail: row.Display });
+    expect(historyRow(row)).toEqual({ ...row, displayedUser: creator?.Username });
     expect(formatCsvPage([row])).toBe('"2026/11/18 9:00:00 JST","' + username + '","","","' + row.Display + '","","Admin","","id","","",""\n');
 });
 

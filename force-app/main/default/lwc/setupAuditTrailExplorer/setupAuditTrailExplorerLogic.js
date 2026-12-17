@@ -9,13 +9,13 @@ const DATE_COLUMN = { type: 'date', initialWidth: 185, typeAttributes: {
     timeZone: TIME_ZONE
 }};
 
-// CSVの列順。画面ではDisplayをActionと同じセルに表示する。
+// 一覧とCSVの列順。
 const HISTORY_FIELDS = [
     ['CreatedDate', DATE_COLUMN],
     ['Username', { fieldName: 'displayedUser', initialWidth: 300, wrapText: true }],
     ['ResponsibleNamespacePrefix', { initialWidth: 165, wrapText: true }],
-    ['Action', { fieldName: 'actionDetail', initialWidth: 500, wrapText: true }],
-    ['Display', null],
+    ['Action', { initialWidth: 240, wrapText: true }],
+    ['Display', { initialWidth: 500, wrapText: true }],
     ['Section', { initialWidth: 240, wrapText: true }],
     ['DelegateUser', { initialWidth: 175, wrapText: true }],
     ['Id', { initialWidth: 180 }],
@@ -46,12 +46,9 @@ export function historyColumnDefinitions(labels) {
             throw new Error('設定変更履歴の項目ラベルを取得できませんでした。もう一度お試しください。');
         // 区切り文字や数式として扱われる見出しを保護
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
-        // 一覧の列設定がある項目を判定
-        if (settings) {
-            // 取得した表示名と項目の書式を一覧の列へ反映
-            columns.push({ fieldName: field, ...settings, label, hideDefaultActions: false,
-                cellAttributes: { class: 'slds-text-body_small' } });
-        }
+        // 一覧にも実行ユーザーの項目ラベルを反映
+        columns.push({ fieldName: field, label, ...settings, hideDefaultActions: false,
+            cellAttributes: { class: 'slds-text-body_small' } });
     }
     // 一覧の列とCSVの先頭行を返却
     return { columns, csvHeader: header.join(',') + '\n' };
@@ -236,10 +233,8 @@ export function sortFilterOptions(groups) {
  * 履歴の表示行
  */
 export function historyRow(row) {
-    // 操作種別と変更内容を一覧用に連結
-    const actionDetail = [row.Action && '[' + row.Action + ']', row.Display].filter(Boolean).join('\n');
-    // ユーザー名と操作内容を表示行に反映
-    return { ...row, displayedUser: row.CreatedBy?.Username, actionDetail };
+    // 履歴の各項目を保持し、参照先のユーザー名を一覧用に追加
+    return { ...row, displayedUser: row.CreatedBy?.Username };
 }
 
 /**
