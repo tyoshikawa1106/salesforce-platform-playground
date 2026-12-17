@@ -58,9 +58,11 @@ function runSf(args, workingDirectory, spawnCommand = spawnSync, timeout) {
 
         // 長時間応答がない呼び出しだけ、指定時間で子プロセスを終了できるようにする。
         if (timeout !== undefined) {
+            // 指定された上限で同期コマンドの待機を制限
             options.timeout = timeout;
         }
 
+        // 対象のCLIに引数と実行条件を渡して終了結果を取得
         const result = spawnCommand(sfCommand.command, sfCommand.args, options);
 
         // 呼び出し元が後続処理を止められるよう終了コードだけを返す。
@@ -93,6 +95,7 @@ function runSfWithOutput(args, workingDirectory, spawnCommand = spawnSync, maxBu
 
         // JSON応答待ちが停止した場合に備え、呼び出し側が指定した実行上限を適用する。
         if (timeout !== undefined) {
+            // 非同期実行にも指定された待機上限を適用
             options.timeout = timeout;
         }
 
