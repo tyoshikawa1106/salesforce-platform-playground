@@ -6,6 +6,7 @@ import { createLogDetails } from 'c/lwcLoggerUtils';
 export function createCompletionResult({ recordId, objectLabel, files }) {
     // アップロードは登録されたファイル件数を通知
     if (files) {
+        // 登録されたファイル件数を完了通知に反映
         return { title: 'アップロードしました', message: `${files.length}件のファイルを登録しました。` };
     }
     // レコードIDの有無から新規作成と既存更新を区別
@@ -19,6 +20,7 @@ export function createCompletionResult({ recordId, objectLabel, files }) {
  * 保存エラーの表示データ
  */
 export function createSaveError(detail, objectLabel) {
+    // 保存先の案内が得られない場合は対象名付きで通知
     return getApexMessage({ body: detail }, `${objectLabel}を保存できませんでした。`);
 }
 /**
