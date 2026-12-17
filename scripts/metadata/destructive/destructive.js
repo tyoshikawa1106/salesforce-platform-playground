@@ -21,41 +21,77 @@ const destructiveManifest = 'manifest/destructiveChanges.xml';
 
 // 削除対象manifestに明示的な対象が設定されていることを組織照合前に確認する。
 function validateDestructiveManifest({
+    packageContents = fs.readFileSync(path.join(defaultRepoRoot, packageManifest)),
     readFileSync = fs.readFileSync,
     contents = readFileSync(path.join(defaultRepoRoot, destructiveManifest))
 } = {}) {
     // コメントを対象から除外し、閉じタグの欠落や不正な構造は組織照合前に拒否する。
     const manifest = contents.toString('utf8');
+    // 削除対象を解釈する前にXMLの構造を検証
     if (XMLValidator.validate(manifest) !== true) {
+        // 壊れた定義から削除対象を推測せず中止
         throw new Error('manifest/destructiveChanges.xmlのXML形式が不正です。');
     }
     // 空のmembersも検出できるよう、単一要素を含めて配列で扱う。
     const parser = new XMLParser({
+        // 数値文字参照を一度だけ展開し、記号や空白も通常の文字と同じ条件で検査する。
+        htmlEntities: true,
         parseTagValue: false,
         isArray: (name) => name === 'types' || name === 'members'
     });
-    const types = parser.parse(manifest).Package?.types;
+    // 検証済みXMLから削除側の定義を取り出す
+    const changes = parser.parse(manifest).Package;
+    // 種別ごとの明示的な削除対象を取得
+    const types = changes?.types;
+    // 対象なしの実行要求を検出
     if (!types?.length) {
+        // 空の削除要求を組織照合前に拒否
         throw new Error('manifest/destructiveChanges.xmlに削除対象が設定されていません。');
     }
+    // 各種別の名前と対象一覧を対にして検査
     for (const { name, members } of types) {
         // 未置換の作業用名称を実在するメタデータ名として扱わない。
         if ([name, ...(members ?? [])].some((value) => typeof value === 'string' && value.includes('REPLACE_WITH_'))) {
+            // 未置換のサンプル値を含む削除を拒否
             throw new Error('manifest/destructiveChanges.xmlにプレースホルダーが残っています。');
         }
         // 重複したnameや空の対象を部分的に解釈しない。
         if (
             typeof name !== 'string' ||
-            !name ||
+            !name.trim() ||
             !members?.length ||
-            members.some((value) => typeof value !== 'string' || !value)
+            members.some((value) => typeof value !== 'string' || !value.trim())
         ) {
+            // 解釈できない対象を一部だけ採用せず全体を拒否
             throw new Error('manifest/destructiveChanges.xmlの削除対象形式が不正です。');
         }
         // 削除範囲を個別指定できないパターンは許可しない。
         if (members.some((member) => member.includes('*'))) {
+            // 明示した範囲を越える一括削除を禁止
             throw new Error('manifest/destructiveChanges.xmlの削除対象にワイルドカードは使用できません。');
         }
+    }
+
+    // 削除専用deployの通常manifestには同一バージョン以外の資材を含めない。
+    const source = packageContents.toString('utf8');
+    // 通常側のXMLも解析前に構造を確認
+    if (XMLValidator.validate(source) !== true) {
+        // 通常側の破損を通知して実行を中止
+        throw new Error('manifest/destructivePackage.xmlのXML形式が不正です。');
+    }
+    // 通常側から同時に送信する定義を取得
+    const definition = parser.parse(source).Package;
+    // バージョン以外の要素の混在を検出
+    if (!definition || Object.keys(definition).some((key) => key !== 'version')) {
+        // 追加や更新を伴う削除要求を拒否
+        throw new Error('manifest/destructivePackage.xmlに追加・更新対象や不正な要素があります。');
+    }
+    // プロジェクトのAPI設定を照合基準として取得
+    const version = require('../../../sfdx-project.json').sourceApiVersion;
+    // 通常側と削除側をそれぞれ基準と照合
+    if (definition.version !== version || changes.version !== version) {
+        // 検証と実行で異なるAPIを使う要求を拒否
+        throw new Error('削除用の両manifestのAPI versionをsfdx-project.jsonと一致させてください。');
     }
 }
 
@@ -83,10 +119,10 @@ async function main({
 
     // 承認待ちやdry-run中の編集が削除対象に反映されないよう、最初に内容を確定する。
     const destructiveContents = fs.readFileSync(path.join(repoRoot, destructiveManifest));
-    // 後でCLIへ渡す内容そのものを組織照合前に検査する。
-    validateManifest({ contents: destructiveContents });
-    // 通常manifestも同じ実行の入力として保持する。
+    // 通常側の内容も確定して承認待ちの変更を分離
     const packageContents = fs.readFileSync(path.join(repoRoot, packageManifest));
+    // 後でCLIへ渡す両方の内容を組織照合前に検査する。
+    validateManifest({ contents: destructiveContents, packageContents });
 
     // Default Target Orgのaliasまたはusernameを認証済み組織と照合する。
     const defaultTarget = getDefaultTargetOrg({ repoRoot, runSfCommand: runSfWithOutputCommand });
@@ -144,6 +180,7 @@ async function main({
 
     // 承認後にだけ、この実行のCLIに渡す一時ファイルの保存先を作る。
     const manifestDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-destructive-'));
+    // 検証中止や実行失敗でも一時定義を片付ける
     try {
         // 通常manifestの一時ファイル名を決める。
         const packagePath = path.join(manifestDirectory, path.basename(packageManifest));
@@ -182,13 +219,16 @@ async function main({
         });
         // 中断を含む非0終了を変更せず返し、実削除へ進まない。
         if (dryRunStatus !== 0) {
+            // 事前検証の失敗を終了コードに反映
             return dryRunStatus;
         }
         // 成功直前に届いたSIGINTも実削除の開始前に処理する。
         await yieldToEvents();
         // dry-run完了後の中断も実削除開始を禁止する。
         if (controller.signal.aborted) {
+            // 組織へ削除要求を送っていないことを通知
             writeLine('メタデータの実削除を開始する前に中断しました。');
+            // 割り込みによる終了を呼び出し元に通知
             return 130;
         }
 
@@ -209,7 +249,9 @@ async function main({
 
         // 実削除が成功した場合だけ完了と事後確認を案内する。
         if (deployStatus === 0) {
+            // 実行結果の確認後に削除完了を通知
             writeLine('メタデータの削除が完了しました。');
+            // 削除後の依存関係を確認するテストを案内
             writeLine('削除後の確認としてApexテストの実行を推奨します: npm run sf:test:apex');
         }
 
