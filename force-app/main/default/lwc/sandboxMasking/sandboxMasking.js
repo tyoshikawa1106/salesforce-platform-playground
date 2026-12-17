@@ -63,9 +63,11 @@ export default class SandboxMasking extends LightningElement {
     connectedCallback() {
         // 送信済みの受付結果と手動入力は再初期化で消さない
         if (this.restoreSubmission) {
+            // 復帰時の受付状態確認を一度で終了
             this.restoreSubmission = false;
             // 再描画した表に高さ監視を付け直す
             this.observeTablesAfterPreview = true;
+            // プレビュー描画後に監視を開始
             return;
         }
         // 現在の組織の定義・件数を取得
@@ -110,7 +112,9 @@ export default class SandboxMasking extends LightningElement {
         this.tableObserver?.disconnect();
         // 照会と確認だけを無効にし、送信済みの受付は結果を待つ
         this.restoreSubmission = this.submitting;
+        // 送信済みの受付がない場合だけ旧要求を失効させる
         if (!this.submitting)
+            // 離脱前の参照結果を画面に反映しない
             this.version++;
         // 確認ダイアログによる操作ロックを解除
         this.confirming = false;
@@ -157,6 +161,7 @@ export default class SandboxMasking extends LightningElement {
         const preview = { ...configured };
         // 既に取得した明示設定の対象は再照会しない
         const names = options.map(option => option.value).filter(name => !Object.hasOwn(preview, name));
+        // 対象の先頭から入力済み項目のプレビューを取得
         await this.loadPopulatedPages(names, 0, preview, version);
         // 同じ候補を以降のラベル・API名検索にも使用
         const choices = options.map(({ label, value }) => ({ label, value, displayLabel: `${label}（${value}）` }));
@@ -172,7 +177,9 @@ export default class SandboxMasking extends LightningElement {
         const objectNames = names.slice(offset, offset + 20);
         // 候補に該当するレコードと項目を確認
         const page = await getPopulatedPreview({ objectNames });
+        // 今回取得した対象の情報を既存のプレビューに統合
         Object.assign(preview, page);
+        // 取得済みの対象を飛ばして残りのプレビューを取得
         await this.loadPopulatedPages(names, offset + objectNames.length, preview, version);
     }
 
@@ -188,6 +195,7 @@ export default class SandboxMasking extends LightningElement {
         this.error = '';
         // 前の操作の完了通知を消去
         this.message = '';
+        // 参照と受付の失敗を画面で処理
         try {
             // 呼び出し元が指定した読取りまたは受付の結果を取得
             const result = await operation();
@@ -298,7 +306,9 @@ export default class SandboxMasking extends LightningElement {
         if (event.defaultPrevented || event.isComposing) return;
         // 候補を閉じた状態の Esc で未確定の選択を破棄する
         if (event.key === 'Escape') {
+            // 候補選択画面で処理する取消キーの既定動作を抑止
             event.preventDefault();
+            // 利用者の操作に応じて検索欄の表示を切り替え
             this.toggleObjectSearch();
         } else if (event.key === 'Tab') {
             // 追加処理中はモーダル内の操作を一時停止
@@ -312,10 +322,14 @@ export default class SandboxMasking extends LightningElement {
             const last = this.addDisabled ? this.refs.cancelButton : this.refs.confirmButton;
             // 先頭と末尾を越える Tab 移動をモーダル内に戻す
             if (event.shiftKey && event.target === this.refs.objectSearch) {
+                // 逆方向の移動で検索欄から画面外へ出るのを防止
                 event.preventDefault();
+                // 逆方向の移動では最後の操作要素へ戻す
                 last.focus();
             } else if (!event.shiftKey && event.target === last) {
+                // 最後の要素から背景へフォーカスが移るのを防止
                 event.preventDefault();
+                // 末尾から先頭の検索欄へ移動
                 this.refs.objectSearch.focus();
             }
         }
@@ -350,6 +364,7 @@ export default class SandboxMasking extends LightningElement {
         if (!this.search.trim()) {
             // 前回の検索候補を破棄
             this.matches = [];
+            // 検索候補を消した後に選択画面を閉じる
             this.closePicker();
             // 候補を閉じた後の処理を中止
             return;
@@ -464,6 +479,7 @@ export default class SandboxMasking extends LightningElement {
         this.pending = this.pending.filter((item) => item.name !== event.currentTarget.name);
         // 残りのピルを表示したままキーボードで検索を再開できるようにする
         this.refs.objectSearch.focus();
+        // 操作元にフォーカスを戻して選択を終了
         this.closePicker();
     }
 
@@ -565,6 +581,7 @@ export default class SandboxMasking extends LightningElement {
     async handleRun() {
         // 実行可能な状態でのみ確認へ進む
         if (this.runDisabled)
+            // 実行条件が整うまで受付を保留
             return;
         // 表示中の入力から今回の実行対象を確定
         const fieldsByObject = this.readManualFields();
@@ -574,6 +591,7 @@ export default class SandboxMasking extends LightningElement {
         const version = this.version;
         // 実行確認を開いている間の編集をロック
         this.confirming = true;
+        // 確認ダイアログを閉じた後に操作ロックを解除
         try {
             // 元に戻せない更新の対象件数を確認
             const confirmed = await LightningConfirm.open({
@@ -583,6 +601,7 @@ export default class SandboxMasking extends LightningElement {
             });
             // 取消・切断後の確認からはジョブを開始しない
             if (confirmed !== true || version !== this.version)
+                // キャンセルまたは画面更新前の確認結果を破棄
                 return;
         } catch {
             // 離脱・再接続後の画面へ古い処理を反映しない
@@ -601,6 +620,7 @@ export default class SandboxMasking extends LightningElement {
         scrollToScreenStart(this.template.querySelector('main'));
         // ジョブ受付中の再送信を抑止
         this.submitting = true;
+        // 送信後の失敗を含めて受付状態を管理
         try {
             // 検証済みの手動入力と追加対象をApexに送信
             await this.request(() => startRunWithFields({ fieldsByObject }), () => {
