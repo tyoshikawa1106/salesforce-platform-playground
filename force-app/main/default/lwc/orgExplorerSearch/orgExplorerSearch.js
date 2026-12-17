@@ -158,6 +158,7 @@ export default class OrgExplorerSearch extends LightningElement {
     handleBlur(event) {
         // 候補内の操作ではドロップダウンを閉じない。
         if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget))
+            // 候補内のフォーカス移動では一覧を維持
             return;
         // 画面の別の操作に候補が重ならないようにする。
         this._open = false;
@@ -179,6 +180,7 @@ export default class OrgExplorerSearch extends LightningElement {
     handleKeyDown(event) {
         // IME変換中のキー操作は文字入力に任せ、候補の移動や確定に使用しない。
         if (event.isComposing)
+            // 文字変換中の確定操作を入力欄へ委ねる
             return;
         // Deleteは選択を解除し、Escapeは候補だけを閉じる。
         if (event.key === 'Delete' && this.selectedTarget) {
@@ -187,6 +189,7 @@ export default class OrgExplorerSearch extends LightningElement {
             // 親の選択状態と起点をまとめて解除
             this.handleClear(event);
         } else if (event.key === 'Escape') {
+            // 候補を閉じても検索欄の入力内容を維持
             event.preventDefault();
             // 検索候補を閉じる
             this._open = false;
@@ -199,6 +202,7 @@ export default class OrgExplorerSearch extends LightningElement {
             this._open = true;
             // 候補のない状態では選択位置を作らない。
             if (!this.results.length)
+                // 空の検索結果での選択を防止
                 return;
             // 再描画後に選択候補を表示範囲へ収める。
             this._scrollActive = true;
@@ -233,6 +237,7 @@ export default class OrgExplorerSearch extends LightningElement {
     pickTarget(targetId) {
         // 更新前の候補や不明なIDの操作を拒否
         if (!this.results.some((item) => item.targetId === targetId))
+            // 最新の検索結果に含まれる候補だけを採用
             return;
         // 選択後は入力候補を閉じる。
         this._open = false;

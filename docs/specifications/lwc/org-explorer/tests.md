@@ -4,6 +4,8 @@
 
 ## 確認する振る舞い
 
+[orgExplorerDatatable.test.js](../../../../force-app/main/default/lwc/orgExplorerDatatable/__tests__/orgExplorerDatatable.test.js) では、操作不能なチェックボックスが有効状態の変更に追従することと、メールセルの値やキーボード操作を確認する。
+
 [階層選択モーダルの Jest](../../../../force-app/main/default/lwc/orgExplorerHierarchyModal/__tests__/orgExplorerHierarchyModal.test.js) では、ロール名と直下の行、末端ロールの空表示、閉じた場合に選択結果を返さないことを確認。
 
 | 項目               | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
