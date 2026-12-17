@@ -66,8 +66,8 @@ void logResults(String objectName, Database.SaveResult[] results) {
         }
     }
     System.debug('Created records: ' + objectName + ': ' + successCount);
-    if (!errors.isEmpty()) {
-        System.debug('Skipped records: ' + objectName + ': ' + String.join(errors, ' / '));
+    if (results.size() > successCount) {
+        System.debug('Skipped records: ' + objectName + ': ' + (results.size() - successCount) + ' / ' + String.join(errors, ' / '));
     }
 }
 
