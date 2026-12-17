@@ -54,12 +54,14 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     }
 
     /**
-     * 不正な検証値を送信前に拒否
+     * 入力不足と不正な検証値を送信前に拒否
      */
     @IsTest
     static void testExchangeCode3() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            OAuthTokenIssuanceResult missing = service.exchangeCode(null);
+            Assert.isTrue(missing.errorMessage.contains('情報が不足'));
             OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, 'invalid'));
             Integer callouts = Limits.getCallouts();
             Test.stopTest();
@@ -168,5 +170,65 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             'code' => CODE,
             'codeVerifier' => verifier
         };
+    }
+
+    /** 任意の認可情報だけでは交換成功としない */
+    @IsTest
+    static void testExchangeCode6() {
+        System.runAs(testAdminUser) {
+            Test.setMock(HttpCalloutMock.class, new TokenResponse(200, '{"refresh_token":"private"}', null));
+            Test.startTest();
+            OAuthTokenIssuanceResult wrapper = service.exchangeCode(authorization(null, VERIFIER));
+            Test.stopTest();
+            Assert.isTrue(wrapper.errorMessage.contains('アクセストークンが含まれていません'));
+            Assert.isFalse(wrapper.errorMessage.contains('private'));
+            Assert.isNull(wrapper.refreshToken);
+            Assert.isNull(wrapper.accessToken);
+        }
+    }
+
+    /** アプリの認証失敗では登録設定の確認を案内 */
+    @IsTest
+    static void testExchangeCode7() {
+        System.runAs(testAdminUser) {
+            Test.setMock(HttpCalloutMock.class, new TokenResponse(401, '{"error":"invalid_client"}', null));
+            Test.startTest();
+            OAuthTokenIssuanceResult wrapper = service.exchangeCode(authorization(null, VERIFIER));
+            Test.stopTest();
+            Assert.isTrue(wrapper.errorMessage.contains('コンシューマーキー'));
+            Assert.isFalse(wrapper.errorMessage.contains('private'));
+            Assert.isNull(wrapper.refreshToken);
+            Assert.isNull(wrapper.accessToken);
+        }
+    }
+
+    /** 鍵に紐付くトークンが必要な場合の案内 */
+    @IsTest
+    static void testExchangeCode8() {
+        System.runAs(testAdminUser) {
+            Test.setMock(HttpCalloutMock.class, new TokenResponse(400, '{"error":"use_dpop_nonce"}', null));
+            Test.startTest();
+            OAuthTokenIssuanceResult wrapper = service.exchangeCode(authorization(null, VERIFIER));
+            Test.stopTest();
+            Assert.isTrue(wrapper.errorMessage.contains('DPoP'));
+            Assert.isFalse(wrapper.errorMessage.contains('private'));
+            Assert.isNull(wrapper.refreshToken);
+            Assert.isNull(wrapper.accessToken);
+        }
+    }
+
+    /** 未知のエラーの詳細を画面へ公開しない */
+    @IsTest
+    static void testExchangeCode9() {
+        System.runAs(testAdminUser) {
+            Test.setMock(HttpCalloutMock.class, new TokenResponse(400, '{"error":"private"}', null));
+            Test.startTest();
+            OAuthTokenIssuanceResult wrapper = service.exchangeCode(authorization(null, VERIFIER));
+            Test.stopTest();
+            Assert.isTrue(wrapper.errorMessage.contains('OAuth 設定'));
+            Assert.isFalse(wrapper.errorMessage.contains('private'));
+            Assert.isNull(wrapper.refreshToken);
+            Assert.isNull(wrapper.accessToken);
+        }
     }
 }
