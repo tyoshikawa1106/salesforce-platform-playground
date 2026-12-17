@@ -159,12 +159,14 @@ function main({ env = process.env, now = () => new Date(), runGhCommand = runGh 
 
     // 実行時点のmain以外の結果では現在の障害状態を変更しない。
     if (!env.GITHUB_SHA) {
+        // 実行元コミットを識別できない場合は報告を見送る
         return;
     }
     // 比較対象はキャッシュしたrefではなくGitHub上の現在のmainとする。
     const currentMainSha = runGhCommand(['api', 'repos/{owner}/{repo}/commits/main', '--jq', '.sha']).trim();
     // 新しいコミットの失敗を古い成功で解消扱いしない。
     if (currentMainSha !== env.GITHUB_SHA) {
+        // 最新のコミットに古い検証結果を投稿しない
         return;
     }
 
@@ -179,19 +181,24 @@ function main({ env = process.env, now = () => new Date(), runGhCommand = runGh 
 
     // 一件の報告失敗で独立したチェックの通知を止めない。
     const failures = [];
+    // 検査ごとの判定結果を個別に通知
     for (const [checkName, result] of [
         ['Nightly npm audit', env.AUDIT_RESULT],
         ['Nightly npm checks', env.NPM_RESULT],
         ['Weekly Windows script checks', env.WINDOWS_RESULT]
     ]) {
+        // 一部の通知失敗後も残りの結果を報告
         try {
+            // 実行元と検査名を対応させて結果を送信
             reportCheck({ ...context, checkName, result });
         } catch (error) {
+            // 通知できなかった検査を理由付きで集約
             failures.push(checkName + '：' + error.message);
         }
     }
     // 全報告を試行した後に失敗したチェックをまとめて通知する。
     if (failures.length) {
+        // 通知漏れがあれば処理全体を失敗として終了
         throw new Error(failures.join('\n'));
     }
 }
