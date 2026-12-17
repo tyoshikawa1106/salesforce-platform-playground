@@ -8,6 +8,7 @@ const HISTORY_WIDTHS = {
     ApiType: 120, ApiVersion: 130, ClientVersion: 175, OptionsIsGet: 155, OptionsIsPost: 155,
     AuthenticationServiceId: 175, LoginGeoId: 185, Id: 170
 };
+// 絞り込み項目を履歴上の列に対応付け
 const FILTER_COLUMNS = {
     userId: 'UserId', loginType: 'LoginType', status: 'Status',
     sourceIp: 'SourceIp', application: 'Application', browser: 'Browser', platform: 'Platform',
@@ -54,18 +55,24 @@ export function searchRequest(month, filters, cutoff) {
     const request = { monthStart: month + '-01', cutoff };
     // 列単位で照合する条件を格納
     const historyFilter = {};
+    // 検索条件ごとに要求内の格納先を決定
     for (const [key, value] of Object.entries(filters)) {
         // 未入力の条件を除外
         if (!value)
+            // 未指定の条件を要求から省略
             continue;
         // 個別に指定できる検索条件を区別
         if (['day', 'userId', 'status', 'sourceIp', 'loginType', 'recordId'].includes(key))
+            // 直接検索できる値を要求の直下へ設定
             request[key] = value;
+        // 履歴明細で照合できる項目かを確認
         else if (Object.hasOwn(FILTER_COLUMNS, key))
+            // 明細照合用の条件に値を追加
             historyFilter[key] = value;
     }
     // 列条件がある場合だけ要求に追加
     if (Object.keys(historyFilter).length)
+        // 指定された明細条件を検索要求へ連結
         request.historyFilter = historyFilter;
     // 指定のある条件をまとめて返却
     return request;
@@ -115,6 +122,7 @@ export function displayRow(row, displayNames) {
     const formatted = { ...row, LoginTime: localTime(new Date(row.LoginTime)).replace(/-/g, '/') };
     // 氏名を取得できた場合だけ表示に反映
     if (displayNames)
+        // 表示名が得られない場合はユーザーIDを表示
         formatted.userDisplayName = displayNames[row.UserId] || row.UserId;
     // 画面と出力で共用する履歴行を返却
     return formatted;
@@ -128,6 +136,7 @@ export function displayRow(row, displayNames) {
 export function addToGroups(totals, page) {
     // 日別のキーは検索に使うローカル日付と一致させる。
     const dimensions = Object.entries(totals);
+    // ページ内の履歴を内訳別に集計
     for (const row of page.records) {
         // ユーザー名が同一でも ID 単位で集計
         const day = localTime(new Date(row.LoginTime)).slice(0, 10);
@@ -141,7 +150,9 @@ export function addToGroups(totals, page) {
             const existing = groups.get(value);
             // 既存の区分に件数を加算
             if (existing) {
+                // 同じ分類の出現件数を加算
                 existing.count++;
+                // 集計済みの分類は新規作成を省略
                 continue;
             }
             // ユーザー以外の表示名は取得値をそのまま使う。
@@ -158,9 +169,11 @@ export function addToGroups(totals, page) {
 export function chartGroups(totals, labels) {
     // 日付だけは新しい順、ほかの分類は件数順にする。
     const titles = { userId: 'ユーザー名', day: '日付' };
+    // 絞り込み項目ごとに対応する表示ラベルを参照
     for (const [key, field] of Object.entries(FILTER_COLUMNS)) {
         // ユーザー以外は項目名を見出しに使用
         if (key !== 'userId' && labels[field])
+            // 組織のラベルを検索条件の見出しに使用
             titles[key] = labels[field];
     }
     // 共通グラフの入力形式に合わせる。
@@ -219,6 +232,7 @@ export function loginHistoryExportSignal() {
         addEventListener(type, listener) {
             // 取消時の通知先を登録
             if (type === 'abort')
+                // 中断時に閉じるモーダルの通知先を登録
                 closeModal = listener;
         },
         /**
@@ -227,6 +241,7 @@ export function loginHistoryExportSignal() {
         removeEventListener(type, listener) {
             // 登録した通知先だけを解除
             if (type === 'abort' && closeModal === listener)
+                // 終了済みのモーダルへの通知を解除
                 closeModal = undefined;
         },
         /**
@@ -235,9 +250,13 @@ export function loginHistoryExportSignal() {
         cancel() {
             // 同じ出力の二重取消を防止
             if (aborted)
+                // 中断した出力から後続処理へ進まない
                 return;
+            // 進行中の取得からの保存を禁止
             aborted = true;
+            // 開いている確認画面を終了
             closeModal?.();
+            // 二重通知を防ぐため終了先を解除
             closeModal = undefined;
         }
     };
@@ -266,6 +285,7 @@ export function filterCaptions(labels) {
 export function filterLabel(key, value, username) {
     // ユーザーは識別子と表示名を区別
     if (key === 'userId')
+        // ユーザー名が未取得なら検索値をそのまま表示
         return username || value;
     // 通常の候補は元の値で表示
     return value;
@@ -283,7 +303,9 @@ export function emptyFilterGroups() {
  * 履歴から絞り込み候補を収集
  */
 export function collectFilterValues(groups, page) {
+    // 候補を収集する履歴列を条件ごとに選択
     for (const [key, column] of Object.entries(FILTER_COLUMNS)) {
+        // 今回のページから選択可能な値を抽出
         for (const record of page.records) {
             // 検索対象の列値を取得
             const raw = record[column];
@@ -295,6 +317,7 @@ export function collectFilterValues(groups, page) {
                 const label = filterLabel(key, value, page.displayNames?.[value] || page.usernames[value]);
                 // ユーザーだけログイン名を補足
                 const code = key === 'userId' ? page.usernames[value] : undefined;
+                // 同じ検索値の名称とコードを一組だけ登録
                 groups[key].set(value, { value, label, code });
             }
         }
