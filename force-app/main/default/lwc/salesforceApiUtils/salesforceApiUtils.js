@@ -9,6 +9,7 @@ export class ScreenInputError extends Error {}
 function isInternal(entry) {
     // 型が確定した DML エラーは本文だけを取り出す
     if (['System.DmlException', 'DmlException'].includes(entry?.exceptionType))
+        // DMLの入力エラーを内部障害の扱いから除外
         return false;
     // 例外の内部情報を含む応答を識別
     return entry?.stackTrace || (entry?.exceptionType &&
@@ -23,9 +24,11 @@ function publicMessage(entry) {
     const text = entry?.message;
     // 内部情報や文字列以外の値を除外
     if (isInternal(entry) || typeof text !== 'string')
+        // 内部情報と文字列以外を画面表示から除外
         return undefined;
     // 基盤が付加するシステムエラーの定型文は操作固有の案内に置き換える
     if (/^(?:Script-thrown exception|An internal server error has occurred|内部サーバーエラーが発生しました)/i.test(text))
+        // システムの定型文は呼び出し元の案内に置き換える
         return undefined;
     // 項目ラベルがあれば理由の先頭に付加
     return entry.fieldLabel && text ? entry.fieldLabel + '：' + text : text;
@@ -45,6 +48,7 @@ function fieldErrors(fields) {
 function responseMessages(body) {
     // 応答全体に内部情報がないか確認
     if (isInternal(body))
+        // 内部例外の明細を利用者向けの一覧に含めない
         return [];
     // 応答形式ごとにエラーの明細を抽出
     const entries = Array.isArray(body) ? body : [
@@ -63,6 +67,7 @@ function responseMessages(body) {
 export function multipleErrorLines(message) {
     // 文字列以外の改行分割を防止
     if (typeof message !== 'string')
+        // 文字列でない場合は要約を省略
         return undefined;
     // 空行と前後の空白を除いて理由を分離
     const lines = message.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -78,6 +83,7 @@ export function errorNoticePreview(message, limit = 5) {
     const reasons = multipleErrorLines(message);
     // 単一の案内は分割せず表示
     if (!reasons)
+        // 表示する理由がない場合は案内の作成を省略
         return undefined;
     // 要約と表示対象の理由をまとめる
     return {
@@ -102,22 +108,28 @@ export function errorNoticeText(message) {
 export function getErrorMessages(errors, fallbackMessage) {
     // 同じ案内の重複表示を防止
     const messages = new Set();
+    // 単一応答と複数応答を同じ順序で処理
     for (const error of (Array.isArray(errors) ? errors : [errors])) {
         // エラー情報のない要素を除外
         if (!error)
+            // 欠落した応答を集計から除外
             continue;
         // 画面の入力エラーを通信失敗と区別
         if (error instanceof ScreenInputError) {
+            // 画面側で検証したメッセージを重複なく採用
             messages.add(error.message);
+            // 入力エラーを通信障害として再処理しない
             continue;
         }
         // ゲートウェイの障害時は操作側の回復手順を表示
         const offline = [0, 408, 502, 503, 504].includes(error.status);
         // オフライン時は応答本文の利用を回避
         const details = offline ? [] : responseMessages(error.body);
+        // 公開できる明細がなければ代替文を使用
         for (const message of details.length ? details : [fallbackMessage]) {
             // 表示できる文字列だけを追加
             if (typeof message === 'string')
+                // 同じ案内を繰り返さず表示順を維持
                 messages.add(message);
         }
     }
@@ -164,6 +176,7 @@ export function createExportCancellation() {
             addEventListener(type, listener) {
                 // 取消用の通知先を登録
                 if (type === 'abort')
+                    // 中断時に通知する処理を登録
                     listeners.add(listener);
             },
             /**
@@ -172,6 +185,7 @@ export function createExportCancellation() {
             removeEventListener(type, listener) {
                 // 不要になった取消通知を解除
                 if (type === 'abort')
+                    // 終了した処理を中断通知から除外
                     listeners.delete(listener);
             }
         },
@@ -181,9 +195,13 @@ export function createExportCancellation() {
         abort() {
             // 取消の二重通知を防止
             if (cancelled)
+                // 中断済みの処理から後続操作に進まない
                 return;
+            // 後から登録された処理でも中断を認識可能にする
             cancelled = true;
+            // 待機している処理へ中断を通知
             listeners.forEach(listener => listener());
+            // 通知後の参照を解除
             listeners.clear();
         }
     };
@@ -195,10 +213,12 @@ export function createExportCancellation() {
 export function scrollToScreenStart(start) {
     // スクロール先がない場合は移動を省略
     if (!start?.scrollIntoView)
+        // スクロールできない環境では表示位置を維持
         return;
     // スクロール先には Lightning のページまたはモーダル本文の上余白も含める。
     start.style.scrollMarginBlockStart = 'var(--slds-g-spacing-4, 1rem)';
     // 利用者の視差効果の設定を確認
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    // 動きを減らす設定に合わせて案内の先頭へ移動
     start.scrollIntoView({ block: 'start', inline: 'nearest', behavior: reducedMotion ? 'instant' : 'smooth' });
 }
