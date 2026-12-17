@@ -18,7 +18,7 @@
 | [TestDataDeleteBatchService](../../../../../force-app/main/default/classes/TestDataDeleteBatchService.cls)   | 実行条件、削除結果の集計、抽出条件、継続可否の判定。               | [TestDataDeleteBatchServiceTest](../../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)   |
 | [TestDataDeleteBatchSelector](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelector.cls) | 実効権限、QueryLocator、残存件数、標準ジョブの検索。               | [TestDataDeleteBatchSelectorTest](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls) |
 | [TestDataDeleteBatchWrapper](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapper.cls)   | 固定計画の保持、処理位置、スコープ間集計。                         | [TestDataDeleteBatchWrapperTest](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)   |
-| [TestDataDeleteService](../../../../../force-app/main/default/classes/TestDataDeleteService.cls)             | 固定対象と順序、削除機能専用の環境判定。                           | [TestDataDeleteServiceTest](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             |
+| [TestDataDeleteService](../../../../../force-app/main/default/classes/TestDataDeleteService.cls)             | 固定対象と順序、共通の組織判定。                                   | [TestDataDeleteServiceTest](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             |
 
 ### 関連コンポーネント
 
@@ -56,6 +56,8 @@
 
 対象のオブジェクトと抽出条件はバッチが決定する。同じ条件で削除後の残件数も照合する。
 
+削除直前に全レコードの型とIDを現在の対象に照合する。取引先責任者と価格表エントリは、対象IDが現在の抽出条件を満たすか再照会する。1件でも一致しなければ、その処理単位は全件削除せずに例外で停止する。
+
 ```sql
 SELECT Id FROM {対象オブジェクト} WHERE {削除対象条件} ALL ROWS
 ```
@@ -72,7 +74,7 @@ SELECT Id FROM {対象オブジェクト} WHERE {削除対象条件} ALL ROWS
 
 | 必要な権限・前提条件                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 画面と同じ開発環境・実効権限を、開始時・スコープ処理前・次のバッチ登録前に確認する。                                                                       |
+| 画面と同じ組織区分・実効権限を、開始時・スコープ処理前・次のバッチ登録前に確認する。                                                                       |
 | 全件削除は`Modify All Data`を持つユーザーでユーザーモードの参照・削除として実施する。                                                                      |
 | ファイルは実行ユーザーが参照できる範囲を対象にする。                                                                                                       |
 | 受付時と非同期の開始時に同機能の別ジョブを確認。同時受付が競合した場合も、競合したジョブを削除前に拒否する。競合時に必ずどちらか一方が成功する保証はない。 |
@@ -139,12 +141,12 @@ SELECT Id FROM {対象オブジェクト} WHERE {削除対象条件} ALL ROWS
 
 ### 既知の差異・確認事項
 
-| 項目           | 内容                                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 環境判定       | 環境判定は削除機能専用。                                                                                             |
-| Sandbox        | SandboxではないDeveloper Edition、または`IsSandbox=true`かつ`TrialExpirationDate`が未来のScratch Orgだけを許可する。 |
-| 通常運用       | 通常のSandbox、本番、期限切れScratchは拒否する。                                                                     |
-| 組織固有の処理 | 組織固有の自動化・自己参照・追加参照を含む全件削除の成立は、対象組織の管理者が確認する。                             |
+| 項目           | 内容                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| 環境判定       | 画面とバッチの両方で`OrgEnvironment.isSandbox()`を使用する。                             |
+| Sandbox        | Scratch Org・Sandbox（`Organization.IsSandbox = true`）のみ許可する。                    |
+| 通常運用       | Developer Edition、本番、判定失敗時は拒否する。                                          |
+| 組織固有の処理 | 組織固有の自動化・自己参照・追加参照を含む全件削除の成立は、対象組織の管理者が確認する。 |
 
 ### テストコードと確認内容
 

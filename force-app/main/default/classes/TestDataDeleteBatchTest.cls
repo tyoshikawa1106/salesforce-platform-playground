@@ -4,21 +4,10 @@
 @IsTest
 private with sharing class TestDataDeleteBatchTest {
 
-    private static TestDataDeleteService service = new TestDataDeleteService();
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static List<Organization> organizations = [
-        SELECT
-             IsSandbox
-            ,OrganizationType
-            ,TrialExpirationDate
-        FROM
-            Organization
-        LIMIT 1
-    ];
-    private static Boolean deletionAllowed = service.getEnvironment(organizations) == TestDataDeleteService.Environment.DEVELOPMENT;
-    private static String environmentError = deletionAllowed ? '' : '開発組織と「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
+    private static Boolean deletionAllowed = OrgEnvironment.isSandbox();
+    private static String environmentError = deletionAllowed ? '' : 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
 
     /**
      * テストデータ削除バッチ
@@ -386,5 +375,53 @@ private with sharing class TestDataDeleteBatchTest {
         Assert.isFalse(records.hasNext());
         batch.execute(context, new List<SObject>{ record });
         Assert.areEqual(1, readState(batch).successCount);
+    }
+
+    /**
+     * 直接呼び出しでも対象外の組織では削除せず、許可時だけ削除
+     */
+    @IsTest
+    static void testExecute8() {
+        System.runAs(testAdminUser) {
+            Account target = new Account(Name = '組織判定');
+            insert target;
+            List<SObject> scope = new List<SObject>{ target };
+            TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
+            plan.position = plan.objectNames.indexOf('Account');
+            Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            new TestDataDeleteBatch(plan).execute(null, scope);
+            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :target.Id]);
+            OrgEnvironment.sandboxOverride = true;
+            new TestDataDeleteBatch(plan).execute(null, scope);
+            Test.stopTest();
+            Assert.areEqual(0, [SELECT COUNT() FROM Account WHERE Id = :target.Id]);
+        }
+    }
+
+    /** 計画外の型が混ざる場合は正しい対象も含めて削除を拒否 */
+    @IsTest
+    static void testExecute9() {
+        System.runAs(testAdminUser) {
+            Account parent = new Account(Name = '保持対象');
+            insert as user parent;
+            Contact child = new Contact(LastName = '削除候補', AccountId = parent.Id);
+            insert as user child;
+            TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
+            plan.position = plan.objectNames.indexOf('Contact');
+            Test.startTest();
+            OrgEnvironment.sandboxOverride = true;
+            try {
+                new TestDataDeleteBatch(plan).execute(null, new List<SObject>{ child, parent });
+                Assert.fail();
+            } catch (TestDataDeleteBatch.DeleteRunException e) {
+                Assert.isTrue(e.getMessage().contains('計画'));
+            }
+            Assert.areEqual(1, [SELECT COUNT() FROM Contact WHERE Id = :child.Id WITH USER_MODE]);
+            new TestDataDeleteBatch(plan).execute(null, new List<SObject>{ child });
+            Test.stopTest();
+            Assert.areEqual(0, [SELECT COUNT() FROM Contact WHERE Id = :child.Id WITH USER_MODE]);
+            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :parent.Id WITH USER_MODE]);
+        }
     }
 }

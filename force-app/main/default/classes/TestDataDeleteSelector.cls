@@ -3,24 +3,6 @@
  */
 public with sharing class TestDataDeleteSelector {
     /**
-     * 削除の環境判定に必要な組織情報
-     * @return 組織種別とScratchの有効期限
-     */
-    public List<Organization> getOrganizations() {
-        // 利用者の設定参照権限に依存せず組織種別を取得
-        return [
-            SELECT
-                 IsSandbox
-                ,OrganizationType
-                ,TrialExpirationDate
-            FROM
-                Organization
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-    }
-
-    /**
      * 実行ユーザーの実効権限
      * @return 合成済み実効権限
      */

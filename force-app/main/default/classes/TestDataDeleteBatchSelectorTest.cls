@@ -59,21 +59,6 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     }
 
     /**
-     * 削除可否の判定に必要なSandbox区分と組織種別を取得
-     */
-    @IsTest
-    static void testGetOrganizations() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            List<Organization> organizations = selector.getOrganizations();
-            Test.stopTest();
-            Assert.areEqual(1, organizations.size());
-            Assert.isNotNull(organizations[0].IsSandbox);
-            Assert.isTrue(String.isNotBlank(organizations[0].OrganizationType));
-        }
-    }
-
-    /**
      * 実行ユーザーの全データ編集権限を取得
      */
     @IsTest
@@ -172,6 +157,9 @@ private with sharing class TestDataDeleteBatchSelectorTest {
             String standardFilter = service.getStageRecordFilter(standardPlan);
             List<SObject> standardScope = collectScope(selector.getRecords('PricebookEntry', standardFilter));
             Assert.areEqual(1, standardScope.size());
+            Set<Id> ids = new Set<Id>{ standardScope[0].Id };
+            Assert.areEqual(0, selector.countStageRecords('PricebookEntry', customFilter, ids));
+            Assert.areEqual(1, selector.countStageRecords('PricebookEntry', standardFilter, ids));
             Test.stopTest();
         }
     }

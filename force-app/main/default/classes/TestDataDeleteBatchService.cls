@@ -6,7 +6,7 @@ public with sharing class TestDataDeleteBatchService {
      * 実効権限と削除対象の検証
      * @param current 現在の削除計画
      * @param permissions 実行ユーザーの実効権限
-     * @param environment 開発環境の判定結果
+     * @param environment 実行環境の判定結果
      * @return 拒否理由を反映した集計値
      */
     public TestDataDeleteBatchWrapper checkExecution(
@@ -21,11 +21,11 @@ public with sharing class TestDataDeleteBatchService {
         }
         // 組織・実効権限を各非同期トランザクションで再確認
         if (
-            environment != TestDataDeleteService.Environment.DEVELOPMENT ||
+            environment != TestDataDeleteService.Environment.SANDBOX ||
             permissions.isEmpty() ||
             permissions[0].PermissionsModifyAllData != true
         ) {
-            wrapper.errorMessage = '開発組織と「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
+            wrapper.errorMessage = 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
             return wrapper;
         }
         // 外部から書き換えられた計画を固定の許可リストと照合

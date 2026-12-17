@@ -6,10 +6,6 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
     private TaskCleanupBatchService service = new TaskCleanupBatchService();
     private TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
 
-    // 開始・削除で同じ組織判定を使い、処理単位ごとの再照会を避ける
-    // 組織の設定変更なしで許可と拒否の両方を検証するために公開
-    @TestVisible
-    private Boolean isSandbox = OrgEnvironment.isSandbox();
     private Datetime cutoffExclusive;
 
     /**
@@ -19,7 +15,7 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
      */
     public Database.QueryLocator start(Database.BatchableContext context) {
         // 直接起動でも対象外の組織では候補を取得しない
-        if (this.isSandbox != true) {
+        if (OrgEnvironment.isSandbox() != true) {
             throw new AsyncException('未完了ToDoの削除はSandboxでのみ実行できます。');
         }
         // 実行ユーザーのタイムゾーンで開始日を取得
@@ -39,7 +35,7 @@ public with sharing class TaskCleanupBatch implements Database.Batchable<SObject
      */
     public void execute(Database.BatchableContext context, List<Task> scope) {
         // 開始判定を通過していない処理単位では削除しない
-        if (this.isSandbox != true || this.cutoffExclusive == null) {
+        if (OrgEnvironment.isSandbox() != true || this.cutoffExclusive == null) {
             throw new AsyncException('未完了ToDoの削除開始条件を満たしていません。');
         }
         // 現在も対象のToDoを削除までロック

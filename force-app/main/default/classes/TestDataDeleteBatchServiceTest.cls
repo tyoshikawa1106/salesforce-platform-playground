@@ -120,14 +120,14 @@ private with sharing class TestDataDeleteBatchServiceTest {
                     TestDataDeleteService.Environment.DISALLOWED
                 );
             Assert.isNotNull(environmentResult.errorMessage);
-            Assert.isTrue(environmentResult.errorMessage.contains('開発組織'));
+            Assert.isTrue(environmentResult.errorMessage.contains('Scratch Org・Sandbox'));
 
             // 実効権限不足を拒否
             environmentResult = service
                 .checkExecution(
                     new TestDataDeleteBatchWrapper(),
                     access(false),
-                    TestDataDeleteService.Environment.DEVELOPMENT
+                    TestDataDeleteService.Environment.SANDBOX
                 );
             Assert.isTrue(environmentResult.errorMessage.contains('権限'));
 
@@ -135,14 +135,14 @@ private with sharing class TestDataDeleteBatchServiceTest {
             TestDataDeleteBatchWrapper environmentPlan = new TestDataDeleteBatchWrapper();
             environmentPlan.objectNames[0] = 'User';
             environmentResult = service
-                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.SANDBOX);
             Assert.isTrue(environmentResult.errorMessage.contains('不正'));
 
             // 実行可能な取引先削除段階を許可
             environmentPlan = new TestDataDeleteBatchWrapper();
             environmentPlan.position = environmentPlan.objectNames.indexOf('Account');
             environmentResult = service
-                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+                .checkExecution(environmentPlan, access(true), TestDataDeleteService.Environment.SANDBOX);
             Assert.areEqual('', environmentResult.errorMessage);
             Assert.isTrue(environmentResult.targetObjectExists);
 
@@ -152,7 +152,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
             filesPlan.position = filesPlan.objectNames.indexOf('ContentDocument');
 
             TestDataDeleteBatchWrapper filesResult = service
-                .checkExecution(filesPlan, access(true), TestDataDeleteService.Environment.DEVELOPMENT);
+                .checkExecution(filesPlan, access(true), TestDataDeleteService.Environment.SANDBOX);
 
             Assert.areEqual('', filesResult.errorMessage);
 
@@ -160,7 +160,7 @@ private with sharing class TestDataDeleteBatchServiceTest {
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
             current.errorMessage = '前のスコープで停止';
 
-            TestDataDeleteBatchWrapper rejected = service.checkExecution(current, new List<UserPermissionAccess>(), TestDataDeleteService.Environment.DEVELOPMENT);
+            TestDataDeleteBatchWrapper rejected = service.checkExecution(current, new List<UserPermissionAccess>(), TestDataDeleteService.Environment.SANDBOX);
             Assert.areEqual(current.errorMessage, rejected.errorMessage);
             Test.stopTest();
         }

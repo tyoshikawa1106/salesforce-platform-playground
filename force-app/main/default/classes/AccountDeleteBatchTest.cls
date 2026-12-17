@@ -12,7 +12,7 @@ private with sharing class AccountDeleteBatchTest {
     @IsTest
     static void testExecute1() {
         System.runAs(testAdminUser) {
-            Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
+            Boolean sandbox = OrgEnvironment.isSandbox();
             Account account = new Account(Name = '削除対象');
             insert account;
             AccountDeleteBatch batch = new AccountDeleteBatch();
@@ -34,7 +34,7 @@ private with sharing class AccountDeleteBatchTest {
                 FROM
                     Account
             ];
-            Assert.areEqual(developmentEnvironment ? 0 : 1, accountCount);
+            Assert.areEqual(sandbox ? 0 : 1, accountCount);
             AsyncApexJob job = [
                 SELECT
                      Status
@@ -55,7 +55,7 @@ private with sharing class AccountDeleteBatchTest {
     @IsTest
     static void testExecute2() {
         System.runAs(testAdminUser) {
-            Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
+            Boolean sandbox = OrgEnvironment.isSandbox();
             Account first = new Account(Name = '前半');
             insert first;
             Account gone = new Account(Name = '削除済み');
@@ -72,18 +72,38 @@ private with sharing class AccountDeleteBatchTest {
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Test.stopTest();
             Map<String, Object> wrapper = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(developmentEnvironment ? 2 : 0, (Integer) wrapper.get('successCount'));
-            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) wrapper.get('failureCount'));
+            Assert.areEqual(sandbox ? 2 : 0, (Integer) wrapper.get('successCount'));
+            Assert.areEqual(sandbox ? 1 : 3, (Integer) wrapper.get('failureCount'));
             Map<String, Object> details = (Map<String, Object>) wrapper.get('errorCounts');
-            String expectedCode = developmentEnvironment ? 'ENTITY_IS_DELETED' : 'EXECUTION_BLOCKED';
-            Assert.areEqual(developmentEnvironment ? 1 : 3, (Integer) details.get(expectedCode));
+            String expectedCode = sandbox ? 'ENTITY_IS_DELETED' : 'EXECUTION_BLOCKED';
+            Assert.areEqual(sandbox ? 1 : 3, (Integer) details.get(expectedCode));
             Integer accountCount = [
                 SELECT
                      COUNT()
                 FROM
                     Account
             ];
-            Assert.areEqual(developmentEnvironment ? 0 : 2, accountCount);
+            Assert.areEqual(sandbox ? 0 : 2, accountCount);
+        }
+    }
+
+    /**
+     * 直接呼び出しでも対象外の組織では削除せず、許可時だけ削除
+     */
+    @IsTest
+    static void testExecute3() {
+        System.runAs(testAdminUser) {
+            Account target = new Account(Name = '組織判定');
+            insert target;
+            List<SObject> scope = new List<SObject>{ target };
+            Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            new AccountDeleteBatch().execute(null, scope);
+            Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :target.Id]);
+            OrgEnvironment.sandboxOverride = true;
+            new AccountDeleteBatch().execute(null, scope);
+            Test.stopTest();
+            Assert.areEqual(0, [SELECT COUNT() FROM Account WHERE Id = :target.Id]);
         }
     }
 }

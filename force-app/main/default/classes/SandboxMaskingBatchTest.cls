@@ -487,4 +487,23 @@ private class SandboxMaskingBatchTest {
             Assert.areEqual('0005111224', contacts[0].Fax);
         }
     }
+
+    /** 終了処理の直接呼び出しでも後続登録と結果投稿を拒否 */
+    @IsTest
+    static void testFinish() {
+        System.runAs(testAdminUser) {
+            SandboxMaskingBatch batch = createBatch('Account', false);
+            Test.startTest();
+            Integer before = Limits.getDmlStatements();
+            try {
+                batch.finish(null);
+                Assert.fail();
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('Sandbox'));
+            }
+            Assert.areEqual(before, Limits.getDmlStatements());
+            Test.stopTest();
+            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex']);
+        }
+    }
 }

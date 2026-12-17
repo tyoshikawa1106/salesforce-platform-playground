@@ -21,7 +21,7 @@ private with sharing class TaskCleanupBatchTest {
 
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
-            batch.isSandbox = true;
+            OrgEnvironment.sandboxOverride = true;
             Database.QueryLocatorIterator candidates = batch.start(null).iterator();
             Set<Id> selected = new Set<Id>();
             while (candidates.hasNext()) {
@@ -62,7 +62,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
-            batch.isSandbox = true;
+            OrgEnvironment.sandboxOverride = true;
             Id jobId = Database.executeBatch(batch);
             Test.stopTest();
 
@@ -130,7 +130,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
-            batch.isSandbox = true;
+            OrgEnvironment.sandboxOverride = true;
             Database.executeBatch(batch);
             Test.stopTest();
 
@@ -168,7 +168,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             TaskCleanupBatch batch = new TaskCleanupBatch();
-            batch.isSandbox = true;
+            OrgEnvironment.sandboxOverride = true;
             Database.QueryLocator locator = batch.start(null);
             Database.QueryLocatorIterator candidates = locator.iterator();
             Task selected = (Task)candidates.next();
@@ -199,7 +199,7 @@ private with sharing class TaskCleanupBatchTest {
     static void testStart() {
         System.runAs(testAdminUser) {
             TaskCleanupBatch batch = new TaskCleanupBatch();
-            batch.isSandbox = false;
+            OrgEnvironment.sandboxOverride = false;
             Test.startTest();
             try {
                 batch.start(null);
@@ -214,6 +214,29 @@ private with sharing class TaskCleanupBatchTest {
                 Assert.isTrue(e.getMessage().contains('開始条件'));
             }
             Test.stopTest();
+        }
+    }
+
+    /** 開始条件を満たしていても削除時点で対象外なら保持 */
+    @IsTest
+    static void testExecute5() {
+        System.runAs(testAdminUser) {
+            Task target = new Task(Subject = '削除直前の再判定');
+            insert as user target;
+            Test.setCreatedDate(target.Id, System.now().addYears(-4));
+            TaskCleanupBatch batch = new TaskCleanupBatch();
+            Test.startTest();
+            OrgEnvironment.sandboxOverride = true;
+            Assert.isTrue(batch.start(null).iterator().hasNext());
+            OrgEnvironment.sandboxOverride = false;
+            try {
+                batch.execute(null, new List<Task>{ target });
+                Assert.fail();
+            } catch (AsyncException e) {
+                Assert.isTrue(e.getMessage().contains('開始条件'));
+            }
+            Test.stopTest();
+            Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE Id = :target.Id WITH USER_MODE]);
         }
     }
 }

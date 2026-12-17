@@ -60,6 +60,8 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         if (String.isNotEmpty(this.wrapper.errorMessage)) {
             return;
         }
+        // 直接呼び出しの対象も開始時の削除計画と照合
+        validateScope(scope);
         // DMLはバッチ入口に置き実行ユーザーの権限を適用
         try {
             List<Database.DeleteResult> results = Database.delete(scope, false, AccessLevel.USER_MODE);
@@ -67,6 +69,41 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
         } catch (DmlException e) {
             String reasons = TestDataDeleteBatchService.describeFailure(e);
             throw new AsyncException('テストデータの削除：' + reasons, e);
+        }
+    }
+
+    /**
+     * 削除対象の型と現在の段階の照合
+     * @param scope 削除要求を受けたレコード
+     */
+    private void validateScope(List<SObject> scope) {
+        String objectName = this.wrapper.objectNames[this.wrapper.position];
+        Schema.SObjectType expected = Schema.getGlobalDescribe().get(objectName);
+        Set<Id> ids = new Set<Id>();
+        // 一件でも計画外なら処理単位全体を拒否
+        for (SObject record : scope) {
+            Id recordId = record?.Id;
+            if (recordId == null || record.getSObjectType() != expected || recordId.getSObjectType() != expected) {
+                throw new DeleteRunException('削除対象が現在の計画と一致しません。');
+            }
+            ids.add(recordId);
+        }
+        // 型の確認を終えた対象だけを段階別に照合
+        validateStage(objectName, ids);
+    }
+
+    /**
+     * 取引先責任者の連動削除と価格の削除順序の保護
+     * @param objectName 固定計画の対象名
+     * @param ids 型を照合済みの対象ID
+     */
+    private void validateStage(String objectName, Set<Id> ids) {
+        if (!ids.isEmpty() && (objectName == 'Contact' || objectName == 'PricebookEntry')) {
+            String filter = this.service.getStageRecordFilter(this.wrapper);
+            Integer matched = this.selector.countStageRecords(objectName, filter, ids);
+            if (matched != ids.size()) {
+                throw new DeleteRunException('削除対象が現在の段階と一致しません。');
+            }
         }
     }
 
@@ -130,9 +167,8 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     private TestDataDeleteBatchWrapper checkCurrentAccess() {
         // 同期受付時の判定を非同期トランザクションへ持ち越さない
         List<UserPermissionAccess> permissions = this.selector.getPermissions();
-        // 各トランザクションで通常Sandboxを拒否
-        List<Organization> organizations = this.selector.getOrganizations();
-        TestDataDeleteService.Environment environment = this.definitionService.getEnvironment(organizations);
+        // 各トランザクションで実行先を再確認
+        TestDataDeleteService.Environment environment = this.definitionService.getEnvironment();
         // 判定の戻り値を入口でバッチ状態へ反映
         TestDataDeleteBatchWrapper result = this.service.checkExecution(this.wrapper, permissions, environment);
         return result;

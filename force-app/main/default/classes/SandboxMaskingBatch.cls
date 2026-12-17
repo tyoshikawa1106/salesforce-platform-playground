@@ -165,6 +165,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @param context 実行中のバッチコンテキスト
      */
     public void finish(Database.BatchableContext context) {
+        // 対象外の組織や権限喪失時は後続登録と結果投稿を行わない
+        List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
+        this.definition.requireAccess(permissions);
         // 実行中のジョブだけを照会
         List<AsyncApexJob> jobs = this.selector.selectJobs(context.getJobId());
         // 実行者を確認できたジョブに限り後続処理へ進む

@@ -10,27 +10,27 @@ public with sharing class AccountDeleteService {
      */
     public String getBlockMessage(List<UserPermissionAccess> permissions) {
         // 公開入口では現在の環境と実効権限を取得
-        Boolean developmentEnvironment = OrgEnvironment.isDevelopmentEnvironment();
+        Boolean sandbox = OrgEnvironment.isSandbox();
         // 参照と削除の両方の権限を必須にする
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 実効権限が取得できない場合も許可しない
         UserPermissionAccess access = permissions == null || permissions.isEmpty() ? null : permissions[0];
         // 許可された環境で全データ編集と取引先の参照・削除が可能か判定
-        return getBlockMessageForConditions(developmentEnvironment, access?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
+        return getBlockMessageForConditions(sandbox, access?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
     }
 
     /**
      * 環境・権限による開始判定
-     * @param developmentEnvironment 開発環境か
+     * @param sandbox Sandbox区分か
      * @param canModifyAllData すべてのデータの編集権限
      * @param canReadAndDelete 取引先の参照と削除の両方が許可されているか
      * @return 許可時は空文字、それ以外は拒否理由
      */
     @TestVisible
-    private String getBlockMessageForConditions(Boolean developmentEnvironment, Boolean canModifyAllData, Boolean canReadAndDelete) {
+    private String getBlockMessageForConditions(Boolean sandbox, Boolean canModifyAllData, Boolean canReadAndDelete) {
         // 本番と不明な環境で削除を開始しない
-        if (developmentEnvironment != true) {
-            return 'Scratch Org・Developer Edition・Sandboxでのみ実行できます。';
+        if (sandbox != true) {
+            return 'Scratch Org・Sandboxでのみ実行できます。';
         }
         if (canModifyAllData != true) {
             return '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';

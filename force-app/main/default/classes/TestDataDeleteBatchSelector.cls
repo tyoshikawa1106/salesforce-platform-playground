@@ -3,24 +3,6 @@
  */
 public with sharing class TestDataDeleteBatchSelector {
     /**
-     * 削除の環境判定に必要な組織情報
-     * @return 組織種別とScratchの有効期限
-     */
-    public List<Organization> getOrganizations() {
-        // 利用者の設定参照権限に依存せず組織種別を取得
-        return [
-            SELECT
-                 IsSandbox
-                ,OrganizationType
-                ,TrialExpirationDate
-            FROM
-                Organization
-            WITH SYSTEM_MODE
-            LIMIT 1
-        ];
-    }
-
-    /**
      * 実行ユーザーの実効権限
      * @return 合成済み実効権限
      */
@@ -133,5 +115,18 @@ public with sharing class TestDataDeleteBatchSelector {
             recordFilter +
             ' ALL ROWS';
         return Database.countQueryWithBinds(query, new Map<String, Object>(), AccessLevel.USER_MODE);
+    }
+
+    /**
+     * 削除直前に現在の段階を満たす件数を確認
+     * @param objectName 固定計画の対象名
+     * @param recordFilter 開始時と共通の抽出条件
+     * @param ids 処理単位の対象ID
+     * @return 条件に一致する件数
+     */
+    public Integer countStageRecords(String objectName, String recordFilter, Set<Id> ids) {
+        // 処理単位のIDはバインドし、対象を拡張しない
+        String query = 'SELECT COUNT() FROM ' + objectName + ' WHERE Id IN :ids AND ' + recordFilter + ' ALL ROWS';
+        return Database.countQueryWithBinds(query, new Map<String, Object>{ 'ids' => ids }, AccessLevel.USER_MODE);
     }
 }
