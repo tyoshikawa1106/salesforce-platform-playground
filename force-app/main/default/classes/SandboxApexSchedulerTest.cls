@@ -40,7 +40,8 @@ private with sharing class SandboxApexSchedulerTest {
                 AND
                     JobType = 'BatchApex'
             ];
-            Assert.areEqual(1, batchCount);
+            // 登録条件を模擬しても発火時には実際の組織区分で制限される
+            Assert.areEqual(OrgEnvironment.isSandbox() ? 1 : 0, batchCount);
         }
     }
 
