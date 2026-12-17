@@ -58,6 +58,7 @@ export function buildSaveRequest(records, changes) {
     const entries = Object.entries(changes);
     // クライアント側でも更新上限を強制
     if (!entries.length || entries.length > 200) {
+        // 範囲外の変更件数では一括更新を中止
         throw new ScreenInputError('変更件数は1〜200件にしてください。');
     }
     // 変更値と読取時点の日時を別々に送信
@@ -68,6 +69,7 @@ export function buildSaveRequest(records, changes) {
         const original = originals.get(id);
         // 不正な状態で保存を実行しない
         if (!original || !original.LastModifiedDate || ('OwnerId' in fields && !fields.OwnerId)) {
+            // 競合確認や所有者変更に必要な値の不足を通知
             throw new ScreenInputError('所有者と更新前の情報を確認してください。');
         }
         // Apexへ渡す項目を許可リストに限定
@@ -100,6 +102,7 @@ function createOptions(metadata, value) {
     ];
     // 非アクティブな既存値も空欄に置き換えず表示
     if (value && !options.some((option) => option.value === value)) {
+        // 現行の選択肢にない保存値も識別できるよう末尾へ追加
         options.push({ label: `${value}（現在の値）`, value });
     }
     // レコードタイプ別の選択肢を表示へ返却

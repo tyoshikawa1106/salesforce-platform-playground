@@ -19,6 +19,7 @@ export default class AccountMassUpdate extends LightningElement {
      * 一括更新エラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -33,6 +34,7 @@ export default class AccountMassUpdate extends LightningElement {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -89,6 +91,7 @@ export default class AccountMassUpdate extends LightningElement {
     disconnectedCallback() {
         // 検索またはページ移動が所有するロックだけを解放
         if (this.navigationRequest)
+            // 離脱前の移動待ちを解除
             this.finishNavigation();
     }
 
@@ -203,6 +206,7 @@ export default class AccountMassUpdate extends LightningElement {
      * 保存結果のエラー表示判定
      */
     get hasSaveFailures() {
+        // 行ごとの失敗が一件でもあれば注意を表示
         return Object.values(this.errors).some(Boolean);
     }
 
@@ -212,8 +216,10 @@ export default class AccountMassUpdate extends LightningElement {
     get emptyMessage() {
         // 途中ページの空結果を検索範囲全体の0件と区別
         if (this.pageIndex === 0 && this.hasNext) {
+            // 空のページでも後続の検索結果へ案内
             return 'このページに表示できる法人取引先はありません。次のページへ進めます。';
         }
+        // 先頭の該当なしと前ページに戻れる状態を区別
         return this.pageIndex > 0 ? 'このページに表示できる法人取引先はありません。前のページへ戻れます。' : '条件に一致する法人取引先はありません。';
     }
 
@@ -247,6 +253,7 @@ export default class AccountMassUpdate extends LightningElement {
         try {
             // 処理中に遅れて届いたイベントを無視
             if (this.busy) {
+                // 進行中の操作を優先して重複要求を抑止
                 return;
             }
             // 行と項目をイベント発生元から特定
@@ -255,6 +262,7 @@ export default class AccountMassUpdate extends LightningElement {
             const value = field === 'OwnerId' ? event.detail.recordId : event.detail.value;
             // 権限がない項目のイベントを反映しない
             if (!this.editableFields.includes(field)) {
+                // 編集対象外の項目を更新候補に含めない
                 return;
             }
             // 元の値との差分だけを保持
@@ -279,6 +287,7 @@ export default class AccountMassUpdate extends LightningElement {
         try {
             // 処理中の連打を抑止
             if (this.navigationDisabled) {
+                // 処理中のページ移動を抑止
                 return;
             }
             // 入力要素の妥当性と期間の前後関係を確認
@@ -290,7 +299,9 @@ export default class AccountMassUpdate extends LightningElement {
             }, true);
             // 無効な条件で既存の変更を破棄しない
             this.errorMessage = validateSearch(this.filters);
+            // 入力検証と画面エラーの両方を確認
             if (!valid || this.errorMessage) {
+                // エラーを修正するまで現在の一覧を維持
                 return;
             }
             // 破棄確認から先頭ページの取得までを同じ要求で管理する。
@@ -309,12 +320,14 @@ export default class AccountMassUpdate extends LightningElement {
         try {
             // 処理中はページ境界を変更しない
             if (this.navigationDisabled) {
+                // 処理中のページ移動を抑止
                 return;
             }
             // 前後のボタンから目的ページを決定
             const next = event.target.name === 'next';
             // 境界外の操作を拒否
             if ((next && !this.hasNext) || (!next && this.pageIndex === 0)) {
+                // 先頭と末尾を越える取得を防止
                 return;
             }
             // ページ移動先は確認を開始したときの境界に固定
@@ -349,15 +362,18 @@ export default class AccountMassUpdate extends LightningElement {
                 const confirmed = await LightningConfirm.open({ message, label: '変更の破棄を確認', variant: 'header' });
                 // 現在の画面で確認できた場合だけ取得へ進む。
                 if (!confirmed || request !== this.navigationRequest)
+                    // キャンセル済みまたは失効した移動を中止
                     return;
             }
             // 検索中に離脱した場合も応答を反映しない。
             // 新しいページを取得するまで0件とは確定できない
             this.pageConfirmedEmpty = false;
+            // 確定条件とページ境界を使って移動先を取得
             await this.fetchPage(target, anchor, filters, request);
         } catch (error) {
             // 以前の画面に属する失敗を現在のエラーにしない。
             if (request !== this.navigationRequest)
+                // 後から受け付けたページ移動を優先
                 return;
             // 診断用に操作を区別
             this.reportClientError(error, searching ? 'handleSearch' : 'handlePage', 'processing');
@@ -366,6 +382,7 @@ export default class AccountMassUpdate extends LightningElement {
         } finally {
             // 古い確認や照会の終了では新しい操作を解放しない。
             if (request === this.navigationRequest)
+                // ページ移動の完了後に操作を再開
                 this.finishNavigation();
         }
     }
@@ -378,6 +395,7 @@ export default class AccountMassUpdate extends LightningElement {
         try {
             // 保存中は取消しない
             if (this.busy) {
+                // 進行中の操作を優先して重複要求を抑止
                 return;
             }
             // 検索時の元データへ戻す
@@ -402,6 +420,7 @@ export default class AccountMassUpdate extends LightningElement {
         try {
             // 空更新と二重保存を防止
             if (this.saveDisabled) {
+                // 保存条件が整うまで変更を送信しない
                 return;
             }
             // 所有者や選択欄の入力エラーを表示
@@ -413,8 +432,10 @@ export default class AccountMassUpdate extends LightningElement {
             }, true);
             // 入力が正しいときだけサーバーへ送る
             if (!valid) {
+                // 入力欄のエラーを残して修正を待つ
                 return;
             }
+            // 処理後の案内が見えるよう画面先頭へ移動
             scrollToScreenStart(this.template.querySelector('main'));
             // 保存中の編集を止める
             this.busy = true;
@@ -424,6 +445,7 @@ export default class AccountMassUpdate extends LightningElement {
             this.message = '';
             // 入力値と変更状態を一覧へ反映
             this.refreshRows();
+            // 保存要求から結果反映までの例外を処理
             try {
                 // 変更項目と検索時の日時を送信
                 const request = buildSaveRequest(this.records, this.changes);
@@ -433,6 +455,7 @@ export default class AccountMassUpdate extends LightningElement {
                 if (result.errorMessage) {
                     // サーバーで判定した拒否理由を表示
                     this.errorMessage = result.errorMessage;
+                    // 失敗理由を表示したまま後続操作を中止
                     return;
                 }
                 // 成功した行を再保存しないよう即座に除外
@@ -441,9 +464,13 @@ export default class AccountMassUpdate extends LightningElement {
                 this.errors = result.errors || {};
                 // 成功と失敗は該当する件数だけを案内
                 const savedCount = result.successIds.length;
+                // 行ごとのエラーから保存失敗件数を集計
                 const failedCount = Object.keys(this.errors).length;
+                // 保存済みの件数だけを成功通知に反映
                 this.message = savedCount ? `${savedCount}件を保存しました。` : '';
+                // 一部または全件の保存に失敗した場合を判定
                 if (failedCount) {
+                    // 保存できなかった行の確認先を追記
                     this.message += `${failedCount}件を保存できませんでした。一覧の「状態」を確認してください。`;
                 }
                 // 保存と再取得の失敗を区別して案内
@@ -451,6 +478,7 @@ export default class AccountMassUpdate extends LightningElement {
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 if (!getApexMessage(error))
+                    // 保存処理の例外を診断欄に記録
                     this.reportClientError(error, 'handleSave', 'processing');
                 // 不確実な応答では入力を保持し再検索を案内
                 this.errorMessage =
@@ -479,16 +507,21 @@ export default class AccountMassUpdate extends LightningElement {
         const failedRecords = this.records.filter((record) => !saved.has(record.Id));
         // 保存前の値で再編集できないよう表示を更新
         this.records = failedRecords;
+        // 保存後の表示更新の失敗を保存自体の失敗と区別
         try {
             // 標準画面のキャッシュにも更新を通知
             await notifyRecordUpdateAvailable(successIds.map((recordId) => ({ recordId })));
             // 保存後の実値を現在ページの条件で再取得
             const anchor = this.anchors[this.pageIndex];
+            // 元の検索条件とページ境界を再使用
             const request = this.searchRequest(this.appliedFilters, anchor);
+            // 再照会の対象を表示中の取引先に限定
             request.request.pageIds = pageRecords.map((record) => record.Id);
+            // 保存後の値をサーバーから取得
             const result = await searchAccounts(request);
             // 権限変化による失敗も保存成功とは分けて扱う
             if (result.errorMessage) {
+                // 再取得の失敗理由を一覧の復旧処理へ伝達
                 throw new Error(result.errorMessage);
             }
             // 競合を再保存で上書きしないよう失敗行の元バージョンを維持
@@ -526,11 +559,13 @@ export default class AccountMassUpdate extends LightningElement {
         const result = await searchAccounts(this.searchRequest(filters, anchor));
         // 現在の画面が開始した検索だけで一覧や未保存入力を更新
         if (request !== this.navigationRequest)
+            // 後から受け付けたページ移動を優先
             return;
         // 権限や条件のエラーでは表示中の入力を破棄しない
         if (result.errorMessage) {
             // サーバーで判定した拒否理由を表示
             this.errorMessage = result.errorMessage;
+            // 失敗理由を表示したまま後続操作を中止
             return;
         }
         // 応答成功後にページ状態をまとめて置き換え
