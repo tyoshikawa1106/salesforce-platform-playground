@@ -24,6 +24,7 @@ export default class AccountDataQualityScan extends LightningElement {
      * スキャンエラーの要約
      */
     get errorMessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.errorMessage);
     }
 
@@ -31,6 +32,7 @@ export default class AccountDataQualityScan extends LightningElement {
      * スキャン結果のエラー要約
      */
     get viewModelErrormessagePreview() {
+        // 利用者向けのエラーを通知欄に収まる長さで返す
         return errorNoticePreview(this.viewModel?.errorMessage);
     }
 
@@ -45,6 +47,7 @@ export default class AccountDataQualityScan extends LightningElement {
         const details = clientErrorDetails(error, operation, phase);
         // 直前と同じ診断なら表示を維持
         if (!recordLog(this.clientError, details))
+            // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
         this.clientError = details;
@@ -181,6 +184,7 @@ export default class AccountDataQualityScan extends LightningElement {
                 return;
             }
 
+            // スキャンの受付結果を表示するカードへ移動
             scrollToScreenStart(this.template.querySelector('lightning-card'));
             // 開始完了まで操作を抑止
             this.isStarting = true;
@@ -212,6 +216,7 @@ export default class AccountDataQualityScan extends LightningElement {
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 if (!getApexMessage(error))
+                    // 開始要求で発生した例外の処理箇所を記録
                     this.reportClientError(error, 'handleStart', 'processing');
                 // Salesforceエラーを利用者向け文言へ変換
                 this.errorMessage = reduceErrors(
