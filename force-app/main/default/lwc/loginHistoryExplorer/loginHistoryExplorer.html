@@ -119,7 +119,7 @@
                         <lightning-button lwc:if={downloadError} label="再試行" onclick={retryPage}></lightning-button>
                     </template>
                     <section lwc:elseif={rows.length} class="c-table" aria-label="ログイン履歴">
-                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={visibleRows} enable-infinite-loading={hasHiddenRows} load-more-offset="800" onloadmore={showMoreRows} columns={columns} hide-checkbox-column></lightning-datatable>
+                        <lightning-datatable class="c-history-table" show-row-number-column row-number-offset={rowNumberOffset} key-field="Id" data={visibleRows} enable-infinite-loading={hasHiddenRows} load-more-offset="800" onloadmore={showMoreRows} columns={displayColumns} onheaderaction={handleTableAction} onresize={handleTableResize} hide-checkbox-column></lightning-datatable>
                     </section>
                     <div lwc:if={rows.length} class="c-history-footer slds-m-top_small">
                         <nav aria-label="履歴のページ送り" class="c-pagination slds-grid slds-grid_align-center slds-grid_vertical-align-center">

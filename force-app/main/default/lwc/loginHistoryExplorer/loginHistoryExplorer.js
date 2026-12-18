@@ -3,13 +3,13 @@ import initialize from '@salesforce/apex/LoginHistoryExplorerController.initiali
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 import ExportModal from 'c/csvExportModal';
-import { errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { DatatablePreferences, errorNoticePreview, getApexMessage, ScreenInputError, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { addToGroups, chartGroups, columnsFor, collectFilterValues, emptyFilterGroups, filterControls, filterCaptions, filterLabel, historyLabels, historyFields, needsRecordMatch, sortedFilterValues, loginHistoryExportSignal, csvFilename, csvLine, displayRow, localTime, searchRequest, shiftMonth } from './loginHistoryExplorerLogic';
 
 /**
  * ログイン履歴エクスプローラー
  */
-export default class LoginHistoryExplorer extends LightningElement {
+export default class LoginHistoryExplorer extends DatatablePreferences(LightningElement) {
     // 起動時は Salesforce 利用者の現地月を選ぶ。
     month = localTime(new Date()).slice(0, 7);
     // 履歴から調査を始める。
