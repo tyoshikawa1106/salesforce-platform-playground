@@ -105,6 +105,68 @@ it('未選択の初期表示では照会せず、候補選択後に同じ対象�
     expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
     await expect(element).toBeAccessible();
 });
+it('構造取得中は図の中央で待機し、監査情報より先に関連図を表示して検索できる', async () => {
+    let finishStructure;
+    let finishAudit;
+    getObjectInfo.mockImplementationOnce(() => new Promise(resolve => { finishStructure = resolve; }));
+    getFieldAudit.mockImplementationOnce(() => new Promise(resolve => { finishAudit = resolve; }));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const screen = element.shadowRoot;
+    const viewport = screen.querySelector('.c-viewport');
+    expect(viewport.querySelector('lightning-spinner').alternativeText).toBe('参照元と参照先を読み込み中');
+    expect(screen.querySelector('header lightning-spinner')).toBeNull();
+    expect(viewport.getAttribute('aria-busy')).toBe('true');
+    finishStructure({
+        ...objectInfo,
+        fields: [{ apiName: 'Flag__c', label: 'フラグ', type: 'BOOLEAN', custom: true }],
+        relations: [
+            { apiName: 'Contact', label: '取引先責任者', direction: 'IN', key: 'IN:Contact', links: [{ field: 'AccountId', label: '取引先', polymorphic: false }] },
+            { apiName: 'User', label: 'ユーザー', direction: 'OUT', key: 'OUT:User', links: [{ field: 'OwnerId', label: '所有者' }] }
+        ]
+    });
+    await flush();
+    expect(viewport.querySelector('lightning-spinner')).toBeNull();
+    expect(viewport.getAttribute('aria-busy')).toBe('false');
+    expect(viewport.querySelector('[data-name="Contact"]').disabled).toBe(true);
+    expect(viewport.querySelector('[data-name="User"]')).not.toBeNull();
+    expect(screen.querySelector('.c-detail-title')).toBeNull();
+    expect(screen.textContent).toContain('データ分類を読み込み中');
+    const search = viewport.querySelector('lightning-input');
+    search.value = '該当なし';
+    search.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect(viewport.querySelector('[data-name="Contact"]')).toBeNull();
+    finishAudit({ Flag__c: { createdDate: '2025-02-01T12:00:00Z', createdByName: '作成担当' } });
+    await flush();
+    expect(screen.querySelector('tbody').textContent).toContain('作成担当');
+    expect(viewport.querySelector('[data-name="User"]').disabled).toBe(false);
+    expect(viewport.querySelector('[data-name="Contact"]')).toBeNull();
+    expect(screen.querySelector('lightning-spinner')).toBeNull();
+    expect(getObjectInfo).toHaveBeenCalledTimes(1);
+    await expect(element).toBeAccessible();
+});
+
+it('関連図の先行表示中に離脱した場合は古い分類応答で再接続後の項目一覧を上書きしない', async () => {
+    let finish;
+    getClassifyData.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    expect(element.shadowRoot.querySelector('[data-key="root"]')).not.toBeNull();
+    element.remove();
+    document.body.appendChild(element);
+    await flush();
+    expect(element.shadowRoot.querySelector('[data-key="root"]')).toBeNull();
+    getObjectInfo.mockResolvedValueOnce({ ...objectInfo, label: '再取得後の取引先' });
+    await pickAccount(element);
+    finish(classify);
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('再取得後の取引先');
+    expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+});
+
 it('離脱前の候補を再接続後に反映せず新しい検索を許可する', async () => {
     const element = createComponent();
     await flush();
