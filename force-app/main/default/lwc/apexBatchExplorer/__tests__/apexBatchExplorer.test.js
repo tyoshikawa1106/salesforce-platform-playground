@@ -60,6 +60,7 @@ it.each(['schedule', 'history', 'batch', 'scheduler'])('%s の更新中と完了
     expect(JSON.parse(loadPage.mock.lastCall[0].request)).toEqual({ tab, cursor: '', cutoff: null });
     expect(button.disabled).toBe(true);
     expect(root.querySelector('lightning-tabset').activeTabValue).toBe(tab);
+    expect(root.querySelector('lightning-input[type="search"]')).toBeNull();
     const fieldName = tab === 'schedule' ? 'scheduler' : 'className';
     const label = '更新後の列名';
     complete({ ...response(), columns: [{ fieldName: 'id', label: 'ID' }, { fieldName, label }] });
@@ -158,6 +159,11 @@ it('予約名を検索対象から除き、0件時は出力を止めてクリア
     expect([...root.querySelectorAll('lightning-tab')].map(tab => tab.label))
         .toEqual(['ジョブ予定', 'ジョブ履歴', 'スケジューラクラス', 'バッチクラス']);
     const input = root.querySelector('lightning-input');
+    const before = root.querySelector('lightning-datatable');
+    before.dispatchEvent(new CustomEvent('resize', { detail: { columnWidths: [110, 220], isUserTriggered: true } }));
+    before.dispatchEvent(new CustomEvent('headeraction', { detail: {
+        action: { name: 'wrapText' }, columnDefinition: before.columns[0]
+    } }));
     input.value = '予約';
     input.dispatchEvent(new CustomEvent('change'));
     await flush();
@@ -175,11 +181,18 @@ it('予約名を検索対象から除き、0件時は出力を止めてクリア
     await flush();
     expect(footer.textContent).toMatch(/^全2件中 1件・取得基準日時/);
     expect(root.querySelector('lightning-datatable').data.map(row => row.id)).toEqual(['1']);
+    const restored = root.querySelector('lightning-datatable');
+    expect(restored.columns[0]).toMatchObject({ initialWidth: 110, wrapText: true });
+    expect(restored.columns[1]).toMatchObject({ initialWidth: 220, wrapText: false });
+    restored.dispatchEvent(new CustomEvent('headeraction', { detail: {
+        action: { name: 'clipText' }, columnDefinition: restored.columns[0]
+    } }));
     expect(root.querySelector('lightning-tab lightning-button').disabled).toBe(false);
     input.value = '';
     input.dispatchEvent(new CustomEvent('change'));
     await flush();
     expect(root.querySelector('lightning-datatable').data).toHaveLength(2);
+    expect(root.querySelector('lightning-datatable').columns[0]).toMatchObject({ initialWidth: 110, wrapText: false });
     expect(footer.textContent).toMatch(/^2件・取得基準日時/);
     expect(loadPage).toHaveBeenCalledTimes(1);
 });

@@ -44,8 +44,9 @@ it.each(['schedule','batch','scheduler','history'])('%s は表示と CSV で同�
     expect(row.modified).toBe(expectedModified);
 });
 
-it('異なる予約の現地時刻が同じでも一覧とCSVでタイムゾーンを区別する', () => {
-    const columns = columnsFor([{fieldName: 'zone', label: '予約タイムゾーン'}, {fieldName: 'nextFire', label: '次回'}]);
+it('異なる予約の現地時刻が同じでもタイムゾーンと種別はCSVだけに残す', () => {
+    const columns = [{fieldName: 'zone', label: '予約タイムゾーン'}, {fieldName: 'nextFire', label: '次回'}, {fieldName: 'kind', label: '種別'}];
+    expect(columnsFor(columns, 'schedule')).toEqual([expect.objectContaining({ fieldName: 'nextFire', wrapText: false })]);
     const rows = [
         displayRow('schedule', {zone: 'Asia/Tokyo', nextFire: '2026-12-13T00:00:00Z'}, 'UTC'),
         displayRow('schedule', {zone: 'America/New_York', nextFire: '2026-12-13T14:00:00Z'}, 'UTC')
