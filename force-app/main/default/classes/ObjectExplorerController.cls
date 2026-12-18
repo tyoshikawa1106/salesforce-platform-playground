@@ -28,7 +28,7 @@ public with sharing class ObjectExplorerController {
         try {
             // 本人のPer Userトークンと接続先組織を標準の通信境界で確認
             ConnectApi.CredentialAuthenticationStatus status = apiClient.getAuthenticationStatus();
-            // 資格情報を含まない画面用状態へ変換
+            // 認証情報を含まない画面用状態へ変換
             Map<String, Object> state = authenticationService.createAuthenticationState(status);
             return state;
         } catch (Exception e) {
@@ -60,7 +60,7 @@ public with sharing class ObjectExplorerController {
     public static void revokeApiAuthentication() {
         // 設定の参照権限がない場合は処理開始前に拒否
         requireScreenAccess();
-        // 固定したPer User資格情報だけを通信境界で削除する
+        // 固定したPer User の認証情報だけを通信境界で削除する
         apiClient.revokeAuthentication();
     }
 

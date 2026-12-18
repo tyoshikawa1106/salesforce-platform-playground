@@ -304,7 +304,7 @@ private with sharing class SalesforceApiClientTest {
     }
 
     /**
-     * 本人用資格情報の解除を一度だけ委譲
+     * 本人用認証情報の解除を一度だけ委譲
      */
     @IsTest
     static void testRevokeAuthentication1() {
@@ -371,7 +371,7 @@ private with sharing class SalesforceApiClientTest {
         }
 
         /**
-         * 実際の資格情報を変更せず解除要求を記録
+         * 実際の認証情報を変更せず解除要求を記録
          */
         public override void revoke() {
             if (this.fail) {

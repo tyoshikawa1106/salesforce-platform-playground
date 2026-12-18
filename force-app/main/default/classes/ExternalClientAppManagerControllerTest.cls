@@ -528,7 +528,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     }
 
     /**
-     * 本人の管理用資格情報の解除を標準APIへ委譲
+     * 本人の管理用認証情報の解除を標準APIへ委譲
      */
     @IsTest
     static void testRevokeAuthentication1() {
@@ -617,7 +617,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         }
 
         /**
-         * 実資格情報を解除せず呼び出しを記録
+         * 実OAuthログイン情報を解除せず呼び出しを記録
          */
         public override void revoke() {
             if (this.fail) {

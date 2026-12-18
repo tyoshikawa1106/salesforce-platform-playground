@@ -155,7 +155,7 @@ public with sharing class ExternalClientAppManagerService {
             // 旧認証を残した再生成による置き換えを防ぐ
             if (!rows.isEmpty()) {
                 throw new ValidationException(
-                    'ステージに資格情報が残っています。一覧を確認し、手動で削除してから生成してください。'
+                    'ステージにOAuthログイン情報が残っています。一覧を確認し、手動で削除してから生成してください。'
                 );
             }
         }
@@ -166,13 +166,13 @@ public with sharing class ExternalClientAppManagerService {
          * @return 適用対象のステージID
          */
         public String getGeneratedStageId(List<Object> rows) {
-            // 旧資格情報から分離して未適用の生成結果を抽出
+            // 以前のOAuthログイン情報から分離して未適用の生成結果を抽出
             List<Map<String, Object>> activeRows = new List<Map<String, Object>>();
             // 状態を確認して今回の生成候補だけを収集
             for (Object item : rows) {
                 // 公開属性だけを対象に判定
                 Map<String, Object> row = (Map<String, Object>) item;
-                // 適用済みの旧資格情報は候補から除外
+                // 「適用済み」と表示された以前のOAuthログイン情報は候補から除外
                 if (String.valueOf(row.get('state')).toLowerCase() == 'active') {
                     activeRows.add(row);
                 }
@@ -192,7 +192,7 @@ public with sharing class ExternalClientAppManagerService {
          * @param response 適用APIの応答
          */
         public void requireRotated(Map<String, Object> response) {
-            // 新しい資格情報の適用が確認できた場合だけ次工程へ進む
+            // 新しいOAuthログイン情報の適用が確認できた場合だけ次工程へ進む
             Boolean valid = SalesforceApiProtocol.hasRequiredText(response, new Set<String>{ 'state' });
             if (!valid || ((String)response.get('state')).toLowerCase() != 'rotated') {
                 throw new ValidationException('新しい鍵・秘密の適用を確認できません。');
@@ -200,12 +200,12 @@ public with sharing class ExternalClientAppManagerService {
         }
 
         /**
-         * 適用後の旧資格情報の確認
+         * 適用後の以前のOAuthログイン情報の確認
          * @param rows 適用後に取得したステージ一覧
          * @param stageId 今回生成・適用したステージID
          */
         public void requireRetiredStage(List<Object> rows, String stageId) {
-            // 他の旧資格情報が共存していても今回のIDだけを照合
+            // 他の以前のOAuthログイン情報が共存していても今回のIDだけを照合
             List<Map<String, Object>> matches = new List<Map<String, Object>>();
             // 対象の欠落と重複を検出
             for (Object item : rows) {
@@ -309,7 +309,7 @@ public with sharing class ExternalClientAppManagerService {
 
         /**
          * 鍵を除いたコンシューマー一覧
-         * @param response 資格情報一覧APIの応答
+         * @param response OAuthログイン情報一覧APIの応答
          * @return コンシューマーの識別子と名前
          */
         public List<Object> getConsumers(Map<String, Object> response) {

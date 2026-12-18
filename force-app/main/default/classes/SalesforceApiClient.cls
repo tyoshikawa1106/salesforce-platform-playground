@@ -22,7 +22,7 @@ public with sharing class SalesforceApiClient {
          * @return 標準APIの認証状態
          */
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
-            // 本人用Principal以外の資格情報を取得しない
+            // 本人用Principal以外の認証情報を取得しない
             return ConnectApi.NamedCredentials.getCredential(
                 NAMED_CREDENTIAL, 'SalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal
             )?.authenticationStatus;
@@ -37,7 +37,7 @@ public with sharing class SalesforceApiClient {
             ConnectApi.OAuthCredentialAuthUrlInput input = new ConnectApi.OAuthCredentialAuthUrlInput();
             // 同一組織API用の既存設定を使用
             input.externalCredential = NAMED_CREDENTIAL;
-            // 利用者本人の資格情報へ保存
+            // 利用者本人の認証情報へ保存
             input.principalType = ConnectApi.CredentialPrincipalType.PerUserPrincipal;
             // 戻り先は固定した組織内パス
             input.returnUrl = '/lightning/n/ObjectExplorer';
@@ -46,7 +46,7 @@ public with sharing class SalesforceApiClient {
         }
 
         /**
-         * 本人の資格情報の解除
+         * 本人の認証情報の解除
          */
         public virtual void revoke() {
             // 設定本体や他ユーザーのPrincipalへ変更を加えない
@@ -89,16 +89,16 @@ public with sharing class SalesforceApiClient {
             }
             return authenticationUrl;
         } catch (Exception e) {
-            // 接続設定や資格情報を含めない固定案内だけを返す
+            // 接続設定や認証情報を含めない固定案内だけを返す
             throw new IntegrationException('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。');
         }
     }
 
     /**
-     * 本人の同一組織 API 資格情報の削除
+     * 本人の同一組織 API 認証情報の削除
      */
     public void revokeAuthentication() {
-        // 設定本体や共有Principalではなく、実行ユーザーの保存済み資格情報を対象にする
+        // 設定本体や共有Principalではなく、実行ユーザーの保存済み認証情報を対象にする
         try {
             // ユーザーや接続先を画面入力で切り替えさせない
             credentialAccess.revoke();
