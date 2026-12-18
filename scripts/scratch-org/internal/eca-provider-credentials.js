@@ -1,4 +1,4 @@
-// 用途: Scratch Org内のECA資格情報を、同じ組織内の対応する認証プロバイダーへ登録する。
+// 用途: Scratch Org内の外部クライアントアプリのOAuthログイン情報を、同じ組織内の対応する認証プロバイダーへ登録する。
 
 const { spawnSync } = require('node:child_process');
 const { buildSfCommand, runSfWithOutput } = require('../../common/run-command');
@@ -8,7 +8,7 @@ const { repoRoot } = require('./context');
 // プロジェクトと同じAPIバージョンで接続先を組み立て
 const apiRoot = `/services/data/v${sourceApiVersion}`;
 
-// 認証済みCLIで同一組織へREST要求を送り、資格情報は標準入出力のパイプだけで渡す。
+// 認証済みCLIで同一組織へREST要求を送り、OAuthログイン情報は標準入出力のパイプだけで渡す。
 function requestScratchRest(username, resource, method, body, spawnCommand = spawnSync) {
     // 更新内容はプロセス引数やファイルに書き出さず、CLIの標準入力から渡す。
     const args = ['api', 'request', 'rest', apiRoot + resource, '--target-org', username, '--method', method, '--json'];
@@ -24,7 +24,7 @@ function requestScratchRest(username, resource, method, body, spawnCommand = spa
         env: { ...process.env, SF_DISABLE_LOG_FILE: 'true', SF_LOG_LEVEL: 'fatal' },
         timeout: 120000
     });
-    // エラー情報には資格情報を含む可能性があるため、呼び出し元には固定文言を返す。
+    // エラー情報にはOAuthログイン情報を含む可能性があるため、呼び出し元には固定文言を返す。
     try {
         // CLIの終了状態とHTTPの成功状態を別々に照合する。
         const response = JSON.parse(result.stdout);
@@ -42,10 +42,10 @@ function requestScratchRest(username, resource, method, body, spawnCommand = spa
         // 生の応答やパースエラーは公開しない。
     }
     // URLや応答の秘密情報を例外文へ含めない。
-    throw new Error('Scratch OrgのOAuth資格情報APIが失敗しました。');
+    throw new Error('Scratch OrgのOAuthログイン情報APIが失敗しました。');
 }
 
-// 作成済みのローカルECAとプロバイダーを照合してから、資格情報を登録する。
+// 作成済みのローカルECAとプロバイダーを照合してから、OAuthログイン情報を登録する。
 function registerProviderCredentials(
     username,
     providerApps,
@@ -54,7 +54,7 @@ function registerProviderCredentials(
 ) {
     // プロバイダー名とアプリ名が異なる場合も、明示した対応を使う。
     if (!providerApps || typeof providerApps !== 'object' || Array.isArray(providerApps)) {
-        // 対応が不明なまま資格情報を取得しない。
+        // 対応が不明なままOAuthログイン情報を取得しない。
         throw new Error('認証プロバイダーとECAの対応が不正です。');
     }
     // 同じECAを参照するプロバイダーが複数あっても、一つのアプリとして照合する。
@@ -121,10 +121,10 @@ function registerProviderCredentials(
                 typeof appId !== 'string' ||
                 !/^0xI[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(appId)
             ) {
-                // 対象不明のアプリへ資格情報要求を送らない。
+                // 対象不明のアプリへOAuthログイン情報要求を送らない。
                 throw new Error(`${name}のローカルECAを一意に確認できません。`);
             }
-            // 唯一のOAuthコンシューマーから現行の資格情報だけを取得する。
+            // 唯一のOAuthコンシューマーから現行のOAuthログイン情報だけを取得する。
             const resource = `/apps/oauth/credentials/${appId}`;
             // 現在関連付いているコンシューマー一覧を取得する。
             const { consumers } = request(username, resource, 'GET') ?? {};
@@ -140,14 +140,14 @@ function registerProviderCredentials(
                 // 対象が一意でない場合は書き込み前に止める。
                 throw new Error(`${name}のOAuthコンシューマーを一意に確認できません。`);
             }
-            // ステージされた鍵や、取得元の組織の資格情報は使わない。
+            // ステージされた鍵や、取得元の組織のOAuthログイン情報は使わない。
             const { key, secret } = request(username, `${resource}/${consumer}?part=keyandsecret`, 'GET') ?? {};
-            // 空や欠落した資格情報で登録済みの値を上書きしない。
+            // 空や欠落したOAuthログイン情報で登録済みの値を上書きしない。
             if (typeof key !== 'string' || !key.trim() || typeof secret !== 'string' || !secret.trim()) {
                 // 取得できなかったアプリ名だけを報告する。
-                throw new Error(`${name}のOAuth資格情報を確認できません。`);
+                throw new Error(`${name}のOAuthログイン情報を確認できません。`);
             }
-            // 資格情報は次の書き込みまでメモリ上だけで保持する。
+            // OAuthログイン情報は次の書き込みまでメモリ上だけで保持する。
             return [name, { key, secret }];
         })
     );
@@ -161,14 +161,14 @@ function registerProviderCredentials(
         // 登録状態が不明な場合にPOSTへ推測で切り替えない。
         if (!Array.isArray(existing?.credentials)) {
             // 書き込み開始前に照合失敗を報告する。
-            throw new Error(`${name}の資格情報の登録状態を確認できません。`);
+            throw new Error(`${name}のOAuthログイン情報の登録状態を確認できません。`);
         }
-        // 検証済みの登録先と同じ組織の資格情報を組み合わせる。
+        // 検証済みの登録先と同じ組織のOAuthログイン情報を組み合わせる。
         return { resource, method: existing.credentials.length === 0 ? 'POST' : 'PUT', ...appCredentials.get(app) };
     });
     // 登録途中の失敗はそのまま上位へ伝え、次の実行で状態を再確認する。
     for (const { resource, method, key, secret } of registrations) {
-        // 資格情報は同じ組織内の、関連付け済みの認証プロバイダーだけへ送る。
+        // OAuthログイン情報は同じ組織内の、関連付け済みの認証プロバイダーだけへ送る。
         request(username, resource, method, {
             credentials: [
                 { credentialName: 'clientId', credentialValue: key },

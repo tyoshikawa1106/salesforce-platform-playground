@@ -137,7 +137,7 @@ function scratchQuery(args) {
 }
 
 for (const failedPhase of [undefined, 'convert', 'base', 'retrieve', 'policies', 'credentials']) {
-    test(`ECA作成・ポリシー更新・資格情報登録の順序と一時ファイル削除: ${failedPhase ?? '成功'}`, () => {
+    test(`ECA作成・ポリシー更新・OAuthログイン情報の登録の順序と一時ファイル削除: ${failedPhase ?? '成功'}`, () => {
         let temporaryRoot;
         const operations = [];
         const status = main({
@@ -200,7 +200,7 @@ for (const failedPhase of [undefined, 'convert', 'base', 'retrieve', 'policies',
     });
 }
 
-test('Scratch Orgでない対象には変換・反映・資格情報登録を実行しない', () => {
+test('Scratch Orgでない対象には変換・反映・OAuthログイン情報の登録を実行しない', () => {
     let commands = 0;
     const status = main({
         argv: ['--alias', 'dev-org'],
@@ -374,7 +374,7 @@ test('異なる名前のプロバイダーと同一ECAの複数参照を登録�
     );
 });
 
-test('資格情報やプロバイダー状態を確認できなければ一件も書き込まない', () => {
+test('OAuthログイン情報やプロバイダー状態を確認できなければ一件も書き込まない', () => {
     let writes = 0;
     assert.throws(
         () =>
@@ -388,7 +388,7 @@ test('資格情報やプロバイダー状態を確認できなければ一件�
                     return { consumers: [{ id: '888000000000001' }] };
                 }
             ),
-        /OAuth資格情報/
+        /OAuthログイン情報/
     );
     assert.equal(writes, 0);
     assert.throws(
@@ -400,7 +400,7 @@ test('資格情報やプロバイダー状態を確認できなければ一件�
     );
 });
 
-test('REST要求の資格情報を引数・ファイルへ出さず、HTTP失敗の内容を伏せる', () => {
+test('REST要求のOAuthログイン情報を引数・ファイルへ出さず、HTTP失敗の内容を伏せる', () => {
     const body = { credentials: [{ credentialName: 'clientSecret', credentialValue: 'sensitive-test-value' }] };
     assert.throws(
         () =>
@@ -414,7 +414,7 @@ test('REST要求の資格情報を引数・ファイルへ出さず、HTTP失敗
                     stdout: JSON.stringify({ status: 0, result: { statusCode: 400, body: 'sensitive-test-value' } })
                 };
             }),
-        (error) => error.message === 'Scratch OrgのOAuth資格情報APIが失敗しました。'
+        (error) => error.message === 'Scratch OrgのOAuthログイン情報APIが失敗しました。'
     );
 });
 
