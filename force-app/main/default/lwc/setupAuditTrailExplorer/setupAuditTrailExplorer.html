@@ -180,7 +180,7 @@
                             <div class="c-tab-results">
                                 <template lwc:if={showRecords}>
                                     <div class="c-history-viewport">
-                                        <lightning-datatable class="c-history-table" key-field="Id" data={visibleRecords} columns={columns}
+                                        <lightning-datatable class="c-history-table" key-field="Id" data={visibleRecords} columns={displayColumns} onheaderaction={handleTableAction} onresize={handleTableResize}
                                             enable-infinite-loading={hasMoreRows} load-more-offset="800" onloadmore={showMoreRows}
                                             max-column-width="3000" hide-checkbox-column show-row-number-column row-number-offset={rowNumberOffset}></lightning-datatable>
                                     </div>

@@ -12,17 +12,17 @@ const DATE_COLUMN = { type: 'date', initialWidth: 185, typeAttributes: {
 // 一覧とCSVの列順。
 const HISTORY_FIELDS = [
     ['CreatedDate', DATE_COLUMN],
-    ['Username', { fieldName: 'displayedUser', initialWidth: 300, wrapText: true }],
-    ['ResponsibleNamespacePrefix', { initialWidth: 165, wrapText: true }],
-    ['Action', { initialWidth: 240, wrapText: true }],
-    ['Display', { initialWidth: 500, wrapText: true }],
-    ['Section', { initialWidth: 240, wrapText: true }],
-    ['DelegateUser', { initialWidth: 175, wrapText: true }],
+    ['Username', { fieldName: 'displayedUser', initialWidth: 300 }],
+    ['ResponsibleNamespacePrefix', { initialWidth: 165 }],
+    ['Action', { initialWidth: 240 }],
+    ['Display', { initialWidth: 500 }],
+    ['Section', { initialWidth: 240 }],
+    ['DelegateUser', { initialWidth: 175 }],
     ['Id', { initialWidth: 180 }],
     ['CreatedById', { initialWidth: 180 }],
     ['SystemModstamp', DATE_COLUMN],
-    ['CreatedByContext', { initialWidth: 195, wrapText: true }],
-    ['CreatedByIssuer', { initialWidth: 195, wrapText: true }]
+    ['CreatedByContext', { initialWidth: 195 }],
+    ['CreatedByIssuer', { initialWidth: 195 }]
 ];
 
 // 見出しとデータの両方で表計算ソフトの数式開始を検出
@@ -47,7 +47,7 @@ export function historyColumnDefinitions(labels) {
         // 区切り文字や数式として扱われる見出しを保護
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         // 一覧にも実行ユーザーの項目ラベルを反映
-        columns.push({ fieldName: field, label, ...settings, hideDefaultActions: false,
+        columns.push({ fieldName: field, label, ...settings, wrapText: false, hideDefaultActions: false,
             cellAttributes: { class: 'slds-text-body_small' } });
     }
     // 一覧の列とCSVの先頭行を返却
