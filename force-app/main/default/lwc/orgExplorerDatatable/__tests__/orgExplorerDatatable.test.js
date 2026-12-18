@@ -1,3 +1,4 @@
+import { MULTILINE_CELL_STYLE } from 'c/salesforceApiUtils';
 import { createElement } from 'lwc';
 import OrgExplorerDatatable from 'c/orgExplorerDatatable';
 
@@ -5,6 +6,18 @@ jest.mock('lightning/datatable', () => require('../../../../../test/jest-mocks/l
 
 afterEach(() => {
     while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
+});
+
+it('メール本文の改行と6行目以降をスクロール領域内に保持する', () => {
+    const element = createElement('c-org-explorer-datatable', { is: OrgExplorerDatatable });
+    element.columns = [{ fieldName: 'body', type: 'multilineText', typeAttributes: { cellStyle: MULTILINE_CELL_STYLE } }];
+    const body = '1行目\n2行目\n3行目\n4行目\n5行目\n6行目';
+    element.data = [{ body }];
+    document.body.appendChild(element);
+    const cell = element.shadowRoot.querySelector('.slds-scrollable_y');
+    expect(cell.textContent).toBe(body);
+    expect(cell.style.maxBlockSize).toBe('5lh');
+    expect(cell.getAttribute('data-navigation')).toBe('enable');
 });
 
 it('有効・無効のどちらも操作不能なチェックボックスを表示し、値の変更に追従する', async () => {

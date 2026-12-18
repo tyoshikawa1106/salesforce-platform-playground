@@ -250,7 +250,7 @@ describe('所属ユーザー一覧の表示契約', () => {
         const columns = memberColumns(['profileName', 'label', 'UnknownField', 'department'], memberLabels);
         expect(columns.map((column) => column.label)).toEqual(['氏名', '部署', 'プロファイル']);
         expect(columns.every((column) => !Object.hasOwn(column, 'editable'))).toBe(true);
-        expect(columns.every(column => !column.hideDefaultActions && column.wrapText)).toBe(true);
+        expect(columns.every(column => !column.hideDefaultActions && !column.wrapText)).toBe(true);
         expect(memberColumns()).toEqual([]);
     });
     it('氏名順で返されたユーザーの並びを保ちロールを一覧へ含めない', () => {
@@ -319,7 +319,8 @@ it('メールは専用セルへ元の値を渡し、独自URLや非参照列を�
     const column = memberColumns(['email'], memberLabels)[0];
     expect(column).toEqual({
         hideDefaultActions: false,
-        wrapText: true,
+        wrapText: false,
+        cellAttributes: { class: 'slds-text-body_small' },
         label: 'メールアドレス',
         fieldName: 'email',
         type: 'readOnlyEmail'
@@ -366,7 +367,7 @@ it('有効状態を読み取り専用のチェックボックス列へ渡し、�
     ]);
     expect(rows.map((row) => row.isActive)).toEqual([true, false]);
     expect(memberColumns(['isActive'], { isActive: '有効' })).toMatchObject([
-        { fieldName: 'isActive', type: 'readOnlyCheckbox', typeAttributes: { label: '有効' }, label: '有効' }
+        { fieldName: 'isActive', type: 'readOnlyCheckbox', hideDefaultActions: true, typeAttributes: { label: '有効' }, label: '有効' }
     ]);
     expect(memberColumns([], { isActive: '有効' })).toEqual([]);
     expect(memberColumns(['managerName', 'profileName'])).toMatchObject([
