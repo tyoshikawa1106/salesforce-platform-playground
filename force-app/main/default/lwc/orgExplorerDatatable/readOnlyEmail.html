@@ -1,5 +1,11 @@
 <template>
-    <lightning-formatted-email
+    <div lwc:if={typeAttributes.cellStyle}
+        class="slds-scrollable_y"
+        style={typeAttributes.cellStyle}
+        tabindex={internalTabIndex}
+        data-navigation="enable"
+    >{value}</div>
+    <lightning-formatted-email lwc:else
         value={value}
         hide-icon
         tabindex={internalTabIndex}

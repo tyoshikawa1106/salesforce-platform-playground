@@ -1,4 +1,4 @@
-import { errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { TableColumnsMixin, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
@@ -23,7 +23,16 @@ const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認
 /**
  * 外部クライアントアプリ管理
  */
-export default class ExternalClientAppManager extends LightningElement {
+export default class ExternalClientAppManager extends TableColumnsMixin(LightningElement) {
+    // ページ移動や絞り込み後も利用者の列設定を維持する。
+    columnWidths = {};
+    wrappedColumns = {};
+
+    /** 表示列と列ごとの設定 */
+    get table() {
+        return this.tableView([['ステージID', 240, 'id'], ['状態', 160, 'state'], ['有効期限', 200, 'expiration'], ['操作', 104]]);
+    }
+
     /** 選択済みルックアップの表示 */
     get selectedLookupClass() {
         // 操作できない間はSLDSの非活性表示を適用する。
@@ -144,6 +153,8 @@ export default class ExternalClientAppManager extends LightningElement {
      * 切断時の後処理
      */
     disconnectedCallback() {
+        // 表の破棄後にドラッグ監視を残さない。
+        this.cancelColumnDrag();
         // 離脱後の画面更新を停止
         this.pageConnected = false;
         // 離脱前の検索結果で候補を開き直さない
@@ -329,7 +340,7 @@ export default class ExternalClientAppManager extends LightningElement {
             this.authenticationStatus = 'CHECKING';
             // 古い認証URLを無効にする
             this.authenticationUrl = '';
-            // 本人のPer User資格情報だけを解除
+            // 本人のPer User の認証情報だけを解除
             await this.trackChange(revokeAuthentication());
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
@@ -392,11 +403,11 @@ export default class ExternalClientAppManager extends LightningElement {
         this.focusLookupAfterRender = true;
         // 前の対象のエラーを持ち越さない
         this.error = '';
-        // 前の対象の資格情報を表示しない
+        // 前の対象のOAuthログイン情報を表示しない
         this.stages = [];
         // 新しい対象の取得前に空一覧と判断しない
         this.stagesLoaded = false;
-        // 再訪時もサーバーに残っている資格情報を取得
+        // 再訪時もサーバーに残っているOAuthログイン情報を取得
         if (this.appId)
             // 操作対象の最新ステージを読み直す
             await this.handleStagesRefresh();
@@ -588,7 +599,7 @@ export default class ExternalClientAppManager extends LightningElement {
      * 選択中のアプリを解除
      */
     handleAppClear() {
-        // 資格情報の変更中は対象を解除しない
+        // OAuthログイン情報の変更中は対象を解除しない
         if (this.busy)
             // 進行中の操作を優先して重複要求を抑止
             return;
@@ -596,7 +607,7 @@ export default class ExternalClientAppManager extends LightningElement {
         this.appId = '';
         // 前の検索語を解除
         this.appTerm = '';
-        // 別アプリの資格情報を残さない
+        // 別アプリのコンシューマ鍵と秘密を残さない
         this.stages = [];
         // 新たな選択後の取得まで一覧を公開しない
         this.stagesLoaded = false;
@@ -740,7 +751,7 @@ export default class ExternalClientAppManager extends LightningElement {
             return;
         // 本人が選択した表示中の行だけを削除対象とする
         const stage = this.stages.find((row) => row.id === event.currentTarget.dataset.id);
-        // 不明状態の資格情報を削除しない
+        // 不明状態のOAuthログイン情報を削除しない
         if (!stage?.canDelete)
             // 削除可能なステージだけを確認対象に限定
             return;
@@ -750,7 +761,7 @@ export default class ExternalClientAppManager extends LightningElement {
         try {
             // サーバーへ同じ対象・ID・状態を照合させる
             const app = this.applications.find((item) => item.id === this.appId);
-            // 旧コンシューマ鍵と秘密と未適用資格情報を区別した確認文を組み立てる
+            // 旧コンシューマ鍵と秘密と未適用のOAuthログイン情報を区別した確認文を組み立てる
             const operation = stageOperation('deleteStage', app, stage, this.appId);
             // 削除は本人が承認した場合だけ開始
             const confirmed = await LightningConfirm.open({
@@ -854,7 +865,7 @@ export default class ExternalClientAppManager extends LightningElement {
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 // 離脱前の操作による表示変更を防止
                 return;
-            // 生の資格情報を保持せず公開属性だけを使う
+            // 生のOAuthログイン情報を保持せず公開属性だけを使う
             let rows = stageRows(initial.stages);
             // 旧コンシューマ鍵と秘密を次回実行時にも無断削除しない
             this.stages = rows;
@@ -862,13 +873,13 @@ export default class ExternalClientAppManager extends LightningElement {
             this.stagesLoaded = true;
             // 現在の状態に合う確認・整理方法を案内する
             const blockingMessage = stageBlockingMessage(rows);
-            // 整理が必要な資格情報がある場合は変更前に停止する
+            // 整理が必要なOAuthログイン情報がある場合は変更前に停止する
             if (blockingMessage) {
                 // 適用を続けられない理由を表示
                 this.error = blockingMessage;
                 // 処理後の案内が見えるよう画面先頭へ移動
                 scrollToScreenStart(this.template.querySelector('main'));
-                // 案内を表示して資格情報の変更を中止
+                // 案内を表示してOAuthログイン情報の変更を中止
                 return;
             }
             // 入力検証をモーダル内で完了させる
@@ -894,7 +905,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 // 複数の未適用が返った場合は変更せず停止する
                 const row = automationStage(rows, undefined, 'active');
                 // 削除失敗を生成失敗と区別
-                phase = '未適用資格情報の削除';
+                phase = '未適用のOAuthログイン情報の削除';
                 // サーバーでIDと状態を再照合してから削除する
                 const deleted = await this.trackChange(execute({
                     input: stageOperation('deleteStage', app, row, confirmationId.trim()).input
@@ -909,10 +920,10 @@ export default class ExternalClientAppManager extends LightningElement {
                     this.stagesLoaded = false;
                     // 削除に失敗した理由を表示
                     this.error = deleted.message;
-                    // 削除失敗時は資格情報の生成を中止
+                    // 削除失敗時はOAuthログイン情報の生成を中止
                     return;
                 }
-                // 完了未確認なら新しい資格情報を生成しない
+                // 完了未確認なら新しいOAuthログイン情報を生成しない
                 if (deleted.state !== 'complete')
                     // 削除の受付を確認できない場合は次工程を中止
                     throw new Error('削除未確認');
@@ -928,8 +939,8 @@ export default class ExternalClientAppManager extends LightningElement {
             // 削除中に現れた旧コンシューマ鍵と秘密も残したまま生成しない
             if (rows.length) {
                 // 状態変更後は本人が一覧を確認して整理する
-                this.error = stageBlockingMessage(rows) || '未適用の資格情報が残っています。アプリを選択し直して現在の状態を確認してください。';
-                // 未適用の資格情報を残したまま生成しない
+                this.error = stageBlockingMessage(rows) || '未適用のOAuthログイン情報が残っています。アプリを選択し直して現在の状態を確認してください。';
+                // 未適用のOAuthログイン情報を残したまま生成しない
                 return;
             }
             // 生成に失敗した場合は適用へ進めない
@@ -948,7 +959,7 @@ export default class ExternalClientAppManager extends LightningElement {
                 this.stagesLoaded = false;
                 // 生成に失敗した理由を表示
                 this.error = generated.message;
-                // 生成できなかった資格情報の適用を中止
+                // 生成できなかったOAuthログイン情報の適用を中止
                 return;
             }
             // 事前拒否と完了未確認のどちらも後続を止める
@@ -1011,7 +1022,7 @@ export default class ExternalClientAppManager extends LightningElement {
             // 工程名と再取得手順だけを表示
             scrollToScreenStart(this.template.querySelector('main'));
             // 結果が不明な処理段階と確認方法を案内
-            this.error = `${phase}の完了を確認できません。処理を停止しました。アプリを選択し直して現在の状態を確認してください。資格情報が変更されている可能性があるため、状態を確認するまで再実行しないでください。`;
+            this.error = `${phase}の完了を確認できません。処理を停止しました。アプリを選択し直して現在の状態を確認してください。OAuthログイン情報が変更されている可能性があるため、状態を確認するまで再実行しないでください。`;
         } finally {
             // 自動再送せず、本人による次の実行を受け付ける
             if (this.pageConnected && operationVersion === this.operationVersion)

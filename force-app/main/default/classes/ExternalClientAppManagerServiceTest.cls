@@ -82,7 +82,7 @@ private with sharing class ExternalClientAppManagerServiceTest {
     }
 
     /**
-     * 旧資格情報の廃止結果が一意でない場合や並行変更を検出
+     * 以前のOAuthログイン情報の廃止結果が一意でない場合や並行変更を検出
      */
     @IsTest
     static void testRequireRetiredStage() {

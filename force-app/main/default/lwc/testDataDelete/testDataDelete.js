@@ -12,6 +12,12 @@ import { createView, getAvailableObjectNames } from './testDataDeleteLogic';
  * テストデータの一括削除
  */
 export default class TestDataDelete extends LightningElement {
+    // 残件数には未確認・対象外の説明も含まれるため文字列として表示する。
+    columns = [['順序', 'order', 96], ['オブジェクト', 'label'], ['API名', 'name'], ['残件数', 'remaining']]
+        .map(([label, fieldName, initialWidth]) => ({
+            label, fieldName, initialWidth, type: 'text', wrapText: false, cellAttributes: { class: 'slds-text-body_small' }
+        }));
+
     /**
      * 削除を開始できない理由
      */

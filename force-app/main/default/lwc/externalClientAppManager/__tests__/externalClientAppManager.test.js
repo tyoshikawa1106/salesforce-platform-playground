@@ -218,7 +218,7 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(execute).toHaveBeenLastCalledWith({ input: { action: 'list', term: 'Target' } });
         expect(element.shadowRoot.querySelector('[role="option"]')).not.toBeNull();
     });
-    it.each(['click', 'Delete'])('%sで選択解除すると旧資格情報を消し、空の条件で候補を再取得する', async (method) => {
+    it.each(['click', 'Delete'])('%sで選択解除すると以前のOAuthログイン情報を消し、空の条件で候補を再取得する', async (method) => {
         const element = await createComponent();
         execute.mockResolvedValueOnce({ stages: [{ id: 'old', state: 'rotated' }] });
         await select(element);
@@ -258,7 +258,7 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
         expect(element.shadowRoot.textContent).toContain('候補がありません');
     });
-    it('生成と適用だけを実行し旧資格情報を表示する', async () => {
+    it('生成と適用だけを実行し以前のOAuthログイン情報を表示する', async () => {
         const element = await createComponent();
         await select(element);
         LightningConfirm.open.mockResolvedValueOnce(true);
@@ -272,7 +272,10 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(button(element, '削除')).toHaveProperty('variant', 'destructive');
         expect(element.shadowRoot.textContent).toContain('適用済み');
         expect(element.shadowRoot.textContent).not.toContain('rotated');
-        expect(element.shadowRoot.textContent).toContain('ステージ資格情報');
+        expect(element.shadowRoot.textContent).toContain('OAuthログイン情報');
+        expect(element.shadowRoot.querySelector('table').style.width).toBe('704px');
+        expect(element.shadowRoot.querySelectorAll('thead lightning-button-menu')).toHaveLength(3);
+        expect(element.shadowRoot.querySelector('thead th:last-child lightning-button-menu')).toBeNull();
         await expect(element).toBeAccessible();
     });
     it.each(['rotated', 'expired', 'unknown'])('残存する%sは手動整理まで生成を止める', async (state) => {
@@ -286,7 +289,7 @@ describe('外部クライアントアプリ認証管理', () => {
         expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
         expect(actions()).toEqual(['stages']);
         expect(ExternalClientAppCredentialModal.open).not.toHaveBeenCalled();
-        expect(element.shadowRoot.textContent).toContain(state === 'unknown' ? '標準設定画面で状態を確認' : state === 'expired' ? '期限切れの資格情報' : '手動で削除してから適用');
+        expect(element.shadowRoot.textContent).toContain(state === 'unknown' ? '標準設定画面で状態を確認' : state === 'expired' ? '期限切れのOAuthログイン情報' : '手動で削除してから適用');
         expect(element.shadowRoot.textContent).toContain('old');
         await expect(element).toBeAccessible();
     });
@@ -372,9 +375,9 @@ describe('外部クライアントアプリ認証管理', () => {
         await flush();
         expect(actions()).toEqual(['stages', 'deleteStage']);
         expect(element.shadowRoot.textContent).not.toContain('PRIVATE');
-        expect(element.shadowRoot.textContent).toContain('未適用資格情報の削除');
+        expect(element.shadowRoot.textContent).toContain('未適用のOAuthログイン情報の削除');
     });
-    it('画面を作り直してもAPIから旧資格情報を再取得する', async () => {
+    it('画面を作り直してもAPIから以前のOAuthログイン情報を再取得する', async () => {
         const element = await createComponent();
         execute.mockResolvedValueOnce({
             stages: [{ id: 'persisted', state: 'rotated', expirationDate: '2030-01-01T00:00:00Z' }]
@@ -403,10 +406,10 @@ describe('外部クライアントアプリ認証管理', () => {
             stageState: 'rotated',
             confirmationId: apps[0].id
         });
-        expect(element.shadowRoot.querySelector('section[aria-label="ステージ資格情報"]')).toBeNull();
+        expect(element.shadowRoot.querySelector('section[aria-label="OAuthログイン情報"]')).toBeNull();
         await expect(element).toBeAccessible();
     });
-    it('手動削除キャンセルでは資格情報を残す', async () => {
+    it('手動削除キャンセルではOAuthログイン情報を残す', async () => {
         const element = await createComponent();
         execute.mockResolvedValueOnce({ stages: [{ id: 'old', state: 'rotated' }] });
         await select(element);
@@ -438,7 +441,7 @@ describe('外部クライアントアプリ認証管理', () => {
         execute.mockRejectedValueOnce(new Error('PRIVATE'));
         await select(element);
         expect(element.shadowRoot.textContent).not.toContain('PRIVATE');
-        expect(element.shadowRoot.textContent).not.toContain('ステージに残っている資格情報はありません');
+        expect(element.shadowRoot.textContent).not.toContain('ステージに残っているOAuthログイン情報はありません');
         expect(button(element, '削除')).toBeUndefined();
     });
     it('適用失敗後の再実行では未適用を自動削除してやり直す', async () => {
@@ -636,7 +639,7 @@ describe('外部クライアントアプリ認証管理', () => {
     it('空一覧ではセクションと再取得操作を表示しない', async () => {
         const element = await createComponent();
         await select(element);
-        expect(element.shadowRoot.querySelector('section[aria-label="ステージ資格情報"]')).toBeNull();
+        expect(element.shadowRoot.querySelector('section[aria-label="OAuthログイン情報"]')).toBeNull();
         expect(button(element, '再取得')).toBeUndefined();
         expect(element.shadowRoot.querySelector('button[title="選択を解除"]')).not.toBeNull();
     });

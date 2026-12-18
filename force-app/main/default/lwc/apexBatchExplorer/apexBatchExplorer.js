@@ -1,10 +1,16 @@
+import { DatatablePreferences } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 import loadPage from '@salesforce/apex/ApexBatchExplorerController.loadPage';
 import { TABS, classFieldFor, columnsFor, localDateTime, displayRow, filterByClass, buildCsv } from './apexBatchExplorerLogic';
 
 /** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
-export default class ApexBatchExplorer extends LightningElement {
+export default class ApexBatchExplorer extends DatatablePreferences(LightningElement) {
+    /** 列設定の適用対象 */
+    get tableScope() {
+        return this.tab;
+    }
+
     // 初回はジョブ予定を表示
     tab = 'schedule';
     // 実行日時を利用者の時間帯に合わせる
@@ -61,14 +67,14 @@ export default class ApexBatchExplorer extends LightningElement {
     get searchLabel() {
         // 絞り込みと同じキーで列を特定
         const field = classFieldFor(this.tab);
-        // 列定義を取得するまでは汎用のラベルを表示
-        return this.columns.find(column => column.fieldName === field)?.label ?? '検索';
+        // 列定義の取得中は仮のラベルを表示しない
+        return this.columns.find(column => column.fieldName === field)?.label ?? '';
     }
 
     /** 入力例にも現在の検索対象を反映する。 */
     get searchPlaceholder() {
         // 初回取得中は対象列が未確定
-        return this.columns.length ? `${this.searchLabel}で検索` : '';
+        return this.searchLabel ? `${this.searchLabel}で検索` : '';
     }
 
     /** 一覧下部に表示する件数。 */

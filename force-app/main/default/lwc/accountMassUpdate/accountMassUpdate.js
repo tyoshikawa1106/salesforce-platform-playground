@@ -1,4 +1,4 @@
-import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { TableColumnsMixin, getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
 import { clientErrorDetails } from './accountMassUpdateLogic';
 import { LightningElement, wire } from 'lwc';
@@ -14,7 +14,17 @@ import { MASTER_RECORD_TYPE_ID, applyEdit, buildRows, buildSaveRequest, retainFa
 /**
  * 取引先の一括更新
  */
-export default class AccountMassUpdate extends LightningElement {
+export default class AccountMassUpdate extends TableColumnsMixin(LightningElement) {
+    // ページ移動や絞り込み後も利用者の列設定を維持する。
+    columnWidths = {};
+    wrappedColumns = {};
+
+    /** 表示列と列ごとの設定 */
+    get table() {
+        return this.tableView([['取引先名', 220, 'name'], ['所有者', 240], ['業種', 200], ['種別', 180], ['評価', 160],
+            ['作成日時', 180, 'created'], ['最終更新日時', 180, 'modified'], ['状態', 220, 'status']]);
+    }
+
     /**
      * 一括更新エラーの要約
      */
@@ -89,6 +99,8 @@ export default class AccountMassUpdate extends LightningElement {
      * 画面離脱時の検索と移動確認の無効化
      */
     disconnectedCallback() {
+        // 表の破棄後にドラッグ監視を残さない。
+        this.cancelColumnDrag();
         // 検索またはページ移動が所有するロックだけを解放
         if (this.navigationRequest)
             // 離脱前の移動待ちを解除

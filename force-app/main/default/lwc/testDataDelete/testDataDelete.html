@@ -91,30 +91,10 @@
                     <p>受付ジョブの終了は一連の削除完了を意味しません。全対象の残件数を確認してください。</p>
                 </template>
             </div>
-            <div class="slds-scrollable_x">
-                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small">
-                    <caption class="slds-p-bottom_small">
-                        削除順序と残件数（各行の照会時点。自動更新なし）
-                    </caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="slds-border_right slds-cell-wrap">順序</th>
-                            <th scope="col" class="slds-border_right slds-cell-wrap">オブジェクト</th>
-                            <th scope="col" class="slds-border_right slds-cell-wrap">API名</th>
-                            <th scope="col" class="slds-cell-wrap">残件数</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <template for:each={view.rows} for:item="row">
-                            <tr key={row.name}>
-                                <td class="slds-cell-wrap">{row.order}</td>
-                                <th scope="row" class="slds-cell-wrap">{row.label}</th>
-                                <td class="slds-cell-wrap">{row.name}</td>
-                                <td class="slds-cell-wrap">{row.remaining}</td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
+            <p class="slds-p-bottom_small" id="delete-caption">削除順序と残件数（各行の照会時点。自動更新なし）</p>
+            <div style="height: max(18.75rem, 45vh)">
+                <lightning-datatable key-field="name" data={view.rows} columns={columns}
+                    aria-labelledby="delete-caption" hide-checkbox-column></lightning-datatable>
             </div>
             <p class="slds-m-top_small">
                 処理中はデータ投入・編集を止めてください。削除失敗時は後続を停止します。詳細は設定のApexジョブで確認できます。

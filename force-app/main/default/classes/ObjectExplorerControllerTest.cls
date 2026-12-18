@@ -730,7 +730,7 @@ private with sharing class ObjectExplorerControllerTest {
         }
 
         /**
-         * 実際の資格情報を変更せず解除要求を記録
+         * 実際の認証情報を変更せず解除要求を記録
          */
         public override void revoke() {
             this.revocations++;

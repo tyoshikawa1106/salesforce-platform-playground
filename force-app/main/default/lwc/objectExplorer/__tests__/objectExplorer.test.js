@@ -575,7 +575,7 @@ it('オブジェクト構造で説明・ヘルプテキストを項目ごとに�
     const audit = { createdDate: '2025-02-01T12:00:00Z', createdByName: '作成担当', createdById: '005000000000001', lastModifiedDate: '2025-08-01T00:00:00Z', lastModifiedByName: '更新担当' };
     getClassifyData.mockResolvedValueOnce({ rows: { Flag__c: { complianceGroup: 'PII', securityClassification: 'Restricted', businessStatus: 'Active', ownerId: '005000000000001AAA' } } });
     getFieldAudit.mockResolvedValueOnce({ Flag__c: audit });
-    const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, historyTracked: true, description: '利用可否を示します。', help: '利用する場合はチェックしてください。' };
+    const flag = { apiName: 'Flag__c', label: '独自項目', type: 'BOOLEAN', custom: true, historyTracked: true, description: '利用可否を示します。\n2行目\n3行目\n4行目', help: '利用する場合は\nチェックしてください。' };
     getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [...objectInfo.fields, flag] });
     const element = createComponent();
     await flush();
@@ -596,8 +596,48 @@ it('オブジェクト構造で説明・ヘルプテキストを項目ごとに�
     expect(cells[14].textContent).toBe(audit.lastModifiedByName);
     expect(cells[14].querySelector('a')).toBeNull();
     expect([...rows.find((row) => row.cells[1].textContent === 'Name').cells].slice(11).map(cell => cell.textContent)).toEqual(['—', '—', '—', '—']);
+    const descriptionMenu = element.shadowRoot.querySelector('thead lightning-button-menu[data-key="description"]');
+    expect(descriptionMenu.querySelector('lightning-menu-item').checked).toBe(true);
+    expect(cells[5].querySelector('.c-field-text')).not.toBeNull();
+    expect(cells[6].querySelector('.c-field-text')).not.toBeNull();
+    expect(cells[5].dataset.wrap).toBe('true');
+    expect(cells[5].classList.contains('slds-cell-wrap')).toBe(true);
+    expect(cells[5].textContent.split('\n')).toHaveLength(4);
+    expect(cells[6].dataset.wrap).toBe('true');
+    descriptionMenu.dispatchEvent(new CustomEvent('select', { detail: { value: 'clip' } }));
+    await flush();
+    expect(cells[5].dataset.wrap).toBe('false');
+    expect(cells[5].textContent).toBe(flag.description);
+    expect(cells[6].dataset.wrap).toBe('true');
+    descriptionMenu.dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
+    await flush();
+    expect(cells[5].dataset.wrap).toBe('true');
     expect(cells[4].querySelector('lightning-icon').alternativeText).toBe('項目変更履歴の対象');
-    const filter = [...element.shadowRoot.querySelectorAll('lightning-input')].find(input => input.name === 'trackedOnly');
+    const filters = [...element.shadowRoot.querySelectorAll('.c-field-filter lightning-input')];
+    expect(filters.map(input => input.label)).toEqual(['標準', 'カスタム', '項目変更履歴']);
+    expect(filters.every(input => !input.checked)).toBe(true);
+    const [standard, custom, filter] = filters;
+    const toggle = async input => {
+        input.checked = !input.checked;
+        input.dispatchEvent(new CustomEvent('change'));
+        await flush();
+    };
+    const names = () => [...element.shadowRoot.querySelectorAll('tbody tr')].map(row => row.cells[1]?.textContent);
+    await toggle(standard);
+    expect(names()).toContain('Name');
+    expect(names()).not.toContain('Flag__c');
+    await toggle(custom);
+    expect(names()).toHaveLength(rows.length);
+    await toggle(standard);
+    expect(names()).toEqual(['Flag__c']);
+    await toggle(custom);
+    expect(names()).toHaveLength(rows.length);
+    await toggle(standard);
+    await toggle(filter);
+    expect(names()).not.toContain('Flag__c');
+    await toggle(standard);
+    expect(names()).toEqual(['Flag__c']);
+    await toggle(filter);
     expect(filter.label).toBe('項目変更履歴');
     expect(filter.variant).toBe('label-hidden');
     expect(filter.closest('.slds-form-element').textContent.trim()).toBe('項目変更履歴');
@@ -1116,7 +1156,7 @@ it('画面離脱でCSVの取込確認を中断して未保存入力を維持す�
     expect(saveClassifyData).not.toHaveBeenCalled();
 });
 
-it('認証解除をキャンセルした場合は資格情報と未保存入力を保持する', async () => {
+it('認証解除をキャンセルした場合は認証情報と未保存入力を保持する', async () => {
     const element = createComponent();
     await editClassify(element);
     const page = element.shadowRoot.querySelector('main');
@@ -1666,17 +1706,21 @@ it('分類設定でもスクロール量を除いた本文上端を使い、構�
     }
 });
 
-it('列メニューで指定した列だけを切り詰め、折り返しに戻せる', async () => {
+it('列メニューで指定した列だけを折り返し、切り詰めに戻せる', async () => {
     const element = createComponent();
     await flush();
     await pickAccount(element);
     const root = element.shadowRoot;
     const menu = root.querySelector('thead lightning-button-menu[data-key="apiName"]');
-    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'clip' } }));
-    await flush();
-    expect(root.querySelector('tbody td').dataset.clip).toBe('true');
-    expect(root.querySelector('tbody th').dataset.clip).not.toBe('true');
+    const checks = () => [...menu.querySelectorAll('lightning-menu-item')].map(item => item.checked);
+    expect(checks()).toEqual([false, true]);
     menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
     await flush();
-    expect(root.querySelector('tbody td').dataset.clip).toBe('false');
+    expect(checks()).toEqual([true, false]);
+    expect(root.querySelector('tbody td').dataset.wrap).toBe('true');
+    expect(root.querySelector('tbody th').dataset.wrap).not.toBe('true');
+    menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'clip' } }));
+    await flush();
+    expect(checks()).toEqual([false, true]);
+    expect(root.querySelector('tbody td').dataset.wrap).toBe('false');
 });

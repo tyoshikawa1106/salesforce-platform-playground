@@ -1,4 +1,4 @@
-import { getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
+import { DatatablePreferences, getApexMessage, ScreenInputError, multipleErrorLines } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import CsvExportModal from 'c/csvExportModal';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
@@ -21,7 +21,7 @@ const COUNT_FORMAT = new Intl.NumberFormat('ja-JP');
 /**
  * 設定変更履歴エクスプローラー
  */
-export default class SetupAuditTrailExplorer extends LightningElement {
+export default class SetupAuditTrailExplorer extends DatatablePreferences(LightningElement) {
     /**
      * 参照権限エラーの一覧
      */

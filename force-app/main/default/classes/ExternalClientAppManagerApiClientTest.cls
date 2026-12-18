@@ -202,7 +202,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 接続失敗時の未登録資格情報と不明な状態を区別
+     * 接続失敗時の未登録認証情報と不明な状態を区別
      */
     @IsTest
     static void testGetAuthenticationStatus1() {
@@ -342,7 +342,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 本人確認が拒否された場合の資格情報の状態
+     * 本人確認が拒否された場合の認証情報の状態
      */
     @IsTest
     static void testGetAuthenticationStatus4() {
@@ -363,7 +363,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     }
 
     /**
-     * 資格情報 API の 403 と本人認証エラーの区別
+     * 認証情報 API の 403 と本人認証エラーの区別
      */
     @IsTest
     static void testReadConsumers() {

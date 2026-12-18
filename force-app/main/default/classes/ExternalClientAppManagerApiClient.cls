@@ -37,7 +37,7 @@ public with sharing class ExternalClientAppManagerApiClient {
         }
 
         /**
-         * 本人の管理用資格情報の解除
+         * 本人の管理用認証情報の解除
          */
         public virtual void revoke() {
             ConnectApi.NamedCredentials.deleteCredential(
@@ -134,7 +134,7 @@ public with sharing class ExternalClientAppManagerApiClient {
      * 本人の管理用接続の解除
      */
     public void revokeAuthentication() {
-        // 接続設定や他ユーザーの資格情報を変更しない
+        // 接続設定や他ユーザーの認証情報を変更しない
         credentialAccess.revoke();
     }
 
@@ -148,7 +148,7 @@ public with sharing class ExternalClientAppManagerApiClient {
     public Map<String, Object> request(String path, String method, String body) {
         // パスと操作の検証を送信前に完了
         requireRequest(path, method);
-        // 本人の資格情報をSalesforce側で付与
+        // 本人の認証情報をSalesforce側で付与
         HttpRequest request = new HttpRequest();
         // ローテーション対象と認証元を分離する専用接続を使用
         request.setEndpoint('callout:ExternalClientAppManager' + path);
@@ -229,9 +229,9 @@ public with sharing class ExternalClientAppManagerApiClient {
      */
     public static String getAccessFailureMessage(Exception error) {
         if (error.getMessage() == 'HTTP 403') {
-            return 'REST APIからの資格情報へのアクセスが拒否されました。設定 → 外部クライアントアプリケーション → 設定で「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」をオンにしてください。既にオンの場合は、External Client App DeveloperとView Client Secretの権限を確認してください。';
+            return 'REST APIからのOAuthログイン情報へのアクセスが拒否されました。設定 → 外部クライアントアプリケーション → 設定で「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」をオンにしてください。既にオンの場合は、External Client App DeveloperとView Client Secretの権限を確認してください。';
         }
-        return '資格情報へのアクセスを確認できません。管理用API認証と接続先・管理権限を確認してください。';
+        return 'OAuthログイン情報へのアクセスを確認できません。管理用API認証と接続先・管理権限を確認してください。';
     }
 
     /**
@@ -247,7 +247,7 @@ public with sharing class ExternalClientAppManagerApiClient {
             '/services/oauth2/userinfo',
             '/services/data/v68.0/tooling/query/'
         }.contains(resourcePath);
-        // 資格情報APIは固定ルート内のSalesforce IDだけを可変部分として許可
+        // OAuthログイン情報APIは固定ルート内のSalesforce IDだけを可変部分として許可
         Boolean credentialPath = resourcePath != null && Pattern.matches(
             '/services/data/v68[.]0/apps/oauth/credentials/0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?'
                 + '(/888[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?/staged(/0ug[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?)?)?',

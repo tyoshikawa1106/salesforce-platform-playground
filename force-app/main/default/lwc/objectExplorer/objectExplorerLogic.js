@@ -10,15 +10,9 @@ const STRUCTURE_COLUMNS = [...COMMON_COLUMNS, ['項目変更履歴', 140], ['説
 const CLASSIFICATION_COLUMNS = [...COMMON_COLUMNS, ['コンプライアンス分類', 264], ['データ機密度', 200], ['項目の利用状況', 200], ['データ所有者', 264]];
 
 /** 項目一覧の列幅と列見出し */
-export function fieldTableColumns(isReference, widths, clipped = {}) {
-    // 表示モードの列順に見出しと列幅操作の読み上げ名をそろえる。
-    return (isReference ? STRUCTURE_COLUMNS : CLASSIFICATION_COLUMNS).map(([label, initialWidth, key]) => {
-        // 操作済みの列だけ初期幅を置き換える。
-        const width = widths[label] ?? initialWidth;
-        // 見出しと操作ハンドルで幅と調整可能な範囲を共有する。
-        return { label, key, menuLabel: label + 'の列メニュー', clipped: Boolean(clipped[key]), wrapped: !clipped[key],
-            width, min: 80, max: 1600, style: `width: ${width}px`, resizeLabel: `${label}の列幅` };
-    });
+export function fieldTableColumns(isReference) {
+    // 分類の入力欄とアイコン列には表示切り替え用のキーを定義しない。
+    return isReference ? STRUCTURE_COLUMNS : CLASSIFICATION_COLUMNS;
 }
 
 /**
@@ -34,9 +28,9 @@ function indexFields(fields) {
 /**
  * 項目一覧の表示データ
  */
-export function fieldListView(fields, search, type, previous, classifyData, trackedOnly = false) {
+export function fieldListView(fields, search, type, previous, classifyData, trackedOnly = false, customOnly) {
     // 分類値の変更では項目定義と検索条件は変わらない
-    if (previous?.source === fields && previous.search === search && previous.type === type && previous.trackedOnly === trackedOnly && previous.classifyData === classifyData) {
+    if (previous?.source === fields && previous.search === search && previous.type === type && previous.trackedOnly === trackedOnly && previous.customOnly === customOnly && previous.classifyData === classifyData) {
         // 入力が同じ場合は表示結果を再利用
         return previous;
     }
@@ -50,9 +44,14 @@ export function fieldListView(fields, search, type, previous, classifyData, trac
     // 検索語は各項目の比較前に一度だけ正規化
     const needle = (search || '').trim().toLowerCase();
     // 絞り込みでも整列済みの順序と項目モデルを維持
-    const rows = index.filter((entry) => (!trackedOnly || entry.field.historyTracked === true) && (!type || entry.type === type) && (entry.label.includes(needle) || entry.apiName.includes(needle))).map((entry) => entry.field);
+    const rows = index.filter((entry) =>
+        (customOnly === undefined || Boolean(entry.field.custom) === customOnly) &&
+        (!trackedOnly || entry.field.historyTracked === true) &&
+        (!type || entry.type === type) &&
+        (entry.label.includes(needle) || entry.apiName.includes(needle))
+    ).map((entry) => entry.field);
     // 依存元と索引を同じモデルで管理し、別オブジェクトの値を持ち越さない
-    return { source: fields, search, type, trackedOnly, index, rows, typeOptions, classifyData };
+    return { source: fields, search, type, trackedOnly, customOnly, index, rows, typeOptions, classifyData };
 }
 
 /**

@@ -55,7 +55,7 @@ public with sharing class ExternalClientAppManagerController {
     }
 
     /**
-     * 対象アプリの資格情報ステージ操作
+     * 対象アプリのコンシューマ鍵と秘密ステージ操作
      * @param input action、対象アプリID、確認ID・API名、適用・削除時はステージIDと状態
      * @return 秘密を含まない一覧、または変更前拒否・完了・結果未確認の区分
      */

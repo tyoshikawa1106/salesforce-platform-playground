@@ -1,7 +1,17 @@
 /* 最終行の選択肢を開くための下余白 */
-.c-table-scroll {
-    padding-block-end: var(--slds-g-sizing-16, 30rem);
+.c-table-scroll table {
+    margin-block-end: var(--slds-g-sizing-16, 30rem);
 }
+
+/* 列の境界と見出しは項目一覧と同じ操作範囲を使用する。 */
+.c-table-scroll { max-height: max(18.75rem, 55vh); isolation: isolate; }
+.c-table-scroll tbody { position: relative; z-index: 0; }
+.c-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--slds-g-color-surface-2, #f3f3f3); color: var(--slds-g-color-on-surface-2, #444); }
+.c-table-scroll table { table-layout: fixed; min-inline-size: stretch; }
+.c-table-scroll tbody :is(th, td) { overflow-wrap: anywhere; }
+.c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
+.c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
+.c-table-scroll tbody [data-text]:not([data-wrap="true"]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .c-row-changed > th,
 .c-row-changed > td {

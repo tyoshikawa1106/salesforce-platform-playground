@@ -70,6 +70,6 @@
 | 種別                             | セキュリティで保護されたエンドポイント（SecuredEndpoint） |
 | 呼び出し元の Apex クラス         | ExternalClientAppManagerApiClient                         |
 
-Tooling API で対象アプリを検索し、Salesforce REST API で資格情報を取得・更新する。
+Tooling API で対象アプリを検索し、Salesforce REST API でOAuthログイン情報を取得・更新する。
 
 [接続設定の手順](../../setup/external-client-apps/external-client-app-manager.md)

@@ -110,7 +110,7 @@ export function columnsFor(labels) {
         fieldName: fieldName === 'UserId' ? 'userDisplayName' : fieldName,
         label: fieldName === 'UserId' ? 'ユーザー氏名' : labels[fieldName],
         type: 'text', initialWidth: HISTORY_WIDTHS[fieldName] || 160,
-        wrapText: true, hideDefaultActions: false, cellAttributes: { class: 'slds-text-body_small' }
+        wrapText: false, hideDefaultActions: false, cellAttributes: { class: 'slds-text-body_small' }
     }));
 }
 

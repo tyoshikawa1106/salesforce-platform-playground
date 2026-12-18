@@ -188,7 +188,7 @@ Settings や DuplicateRule を Scratch Org 専用に別管理して個別補正�
 | 1    | CLI の組織一覧で接続先が対象の Scratch Org であることを確認し、アプリ一覧から未作成の API 名を特定する。                                                                                                                                                   |
 | 2    | 未作成のアプリだけを `--metadata` に指定し、既存のメタデータに対して `--dry-run` を実行する。<br>複数件は `--metadata` を繰り返す。<br>成功した範囲を同じ指定で実デプロイする。                                                                            |
 | 3    | 本体の反映が失敗した場合は、エラーをアプリごとに確認する。<br>既存の CLI 認証で対象 Scratch Org を開き、設定画面に作成機能がある場合は未作成のアプリだけを元の定義に従って設定する。<br>対象組織で作成機能が使えない場合は、失敗した項目と理由を報告する。 |
-| 4    | 組織のアプリ一覧で API 名と表示名を確認する。枠の作成はここで完了とする。OAuth 設定、ポリシー、資格情報の登録、疎通確認が必要な場合は別に扱う。                                                                                                            |
+| 4    | 組織のアプリ一覧で API 名と表示名を確認する。枠の作成はここで完了とする。OAuth 設定、ポリシー、認証情報の登録、疎通確認が必要な場合は別に扱う。                                                                                                            |
 
 ```sh
 sf org list metadata --metadata-type ExternalClientApplication --target-org <scratch-org-alias>
@@ -201,7 +201,7 @@ sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --targ
 | 既存環境 | この手順では既存のソースを Salesforce CLI に直接渡す。                                                                               |
 | コピー   | メタデータのコピーや加工、ZIP の作成、スクリプトの変更は行わない。                                                                   |
 | OAuth    | OAuth 設定とポリシーを含む manifest 全体では、コールバック URL、実行ユーザー、プロファイルなどの組織間差分により失敗することがある。 |
-| 資格情報 | Dev の資格情報、組織固有値、取得ファイルは公開リポジトリへ保存しない。                                                               |
+| 認証情報 | Dev の認証情報、組織固有値、取得ファイルは公開リポジトリへ保存しない。                                                               |
 
 ### Permission Set 割り当て
 

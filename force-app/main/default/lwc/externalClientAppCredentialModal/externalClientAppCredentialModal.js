@@ -3,7 +3,7 @@ import LightningModal from 'lightning/modal';
 import { matchesApplicationId } from './externalClientAppCredentialModalLogic';
 
 /**
- * 外部クライアントアプリの資格情報確認
+ * 外部クライアントアプリのコンシューマ鍵と秘密確認
  */
 export default class ExternalClientAppCredentialModal extends LightningModal {
     // 親で正規化した18桁の対象IDを照合に使用

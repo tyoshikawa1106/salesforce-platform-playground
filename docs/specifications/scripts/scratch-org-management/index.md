@@ -21,19 +21,19 @@
 | 作成             | [create.js](../../../../scripts/scratch-org/steps/create.js)                                    | 設定に基づく組織作成と作成引数の組み立て                           |
 | 権限             | [assign-permission-set.js](../../../../scripts/scratch-org/steps/assign-permission-set.js)      | 作成した組織のユーザーに権限セットを割り当て                       |
 | 共通設定         | [context.js](../../../../scripts/scratch-org/internal/context.js)                               | 既定設定とリポジトリルートを共有                                   |
-| 認証             | [eca-rest-secret-access.js](../../../../scripts/scratch-org/internal/eca-rest-secret-access.js) | 資格情報登録時の REST API 経由のシークレット取得を制御             |
+| 認証             | [eca-rest-secret-access.js](../../../../scripts/scratch-org/internal/eca-rest-secret-access.js) | OAuthログイン情報の登録時の REST API 経由のシークレット取得を制御  |
 | 反映準備         | [rebuild-permissions.js](../../../../scripts/scratch-org/internal/rebuild-permissions.js)       | 組織の機能と外部認証の構築範囲に合わせて一時パッケージの権限を調整 |
 | Permission Set   | `force-app/main/default/permissionsets/ScratchOrgMetadataDeployer.permissionset-meta.xml`       | 初期反映の実行者へポリシー反映権限を付与する                       |
 | manifest         | `manifest/rebuild-scratch-org.xml`                                                              | 初期metadata反映scopeを定義する                                    |
 | Scratch定義      | `config/project-scratch-def.json`                                                               | Scratch Orgのedition、features、settingsを定義する                 |
 | テストスクリプト | `scripts/scratch-org/test/*.node.js`                                                            | 引数、step順序、CLI引数、manifest整合を検証する                    |
 
-| 項目       | 内容                                                                                                                                                                                     |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ECA        | ECAの反映処理は`steps/deploy-external-client-apps.js`、パッケージの検証と組織固有値の置換は`internal/eca-package.js`、資格情報の登録は`internal/eca-provider-credentials.js`が担当する。 |
-| 共通条件   | いずれも`scripts/scratch-org/`配下にある。                                                                                                                                               |
-| OAuth      | ECAと関連メタデータの反映範囲は`manifest/rebuild-scratch-org-external-client-apps.xml`、プロバイダー名からECA名への対応は`scratch-org.json`の`externalClientAppProviders`を正とする。    |
-| 同名の設定 | 名前が同じであることは前提にしない。                                                                                                                                                     |
+| 項目       | 内容                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ECA        | ECAの反映処理は`steps/deploy-external-client-apps.js`、パッケージの検証と組織固有値の置換は`internal/eca-package.js`、OAuthログイン情報の登録は`internal/eca-provider-credentials.js`が担当する。 |
+| 共通条件   | いずれも`scripts/scratch-org/`配下にある。                                                                                                                                                        |
+| OAuth      | ECAと関連メタデータの反映範囲は`manifest/rebuild-scratch-org-external-client-apps.xml`、プロバイダー名からECA名への対応は`scratch-org.json`の`externalClientAppProviders`を正とする。             |
+| 同名の設定 | 名前が同じであることは前提にしない。                                                                                                                                                              |
 
 ### 関連コンポーネント
 
@@ -109,7 +109,7 @@ node scripts/scratch-org/delete.js --alias <alias>
 | 3.3 認証プロバイダー | 外部認証IDプロバイダーは`force-app/main/default/externalAuthIdentityProviders/`に配置する。                                                                                                                                                                                                                                       |
 | 3.4 定義の処理       | 取得した定義をそのまま使用し、接続先の変換は一時パッケージに限定する。                                                                                                                                                                                                                                                            |
 | 3.5 パッケージ       | 一時パッケージでは、関連する認可URL、トークンURL、コールバックURL、指定ログイン情報の接続元が一致することを確認し、作成先のMy Domainへ差し替える。                                                                                                                                                                                |
-| 3.6 取得元           | 取得元のアプリ識別子、OAuthコンシューマー識別子、資格情報は一時パッケージから除く。                                                                                                                                                                                                                                               |
+| 3.6 取得元           | 取得元のアプリ識別子、OAuthコンシューマー識別子、OAuthログイン情報は一時パッケージから除く。                                                                                                                                                                                                                                      |
 | 3.7 アプリ設定       | `externalClientAppLabels` に指定したアプリの表示名は、一時パッケージでのみ差し替える。                                                                                                                                                                                                                                            |
 | 3.8 個人取引先       | 個人取引先が有効な組織では、初期反映・OAuth 反映ともに、一時パッケージで取引先参照に必要な取引先責任者の参照権限を補う。                                                                                                                                                                                                          |
 | 3.9 アプリの枠       | アプリの枠だけを作成する場合は初期反映の `deploy.js` に `--shells-only` を指定し、外部認証プリンシパルを除いた両画面の権限セットを初期反映してから[個別のCLI手順](../../../deployment/scratch-org-rebuild-rules.md#external-client-app-の扱い)を使う。                                                                            |
@@ -117,8 +117,8 @@ node scripts/scratch-org/delete.js --alias <alias>
 | 3.11 ECA参照         | ECA参照から生成済みポリシーのAPI名を一意に照合し、その実名を使ってポリシーを更新する。                                                                                                                                                                                                                                            |
 | 3.12 プリンシパル    | プリンシパル利用権限を持つ`ExternalClientAppManagerAccess`と`ObjectExplorerAccess`は接続定義と同じ段階で反映する。                                                                                                                                                                                                                |
 | 3.13 対応設定        | 対応設定に従ってECAの鍵とシークレットを同じ組織の認証プロバイダーへ登録し、新規登録はPOST、登録済みはPUTを使う。                                                                                                                                                                                                                  |
-| 3.14 Scratch組織     | Scratch OrgのREST APIによるシークレット参照が無効なら、資格情報登録時だけ有効にしてから元の設定に戻す。                                                                                                                                                                                                                           |
-| 3.15 失敗時          | 反映または資格情報登録が失敗した場合は後続を実行しない。                                                                                                                                                                                                                                                                          |
+| 3.14 Scratch組織     | Scratch OrgのREST APIによるシークレット参照が無効なら、OAuthログイン情報の登録時だけ有効にしてから元の設定に戻す。                                                                                                                                                                                                                |
+| 3.15 失敗時          | 反映またはOAuthログイン情報の登録が失敗した場合は後続を実行しない。                                                                                                                                                                                                                                                               |
 | 4.1 対象の権限セット | `scratch-org.json`の`permissionSets`に列挙したPermission Setを、同じScratch Orgの作成ユーザーへ割り当てる。                                                                                                                                                                                                                       |
 | 4.2 既存の割り当て   | 有効な直接割り当てを確認し、不足分だけを付与する。                                                                                                                                                                                                                                                                                |
 | 4.3 共通アプリ       | 共通アプリ用の`SalesforceApplication`と、各機能のApex入口・タブを許可する権限セットを対象にする。                                                                                                                                                                                                                                 |
@@ -140,14 +140,14 @@ node scripts/scratch-org/delete.js --alias <alias>
 
 ### ECA反映の検証と一時ファイル
 
-| 項目         | 内容                                                                                                                                                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 事前確認     | ECAとOAuth設定・ポリシーの参照、Client Credentials Flowの設定整合、認証プロバイダーの対応漏れ、外部ログイン情報と指定ログイン情報の参照先を、反映前に検証する。                                                                                                   |
-| 事前確認     | ローカルの定義へコンシューマ鍵・シークレットや取得元組織のOAuth linkが混入している場合は停止する。<br>対象組織の接続先を使うプロバイダーだけに、その組織の資格情報を登録する。                                                                                    |
-| 一時ファイル | OSの一時ディレクトリ配下に実行ごとの`scratch-org-eca-`接頭辞を持つ作業ディレクトリを作り、`base/`に本体・接続定義、`policies/`にOAuthポリシー、`generated/`に対象組織から取得した生成済みポリシーを置く。                                                         |
-| 一時ファイル | Git管理のXMLは変更せず、組織のURL、実行ユーザー、externalClientAppPermissionSets に定義した権限セットによる事前承認を一時成果物だけに設定する。<br>成功・失敗ともに`finally`で一時ディレクトリを削除。<br>プロセスの強制終了やOS停止では削除を保証できない。      |
-| 資格情報     | 資格情報はCLIの標準入出力のパイプとプロセスのメモリで扱い、引数・ファイル・通常ログには書かない。<br>全アプリの資格情報と全プロバイダーの登録状態を確認してから書き込む。<br>登録途中の失敗では後続処理を停止し、同じ組織で再実行したときに登録状態を再確認する。 |
-| 資格情報     | 反映済みの組織設定は自動で取り消さない。                                                                                                                                                                                                                          |
+| 項目              | 内容                                                                                                                                                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 事前確認          | ECAとOAuth設定・ポリシーの参照、Client Credentials Flowの設定整合、認証プロバイダーの対応漏れ、外部ログイン情報と指定ログイン情報の参照先を、反映前に検証する。                                                                                                                        |
+| 事前確認          | ローカルの定義へコンシューマ鍵・シークレットや取得元組織のOAuth linkが混入している場合は停止する。<br>対象組織の接続先を使うプロバイダーだけに、その組織のOAuthログイン情報を登録する。                                                                                                |
+| 一時ファイル      | OSの一時ディレクトリ配下に実行ごとの`scratch-org-eca-`接頭辞を持つ作業ディレクトリを作り、`base/`に本体・接続定義、`policies/`にOAuthポリシー、`generated/`に対象組織から取得した生成済みポリシーを置く。                                                                              |
+| 一時ファイル      | Git管理のXMLは変更せず、組織のURL、実行ユーザー、externalClientAppPermissionSets に定義した権限セットによる事前承認を一時成果物だけに設定する。<br>成功・失敗ともに`finally`で一時ディレクトリを削除。<br>プロセスの強制終了やOS停止では削除を保証できない。                           |
+| OAuthログイン情報 | OAuthログイン情報はCLIの標準入出力のパイプとプロセスのメモリで扱い、引数・ファイル・通常ログには書かない。<br>全アプリのコンシューマ鍵と秘密と全プロバイダーの登録状態を確認してから書き込む。<br>登録途中の失敗では後続処理を停止し、同じ組織で再実行したときに登録状態を再確認する。 |
+| OAuthログイン情報 | 反映済みの組織設定は自動で取り消さない。                                                                                                                                                                                                                                               |
 
 ### Scratch Orgの削除
 
@@ -162,7 +162,7 @@ node scripts/scratch-org/delete.js --alias <alias>
 | setupはDefault Target Orgを変更せず、作成応答で確定したユーザー名を後続stepへ渡す。                                                                                                                                   |
 | Scratch Orgは接続中のSalesforce組織と完全一致する環境ではない。                                                                                                                                                       |
 | 実行時にDev組織へ接続してメタデータを取得する処理はない。<br>Dev組織でアプリを増減した場合は、組織固有値を除いたXML、専用manifest、必要なプロバイダー対応を更新。<br>件数や個別アプリ一覧を文書へ転記する必要はない。 |
-| 本人認証のBrowser Flowでは、資格情報の登録後も利用者自身のOAuth認証が必要。                                                                                                                                           |
+| 本人認証のBrowser Flowでは、認証情報の登録後も利用者自身のOAuth認証が必要。                                                                                                                                           |
 
 ### 既知の差異・確認事項
 

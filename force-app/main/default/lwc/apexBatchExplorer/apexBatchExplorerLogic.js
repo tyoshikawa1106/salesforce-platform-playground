@@ -88,10 +88,11 @@ const STATES = { WAITING: '待機中', ACQUIRED: '開始準備中', EXECUTING: '
 
 /** タブ別の列見出しと行を結び付ける。 */
 export function columnsFor(columns, tab) {
-    // ジョブ履歴のIDと種別はCSVに残し、IDは行キーにも使う
-    const visible = tab === 'history' ? columns.filter(({ fieldName }) => fieldName !== 'id' && fieldName !== 'kind') : columns;
-    // セルを折り返して長いクラス名・予約名も確認できるようにする。
-    return visible.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: true, cellAttributes: { class: 'slds-text-body_small' } }));
+    // 予定と履歴で画面だけから除く列。CSV と日時変換には元の値を渡す。
+    const hidden = { schedule: ['zone', 'kind'], history: ['id', 'kind'] };
+    const visible = columns.filter(({ fieldName }) => !hidden[tab]?.includes(fieldName));
+    // 初期表示は1行に収め、列メニューで折り返せるようにする。
+    return visible.map(({label, fieldName}) => ({ label, fieldName, type: 'text', wrapText: false, cellAttributes: { class: 'slds-text-body_small' } }));
 }
 
 // 同じタイムゾーンの日時書式を一覧の各行で再利用する。

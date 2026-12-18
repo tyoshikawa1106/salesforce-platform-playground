@@ -5,11 +5,21 @@ import {
 } from '../objectRecordSearchDisplay';
 
 describe('objectRecordSearchDisplay', () => {
+    it('データの取得前から説明とメール本文だけを折り返す', () => {
+        const displayFields = ['Description', 'TextBody', 'Subject'].map(apiName => ({ apiName, dataType: 'text' }));
+        const columns = createColumns({ displayFields });
+        expect(columns.map(column => column.wrapText)).toEqual([false, true, true, false]);
+        expect(columns[2]).toMatchObject({ type: 'multilineText', typeAttributes: { cellStyle: expect.stringContaining("5lh") } });
+        expect(columns[1].type).toBe('multilineText');
+        expect(columns.every(column => !column.hideDefaultActions)).toBe(true);
+    });
+
     it('日時列に時分を表示し、日付列には時刻を加えない', () => {
         const columns = createColumns({ displayFields: [
             { apiName: 'StartDateTime', dataType: 'date' },
             { apiName: 'CloseDate', dataType: 'date-local' }
         ] });
+        expect(columns.every(column => !column.wrapText && !column.hideDefaultActions)).toBe(true);
         expect(columns[1].typeAttributes).toMatchObject({ hour: '2-digit', minute: '2-digit' });
         expect(columns[2].typeAttributes).toBeUndefined();
     });

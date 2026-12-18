@@ -60,7 +60,7 @@ describe('c-object-record-search paging and sorting', () => {
         if (action === 'search') {
             findButton(element, '検索').click();
         } else {
-            element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+            element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
                 new CustomEvent('sort', { detail: { fieldName: 'recordUrl', sortDirection: 'asc' } })
             );
         }
@@ -160,7 +160,7 @@ describe('c-object-record-search paging and sorting', () => {
         await flushPromises();
 
         const datatable = element.shadowRoot.querySelector(
-            'lightning-datatable'
+            'c-org-explorer-datatable'
         );
         datatable.dispatchEvent(
             new CustomEvent('sort', {

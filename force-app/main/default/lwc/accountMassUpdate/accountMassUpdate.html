@@ -119,26 +119,35 @@
             <p lwc:if={records.length} class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
             <template lwc:if={records.length}>
                 <div class="c-table-scroll slds-scrollable" tabindex="0" role="region" aria-label="法人取引先の編集一覧">
-                    <table class="slds-table slds-table_bordered slds-text-body_small slds-table_cell-buffer">
+                    <table style={table.style} class="slds-table slds-table_bordered slds-text-body_small">
                         <caption class="slds-assistive-text">
                             法人取引先の編集一覧。変更した行は保存するまで「変更あり」と表示されます。
                         </caption>
                         <thead>
                             <tr>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">取引先名</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">所有者</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">業種</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">種別</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">評価</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">作成日時</th>
-                                <th class="slds-border_right slds-cell-wrap slds-align-top" scope="col">最終更新日時</th>
-                                <th class="slds-cell-wrap slds-align-top" scope="col">状態</th>
+                                <template for:each={table.columns} for:item="column">
+                                    <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
+                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                            <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
+                                            <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
+                                                data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
+                                                <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
+                                                <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </div>
+                                        <span class="c-column-resizer" role="separator" tabindex="0"
+                                            aria-orientation="vertical" aria-label={column.resizeLabel}
+                                            aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
+                                            data-column={column.id} onkeydown={handleColumnKeydown}
+                                            onpointerdown={handleColumnPointerDown}></span>
+                                    </th>
+                                </template>
                             </tr>
                         </thead>
                         <tbody>
                             <template for:each={rows} for:item="row">
                                 <tr key={row.Id} class={row.rowClass}>
-                                    <th class="slds-cell-wrap slds-align-top" scope="row"><a href={row.url} target="_blank" rel="noopener">{row.Name}</a></th>
+                                    <th data-text="name" data-wrap={wrappedColumns.name} class="slds-cell-wrap slds-align-top" scope="row"><a href={row.url} target="_blank" rel="noopener">{row.Name}</a></th>
                                     <td class="slds-cell-wrap slds-align-top">
                                         <lightning-record-picker
                                             data-id={row.Id}
@@ -192,7 +201,7 @@
                                             disabled={row.ratingDisabled}
                                         ></lightning-combobox>
                                     </td>
-                                    <td class="slds-cell-wrap slds-align-top">
+                                    <td data-text="created" data-wrap={wrappedColumns.created} class="slds-cell-wrap slds-align-top">
                                         <lightning-formatted-date-time
                                             value={row.CreatedDate}
                                             time-zone={timeZone}
@@ -203,7 +212,7 @@
                                             minute="2-digit"
                                         ></lightning-formatted-date-time>
                                     </td>
-                                    <td class="slds-cell-wrap slds-align-top">
+                                    <td data-text="modified" data-wrap={wrappedColumns.modified} class="slds-cell-wrap slds-align-top">
                                         <lightning-formatted-date-time
                                             value={row.LastModifiedDate}
                                             time-zone={timeZone}
@@ -215,8 +224,8 @@
                                         ></lightning-formatted-date-time>
                                     </td>
                                     <td class="slds-cell-wrap slds-align-top">
-                                        <span>{row.status}</span
-                                        ><template lwc:if={row.error}
+                                        <div data-text="status" data-wrap={wrappedColumns.status}>{row.status}</div>
+                                        <template lwc:if={row.error}
                                             ><div class="slds-form-element__help slds-text-color_error" role="alert"><div>
                                                 <template lwc:if={row.errorPreview}>
                                                     <p lwc:if={row.errorPreview.summary}>{row.errorPreview.summary}</p>

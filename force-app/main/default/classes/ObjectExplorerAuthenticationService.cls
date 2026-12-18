@@ -13,7 +13,7 @@ public with sharing class ObjectExplorerAuthenticationService {
         Map<String, String> statuses = new Map<String, String>{'Configured' => 'AUTHENTICATED', 'NotConfigured' => 'REQUIRED'};
         // 不明値は認証操作で解決すると推定しない
         String state = statuses.get(String.valueOf(status)) ?? 'UNAVAILABLE';
-        // 資格情報や内部エラーを含めず、固定案内だけを返す
+        // 認証情報や内部エラーを含めず、固定案内だけを返す
         return new Map<String, Object>{'status' => state, 'message' => new Map<String, String>{
             'AUTHENTICATED' => '',
             'REQUIRED' => 'Salesforce APIを使用します。認証ボタンをクリックしてください。',

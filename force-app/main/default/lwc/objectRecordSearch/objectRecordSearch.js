@@ -1,5 +1,5 @@
 import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
-import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { DatatablePreferences, getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -32,7 +32,12 @@ const INITIAL_SEARCH_STATE = createInitialSearchState();
 /**
  * 汎用レコード検索
  */
-export default class ObjectRecordSearch extends LightningElement {
+export default class ObjectRecordSearch extends DatatablePreferences(LightningElement) {
+    /** 列設定の適用対象 */
+    get tableScope() {
+        return this.config?.objectApiName;
+    }
+
     /**
      * 削除結果の通知要約
      */

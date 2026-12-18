@@ -2,6 +2,8 @@
     min-height: var(--slds-g-sizing-10, 3rem);
 }
 
+.c-section-grid > div { min-width: 0; }
+
 .c-section-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9,6 +11,7 @@
 }
 
 .c-table {
+    overflow: auto;
     border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
     border-radius: var(--slds-g-radius-border-2, .25rem);
 }
@@ -45,12 +48,6 @@
     background: var(--slds-g-color-surface-2, #f3f3f3);
 }
 
-.c-table th,
-.c-table td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
 @media (max-width: 48rem) {
     .c-section-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -83,3 +80,10 @@
     max-height: 60vh;
     overflow-y: auto;
 }
+
+/* 列の境界と見出しは項目一覧と同じ操作範囲を使用する。 */
+.c-table table { table-layout: fixed; min-inline-size: stretch; }
+.c-table tbody :is(th, td) { overflow-wrap: anywhere; }
+.c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
+.c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
+.c-table tbody [data-text]:not([data-wrap="true"]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

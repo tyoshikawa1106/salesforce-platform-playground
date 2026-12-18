@@ -296,6 +296,11 @@ describe('取引先一括更新画面', () => {
         await flush();
 
         expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(1);
+        const menus = element.shadowRoot.querySelectorAll('thead lightning-button-menu');
+        expect([...menus].map(menu => menu.dataset.key)).toEqual(['name', 'created', 'modified', 'status']);
+        menus[3].dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
+        await flush();
+        expect(element.shadowRoot.querySelector('[data-text="status"]').dataset.wrap).toBe('true');
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').value).toBe('Cold');
         expect(element.shadowRoot.textContent).toContain('対象を更新できません。');
         expect(element.shadowRoot.textContent).toContain('未保存の変更：1件');

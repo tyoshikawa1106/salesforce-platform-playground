@@ -1,4 +1,4 @@
-// 用途: Scratch Orgの資格情報登録中だけREST APIでシークレットを取得できるようにする。
+// 用途: Scratch OrgのOAuthログイン情報の登録中だけREST APIでシークレットを取得できるようにする。
 
 const { mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const namespace = 'http://soap.sforce.com/2006/04/metadata';
 // 既存の設定を識別するファイル名
 const settingsFile = 'ExternalClientApp.settings';
 
-// 資格情報の登録前後に組織の参照設定を維持する処理
+// OAuthログイン情報の登録前後に組織の参照設定を維持する処理
 function withRestSecretAccess({ username, directory, runSfCommand }, registerCredentials) {
     // 変更前の設定を作業用の定義と分離
     const retrievedDirectory = path.join(directory, 'rest-secret-access-original');

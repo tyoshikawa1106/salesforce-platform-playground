@@ -34,8 +34,10 @@
                     <lightning-tab key={item.value} label={item.label} value={item.value} onactive={handleTab}>
                         <template lwc:if={item.selected}>
                             <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-m-bottom_medium">
-                                <lightning-input class="c-class-search slds-size_1-of-1" type="search" label={searchLabel}
-                                    placeholder={searchPlaceholder} value={classSearch} onchange={handleSearch} disabled={loading}></lightning-input>
+                                <div class="c-class-search slds-size_1-of-1">
+                                    <lightning-input lwc:if={searchLabel} type="search" label={searchLabel}
+                                        placeholder={searchPlaceholder} value={classSearch} onchange={handleSearch} disabled={loading}></lightning-input>
+                                </div>
                                 <lightning-input class="slds-m-horizontal_small slds-p-bottom_xx-small" type="checkbox" label="完全一致"
                                     checked={exactMatch} onchange={handleSearch} disabled={loading}></lightning-input>
                                 <lightning-button class="slds-col_bump-left" label="CSV出力" disabled={exportDisabled} onclick={exportCsv}></lightning-button>
@@ -43,7 +45,7 @@
                             <div lwc:if={loading} class="c-table" aria-hidden="true"></div>
                             <template lwc:elseif={hasRows}>
                                 <section class="c-table" aria-label={item.label}>
-                                    <lightning-datatable class="c-results-table" key-field="id" columns={columns} data={records}
+                                    <lightning-datatable class="c-results-table" key-field="id" columns={displayColumns} onheaderaction={handleTableAction} onresize={handleTableResize} data={records}
                                         hide-checkbox-column></lightning-datatable>
                                 </section>
                             </template>

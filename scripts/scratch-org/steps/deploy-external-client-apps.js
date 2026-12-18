@@ -135,7 +135,7 @@ function main({
                         // 生成結果とローカル定義を関連アプリで照合する。
                         resolvePolicyNames(policyDirectory, generatedDirectory);
                     }
-                    // 一つでも失敗したら資格情報登録と後続の初期化へ進まない。
+                    // 一つでも失敗したらOAuthログイン情報の登録と後続の初期化へ進まない。
                     const deployment = runSfCommand(
                         [
                             'project',
@@ -155,7 +155,7 @@ function main({
                     // 反映失敗の終了値を保持して登録を中止
                     if (deployment !== 0) return deployment;
                 }
-                // 資格情報は明示した関連付けに従い、同じ組織内だけで登録する。
+                // OAuthログイン情報は明示した関連付けに従い、同じ組織内だけで登録する。
                 prepareSecretAccess({ username: orgInfo.username, directory, runSfCommand }, () =>
                     registerCredentials(orgInfo.username, scratchOrg.externalClientAppProviders, runSfQuery)
                 );
