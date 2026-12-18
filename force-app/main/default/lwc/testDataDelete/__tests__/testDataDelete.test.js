@@ -106,7 +106,10 @@ describe('削除の確認と受付', () => {
 
     it('順序・残件数を表示しアクセシビリティを満たす', async () => {
         const element = await mount();
-        expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(2);
+        const table = element.shadowRoot.querySelector('lightning-datatable');
+        expect(table.data).toHaveLength(2);
+        expect(table.columns.map(column => column.fieldName)).toEqual(['order', 'label', 'name', 'remaining']);
+        expect(table.columns.every(column => !column.wrapText && !column.hideDefaultActions)).toBe(true);
         expect(buttons(element)[0].disabled).toBe(false);
         expect(startRun).not.toHaveBeenCalled();
         await expect(element).toBeAccessible();
