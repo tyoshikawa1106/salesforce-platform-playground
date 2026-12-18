@@ -1,3 +1,5 @@
+import { MULTILINE_CELL_STYLE } from 'c/salesforceApiUtils';
+
 // Name相当項目をSalesforceレコードリンクとして表示する基本列
 const BASE_NAME_COLUMN = {
     // 呼び出し側で上書きする既定ラベルを設定
@@ -6,7 +8,7 @@ const BASE_NAME_COLUMN = {
     fieldName: 'recordUrl',
     // datatableへURL列として描画させる
     type: 'url',
-    wrapText: true,
+    wrapText: false,
     // Name相当項目によるサーバーソートを許可
     sortable: true,
     // URLの表示文言と遷移先を指定
@@ -117,11 +119,17 @@ function createDisplayFieldColumn(field) {
         type,
         // Apexがソート可能と判定した項目だけ操作を許可
         sortable: field.sortable === true,
-        // 長い表示値をセル内で折り返す
-        wrapText: true,
+        // 説明とメール本文は複数行を前提に列定義で折り返す。
+        wrapText: field.apiName === 'Description' || field.apiName === 'TextBody',
         // 追加列を読みやすい初期幅に設定
         initialWidth: 180
     };
+
+    // 複数行を前提とする列にスクロール領域を設け、標準の列メニューで表示を切り替える。
+    if (column.wrapText) {
+        column.type = 'multilineText';
+        column.typeAttributes = { cellStyle: MULTILINE_CELL_STYLE };
+    }
 
     // 日時列では日付だけでなく時刻も識別できるようにする
     if (type === 'date') {

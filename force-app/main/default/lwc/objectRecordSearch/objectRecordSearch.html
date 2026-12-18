@@ -140,17 +140,17 @@
 
         <template lwc:if={hasRows}>
             <div class="c-record-table slds-scrollable" tabindex="0">
-                <lightning-datatable
+                <c-org-explorer-datatable
                     key-field="id"
                     data={rows}
-                    columns={columns}
+                    columns={displayColumns} onheaderaction={handleTableAction} onresize={handleTableResize}
                     selected-rows={selectedRowIds}
                     onrowselection={handleRowSelection}
                     onrowaction={handleRowAction}
                     onsort={handleSort}
                     sorted-by={sortedBy}
                     sorted-direction={sortedDirection}
-                ></lightning-datatable>
+                ></c-org-explorer-datatable>
             </div>
         </template>
         <div lwc:elseif={isBusy} class="c-record-table">
