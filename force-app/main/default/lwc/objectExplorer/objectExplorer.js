@@ -1,4 +1,4 @@
-import { createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { MULTILINE_CELL_STYLE, TableColumnsMixin, createExportCancellation, getApexMessage, reduceErrors, multipleErrorLines, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
 import { LightningElement } from 'lwc';
 import getApiAuthentication from '@salesforce/apex/ObjectExplorerController.getApiAuthentication';
@@ -63,124 +63,16 @@ function buildCsvBlob(groups, current, progress) {
 /**
  * オブジェクトエクスプローラー
  */
-export default class ObjectExplorer extends LightningElement {
-    // 操作した列の幅をページ移動や絞り込み後も維持する。
+export default class ObjectExplorer extends TableColumnsMixin(LightningElement) {
+    // ページ移動や絞り込み後も利用者の列設定を維持する。
     columnWidths = {};
-    // 文字列の列ごとに切り詰め表示を保持
-    clipped = {};
+    // 説明とヘルプは値に関係なく初期表示から改行を維持する。
+    multilineCellStyle = MULTILINE_CELL_STYLE;
+    wrappedColumns = { description: true, help: true };
 
-    /** 列見出しからの折り返し変更 */
-    handleWrapSelect(event) {
-        // 表示方法を変更した列を特定
-        const key = event.currentTarget.dataset.key;
-        // 対象列だけ折り返しと切り詰めを切り替え
-        this.clipped = { ...this.clipped, [key]: event.detail.value === 'clip' };
-    }
-    // ドラッグ中のみ開始位置と操作対象を保持する。
-    columnDrag;
-
-    /** 項目一覧の列見出し */
-    get fieldColumns() {
-        // 現在のモードと利用者の指定幅から表示する列を生成する。
-        return fieldTableColumns(this.isReference, this.columnWidths, this.clipped);
-    }
-
-    /** 項目一覧の合計幅 */
-    get fieldTableStyle() {
-        // 固定レイアウトの表へ列幅の合計を渡して、隣の列の伸縮を防ぐ。
-        return `width: ${this.fieldColumns.reduce((total, column) => total + column.width, 0)}px`;
-    }
-
-    /** 列幅ドラッグの開始 */
-    handleColumnPointerDown(event) {
-        // 主ボタンによる一つのドラッグだけを受け付ける。
-        if (event.button !== 0 || this.columnDrag) return;
-        // 境界のドラッグ中はテキストの選択を開始しない。
-        event.preventDefault();
-        // 開始時の列幅と表幅を、操作した列の境界に対応付ける。
-        const handle = event.currentTarget;
-        // 一覧の要素はコンポーネント自身のテンプレートから取得する。
-        const table = this.refs.fieldTable;
-        // ドラッグ中は表示中の表と見出しだけを伸縮させる。
-        this.columnDrag = { handle, header: handle.parentElement, table, pointerId: event.pointerId,
-            startX: event.clientX, tableWidth: table.offsetWidth, width: Number(handle.getAttribute('aria-valuenow')) };
-        // 境界線を越えた位置への移動も同じ列に反映する。
-        window.addEventListener('pointermove', this.handleColumnPointerMove);
-        // マウスを離した位置で幅を確定する。
-        window.addEventListener('pointerup', this.handleColumnRelease);
-        // タッチの中断やウィンドウの切り替えでは開始幅へ戻す。
-        window.addEventListener('pointercancel', this.cancelColumnDrag);
-        // 画面からフォーカスが外れたら幅変更を中止
-        window.addEventListener('blur', this.cancelColumnDrag);
-    }
-
-    /** ドラッグ位置への列幅調整 */
-    handleColumnPointerMove = (event) => {
-        // 操作を開始したポインターからだけ移動量を取得する。
-        const drag = this.columnDrag;
-        // 並行する別のタッチでは表幅を変更しない。
-        if (!drag || drag.pointerId !== event.pointerId) return;
-        // 開始位置からの移動量を対応する列の許容幅に収める。
-        const width = this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX);
-        // 表全体を対象列の増減と同じ幅だけ伸縮させる。
-        drag.table.style.width = `${drag.tableWidth + width - drag.width}px`;
-        // 全行を再描画せず、固定レイアウトの見出しだけに幅を反映する。
-        drag.header.style.width = `${width}px`;
-    };
-
-    /** 列幅ドラッグの終了 */
-    handleColumnRelease = (event) => {
-        // ボタンを離した座標で、最後の移動通知より先の位置も反映する。
-        const drag = this.columnDrag;
-        // 開始したポインターの終了だけを受け付ける。
-        if (!drag || drag.pointerId !== event.pointerId) return;
-        // マウスを離した時の列幅を次の描画へ引き継ぐ。
-        this.columnWidths = { ...this.columnWidths, [drag.handle.dataset.column]:
-            this.boundedColumnWidth(drag.handle, drag.width + event.clientX - drag.startX) };
-        // ポインター移動中の一時幅とイベント監視を解除する。
-        this.cancelColumnDrag();
-    };
-
-    /** ドラッグ中の一時表示とイベント監視の解除 */
-    cancelColumnDrag = (event) => {
-        // 開始した操作に対応する一時表示だけを解除する。
-        const drag = this.columnDrag;
-        // ドラッグ前や別のタッチの中断では表示を変えない。
-        if (!drag || (event?.type === 'pointercancel' && event.pointerId !== drag.pointerId)) return;
-        // 一時幅を戻してから、確定済みの列幅をテンプレートで描画する。
-        drag.header.style.width = `${drag.width}px`;
-        // キャンセル前の表全体の幅を復元
-        drag.table.style.width = `${drag.tableWidth}px`;
-        // 離脱後に前の表へアクセスしないよう参照と監視を解放する。
-        this.columnDrag = undefined;
-        // 列幅変更後にポインター追跡を終了
-        window.removeEventListener('pointermove', this.handleColumnPointerMove);
-        // 確定後の二重処理を防ぐため解放監視を解除
-        window.removeEventListener('pointerup', this.handleColumnRelease);
-        // 終了したドラッグの中断監視を解除
-        window.removeEventListener('pointercancel', this.cancelColumnDrag);
-        // フォーカス喪失時の取り消しを解除
-        window.removeEventListener('blur', this.cancelColumnDrag);
-    };
-
-    /** キーボードによる列幅調整 */
-    handleColumnKeydown(event) {
-        // 左右キー以外は通常のフォーカス移動に委ねる。
-        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-        // 左右キーが表全体をスクロールするのを防ぐ。
-        event.preventDefault();
-        // フォーカス中の境界が示すピクセル幅を取得する。
-        const handle = event.currentTarget;
-        // 一押しごとに左右へ16pxずつ動かす。
-        const width = Number(handle.getAttribute('aria-valuenow')) + (event.key === 'ArrowLeft' ? -16 : 16);
-        // 対象列の更新だけを次の描画に反映する。
-        this.columnWidths = { ...this.columnWidths, [handle.dataset.column]: this.boundedColumnWidth(handle, width) };
-    }
-
-    /** 列幅の上下限の適用 */
-    boundedColumnWidth(handle, width) {
-        // 境界の読み上げ値と同じ範囲で整数ピクセルに丸める。
-        return Math.max(Number(handle.getAttribute('aria-valuemin')), Math.min(Number(handle.getAttribute('aria-valuemax')), Math.round(width)));
+    /** 表示列と列ごとの設定 */
+    get table() {
+        return this.tableView(fieldTableColumns(this.isReference));
     }
 
     /** 選択済みルックアップの表示 */
@@ -392,7 +284,7 @@ export default class ObjectExplorer extends LightningElement {
                 return false;
             // サーバーが公開した状態と案内だけを保持
             this.apiAuthenticationStatus = state?.status || 'UNAVAILABLE';
-            // 内部例外や資格情報ではなく公開メッセージを表示
+            // 内部例外や認証情報ではなく公開メッセージを表示
             this.apiAuthenticationMessage = state?.message || 'Salesforce APIの認証状態を確認できませんでした。認証をやり直すか、接続設定と権限を確認してください。';
             // 接続確認と独立して認証をやり直すURLを取得
             if (!this.apiAuthenticationReady) {
@@ -479,7 +371,7 @@ export default class ObjectExplorer extends LightningElement {
             const message = this.changeCount || this.hasInputErrors ? 'API認証を解除しますか？未保存のデータ分類の変更は失われます。' : 'この機能のAPI認証を解除しますか？';
             // 標準の確認ダイアログで本人の意思を確認
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
-            // キャンセルや画面終了後は資格情報を変更しない
+            // キャンセルや画面終了後は認証情報を変更しない
             if (!confirmed || version !== this.connectionVersion || !this.componentConnected)
                 // 未確認または離脱済みの要求を送信しない
                 return;
@@ -487,11 +379,11 @@ export default class ObjectExplorer extends LightningElement {
             scrollToScreenStart(this.template.querySelector('main'));
             // ここから先の通信失敗では解除済みかどうかを断定しない
             submitted = true;
-            // 実行ユーザー本人の固定した資格情報だけを解除
+            // 実行ユーザー本人の固定した認証情報だけを解除
             this.pendingInput = undefined;
             // 送信済みの解除と再接続後の状態取得の順序を固定
             this.revokePending = true;
-            // 本人の資格情報だけを解除
+            // 本人の認証情報だけを解除
             await revokeApiAuthentication();
             // 旧対象へ返る非同期応答を無効化
             this.detailSequence += 1;
@@ -531,7 +423,7 @@ export default class ObjectExplorer extends LightningElement {
                 this.apiAuthenticationStatus = 'UNAVAILABLE';
                 // 古い認証開始先を破棄
                 this.apiAuthenticationUrl = '';
-                // 元の例外や資格情報を表示しない固定案内を使用
+                // 元の例外や認証情報を表示しない固定案内を使用
                 this.apiAuthenticationMessage = 'API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。';
             } else if (version === this.connectionVersion && this.componentConnected) {
                 // 確認の失敗では認証状態や未保存入力を変更しない
@@ -738,8 +630,18 @@ export default class ObjectExplorer extends LightningElement {
     revealFields = false;
     // データ型の初期値はすべて
     fieldType = '';
-    // 初期表示では履歴追跡の有無で絞り込まない
-    trackedOnly = false;
+    // 構造表示では初期状態で全項目を表示する。
+    fieldChecks = {};
+
+    /** 項目名の右に配置するチェックボックス */
+    get structureFilters() {
+        return [
+            { name: 'standard', label: '標準' },
+            { name: 'custom', label: 'カスタム' },
+            { name: 'trackedOnly', label: '項目変更履歴' }
+        ].map(filter => ({ ...filter, checked: Boolean(this.fieldChecks[filter.name]) }));
+    }
+
     // 項目のページ位置を保持
     fieldPage = 1;
     // 初期描画する項目を一回分に制限
@@ -1215,8 +1117,8 @@ export default class ObjectExplorer extends LightningElement {
 
             // 新しいオブジェクトのすべての型を表示
             this.fieldType = '';
-            // 履歴追跡項目への限定を解除
-            this.trackedOnly = false;
+            // 項目区分と履歴の条件を解除
+            this.fieldChecks = {};
             // 項目一覧を先頭へ戻す
             this.fieldPage = 1;
             // 表示対象の変更に合わせて項目一覧を先頭へ戻す
@@ -1607,8 +1509,8 @@ export default class ObjectExplorer extends LightningElement {
 
             // 型の条件を解除
             this.fieldType = '';
-            // 履歴追跡の絞り込みを解除
-            this.trackedOnly = false;
+            // 項目区分と履歴の条件を解除
+            this.fieldChecks = {};
             // 表示ページを先頭へ戻す
             this.fieldPage = 1;
             // 表示対象の変更に合わせて項目一覧を先頭へ戻す
@@ -1856,7 +1758,7 @@ export default class ObjectExplorer extends LightningElement {
                 // データ型を初期状態へ戻す
                 this.fieldType = '';
                 // 新しい対象では全項目を表示
-                this.trackedOnly = false;
+                this.fieldChecks = {};
                 // 先頭ページから表示
                 this.fieldPage = 1;
                 // 表示対象の変更に合わせて項目一覧を先頭へ戻す
@@ -1935,8 +1837,8 @@ export default class ObjectExplorer extends LightningElement {
 
             // 前のオブジェクトの型条件を解除
             this.fieldType = '';
-            // 履歴追跡による限定を解除
-            this.trackedOnly = false;
+            // 項目区分と履歴の条件を解除
+            this.fieldChecks = {};
             // 先頭の項目ページに戻す
             this.fieldPage = 1;
             // 表示対象の変更に合わせて項目一覧を先頭へ戻す
@@ -1966,10 +1868,9 @@ export default class ObjectExplorer extends LightningElement {
                 // 項目名の検索語を更新
                 this.fieldSearch = event.target.value;
             }
-            // 履歴追跡による絞り込みの変更を識別
-            else if (event.target.name === 'trackedOnly') {
-                // 履歴追跡の有無を検索条件に反映
-                this.trackedOnly = event.target.checked;
+            // 構造一覧のチェックボックスは他の条件を維持して変更する。
+            else if (this.structureFilters.some(filter => filter.name === event.target.name)) {
+                this.fieldChecks = { ...this.fieldChecks, [event.target.name]: event.target.checked };
             }
             // データ型は選択した型だけへ絞り込む
             else {
@@ -2017,8 +1918,11 @@ export default class ObjectExplorer extends LightningElement {
     refreshFields() {
         // 現在の選択オブジェクトの項目だけを処理
         const fields = this.detail?.fields || [];
-        // 分類値だけの変更では検索・整列・型候補を再計算しない
-        this.fieldView = fieldListView(fields, this.fieldSearch, this.fieldType, this.fieldView, this.isClassify ? this.classifyData : undefined, this.isReference && this.trackedOnly);
+        // 両方選択または両方未選択なら区分を限定しない。
+        const { standard = false, custom = false, trackedOnly = false } = this.isReference ? this.fieldChecks : {};
+        const customOnly = standard === custom ? undefined : custom;
+        this.fieldView = fieldListView(fields, this.fieldSearch, this.fieldType, this.fieldView,
+            this.isClassify ? this.classifyData : undefined, trackedOnly, customOnly);
         // 検索条件だけで項目一覧を絞り込み、変更有無では除外しない
         this.filtered = this.fieldView.rows;
         // 構造表示の行は再描画やページ移動のたびに整形・整列しない
