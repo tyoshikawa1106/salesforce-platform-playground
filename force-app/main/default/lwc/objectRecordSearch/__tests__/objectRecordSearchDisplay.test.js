@@ -9,8 +9,8 @@ describe('objectRecordSearchDisplay', () => {
         const displayFields = ['Description', 'TextBody', 'Subject'].map(apiName => ({ apiName, dataType: 'text' }));
         const columns = createColumns({ displayFields });
         expect(columns.map(column => column.wrapText)).toEqual([false, true, true, false]);
-        expect(columns[2]).toMatchObject({ type: 'multilineText', typeAttributes: { cellStyle: expect.stringContaining("5lh") } });
-        expect(columns[1].type).toBe('multilineText');
+        expect(columns[2].type).toBe('text');
+        expect(columns[1].type).toBe('text');
         expect(columns.every(column => !column.hideDefaultActions)).toBe(true);
     });
 

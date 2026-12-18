@@ -1,5 +1,3 @@
-import { MULTILINE_CELL_STYLE } from 'c/salesforceApiUtils';
-
 // Name相当項目をSalesforceレコードリンクとして表示する基本列
 const BASE_NAME_COLUMN = {
     // 呼び出し側で上書きする既定ラベルを設定
@@ -124,12 +122,6 @@ function createDisplayFieldColumn(field) {
         // 追加列を読みやすい初期幅に設定
         initialWidth: 180
     };
-
-    // 複数行を前提とする列にスクロール領域を設け、標準の列メニューで表示を切り替える。
-    if (column.wrapText) {
-        column.type = 'multilineText';
-        column.typeAttributes = { cellStyle: MULTILINE_CELL_STYLE };
-    }
 
     // 日時列では日付だけでなく時刻も識別できるようにする
     if (type === 'date') {
