@@ -1,4 +1,4 @@
-import { getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
+import { TableColumnsMixin, getApexMessage, errorNoticePreview, scrollToScreenStart } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import LightningConfirm from 'lightning/confirm';
 import getAdditionalObjects from '@salesforce/apex/SandboxMaskingController.getAdditionalObjects';
@@ -13,7 +13,26 @@ import { createInitialTargets, createSectionGroups, additionalOptions, VISIBLE_F
 /**
  * Sandbox マスキング
  */
-export default class SandboxMasking extends LightningElement {
+export default class SandboxMasking extends TableColumnsMixin(LightningElement) {
+    // ページ移動や絞り込み後も利用者の列設定を維持する。
+    columnWidths = {};
+    wrappedColumns = {};
+
+    /** 対象オブジェクトと置換区分ごとに列操作を分離する。 */
+    get tableTargets() {
+        const definitions = [['項目名', 160, 'label'], ['API参照名', 180, 'value'], ['置換方法', 280, 'method']];
+        return this.targets.map(target => ({
+            ...target,
+            groups: target.groups.map(group => ({
+                ...group,
+                sections: group.sections.map(section => ({
+                    ...section,
+                    ...this.tableView(definitions, `${target.name}:${section.key}:`)
+                }))
+            }))
+        }));
+    }
+
     /**
      * マスキングエラーの要約
      */
@@ -108,6 +127,8 @@ export default class SandboxMasking extends LightningElement {
      * 切断時の後処理
      */
     disconnectedCallback() {
+        // 表の破棄後にドラッグ監視を残さない。
+        this.cancelColumnDrag();
         // 以前の表に対する監視を解除
         this.tableObserver?.disconnect();
         // 照会と確認だけを無効にし、送信済みの受付は結果を待つ

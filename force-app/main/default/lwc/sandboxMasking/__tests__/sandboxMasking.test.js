@@ -76,6 +76,21 @@ describe('Sandboxマスキング', () => {
         jest.resetAllMocks();
     });
 
+    it('同じ項目がある別の表に折り返しや列幅の操作が波及しない', async () => {
+        const element = await mount();
+        const [first, second] = element.shadowRoot.querySelectorAll('table');
+        const menu = first.querySelector('lightning-button-menu');
+        menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
+        const handle = first.querySelector('[role="separator"]');
+        const width = second.style.width;
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await Promise.resolve();
+        expect(first.querySelector('tbody th').dataset.wrap).toBe('true');
+        expect(second.querySelector('tbody th').dataset.wrap).toBe('false');
+        expect(second.style.width).toBe(width);
+        expect(parseFloat(first.style.width)).toBe(parseFloat(width) + 16);
+    });
+
     it('全対象のルール・件数を表示し1回で一括受付する', async () => {
         const element = await mount();
         const root = element.shadowRoot;
