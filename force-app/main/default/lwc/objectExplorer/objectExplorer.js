@@ -273,6 +273,16 @@ export default class ObjectExplorer extends LightningElement {
         // 構造参照の表示を判定
         return this.displayMode === 'reference';
     }
+    /** 関連図をまだ表示できない起点取得中の判定 */
+    get loadingRelations() {
+        // 関連図の取得後は項目一覧だけを待機表示にする
+        return this.isReference && this.rootLoading && !this.root;
+    }
+    /** 先に表示した関連図に対応する項目情報の取得状態 */
+    get loadingRootFields() {
+        // 監査情報と分類を揃えるまで不完全な一覧を表示しない
+        return this.isReference && this.rootLoading && Boolean(this.root) && !this.detail;
+    }
     /**
      * 認証済みの起点オブジェクトの表示判定
      */
@@ -839,7 +849,7 @@ export default class ObjectExplorer extends LightningElement {
                 heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
             // 分類モードや起点取得中は表示幅の監視を解除
-            if (!this.isReference || this.rootLoading) {
+            if (!this.isReference || this.loadingRelations) {
                 // 不要になった表示領域の監視を解除
                 this.stopViewportObservation();
                 // 監視対象のない状態で再登録を防止
@@ -1011,6 +1021,8 @@ export default class ObjectExplorer extends LightningElement {
             this.detailSequence += 1;
             // 離脱前の分類応答を無効化
             this.classifySequence += 1;
+            // 途中まで取得した起点を再接続先で再利用しない
+            this.clearPendingRoot();
             // 再接続時に起点の取得を再開可能にする
             this.rootLoading = false;
             // 送信済みの変更がない照会のロックだけを解放
@@ -1101,6 +1113,15 @@ export default class ObjectExplorer extends LightningElement {
             this.reportClientError(error, 'handleRelationFilter', 'ui-event');
         }
     }
+    /** 項目の取得が中断された関連図の破棄 */
+    clearPendingRoot() {
+        // 表示済みの詳細や分類の編集状態は維持
+        if (this.loadingRootFields) {
+            this.root = undefined;
+            this.board = { incoming: [], outgoing: [] };
+            this.refreshRelations();
+        }
+    }
     /**
      * 起点オブジェクトの取得
      */
@@ -1176,10 +1197,11 @@ export default class ObjectExplorer extends LightningElement {
                 return;
             // 初期読み込み以外では選択先の項目一覧を表示
             this.revealFields = revealFields;
-            // 新しい起点を保持
-            this.root = data;
-            // 起点を最初の選択カードにする
-            this.detail = data;
+            // 先に表示した図の参照を維持し、カードの再計測を避ける
+            const preview = this.root;
+            this.root = preview ? Object.assign(preview, data) : data;
+            // 完成した項目情報を一覧に渡す
+            this.detail = this.root;
             // 起点の選択状態を新しい図へ合わせる
             this.selectedKey = 'root';
             // 起点変更前の検索応答を無効化
@@ -1199,8 +1221,12 @@ export default class ObjectExplorer extends LightningElement {
             this.fieldPage = 1;
             // 表示対象の変更に合わせて項目一覧を先頭へ戻す
             this.resetFieldWindow();
-            // 関連カードと項目一覧を再構築
-            this.rebuild();
+            // 先行表示中の検索結果はそのまま使い、項目一覧だけを生成
+            if (preview) {
+                this.refreshFields();
+            } else {
+                this.rebuild();
+            }
             // 分類モードでは選択先の分類も取得
             if (!this.isReference) {
                 // 選択中の対象について分類の編集情報を取得
@@ -1211,6 +1237,8 @@ export default class ObjectExplorer extends LightningElement {
             if (version !== this.connectionVersion)
                 // 離脱前の結果を現在の画面に反映しない
                 return;
+            // 中断した起点を選択可能にしない
+            this.clearPendingRoot();
             // 取得失敗の処理場所をこの画面内へ表示
             this.reportClientError(error, 'loadRoot', 'object-info');
             // Apexの公開メッセージだけを表示
@@ -1241,6 +1269,14 @@ export default class ObjectExplorer extends LightningElement {
         if (!this.isReference || !info.fields.length) {
             // 監査照会が不要な場合は取得内容を維持
             return info;
+        }
+        // 起点の関連図は項目の監査情報や分類を使わないため先に描画
+        if (scope === 'reference') {
+            // Apex応答は直接変更せず、図に必要な情報だけを保持
+            this.root = { apiName: info.apiName, label: info.label, relations: info.relations };
+            this.selectedKey = 'root';
+            this.refreshRelations();
+            this.layoutBoard();
         }
         // 監査情報と保存済み分類を並行取得し、同じ選択先の項目だけに対応付ける
         const [data, classification] = await Promise.all([this.readFieldAudit(info), this.readStructureClassification(info.apiName)]);
@@ -3191,6 +3227,6 @@ export default class ObjectExplorer extends LightningElement {
     /** 画面内の処理中表示 */
     get showSpinner() {
         // 同時に動いている処理がすべて終了したら非表示にする。
-        return this.apiAuthenticationPending || this.rootLoading || this.busy || this.candidatesBusy || this.saving || this.checkingCsv;
+        return !this.loadingRelations && (this.apiAuthenticationPending || this.busy || this.candidatesBusy || this.saving || this.checkingCsv);
     }
 }
