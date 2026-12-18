@@ -60,12 +60,12 @@ describe('c-object-record-search form flows', () => {
         emitLayout({ mode: 'Create', fields: [] });
         await flushPromises();
         expect(findButton(element, '新規').disabled).toBe(true);
-        let table = element.shadowRoot.querySelector('c-org-explorer-datatable');
+        let table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.columns.some((column) => column.type === 'action')).toBe(false);
 
         emitLayout({ mode: 'Edit', fields: ['Name'] });
         await flushPromises();
-        table = element.shadowRoot.querySelector('c-org-explorer-datatable');
+        table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.columns.some((column) => column.type === 'action')).toBe(true);
         table.dispatchEvent(new CustomEvent('rowaction', {
             detail: { action: { name: 'edit' }, row: searchResponse.records[0] }
@@ -87,7 +87,7 @@ describe('c-object-record-search form flows', () => {
         emitLayout({ mode: 'Edit', fields: [] });
         await flushPromises();
         expect(findButton(element, '新規').disabled).toBe(false);
-        const table = element.shadowRoot.querySelector('c-org-explorer-datatable');
+        const table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.columns.some((column) => column.type === 'action')).toBe(false);
         findButton(element, '新規').click();
         await flushPromises();
@@ -103,7 +103,7 @@ describe('c-object-record-search form flows', () => {
         emitLayout({ mode: 'Edit', fields: ['Name'] });
         await flushPromises();
         expect(findButton(element, '新規').disabled).toBe(true);
-        const table = element.shadowRoot.querySelector('c-org-explorer-datatable');
+        const table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.columns.some((column) => column.type === 'action')).toBe(true);
         emitLayout({ mode: 'Create', fields: [] });
         await flushPromises();
@@ -115,7 +115,7 @@ describe('c-object-record-search form flows', () => {
         const record = { ...searchResponse.records[0], recordTypeId: '012000000000001AAA' };
         searchRecords.emit({ ...searchResponse, records: [record] });
         await flushPromises();
-        const table = element.shadowRoot.querySelector('c-org-explorer-datatable');
+        const table = element.shadowRoot.querySelector('lightning-datatable');
         table.dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
         await flushPromises();
         expect(getModal()).toBeNull();
@@ -144,7 +144,7 @@ describe('c-object-record-search form flows', () => {
         emitLayout({ recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
         await flushPromises();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(new CustomEvent('rowaction', {
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', {
             detail: { action: { name: 'edit' }, row: record }
         }));
         await flushPromises();
@@ -173,7 +173,7 @@ describe('c-object-record-search form flows', () => {
         const record = { ...searchResponse.records[0], recordTypeId: '012000000000001AAA' };
         searchRecords.emit({ ...searchResponse, records: [record] });
         await flushPromises();
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
         await flushPromises();
         element.remove();
         if (reconnect)
@@ -420,7 +420,7 @@ describe('c-object-record-search form flows', () => {
     it('opens an edit form from the row action', async () => {
         const element = await createRecordFormReadyComponent();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowaction', {
                 detail: {
                     action: { name: 'edit' },
@@ -751,7 +751,7 @@ describe('レイアウト切替の連続編集', () => {
         /**
          * 編集操作を行う
          */
-        const edit = row => element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row } }));
+        const edit = row => element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row } }));
         edit(records[0]);
         await flushPromises();
         emitLayout({ mode: 'Edit', recordTypeId: masterTypeId, fields: ['Name', 'Type'] });

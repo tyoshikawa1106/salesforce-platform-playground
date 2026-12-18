@@ -25,7 +25,7 @@ describe('c-object-record-search', () => {
         await flushPromises();
 
         const datatable = element.shadowRoot.querySelector(
-            'c-org-explorer-datatable'
+            'lightning-datatable'
         );
         expect(element.shadowRoot.querySelector('lightning-card').title).toBe(
             '取引先 一覧'
@@ -35,6 +35,7 @@ describe('c-object-record-search', () => {
             '/lightning/r/Account/001xx000003DGbYAAW/view'
         );
         expect(datatable.columns[0].sortable).toBe(true);
+        expect(Number(datatable.wrapTextMaxLines)).toBe(5);
         expect(datatable.columns.map((column) => column.label)).toEqual([
             '取引先名',
             '業種',
@@ -82,7 +83,7 @@ describe('c-object-record-search', () => {
         await flushPromises();
 
         const datatable = element.shadowRoot.querySelector(
-            'c-org-explorer-datatable'
+            'lightning-datatable'
         );
         datatable.dispatchEvent(
             new CustomEvent('rowselection', {
@@ -116,7 +117,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', {
                 detail: { selectedRows: [searchResponse.records[0]] }
             })
@@ -150,7 +151,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', {
                 detail: { selectedRows: [searchResponse.records[0]] }
             })
@@ -180,7 +181,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', {
                 detail: { selectedRows: [searchResponse.records[0]] }
             })
@@ -207,7 +208,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowaction', {
                 detail: {
                     action: { name: 'view' },
@@ -274,7 +275,7 @@ describe('c-object-record-search', () => {
         expect(text).toContain('取引先を編集する権限が必要です。システム管理者にお問い合わせください。');
         expect(text).toContain('取引先を削除する権限が必要です。システム管理者にお問い合わせください。');
         expect(
-            element.shadowRoot.querySelector('c-org-explorer-datatable').columns
+            element.shadowRoot.querySelector('lightning-datatable').columns
         ).not.toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
@@ -302,7 +303,7 @@ describe('c-object-record-search', () => {
             'メールメッセージは汎用フォームの対象外です。'
         );
         expect(
-            element.shadowRoot.querySelector('c-org-explorer-datatable').columns
+            element.shadowRoot.querySelector('lightning-datatable').columns
         ).not.toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
@@ -360,7 +361,7 @@ describe('c-object-record-search', () => {
         await flushPromises();
         let finish;
         deleteRecords.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
         );
         await flushPromises();
@@ -409,7 +410,7 @@ describe('c-object-record-search', () => {
                 }
             };
         }));
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', { detail: { selectedRows: records } })
         );
         await flushPromises();
@@ -465,7 +466,7 @@ describe('c-object-record-search', () => {
         refreshApex.mockRejectedValueOnce({ body: { message: '一覧の再取得に失敗' } });
         searchRecords.emit(searchResponse);
         await flushPromises();
-        element.shadowRoot.querySelector('c-org-explorer-datatable').dispatchEvent(
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
             new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
         );
         findButton(element, '選択したレコードを削除').click();
