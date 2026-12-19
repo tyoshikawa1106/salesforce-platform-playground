@@ -1337,6 +1337,8 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         this.request += 1;
         // 一覧の取得エラーを消去
         this.error = '';
+        // 前の一覧に対するCSV出力エラーを解除
+        this.downloadError = undefined;
         // 読込状態を解除
         this.loading = false;
         // 新しい条件の先頭ページに戻す。
@@ -1895,6 +1897,8 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         const request = ++this.request;
         // 再取得に合わせて以前のエラーを取り下げる。
         this.error = '';
+        // 前の一覧に対するCSV出力エラーを解除
+        this.downloadError = undefined;
         // 選択タブの結果が取得済みか確認
         if (this.pageCache.has(this.page) && !this.listReady) {
             // 再訪したページの明細を保存済みの内容から表示

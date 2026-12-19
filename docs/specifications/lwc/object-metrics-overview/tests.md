@@ -4,6 +4,8 @@
 
 ## 確認する振る舞い
 
+件数の再取得が失敗した後に再試行すると、応答を待つ間にエラーと診断が消えることを確認する。
+
 [ObjectMetricCatalogTest](../../../../force-app/main/default/classes/ObjectMetricCatalogTest.cls)で、カード定義の順序、キーとオブジェクトの対応、許可対象、返却一覧の独立性を確認すること
 
 | 検証内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |

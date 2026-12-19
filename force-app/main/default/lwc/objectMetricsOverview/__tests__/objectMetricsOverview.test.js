@@ -228,8 +228,12 @@ describe('c-object-metrics-overview', () => {
         child.dispatchEvent(new CustomEvent('back'));
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('件数の再取得に失敗');
-        refreshApex.mockResolvedValueOnce();
+        let finish;
+        refreshApex.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
         element.shadowRoot.querySelector('lightning-button-icon').click();
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+        finish();
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
     });

@@ -51,7 +51,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -241,6 +241,8 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this.resetMembers();
         // 前回の失敗表示を消す。
         this.error = '';
+        // 前回の処理の診断を解除
+        this.clientError = undefined;
         // 表示条件の変更では前のエラー元も破棄
         this._errorSource = '';
         // 空の可視集合へ切り替える。
@@ -632,6 +634,10 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this._memberToken = token;
         // 取得中は前後ページの操作を止める。
         this.memberLoading = true;
+        // メンバー再取得時は一覧に関する診断のみ解除
+        if (['loadMemberPage', 'showMoreMembers'].includes(this.clientError?.operation)) {
+            this.clientError = undefined;
+        }
         // 再試行時に前の失敗を消す。
         this.memberError = '';
         // 再取得中に旧権限の項目を表示しない。
@@ -959,6 +965,14 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
         this._lookupToken = token;
         // 候補要求全体の間は読み込み中と通知
         this.searching = true;
+        // 階層取得の失敗は候補の再検索で消さない
+        if (this._errorSource === 'lookup') {
+            this.error = '';
+            this._errorSource = '';
+        }
+        if (this.clientError?.operation === 'lookupTargets') {
+            this.clientError = undefined;
+        }
         // 中断や失敗でも最新要求だけが読み込み表示を解除
         try {
             // 空欄は最上位だけ、入力時は全階層の名称候補を一回で取得

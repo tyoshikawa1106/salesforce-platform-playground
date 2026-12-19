@@ -143,6 +143,9 @@ export default class ObjectMetricsOverview extends LightningElement {
 
             // 再読み込み完了まで操作を抑止
             this.isRefreshing = true;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
+            this.errorMessage = undefined;
             // 保存済みwireレスポンスの再取得を実行
             try {
                 // 保存済みwireレスポンスをSalesforceから再取得

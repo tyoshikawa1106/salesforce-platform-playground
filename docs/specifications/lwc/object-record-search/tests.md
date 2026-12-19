@@ -4,6 +4,8 @@
 
 ## 確認する振る舞い
 
+同じ条件での再試行と別条件での再検索の両方で、応答を待つ間に前回のエラーと診断が消え、該当なしと表示されないことを確認する。
+
 説明とメール本文は標準のテキスト列で初期表示を折り返すことを確認する。標準テーブルへの5行指定をテストし、実機では実際に表示される行数と切り詰め・折り返しの切り替えを確認する。
 
 削除の完了と再接続の順序を変え、成功・部分成功・全件失敗・通信失敗の各結果が古い通知を残さず、親の件数と一覧を一度だけ同期することを確認する。
@@ -20,7 +22,7 @@
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ObjectRecordSearchControllerTest](../../../../force-app/main/default/classes/ObjectRecordSearchControllerTest.cls)、[ObjectRecordSearchSelectorTest](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)、[ObjectRecordSearchServiceTest](../../../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls) で、設定取得、検索語の正規化、任意フィルターなしの初期一覧、ページング、削除、不正入力を確認すること                            |
 | [ObjectRecordSearchSelectorTest](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)、[ObjectRecordSearchQueryPlanTest](../../../../force-app/main/default/classes/ObjectRecordSearchQueryPlanTest.cls)、[ObjectRecordSearchSortSupportTest](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls) で、動的 SOQL と bind、許可済み検索条件、取得件数の許容範囲、昇順・降順ソート、カーソル、不正ページ取得位置を確認すること |
-| `objectRecordSearch.test.js`、`objectRecordSearchPaging.test.js`、`objectRecordSearchFormFlow.test.js` で、削除中の復帰抑止と通知後の復帰、一覧表示、検索、ページ移動、レコード操作、権限メッセージ、エラー、親イベント通知を確認すること                                                                                                                                                                                                                                           |
+| `objectRecordSearch.test.js`、`objectRecordSearchPaging.test.js`、`objectRecordSearchFormFlow.test.js` で、削除中の復帰抑止と通知後の復帰、一覧表示、検索、ページ移動、レコード操作、権限メッセージ、エラー、検索失敗後の0件案内、再読み込み成功時の診断解除と他処理の診断保持、親イベント通知を確認すること                                                                                                                                                                        |
 | 対応する各オブジェクトで `Name` 相当項目と追加表示項目が正しく表示されることを確認。                                                                                                                                                                                                                                                                                                                                                                                                |
 | 権限の異なるユーザーでボタン状態、表示列、検索、各 DML を確認。                                                                                                                                                                                                                                                                                                                                                                                                                     |
 

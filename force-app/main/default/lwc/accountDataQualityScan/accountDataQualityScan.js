@@ -190,6 +190,8 @@ export default class AccountDataQualityScan extends LightningElement {
             this.isStarting = true;
             // 新しい操作前に以前のエラーを解除
             this.errorMessage = undefined;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
             // 非同期登録と最新状態の再取得を順番に実行
             try {
                 // Apexへ取引先スキャン開始を要求
@@ -259,6 +261,9 @@ export default class AccountDataQualityScan extends LightningElement {
 
             // 更新完了まで操作を抑止
             this.isRefreshing = true;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
+            this.errorMessage = this.accessErrorMessage;
             // 取得エラーは再取得処理の中で画面へ反映
             try {
                 // 保存済みの最新状態を再取得

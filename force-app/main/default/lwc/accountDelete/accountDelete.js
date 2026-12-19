@@ -118,6 +118,8 @@ export default class AccountDelete extends LightningElement {
         this.isBusy = true;
         // 前回の通信エラーを解除
         this.errorMessage = '';
+        // 前回の処理の診断を解除
+        this.clientError = undefined;
         // 受付済み状態を残したまま再取得
         try {
             // サーバーから現在の応答を取得
@@ -172,8 +174,6 @@ export default class AccountDelete extends LightningElement {
             const version = this.connectionVersion;
             // モーダルを重複して開かない
             this.isBusy = true;
-            // 新しい操作のエラーだけを表示
-            this.errorMessage = '';
             // 送信済みの受付結果は離脱後も追跡する。
             let requested = false;
             // 確認と開始要求を順に実行
@@ -185,6 +185,10 @@ export default class AccountDelete extends LightningElement {
                     // 状態変更なしで元の画面へ戻る
                     return;
                 }
+                // 新しい操作のエラーだけを表示
+                this.errorMessage = '';
+                // 前回の処理の診断を解除
+                this.clientError = undefined;
                 // 処理後の案内が見えるよう画面先頭へ移動
                 scrollToScreenStart(this.template.querySelector('main'));
                 // この操作が送信した受付だけを完了時に解放

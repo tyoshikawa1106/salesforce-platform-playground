@@ -1,4 +1,5 @@
 import '../../../../../test/jest-utils/objectRecordSearch/objectRecordSearchApexMocks';
+import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import { refreshApex } from '@salesforce/apex';
 import searchRecords from '@salesforce/apex/ObjectRecordSearchController.searchRecords';
 import deleteRecords from '@salesforce/apex/ObjectRecordSearchController.deleteRecords';
@@ -327,6 +328,57 @@ describe('c-object-record-search', () => {
         expect(refreshApex).toHaveBeenCalledTimes(1);
     });
 
+    it('失敗した条件の再検索では応答待ちの間に古いエラーを消し、改めて取得する', async () => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        searchRecords.error({ message: '検索失敗' });
+        await flushPromises();
+        let finish;
+        refreshApex.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+        findButton(element, '検索').click();
+        await flushPromises();
+        expect(refreshApex).toHaveBeenCalledTimes(1);
+        expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+        expect(element.shadowRoot.textContent).not.toContain('検索条件に一致するレコードが見つかりません。');
+        searchRecords.emit(searchResponse);
+        finish();
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('lightning-datatable')).not.toBeNull();
+    });
+
+    it('検索失敗後の再検索が0件なら診断を解除して該当なしを表示する', async () => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        searchRecords.error({ message: '検索失敗' });
+        await flushPromises();
+        const root = element.shadowRoot;
+        expect(root.querySelector('[data-client-error]').textContent).toContain('wiredRecords');
+        const input = root.querySelector('lightning-input');
+        input.value = 'Missing';
+        input.dispatchEvent(new CustomEvent('change'));
+        findButton(element, '検索').click();
+        await flushPromises();
+        expect(root.querySelector('[role="alert"]')).toBeNull();
+        expect(root.textContent).not.toContain('検索条件に一致するレコードが見つかりません。');
+        searchRecords.emit({ ...searchResponse, records: [] });
+        await flushPromises();
+        expect(root.querySelector('[role="alert"]')).toBeNull();
+        expect(root.textContent).toContain('検索条件に一致するレコードが見つかりません。');
+    });
+
+    it('一覧の再取得に成功してもオブジェクト定義の取得エラーは保持する', async () => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        getObjectInfo.error({ message: '定義の取得失敗' });
+        await flushPromises();
+        searchRecords.emit({ ...searchResponse, records: [] });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]').textContent).toContain('wiredObjectInfo');
+    });
+
     it('shows the search-specific empty message after searching', async () => {
         const element = createComponent();
 
@@ -501,7 +553,7 @@ describe('c-object-record-search', () => {
         button.click();
         await flushPromises();
         expect(refreshApex).toHaveBeenCalledTimes(2);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
+        expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     });
 
 });

@@ -334,6 +334,8 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
             }
             // 応答消失時に認証済みのまま操作させない
             scrollToScreenStart(this.template.querySelector('main'));
+            // 前回の操作のエラーを解除
+            this.error = '';
             // 以降の失敗では解除済みの可能性を考慮
             submitted = true;
             // 解除処理へ進む時点で入力領域を隠す
@@ -704,6 +706,8 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
             return;
         // 取得が終わるまで対象を固定
         this.busy = true;
+        // 前回の操作のエラーを解除
+        this.error = '';
         // 前回の状態を確定情報として表示しない
         this.stagesLoaded = false;
         // 選択先のステージを取得し失敗時は変更を抑止
@@ -781,6 +785,8 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
             scrollToScreenStart(this.template.querySelector('main'));
             // 結果不明時に古い表示から再削除させない
             this.stagesLoaded = false;
+            // 前回の操作のエラーを解除
+            this.error = '';
             // 指定した一件だけを削除する
             const response = await this.trackChange(execute({ input: operation.input }));
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
