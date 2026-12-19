@@ -10,17 +10,22 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                 | 確認内容                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [deploy-runner.node.js](../../../../scripts/metadata/destructive/test/deploy-runner.node.js) | destructive deployを非同期で開始し、完了まで監視してjob結果を検証する。dry-run開始時だけdry-runフラグを追加し、checkOnly成功結果を要求する。                         |
-| [destructive.node.js](../../../../scripts/metadata/destructive/test/destructive.node.js)     | destructive deploy用の通常manifestは追加・更新対象を持たずAPIバージョンを揃える。削除対象manifestは通常時にプレースホルダーと削除対象を残さずAPIバージョンを揃える。 |
-| [approval.node.js](../../../../scripts/common/test/approval.node.js)                         | 実行の明示承認                                                                                                                                                       |
-| [target-org.node.js](../../../../scripts/common/test/target-org.node.js)                     | 接続先と組織種別の照合                                                                                                                                               |
-| [run-command.node.js](../../../../scripts/common/test/run-command.node.js)                   | コマンドの実行結果                                                                                                                                                   |
+| テストコード                                                                                 | 確認内容                                 |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [deploy-runner.node.js](../../../../scripts/metadata/destructive/test/deploy-runner.node.js) | 削除ジョブの監視と検証・実削除の区別     |
+| [destructive.node.js](../../../../scripts/metadata/destructive/test/destructive.node.js)     | 削除用 manifest の対象とバージョンの検証 |
+| [approval.node.js](../../../../scripts/common/test/approval.node.js)                         | 実行を承認する入力の判定                 |
+| [target-org.node.js](../../../../scripts/common/test/target-org.node.js)                     | 既定の対象組織の取得と照合               |
+| [run-command.node.js](../../../../scripts/common/test/run-command.node.js)                   | OS ごとの CLI 呼び出し                   |
 
 ---
 
 ## 主なテストケース
+
+- destructive deployを非同期で開始し、完了まで監視してjob結果を検証する。
+- dry-run開始時だけdry-runフラグを追加し、checkOnly成功結果を要求する。
+- destructive deploy用の通常manifestは追加・更新対象を持たずAPIバージョンを揃える。
+- 削除対象manifestは通常時にプレースホルダーと削除対象を残さずAPIバージョンを揃える。
 
 通常manifestへの資材混入、バージョン不一致、数値文字参照で表したワイルドカード、空白だけのCDATAを拒否する。進捗中の69は監視を継続し、完了時に終了コードかJSONのstatusが非0なら実削除へ進まず、同じジョブの照会方法を表示する。
 

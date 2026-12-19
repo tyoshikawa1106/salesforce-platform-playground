@@ -10,17 +10,23 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                             | 確認内容                 |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| [TestDataDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls) | 対象レコードの取得条件   |
-| [TestDataDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)   | 業務処理の判定と実行結果 |
-| [TestDataDeleteBatchTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                 | バッチの起動と処理結果   |
-| [TestDataDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)   | 応答データの初期値と変換 |
-| [TestDataDeleteServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             | 業務処理の判定と実行結果 |
+| テストコード                                                                                                             | 確認内容                                                   |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| [TestDataDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls) | 削除段階別の検索条件と対象がない場合の空カーソル           |
+| [TestDataDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)   | 段階間の件数の引き継ぎと完了・途中停止の通知               |
+| [TestDataDeleteBatchTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                 | 後続ジョブの登録条件と最終段階の通知回数                   |
+| [TestDataDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)   | 子から親への削除順序、除外対象、コピーした集計状態の独立性 |
+| [TestDataDeleteServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             | 固定計画外の指定、未確認の要求、重複起動の拒否             |
 
 ---
 
 ## 主なテストケース
+
+| 確認項目 | 条件                                       | 期待結果                                                      |
+| -------- | ------------------------------------------ | ------------------------------------------------------------- |
+| 削除順序 | 削除計画を作成する                         | 明細を親より先に削除し、Account を最後に処理する。            |
+| 除外対象 | 計画の対象一覧を取得する                   | User、PermissionSet、Pricebook2 を含まない。                  |
+| 集計状態 | コピー先のエラーコードと対象一覧を空にする | コピー元にはエラーコードが 1 件残り、対象一覧も空にならない。 |
 
 任意オブジェクトが存在しないステージでは、取引先が登録済みでもSelectorから空のQueryLocatorが返ることを確認する。
 

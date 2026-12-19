@@ -10,26 +10,29 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                           | 確認内容                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [userLocaleSettings.test.js](../../../../force-app/main/default/lwc/userLocaleSettings/__tests__/userLocaleSettings.test.js)           | 現在の組み合わせを保ち、アクセシビリティに配慮した参照モードで開く。言語に連動した地域を手動で変更できる。 |
-| [userLocaleSettingsLogic.test.js](../../../../force-app/main/default/lwc/userLocaleSettings/__tests__/userLocaleSettingsLogic.test.js) | 元データを変えずに日本語と英語を優先する。候補がない場合や一意に決まらない場合は地域を補わない。           |
-| [UserLocaleSettingsControllerTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsControllerTest.cls)                | 公開メソッドの入力と応答                                                                                   |
-| [UserLocaleSettingsSelectorTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsSelectorTest.cls)                    | 対象レコードの取得条件                                                                                     |
-| [UserLocaleSettingsServiceTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsServiceTest.cls)                      | 業務処理の判定と実行結果                                                                                   |
-| [UserLocaleSettingsWrapperTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsWrapperTest.cls)                      | 応答データの初期値と変換                                                                                   |
+| テストコード                                                                                                                           | 確認内容                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [userLocaleSettings.test.js](../../../../force-app/main/default/lwc/userLocaleSettings/__tests__/userLocaleSettings.test.js)           | 参照モードの初期表示と言語変更に伴う地域の選択   |
+| [userLocaleSettingsLogic.test.js](../../../../force-app/main/default/lwc/userLocaleSettings/__tests__/userLocaleSettingsLogic.test.js) | 言語の優先順と地域候補の曖昧さの判定             |
+| [UserLocaleSettingsControllerTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsControllerTest.cls)                | 本人の設定・選択肢の取得と不正な保存要求の拒否   |
+| [UserLocaleSettingsSelectorTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsSelectorTest.cls)                    | ログインユーザーに限定した取得                   |
+| [UserLocaleSettingsServiceTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsServiceTest.cls)                      | 現在の設定の保持と更新するユーザー・項目の限定   |
+| [UserLocaleSettingsWrapperTest.cls](../../../../force-app/main/default/classes/UserLocaleSettingsWrapperTest.cls)                      | 初期状態の編集可否、空の選択肢、未確定の更新対象 |
 
 ---
 
 ## 主なテストケース
 
-| テストコード                       | 確認内容                                                                                                        |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `UserLocaleSettingsControllerTest` | 本人設定の取得・保存、対象外項目の保持、不正入力時のDML抑止                                                     |
-| `UserLocaleSettingsServiceTest`    | 現在値維持、対象なし、候補・権限検証、更新項目とユーザーの限定、保存失敗時の項目ラベル・重複排除・DML例外の表示 |
-| `UserLocaleSettingsSelectorTest`   | ログインユーザーだけの取得                                                                                      |
-| `UserLocaleSettingsWrapperTest`    | 初期値と未確定の更新対象                                                                                        |
-| `userLocaleSettings.test.js`       | 参照・編集、キャンセル、自動連動と手動変更、二重保存防止、失敗時の再試行、再接続、アクセシビリティ              |
-| `userLocaleSettingsLogic.test.js`  | 優先順、対応表、地域付き言語コード、一意な候補と曖昧な候補、保存入力の検証                                      |
+| 確認項目   | 条件                                                   | 期待結果                                                                 |
+| ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 初期状態   | 応答データを生成する                                   | 編集不可で、言語・地域・エラー・候補は空、更新対象の ID は未設定になる。 |
+| 取得       | 本人の設定を取得する                                   | 本人だけを参照し、現在の言語と地域の組み合わせを維持する。               |
+| 候補の表示 | 言語の候補を並べ替える                                 | 元の配列を変更せず、日本語と英語を優先する。                             |
+| 地域の補完 | 地域付きの言語コードや対応表から地域を求める           | 候補が一つに決まる場合だけ補完し、手動で変更できる。                     |
+| 編集       | 参照画面から編集し、キャンセルする                     | 変更を破棄して参照画面に戻る。                                           |
+| 入力検証   | 対象がない、編集権限がない、または候補外の値を指定する | 更新処理を実行しない。                                                   |
+| 保存       | 保存ボタンを続けて押す                                 | 本人の対象項目だけを一度更新し、他の項目は保持する。                     |
+| 再接続     | 再接続前の取得結果が遅れて届く                         | 古い応答を破棄し、最新の接続で取得した設定を維持する。                   |
+| 保存失敗   | 項目エラーが重複する、または DML 例外が発生する        | 項目ラベルを使って重複を除いたエラーや例外の内容を表示し、再試行できる。 |
 
-Chromeでは言語・地域の参照、キーボードでの選択、キャンセル、保存後の標準画面の言語切り替えと地域の保持を確認する。
+手動確認では、Chrome で言語・地域の参照、キーボードでの選択、キャンセル、保存後の標準画面の言語切り替えと地域の保持を確認する。

@@ -10,32 +10,54 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                                    | 確認内容                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                    | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [localError.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/localError.test.js)                                 | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [objectRecordFormModal.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/objectRecordFormModal.test.js)           | 閉じる処理の失敗をモーダル内に表示する。検証処理で例外になった場合はフォームの標準送信を止める。                                                           |
-| [objectRecordFormModalLogic.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/objectRecordFormModalLogic.test.js) | 保存エラーの詳細を優先し、詳細がなければ対象名を使う。                                                                                                     |
-| [localBusinessError.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/localBusinessError.test.js)                    | トーストの空要素を除き改行と代替文言を維持する。                                                                                                           |
-| [localError.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/localError.test.js)                                    | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [objectRecordSearch.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearch.test.js)                    | 検索結果に標準のレコード URL を表示し、選択した行を Apex で削除する。                                                                                      |
-| [objectRecordSearchDisplay.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchDisplay.test.js)      | 日時列に時分を表示し、日付列には時刻を加えない。ソート可否が明示された列だけソート操作を表示する。                                                         |
-| [objectRecordSearchForm.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchForm.test.js)            | オブジェクトごとにフォームの機能を返し、対象とモードに合う UI API のレイアウトを選ぶ。                                                                     |
-| [objectRecordSearchFormFlow.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchFormFlow.test.js)    | isConnectedが公開されない環境でも接続中は作成モーダルを開く。作成可能項目がなくても更新可能なレコードを編集できる。                                        |
-| [objectRecordSearchLogic.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchLogic.test.js)          | 画面状態からApex検索要求を生成する。Apex検索成功応答を一覧とページング状態へ変換する。                                                                     |
-| [objectRecordSearchPaging.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchPaging.test.js)        | 再試行には直前に失敗した検索条件を使う。後続ページの再取得に失敗しても再試行できる。                                                                       |
-| [objectRecordSearchState.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchState.test.js)          | ページと並び順の初期値を生成し、応答とページ移動に応じて表示状態を更新する。                                                                               |
-| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                    | ApexとUI APIの異なる応答形式を入力順で表示する。応答がない場合の既存メッセージと代替文言の優先順位を維持する。                                             |
-| [ObjectRecordSearchFieldCatalogTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchFieldCatalogTest.cls)                     | 検索対象項目の定義                                                                                                                                         |
-| [ObjectRecordSearchControllerTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchControllerTest.cls)                         | 公開メソッドの入力と応答                                                                                                                                   |
-| [ObjectRecordSearchSelectorTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)                             | 対象レコードの取得条件                                                                                                                                     |
-| [ObjectRecordSearchServiceTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls)                               | 業務処理の判定と実行結果                                                                                                                                   |
-| [ObjectRecordSearchQueryPlanTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchQueryPlanTest.cls)                           | 検索条件からのクエリ組み立て                                                                                                                               |
-| [ObjectRecordSearchSortSupportTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls)                       | 並び順の決定                                                                                                                                               |
+| テストコード                                                                                                                                    | 確認内容                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                    | 共通：本文・URL の除外と同じ診断の再表示防止       |
+| [objectRecordFormModal/localError.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/localError.test.js)           | 処理位置と例外の分類                               |
+| [objectRecordFormModal.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/objectRecordFormModal.test.js)           | 閉じる操作に失敗した場合の画面内通知               |
+| [objectRecordFormModalLogic.test.js](../../../../force-app/main/default/lwc/objectRecordFormModal/__tests__/objectRecordFormModalLogic.test.js) | 保存エラーの詳細と代替表示の優先順位               |
+| [localBusinessError.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/localBusinessError.test.js)                    | エラー通知の改行と代替文言                         |
+| [objectRecordSearch/localError.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/localError.test.js)                 | 処理位置と例外の分類                               |
+| [objectRecordSearch.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearch.test.js)                    | 検索結果のリンクと選択行の削除                     |
+| [objectRecordSearchDisplay.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchDisplay.test.js)      | 説明・メール本文の折り返し                         |
+| [objectRecordSearchForm.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchForm.test.js)            | オブジェクトとモードに応じたレイアウト選択         |
+| [objectRecordSearchFormFlow.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchFormFlow.test.js)    | 接続状態に応じた作成画面の起動                     |
+| [objectRecordSearchLogic.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchLogic.test.js)          | 画面の条件から検索要求への変換                     |
+| [objectRecordSearchPaging.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchPaging.test.js)        | 検索失敗後の再試行条件                             |
+| [objectRecordSearchState.test.js](../../../../force-app/main/default/lwc/objectRecordSearch/__tests__/objectRecordSearchState.test.js)          | ページと並び順の初期化・更新                       |
+| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                    | 共通：Apex と UI API のエラー表示順                |
+| [ObjectRecordSearchFieldCatalogTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchFieldCatalogTest.cls)                     | ソート可否、固定列、参照できない項目の除外         |
+| [ObjectRecordSearchControllerTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchControllerTest.cls)                         | 検索設定の取得、未対応キーの拒否、名称検索         |
+| [ObjectRecordSearchSelectorTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)                             | 名称条件のバインドとカーソルによる一覧取得         |
+| [ObjectRecordSearchServiceTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls)                               | 検索結果の組み立て、並び順、ページ位置の検証       |
+| [ObjectRecordSearchQueryPlanTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchQueryPlanTest.cls)                           | 検索条件、識別子、取得件数の検証                   |
+| [ObjectRecordSearchSortSupportTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls)                       | ソート対象外の項目と未設定の並び順                 |
+| [ObjectRecordSearchConfigWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchConfigWrapperTest.cls)                   | 検索設定の集計定義と操作可否                       |
+| [ObjectRecordSearchContextTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchContextTest.cls)                               | 検索設定の保持と照会項目の選定                     |
+| [ObjectRecordSearchDeleteWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchDeleteWrapperTest.cls)                   | 削除件数とエラーの保持・初期化                     |
+| [ObjectRecordSearchFieldWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchFieldWrapperTest.cls)                     | 表示項目とソート可否の初期値                       |
+| [ObjectRecordSearchRequestWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchRequestWrapperTest.cls)                 | 検索要求で省略された項目の既定値                   |
+| [ObjectRecordSearchResultWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchResultWrapperTest.cls)                   | 検索結果と継続状態の初期化・保持                   |
+| [ObjectRecordSearchRowWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchRowWrapperTest.cls)                         | 表示項目の有無に応じた行の初期化                   |
+| [ObjectMetricCatalogTest.cls](../../../../force-app/main/default/classes/ObjectMetricCatalogTest.cls)                                           | 共通：表示キーと定義の対応、定義順と返却値の独立性 |
 
 ---
 
 ## 主なテストケース
+
+- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
+- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
+- 閉じる処理の失敗をモーダル内に表示する。
+- 検証処理で例外になった場合はフォームの標準送信を止める。
+- 日時列に時分を表示し、日付列には時刻を加えない。
+- ソート可否が明示された列だけソート操作を表示する。
+- オブジェクトごとにフォームの機能を返し、対象とモードに合う UI API のレイアウトを選ぶ。
+- isConnectedが公開されない環境でも接続中は作成モーダルを開く。
+- 作成可能項目がなくても更新可能なレコードを編集できる。
+- 画面状態からApex検索要求を生成する。
+- Apex検索成功応答を一覧とページング状態へ変換する。
+- ApexとUI APIの異なる応答形式を入力順で表示する。
+- 応答がない場合の既存メッセージと代替文言の優先順位を維持する。
 
 同じ条件での再試行と別条件での再検索の両方で、応答を待つ間に前回のエラーと診断が消え、該当なしと表示されないことを確認する。
 

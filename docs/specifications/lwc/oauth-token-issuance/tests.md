@@ -10,17 +10,22 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                           | 確認内容                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [oauthTokenIssuance.test.js](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuance.test.js)           | 認可を始める前に API 接続先と現在のログインユーザーを確認できる。PKCE の準備をやり直すときは取得済みの API 接続先を使う。 |
-| [oauthTokenIssuanceLogic.test.js](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuanceLogic.test.js) | 認可操作ごとに独立した S256 の検証値 を生成する。スコープの指定を省き、公開用の PKCE 値を認可に渡す。                     |
-| [OAuthTokenIssuanceControllerTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)                | 公開メソッドの入力と応答                                                                                                  |
-| [OAuthTokenIssuanceServiceTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                      | 業務処理の判定と実行結果                                                                                                  |
-| [OAuthTokenIssuanceResultTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceResultTest.cls)                        | 認可結果の保持                                                                                                            |
+| テストコード                                                                                                                           | 確認内容                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [oauthTokenIssuance.test.js](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuance.test.js)           | 認可前の接続先とログインユーザーの表示           |
+| [oauthTokenIssuanceLogic.test.js](../../../../force-app/main/default/lwc/oauthTokenIssuance/__tests__/oauthTokenIssuanceLogic.test.js) | 認可操作ごとの検証値の生成                       |
+| [OAuthTokenIssuanceControllerTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceControllerTest.cls)                | 接続元の取得と認可情報が不足した場合の送信抑止   |
+| [OAuthTokenIssuanceServiceTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceServiceTest.cls)                      | 認可コードの交換と任意のトークンがない場合の応答 |
+| [OAuthTokenIssuanceResultTest.cls](../../../../force-app/main/default/classes/OAuthTokenIssuanceResultTest.cls)                        | トークン、接続情報、エラーの初期値               |
 
 ---
 
 ## 主なテストケース
+
+- 認可を始める前に API 接続先と現在のログインユーザーを確認できる。
+- PKCE の準備をやり直すときは取得済みの API 接続先を使う。
+- 認可操作ごとに独立した S256 の検証値 を生成する。
+- スコープの指定を省き、公開用の PKCE 値を認可に渡す。
 
 | 検証内容                                                                                                                                                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

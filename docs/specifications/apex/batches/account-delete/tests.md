@@ -10,13 +10,13 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                           | 確認内容                 |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| [AccountDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls) | 対象レコードの取得条件   |
-| [AccountDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)   | 業務処理の判定と実行結果 |
-| [AccountDeleteBatchTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                 | バッチの起動と処理結果   |
-| [AccountDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   | 応答データの初期値と変換 |
-| [OrgEnvironmentTest.cls](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         | 実行環境の判定           |
+| テストコード                                                                                                           | 確認内容                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [AccountDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls) | 削除候補の抽出と受付拒否時の空カーソル              |
+| [AccountDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)   | 環境・権限による開始判定と失敗理由の集計            |
+| [AccountDeleteBatchTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                 | 起動制限と処理単位をまたぐ削除件数の保持            |
+| [AccountDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)   | 件数・エラーの初期値とコピー後の独立性              |
+| [OrgEnvironmentTest.cls](../../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         | 共通：同一トランザクションでの Sandbox 判定の再利用 |
 
 ---
 

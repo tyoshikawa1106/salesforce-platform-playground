@@ -10,20 +10,27 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                        | 確認内容                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [accountMassUpdate.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdate.test.js)           | 検索が失敗したときは前の検索の0件案内を表示しない。初期表示では検索せず、検索後に編集行をハイライトして取消できる。                                        |
-| [accountMassUpdateLogic.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdateLogic.test.js) | 元の値へ戻すと変更行を解除し、クリア要求はnullで保持する。変更項目と元の日時だけを送信する。                                                               |
-| [localError.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/localError.test.js)                         | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)        | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [AccountMassUpdateControllerTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateControllerTest.cls)               | 公開メソッドの入力と応答                                                                                                                                   |
-| [AccountMassUpdateServiceTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateServiceTest.cls)                     | 業務処理の判定と実行結果                                                                                                                                   |
-| [AccountMassUpdateSelectorTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateSelectorTest.cls)                   | 対象レコードの取得条件                                                                                                                                     |
-| [AccountMassUpdateWrapperTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateWrapperTest.cls)                     | 応答データの初期値と変換                                                                                                                                   |
+| テストコード                                                                                                                        | 確認内容                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [accountMassUpdate.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdate.test.js)           | 検索失敗時の表示と未保存の変更の保持               |
+| [accountMassUpdateLogic.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/accountMassUpdateLogic.test.js) | 編集の取り消しと空欄への変更の区別                 |
+| [accountMassUpdate/localError.test.js](../../../../force-app/main/default/lwc/accountMassUpdate/__tests__/localError.test.js)       | 処理位置と例外の分類                               |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)        | 共通：本文・URL の除外と同じ診断の再表示防止       |
+| [AccountMassUpdateControllerTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateControllerTest.cls)               | 一括保存の部分成功、空欄への変更、競合の拒否       |
+| [AccountMassUpdateServiceTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateServiceTest.cls)                     | 日付とページ境界の検証、保存対象の欠落・重複・上限 |
+| [AccountMassUpdateSelectorTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateSelectorTest.cls)                   | 同一作成日時のページ境界と指定レコードのロック     |
+| [AccountMassUpdateWrapperTest.cls](../../../../force-app/main/default/classes/AccountMassUpdateWrapperTest.cls)                     | 空の応答と行別の複数エラーの保持                   |
 
 ---
 
 ## 主なテストケース
+
+- 検索が失敗したときは前の検索の0件案内を表示しない。
+- 初期表示では検索せず、検索後に編集行をハイライトして取消できる。
+- 元の値へ戻すと変更行を解除し、クリア要求はnullで保持する。
+- 変更項目と元の日時だけを送信する。
+- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
+- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 
 ページの再取得をキャンセルしたときはエラーを維持し、取得開始時にエラーと診断を解除する。未保存の変更は取得成功まで残ることを確認する。
 

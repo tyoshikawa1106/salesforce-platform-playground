@@ -10,30 +10,53 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                                      | 確認内容                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                      | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [localError.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/localError.test.js)                                             | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [orgExplorer.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/orgExplorer.test.js)                                           | ロール未選択では階層ボタンを無効にし、上司モードには表示しない。再接続前のモーダル終了で新しいロール選択を解除しない。                                     |
-| [orgExplorerLogic.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/orgExplorerLogic.test.js)                                 | ロール階層の選択候補には選択起点の直下だけを名称順で含める。構造の継続ページで重複を統合し、旧カード上限で上司を切り捨てない。                             |
-| [localError.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/localError.test.js)                                       | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [orgExplorerCanvas.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/orgExplorerCanvas.test.js)                         | 拡大と縮小の後も等倍操作で正確に100%へ戻す。初期表示は100%で、全体表示は手動だけにしスクロールで切り替えない。                                             |
-| [orgExplorerCanvasLogic.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/orgExplorerCanvasLogic.test.js)               | 大きな図でも拡大縮小の注目点が移動制限でずれない。不正な注目点では直前の有限な位置を維持する。                                                             |
-| [orgExplorerCard.test.js](../../../../force-app/main/default/lwc/orgExplorerCard/__tests__/orgExplorerCard.test.js)                               | カードのポインタ選択はスクロールせずフォーカスし、クリックを一度だけ通知する。右クリックと副ポインタではフォーカスを移動しない。                           |
-| [orgExplorerDetails.test.js](../../../../force-app/main/default/lwc/orgExplorerDetails/__tests__/orgExplorerDetails.test.js)                      | 未選択ではロール名と表を出さず案内する。見出しにロール名を括弧付きで表示し、切り替えで更新する。                                                           |
-| [orgExplorerSearch.test.js](../../../../force-app/main/default/lwc/orgExplorerSearch/__tests__/orgExplorerSearch.test.js)                         | 候補を標準ルックアップのドロップダウンに表示してクリックで選択する。上下キーとEnterで候補を一度だけ確定する。                                              |
-| [orgExplorerDatatable.test.js](../../../../force-app/main/default/lwc/orgExplorerDatatable/__tests__/orgExplorerDatatable.test.js)                | チェックボックスとメールセルの表示                                                                                                                         |
-| [orgExplorerHierarchyModal.test.js](../../../../force-app/main/default/lwc/orgExplorerHierarchyModal/__tests__/orgExplorerHierarchyModal.test.js) | 階層の表示と選択結果                                                                                                                                       |
-| [OrgExplorerControllerTest.cls](../../../../force-app/main/default/classes/OrgExplorerControllerTest.cls)                                         | 公開メソッドの入力と応答                                                                                                                                   |
-| [OrgExplorerServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerServiceTest.cls)                                               | 業務処理の判定と実行結果                                                                                                                                   |
-| [OrgExplorerMemberServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerMemberServiceTest.cls)                                   | 業務処理の判定と実行結果                                                                                                                                   |
-| [OrgExplorerPageResponseTest.cls](../../../../force-app/main/default/classes/OrgExplorerPageResponseTest.cls)                                     | ページ単位の応答                                                                                                                                           |
-| [OrgExplorerCursorCodecTest.cls](../../../../force-app/main/default/classes/OrgExplorerCursorCodecTest.cls)                                       | カーソルの符号化と復元                                                                                                                                     |
-| [OrgExplorerSelectorTest.cls](../../../../force-app/main/default/classes/OrgExplorerSelectorTest.cls)                                             | 対象レコードの取得条件                                                                                                                                     |
+| テストコード                                                                                                                                      | 確認内容                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                      | 共通：本文・URL の除外と同じ診断の再表示防止     |
+| [orgExplorer/localError.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/localError.test.js)                                 | 処理位置と例外の分類                             |
+| [orgExplorer.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/orgExplorer.test.js)                                           | 表示モードとロール選択に応じた階層操作           |
+| [orgExplorerLogic.test.js](../../../../force-app/main/default/lwc/orgExplorer/__tests__/orgExplorerLogic.test.js)                                 | 直下の候補の並び順と継続ページの重複排除         |
+| [orgExplorerCanvas/localError.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/localError.test.js)                     | 処理位置と例外の分類                             |
+| [orgExplorerCanvas.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/orgExplorerCanvas.test.js)                         | カード上のスクロールとリサイズ時の表示範囲       |
+| [orgExplorerCanvasLogic.test.js](../../../../force-app/main/default/lwc/orgExplorerCanvas/__tests__/orgExplorerCanvasLogic.test.js)               | 拡大表示時の移動範囲と端での停止                 |
+| [orgExplorerCard.test.js](../../../../force-app/main/default/lwc/orgExplorerCard/__tests__/orgExplorerCard.test.js)                               | ポインター選択時のフォーカスとクリック通知       |
+| [orgExplorerDetails.test.js](../../../../force-app/main/default/lwc/orgExplorerDetails/__tests__/orgExplorerDetails.test.js)                      | ロール未選択時の案内                             |
+| [orgExplorerSearch.test.js](../../../../force-app/main/default/lwc/orgExplorerSearch/__tests__/orgExplorerSearch.test.js)                         | 検索候補の表示と選択                             |
+| [orgExplorerDatatable.test.js](../../../../force-app/main/default/lwc/orgExplorerDatatable/__tests__/orgExplorerDatatable.test.js)                | 読み取り専用のチェックボックスとメールセル       |
+| [orgExplorerHierarchyModal.test.js](../../../../force-app/main/default/lwc/orgExplorerHierarchyModal/__tests__/orgExplorerHierarchyModal.test.js) | 直下のロール表示と選択結果                       |
+| [OrgExplorerControllerTest.cls](../../../../force-app/main/default/classes/OrgExplorerControllerTest.cls)                                         | ロール名の照合と候補の検索条件                   |
+| [OrgExplorerServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerServiceTest.cls)                                               | 権限によるカード表示の制限と部下数・継続条件     |
+| [OrgExplorerMemberServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerMemberServiceTest.cls)                                   | 未登録と参照不可の区別、所属一覧の列と値         |
+| [OrgExplorerPageResponseTest.cls](../../../../force-app/main/default/classes/OrgExplorerPageResponseTest.cls)                                     | ページの人数、カーソル、継続状態の初期値         |
+| [OrgExplorerCursorCodecTest.cls](../../../../force-app/main/default/classes/OrgExplorerCursorCodecTest.cls)                                       | カーソルの期限、用途、閲覧者、境界 ID の照合     |
+| [OrgExplorerSelectorTest.cls](../../../../force-app/main/default/classes/OrgExplorerSelectorTest.cls)                                             | 上司の指定に応じた起点の取得と照会の省略         |
+| [OrgExplorerAccessPolicyTest.cls](../../../../force-app/main/default/classes/OrgExplorerAccessPolicyTest.cls)                                     | 参照権限に応じた取得項目、表示列と順序           |
+| [OrgExplorerCapabilitiesResponseTest.cls](../../../../force-app/main/default/classes/OrgExplorerCapabilitiesResponseTest.cls)                     | 機能の利用可否が未設定の場合の応答               |
+| [OrgExplorerPageRequestTest.cls](../../../../force-app/main/default/classes/OrgExplorerPageRequestTest.cls)                                       | ページ要求の初期値                               |
+| [OrgExplorerRequestServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerRequestServiceTest.cls)                                 | ロール検索語の正規化と要求 ID の長さ・文字種     |
+| [OrgExplorerSearchRequestTest.cls](../../../../force-app/main/default/classes/OrgExplorerSearchRequestTest.cls)                                   | 検索要求の初期値                                 |
+| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                                     | 共通のデータ準備：ユーザー取得と取引先の保存有無 |
 
 ---
 
 ## 主なテストケース
+
+- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
+- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
+- ロール未選択では階層ボタンを無効にし、上司モードには表示しない。
+- 再接続前のモーダル終了で新しいロール選択を解除しない。
+- ロール階層の選択候補には選択起点の直下だけを名称順で含める。
+- 構造の継続ページで重複を統合し、旧カード上限で上司を切り捨てない。
+- 拡大と縮小の後も等倍操作で正確に100%へ戻す。
+- 初期表示は100%で、全体表示は手動だけにしスクロールで切り替えない。
+- 大きな図でも拡大縮小の注目点が移動制限でずれない。
+- 不正な注目点では直前の有限な位置を維持する。
+- カードのポインタ選択はスクロールせずフォーカスし、クリックを一度だけ通知する。
+- 右クリックと副ポインタではフォーカスを移動しない。
+- 未選択ではロール名と表を出さず案内する。
+- 見出しにロール名を括弧付きで表示し、切り替えで更新する。
+- 候補を標準ルックアップのドロップダウンに表示してクリックで選択する。
+- 上下キーとEnterで候補を一度だけ確定する。
 
 [orgExplorerDatatable.test.js](../../../../force-app/main/default/lwc/orgExplorerDatatable/__tests__/orgExplorerDatatable.test.js) では、操作不能なチェックボックスが有効状態の変更に追従することと、メールセルの値やキーボード操作を確認する。
 

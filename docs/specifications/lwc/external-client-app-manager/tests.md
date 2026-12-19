@@ -10,18 +10,33 @@ Apex では入力検証と Salesforce API の要求・応答を確認する。Je
 
 ## テストコード一覧
 
-| テストコード                                                                                                                                                           | 確認内容                                                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ExternalClientAppManagerApiClientTest](../../../../force-app/main/default/classes/ExternalClientAppManagerApiClientTest.cls)                                          | アプリの除外条件、検索語のエスケープ、取得上限、接続先とユーザーの照合を確認する。認証開始URLの検証や、通信エラーと不正な応答の扱いも確認する。                                                                                                                                                            |
-| [ExternalClientAppManagerServiceTest](../../../../force-app/main/default/classes/ExternalClientAppManagerServiceTest.cls)                                              | 入力値、対象アプリ、ステージの状態を検証する。API応答から候補を取り出せること、画面に返す項目に鍵や秘密が含まれないことを確認する。                                                                                                                                                                        |
-| [ExternalClientAppManagerControllerTest](../../../../force-app/main/default/classes/ExternalClientAppManagerControllerTest.cls)                                        | 検索条件と対象IDがAPIに渡ることを確認する。生成・適用・削除については、HTTPメソッド、パス、本文、呼び出し順と回数を照合し、失敗後に再送や後続処理が発生しないことを確認する。                                                                                                                              |
-| [externalClientAppManager.test.js](../../../../force-app/main/default/lwc/externalClientAppManager/__tests__/externalClientAppManager.test.js)                         | 初期候補に含まれないアプリの検索、キーボード操作、フォーカス、認証前後の表示を確認する。検索応答の逆転、認証解除や適用の完了を待ってからの再取得、再接続を繰り返した場合の表示を確認する。アクセシビリティも検証する。更新・削除では、キャンセル、二重送信の防止、自動削除の条件、失敗時の停止を確認する。 |
-| [externalClientAppManagerLogic.test.js](../../../../force-app/main/default/lwc/externalClientAppManager/__tests__/externalClientAppManagerLogic.test.js)               | 検索候補とステージ一覧の表示、IDの正規化、ステージのIDと状態の照合、状態ごとの案内を確認する。内部エラーの詳細が画面に表示されないことも確認する。                                                                                                                                                         |
-| [externalClientAppCredentialModal.test.js](../../../../force-app/main/default/lwc/externalClientAppCredentialModal/__tests__/externalClientAppCredentialModal.test.js) | 入力したIDが一致しないときに確認ダイアログが開いたままになり、IDを修正して再試行できることを確認する。                                                                                                                                                                                                     |
+| テストコード                                                                                                                                                           | 確認内容                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [ExternalClientAppManagerApiClientTest.cls](../../../../force-app/main/default/classes/ExternalClientAppManagerApiClientTest.cls)                                      | 検索語のエスケープと専用接続への要求             |
+| [ExternalClientAppManagerServiceTest.cls](../../../../force-app/main/default/classes/ExternalClientAppManagerServiceTest.cls)                                          | アプリ ID の照合と不正な操作の拒否               |
+| [ExternalClientAppManagerControllerTest.cls](../../../../force-app/main/default/classes/ExternalClientAppManagerControllerTest.cls)                                    | 変更要求の確認 ID と生成後の一覧取得失敗時の判定 |
+| [externalClientAppManager.test.js](../../../../force-app/main/default/lwc/externalClientAppManager/__tests__/externalClientAppManager.test.js)                         | 接続状態とアプリ変更後の画面更新                 |
+| [externalClientAppManagerLogic.test.js](../../../../force-app/main/default/lwc/externalClientAppManager/__tests__/externalClientAppManagerLogic.test.js)               | 候補の表示名・API 名と選択した ID の対応         |
+| [externalClientAppCredentialModal.test.js](../../../../force-app/main/default/lwc/externalClientAppCredentialModal/__tests__/externalClientAppCredentialModal.test.js) | アプリ ID の桁数とチェックサムの照合             |
+| [SalesforceApiProtocolTest.cls](../../../../force-app/main/default/classes/SalesforceApiProtocolTest.cls)                                                              | 共通：認証先の制限と処理段階別のエラー表示       |
 
 ---
 
 ## 主なテストケース
+
+- アプリの除外条件、検索語のエスケープ、取得上限、接続先とユーザーの照合を確認する。
+- 認証開始URLの検証や、通信エラーと不正な応答の扱いも確認する。
+- 入力値、対象アプリ、ステージの状態を検証する。
+- API応答から候補を取り出せること、画面に返す項目に鍵や秘密が含まれないことを確認する。
+- 検索条件と対象IDがAPIに渡ることを確認する。
+- 生成・適用・削除については、HTTPメソッド、パス、本文、呼び出し順と回数を照合し、失敗後に再送や後続処理が発生しないことを確認する。
+- 初期候補に含まれないアプリの検索、キーボード操作、フォーカス、認証前後の表示を確認する。
+- 検索応答の逆転、認証解除や適用の完了を待ってからの再取得、再接続を繰り返した場合の表示を確認する。
+- アクセシビリティも検証する。
+- 更新・削除では、キャンセル、二重送信の防止、自動削除の条件、失敗時の停止を確認する。
+- 検索候補とステージ一覧の表示、IDの正規化、ステージのIDと状態の照合、状態ごとの案内を確認する。
+- 内部エラーの詳細が画面に表示されないことも確認する。
+- 入力したIDが一致しないときに確認ダイアログが開いたままになり、IDを修正して再試行できることを確認する。
 
 ### 対象アプリのIDを照合する
 

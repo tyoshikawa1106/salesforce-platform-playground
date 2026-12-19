@@ -50,7 +50,7 @@
 | [ObjectMetricsOverviewSummaryWrapper](../../../../force-app/main/default/classes/ObjectMetricsOverviewSummaryWrapper.cls) | オブジェクト件数結果を LWC に返す Wrapper                          | [ObjectMetricsOverviewSummaryWrapperTest](../../../../force-app/main/default/classes/ObjectMetricsOverviewSummaryWrapperTest.cls) |
 | [ObjectMetricCatalog](../../../../force-app/main/default/classes/ObjectMetricCatalog.cls)                                 | データボードで扱うオブジェクト定義一元管理                         | [ObjectMetricCatalogTest](../../../../force-app/main/default/classes/ObjectMetricCatalogTest.cls)                                 |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理する。
+テストデータの準備は、対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 

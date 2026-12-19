@@ -10,10 +10,10 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                 | 確認内容                       |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| [AccountTriggerHandlerTest.cls](../../../../../force-app/main/default/classes/AccountTriggerHandlerTest.cls) | トリガーからの呼び出し         |
-| [AccountTriggerServiceTest.cls](../../../../../force-app/main/default/classes/AccountTriggerServiceTest.cls) | 取引先名の変更判定と略称の置換 |
+| テストコード                                                                                                 | 確認内容                                 |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| [AccountTriggerHandlerTest.cls](../../../../../force-app/main/default/classes/AccountTriggerHandlerTest.cls) | 登録・名称変更時のトリガー経由の略称補正 |
+| [AccountTriggerServiceTest.cls](../../../../../force-app/main/default/classes/AccountTriggerServiceTest.cls) | 法人格の略称の置換と変更不要な名称の保持 |
 
 ---
 
