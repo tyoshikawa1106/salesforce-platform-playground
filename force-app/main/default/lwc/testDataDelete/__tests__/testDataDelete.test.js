@@ -60,6 +60,34 @@ describe('削除の確認と受付', () => {
         }
         jest.resetAllMocks();
     });
+    it('残件数の確認中に削除が終了したら終了後の件数で再実行を判定する', async () => {
+        const element = await mount();
+        buttons(element)[0].click();
+        await flush();
+        const completed = { ...initial, jobs: [{ Id: 'new-job', Status: 'Completed' }] };
+        getView.mockResolvedValueOnce({ ...completed, executionState: 'RUNNING' }).mockResolvedValue(completed);
+        getRemaining.mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
+            .mockResolvedValueOnce({ objectName: 'Account', remaining: 1 })
+            .mockImplementation(async ({ objectName }) => ({ objectName, remaining: 0 }));
+        buttons(element)[1].click();
+        await flush();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('対象レコードなし（残件数確認済み）');
+        expect(buttons(element)[0].disabled).toBe(true);
+        expect(startRun).toHaveBeenCalledTimes(1);
+    });
+
+    it('終了後の残件数を取得できなければ処理中の件数で再実行を許可しない', async () => {
+        getView.mockResolvedValueOnce({ ...initial, executionState: 'RUNNING' });
+        getRemaining.mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
+            .mockResolvedValueOnce({ objectName: 'Account', remaining: 1 })
+            .mockRejectedValueOnce(new Error('再照会失敗'));
+        const element = await mount();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('状態を取得できませんでした');
+        expect(buttons(element)[0].disabled).toBe(true);
+    });
+
     it('再接続前の確認が成立しても送信せず、新しい確認のロックを維持する', async () => {
         let finishOld;
         let finishNew;

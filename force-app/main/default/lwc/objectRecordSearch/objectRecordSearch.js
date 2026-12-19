@@ -68,7 +68,18 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
+    }
+
+    /**
+     * 一覧の取得に成功したときの検索・再読み込みの診断解除
+     */
+    clearSearchDiagnostic() {
+        // フォームや削除など、別の処理で発生した診断は保持
+        if (this.clientError?.operation === 'wiredRecords' || this.clientError?.operation === 'refreshRecords') {
+            // 復旧後は0件の案内も通常どおり表示
+            this.clientError = undefined;
+        }
     }
 
     /**
@@ -234,6 +245,8 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     this,
                     createSearchSuccessState(data, this.pageSize)
                 );
+                // 再検索前の一覧取得エラーを解除
+                this.clearSearchDiagnostic();
                 // 対象オブジェクト変更をフォーム状態へ反映
                 this.updateFormState();
             // 取得失敗時は古い一覧を残さずエラー状態へ移行
@@ -607,11 +620,20 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     }
 
     /**
+     * 利用者が新しい操作を始めたときだけ前回の通知を解除する。
+     * 削除後の自動再取得では今回の削除結果を維持する。
+     */
+    clearActionMessages() {
+        this.deleteNotice = undefined;
+        this.errorTitle = undefined;
+        this.errorMessage = undefined;
+        this.clientError = undefined;
+    }
+
+    /**
      * 検索結果の再読み込み
      */
     async handleRefresh() {
-        // 以前の削除結果を新しい表示に残さない
-        this.deleteNotice = undefined;
         // 検索結果の再読み込み中の例外を捕捉
         try {
             // wire未取得または別操作中の重複更新を拒否
@@ -619,6 +641,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // 現在の処理が完了するまで状態を維持
                 return;
             }
+            this.clearActionMessages();
             // 再取得固有のエラー処理と操作抑止を適用
             await this.refreshRecords();
         } catch (boundaryError) {
@@ -661,9 +684,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     /**
      * レコードの検索
      */
-    handleSearch() {
-        // 以前の削除結果を新しい表示に残さない
-        this.deleteNotice = undefined;
+    async handleSearch() {
         // レコードの検索中の例外を捕捉
         try {
             // 進行中の検索や保存に重なる検索要求を拒否
@@ -671,10 +692,13 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // 現在の要求が完了するまで条件を維持
                 return;
             }
-            // 検索語確定とページング初期化を1つの画面状態として反映
-            this.applySearchState(
-                createSearchCriteriaState(this.draftSearchTerm)
-            );
+            // 失敗した条件で再検索した場合はwireの自動取得が起きないため明示的に再取得
+            const retry = Boolean(this.errorTitle);
+            this.clearActionMessages();
+            const changed = this.applySearchState(createSearchCriteriaState(this.draftSearchTerm));
+            if (!changed && retry) {
+                await this.refreshRecords();
+            }
         } catch (boundaryError) {
             // レコードの検索で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSearch', 'ui-event');
@@ -694,6 +718,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             }
 
             // 現在状態からLogicが生成した前ページ検索状態を反映
+            this.clearActionMessages();
             this.applySearchState(
                 createPreviousSearchState({
                     // 現在ページ番号から1つ戻す基準を渡す
@@ -721,6 +746,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             }
 
             // 現在状態からLogicが生成した次ページ検索状態を反映
+            this.clearActionMessages();
             this.applySearchState(
                 createNextSearchState({
                     // 現在ページ番号から1つ進める基準を渡す
@@ -751,6 +777,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 選択列とソート方向をイベントから取得
             const { fieldName, sortDirection } = event.detail;
             // ソート条件とページング初期化を1つの画面状態として反映
+            this.clearActionMessages();
             this.applySearchState(
                 createSortSearchState({ fieldName, sortDirection })
             );
@@ -780,12 +807,13 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
         // 同じ問い合わせでは取得済みの次ページ情報を保持
         if (previousRequest === JSON.stringify(nextRequest)) {
             // 同じ条件の再送信を省略
-            return;
+            return false;
         }
         // ページと検索条件を同じ状態遷移で更新
         Object.assign(this, nextState);
         // 変更後の問い合わせへの応答を待つ
         this.isSearchPending = true;
+        return true;
     }
 
     /**
@@ -862,8 +890,8 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             const connectionVersion = this.connectionVersion;
             // 削除送信後は同じ選択の再送を禁止
             this.isDeleting = true;
-            // 以前の削除結果を新しい表示に残さない
-            this.deleteNotice = undefined;
+            // 削除前のメッセージを解除
+            this.clearActionMessages();
             // Apex削除、結果通知、一覧更新を1つの処理単位で実行
             try {
                 // カタログキーと選択IDをApex削除処理へ渡す
@@ -977,6 +1005,8 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             this.applySearchState(createSearchCriteriaState(this.searchTerm));
             // 先頭ページのカーソルなし要求を再実行
             await refreshApex(firstPageResult);
+            // 同じ結果でwireが再通知されない場合も診断を解除
+            this.clearSearchDiagnostic();
             // 復旧後に以前の取得エラーを残さない
             this.errorTitle = undefined;
             // 正常に再取得できたことを画面へ反映
@@ -1025,6 +1055,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 return;
             }
             // 編集対象を確定
+            this.clearActionMessages();
             this.formRecordId = recordId;
             // 選択モードの項目と見出しを構築
             this.updateFormState();

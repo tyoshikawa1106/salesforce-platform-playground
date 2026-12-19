@@ -310,6 +310,42 @@ it('0件の場合は条件変更を案内しページ操作を隠す', async () 
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });
 
+it('日付指定の再検索で月間件数を一覧と同じ基準時刻に更新する', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const day = root.querySelector('[data-field="day"]');
+    day.dispatchEvent(new CustomEvent('change', { detail: { value: day.options[1].value } }));
+    const later = '2026-11-01T13:00:00Z';
+    load.mockResolvedValueOnce({ ...page, cutoff: later, records: [row, { ...row, Id: 'second' }] });
+    countMatches.mockResolvedValueOnce(3);
+    button(root, '検索').click();
+    await flush();
+    const request = JSON.parse(load.mock.lastCall[0].request);
+    expect(request.day).toBe(day.options[1].value);
+    expect(root.querySelector('lightning-datatable').data).toHaveLength(2);
+    expect(root.querySelector('h2').textContent).toContain('月（3件）');
+    expect(JSON.parse(countMatches.mock.lastCall[0].request)).toEqual({ monthStart: request.monthStart, cutoff: later });
+});
+
+it('再検索前の月間件数が遅れて届いても最新の見出しを維持する', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const day = root.querySelector('[data-field="day"]');
+    day.dispatchEvent(new CustomEvent('change', { detail: { value: day.options[1].value } }));
+    let finish;
+    countMatches.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(4);
+    load.mockResolvedValueOnce({ ...page, cutoff: '2026-11-01T13:00:00Z' })
+        .mockResolvedValueOnce({ ...page, cutoff: '2026-11-01T14:00:00Z' });
+    button(root, '検索').click();
+    await flush();
+    expect(root.querySelector('h2').textContent).not.toContain('1件');
+    button(root, '検索').click();
+    await flush();
+    finish(2);
+    await flush();
+    expect(root.querySelector('h2').textContent).toContain('月（4件）');
+});
+
 it('ログイン履歴と分析の2タブで月の件数・連番・日付を表示する', async () => {
     load.mockResolvedValueOnce({ ...page, records: [{ ...row, SourceIp: '192.0.2.1' }] });
     const root = mount().shadowRoot;
@@ -428,6 +464,33 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     root.querySelector('input[data-field="status"]').click();
     await flush();
     expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Success']);
+});
+
+it('日付検索が0件でも案内を残し、同じ基準時刻で月間件数だけを再取得する', async () => {
+    const root = mount().shadowRoot;
+    await flush();
+    const day = root.querySelector('[data-field="day"]');
+    day.dispatchEvent(new CustomEvent('change', { detail: { value: day.options[1].value } }));
+    const later = '2026-11-01T13:00:00Z';
+    load.mockResolvedValueOnce({ ...page, cutoff: later, records: [] });
+    countMatches.mockRejectedValueOnce(new Error('failure')).mockResolvedValueOnce(3);
+    button(root, '検索').click();
+    await flush();
+    expect(root.querySelector('[role="alert"]').textContent).toContain('履歴の件数を取得できませんでした');
+    expect(root.textContent).toContain('該当するログイン履歴はありません');
+    expect(button(root, '検索結果をCSV出力')).toBeUndefined();
+    button(root, '件数を再取得').click();
+    await flush();
+    expect(countMatches).toHaveBeenCalledTimes(2);
+    expect(countMatches.mock.calls[1]).toEqual(countMatches.mock.calls[0]);
+    expect(JSON.parse(countMatches.mock.lastCall[0].request)).toEqual({
+        monthStart: JSON.parse(load.mock.lastCall[0].request).monthStart, cutoff: later
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('h2').textContent).toContain('月（3件）');
+    expect(root.textContent).toContain('該当するログイン履歴はありません');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(button(root, '件数を再取得')).toBeUndefined();
 });
 
 it('表は50行ずつ描画し、件数の照会だけが失敗しても明細を保つ', async () => {

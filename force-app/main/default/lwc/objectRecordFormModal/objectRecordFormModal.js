@@ -86,6 +86,8 @@ export default class ObjectRecordFormModal extends LightningModal {
             }
             // 再試行で以前のエラーを残さない
             this.errorMessage = undefined;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
             // 保存完了まで送信ボタンを無効化
             this.revealSaveProgress = true;
             // 送信後の再操作を抑止

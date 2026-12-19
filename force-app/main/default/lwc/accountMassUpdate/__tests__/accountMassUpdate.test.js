@@ -213,8 +213,19 @@ describe('取引先一括更新画面', () => {
         button(element, '次へ').click();
         await flush();
         expect(element.shadowRoot.textContent).toContain('未保存の変更：1件');
-        searchAccounts.mockResolvedValueOnce({ ...response, records: [{ ...record, Id: '001000000000002AAA' }] });
+        expect(element.shadowRoot.textContent).toContain('ページを取得できませんでした');
+        LightningConfirm.open.mockResolvedValueOnce(false);
         button(element, '次へ').click();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('ページを取得できませんでした');
+        let finish;
+        searchAccounts.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+        button(element, '次へ').click();
+        await flush();
+        expect(element.shadowRoot.textContent).not.toContain('ページを取得できませんでした');
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+        expect(element.shadowRoot.textContent).toContain('未保存の変更：1件');
+        finish({ ...response, records: [{ ...record, Id: '001000000000002AAA' }] });
         await flush();
         expect(searchAccounts).toHaveBeenLastCalledWith(
             expect.objectContaining({

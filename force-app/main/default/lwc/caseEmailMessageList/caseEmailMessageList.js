@@ -349,6 +349,9 @@ export default class CaseEmailMessageList extends LightningElement {
             this.isRefreshing = true;
             // 新しい再取得開始時に追加取得エラーを解除
             this.loadMoreErrorMessage = undefined;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
+            this.errorMessage = undefined;
             // 総件数と初期ページを順番に再取得
             try {
                 // 先に総件数を最新化
@@ -404,6 +407,8 @@ export default class CaseEmailMessageList extends LightningElement {
             this.isLoadingMore = true;
             // 再試行開始時は以前の追加取得エラーを解除
             this.loadMoreErrorMessage = undefined;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
             // 次ページ取得と一覧追加を1つの処理単位で実行
             try {
                 // 現在のPaginationCursorと次indexでApexを命令的に呼び出す

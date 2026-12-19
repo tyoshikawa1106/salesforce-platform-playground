@@ -127,6 +127,8 @@ export default class TestDataDelete extends LightningElement {
         this.isBusy = true;
         // 新しい問い合わせのエラーだけを表示
         this.errorMessage = '';
+        // 前回の処理の診断を解除
+        this.clientError = undefined;
         // 再取得が途中で失敗しても以前のゼロ件を使わない
         this.counts = {};
         // 実効権限を確認した後で各オブジェクトを照会
@@ -144,34 +146,8 @@ export default class TestDataDelete extends LightningElement {
                 // 拒否理由は表示モデルから描画
                 return;
             }
-            // 固定の対象だけを別トランザクションで照会し同期SOQLの上限を避ける
-            const objectNames = getAvailableObjectNames(this.response);
-            // 独立した件数取得をまとめて待機
-            const results = await Promise.all(objectNames.map((objectName) => getRemaining({ objectName })));
-            // 再接続した画面へ前回の件数を反映しない。
-            if (version !== this.connectionVersion)
-                // 離脱前の結果を現在の画面に反映しない
-                return;
-            // 権限拒否の応答をゼロ件として取り込まない
-            for (const result of results) {
-                // 実効権限の変更などで照会が拒否された場合は開始を抑止
-                if (result.errorMessage) {
-                    // サーバーが返した安全な拒否理由を表示
-                    this.errorMessage = result.errorMessage;
-                    // 一部の応答だけで実行可否を確定しない
-                    this.counts = {};
-                    // 更新処理を終了
-                    return;
-                }
-                // 対象に対応する件数を保持
-                this.counts = { ...this.counts, [result.objectName]: result.remaining };
-            }
-            // 件数確認中に始まったジョブも最後に再確認
-            const latest = await getView({ jobId: this.acceptedJobId || null });
-            // 件数取得後の再照会にも同じ世代を適用
-            if (version === this.connectionVersion)
-                // 最新ジョブの応答で画面の状態を更新
-                this.response = latest;
+            // 処理中に取得した残件数で終了後の状態を判定しない
+            await this.readCountsAndStatus(response, version);
         } catch (caughtError) {
             // 以前の照会の失敗を現在の画面へ表示しない。
             if (version !== this.connectionVersion)
@@ -192,6 +168,41 @@ export default class TestDataDelete extends LightningElement {
     }
 
     /**
+     * 残件数とジョブ状態の照合
+     */
+    async readCountsAndStatus(response, version) {
+        // 同期SOQLの上限を避けるため対象別に問い合わせる
+        const names = getAvailableObjectNames(response);
+        // 全対象の結果がそろうまで実行可否を確定しない
+        const results = await Promise.all(names.map((objectName) => getRemaining({ objectName })));
+        // 離脱前の応答を破棄
+        if (version !== this.connectionVersion) return;
+        // 一部の権限拒否も未確認として扱う
+        const denied = results.find((result) => result.errorMessage);
+        if (denied) {
+            // 再照会失敗時も処理中の件数を流用しない
+            this.errorMessage = denied.errorMessage;
+            return;
+        }
+        // 件数確認中の開始・終了を検出
+        const latest = await getView({ jobId: this.acceptedJobId || null });
+        // 再接続後の結果を上書きしない
+        if (version !== this.connectionVersion) return;
+        // 最後に確認できた状態を表示
+        this.response = latest;
+        // 権限を失った場合は件数を表示しない
+        if (latest.errorMessage) return;
+        // 終了をまたいだ件数を破棄し、終了後の対象一覧で再取得
+        if (response.executionState === 'RUNNING' && latest.executionState === 'IDLE') {
+            await this.readCountsAndStatus(latest, version);
+            // 終了前の残件数で再取得結果を上書きしない
+            return;
+        }
+        // 再照会中に別の処理が始まった場合も最新の状態で実行を抑止
+        this.counts = Object.fromEntries(results.map((result) => [result.objectName, result.remaining]));
+    }
+
+    /**
      * 削除の確認と受付
      */
     async handleExecute() {
@@ -206,8 +217,6 @@ export default class TestDataDelete extends LightningElement {
             const version = this.connectionVersion;
             // 確認ダイアログの重複も抑止
             this.isBusy = true;
-            // 前の通信エラーを解除
-            this.errorMessage = '';
             // 確認のキャンセルと受付応答の欠落を区別
             let requested = false;
             // 標準の確認ダイアログでキーボードとフォーカスを扱う
@@ -224,6 +233,10 @@ export default class TestDataDelete extends LightningElement {
                     // 削除要求を送らない
                     return;
                 }
+                // 前の通信エラーを解除
+                this.errorMessage = '';
+                // 前回の処理の診断を解除
+                this.clientError = undefined;
                 // 処理後の案内が見えるよう画面先頭へ移動
                 scrollToScreenStart(this.template.querySelector('main'));
                 // 新しい受付を過去のジョブで完了扱いしない

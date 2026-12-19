@@ -310,9 +310,12 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
                 return input.checkValidity() && result;
             }, true);
             // 無効な条件で既存の変更を破棄しない
-            this.errorMessage = validateSearch(this.filters);
+            const validationError = validateSearch(this.filters);
             // 入力検証と画面エラーの両方を確認
-            if (!valid || this.errorMessage) {
+            if (!valid || validationError) {
+                this.clientError = undefined;
+                this.message = '';
+                this.errorMessage = validationError;
                 // エラーを修正するまで現在の一覧を維持
                 return;
             }
@@ -380,6 +383,10 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
             // 検索中に離脱した場合も応答を反映しない。
             // 新しいページを取得するまで0件とは確定できない
             this.pageConfirmedEmpty = false;
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
+            this.errorMessage = '';
+            this.message = '';
             // 確定条件とページ境界を使って移動先を取得
             await this.fetchPage(target, anchor, filters, request);
         } catch (error) {
@@ -453,6 +460,8 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
             this.busy = true;
             // 前の操作のエラーを解除
             this.errorMessage = '';
+            // 前回の処理の診断を解除
+            this.clientError = undefined;
             // 前の保存結果の案内を解除
             this.message = '';
             // 入力値と変更状態を一覧へ反映

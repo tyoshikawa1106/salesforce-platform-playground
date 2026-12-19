@@ -324,11 +324,20 @@ export default class LoginHistoryExplorer extends DatatablePreferences(Lightning
     }
 
     /**
+     * 明細が0件で月間件数だけを再取得できる状態
+     */
+    get showEmptyCountRetry() {
+        // 明細の取得失敗や別の通知には件数の再取得を表示しない
+        return this.tab === 'list' && !this.busy && this.noRows && this.resultTotal === 0 &&
+            !this.accessError && !this.downloadError && !this.error && Boolean(this.countError);
+    }
+
+    /**
      * 選択中のタブで取得が完了した場合の0件案内
      */
     get emptyMessage() {
         // 条件の表示に必要な状態を確認
-        if (!this.filterLabels || this.checkingAccess || this.visibleError)
+        if (!this.filterLabels || this.checkingAccess || (this.visibleError && !this.showEmptyCountRetry))
             // 準備中やエラー時は該当なしの案内を保留
             return '';
         // 分析タブの表示を判定
@@ -462,18 +471,26 @@ export default class LoginHistoryExplorer extends DatatablePreferences(Lightning
         this.countError = undefined;
         // 一覧の取得と独立して件数の失敗を処理
         try {
-            // 一覧と同じ基準時刻で件数条件を構成
+            // 一覧の検索条件からページ境界を除いて件数を照会
             const request = searchRequest(this.month, this.applied, this.searchCutoff);
-            // 適用済み条件の該当件数を照会
-            const count = await countMatches({ request: JSON.stringify(request) });
-            // 最新の検索だけに件数を反映
-            if (current()) {
-                // ページ数計算用の総数を確定
+            // Apexで照合する列は最終ページで検索結果件数を確定
+            if (this.resultTotal == null && !needsRecordMatch(request)) {
+                // ページ境界を除いた検索条件で集計
+                const count = await countMatches({ request: JSON.stringify(request) });
+                // 後続の検索へ反映しない
+                if (!current()) return;
+                // 一覧の総ページ数へ反映
                 this.resultTotal = count;
-                // 絞り込みがない場合は月間合計にも使用
-                if (!Object.values(this.applied).some(Boolean))
-                    // 絞り込みのない件数を月全体の表示に再利用
-                    this.monthTotal = count;
+                // 未絞り込みの結果は月間件数にも利用
+                if (!Object.values(this.applied).some(Boolean)) this.monthTotal = count;
+            }
+            // 基準時刻が変わった絞り込み検索では月全体を別途集計
+            if (this.monthTotal == null && Object.values(this.applied).some(Boolean)) {
+                // 一覧と同じ組織時刻で対象月を固定
+                const monthRequest = searchRequest(this.month, {}, this.searchCutoff);
+                // 遅れて届いた旧条件の件数を破棄
+                const total = await countMatches({ request: JSON.stringify(monthRequest) });
+                if (current()) this.monthTotal = total;
             }
         } catch (error) {
             // 古い照会による画面更新を防止
@@ -492,6 +509,8 @@ export default class LoginHistoryExplorer extends DatatablePreferences(Lightning
     counting = false;
     // 対象月全体の件数を絞り込み結果と分離
     monthTotal;
+    // 月間件数を取得した一覧の基準時刻
+    monthTotalCutoff;
     // 確定した検索条件に一致する件数
     resultTotal;
     // 件数だけ取得できなかった場合の案内
@@ -937,6 +956,10 @@ export default class LoginHistoryExplorer extends DatatablePreferences(Lightning
                 return;
             }
             // 次ページと出力も初回と同じ上限に固定
+            // 前回の検索時刻の月間件数を新しい一覧に残さない
+            if (this.monthTotalCutoff !== page.cutoff) this.monthTotal = undefined;
+            // ページ移動や同じ基準時刻の分析からの検索では再利用
+            this.monthTotalCutoff = page.cutoff;
             this.searchCutoff = page.cutoff;
             // 参照先の名前と現地時刻を一覧に表示
             this.rows = page.records.map(row => displayRow(row, page.displayNames ?? {}));
@@ -980,14 +1003,14 @@ export default class LoginHistoryExplorer extends DatatablePreferences(Lightning
                 this.resultTotal = this.rowNumberOffset + this.rows.length;
                 // 最終ページで総件数が確定したら件数照会の再試行は不要
                 this.countError = undefined;
-            } else if (this.resultTotal == null && !needsRecordMatch(request)) {
-                // 一覧を先に表示してから対象件数を照会
-                this.readResultCount();
             }
             // 絞り込みなしの総数を月間件数に反映
             if (this.resultTotal != null && !Object.values(this.applied).some(Boolean))
                 // 絞り込みなしの取得結果を月全体の件数へ反映
                 this.monthTotal = this.resultTotal;
+            // 未確定の件数だけを一覧と同じ時刻で取得
+            if (this.monthTotal == null || (this.resultTotal == null && !needsRecordMatch(request)))
+                this.readResultCount();
         } catch (error) {
             // 古い検索のエラーで現在の一覧を隠さない。
             if (current()) {
