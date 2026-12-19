@@ -47,7 +47,7 @@ WITH USER_MODE
 | 定期実行       | [未完了ToDo削除の定期実行](../../schedulers/task-cleanup/index.md)から毎日起動                                                      |
 | 手動実行       | 開発者コンソールで [batch-execute.apex](../../../../../scripts/apex/batch/batch-execute.apex) の内容を匿名実行                      |
 | 実行時の制限   | バッチを直接起動した場合も、Sandbox区分が真でなければ候補取得前に拒否する。各処理単位でも組織区分を再確認し、対象外なら削除しない。 |
-| 手動実行の制限 | `Organization.IsSandbox` が false なら登録前に停止。Sandbox・スクラッチ組織でのみ実行                                               |
+| 手動実行の制限 | `Organization.IsSandbox` が false なら登録前に停止。Sandbox・Scratch Org でのみ実行                                                 |
 | 実行結果       | `Database.executeBatch` で最大 200 件ずつ処理。**対象の ToDo を実際に削除する**。進捗は［Apex ジョブ］で確認                        |
 
 ### 削除対象

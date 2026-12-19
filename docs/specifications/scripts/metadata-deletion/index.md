@@ -5,7 +5,7 @@
 | 項目       | 内容                                                                                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 実行方法   | `npm run sf:destructive`を1回実行し、Default Target Orgの確認、dry-run、実削除、完了監視までを連続して行うNode.jsスクリプト。<br>削除対象はリポジトリ管理のmanifestで指定する。 |
-| 対象       | Salesforce組織からmetadataを削除するときに接続先を確認し、Salesforceのdry-runが成功した対象だけを、同じ対象組織とmanifestで実削除するために使用する。                           |
+| 対象       | Salesforce組織からメタデータを削除するときに接続先を確認し、Salesforceのdry-runが成功した対象だけを、同じ対象組織とmanifestで実削除するために使用する。                         |
 | 本番実行前 | 本番実行前の確認、依存調査、復旧方針は[メタデータ削除ルール](../../../deployment/metadata-deletion-rules.md)に従う。                                                            |
 
 ---
@@ -18,7 +18,7 @@
 | Node.js script     | [destructive.js](../../../../scripts/metadata/destructive/destructive.js)              | manifest検査、接続先確認、承認、deploy順序を制御する   |
 | Node.js module     | [deploy-runner.js](../../../../scripts/metadata/destructive/internal/deploy-runner.js) | deployの開始、監視、結果検証、中断処理を行う           |
 | manifest           | `manifest/destructivePackage.xml`                                                      | 削除deployに必要な通常manifest                         |
-| manifest           | `manifest/destructiveChanges.xml`                                                      | 削除するmetadata typeとfullNameを定義する              |
+| manifest           | `manifest/destructiveChanges.xml`                                                      | 削除するメタデータ型と `fullName`を定義する            |
 | 共通Node.js module | [approval.js](../../../../scripts/common/approval.js)                                  | `y`または`Y`だけを承認として扱う                       |
 | 共通Node.js module | [target-org.js](../../../../scripts/common/target-org.js)                              | Default Target Orgの情報取得、照合、組織種別判定を行う |
 | 共通Node.js module | [run-command.js](../../../../scripts/common/run-command.js)                            | Salesforce CLIをshell経由なしで実行する                |
@@ -36,14 +36,14 @@
 
 ## 対象ファイル・データ
 
-| ファイル・データ                                                                              |
-| --------------------------------------------------------------------------------------------- |
-| dry-runはSalesforce組織のmetadataを変更しない。                                               |
-| 実削除は`manifest/destructiveChanges.xml`に指定したmetadataをDefault Target Orgから削除する。 |
-| スクリプトはローカルのmanifestとsourceを変更しない。                                          |
-| 標準出力には接続先、承認、進捗、job ID、完了案内を表示。                                      |
-| 標準エラーにはmanifest、Salesforce CLI応答、成功判定のエラーを表示。                          |
-| 正常完了と利用者による承認拒否は終了コード`0`、失敗は`1`、Ctrl+Cによる監視中断は`130`を返す。 |
+| ファイル・データ                                                                                |
+| ----------------------------------------------------------------------------------------------- |
+| dry-runはSalesforce組織のメタデータを変更しない。                                               |
+| 実削除は`manifest/destructiveChanges.xml`に指定したメタデータをDefault Target Orgから削除する。 |
+| スクリプトはローカルのmanifestとsourceを変更しない。                                            |
+| 標準出力には接続先、承認、進捗、job ID、完了案内を表示。                                        |
+| 標準エラーにはmanifest、Salesforce CLI応答、成功判定のエラーを表示。                            |
+| 正常完了と利用者による承認拒否は終了コード`0`、失敗は`1`、Ctrl+Cによる監視中断は`130`を返す。   |
 
 ---
 
@@ -55,23 +55,23 @@
 npm run sf:destructive
 ```
 
-| 入力条件                                                                         |
-| -------------------------------------------------------------------------------- |
-| 接続先にはSalesforce CLIで設定されたDefault Target Orgを使用。                   |
-| 削除対象は`manifest/destructiveChanges.xml`にmetadata typeとfullNameで指定する。 |
-| 通常manifestには`manifest/destructivePackage.xml`を使用。                        |
-| 接続組織と、必要な場合は組織種別について、標準入力から承認を受け付ける。         |
+| 入力条件                                                                           |
+| ---------------------------------------------------------------------------------- |
+| 接続先にはSalesforce CLIで設定されたDefault Target Orgを使用。                     |
+| 削除対象は`manifest/destructiveChanges.xml`にメタデータ型と `fullName`で指定する。 |
+| 通常manifestには`manifest/destructivePackage.xml`を使用。                          |
+| 接続組織と、必要な場合は組織種別について、標準入力から承認を受け付ける。           |
 
 ### 権限・実行条件
 
-| 必要な権限・前提条件                                                                                        |
-| ----------------------------------------------------------------------------------------------------------- |
-| リポジトリの対応Node.jsバージョンとSalesforce CLIを使用できること                                           |
-| Salesforce CLIにDefault Target Orgが設定され、認証済み組織一覧から1件に特定できること                       |
-| 実行者が対象metadataをdeployおよび削除できる権限を持つこと                                                  |
-| `manifest/destructivePackage.xml`に追加・更新対象が含まれていないこと                                       |
-| `manifest/destructiveChanges.xml`に承認済みの削除対象だけが設定されていること                               |
-| 本番実行前に、同じ削除対象をSandboxで削除し、Apexテストと対象に応じた画面、Flow、外部連携を確認していること |
+| 必要な権限・前提条件                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ |
+| リポジトリの対応Node.jsバージョンとSalesforce CLIを使用できること                                            |
+| Salesforce CLIにDefault Target Orgが設定され、認証済み組織一覧から1件に特定できること                        |
+| 実行者が対象メタデータをdeployおよび削除できる権限を持つこと                                                 |
+| `manifest/destructivePackage.xml`に追加・更新対象が含まれていないこと                                        |
+| `manifest/destructiveChanges.xml`に承認済みの削除対象だけが設定されていること                                |
+| 本番実行前に、同じ削除対象をSandboxで削除し、Apex テストと対象に応じた画面、Flow、外部連携を確認していること |
 
 ---
 
@@ -128,7 +128,7 @@ job IDの取得後にreport応答を解析または検証できない場合は�
 
 未完了の照会では終了コードとJSONの`status`に0または69を許可する。完了時は両方が0であることを確認する。いずれかが非0の場合や、最終状態、`success`、`checkOnly`が成功条件を満たさない場合は終了コード`1`を返し、job IDを指定した結果確認コマンドを表示。
 
-dry-runの失敗時は実削除せず、実削除の失敗時は削除完了とApexテストの案内を表示しない。
+dry-runの失敗時は実削除せず、実削除の失敗時は削除完了と Apex テストの案内を表示しない。
 
 ---
 
@@ -212,7 +212,7 @@ Salesforce CLIが成功を返したら実削除
 <組織種別>です。メタデータ削除を実行してよろしいですか？ [y/N]:
 ```
 
-SandboxとScratch Orgでは、この追加で確認しない。これらの承認はdry-runとその成功後の実削除までを対象とし、dry-run成功後に再確認は行わない。
+Sandboxと Scratch Org では、この追加で確認しない。これらの承認はdry-runとその成功後の実削除までを対象とし、dry-run成功後に再確認は行わない。
 
 ### 4. dry-runの開始
 
@@ -234,7 +234,7 @@ sf project deploy start \
     --json
 ```
 
-`--test-level`と`--ignore-errors`は指定しない。テストレベルとdeployの成否は、対象組織とmetadataに応じたSalesforce標準の判定に従う。
+`--test-level`と`--ignore-errors`は指定しない。テストレベルとdeployの成否は、対象組織とメタデータに応じたSalesforce標準の判定に従う。
 
 ### 5. deployの監視
 
@@ -316,7 +316,7 @@ dry-runと同じ方法で完了まで監視し、次を確認。
 | 成功   | `success: true`                            |
 | 実削除 | 実削除として開始したため`checkOnly: false` |
 
-個々のmetadata typeとfullNameはdeploy結果と独自照合せず、削除処理と対象ごとの結果判定はSalesforce CLIとMetadata APIへ委ねる。
+個々のメタデータ型と `fullName`はdeploy結果と独自照合せず、削除処理と対象ごとの結果判定はSalesforce CLIとMetadata APIへ委ねる。
 
 ### 9. 削除完了
 
@@ -327,19 +327,19 @@ dry-runと同じ方法で完了まで監視し、次を確認。
 削除後の確認としてApexテストの実行を推奨します: npm run sf:test:apex
 ```
 
-Apexテストは自動実行しない。
+Apex テストは自動実行しない。
 
 ### 制約・注意事項
 
-| 制約・注意点                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------- |
-| dry-runと実削除ではテストレベルを明示しない。削除後のApexテストは別コマンドとして案内するだけで、自動実行しない。     |
-| ApexテストだけではVisualforce、画面描画、Flow、外部連携を保証できないため、削除対象に応じた確認が別途必要。           |
-| 監視全体には時間上限がないため、Salesforceが処理中の状態を返し続ける間は監視を継続する。                              |
-| Ctrl+Cとローカルの監視エラーは、Salesforce組織上のdeployをキャンセルしない。                                          |
-| 個々の削除componentはdeploy結果と独自照合しない。必要な場合はTooling APIまたはretrieveで追加確認する。                |
-| component件数、componentエラー、`rollbackOnError`、Apexテスト結果は、スクリプト独自の成功条件として重ねて判定しない。 |
-| Quick Deployは使用しない。                                                                                            |
+| 制約・注意点                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------- |
+| dry-runと実削除ではテストレベルを明示しない。削除後の Apex テストは別コマンドとして案内するだけで、自動実行しない。    |
+| Apex テストだけではVisualforce、画面描画、Flow、外部連携を保証できないため、削除対象に応じた確認が別途必要。           |
+| 監視全体には時間上限がないため、Salesforceが処理中の状態を返し続ける間は監視を継続する。                               |
+| Ctrl+Cとローカルの監視エラーは、Salesforce組織上のdeployをキャンセルしない。                                           |
+| 個々の削除componentはdeploy結果と独自照合しない。必要な場合はTooling APIまたはretrieveで追加確認する。                 |
+| component件数、componentエラー、`rollbackOnError`、Apex テスト結果は、スクリプト独自の成功条件として重ねて判定しない。 |
+| Quick Deployは使用しない。                                                                                             |
 
 ### 既知の差異・確認事項
 
