@@ -10,12 +10,12 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                              | 確認内容                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | ケース切り替え中のカード表示                 |
-| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 日付のラベルと複合表示の除外                 |
-| [caseRelatedCaseList/localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)         | 処理位置と例外の分類                         |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)              | 共通：本文・URL の除外と同じ診断の再表示防止 |
+| テストコード                                                                                                                              | 確認内容                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | ケース切り替え中のカード表示                                                           |
+| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 日付のラベルと複合表示の除外                                                           |
+| [caseRelatedCaseList/localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)         | 処理位置と例外の分類                                                                   |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)              | [共通処理](../../screen-and-report-components.md#共通処理のテスト)の診断情報と重複判定 |
 
 ---
 
@@ -25,8 +25,6 @@
 - ケースの wire 応答が届くまで読み込み中と表示する。
 - 単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する。
 - 表示中Caseを含めて作成日時の降順で最大20件を選別する。
-- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
-- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 
 顧客・会社のリンク生成が応答順と逆順に完了しても最新一覧を維持し、後続の関連リスト取得エラーを古いカードで上書きしないこと
 

@@ -11,19 +11,19 @@
 | `.github/`            | フォルダ | GitHub Actions、Issue、PR、Dependabot、Releaseの設定を管理する。        |
 | `.husky/`             | フォルダ | Git hookを管理する。                                                    |
 | `.vscode/`            | フォルダ | VS Codeの推奨拡張機能、debug、workspace設定を管理する。                 |
-| `config/`             | フォルダ | Scratch OrgとCode Analyzerの補助設定を管理する。                        |
+| `config/`             | フォルダ | Scratch Org とCode Analyzerの補助設定を管理する。                       |
 | `docs/`               | フォルダ | セットアップ、開発ルール、組織操作、仕様、調査・検討記録を管理する。    |
 | `export-out/`         | フォルダ | Salesforce CLIのexport結果をローカルに出力する。                        |
-| `force-app/`          | フォルダ | Salesforce metadataとLWCテスト支援コードを管理する。                    |
+| `force-app/`          | フォルダ | Salesforce メタデータとLWCテスト支援コードを管理する。                  |
 | `logs/`               | フォルダ | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。               |
-| `manifest/`           | フォルダ | metadataのretrieve、Scratch Org再現、削除scopeを管理する。              |
-| `scripts/`            | フォルダ | 文書検証、metadata操作、Scratch Org、テストデータを支援する。           |
+| `manifest/`           | フォルダ | メタデータのretrieve、Scratch Org 再現、削除scopeを管理する。           |
+| `scripts/`            | フォルダ | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。         |
 | `.clineignore`        | ファイル | Clineの自動contextからローカル状態、credential、生成物を除外する。      |
 | `.forceignore`        | ファイル | Salesforce source操作で無視するファイルを定義する。                     |
 | `.gitattributes`      | ファイル | Gitで共有するテキストファイルの改行コードを定義する。                   |
 | `.gitignore`          | ファイル | Git管理から除外するローカル状態、生成物、秘密情報系ファイルを定義する。 |
 | `.node-version`       | ファイル | ローカル開発とCIで使用するNode.jsのmajor versionを固定する。            |
-| `.prettierignore`     | ファイル | Prettierの整形対象から生成物やretrieve後のmetadataを除外する。          |
+| `.prettierignore`     | ファイル | Prettierの整形対象から生成物やretrieve後のメタデータを除外する。        |
 | `.prettierrc`         | ファイル | Prettierの整形ルールとpluginを定義する。                                |
 | `AGENTS.md`           | ファイル | AIエージェントが常に守るリポジトリ運用ルールを定義する。                |
 | `CLAUDE.md`           | ファイル | Claude Codeに`AGENTS.md`と関連ルールを案内する。                        |
@@ -81,23 +81,23 @@
 | -------------------------------------- | -------- | ---------------------------------------------------------- |
 | `config/code-analyzer/`                | フォルダ | Code Analyzerの追加設定を格納する。                        |
 | `config/code-analyzer/pmd-ruleset.xml` | ファイル | ApexDocとTrigger構造を検査するカスタムPMD ruleを定義する。 |
-| `config/project-scratch-def.json`      | ファイル | Scratch Orgのedition、feature、settingを定義する。         |
+| `config/project-scratch-def.json`      | ファイル | Scratch Org のedition、feature、settingを定義する。        |
 
 ---
 
 ## docs
 
-| パス                   | 種別       | 用途                                                                          |
-| ---------------------- | ---------- | ----------------------------------------------------------------------------- |
-| `docs/deployment/`     | フォルダ   | Salesforce組織のvalidate、deploy、retrieve、削除、Scratch Org手順を管理する。 |
-| `docs/development/`    | フォルダ   | 開発、GitHub、metadata、Apex、文書の運用ルールを管理する。                    |
-| `docs/discussions/`    | フォルダ   | 作成時点の設計、運用の比較と判断過程を記録する。                              |
-| `docs/knowledge/`      | フォルダ   | 作成時点のSalesforce DX開発に関する解説と調査結果を記録する。                 |
-| `docs/setup/`          | フォルダ   | 開発環境を初めて準備するときの手順を管理する。                                |
-| `docs/specifications/` | フォルダ   | リポジトリ構成と独自開発機能の現行仕様を管理する。                            |
-| `docs/_config.yml`     | ファイル   | GitHub PagesのJekyll設定を定義する。                                          |
-| `docs/index.md`        | ファイル   | docs全体のカテゴリ索引を提供する。                                            |
-| `docs/*/index.md`      | ファイル群 | 各docsカテゴリの索引を提供する。                                              |
+| パス                   | 種別       | 用途                                                                           |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `docs/deployment/`     | フォルダ   | Salesforce組織のvalidate、deploy、retrieve、削除、Scratch Org 手順を管理する。 |
+| `docs/development/`    | フォルダ   | 開発、GitHub、メタデータ、Apex、文書の運用ルールを管理する。                   |
+| `docs/discussions/`    | フォルダ   | 作成時点の設計、運用の比較と判断過程を記録する。                               |
+| `docs/knowledge/`      | フォルダ   | 作成時点のSalesforce DX開発に関する解説と調査結果を記録する。                  |
+| `docs/setup/`          | フォルダ   | 開発環境を初めて準備するときの手順を管理する。                                 |
+| `docs/specifications/` | フォルダ   | リポジトリ構成と独自開発機能の現行仕様を管理する。                             |
+| `docs/_config.yml`     | ファイル   | GitHub PagesのJekyll設定を定義する。                                           |
+| `docs/index.md`        | ファイル   | docs全体のカテゴリ索引を提供する。                                             |
+| `docs/*/index.md`      | ファイル群 | 各docsカテゴリの索引を提供する。                                               |
 
 ---
 
@@ -122,7 +122,7 @@
 | パス                      | 種別     | 用途                                             |
 | ------------------------- | -------- | ------------------------------------------------ |
 | `force-app/main/`         | フォルダ | Salesforceへ反映するsource packageを格納する。   |
-| `force-app/main/default/` | フォルダ | metadata typeごとのSalesforce sourceを格納する。 |
+| `force-app/main/default/` | フォルダ | メタデータ型ごとのSalesforce sourceを格納する。  |
 | `force-app/test/`         | フォルダ | LWC Jestで共有するmockとtest utilityを格納する。 |
 
 ### main/defaultのmetadataフォルダ
@@ -157,8 +157,8 @@
 | `force-app/main/default/matchingRules/`                    | 重複判定に使用するmatching ruleを管理する。            |
 | `force-app/main/default/milestoneTypes/`                   | Entitlement Managementのmilestone typeを管理する。     |
 | `force-app/main/default/notificationTypeConfig/`           | Salesforce通知typeの有効化設定を管理する。             |
-| `force-app/main/default/objects/`                          | Object、Field、Record Typeなどのmetadataを管理する。   |
-| `force-app/main/default/objectTranslations/`               | ObjectとFieldの翻訳metadataを管理する。                |
+| `force-app/main/default/objects/`                          | Object、Field、Record Typeなどのメタデータを管理する。 |
+| `force-app/main/default/objectTranslations/`               | ObjectとFieldの翻訳メタデータを管理する。              |
 | `force-app/main/default/pages/`                            | Visualforce Pageを管理する。                           |
 | `force-app/main/default/permissionsetgroups/`              | Permission Set Groupを管理する。                       |
 | `force-app/main/default/permissionsets/`                   | Permission Setを管理する。                             |
@@ -174,7 +174,7 @@
 | `force-app/main/default/sharingRules/`                     | Owner-basedとcriteria-basedのsharing ruleを管理する。  |
 | `force-app/main/default/topicsForObjects/`                 | Objectで利用できるTopic設定を管理する。                |
 | `force-app/main/default/transactionSecurityPolicies/`      | Transaction Security Policyを管理する。                |
-| `force-app/main/default/translations/`                     | Custom Labelやmetadataの翻訳を管理する。               |
+| `force-app/main/default/translations/`                     | Custom Labelやメタデータの翻訳を管理する。             |
 | `force-app/main/default/triggers/`                         | Apex Triggerを管理する。                               |
 | `force-app/main/default/workflows/`                        | Workflow Rule、Field Updateなどを管理する。            |
 
@@ -193,13 +193,13 @@
 
 ## manifest
 
-| パス                               | 種別       | 用途                                                                             |
-| ---------------------------------- | ---------- | -------------------------------------------------------------------------------- |
-| `manifest/destructiveChanges.xml`  | ファイル   | Salesforce組織から削除するmetadataを定義する。                                   |
-| `manifest/destructivePackage.xml`  | ファイル   | destructive deployに必要な通常manifestを定義する。                               |
-| `manifest/package.xml`             | ファイル   | Apex、Aura、LWC、静的リソース、Flowを手動取得するscopeを定義する。               |
-| `manifest/rebuild-scratch-org.xml` | ファイル   | Scratch Org作成後に初期反映するmetadataを定義する。                              |
-| `manifest/retrieve-*.xml`          | ファイル群 | 取得対象metadata typeの全体catalogと、責務別に分割したretrieve scopeを定義する。 |
+| パス                               | 種別       | 用途                                                                            |
+| ---------------------------------- | ---------- | ------------------------------------------------------------------------------- |
+| `manifest/destructiveChanges.xml`  | ファイル   | Salesforce組織から削除するメタデータを定義する。                                |
+| `manifest/destructivePackage.xml`  | ファイル   | destructive deployに必要な通常manifestを定義する。                              |
+| `manifest/package.xml`             | ファイル   | Apex、Aura、LWC、静的リソース、Flowを手動取得するscopeを定義する。              |
+| `manifest/rebuild-scratch-org.xml` | ファイル   | Scratch Org 作成後に初期反映するメタデータを定義する。                          |
+| `manifest/retrieve-*.xml`          | ファイル群 | 取得対象メタデータ型の全体catalogと、責務別に分割したretrieve scopeを定義する。 |
 
 ---
 
@@ -208,7 +208,7 @@
 | パス                                                        | 種別       | 用途                                                                        |
 | ----------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | `scripts/apex/`                                             | フォルダ   | ローカルから実行するanonymous Apexを格納する。                              |
-| `scripts/apex/batch/`                                       | フォルダ   | Sandbox・スクラッチ組織での未完了 ToDo 削除バッチの手動実行と日次登録       |
+| `scripts/apex/batch/`                                       | フォルダ   | Sandbox・Scratch Org での未完了 ToDo 削除バッチの手動実行と日次登録         |
 | `scripts/apex/test-data/`                                   | フォルダ   | 合成テストデータの作成処理を格納する。                                      |
 | `scripts/apex/test-data/seed-standard-preamble.apexpart`    | ファイル   | 標準Object seedに実行時合成する共通変数と関数の断片を定義する。             |
 | `scripts/apex/test-data/seed-standard-*.apexpart`           | ファイル群 | 標準Object seedに実行時合成するobject固有処理の断片を定義する。             |
@@ -223,34 +223,34 @@
 | `scripts/documentation-check/internal/markdown-files.js`    | ファイル   | 検証対象のMarkdownファイルを列挙する。                                      |
 | `scripts/documentation-check/test/`                         | フォルダ   | docs検証scriptのNode.js testを格納する。                                    |
 | `scripts/documentation-check/test/*.node.js`                | ファイル群 | docs検証scriptの振る舞いを確認する。                                        |
-| `scripts/metadata/`                                         | フォルダ   | Salesforce metadata操作scriptを格納する。                                   |
+| `scripts/metadata/`                                         | フォルダ   | Salesforce メタデータ操作scriptを格納する。                                 |
 | `scripts/common/`                                           | フォルダ   | 複数領域のscriptから読み込む共通処理を格納する。                            |
 | `scripts/common/approval.js`                                | ファイル   | ターミナルの確認入力作成と承認判定を共通化する。                            |
 | `scripts/common/run-command.js`                             | ファイル   | macOSとWindowsから外部CLIを実行する共通処理を提供する。                     |
 | `scripts/common/target-org.js`                              | ファイル   | 対象組織を認証済み組織一覧と照合し、安全確認用の情報と種別を返す。          |
 | `scripts/common/test/`                                      | フォルダ   | scripts全体で共有する処理のNode.js testを格納する。                         |
 | `scripts/common/test/*.node.js`                             | ファイル群 | 承認判定、外部CLI実行、対象組織判定の振る舞いを確認する。                   |
-| `scripts/metadata/destructive/`                             | フォルダ   | metadata削除scriptを格納する。                                              |
+| `scripts/metadata/destructive/`                             | フォルダ   | メタデータ削除scriptを格納する。                                            |
 | `scripts/metadata/destructive/destructive.js`               | ファイル   | 接続組織を確認し、dry-run成功後にメタデータを削除する。                     |
 | `scripts/metadata/destructive/internal/deploy-runner.js`    | ファイル   | deployを監視し、実行方法別にjob完了結果を検証する。                         |
-| `scripts/metadata/destructive/test/`                        | フォルダ   | metadata削除scriptとdeploy監視処理のNode.js testを格納する。                |
-| `scripts/metadata/retrieve/`                                | フォルダ   | metadata retrieve scriptを格納する。                                        |
-| `scripts/metadata/retrieve/retrieve.js`                     | ファイル   | 責務別manifestを順に使用してmetadataを取得する。                            |
-| `scripts/org-tests/`                                        | フォルダ   | 接続組織のApexテストとFlowテストを実行するscriptを格納する。                |
-| `scripts/org-tests/run-apex-tests.js`                       | ファイル   | 接続先を確認してローカルApexテストを全件開始する。                          |
-| `scripts/org-tests/run-flow-tests.js`                       | ファイル   | 接続先を確認してローカルFlowテストを全件開始する。                          |
+| `scripts/metadata/destructive/test/`                        | フォルダ   | メタデータ削除scriptとdeploy監視処理のNode.js testを格納する。              |
+| `scripts/metadata/retrieve/`                                | フォルダ   | メタデータ retrieve scriptを格納する。                                      |
+| `scripts/metadata/retrieve/retrieve.js`                     | ファイル   | 責務別manifestを順に使用してメタデータを取得する。                          |
+| `scripts/org-tests/`                                        | フォルダ   | 接続組織の Apex テストと Flow テストを実行するscriptを格納する。            |
+| `scripts/org-tests/run-apex-tests.js`                       | ファイル   | 接続先を確認してローカル Apex テストを全件開始する。                        |
+| `scripts/org-tests/run-flow-tests.js`                       | ファイル   | 接続先を確認してローカル Flow テストを全件開始する。                        |
 | `scripts/org-tests/internal/`                               | フォルダ   | 組織テストの非同期開始、進捗監視、結果取得処理を格納する。                  |
 | `scripts/org-tests/internal/run-org-test.js`                | ファイル   | ApexとFlowに共通する接続先確認とテスト開始処理を提供する。                  |
 | `scripts/org-tests/internal/test-progress.js`               | ファイル   | 組織テストの進捗取得、終了判定、表示処理を提供する。                        |
-| `scripts/org-tests/internal/test-runner.js`                 | ファイル   | ApexテストとFlowテストの開始、監視、結果取得を共通化する。                  |
+| `scripts/org-tests/internal/test-runner.js`                 | ファイル   | Apex テストと Flow テストの開始、監視、結果取得を共通化する。               |
 | `scripts/org-tests/test/`                                   | フォルダ   | 組織テスト実行scriptのNode.js testを格納する。                              |
-| `scripts/scratch-org/`                                      | フォルダ   | Scratch Orgの作成、初期化、削除処理を格納する。                             |
-| `scripts/scratch-org/setup.js`                              | ファイル   | Scratch Org作成からmetadata反映、権限、データ投入までを実行する。           |
-| `scripts/scratch-org/delete.js`                             | ファイル   | `--alias`で指定されたScratch Orgを削除する。                                |
+| `scripts/scratch-org/`                                      | フォルダ   | Scratch Org の作成、初期化、削除処理を格納する。                            |
+| `scripts/scratch-org/setup.js`                              | ファイル   | Scratch Org 作成からメタデータ反映、権限、データ投入までを実行する。        |
+| `scripts/scratch-org/delete.js`                             | ファイル   | `--alias`で指定された Scratch Org を削除する。                              |
 | `scripts/scratch-org/scratch-org.json`                      | ファイル   | Scratch Org scriptのalias、期間、manifest、Permission Set、waitを定義する。 |
 | `scripts/scratch-org/internal/`                             | フォルダ   | Scratch Org scriptから読み込む共通処理を格納する。                          |
 | `scripts/scratch-org/steps/`                                | フォルダ   | setupから子プロセスとして実行する各手順を格納する。                         |
-| `scripts/scratch-org/steps/deploy.js`                       | ファイル   | Scratch Org初期metadataをRunLocalTests付きで反映する。                      |
+| `scripts/scratch-org/steps/deploy.js`                       | ファイル   | Scratch Org 初期メタデータをRunLocalTests付きで反映する。                   |
 | `scripts/scratch-org/test/`                                 | フォルダ   | Scratch Org scriptのNode.js testを格納する。                                |
 | `scripts/scratch-org/test/*.node.js`                        | ファイル群 | Scratch Org scriptのcommand生成と実行制御を確認する。                       |
 | `scripts/setup/`                                            | フォルダ   | テストデータ投入のplanと実行scriptを格納する。                              |

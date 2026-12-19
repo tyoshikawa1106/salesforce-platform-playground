@@ -10,23 +10,23 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                        | 確認内容                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [accountDelete.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/accountDelete.test.js)                       | 再接続時の確認状態と削除要求の二重送信防止          |
-| [accountDeleteLogic.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/accountDeleteLogic.test.js)             | ジョブの状態に応じた再実行の可否                    |
-| [accountDelete/localError.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/localError.test.js)               | 処理位置と例外の分類                                |
-| [accountDeleteConfirm.test.js](../../../../force-app/main/default/lwc/accountDeleteConfirm/__tests__/accountDeleteConfirm.test.js)  | 確認画面を閉じられない場合のエラー表示              |
-| [accountDeleteConfirm/localError.test.js](../../../../force-app/main/default/lwc/accountDeleteConfirm/__tests__/localError.test.js) | 処理位置と例外の分類                                |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)        | 共通：本文・URL の除外と同じ診断の再表示防止        |
-| [AccountDeleteBatchTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                                 | 起動制限と処理単位をまたぐ削除件数の保持            |
-| [AccountDeleteBatchSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls)                 | 削除候補の抽出と受付拒否時の空カーソル              |
-| [AccountDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)                   | 環境・権限による開始判定と失敗理由の集計            |
-| [AccountDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)                   | 件数・エラーの初期値とコピー後の独立性              |
-| [AccountDeleteControllerTest.cls](../../../../force-app/main/default/classes/AccountDeleteControllerTest.cls)                       | 環境ごとの受付結果とジョブ ID の返却条件            |
-| [AccountDeleteSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)                           | 実行者の最新ジョブと指定したジョブの取得            |
-| [AccountDeleteServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteServiceTest.cls)                             | 権限情報の欠落と実行中ジョブによる開始拒否          |
-| [AccountDeleteWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)                             | 未受付時のジョブ情報の初期値                        |
-| [OrgEnvironmentTest.cls](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                                         | 共通：同一トランザクションでの Sandbox 判定の再利用 |
+| テストコード                                                                                                                        | 確認内容                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [accountDelete.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/accountDelete.test.js)                       | 再接続時の確認状態と削除要求の二重送信防止                                             |
+| [accountDeleteLogic.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/accountDeleteLogic.test.js)             | ジョブの状態に応じた再実行の可否                                                       |
+| [accountDelete/localError.test.js](../../../../force-app/main/default/lwc/accountDelete/__tests__/localError.test.js)               | 処理位置と例外の分類                                                                   |
+| [accountDeleteConfirm.test.js](../../../../force-app/main/default/lwc/accountDeleteConfirm/__tests__/accountDeleteConfirm.test.js)  | 確認画面を閉じられない場合のエラー表示                                                 |
+| [accountDeleteConfirm/localError.test.js](../../../../force-app/main/default/lwc/accountDeleteConfirm/__tests__/localError.test.js) | 処理位置と例外の分類                                                                   |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)        | [共通処理](../../screen-and-report-components.md#共通処理のテスト)の診断情報と重複判定 |
+| [AccountDeleteBatchTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchTest.cls)                                 | 起動制限と処理単位をまたぐ削除件数の保持                                               |
+| [AccountDeleteBatchSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchSelectorTest.cls)                 | 削除候補の抽出と受付拒否時の空カーソル                                                 |
+| [AccountDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)                   | 環境・権限による開始判定と失敗理由の集計                                               |
+| [AccountDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)                   | 件数・エラーの初期値とコピー後の独立性                                                 |
+| [AccountDeleteControllerTest.cls](../../../../force-app/main/default/classes/AccountDeleteControllerTest.cls)                       | 環境ごとの受付結果とジョブ ID の返却条件                                               |
+| [AccountDeleteSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)                           | 実行者の最新ジョブと指定したジョブの取得                                               |
+| [AccountDeleteServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteServiceTest.cls)                             | 権限情報の欠落と実行中ジョブによる開始拒否                                             |
+| [AccountDeleteWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)                             | 未受付時のジョブ情報の初期値                                                           |
+| [OrgEnvironmentTest.cls](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                                         | 共通：同一トランザクションでの Sandbox 判定の再利用                                    |
 
 ---
 
@@ -36,8 +36,6 @@
 - 送信後の再接続では受付結果を待ち、削除を二重に開始しない。
 - 保留中・待機中・準備中・進行中・不明の各状態で再実行を禁止する。
 - 別ジョブの完了応答では受付済み状態を維持し、受付したジョブの完了後は再実行を許可する。
-- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
-- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 
 権限照会の結果が空または未取得なら開始を拒否する。ロック前後の確認を残し、実行中ジョブの二重受付を防ぐ。
 

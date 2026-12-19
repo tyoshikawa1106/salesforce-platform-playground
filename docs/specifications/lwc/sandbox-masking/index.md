@@ -7,7 +7,7 @@
 | 項目         | 内容                                                              |
 | ------------ | ----------------------------------------------------------------- |
 | 用途         | 検証データの対象項目を一括置換                                    |
-| 対象環境     | スクラッチ組織または Sandbox                                      |
+| 対象環境     | Scratch Org または Sandbox                                        |
 | 実行者       | 「すべてのデータの編集」が必要                                    |
 | 画面アクセス | SandboxMaskingAccess を直接または権限セットグループ経由で割り当て |
 
@@ -15,10 +15,11 @@
 
 ## 対象メタデータ
 
-| 補助 LWC                                                                                              | 役割                                                                    |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
-| [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
+| 補助 LWC                                                                                               | 役割                                                                    |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [sandboxMaskingLogic.js](../../../../force-app/main/default/lwc/sandboxMasking/sandboxMaskingLogic.js) | 初期表示の対象と表示順、追加候補、項目表の表示行数を決める。            |
+| [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js)  | API 応答や入力エラーを画面の通知用に整形                                |
+| [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)        | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
 | 対象資材                                                                                 |
 | ---------------------------------------------------------------------------------------- |

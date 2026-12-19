@@ -10,36 +10,34 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                          | 確認内容                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)          | 共通：本文・URL の除外と同じ診断の再表示防止        |
-| [localDiagnostic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/localDiagnostic.test.js)                    | 診断情報の処理位置と例外分類                        |
-| [objectExplorer.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorer.test.js)                      | 未選択時の照会抑止と選択後の表示                    |
-| [objectExplorerLogic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerLogic.test.js)            | 構造・分類 CSV のファイル名と出力日時               |
-| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)      | 分類の編集権限がない場合の表示制限                  |
-| [objectExplorerLookup.test.js](../../../../force-app/main/default/lwc/objectExplorerLookup/__tests__/objectExplorerLookup.test.js)    | 親への検索語と選択値の通知                          |
-| [csvExportModalLogic.test.js](../../../../force-app/main/default/lwc/csvExportModal/__tests__/csvExportModalLogic.test.js)            | 件数の取得中と 0 件の区別                           |
-| [ObjectExplorerAuthenticationServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerAuthenticationServiceTest.cls) | 認証状態の表示、再認証の判定、認証先の制限          |
-| [ObjectExplorerAccessPolicyTest.cls](../../../../force-app/main/default/classes/ObjectExplorerAccessPolicyTest.cls)                   | 公開する診断情報の選別と入力件数・形式の検証        |
-| [ObjectExplorerClassifyServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerClassifyServiceTest.cls)             | 更新の送信と保存確定の区別、拒否理由と再確認対象    |
-| [ObjectExplorerControllerTest.cls](../../../../force-app/main/default/classes/ObjectExplorerControllerTest.cls)                       | 不正な要求の拒否と通信失敗時の確定済み結果の保持    |
-| [ObjectExplorerFieldServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerFieldServiceTest.cls)                   | 項目 ID の抽出と型・説明・所有者の対応付け          |
-| [ObjectExplorerOwnerServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerOwnerServiceTest.cls)                   | ユーザーとグループの所有者索引と候補の絞り込み      |
-| [ObjectExplorerSelectorTest.cls](../../../../force-app/main/default/classes/ObjectExplorerSelectorTest.cls)                           | 空の検索語でのユーザー・グループ候補の除外          |
-| [ObjectExplorerServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerServiceTest.cls)                             | 表示モード別の項目取得と未対応モードの拒否          |
-| [SalesforceApiClientTest.cls](../../../../force-app/main/default/classes/SalesforceApiClientTest.cls)                                 | 共通：接続失敗と応答エラーの区別、詳細情報の非公開  |
-| [SalesforceApiProtocolTest.cls](../../../../force-app/main/default/classes/SalesforceApiProtocolTest.cls)                             | 共通：認証先の制限と処理段階別のエラー表示          |
-| [MetadataApiSoapCodecTest.cls](../../../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)                               | 共通：分類属性の XML 生成と SOAP 更新結果の対応付け |
-| [ObjectExplorerApiClientTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)                         | 監査対象 ID の検証と分割した取得要求                |
-| [ObjectExplorerApiProtocolTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)                     | 分類応答の未完了、属性欠落、重複の検出              |
-| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                         | 共通のデータ準備：ユーザー取得と取引先の保存有無    |
+| テストコード                                                                                                                          | 確認内容                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)          | [共通処理](../../screen-and-report-components.md#共通処理のテスト)の診断情報と重複判定 |
+| [localDiagnostic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/localDiagnostic.test.js)                    | 診断情報の処理位置と例外分類                                                           |
+| [objectExplorer.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorer.test.js)                      | 未選択時の照会抑止と選択後の表示                                                       |
+| [objectExplorerLogic.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerLogic.test.js)            | 構造・分類 CSV のファイル名と出力日時                                                  |
+| [objectExplorerReadOnly.test.js](../../../../force-app/main/default/lwc/objectExplorer/__tests__/objectExplorerReadOnly.test.js)      | 分類の編集権限がない場合の表示制限                                                     |
+| [objectExplorerLookup.test.js](../../../../force-app/main/default/lwc/objectExplorerLookup/__tests__/objectExplorerLookup.test.js)    | 親への検索語と選択値の通知                                                             |
+| [csvExportModalLogic.test.js](../../../../force-app/main/default/lwc/csvExportModal/__tests__/csvExportModalLogic.test.js)            | 件数の取得中と 0 件の区別                                                              |
+| [ObjectExplorerAuthenticationServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerAuthenticationServiceTest.cls) | 認証状態の表示、再認証の判定、認証先の制限                                             |
+| [ObjectExplorerAccessPolicyTest.cls](../../../../force-app/main/default/classes/ObjectExplorerAccessPolicyTest.cls)                   | 公開する診断情報の選別と入力件数・形式の検証                                           |
+| [ObjectExplorerClassifyServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerClassifyServiceTest.cls)             | 更新の送信と保存確定の区別、拒否理由と再確認対象                                       |
+| [ObjectExplorerControllerTest.cls](../../../../force-app/main/default/classes/ObjectExplorerControllerTest.cls)                       | 不正な要求の拒否と通信失敗時の確定済み結果の保持                                       |
+| [ObjectExplorerFieldServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerFieldServiceTest.cls)                   | 項目 ID の抽出と型・説明・所有者の対応付け                                             |
+| [ObjectExplorerOwnerServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerOwnerServiceTest.cls)                   | ユーザーとグループの所有者索引と候補の絞り込み                                         |
+| [ObjectExplorerSelectorTest.cls](../../../../force-app/main/default/classes/ObjectExplorerSelectorTest.cls)                           | 空の検索語でのユーザー・グループ候補の除外                                             |
+| [ObjectExplorerServiceTest.cls](../../../../force-app/main/default/classes/ObjectExplorerServiceTest.cls)                             | 表示モード別の項目取得と未対応モードの拒否                                             |
+| [SalesforceApiClientTest.cls](../../../../force-app/main/default/classes/SalesforceApiClientTest.cls)                                 | 共通：接続失敗と応答エラーの区別、詳細情報の非公開                                     |
+| [SalesforceApiProtocolTest.cls](../../../../force-app/main/default/classes/SalesforceApiProtocolTest.cls)                             | 共通：認証先の制限と処理段階別のエラー表示                                             |
+| [MetadataApiSoapCodecTest.cls](../../../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)                               | 共通：分類属性の XML 生成と SOAP 更新結果の対応付け                                    |
+| [ObjectExplorerApiClientTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)                         | 監査対象 ID の検証と分割した取得要求                                                   |
+| [ObjectExplorerApiProtocolTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)                     | 分類応答の未完了、属性欠落、重複の検出                                                 |
+| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                         | 共通のデータ準備：ユーザー取得と取引先の保存有無                                       |
 
 ---
 
 ## 主なテストケース
 
-- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
-- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 - 未選択の初期表示では照会せず、候補選択後に同じ対象を表示する。
 - 古い検索応答で最新の候補を上書きしない。
 - 構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける。
@@ -53,7 +51,7 @@
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 組織とユーザー | 組織とユーザーが一致する場合、各IDが単独で異なる場合、応答の欠落・不正、本人確認失敗時の保存中止を検証する。<br>Jestでは数式開始文字、先頭の引用符、改行を含む分類値が出力と再入力で一致することを確認する。                                              |
 | Apex           | ApexではCSV所有者数と項目監査の分割件数の境界を内部引数で2件に設定し、3件以内の未保存データで検証する。<br>通常入口の上限はそれぞれ2,000件・200件。<br>更新前の接続失敗、定義取得失敗、定義の競合はHTTPモックで再現し、更新要求を送らないことを確認する。 |
-| テスト条件     | Apexテストはシステム管理者プロファイルの現在ユーザーで実行する。<br>テストのための権限セット割り当てや権限不足ユーザー作成は行わない。<br>標準権限の分岐はメモリ上の実効権限レコードで確認する。                                                          |
+| テスト条件     | Apex テストはシステム管理者プロファイルの現在ユーザーで実行する。<br>テストのための権限セット割り当てや権限不足ユーザー作成は行わない。<br>標準権限の分岐はメモリ上の実効権限レコードで確認する。                                                         |
 | テスト対象     | Apexは本体ごとの対応するテストクラスを恒久的に管理し、組織へ本体とともに反映する。<br>HTTPモックで指定ログイン情報`SalesforceApi`への接続先を検証し、認証情報には依存しない。                                                                             |
 | テスト対象     | HTTPモックによる標準・カスタム項目の保存、所有者ID照合、競合・部分失敗・権限を確認し、組織の限定scopeでコンパイル・テストを実行する。<br>カバレッジは本体ごとに対応するテストクラスの実行結果で確認する。                                                 |
 | テスト対象     | LWCはLogic単体とコンポーネントの操作・表示・アクセシビリティを確認する。                                                                                                                                                                                  |

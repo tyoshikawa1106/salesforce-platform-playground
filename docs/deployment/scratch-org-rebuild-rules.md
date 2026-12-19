@@ -23,14 +23,14 @@ Scratch Org の構築手順と再現確認の完了条件は、このリポジ�
 
 Scratch Org は一時環境として扱う。
 
-| 項目        | 内容                                                                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 作成定義    | `config/project-scratch-def.json` は Scratch Org 作成用の設定として扱う。                                                        |
-| CLI         | Salesforce 組織への deploy 先設定とは分けて考える。                                                                              |
-| Scratch組織 | Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。                                                       |
-| 個人環境    | 個人環境の alias や認証情報をコミットしない。                                                                                    |
-| 組織の管理  | Scratch Org 作成、package install、metadata deploy、Permission Set assign、test data import のどこで失敗したかを分けて報告する。 |
-| 再現        | Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。                                                     |
+| 項目        | 内容                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 作成定義    | `config/project-scratch-def.json` は Scratch Org 作成用の設定として扱う。                                                         |
+| CLI         | Salesforce 組織への deploy 先設定とは分けて考える。                                                                               |
+| Scratch Org | Scratch Org で再現できない前提が見つかった場合は、設定または docs に残す。                                                        |
+| 個人環境    | 個人環境の alias や認証情報をコミットしない。                                                                                     |
+| 組織の管理  | Scratch Org 作成、package install、メタデータの反映、Permission Set assign、test data import のどこで失敗したかを分けて報告する。 |
+| 再現        | Scratch Org の成功を接続中の Salesforce 組織への deploy 成功として扱わない。                                                      |
 
 ### 前提
 
@@ -54,7 +54,7 @@ Dev Hub が未設定の場合は、利用する Dev Hub を確認してからロ
 | `sfdx-project.json` の package directory と API version                    |
 | `config/project-scratch-def.json` の edition、features、settings           |
 | Salesforce 組織との差分として明示すべき前提                                |
-| Scratch Org に投入する metadata が `force-app/main/default` に揃っているか |
+| Scratch Org に投入するメタデータが `force-app/main/default` に揃っているか |
 | 作成に使う alias と duration                                               |
 | 再現に必要なパッケージの有無とバージョン                                   |
 
@@ -93,16 +93,16 @@ Dev Hub が未設定の場合は、利用する Dev Hub を確認してからロ
 | 5    | Apex の `RunLocalTests` を実行し、完了を確認する。   |
 | 6    | 標準オブジェクトのテストデータを投入する。           |
 
-| 項目         | 内容                                                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 設定         | alias、duration、manifest、Permission Set、import plan は `scripts/scratch-org/scratch-org.json` で定義する。                           |
-| テストデータ | 最後のテストデータ投入では、作成済みScratch Orgの接続情報と組織種別を表示し、次の承認入力を待つ。`y`または`Y`の場合だけ投入を開始する。 |
+| 項目         | 内容                                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 設定         | alias、duration、manifest、Permission Set、import plan は `scripts/scratch-org/scratch-org.json` で定義する。                             |
+| テストデータ | 最後のテストデータ投入では、作成済み Scratch Org の接続情報と組織種別を表示し、次の承認入力を待つ。`y`または`Y`の場合だけ投入を開始する。 |
 
 ```text
 この接続組織で続行しますか？ [y/N]:
 ```
 
-承認しなかった場合はテストデータを投入せず、一括実行を正常終了する。作成、metadata反映、Permission Set割り当てまでの結果は自動で取り消さない。
+承認しなかった場合はテストデータを投入せず、一括実行を正常終了する。作成、メタデータ反映、Permission Set割り当てまでの結果は自動で取り消さない。
 
 ```sh
 node scripts/scratch-org/setup.js
@@ -169,7 +169,7 @@ node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>
 
 Scratch Org 専用 source directory は作らない。
 初期反映の基準は `force-app/main/default` と `manifest/rebuild-scratch-org.xml` に寄せ、Scratch Org の機能有効化は `config/project-scratch-def.json` で扱う。
-Settings や DuplicateRule を Scratch Org 専用に別管理して個別補正すると二重管理になりやすいため、必要な場合は対象 metadata ごとに manifest、scratch definition、または手順 docs で扱う。
+Settings や DuplicateRule を Scratch Org 専用に別管理して個別補正すると二重管理になりやすいため、必要な場合は対象のメタデータごとに manifest、scratch definition、または手順 docs で扱う。
 
 #### External Client App の扱い
 
@@ -227,11 +227,11 @@ Scratch Org の作成ユーザーには、次のPermission Setを割り当てる
 | `UserCreateAssistantAccess`                | ユーザー作成アシスタントのApex入口とタブ                                                                        |
 | `UserLocaleSettingsAccess`                 | 「ユーザーロケール更新」の Apex クラス実行権限                                                                  |
 
-| 項目     | 内容                                                                                                                                                                            |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 割り当て | 自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトは metadata deploy 後に有効な直接割り当てを照合し、不足分だけを割り当てる。 |
-| 失敗時   | 一部でも失敗した場合は後続のテストデータ投入へ進まない。                                                                                                                        |
-| 手動実行 | 手動で個別実行する場合も同じ権限セットを割り当てる。                                                                                                                            |
+| 項目     | 内容                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 割り当て | 自動割り当ての対象は `scripts/scratch-org/scratch-org.json` の `permissionSets` で管理し、スクリプトはメタデータの反映後に有効な直接割り当てを照合し、不足分だけを割り当てる。 |
+| 失敗時   | 一部でも失敗した場合は後続のテストデータ投入へ進まない。                                                                                                                       |
+| 手動実行 | 手動で個別実行する場合も同じ権限セットを割り当てる。                                                                                                                           |
 
 ```sh
 node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>
@@ -307,8 +307,8 @@ sf org open --target-org <scratch-org-alias> -b chrome
 | Scratch Org の alias                                  |
 | 依頼範囲の完了状況と Scratch Org の再現確認の完了状況 |
 | deploy とテストの実行結果、未実行の工程と理由         |
-| 再現できなかった metadata や組織設定                  |
-| docs または metadata に反映すべき差分                 |
+| 再現できなかったメタデータや組織設定                  |
+| docs またはメタデータに反映すべき差分                 |
 
 ---
 
@@ -322,7 +322,7 @@ sf org open --target-org <scratch-org-alias> -b chrome
 
 | 項目  | 内容                                                                                                                                               |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 対象  | Scratch Org の削除は、ユーザーの明示依頼がある場合だけ実行する。<br>削除前に、必要な metadata や確認結果がリポジトリ側に反映されているか確認する。 |
+| 対象  | Scratch Org の削除は、ユーザーの明示依頼がある場合だけ実行する。<br>削除前に、必要なメタデータや確認結果がリポジトリ側に反映されているか確認する。 |
 | alias | 対象の alias、状態、有効期限を確認する。                                                                                                           |
 
 ```sh

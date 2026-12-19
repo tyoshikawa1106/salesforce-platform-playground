@@ -5,9 +5,9 @@
 | 項目         | 内容                                                                                                                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 移行対象外   | カスタム権限は元のプロファイルに残し、生成する権限セットには含めない。                                                                                                                                    |
-| 設定ファイル | 設定ファイルに列挙したローカルのSalesforce Profile XMLを、ProfileごとのPermission Set metadataへ変換するNode.jsスクリプト。                                                                               |
-| 設定ファイル | 実行前にSalesforce CLIのDefault Target Orgと認証済み組織情報を表示して利用者へ確認するが、変換にはProfile XMLと同じsource treeにある関連CustomField metadataだけを使用。                                  |
-| 出力先       | 生成物は日時別フォルダへ保存する。<br>Permission Setは既存metadataとの更新競合を避ける一意な仮API名で生成し、組織上の保存結果を確認した後に設定画面で最終API名へ変更する。                                |
+| 設定ファイル | 設定ファイルに列挙したローカルのSalesforce Profile XMLを、ProfileごとのPermission Set メタデータへ変換するNode.jsスクリプト。                                                                             |
+| 設定ファイル | 実行前にSalesforce CLIのDefault Target Orgと認証済み組織情報を表示して利用者へ確認するが、変換にはProfile XMLと同じsource treeにある関連CustomField メタデータだけを使用。                                |
+| 出力先       | 生成物は日時別フォルダへ保存する。<br>Permission Setは既存メタデータとの更新競合を避ける一意な仮API名で生成し、組織上の保存結果を確認した後に設定画面で最終API名へ変更する。                              |
 | 出力先       | 生成後は、Default Target Orgを対象とするdry-run、deploy、保存結果確認コマンドを表示。<br>変換スクリプトが実行するSalesforce CLIは接続組織の確認だけで、Profileや権限の取得、dry-run、deployは実行しない。 |
 | Salesforce   | Salesforce Platformを含むUser LicenseのProfileについて、1 Profileから1 Permission Setを生成する。                                                                                                         |
 | Salesforce   | Profile XMLに明示された移行可能な付与権限を維持し、無効な設定、Profile固有設定、Permission Setで表現できない設定を監査レポートへ分類する。                                                                |
@@ -23,7 +23,7 @@
 | 入力設定       | `scripts/permissionset-conversion/profile-paths.config.txt`                                                             | 変換するProfile XMLの相対パスを1行ずつ指定する                       |
 | 実行スクリプト | [convert-profile-to-permissionset.js](../../../../scripts/permissionset-conversion/convert-profile-to-permissionset.js) | 入力検証、変換、日時別出力、後続コマンド表示を管理する               |
 | Profile変換    | [profile-converter.js](../../../../scripts/permissionset-conversion/internal/profile-converter.js)                      | Profile要素を分類してPermission Set XMLとレポートを作る              |
-| Profile名解決  | [profile-resolver.js](../../../../scripts/permissionset-conversion/internal/profile-resolver.js)                        | ファイル名をmetadata fullName、API名、ラベルへ変換する               |
+| Profile名解決  | [profile-resolver.js](../../../../scripts/permissionset-conversion/internal/profile-resolver.js)                        | ファイル名をメタデータ fullName、API名、ラベルへ変換する             |
 | 要素定義       | [permission-set-elements.js](../../../../scripts/permissionset-conversion/internal/permission-set-elements.js)          | 比較対象となるPermission Set要素と識別子を定義する                   |
 | 後続コマンド   | [validation-runner.js](../../../../scripts/permissionset-conversion/internal/validation-runner.js)                      | dry-run、deploy、保存結果確認コマンドを作る                          |
 | 保存結果確認   | [verify-deployed-permissionsets.js](../../../../scripts/permissionset-conversion/verify-deployed-permissionsets.js)     | Default Target Orgからデプロイ済みPermission Setを再取得して比較する |
@@ -52,7 +52,7 @@ scripts/permissionset-conversion/outputs/<YYYYMMDD-HHmmss-SSS>/
 | 項目         | 内容                                                                                                                                                                                                                   |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 同時実行     | 同じミリ秒のフォルダが既に存在する場合は4桁の連番を付ける。`outputs/`配下はGit管理対象外。                                                                                                                             |
-| 変換レポート | 変換レポートの`schemaVersion`は`3`。<br>入力Profileのmetadata fullName、相対パス、SHA-256、User License、生成先のAPI名、ラベル、説明、license、生成XMLのSHA-256、分類別明細と件数を記録する。                          |
+| 変換レポート | 変換レポートの`schemaVersion`は`3`。<br>入力Profileのメタデータ fullName、相対パス、SHA-256、User License、生成先のAPI名、ラベル、説明、license、生成XMLのSHA-256、分類別明細と件数を記録する。                        |
 | スキップ     | `skippedUnsupported`は未対応の要素・子要素・タブ表示状態、またはChatterのライセンス制約対象を省略した明細。<br>設定名、理由、解析後の元の値を記録する。<br>子要素は親の設定名と`childElement`で識別する。              |
 | スキップ     | スキップだけなら終了コードは0で、通常実行は「生成成功・スキップあり」と表示し、後続の手動コマンドも表示する。dry-runではスキップを表示するがファイルは生成しない。                                                     |
 | スキップ     | `unsupportedUnknown`は設定の矛盾やAssigned Appsのライセンス対応範囲など、XML生成を止める明細として維持する。                                                                                                           |
@@ -64,7 +64,7 @@ scripts/permissionset-conversion/outputs/<YYYYMMDD-HHmmss-SSS>/
 | 操作と結果                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------- |
 | 全XMLを生成できた場合、次のコマンドを実際の出力パス付きで表示する。すべてSalesforce CLIのDefault Target Orgを対象にする。 |
-| Permission SetだけをApexテストなしで検証するため、組織種別にかかわらず次を使用。`--test-level`は指定しない。              |
+| Permission Setだけを Apex テストなしで検証するため、組織種別にかかわらず次を使用。`--test-level`は指定しない。            |
 
 ```sh
 sf project deploy start --dry-run --source-dir scripts/permissionset-conversion/outputs/<日時>/permissionsets --wait 30
@@ -88,7 +88,7 @@ npm run sf:verify:permissionsets -- --source-dir scripts/permissionset-conversio
 | 確認時の操作 | 保存結果確認スクリプトは、Default Target Orgから生成フォルダのPermission Set API名をexact-nameで取得する。                                                                                                                                                                                 |
 | 確認時の操作 | 確認後の設定変更で取得先が変わらないよう、照合したユーザー名を内部のSalesforce CLIへ渡すが、利用者からの`--target-org`は受け付けない。                                                                                                                                                     |
 | 確認時の操作 | 繰り返し要素と子要素の順序、同じ文字を表すXML文字参照、`objectPermissions.viewAllFields=false`の省略を無害な表記差として扱い、権限の欠落、追加、値変更は比較レポートへ記録する。                                                                                                           |
-| 確認時の操作 | 保存結果に差分があっても、対象組織で観測した値を変換処理へ自動適用しない。<br>変換結果は常にローカルProfile XMLと関連metadataだけから生成し、組織ごとの差は比較レポートで確認する。                                                                                                        |
+| 確認時の操作 | 保存結果に差分があっても、対象組織で観測した値を変換処理へ自動適用しない。<br>変換結果は常にローカルProfile XMLと関連メタデータだけから生成し、組織ごとの差は比較レポートで確認する。                                                                                                      |
 | 生成元       | 生成元フォルダにPermission Set XMLがない場合は、組織への接続前に入力エラーとして停止する。                                                                                                                                                                                                 |
 | 生成元       | retrieve成功後の再取得先が存在しない場合、空の場合、対象XMLが0件の場合は、生成元の全対象を`missingPermissionSetInOrg`として比較レポートへ保存し、終了コード1を返す。                                                                                                                       |
 | 生成元       | 読み取りエラーや不正なXMLは欠落として扱わずエラーにする。                                                                                                                                                                                                                                  |
@@ -124,7 +124,7 @@ npm run sf:convert:profile
 | オプション                  | 必須 | 内容                                                             |
 | --------------------------- | ---- | ---------------------------------------------------------------- |
 | `--config <file>`           | 任意 | Profileパス設定ファイルを変更する                                |
-| `--objects-dir <directory>` | 任意 | 関連CustomField metadataの基準directoryを変更する                |
+| `--objects-dir <directory>` | 任意 | 関連CustomField メタデータの基準directoryを変更する              |
 | `--dry-run`                 | 任意 | 変換結果を表示するがファイルを生成せず、後続コマンドも表示しない |
 | `--help`                    | 任意 | 使用方法を表示する                                               |
 
@@ -132,27 +132,27 @@ npm run sf:convert:profile
 
 ### 名前とライセンス
 
-| 項目               | 内容                                                                                                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 元の名前           | Profile metadata fullNameは、Profileファイル名から`.profile-meta.xml`を除き、percent decodeしてNFCへ正規化する。                                                                                                          |
-| API名              | Permission Set API名は、`ProfileConversion_<元ProfileのUser License>_<実行日時>_<Profile連番>`形式の仮名。                                                                                                                |
-| ユーザーライセンス | User Licenseの空白、記号、アンダースコアは除去し、API名で使用する英数字部分を最大32文字にする。                                                                                                                           |
-| 実行日時           | 実行日時には一意な出力フォルダ名を使用。同じProfileを再実行した場合も前回のPermission Setを更新しない。                                                                                                                   |
-| 変換元             | Profile連番は、対象外Profileを除いた生成順に1から9999まで4桁で付与する。                                                                                                                                                  |
-| 組織の設定         | 組織上の保存結果を確認した後に、Salesforce設定画面の「プロパティを編集」から最終API名へ変更する。                                                                                                                         |
-| 変換先             | Permission Setラベルは`<Profile metadata fullName> <実行日時> <4桁連番>`形式にし、API名と同じ実行識別子と連番で一意にする。                                                                                               |
-| 表示ラベル         | ラベルが80文字を超える場合は、一意性を担保する末尾を維持してProfile metadata fullName部分を短縮する。<br>Profile XMLには組織上の表示ラベルが含まれないため、`Admin`からローカル処理だけで「システム管理者」は取得しない。 |
-| 権限セット         | Permission Setの説明は`<Profile metadata fullName> Profileから生成した権限セット`。                                                                                                                                       |
-| 出力先             | Permission Setの`license`には、Profile XMLの`userLicense`を設定。                                                                                                                                                         |
-| プロファイル       | Profile IDは取得せず、変換レポートにも保存しない。                                                                                                                                                                        |
+| 項目               | 内容                                                                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 元の名前           | Profile メタデータ fullNameは、Profileファイル名から`.profile-meta.xml`を除き、percent decodeしてNFCへ正規化する。                                                                                                          |
+| API名              | Permission Set API名は、`ProfileConversion_<元ProfileのUser License>_<実行日時>_<Profile連番>`形式の仮名。                                                                                                                  |
+| ユーザーライセンス | User Licenseの空白、記号、アンダースコアは除去し、API名で使用する英数字部分を最大32文字にする。                                                                                                                             |
+| 実行日時           | 実行日時には一意な出力フォルダ名を使用。同じProfileを再実行した場合も前回のPermission Setを更新しない。                                                                                                                     |
+| 変換元             | Profile連番は、対象外Profileを除いた生成順に1から9999まで4桁で付与する。                                                                                                                                                    |
+| 組織の設定         | 組織上の保存結果を確認した後に、Salesforce設定画面の「プロパティを編集」から最終API名へ変更する。                                                                                                                           |
+| 変換先             | Permission Setラベルは`<Profile metadata fullName> <実行日時> <4桁連番>`形式にし、API名と同じ実行識別子と連番で一意にする。                                                                                                 |
+| 表示ラベル         | ラベルが80文字を超える場合は、一意性を担保する末尾を維持してProfile メタデータ fullName部分を短縮する。<br>Profile XMLには組織上の表示ラベルが含まれないため、`Admin`からローカル処理だけで「システム管理者」は取得しない。 |
+| 権限セット         | Permission Setの説明は`<Profile metadata fullName> Profileから生成した権限セット`。                                                                                                                                         |
+| 出力先             | Permission Setの`license`には、Profile XMLの`userLicense`を設定。                                                                                                                                                           |
+| プロファイル       | Profile IDは取得せず、変換レポートにも保存しない。                                                                                                                                                                          |
 
 ### 権限・実行条件
 
-| 必要な権限・前提条件                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------- |
-| Node.jsとSalesforce CLIが利用でき、Default Target Orgが認証済み組織一覧から特定できる必要がある。                           |
-| 変換時はローカルProfileと関連項目の読み取り権限、出力先への書き込み権限が必要。変換ロジックは組織へ接続しない。             |
-| 保存結果確認では対象組織からPermission Set metadataをretrieveできる権限が必要。deployとユーザー割り当ては別途実行する操作。 |
+| 必要な権限・前提条件                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------- |
+| Node.jsとSalesforce CLIが利用でき、Default Target Orgが認証済み組織一覧から特定できる必要がある。                             |
+| 変換時はローカルProfileと関連項目の読み取り権限、出力先への書き込み権限が必要。変換ロジックは組織へ接続しない。               |
+| 保存結果確認では対象組織からPermission Set メタデータをretrieveできる権限が必要。deployとユーザー割り当ては別途実行する操作。 |
 
 ---
 
@@ -171,7 +171,7 @@ npm run sf:convert:profile
 | 同じ権限が重複                                       | 対象API名を表示して停止する                              |
 | 未対応のProfile要素・子要素・タブ表示状態            | 当該設定を省略してレポートへ記録し、生成を継続する       |
 | 項目権限の矛盾・タブ表示状態の欠落や不正な型         | レポートへ記録し、対象ProfileのXMLを生成しない           |
-| 関連CustomField metadataがない                       | 権限を維持し、定義不足の通知は記録しない                 |
+| 関連CustomField メタデータがない                     | 権限を維持し、定義不足の通知は記録しない                 |
 | 出力先が重複または処理中に作成された                 | 既存ファイルを上書きせず停止する                         |
 | XMLまたはレポートの出力途中で失敗                    | 今回作成した一時出力と配置済み出力だけを削除して停止する |
 
@@ -193,7 +193,7 @@ npm run sf:convert:profile
 | 1    | CLI引数、設定ファイル、Profileパス、objects directoryを検証する。                                                                                                           |
 | 2    | Default Target Orgを認証済み組織一覧から特定し、Alias、Username、URL、組織種別を表示する。                                                                                  |
 | 3    | 利用者へ実行確認を行い、本番環境では追加で確認する。                                                                                                                        |
-| 4    | Profileファイル名をmetadata fullNameとラベルへ変換し、Profile XMLを1回だけ解析する。                                                                                        |
+| 4    | Profileファイル名をメタデータ fullNameとラベルへ変換し、Profile XMLを1回だけ解析する。                                                                                      |
 | 5    | Guest User Licenseを変換対象外として表示し、残るProfileへ実行単位で一意な仮API名を生成する。                                                                                |
 | 6    | 有効なアクセス権、項目権限、オブジェクト権限、レコードタイプ、タブを変換する。                                                                                              |
 | 7    | Metadata APIで明示が必要な既知の依存権限を補完する。                                                                                                                        |
@@ -227,9 +227,9 @@ SOQL、Metadata API、sObject describe、validate、deploy、retrieveは実行�
 | `Entitlement.allowRead=true`                                  | Metadata APIが要求する`Account`の参照権限を補完する                                   |
 | 省略されたObject Permissionのboolean                          | Permission Setの必須子要素だけ`false`で補完する                                       |
 | `fieldPermissions.readable=false`                             | 出力しない                                                                            |
-| ローカルmetadataで必須またはMaster-Detailと確認できる項目     | 出力せず理由を要validateへ記録する                                                    |
-| ローカルmetadataで数式と確認でき、`editable=true`の項目       | `editable=false`へ正規化して記録する                                                  |
-| 関連CustomField metadataがない項目                            | 定義不足の通知は出さず、Profile XMLの参照・編集権限をそのまま出力する                 |
+| ローカルメタデータで必須またはMaster-Detailと確認できる項目   | 出力せず理由を要validateへ記録する                                                    |
+| ローカルメタデータで数式と確認でき、`editable=true`の項目     | `editable=false`へ正規化して記録する                                                  |
+| 関連CustomField メタデータがない項目                          | 定義不足の通知は出さず、Profile XMLの参照・編集権限をそのまま出力する                 |
 | `tabVisibilities.DefaultOn`                                   | `tabSettings.Visible`へ変換する                                                       |
 | `tabVisibilities.DefaultOff`                                  | `tabSettings.Available`へ変換する                                                     |
 | `tabVisibilities.Hidden`                                      | 出力しない                                                                            |
@@ -319,15 +319,15 @@ Assigned Appsを出力するのは、現在の組織で生成結果のdry-runに
 
 ### 制約・注意事項
 
-| 制約・注意点                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------- |
-| 変換結果は入力したローカルProfile XMLと関連metadataの取得scope、取得時点に依存する。                                                  |
-| 入力Profileは、関連metadataを含めてretrieveし、最新にした状態で使用する。この利用前提について、画面・レポートへ一律の注意は出さない。 |
-| ローカルmetadataがない項目は候補へ残るため、deploy前のvalidateが必要。                                                                |
-| Session Setting、Password Policyなど別metadata typeのProfile設定は変更しない。                                                        |
-| Permission Set Group化、ミューティング、最小権限化は行わない。                                                                        |
-| API version追加要素を自動推測せず、未対応要素としてスキップしレポートへ記録する。                                                     |
-| 対応Metadata API versionは、このリポジトリの`sourceApiVersion`である67.0。                                                            |
+| 制約・注意点                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------- |
+| 変換結果は入力したローカルProfile XMLと関連メタデータの取得scope、取得時点に依存する。                                                  |
+| 入力Profileは、関連メタデータを含めてretrieveし、最新にした状態で使用する。この利用前提について、画面・レポートへ一律の注意は出さない。 |
+| ローカルメタデータがない項目は候補へ残るため、deploy前のvalidateが必要。                                                                |
+| Session Setting、Password Policyなど別メタデータ型のProfile設定は変更しない。                                                           |
+| Permission Set Group化、ミューティング、最小権限化は行わない。                                                                          |
+| API version追加要素を自動推測せず、未対応要素としてスキップしレポートへ記録する。                                                       |
+| 対応Metadata API versionは、このリポジトリの`sourceApiVersion`である67.0。                                                              |
 
 ### 既知の差異・確認事項
 
