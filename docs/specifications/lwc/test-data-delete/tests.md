@@ -9,7 +9,7 @@
 | [TestDataDeleteControllerTest](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls) | 組織区分による受付と拒否時のジョブ未登録、実効権限による拒否、確認なしの拒否、正規受付、重複起動、指定ジョブの取得。 |
 | [TestDataDeleteServiceTest](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)       | 対象外照会、全ファイル照会権限なしでの計画生成、実行環境。                                                           |
 | [TestDataDeleteSelectorTest](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)     | 削除済みを除く件数、未指定IDの検索抑止。                                                                             |
-| `testDataDelete.test.js`                                                                                    | 確認キャンセル、二重起動、権限・通信失敗、受付不明、アクセシビリティ。                                               |
+| `testDataDelete.test.js`                                                                                    | 確認キャンセル、残件数照会中の削除終了と再実行の抑止、二重起動、権限・通信失敗、受付不明、アクセシビリティ。         |
 | `testDataDeleteLogic.test.js`                                                                               | 未確認とゼロ件の区別、別ジョブとの混同防止、全体状態。                                                               |
 
 ### 画面操作を再現するテスト
