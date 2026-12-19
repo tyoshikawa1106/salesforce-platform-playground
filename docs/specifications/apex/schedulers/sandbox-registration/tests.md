@@ -1,18 +1,29 @@
-# Sandboxの定期ジョブ一括登録テスト
+# Sandboxの定期ジョブ一括登録のテストコード
 
 [機能仕様に戻る](index.md)
 
-## Sandbox コピー完了時の呼び出し
+## 確認する振る舞い
 
-[PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls) は、`Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出す。
-
-Sandbox で有効な対象ジョブがない場合だけ登録件数が 1 件増え、それ以外では元の件数が維持されることを確認。
+Sandbox のコピー完了後に必要な定期ジョブだけを登録し、既存のジョブを重複登録しない。
 
 ---
 
-## 登録条件と重複防止
+## テストコード一覧
 
-[SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) は、次の条件で日次ジョブの登録結果を確認。
+| テストコード                                                                                           | 確認内容                                                                      |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| [PrepareMySandboxTest](../../../../../force-app/main/default/classes/PrepareMySandboxTest.cls)         | `Test.testSandboxPostCopyScript` で自動プロセスユーザーとして入口を呼び出す。 |
+| [SandboxApexSchedulerTest](../../../../../force-app/main/default/classes/SandboxApexSchedulerTest.cls) | 日次ジョブの登録条件と重複防止                                                |
+
+---
+
+## 主なテストケース
+
+### Sandbox コピー完了時の呼び出し
+
+Sandbox で有効な対象ジョブがない場合だけ登録件数が 1 件増え、それ以外では元の件数が維持されることを確認する。
+
+### 登録条件と重複防止
 
 | テストメソッド            | 条件と確認内容                                                                                                                                                                                   |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

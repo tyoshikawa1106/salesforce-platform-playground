@@ -4,9 +4,26 @@
 
 ## 確認する振る舞い
 
+顧客と会社ごとの関連ケースを表示し、取得順が入れ替わっても最新の一覧を保つ。
+
+---
+
+## テストコード一覧
+
+| テストコード                                                                                                                              | 確認内容                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | 次のケースを受信するまで旧ケースのカードを表示しない。ケースの wire 応答が届くまで読み込み中と表示する。                                                   |
+| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する。表示中Caseを含めて作成日時の降順で最大20件を選別する。                                     |
+| [localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)                             | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)              | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
+
+---
+
+## 主なテストケース
+
 顧客・会社のリンク生成が応答順と逆順に完了しても最新一覧を維持し、後続の関連リスト取得エラーを古いカードで上書きしないこと
 
-`caseRelatedCaseList.test.js`で次を確認。
+`caseRelatedCaseList.test.js`で次の項目を確認する。
 
 | 検証内容                                                                                     |
 | -------------------------------------------------------------------------------------------- |
@@ -22,12 +39,3 @@
 | ContactまたはAccountが未設定の場合の表示                                                     |
 | 空状態、関連リスト取得エラー、表示中Case取得エラー                                           |
 | 主要状態のアクセシビリティ                                                                   |
-
-### 画面操作を再現するテスト
-
-| テストファイル                                                                                                                            | 代表的な確認内容                                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [caseRelatedCaseList.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseList.test.js)           | 次のケースを受信するまで旧ケースのカードを表示しない。renders the loading state before the case wire responds。                                            |
-| [caseRelatedCaseListLogic.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/caseRelatedCaseListLogic.test.js) | 単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する。表示中Caseを含めて作成日時の降順で最大20件を選別する。                                     |
-| [localError.test.js](../../../../force-app/main/default/lwc/caseRelatedCaseList/__tests__/localError.test.js)                             | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)              | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
