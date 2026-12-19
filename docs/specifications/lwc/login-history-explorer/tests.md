@@ -10,19 +10,21 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                                 | 確認内容                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [LoginHistoryExplorerControllerTest](../../../../force-app/main/default/classes/LoginHistoryExplorerControllerTest.cls)                      | 実効権限の確認、件数と明細の基準時刻、破損した検索条件の拒否                                   |
-| [LoginHistoryExplorerSelectorTest](../../../../force-app/main/default/classes/LoginHistoryExplorerSelectorTest.cls)                          | 月・ユーザー・種別を指定した明細と件数の照会                                                   |
-| [LoginHistoryExplorerServiceTest](../../../../force-app/main/default/classes/LoginHistoryExplorerServiceTest.cls)                            | 月外の日付と不完全なページ境界の拒否、うるう日、状況不一致ページの境界、権限を確認できない場合 |
-| [LoginHistoryExplorerWrapperTest](../../../../force-app/main/default/classes/LoginHistoryExplorerWrapperTest.cls)                            | 空ページの初期値                                                                               |
-| [loginHistoryExplorer.test.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorer.test.js)           | 履歴の検索と画面操作                                                                           |
-| [loginHistoryExplorerLogic.test.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorerLogic.test.js) | 履歴表示と集計のロジック                                                                       |
-| [loginHistoryChart.test.js](../../../../force-app/main/default/lwc/loginHistoryChart/__tests__/loginHistoryChart.test.js)                    | 履歴の仮想スクロールと棒の選択                                                                 |
+| テストコード                                                                                                                                 | 確認内容                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [LoginHistoryExplorerControllerTest.cls](../../../../force-app/main/default/classes/LoginHistoryExplorerControllerTest.cls)                  | 月別の項目表示、再検索の基準時刻、条件の検証         |
+| [LoginHistoryExplorerSelectorTest.cls](../../../../force-app/main/default/classes/LoginHistoryExplorerSelectorTest.cls)                      | 保持期間外の一覧と集計、月・ユーザー別の取得         |
+| [LoginHistoryExplorerServiceTest.cls](../../../../force-app/main/default/classes/LoginHistoryExplorerServiceTest.cls)                        | 利用者のタイムゾーンに基づく検索期間と次ページの境界 |
+| [LoginHistoryExplorerWrapperTest.cls](../../../../force-app/main/default/classes/LoginHistoryExplorerWrapperTest.cls)                        | 履歴がない月のページの初期値                         |
+| [loginHistoryExplorer.test.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorer.test.js)           | 月の切り替え、検索条件、ページの再取得               |
+| [loginHistoryExplorerLogic.test.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/__tests__/loginHistoryExplorerLogic.test.js) | 利用者のタイムゾーンと日付境界                       |
+| [loginHistoryChart.test.js](../../../../force-app/main/default/lwc/loginHistoryChart/__tests__/loginHistoryChart.test.js)                    | 仮想スクロールと棒グラフからの選択                   |
 
 ---
 
 ## 主なテストケース
+
+- 月外の日付と不完全なページ境界の拒否、うるう日、状況が一致しないページの境界、権限を確認できない場合の挙動を確認する。
 
 | 項目       | 内容                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

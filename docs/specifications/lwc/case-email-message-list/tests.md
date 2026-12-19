@@ -10,21 +10,30 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                                 | 確認内容                                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [caseEmailMessageList.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/caseEmailMessageList.test.js)           | 件数の再配信後も一覧の取得失敗を保持する。件数の取得が回復しても、無効になった初回ページの応答を待ってから読み込む。                                       |
-| [caseEmailMessageListLogic.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/caseEmailMessageListLogic.test.js) | メールを表示行へ変換して初期ページ状態を生成する。追加ページを連結して取得範囲を先頭行へ付加する。                                                         |
-| [localError.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/localError.test.js)                               | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                 | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                 | ApexとUI APIの異なる応答形式を入力順で表示する。応答がない場合の既存メッセージと代替文言の優先順位を維持する。                                             |
-| [CaseEmailMessageControllerTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageControllerTest.cls)                          | 公開メソッドの入力と応答                                                                                                                                   |
-| [CaseEmailMessageServiceTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageServiceTest.cls)                                | 業務処理の判定と実行結果                                                                                                                                   |
-| [CaseEmailMessageSelectorTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageSelectorTest.cls)                              | 対象レコードの取得条件                                                                                                                                     |
-| [CaseEmailMessageWrapperTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageWrapperTest.cls)                                | 応答データの初期値と変換                                                                                                                                   |
+| テストコード                                                                                                                                 | 確認内容                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [caseEmailMessageList.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/caseEmailMessageList.test.js)           | 件数の再配信と一覧取得エラーの保持           |
+| [caseEmailMessageListLogic.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/caseEmailMessageListLogic.test.js) | 空のメールアドレスの代替表示                 |
+| [caseEmailMessageList/localError.test.js](../../../../force-app/main/default/lwc/caseEmailMessageList/__tests__/localError.test.js)          | 処理位置と例外の分類                         |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                 | 共通：本文・URL の除外と同じ診断の再表示防止 |
+| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                 | 共通：Apex と UI API のエラー表示順          |
+| [CaseEmailMessageControllerTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageControllerTest.cls)                          | ケース ID に応じた件数と不正な ID の拒否     |
+| [CaseEmailMessageServiceTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageServiceTest.cls)                                | ケース ID の検証とページ取得条件の組み立て   |
+| [CaseEmailMessageSelectorTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageSelectorTest.cls)                              | ケース別の件数とメール取得のページ境界       |
+| [CaseEmailMessageWrapperTest.cls](../../../../force-app/main/default/classes/CaseEmailMessageWrapperTest.cls)                                | 空ページの初期値とメール・継続情報の保持     |
 
 ---
 
 ## 主なテストケース
+
+- 件数の再配信後も一覧の取得失敗を保持する。
+- 件数の取得が回復しても、無効になった初回ページの応答を待ってから読み込む。
+- メールを表示行へ変換して初期ページ状態を生成する。
+- 追加ページを連結して取得範囲を先頭行へ付加する。
+- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
+- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
+- ApexとUI APIの異なる応答形式を入力順で表示する。
+- 応答がない場合の既存メッセージと代替文言の優先順位を維持する。
 
 旧ケースの初期取得が成功または失敗した後、切り替え先の件数が届くまでローディングを維持する。0件の応答後に一覧を一度だけ取得し、旧件数や不一致の案内が残らないことを確認する。
 

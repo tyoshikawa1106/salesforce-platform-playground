@@ -47,7 +47,7 @@
 | [CaseEmailMessageSelector](../../../../force-app/main/default/classes/CaseEmailMessageSelector.cls)     | ケースに紐づくメールメッセージ問い合わせ           | [CaseEmailMessageSelectorTest](../../../../force-app/main/default/classes/CaseEmailMessageSelectorTest.cls)     |
 | [CaseEmailMessageService](../../../../force-app/main/default/classes/CaseEmailMessageService.cls)       | ケースメールメッセージ一覧の入力値検証             | [CaseEmailMessageServiceTest](../../../../force-app/main/default/classes/CaseEmailMessageServiceTest.cls)       |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理する。
+テストデータの準備は、対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 

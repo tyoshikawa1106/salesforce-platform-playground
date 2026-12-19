@@ -53,7 +53,7 @@
 | [AccountDeleteWrapper](../../../../force-app/main/default/classes/AccountDeleteWrapper.cls)             | 画面に返す受付結果と標準ジョブの状態                       | [AccountDeleteWrapperTest](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)             |
 | [OrgEnvironment](../../../../force-app/main/default/classes/OrgEnvironment.cls)                         | 現在の Salesforce 組織の実行環境情報を提供                 | [OrgEnvironmentTest](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                         |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理する。
+テストデータの準備は、対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 

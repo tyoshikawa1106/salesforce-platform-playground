@@ -48,7 +48,7 @@ Lightning Experienceの取引先レコードページから、取引先の主要
 | [AccountPdfService](../../../../force-app/main/default/classes/AccountPdfService.cls)       | 取引先 PDF の入力検証と表示値作成      | [AccountPdfServiceTest](../../../../force-app/main/default/classes/AccountPdfServiceTest.cls)       |
 | [AccountPdfViewModel](../../../../force-app/main/default/classes/AccountPdfViewModel.cls)   | 取引先 PDF に表示する文字列            | [AccountPdfViewModelTest](../../../../force-app/main/default/classes/AccountPdfViewModelTest.cls)   |
 
-テストデータの準備は、対応する対応するテストクラスの内部で管理する。
+テストデータの準備は、対応するテストクラスの内部で管理する。
 
 ### 設定・権限
 

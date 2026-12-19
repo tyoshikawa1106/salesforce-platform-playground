@@ -10,20 +10,27 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                     | 確認内容                                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [accountPdfExport.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/accountPdfExport.test.js)           | Visualforce の URL を生成して新しいタブで開く。レコード ID がない場合はエラーをトーストで表示する。                                                        |
-| [accountPdfExportLogic.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/accountPdfExportLogic.test.js) | accepts 15 and 18 character Account IDs。rejects missing malformed and non-Account IDs。                                                                   |
-| [localError.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/localError.test.js)                       | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)     | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [AccountPdfControllerTest.cls](../../../../force-app/main/default/classes/AccountPdfControllerTest.cls)                          | 公開メソッドの入力と応答                                                                                                                                   |
-| [AccountPdfServiceTest.cls](../../../../force-app/main/default/classes/AccountPdfServiceTest.cls)                                | 業務処理の判定と実行結果                                                                                                                                   |
-| [AccountPdfSelectorTest.cls](../../../../force-app/main/default/classes/AccountPdfSelectorTest.cls)                              | 対象レコードの取得条件                                                                                                                                     |
-| [AccountPdfViewModelTest.cls](../../../../force-app/main/default/classes/AccountPdfViewModelTest.cls)                            | 帳票に表示する値の組み立て                                                                                                                                 |
+| テストコード                                                                                                                     | 確認内容                                     |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| [accountPdfExport.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/accountPdfExport.test.js)           | 帳票の別タブ表示と ID 未指定時の通知         |
+| [accountPdfExportLogic.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/accountPdfExportLogic.test.js) | 取引先 ID の形式と桁数                       |
+| [accountPdfExport/localError.test.js](../../../../force-app/main/default/lwc/accountPdfExport/__tests__/localError.test.js)      | 処理位置と例外の分類                         |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)     | 共通：本文・URL の除外と同じ診断の再表示防止 |
+| [AccountPdfControllerTest.cls](../../../../force-app/main/default/classes/AccountPdfControllerTest.cls)                          | URL の取引先情報の変換と ID 未指定時の表示   |
+| [AccountPdfServiceTest.cls](../../../../force-app/main/default/classes/AccountPdfServiceTest.cls)                                | 取引先 ID の検証と空欄の代替表示             |
+| [AccountPdfSelectorTest.cls](../../../../force-app/main/default/classes/AccountPdfSelectorTest.cls)                              | 利用者権限での帳票項目の取得と該当なしの判定 |
+| [AccountPdfViewModelTest.cls](../../../../force-app/main/default/classes/AccountPdfViewModelTest.cls)                            | 帳票の全項目に共通する空値表示               |
 
 ---
 
 ## 主なテストケース
+
+- Visualforce の URL を生成して新しいタブで開く。
+- レコード ID がない場合はエラーをトーストで表示する。
+- accepts 15 and 18 character Account IDs。
+- rejects missing malformed and non-Account IDs。
+- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
+- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 
 | 項目                                                                                                | 内容                                                                                                          |
 | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

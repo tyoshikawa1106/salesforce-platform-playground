@@ -10,15 +10,22 @@
 
 ## テストコード一覧
 
-| テストコード                                                                      | 確認内容                                                                                                                         |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [run-org-tests.node.js](../../../../scripts/org-tests/test/run-org-tests.node.js) | Apexの並列実行オプションが有効な場合は承認前に注意を表示する。Apexの並列実行が無効な場合は並列実行オプションの注意を表示しない。 |
-| [test-progress.node.js](../../../../scripts/org-tests/test/test-progress.node.js) | Salesforce CLIの成功結果からresultを取得する。Salesforce CLIを開始できない場合は原因を含めて失敗する。                           |
-| [test-runner.node.js](../../../../scripts/org-tests/test/test-runner.node.js)     | 開始処理中のCtrl+CではCLIを中断して開始状況不明を案内する。進捗照会中のCtrl+CではCLIを中断して手動の結果取得コマンドを表示する。 |
+| テストコード                                                                      | 確認内容                               |
+| --------------------------------------------------------------------------------- | -------------------------------------- |
+| [run-org-tests.node.js](../../../../scripts/org-tests/test/run-org-tests.node.js) | 既定の対象組織を確認できない場合の停止 |
+| [test-progress.node.js](../../../../scripts/org-tests/test/test-progress.node.js) | CLI の結果と進捗の抽出                 |
+| [test-runner.node.js](../../../../scripts/org-tests/test/test-runner.node.js)     | 開始・監視中の中断と結果の扱い         |
 
 ---
 
 ## 主なテストケース
+
+- Apexの並列実行オプションが有効な場合は承認前に注意を表示する。
+- Apexの並列実行が無効な場合は並列実行オプションの注意を表示しない。
+- Salesforce CLIの成功結果からresultを取得する。
+- Salesforce CLIを開始できない場合は原因を含めて失敗する。
+- 開始処理中のCtrl+CではCLIを中断して開始状況不明を案内する。
+- 進捗照会中のCtrl+CではCLIを中断して手動の結果取得コマンドを表示する。
 
 Node.jsテストでは次の項目を確認する。
 

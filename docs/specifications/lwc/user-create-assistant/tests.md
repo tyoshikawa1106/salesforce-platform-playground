@@ -10,15 +10,25 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                              | 確認内容                                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [userCreateAssistant.test.js](../../../../force-app/main/default/lwc/userCreateAssistant/__tests__/userCreateAssistant.test.js)           | コピー元の未変更項目は更新に含めず、変更した項目と新規側は検証する。確認で対象と各設定を示し、キャンセルとユーザー名の重複では保存しない。               |
-| [userCreateAssistantLogic.test.js](../../../../force-app/main/default/lwc/userCreateAssistant/__tests__/userCreateAssistantLogic.test.js) | カスタム項目は日本語順で両側に揃え、編集項目は元の値、固定値は元側と同じ表示にする。無効化中は元側の編集可能項目だけを開き、編集中の多値選択を復元する。 |
-| [UserCreateAssistantWrapperTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantWrapperTest.cls)                       | 応答データの初期値と変換                                                                                                                                 |
+| テストコード                                                                                                                              | 確認内容                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [userCreateAssistant.test.js](../../../../force-app/main/default/lwc/userCreateAssistant/__tests__/userCreateAssistant.test.js)           | コピー元と編集側の値の一致表示                     |
+| [userCreateAssistantLogic.test.js](../../../../force-app/main/default/lwc/userCreateAssistant/__tests__/userCreateAssistantLogic.test.js) | カスタム項目の表示順と初期値                       |
+| [UserCreateAssistantWrapperTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantWrapperTest.cls)                       | ユーザー未取得時の表示と登録エラー別の再確認条件   |
+| [UserCreateAssistantControllerTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantControllerTest.cls)                 | コピー元の項目取得と対象未指定時の拒否             |
+| [UserCreateAssistantFieldCatalogTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantFieldCatalogTest.cls)             | 入力項目の区分、表示順、参照項目の形式             |
+| [UserCreateAssistantFieldInputTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantFieldInputTest.cls)                 | 必須項目と編集可能な値の検証、参照中の変更拒否     |
+| [UserCreateAssistantSelectorTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantSelectorTest.cls)                     | 管理権限の照会と社外ライセンスの扱い               |
+| [UserCreateAssistantServiceTest.cls](../../../../force-app/main/default/classes/UserCreateAssistantServiceTest.cls)                       | 権限不足時の拒否、フォームの項目順とコピー元の制限 |
 
 ---
 
 ## 主なテストケース
+
+- コピー元の未変更項目は更新に含めず、変更した項目と新規側は検証する。
+- 確認で対象と各設定を示し、キャンセルとユーザー名の重複では保存しない。
+- カスタム項目は日本語順で両側に揃え、編集項目は元の値、固定値は元側と同じ表示にする。
+- 無効化中は元側の編集可能項目だけを開き、編集中の多値選択を復元する。
 
 | 検証内容                                                                                                                                                                                                                                                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -10,14 +10,19 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                         | 確認内容                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML文字参照の表記差を無視し実際の値変更は検出する。Permission Set比較で内部・外部DOCTYPEを拒否する。                          |
-| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なProfile権限だけをPermission Set候補へ変換する。Assigned Appsを許可しないUser LicenseではアプリアクセスをProfileへ残す。 |
+| テストコード                                                                                                         | 確認内容                       |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML の表記差と権限の変更の区別 |
+| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なプロファイル権限の抽出   |
 
 ---
 
 ## 主なテストケース
+
+- XML文字参照の表記差を無視し実際の値変更は検出する。
+- Permission Set比較で内部・外部DOCTYPEを拒否する。
+- 有効なProfile権限だけをPermission Set候補へ変換する。
+- Assigned Appsを許可しないUser LicenseではアプリアクセスをProfileへ残す。
 
 ```sh
 node --test scripts/permissionset-conversion/test/*.node.js

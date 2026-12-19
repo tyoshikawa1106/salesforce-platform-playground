@@ -10,24 +10,32 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                 | 確認内容                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)                     | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)             | 再接続前の確認が成立しても送信せず、新しい確認のロックを維持する。送信後の再接続では受付結果を待ち、削除を二重に開始しない。                               |
-| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js)   | 未取得をゼロ件と扱わない。全対象を確認してから実行を許可する。                                                                                             |
-| [TestDataDeleteControllerTest.cls](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls)              | 公開メソッドの入力と応答                                                                                                                                   |
-| [TestDataDeleteServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)                    | 業務処理の判定と実行結果                                                                                                                                   |
-| [TestDataDeleteSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)                  | 対象レコードの取得条件                                                                                                                                     |
+| テストコード                                                                                                                 | 確認内容                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | 共通：本文・URL の除外と同じ診断の再表示防止               |
+| [testDataDelete/localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)      | 処理位置と例外の分類                                       |
+| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)             | 削除終了後の残件数に基づく再実行判定                       |
+| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js)   | 残件数の未取得と 0 件の区別                                |
+| [TestDataDeleteControllerTest.cls](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls)              | 確認後の環境判定、重複起動の防止、削除状況の取得           |
+| [TestDataDeleteServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)                    | 固定計画外の指定、未確認の要求、重複起動の拒否             |
+| [TestDataDeleteSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)                  | ジョブ ID 未指定時の照会抑止と対象別の残件数               |
+| [TestDataDeleteBatchTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                        | 後続ジョブの登録条件と最終段階の通知回数                   |
+| [TestDataDeleteBatchSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls)        | 削除段階別の検索条件と対象がない場合の空カーソル           |
+| [TestDataDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)          | 段階間の件数の引き継ぎと完了・途中停止の通知               |
+| [TestDataDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)          | 子から親への削除順序、除外対象、コピーした集計状態の独立性 |
+| [TestDataDeleteWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteWrapperTest.cls)                    | 未受付時の画面応答                                         |
 
 ---
 
 ## 主なテストケース
 
-| 項目                                                                                                        | 内容                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [TestDataDeleteControllerTest](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls) | 組織区分による受付と拒否時のジョブ未登録、実効権限による拒否、確認なしの拒否、正規受付、重複起動、指定ジョブの取得。 |
-| [TestDataDeleteServiceTest](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)       | 対象外照会、全ファイル照会権限なしでの計画生成、実行環境。                                                           |
-| [TestDataDeleteSelectorTest](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)     | 削除済みを除く件数、未指定IDの検索抑止。                                                                             |
-| `testDataDelete.test.js`                                                                                    | 確認キャンセル、残件数照会中の削除終了と再実行の抑止、二重起動、権限・通信失敗、受付不明、アクセシビリティ。         |
-| `testDataDeleteLogic.test.js`                                                                               | 未確認とゼロ件の区別、別ジョブとの混同防止、全体状態。                                                               |
+| 確認項目 | 条件                                                     | 期待結果                                           |
+| -------- | -------------------------------------------------------- | -------------------------------------------------- |
+| 受付拒否 | 対象外の組織、実効権限不足、または未確認の状態で要求する | ジョブを登録しない。                               |
+| 重複起動 | 正常に受け付けた後に再度要求する                         | 最初のジョブだけが実行対象になる。                 |
+| 計画作成 | 全ファイルの照会権限がない                               | 権限に応じて削除計画を作成する。                   |
+| 進捗取得 | ジョブ ID を省略する                                     | ジョブを照会しない。指定時は他のジョブと区別する。 |
+| 残件数   | 削除済みのレコードがある                                 | 削除済みを除外し、未確認と 0 件を区別する。        |
+| 画面操作 | 確認を取り消す、または残件数の照会中に削除が終了する     | 意図しない再実行を防ぐ。                           |
+
+権限エラー、通信失敗、受付結果が不明な場合の全体表示とアクセシビリティも確認する。
