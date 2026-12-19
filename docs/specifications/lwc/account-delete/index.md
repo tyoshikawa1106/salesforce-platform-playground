@@ -172,7 +172,7 @@ LIMIT 1
 
 ### 既知の差異・確認事項
 
-比較元はIssue #772。
+比較状態は差異あり。[Issue #772](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/772) の要件には Developer Edition が含まれる。現行の画面では Scratch Org・Sandbox に限定している。導入先の管理者に利用対象の組織を確認する。
 
 専用タブを入口として提供する。Chromeでの実削除操作と実メール配信は組織への反映後に確認する。
 
