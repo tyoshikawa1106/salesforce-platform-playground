@@ -10,20 +10,20 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                 | 確認内容                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | 共通：本文・URL の除外と同じ診断の再表示防止               |
-| [testDataDelete/localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)      | 処理位置と例外の分類                                       |
-| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)             | 削除終了後の残件数に基づく再実行判定                       |
-| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js)   | 残件数の未取得と 0 件の区別                                |
-| [TestDataDeleteControllerTest.cls](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls)              | 確認後の環境判定、重複起動の防止、削除状況の取得           |
-| [TestDataDeleteServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)                    | 固定計画外の指定、未確認の要求、重複起動の拒否             |
-| [TestDataDeleteSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)                  | ジョブ ID 未指定時の照会抑止と対象別の残件数               |
-| [TestDataDeleteBatchTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                        | 後続ジョブの登録条件と最終段階の通知回数                   |
-| [TestDataDeleteBatchSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls)        | 削除段階別の検索条件と対象がない場合の空カーソル           |
-| [TestDataDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)          | 段階間の件数の引き継ぎと完了・途中停止の通知               |
-| [TestDataDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)          | 子から親への削除順序、除外対象、コピーした集計状態の独立性 |
-| [TestDataDeleteWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteWrapperTest.cls)                    | 未受付時の画面応答                                         |
+| テストコード                                                                                                                 | 確認内容                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | [共通処理](../../screen-and-report-components.md#共通処理のテスト)の診断情報と重複判定 |
+| [testDataDelete/localError.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/localError.test.js)      | 処理位置と例外の分類                                                                   |
+| [testDataDelete.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDelete.test.js)             | 削除終了後の残件数に基づく再実行判定                                                   |
+| [testDataDeleteLogic.test.js](../../../../force-app/main/default/lwc/testDataDelete/__tests__/testDataDeleteLogic.test.js)   | 残件数の未取得と 0 件の区別                                                            |
+| [TestDataDeleteControllerTest.cls](../../../../force-app/main/default/classes/TestDataDeleteControllerTest.cls)              | 確認後の環境判定、重複起動の防止、削除状況の取得                                       |
+| [TestDataDeleteServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)                    | 固定計画外の指定、未確認の要求、重複起動の拒否                                         |
+| [TestDataDeleteSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteSelectorTest.cls)                  | ジョブ ID 未指定時の照会抑止と対象別の残件数                                           |
+| [TestDataDeleteBatchTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                        | 後続ジョブの登録条件と最終段階の通知回数                                               |
+| [TestDataDeleteBatchSelectorTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls)        | 削除段階別の検索条件と対象がない場合の空カーソル                                       |
+| [TestDataDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)          | 段階間の件数の引き継ぎと完了・途中停止の通知                                           |
+| [TestDataDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)          | 子から親への削除順序、除外対象、コピーした集計状態の独立性                             |
+| [TestDataDeleteWrapperTest.cls](../../../../force-app/main/default/classes/TestDataDeleteWrapperTest.cls)                    | 未受付時の画面応答                                                                     |
 
 ---
 

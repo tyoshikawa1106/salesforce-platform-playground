@@ -409,6 +409,13 @@ Salesforce API共通通信とMetadata SOAP形式のクラスは、後述の「�
 | [SalesforceApiProtocol](../../force-app/main/default/classes/SalesforceApiProtocol.cls) | API要求・応答の検証と安全な固定診断                  | [SalesforceApiProtocolTest](../../force-app/main/default/classes/SalesforceApiProtocolTest.cls) |
 | [MetadataApiSoapCodec](../../force-app/main/default/classes/MetadataApiSoapCodec.cls)   | Metadata SOAPのXML生成・応答形式・項目の完全名を検証 | [MetadataApiSoapCodecTest](../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)   |
 
+### 共通処理のテスト
+
+| テストコード                                                                                                           | 条件                                             | 期待結果                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| [lwcDiagnosticUtils.test.js](../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js) | 例外名と Salesforce の応答から診断情報を生成する | 例外を分類し、本文と URL を除いてスタック位置を最大 8 件に絞る。コンソールには出力せず、同じ診断の更新を省略する。 |
+| [salesforceApiUtils.test.js](../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js) | Apex と UI API のエラーをまとめて渡す            | 入力順にメッセージを返す。応答がない場合は、既存のメッセージと代替文言の優先順位を維持する。                       |
+
 ### テスト専用の共通クラス
 
 | クラス                                                                      | 利用元・責務                                   | 同名Test                                                                            |

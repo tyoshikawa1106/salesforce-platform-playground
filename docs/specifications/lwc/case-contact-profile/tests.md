@@ -10,12 +10,12 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                           | 確認内容                                     |
-| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [caseContactProfile.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfile.test.js)           | ケース切り替え時の表示とリンクの更新         |
-| [caseContactProfileLogic.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfileLogic.test.js) | 人物・会社情報の選択順                       |
-| [caseContactProfile/localError.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/localError.test.js)        | 処理位置と例外の分類                         |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)           | 共通：本文・URL の除外と同じ診断の再表示防止 |
+| テストコード                                                                                                                           | 確認内容                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [caseContactProfile.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfile.test.js)           | ケース切り替え時の表示とリンクの更新                                                   |
+| [caseContactProfileLogic.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/caseContactProfileLogic.test.js) | 人物・会社情報の選択順                                                                 |
+| [caseContactProfile/localError.test.js](../../../../force-app/main/default/lwc/caseContactProfile/__tests__/localError.test.js)        | 処理位置と例外の分類                                                                   |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)           | [共通処理](../../screen-and-report-components.md#共通処理のテスト)の診断情報と重複判定 |
 
 ---
 
@@ -25,8 +25,6 @@
 - 新しい親レコードの URL を待つ間は古いリンクを消し、取得に失敗しても表示しない。
 - ContactとCase Accountを優先してプロフィールを生成する。
 - ContactとAccountがない場合はWeb入力と代替値を使用する。
-- 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。
-- 同じ診断の更新を省略し、コンソールに出力しないことを確認する。
 
 `caseContactProfile.test.js` で次の項目を確認する。
 
