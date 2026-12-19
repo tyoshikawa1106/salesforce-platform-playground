@@ -1,11 +1,12 @@
 # Scratch Org definition feature ルール
 
-| 項目     | 内容                                                                                                                                                                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 目的     | この文書は、AI エージェントが Scratch Org definition の features と settings を扱うときの判断ルールを定義する。                                                                                                                                                                                                     |
-| 適用範囲 | Salesforce DX の Scratch Org は、作成時の definition file で edition、features、settings を指定。<br>標準オブジェクトや製品機能の一部は、作成後に Settings メタデータを deploy するだけでは追加されない。<br>そのため、再現したい機能がある場合は、Scratch Org 作成時点で `features` に指定できるかを先に確認する。 |
+Scratch Org の作成時に必要な `features` と `settings` を選ぶ。
 
-## 基本ルール
+## 基本方針
+
+定義ファイルで `edition`、`features`、`settings` を指定する。
+
+一部の標準オブジェクトや製品機能は、作成後に Settings メタデータをデプロイしても追加できない。作成前に、必要な機能を `features` に指定できるか確認する。
 
 Scratch Org definition の主な項目:
 
@@ -21,20 +22,18 @@ Salesforce CLI の候補に出る feature でも、利用中の Dev Hub や edit
 
 ---
 
-## 現在の設定
+## 個別ルール
+
+### 現在の設定
 
 通常時の Scratch Org 再構築に使用する edition、features、settings は[Scratch Org definition](../../config/project-scratch-def.json)を正とする。
 主要な標準オブジェクトや製品機能の再現性を検証する場合は、後述の feature 候補を一時的に追加して、Scratch Org 作成が通るか確認する。
 
----
-
-## feature 候補の位置づけ
+### feature 候補の位置づけ
 
 次の一覧は、目的別に検討する feature の候補。通常設定に採用済みのものも含むため、追加前に Scratch Org definition と照合する。一覧全体を一括で追加する前提にはしない。
 
----
-
-## feature 候補の分類
+### feature 候補の分類
 
 | 分類                     | 主な feature                                                                                                                      | 狙い                                                                     |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -48,24 +47,20 @@ Salesforce CLI の候補に出る feature でも、利用中の Dev Hub や edit
 | 自動化 / イベント        | `Workflow`, `ProcessBuilder`, `WorkflowFlowActionFeature`, `ChangeDataCapture`, `StreamingAPI`, `GenericStreaming`                | Flow、Workflow、CDC、Streaming API 周辺の検証前提を作る。                |
 | その他の標準機能         | `SharedActivities`, `ContactsToMultipleAccounts`, `StateAndCountryPicklist`, `Macros`, `ObjectLinking`                            | 標準 object や UI 機能の差分を減らす。                                   |
 
----
-
-## feature 別の注意点
+### feature 別の注意点
 
 この節の数量や利用可否は、確認時点の Dev Hub、edition、Salesforce release、CLI schema に依存する。
 
 definition file または Dev Hub を変更するときは、記載値を固定仕様として流用せず、対象環境で Scratch Org 作成を再確認する。
 
-| feature                                      | 注意点                                                                                                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AddCustomRelationships`                     | 検証時点では `30` が無効な数量として失敗し、`10` で作成できた。再利用時は対象 Dev Hub で再確認する                                                                                                |
-| `TransactionFinalizers`                      | 検証時点では CLI schema の候補に含まれたが、対象 Dev Hub で無効な feature として失敗した。再利用時は対象 Dev Hub と release で再確認する                                                          |
-| `WorkPlan` / `WorkPlanTemplate` / `WorkStep` | Field Service feature に依存する。`FieldService.settings` の `enableWorkOrders=true` を deploy するだけでは既存 Scratch Org に追加されないため、作成時に `FieldService:<ライセンス数>` を指定する |
-| `SharedActivities` など                      | 作成後に Metadata API で有効化、無効化、更新できない設定は、Settings メタデータを別 source として deploy せず、Scratch Org definition の `features` で扱う                                        |
+| feature                                      | 注意点                                                                                                                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AddCustomRelationships`                     | 検証時点では `30` が無効な数量として失敗し、`10` で作成できた。再利用時は対象 Dev Hub で再確認する。                                                                                                |
+| `TransactionFinalizers`                      | 検証時点では CLI schema の候補に含まれたが、対象 Dev Hub で無効な feature として失敗した。再利用時は対象 Dev Hub と release で再確認する。                                                          |
+| `WorkPlan` / `WorkPlanTemplate` / `WorkStep` | Field Service feature に依存する。`FieldService.settings` の `enableWorkOrders=true` を deploy するだけでは既存 Scratch Org に追加されないため、作成時に `FieldService:<ライセンス数>` を指定する。 |
+| `SharedActivities` など                      | 作成後に Metadata API で有効化、無効化、更新できない設定は、Settings メタデータを別 source として deploy せず、Scratch Org definition の `features` で扱う                                          |
 
----
-
-## settings の扱い
+### settings の扱い
 
 `settings` には、Scratch Org 作成時に適用できる設定だけを置く。
 
@@ -77,7 +72,7 @@ Settings には、未有効化機能、証明書、メール、認証、Data Clo
 
 ---
 
-## 判断手順
+## 確認事項
 
 Scratch Org の再現性を上げるときは、次の順で確認する。
 

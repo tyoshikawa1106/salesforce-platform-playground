@@ -11,8 +11,10 @@
 | [GitHub 運用ルール](github-rules.md)                                       | ブランチ、コミット、PR、マージの共通手順 |
 | [メタデータ管理ルール](metadata-rules.md)                                  | metadata の取得、編集、反映、Git 管理    |
 | [外部クライアントアプリケーション管理ルール](external-client-app-rules.md) | 命名と認証設定                           |
-| [ドキュメント配置ルール](documentation-rules.md)                           | docs の配置、命名、案内更新              |
+| [ドキュメント配置ルール](documentation-rules.md)                           | 文書の配置、記載形式、命名、索引の更新   |
 | [機能仕様書ルール](specification-rules.md)                                 | 独自開発機能の仕様単位、記載、更新       |
+
+---
 
 ## このリポジトリの運用
 

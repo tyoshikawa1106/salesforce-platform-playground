@@ -4,6 +4,29 @@
 
 ## 確認する振る舞い
 
+進捗が一致した場合だけ次の処理へ進み、古い実行状態で処理を再開しない。
+
+---
+
+## テストコード一覧
+
+| テストコード                                                                                                                                       | 確認内容                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [accountDataQualityScan.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/accountDataQualityScan.test.js)           | 履歴がない場合に最初のスキャン開始を案内する。処理中スキャンの進捗と不足件数を表示する。                                                                   |
+| [accountDataQualityScanLogic.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/accountDataQualityScanLogic.test.js) | 履歴がない場合は表示モデルを作成しない。完了スキャンを再実行可能な表示モデルへ変換する。                                                                   |
+| [localError.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/localError.test.js)                                   | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
+| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                       | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
+| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                       | ApexとUI APIの異なる応答形式を入力順で表示する。応答がない場合の既存メッセージと代替文言の優先順位を維持する。                                             |
+| [AccountDataQualityScanServiceTest.cls](../../../../force-app/main/default/classes/AccountDataQualityScanServiceTest.cls)                          | 業務処理の判定と実行結果                                                                                                                                   |
+| [AccountDataQualityScanSelectorTest.cls](../../../../force-app/main/default/classes/AccountDataQualityScanSelectorTest.cls)                        | 対象レコードの取得条件                                                                                                                                     |
+| [AccountDataQualityScanQueueableTest.cls](../../../../force-app/main/default/classes/AccountDataQualityScanQueueableTest.cls)                      | 非同期処理の実行と後続処理                                                                                                                                 |
+| [AccountDataQualityScanControllerTest.cls](../../../../force-app/main/default/classes/AccountDataQualityScanControllerTest.cls)                    | 公開メソッドの入力と応答                                                                                                                                   |
+| [AccountDataQualityScanWrapperTest.cls](../../../../force-app/main/default/classes/AccountDataQualityScanWrapperTest.cls)                          | 応答データの初期値と変換                                                                                                                                   |
+
+---
+
+## 主なテストケース
+
 進捗の照合では、501件のうち500件が処理済みの状態を用いる。実行中キーの欠落、総件数の変更、処理位置の巻き戻りを個別に拒否し、一致する場合だけ次の区間へ進む。
 
 | 項目                                                                                                                        | 内容                                                                                                               |
@@ -16,14 +39,4 @@
 | `accountDataQualityScan.test.js`                                                                                            | 画面状態、開始、手動更新、エラー、権限不足時の結果非表示・開始抑止・回復、アクセシビリティ                         |
 | `accountDataQualityScanLogic.test.js`                                                                                       | 状態ラベル、操作可否、表示値の正規化                                                                               |
 
-組織上ではCursorのQueueable間シリアライズ、Permission Setを割り当てた利用者権限、Queueable連鎖、Finalizerによる失敗記録を確認。
-
-### 画面操作を再現するテスト
-
-| テストファイル                                                                                                                                     | 代表的な確認内容                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [accountDataQualityScan.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/accountDataQualityScan.test.js)           | 履歴がない場合に最初のスキャン開始を案内する。処理中スキャンの進捗と不足件数を表示する。                                                                   |
-| [accountDataQualityScanLogic.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/accountDataQualityScanLogic.test.js) | 履歴がない場合は表示モデルを作成しない。完了スキャンを再実行可能な表示モデルへ変換する。                                                                   |
-| [localError.test.js](../../../../force-app/main/default/lwc/accountDataQualityScan/__tests__/localError.test.js)                                   | 画面固有の処理位置と例外の分類を維持する。                                                                                                                 |
-| [lwcDiagnosticUtils.test.js](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)                       | 例外名と Salesforce 応答から種類を判定し、本文や URL を除外してスタック位置を最大8件に絞る。同じ診断の更新を省略し、コンソールに出力しないことを確認する。 |
-| [salesforceApiUtils.test.js](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)                       | ApexとUI APIの異なる応答形式を入力順で表示する。応答がない場合の既存メッセージと代替文言の優先順位を維持する。                                             |
+組織上ではCursorのQueueable間シリアライズ、Permission Setを割り当てた利用者権限、Queueable連鎖、Finalizerによる失敗記録を確認する。

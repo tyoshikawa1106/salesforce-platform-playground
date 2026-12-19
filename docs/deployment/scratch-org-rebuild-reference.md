@@ -1,6 +1,10 @@
 # Scratch Org 再現の前提と設定
 
+## 概要
+
 Scratch Org 再現時に確認する Installed Package、alias、Scratch definition の参照情報。実行手順は [Scratch Org 再現ルール](scratch-org-rebuild-rules.md) を参照する。
+
+---
 
 ## Installed Package の確認
 
@@ -42,7 +46,7 @@ sf package install --package 04tXXXXXXXXXXXXXXX --target-org <scratch-org-alias>
 | 確認項目                                                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>`は、Scratch Orgであることを確認して反映実行者の権限を準備してから、manifestを反映する。 |
-| 権限の範囲、割り当てが残ること、失敗時の停止条件は[Scratch Org管理スクリプト](../specifications/scripts/scratch-org-management/index.md)を参照。              |
+| 権限の範囲、割り当てが残ること、失敗時の停止条件は[Scratch Org管理スクリプト](../specifications/scripts/scratch-org-management/index.md)を参照する。          |
 
 ---
 
@@ -54,7 +58,7 @@ Scratch Org の alias は、個人名や用途が固定された値ではなく�
 scratch-org
 ```
 
-同じ日に複数の Scratch Org を作成する場合は、作成前にユーザーへ alias を確認。
+同じ日に複数の Scratch Org を作成する場合は、作成前にユーザーへ alias を確認する。
 確認した alias は `--alias` で明示する。
 
 ```sh
@@ -68,11 +72,11 @@ node scripts/scratch-org/setup.js --alias <scratch-org-alias>
 
 ## Scratch definition の扱い
 
-| 項目         | 内容                                                                                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 定義ファイル | `config/project-scratch-def.json` の `features` は、通常時は Scratch Org 作成に必要な最小限だけを指定。<br>主要な標準オブジェクトの再現性を上げる追加 feature は、必要になった時点で目的別に追加する。 |
-| 定義ファイル | ただし、Scratch Org 作成時に Dev Hub 側で許可されているものだけが使える。                                                                                                                              |
-| 定義ファイル | Commerce、Industry、Loyalty、Einstein、Health Cloud、Financial Services Cloud など、契約や追加 package に強く依存する feature は、必要になった時点で個別に追加する。                                   |
-| 定義ファイル | 数量付きfeatureの設定値と採用するfeatureは `config/project-scratch-def.json` を正とする。<br>CLI schemaに候補があっても、対象Dev Hubで利用できるとは限らない。                                         |
-| 定義ファイル | 数量や利用可否はDev Hub、edition、Salesforce release、CLI schemaに依存するため、definition fileまたはDev Hubを変更するときに再確認する。<br>実行結果は対象変更のPRとログへ記録する。                   |
-| 個人取引先   | 個人取引先を含む機能を検証するため、Scratch definitionで`PersonAccounts`を有効にする。<br>法人・個人取引先の混在を、既存のAccountオブジェクトで確認する。                                              |
+| 項目         | 内容                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 定義ファイル | `config/project-scratch-def.json` の `features` は、通常時は Scratch Org 作成に必要な最小限だけを指定する。<br>主要な標準オブジェクトの再現性を上げる追加 feature は、必要になった時点で目的別に追加する。 |
+| 定義ファイル | ただし、Scratch Org 作成時に Dev Hub 側で許可されているものだけが使える。                                                                                                                                  |
+| 定義ファイル | Commerce、Industry、Loyalty、Einstein、Health Cloud、Financial Services Cloud など、契約や追加 package に強く依存する feature は、必要になった時点で個別に追加する。                                       |
+| 定義ファイル | 数量付きfeatureの設定値と採用するfeatureは `config/project-scratch-def.json` を正とする。<br>CLI schemaに候補があっても、対象Dev Hubで利用できるとは限らない。                                             |
+| 定義ファイル | 数量や利用可否はDev Hub、edition、Salesforce release、CLI schemaに依存するため、definition fileまたはDev Hubを変更するときに再確認する。<br>実行結果は対象変更のPRとログへ記録する。                       |
+| 個人取引先   | 個人取引先を含む機能を検証するため、Scratch definitionで`PersonAccounts`を有効にする。<br>法人・個人取引先の混在を、既存のAccountオブジェクトで確認する。                                                  |

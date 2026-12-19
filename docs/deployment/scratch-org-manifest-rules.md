@@ -1,17 +1,20 @@
 # Scratch Org manifest 運用ルール
 
-| 項目     | 内容                                                                                                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 目的     | この文書は、AI エージェントが Scratch Org と manifest を使って Salesforce メタデータを取得・反映するときの scope 管理ルールを定義する。                                        |
-| 適用範囲 | Salesforce DX で Scratch Org を使う場合、manifest は用途ごとに分ける。<br>同じ XML をすべての retrieve / deploy に使うと、不要な標準メタデータや組織固有設定を混ぜやすくなる。 |
+Scratch Org からの取得と組織への反映で、用途に合った manifest を選ぶ。
 
-## manifest の役割
+## 基本方針
 
-| 用途                            | 役割                                                                |
-| ------------------------------- | ------------------------------------------------------------------- |
-| Scratch Org 初期反映用 manifest | ローカルの metadata を Scratch Org に投入する範囲を固定する         |
-| 作業対象 manifest               | Scratch Org で作成、変更する metadata だけを retrieve / deploy する |
-| 広い調査用 manifest             | org の状態や取得可否を調べるために一時的に使う                      |
+Salesforce DX で Scratch Org を使う場合、manifest は用途ごとに分ける。
+
+同じ XML をすべての retrieve / deploy に使うと、不要な標準メタデータや組織固有設定を混ぜやすくなる。
+
+### manifest の役割
+
+| 用途                            | 役割                                                                  |
+| ------------------------------- | --------------------------------------------------------------------- |
+| Scratch Org 初期反映用 manifest | ローカルの metadata を Scratch Org に投入する範囲を固定する。         |
+| 作業対象 manifest               | Scratch Org で作成、変更する metadata だけを retrieve / deploy する。 |
+| 広い調査用 manifest             | org の状態や取得可否を調べるために一時的に使う。                      |
 
 | 項目           | 内容                                                                                                                                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -23,7 +26,9 @@
 
 ---
 
-## Scratch Org からの変更の取り込み
+## 個別ルール
+
+### Scratch Org からの変更の取り込み
 
 | 項目     | 内容                                                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +44,7 @@
 </types>
 ```
 
-取得前に既存の変更と上書き範囲を確認。次の例では作業単位のファイル名を `scratch-work.xml` としている。
+取得前に既存の変更と上書き範囲を確認する。次の例では作業単位のファイル名を `scratch-work.xml` としている。
 
 ```sh
 sf project retrieve start --manifest manifest/scratch-work.xml --target-org <scratch-org-alias>
@@ -54,23 +59,19 @@ git diff
 | 同一メンバー | 同じメンバー内に不要な変更が混在している場合は、manifest だけでは分離できないため、差分と対応方針を確認するまで反映しない。 |
 | 対象変更     | 対象を変更した場合は変更後の範囲で改めて検証する。                                                                          |
 
----
+### Apex の変更を別組織へ反映する場合
 
-## Apex の変更を別組織へ反映する場合
-
-Apex テストは Scratch Org で先に実行する。反映前に、ローカルのソース、Git 差分、反映先、反映先での検証結果が同じ変更に対応することを確認。
+Apex テストは Scratch Org で先に実行する。反映前に、ローカルのソース、Git 差分、反映先、反映先での検証結果が同じ変更に対応することを確認する。
 
 ```sh
 sf apex run test --test-level RunLocalTests --result-format human --target-org <scratch-org-alias> --wait 30
 ```
 
-### DevOps Center を使う場合
+#### DevOps Center を使う場合
 
 DevOps Center では Pull Request や Work Item の単位で変更を昇格する。
 
----
-
-## 広い dry-run の位置づけ
+### 広い dry-run の位置づけ
 
 `force-app` 全体の dry-run は、Salesforce 組織から大きく retrieve した直後や、Scratch Org 初期反映用 manifest の範囲を見直す場合だけ、失敗範囲の調査に使う。
 
@@ -80,3 +81,9 @@ sf project deploy start --dry-run --source-dir force-app --target-org <scratch-o
 
 広い dry-run で失敗した metadata は、Scratch Org の機能差、標準 namespace、組織固有値、更新不可コンポーネントなどに分けて扱う。
 必要なものだけを Scratch Org の設定、作業対象 manifest、または個別 metadata に反映する。
+
+---
+
+## 確認事項
+
+実行前に対象組織と manifest の用途を照合する。調査用の広い dry-run と通常の反映を区別する。

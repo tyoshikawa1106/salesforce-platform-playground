@@ -1,9 +1,17 @@
 # macOS 開発環境のセットアップ
 
+## 概要
+
 Apple Silicon Mac に標準の Homebrew（`/opt/homebrew`）で Salesforce DX 開発ツールを導入する。
 Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理する。
 
-## 管理対象ツール
+---
+
+## 前提条件
+
+Apple Silicon Mac で、Homebrew の標準の導入先 `/opt/homebrew` を使う。
+
+### 管理対象ツール
 
 このリポジトリで使う主なツールは次のとおり。
 
@@ -18,9 +26,11 @@ Node.js / npm はプロジェクトごとに要求バージョンが変わりや
 
 ---
 
-## 1. Homebrew のインストール
+## セットアップ手順
 
-Homebrew が未インストールの場合は、[Homebrew公式サイト](https://brew.sh/)のインストールスクリプトを実行。
+### 1. Homebrew のインストール
+
+Homebrew が未インストールの場合は、[Homebrew公式サイト](https://brew.sh/)のインストールスクリプトを実行する。
 
 ```sh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -38,13 +48,11 @@ grep -Fqx "$homebrewShellenvLine" ~/.zprofile 2>/dev/null || printf '\n%s\n' "$h
 
 同じ行がある場合は追記しない。この設定は現在のユーザーのzsh login shellへ永続的に適用される。設定を戻す場合は、`.zprofile`からこの `eval` 行だけを削除し、新しいshellを開く。
 
----
-
-## 2. 基本ツールのインストール
+### 2. 基本ツールのインストール
 
 Git:
 
-[Homebrewのgit formula](https://formulae.brew.sh/formula/git)を使用。
+[Homebrewのgit formula](https://formulae.brew.sh/formula/git)を使用する。
 
 ```sh
 brew install git
@@ -52,7 +60,7 @@ brew install git
 
 GitHub CLI:
 
-[Homebrewのgh formula](https://formulae.brew.sh/formula/gh)を使用。
+[Homebrewのgh formula](https://formulae.brew.sh/formula/gh)を使用する。
 
 ```sh
 brew install gh
@@ -66,31 +74,29 @@ gh auth login
 
 Salesforce CLI:
 
-[Homebrewのsf formula](https://formulae.brew.sh/formula/sf)を使用。
+[Homebrewのsf formula](https://formulae.brew.sh/formula/sf)を使用する。
 
 ```sh
 brew install sf
 ```
 
----
-
-## 3. Java JDK
+### 3. Java JDK
 
 Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要。
 
 この手順では Homebrew の OpenJDK 25 を使う。
 
-[Homebrewのopenjdk@25 formula](https://formulae.brew.sh/formula/openjdk@25)を使用。
+[Homebrewのopenjdk@25 formula](https://formulae.brew.sh/formula/openjdk@25)を使用する。
 
 ```sh
 brew install openjdk@25
 ```
 
-| 項目     | 内容                                                            |
-| -------- | --------------------------------------------------------------- |
-| macOS    | macOS の Java ランチャーから使えるように登録する。              |
-| 対象     | この手順の対象であるApple Silicon MacのHomebrew標準配置を使用。 |
-| 登録済み | 既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成する。 |
+| 項目     | 内容                                                                |
+| -------- | ------------------------------------------------------------------- |
+| macOS    | macOS の Java ランチャーから使えるように登録する。                  |
+| 対象     | この手順の対象であるApple Silicon MacのHomebrew標準配置を使用する。 |
+| 登録済み | 既存の登録先を強制置換せず、未登録の場合だけsymlinkを作成する。     |
 
 ```sh
 javaTarget="/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk"
@@ -105,18 +111,16 @@ fi
 
 既存の登録先が表示された場合は、自動で置き換えず、期待するJDKを指しているか確認する。
 
-新しく作成した登録を戻す場合も、対象がこの手順で作成したsymlinkであることを確認してから、そのsymlinkだけを削除。
+新しく作成した登録を戻す場合も、対象がこの手順で作成したsymlinkであることを確認してから、そのsymlinkだけを削除する。
 
-登録後に新しいターミナルを開き、Homebrew OpenJDK 25がmacOSのJavaランチャーから認識されることを確認。
+登録後に新しいターミナルを開き、Homebrew OpenJDK 25がmacOSのJavaランチャーから認識されることを確認する。
 
 ```sh
 java --version
 /usr/libexec/java_home -V
 ```
 
----
-
-## 4. Node.js / npm
+### 4. Node.js / npm
 
 | 項目           | 内容                                                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -159,18 +163,16 @@ npm --version
 volta list
 ```
 
-`node --version` は `v24.x` であることを確認。
+`node --version` は `v24.x` であることを確認する。
 
----
-
-## 5. Python 3.13
+### 5. Python 3.13
 
 Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とする。
 
-### インストール
+#### インストール
 
 Homebrew で Python 3.13 を入れる。
-[Homebrewのpython@3.13 formula](https://formulae.brew.sh/formula/python@3.13)を使用。
+[Homebrewのpython@3.13 formula](https://formulae.brew.sh/formula/python@3.13)を使用する。
 
 ```sh
 brew install python@3.13
@@ -182,7 +184,7 @@ Homebrew の versioned Python は `python3.13` を提供する。
 python3.13 --version
 ```
 
-### PATH 設定
+#### PATH 設定
 
 ただし、Code Analyzer は環境から `python3` または `python` を探す。
 
@@ -225,7 +227,7 @@ export PATH="/opt/homebrew/opt/python@3.13/libexec/bin:$PATH"
 | 元に戻す場合 | 設定を戻す場合は、`.zprofile`からこの `export PATH` 行だけを削除し、新しいshellを開く。                                                                 |
 | 旧設定       | 以前の手順で同じ `export` 行を `.zshrc` に追加している場合は、新しいlogin shellで各ツールの確認が完了してから、該当する行だけを `.zshrc` から削除する。 |
 
-### 確認
+#### 確認
 
 確認:
 
@@ -236,11 +238,9 @@ python3 --version
 
 `python3 --version` が `Python 3.10.x` 以上であれば、Code Analyzer の Flow engine も Python を検出できる。
 
----
+### 6. Salesforce Code Analyzer plugin
 
-## 6. Salesforce Code Analyzer plugin
-
-Salesforce CLI に Code Analyzer plugin が入っていることを確認。
+Salesforce CLI に Code Analyzer plugin が入っていることを確認する。
 
 ```sh
 sf plugins --core
@@ -259,11 +259,13 @@ Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで
 
 ---
 
-## 7. インストール確認
+## 動作確認
 
-### Homebrew パッケージ
+### 7. インストール確認
 
-Homebrew で直接管理しているトップレベルパッケージを確認。
+#### Homebrew パッケージ
+
+Homebrew で直接管理しているトップレベルパッケージを確認する。
 
 ```sh
 brew leaves
@@ -280,9 +282,9 @@ sf
 volta
 ```
 
-### バージョン
+#### バージョン
 
-各ツールのバージョンを確認。
+各ツールのバージョンを確認する。
 
 ```sh
 git --version
@@ -296,9 +298,9 @@ npm --version
 volta --version
 ```
 
-### コマンド参照先
+#### コマンド参照先
 
-コマンドの参照先を確認。
+コマンドの参照先を確認する。
 
 ```sh
 which git
@@ -312,40 +314,42 @@ which npm
 which volta
 ```
 
-### Salesforce CLI plugin
+#### Salesforce CLI plugin
 
-Salesforce CLI の plugin を確認。
+Salesforce CLI の plugin を確認する。
 
 ```sh
 sf plugins --core
 ```
 
----
+### 8. プロジェクト依存のセットアップ
 
-## 8. プロジェクト依存のセットアップ
-
-[プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。
+[プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行する。
 
 `npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現する。
+
+---
+
+## トラブルシューティング
 
 Python の初期化エラーが出る場合は、`python3 --version` と `which python3` を再確認する。
 
 ---
 
-## 9. 定期メンテナンス
+## 定期メンテナンス
 
 Homebrew で管理しているツールは、更新対象と削除対象を確認してから変更する。
 各コマンドの影響と`--dry-run`は、Homebrewの[公式マニュアル](https://docs.brew.sh/Manpage)を参照する。
 
-| コマンド                    | 役割                                       |
-| --------------------------- | ------------------------------------------ |
-| `brew update`               | Homebrew とパッケージ情報を最新化する      |
-| `brew upgrade <formula>`    | 指定したパッケージを最新バージョンにする   |
-| `brew autoremove --dry-run` | 削除対象になる依存パッケージを確認する     |
-| `brew cleanup --dry-run`    | 削除対象になる古いバージョンなどを確認する |
-| `brew outdated`             | 更新可能なパッケージを一覧表示する         |
-| `brew leaves`               | トップレベルパッケージを表示する           |
-| `brew tap`                  | 追加されている Tap を表示する              |
+| コマンド                    | 役割                                         |
+| --------------------------- | -------------------------------------------- |
+| `brew update`               | Homebrew とパッケージ情報を最新化する。      |
+| `brew upgrade <formula>`    | 指定したパッケージを最新バージョンにする。   |
+| `brew autoremove --dry-run` | 削除対象になる依存パッケージを確認する。     |
+| `brew cleanup --dry-run`    | 削除対象になる古いバージョンなどを確認する。 |
+| `brew outdated`             | 更新可能なパッケージを一覧表示する。         |
+| `brew leaves`               | トップレベルパッケージを表示する。           |
+| `brew tap`                  | 追加されている Tap を表示する。              |
 
 更新対象の確認:
 

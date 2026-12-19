@@ -1,8 +1,26 @@
-# テストデータ削除バッチのテストコードと確認内容
+# テストデータ削除バッチのテストコード
 
 [機能仕様に戻る](index.md)
 
 ## 確認する振る舞い
+
+対象がない段階ではレコードを取得せず、削除の進行状況と結果を集計する。
+
+---
+
+## テストコード一覧
+
+| テストコード                                                                                                             | 確認内容                 |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| [TestDataDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls) | 対象レコードの取得条件   |
+| [TestDataDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)   | 業務処理の判定と実行結果 |
+| [TestDataDeleteBatchTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                 | バッチの起動と処理結果   |
+| [TestDataDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)   | 応答データの初期値と変換 |
+| [TestDataDeleteServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             | 業務処理の判定と実行結果 |
+
+---
+
+## 主なテストケース
 
 任意オブジェクトが存在しないステージでは、取引先が登録済みでもSelectorから空のQueryLocatorが返ることを確認する。
 
@@ -12,15 +30,3 @@
 | `TestDataDeleteBatchServiceTest`  | 本番・権限拒否、部分失敗、未処理例外、残存、新しい対象への状態遷移。                                                                                                                 |
 | `TestDataDeleteBatchSelectorTest` | 全対象のクエリ、ごみ箱除外、標準価格とカスタム価格の段階別の照合。                                                                                                                   |
 | `TestDataDeleteBatchWrapperTest`  | 依存順序と対象外オブジェクトの保護。                                                                                                                                                 |
-
----
-
-## 対応するテストクラス
-
-| 参照先                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------ |
-| [TestDataDeleteBatchSelectorTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchSelectorTest.cls) |
-| [TestDataDeleteBatchServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchServiceTest.cls)   |
-| [TestDataDeleteBatchTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchTest.cls)                 |
-| [TestDataDeleteBatchWrapperTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteBatchWrapperTest.cls)   |
-| [TestDataDeleteServiceTest.cls](../../../../../force-app/main/default/classes/TestDataDeleteServiceTest.cls)             |

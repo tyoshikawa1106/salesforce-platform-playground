@@ -1,14 +1,22 @@
 # Windows 開発環境のセットアップ
 
-この文書では、Windows で Salesforce DX 開発に必要なツールを導入する。
+## 概要
 
-wingetに現行パッケージがあるツールはwingetで管理し、ないツールは提供元の公式インストーラーを使用。
+Windows で Salesforce DX 開発に必要なツールを導入する。
+
+winget にパッケージがあるツールは winget で管理する。それ以外は提供元の公式インストーラーを使う。
 
 Node.js / npm はプロジェクトごとに要求バージョンが変わりやすいため、Volta で管理する。
 
 この文書のコマンド例は、PowerShellとコマンドプロンプトのどちらでも実行できる。
 
-## 管理対象ツール
+---
+
+## 前提条件
+
+PowerShell またはコマンドプロンプトを開き、winget の利用可否を確認する。
+
+### 管理対象ツール
 
 このリポジトリで使う主なツールは次のとおり。
 
@@ -23,9 +31,11 @@ Node.js / npm はプロジェクトごとに要求バージョンが変わりや
 
 ---
 
-## 1. winget の確認
+## セットアップ手順
 
-winget が使えることを確認。
+### 1. winget の確認
+
+winget が使えることを確認する。
 
 ```text
 winget --version
@@ -34,19 +44,17 @@ winget --version
 | 確認項目                                                                                                                                                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | wingetはWindows 11と現在サポートされているWindows 10の「アプリ インストーラー」に含まれる。<br>利用できない場合は、Microsoftの[wingetのインストール手順](https://learn.microsoft.com/windows/package-manager/winget/)に従って確認する。 |
-| 既定の winget source で Package ID を確認。<br>`winget show` で該当なし、または Publisher・Installer URL が公式情報と異なる場合は導入中止。                                                                                             |
+| 既定の winget source で Package ID を確認する。<br>`winget show` で該当なし、または Publisher・Installer URL が公式情報と異なる場合は導入中止。                                                                                         |
 
 ```text
 winget show --id Git.Git -e --source winget
 ```
 
----
-
-## 2. 基本ツールのインストール
+### 2. 基本ツールのインストール
 
 Git:
 
-[Git公式Windowsインストール手順](https://git-scm.com/install/windows)で案内されているPackage IDを使用。
+[Git公式Windowsインストール手順](https://git-scm.com/install/windows)で案内されているPackage IDを使用する。
 
 ```text
 winget install --id Git.Git -e --source winget
@@ -54,7 +62,7 @@ winget install --id Git.Git -e --source winget
 
 GitHub CLI:
 
-[GitHub CLI公式Windowsインストール手順](https://github.com/cli/cli/blob/trunk/docs/install_windows.md)で案内されているPackage IDを使用。
+[GitHub CLI公式Windowsインストール手順](https://github.com/cli/cli/blob/trunk/docs/install_windows.md)で案内されているPackage IDを使用する。
 
 ```text
 winget install --id GitHub.cli -e --source winget
@@ -78,9 +86,7 @@ Salesforceの[Salesforce CLIダウンロードページ](https://developer.sales
 sf --version
 ```
 
----
-
-## 3. Java JDK
+### 3. Java JDK
 
 Salesforce Code Analyzer の PMD / CPD / SFGE engine では Java が必要。
 
@@ -102,9 +108,7 @@ java --version
 where.exe java
 ```
 
----
-
-## 4. Node.js / npm
+### 4. Node.js / npm
 
 | 項目           | 内容                                                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,7 +120,7 @@ where.exe java
 winget install --id Volta.Volta -e --source winget
 ```
 
-ターミナルを開き直し、Volta が使えることを確認。
+ターミナルを開き直し、Volta が使えることを確認する。
 
 ```text
 volta --version
@@ -139,15 +143,13 @@ npm --version
 volta list
 ```
 
-`node --version` は `v24.x` であることを確認。
+`node --version` は `v24.x` であることを確認する。
 
----
-
-## 5. Python 3.13
+### 5. Python 3.13
 
 Salesforce Code Analyzer の Flow engine は Python 3.10 以降を必要とする。
 
-### インストール
+#### インストール
 
 wingetのパッケージ情報で、Python Software Foundationが公開するインストーラーを参照していることを確認し、Python 3.13をユーザーscopeへ入れる。
 インストーラーがPATHを設定するため、通常手順ではPATHを直接編集しない。
@@ -158,7 +160,7 @@ winget show --id Python.Python.3.13 -e --source winget
 winget install --id Python.Python.3.13 -e --scope user --source winget
 ```
 
-インストール後にターミナルを開き直し、WindowsのPython Launcherと`python`コマンドを確認。
+インストール後にターミナルを開き直し、WindowsのPython Launcherと`python`コマンドを確認する。
 
 ```text
 py -3.13 --version
@@ -167,11 +169,9 @@ python --version
 
 `py -3.13`は成功するが`python`が見つからない場合や別バージョンを指す場合は、PATHを手動追加せず、Windowsの「インストールされているアプリ」からPythonを修復するか、wingetで再インストールする。
 
----
+### 6. Salesforce Code Analyzer plugin
 
-## 6. Salesforce Code Analyzer plugin
-
-Salesforce CLI に Code Analyzer plugin が入っていることを確認。
+Salesforce CLI に Code Analyzer plugin が入っていることを確認する。
 
 ```text
 sf plugins --core
@@ -190,11 +190,13 @@ Code AnalyzerはJIT pluginのため、最初の`sf code-analyzer`コマンドで
 
 ---
 
-## 7. インストール確認
+## 動作確認
 
-### winget パッケージ
+### 7. インストール確認
 
-winget で管理しているパッケージを確認。
+#### winget パッケージ
+
+winget で管理しているパッケージを確認する。
 
 ```text
 winget list
@@ -212,9 +214,9 @@ Volta
 
 Salesforce CLIはwinget管理ではないため、この一覧には含まれない。
 
-### バージョン
+#### バージョン
 
-各ツールのバージョンを確認。
+各ツールのバージョンを確認する。
 
 ```text
 git --version
@@ -228,9 +230,9 @@ npm --version
 volta --version
 ```
 
-### コマンド参照先
+#### コマンド参照先
 
-コマンドの参照先を確認。
+コマンドの参照先を確認する。
 
 ```text
 where.exe git
@@ -243,39 +245,44 @@ where.exe npm
 where.exe volta
 ```
 
-### Salesforce CLI plugin
+#### Salesforce CLI plugin
 
-Salesforce CLI の plugin を確認。
+Salesforce CLI の plugin を確認する。
 
 ```text
 sf plugins --core
 ```
 
----
+### 8. プロジェクト依存のセットアップ
 
-## 8. プロジェクト依存のセットアップ
-
-| 項目             | 内容                                                                                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| プロジェクト設定 | [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行。<br>`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現する。 |
-| Python           | Python の初期化エラーが出る場合は、`python --version`、`py -3.13 --version`、`where.exe python` を確認。                                                                                     |
-| PATH             | PATHへ固定パスを追加せず、Pythonの修復または再インストールで直す。                                                                                                                           |
+| 項目             | 内容                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| プロジェクト設定 | [プロジェクトのセットアップ](project-setup.md)に従って、npm 依存の再現とローカルチェックを実行する。<br>`npm ci` は、監査済みの互換依存を含む `package-lock.json` の解決結果をそのまま再現する。 |
 
 ---
 
-## 9. 定期メンテナンス
+## トラブルシューティング
+
+| 項目   | 内容                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| Python | Python の初期化エラーが出る場合は、`python --version`、`py -3.13 --version`、`where.exe python` を確認する。 |
+| PATH   | PATHへ固定パスを追加せず、Pythonの修復または再インストールで直す。                                           |
+
+---
+
+## 定期メンテナンス
 
 winget で管理しているツールは、更新対象を確認してから個別に更新する。
 更新コマンドの動作は、Microsoftの[winget upgrade公式手順](https://learn.microsoft.com/windows/package-manager/winget/upgrade)を参照する。
 
-| コマンド                             | 役割                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `winget upgrade`                     | 更新可能なパッケージを一覧表示する       |
-| `winget upgrade --id <PackageId> -e` | 指定したパッケージを更新する             |
-| `winget list`                        | インストール済みパッケージを一覧表示する |
-| `winget source update`               | winget のソース情報を更新する            |
+| コマンド                             | 役割                                       |
+| ------------------------------------ | ------------------------------------------ |
+| `winget upgrade`                     | 更新可能なパッケージを一覧表示する。       |
+| `winget upgrade --id <PackageId> -e` | 指定したパッケージを更新する。             |
+| `winget list`                        | インストール済みパッケージを一覧表示する。 |
+| `winget source update`               | winget のソース情報を更新する。            |
 
-ソース情報を更新し、更新可能なパッケージを確認。
+ソース情報を更新し、更新可能なパッケージを確認する。
 
 ```text
 winget source update

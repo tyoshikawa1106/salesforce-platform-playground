@@ -1,8 +1,23 @@
-# Profile権限セット変換スクリプトのテストコードと確認内容
+# Profile権限セット変換スクリプトのテストコード
 
 [機能仕様に戻る](index.md)
 
 ## 確認する振る舞い
+
+接続先の確認と承認を経て、対象のプロファイル権限を権限セットに変換する。
+
+---
+
+## テストコード一覧
+
+| テストコード                                                                                                         | 確認内容                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML文字参照の表記差を無視し実際の値変更は検出する。Permission Set比較で内部・外部DOCTYPEを拒否する。                          |
+| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なProfile権限だけをPermission Set候補へ変換する。Assigned Appsを許可しないUser LicenseではアプリアクセスをProfileへ残す。 |
+
+---
+
+## 主なテストケース
 
 ```sh
 node --test scripts/permissionset-conversion/test/*.node.js
@@ -56,12 +71,3 @@ node --test scripts/permissionset-conversion/test/*.node.js
 | ---------------------------------------------------------------------------------------------------------------------------------- |
 | 単体テストはSalesforce CLI応答をstub化し、実組織へ接続しない。                                                                     |
 | 組織へのデプロイ適合性、保存値、User Licenseへの割り当て適合性は、利用者がDefault Target Orgを確認して実行する後続工程で確認する。 |
-
----
-
-## テストファイルと代表的なケース
-
-| ファイル                                                                                                             | 確認内容                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML文字参照の表記差を無視し実際の値変更は検出する。Permission Set比較で内部・外部DOCTYPEを拒否する。                          |
-| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なProfile権限だけをPermission Set候補へ変換する。Assigned Appsを許可しないUser LicenseではアプリアクセスをProfileへ残す。 |
