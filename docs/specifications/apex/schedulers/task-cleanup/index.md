@@ -47,6 +47,7 @@
 | 未登録   | 両方とも0件の場合に、次の匿名Apexを手元のファイル `schedule-task-cleanup.apex` に保存する。 |
 
 ```apex
+Assert.isTrue([SELECT IsSandbox FROM Organization LIMIT 1].IsSandbox);
 System.assertEquals('Asia/Tokyo', UserInfo.getTimeZone().getID());
 String jobName = 'TaskCleanupBatch - Daily 03 JST';
 String scheduleId = System.schedule(
@@ -57,7 +58,7 @@ String scheduleId = System.schedule(
 System.assertNotEquals(null, scheduleId);
 ```
 
-スケジュール式 `0 0 3 * * ?` は登録ユーザーのタイムゾーンで毎日午前3時を表す。次のコマンドを実行すると、匿名Apexはタイムゾーンが `Asia/Tokyo` の場合にジョブを登録する。
+スケジュール式 `0 0 3 * * ?` は登録ユーザーのタイムゾーンで毎日午前3時を表す。次のコマンドを実行すると、匿名 Apex は `Organization.IsSandbox` が true で、登録ユーザーのタイムゾーンが `Asia/Tokyo` の場合にジョブを登録する。
 
 登録・確認コマンドの実行前に `<org-name>` を認証済みの対象組織の別名に置き換える。
 
@@ -65,7 +66,7 @@ System.assertNotEquals(null, scheduleId);
 sf apex run --target-org "<org-name>" --file schedule-task-cleanup.apex
 ```
 
-設定画面から登録する場合は、「Apexクラス」で同じクラス・周期・開始時刻を指定。
+設定画面から登録する場合は、対象が Sandbox・Scratch Org であることと登録ユーザーのタイムゾーンを確認し、「Apex クラス」で同じクラス・周期・開始時刻を指定する。
 
 ### 登録の確認
 
@@ -106,9 +107,13 @@ AND
 
 ## 処理詳細
 
-スケジュールの発火時に `Database.executeBatch` で削除バッチを起動する。1回の処理単位は最大200件。
+スケジュールの発火時に `Database.executeBatch` で削除バッチを起動する。
 
 [テストコードと確認内容](tests.md)
+
+### 制約・注意事項
+
+削除バッチは 1 回の処理単位につき最大 200 件を処理する。スケジュールの発火だけでは削除の完了を判断できない。[エラー判定](#エラー判定)に従ってバッチの結果を確認する。
 
 ### 既知の差異・確認事項
 
