@@ -43,6 +43,7 @@
             </div>
             <lightning-button lwc:if={accessError} class="slds-m-left_small" label="再読み込み" onclick={startMonth}></lightning-button>
             <lightning-button lwc:elseif={showListRetry} class="slds-m-left_small" label="再試行" onclick={retryPage}></lightning-button>
+            <lightning-button lwc:elseif={showEmptyCountRetry} class="slds-m-left_small" label="件数を再取得" onclick={readResultCount}></lightning-button>
             <lightning-button lwc:elseif={showAnalysisRetry} class="slds-m-left_small" label="分析を再取得" onclick={readAnalysis}></lightning-button>
         </div>
         <div lwc:if={filterLabels} class="slds-box slds-theme_default">
