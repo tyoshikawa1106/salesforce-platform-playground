@@ -9,6 +9,7 @@
 | オブジェクト   | カスタムオブジェクトタブのAPI名は、対象オブジェクトのAPI名と一致させる。この命名規則に合わせる目的で、既存オブジェクトのAPI名を変更しない。                                                                                                                                         |
 | 取得結果       | retrieve / package manifest は Git 管理対象一覧ではない。<br>Git 管理対象は `.gitignore`、deploy scope は deploy 用 manifest または `--metadata` で別に判断する。                                                                                                                   |
 | 取得後         | 組織から retrieve したメタデータは、コミット前または反映前に差分を確認する。                                                                                                                                                                                                        |
+| 編集時         | Salesforce メタデータを編集する場合は、意図しない差分を防ぐため、編集前のファイル末尾の改行の有無を維持する。                                                                                                                                                                       |
 
 ---
 
