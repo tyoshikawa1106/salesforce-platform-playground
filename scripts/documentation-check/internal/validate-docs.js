@@ -23,8 +23,6 @@ function validateDocumentation({
     const issues = [];
     // 参照頻度の高い対象一覧はSetへ変換し、ファイルごとの判定を一定時間にする。
     const fragmentMarkdownFileSet = new Set(fragmentMarkdownFiles);
-    // ローカルリンク先が管理対象かを一定時間で判定できるSetを作る。
-    const markdownFileSet = new Set(markdownFiles);
     // 解析結果とリンク関係を再利用し、同じMarkdownを繰り返し読まない。
     const parsedFiles = new Map();
     // 索引到達性の探索に使用する文書間リンクを保持する。
@@ -98,20 +96,14 @@ function validateDocumentation({
                 continue;
             }
 
-            // 管理対象Markdownへのリンクだけ、解析済みアンカーと照合する。
-            if (rawAnchor && markdownFileSet.has(targetPath)) {
-                // リンク先文書に該当アンカーが登録されているか確認する。
-                if (!parsedFiles.get(targetPath).anchors.has(decodedAnchor)) {
-                    // 存在しないアンカーをリンク元の行番号付きで記録する。
-                    issues.push(`${getRelativePath(projectRoot, filePath)}:${line}: アンカーがありません: ${target}`);
-                }
-            }
+            // 解析済みの文書だけアンカー検証と索引からの到達性確認に使う。
+            const targetDocument = parsedFiles.get(targetPath);
+            if (!targetDocument) continue;
 
-            // Markdown間のリンクだけを索引到達性の辺として保持する。
-            if (markdownFileSet.has(targetPath)) {
-                // 後続の到達性探索でMarkdownを再解析しないよう辺を保存する。
-                linkedMarkdownFiles.push(targetPath);
+            if (rawAnchor && !targetDocument.anchors.has(decodedAnchor)) {
+                issues.push(`${getRelativePath(projectRoot, filePath)}:${line}: アンカーがありません: ${target}`);
             }
+            linkedMarkdownFiles.push(targetPath);
         }
 
         // 現在の文書と直接リンク先の対応を探索用graphへ登録する。

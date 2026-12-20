@@ -215,3 +215,108 @@ for (const command of allowedCommandCases) {
         assert.deepEqual(validateUnsafeContent(`# Example\n\n\`\`\`sh\n${command}\n\`\`\``), []);
     });
 }
+
+test('タイトル内の括弧を無視し、リンク先とアンカーだけを取り出す', () => {
+    const parsed = parseMarkdown({
+        content: `# Index
+[資料](<file name.md#章> "補足 (") [別](a(b).md '補足 )') [次](next.md (資料))`,
+        filePath: path.join(projectRoot, 'docs/index.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'file name.md#章' },
+        { line: 2, target: 'a(b).md' },
+        { line: 2, target: 'next.md' }
+    ]);
+});
+
+test('角括弧のエスケープを区別し、通常のリンクと画像を残す', () => {
+    const parsed = parseMarkdown({
+        content: String.raw`# Index
+\[例](skip.md) [項目\]名](guide.md) ![画像](a\(b.png) \\[次](next.md)`,
+        filePath: path.join(projectRoot, 'docs/index.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'guide.md' },
+        { line: 2, target: 'a(b.png' },
+        { line: 2, target: 'next.md' }
+    ]);
+});
+
+// 入力ごとに行番号とリンク先を確認し、別のリンクの誤検出で成功しないようにする。
+function parseExample(content) {
+    return parseMarkdown({
+        content,
+        filePath: path.join(projectRoot, 'docs/example.md'),
+        projectRoot,
+        requireH1: true
+    });
+}
+
+test('改行コードにかかわらず見出し、リンク、未閉鎖の開始行を維持する', () => {
+    const lines = ['# Index', '## Title', '[参照](#title)', '~~~', '例'];
+    const expected = parseExample(lines.join('\n'));
+    for (const eol of ['\r\n', '\r']) {
+        assert.deepEqual(parseExample(lines.join(eol)), expected);
+    }
+});
+
+test('入れ子の角括弧、コード、エスケープを含むラベルのリンクと後続画像を検査する', () => {
+    const parsed = parseExample('# Index\n[詳細 [API [v1]] `]` \\]](missing.md) ![例 [図]](next.png)');
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'missing.md' },
+        { line: 2, target: 'next.png' }
+    ]);
+});
+
+test('文字が続くフェンスでは閉じず、内部の禁止コマンドは検出する', () => {
+    for (const fence of ['~~~', '```']) {
+        const input = [
+            '# Index',
+            fence + 'md',
+            fence + 'js',
+            '[例](skip.md)',
+            'setx PATH x',
+            fence + '  ',
+            '[後続](next.md)'
+        ].join('\r\n');
+        const parsed = parseExample(input);
+        assert.deepEqual(parsed.issues, []);
+        assert.deepEqual(parsed.localLinks, [{ line: 7, target: 'next.md' }]);
+        assert.match(validateUnsafeContent(input)[0], /:5: setx PATH/);
+    }
+});
+
+test('インデントコード内のリンクとフェンスを除外し、段落の継続行は検査する', () => {
+    const parsed = parseExample('# Index\n\n    [例](skip.md)\n\t~~~\n\n本文\n    [参照](next.md)');
+    assert.deepEqual(parsed.localLinks, [{ line: 7, target: 'next.md' }]);
+    assert.deepEqual(parsed.issues, []);
+});
+
+test('見出し末尾の閉じ記号だけを外し、本文に続く記号は区別する', () => {
+    const parsed = parseExample('# Index #\n## Title ###  \n## C#\n## Title#End');
+    assert.deepEqual([...parsed.anchors], ['index', 'title', 'c', 'titleend']);
+});
+
+test('大小文字が混じった外部スキームをローカルリンクとして扱わない', () => {
+    const parsed = parseExample(
+        '# Index\n[a](HTTPS://example.com) [b](Http://example.com) [c](MAILTO:a@example.com) [d](http.md)'
+    );
+    assert.deepEqual(parsed.localLinks, [{ line: 2, target: 'http.md' }]);
+});
+
+test('コード例を無視しても実際のリンク先のバッククォートは保持する', () => {
+    const parsed = parseExample('# Index\n`[例](skip.md)` [資料](<file `x`.md>) [次](a`b`.md)');
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'file `x`.md' },
+        { line: 2, target: 'a`b`.md' }
+    ]);
+});
+
+test('連番と同じ見出しが先にある場合と後にある場合の両方でアンカーを一意にする', () => {
+    const parsed = parseExample('# Index\n## Item\n## Item-1\n## Item\n## Item-2\n## Item');
+    assert.deepEqual([...parsed.anchors], ['index', 'item', 'item-1', 'item-2', 'item-2-1', 'item-3']);
+});
