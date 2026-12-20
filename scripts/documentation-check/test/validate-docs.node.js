@@ -66,3 +66,21 @@ test('不正なURLエンコードをリンク元の問題として報告する',
 
     assert.deepEqual(issues, ['docs/index.md:3: URLエンコードを解析できません: missing%zz.md']);
 });
+
+test('山括弧内の片側の丸括弧をパスに含め、リンク切れと後続リンクを検査する', () => {
+    const docsIndex = path.join(projectRoot, 'docs/index.md');
+    const issues = validateDocumentation({
+        docsIndex,
+        docsMarkdownFiles: [docsIndex],
+        fileExists: (file) => file === docsIndex,
+        fragmentMarkdownFiles: [],
+        markdownFiles: [docsIndex],
+        projectRoot,
+        readFile: () => '# Index\n[開](<missing (draft.md>) [閉](<missing )draft.md>) [後続](next.md)'
+    });
+    assert.deepEqual(issues, [
+        'docs/index.md:2: リンク先がありません: missing (draft.md',
+        'docs/index.md:2: リンク先がありません: missing )draft.md',
+        'docs/index.md:2: リンク先がありません: next.md'
+    ]);
+});

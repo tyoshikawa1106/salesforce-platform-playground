@@ -215,3 +215,33 @@ for (const command of allowedCommandCases) {
         assert.deepEqual(validateUnsafeContent(`# Example\n\n\`\`\`sh\n${command}\n\`\`\``), []);
     });
 }
+
+test('タイトル内の括弧を無視し、リンク先とアンカーだけを取り出す', () => {
+    const parsed = parseMarkdown({
+        content: `# Index
+[資料](<file name.md#章> "補足 (") [別](a(b).md '補足 )') [次](next.md (資料))`,
+        filePath: path.join(projectRoot, 'docs/index.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'file name.md#章' },
+        { line: 2, target: 'a(b).md' },
+        { line: 2, target: 'next.md' }
+    ]);
+});
+
+test('角括弧のエスケープを区別し、通常のリンクと画像を残す', () => {
+    const parsed = parseMarkdown({
+        content: String.raw`# Index
+\[例](skip.md) [項目\]名](guide.md) ![画像](a\(b.png) \\[次](next.md)`,
+        filePath: path.join(projectRoot, 'docs/index.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'guide.md' },
+        { line: 2, target: 'a(b.png' },
+        { line: 2, target: 'next.md' }
+    ]);
+});

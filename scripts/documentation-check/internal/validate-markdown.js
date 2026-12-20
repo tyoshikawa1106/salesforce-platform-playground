@@ -54,8 +54,7 @@ function createHeadingAnchor(heading, anchorCounts) {
         .replace(/[`*~]/g, '')
         .trim()
         .replace(/\s/g, '-')
-        .replace(/[^\p{L}\p{N}_\s-]/gu, '')
-        .replace(/\s/g, '');
+        .replace(/[^\p{L}\p{N}_-]/gu, '');
     // 同名見出しの出現回数を、次に付与するsuffixとして使用する。
     const count = anchorCounts.get(baseAnchor) || 0;
 
@@ -63,6 +62,39 @@ function createHeadingAnchor(heading, anchorCounts) {
     anchorCounts.set(baseAnchor, count + 1);
     // 最初の見出しにはsuffixを付けず、2件目以降へ0始まりの連番を付ける。
     return count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
+}
+
+// 山括弧内は空白と丸括弧もパスの一部として扱い、通常のパスだけ丸括弧の対応を追う。
+function parseLinkDestination(line, start) {
+    const enclosed = line[start] === '<';
+    const first = enclosed ? start + 1 : start;
+    let depth = 0;
+    let end = first;
+    for (; end < line.length; end++) {
+        const char = line[end];
+        if (char === '\\') {
+            end++;
+            continue;
+        }
+        if (enclosed) {
+            if (char === '>') break;
+            if (char === '<') return null;
+        } else {
+            if (/\s/.test(char) || (char === ')' && depth === 0)) break;
+            if (char === '(') depth++;
+            if (char === ')') depth--;
+        }
+    }
+    if (end >= line.length || depth !== 0) return null;
+
+    // タイトルとリンク末尾をまとめて読み飛ばし、後続リンクの開始位置を保つ。
+    const suffix = /(?:[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?[ \t]*\)/y;
+    suffix.lastIndex = enclosed ? end + 1 : end;
+    if (!suffix.test(line)) return null;
+    return {
+        target: line.slice(first, end).replace(/\\([()<>\\])/g, '$1'),
+        nextIndex: suffix.lastIndex
+    };
 }
 
 // 1つのMarkdownから、見出し、ローカルリンク、構造上の問題を収集する。
@@ -91,14 +123,9 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
         // 文書構造とコマンド例で同じ境界条件を使い、コードフェンスの状態を更新する。
         const fence = getNextFenceMarker(line, fenceMarker);
         // フェンス外から開始markerへ遷移した行を、未完了時の報告位置として保持する。
-        if (fenceMarker === null && fence.marker !== null && fence.isFenceLine) {
+        if (fenceMarker === null && fence.marker !== null) {
             // 閉じ忘れの報告用に開始行を一始まりで保存
             fenceStartLine = index + 1;
-        }
-        // 対応する終了markerを検出した場合は、未完了フェンスの開始位置を解除する。
-        if (fenceMarker !== null && fence.marker === null) {
-            // 対応する終端を確認したため未閉鎖状態を解除
-            fenceStartLine = null;
         }
         // 短い同種markerでは閉じない状態を次の行へ引き継ぐ。
         fenceMarker = fence.marker;
@@ -145,37 +172,13 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
 
         // 同じ長さのバッククォートで囲んだコード例を隠し、前後のリンクやコード付きラベルを残す。
         const linkLine = line.replace(/(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/g, ' ');
-        // Markdownのインラインリンクからリンク先部分だけを順番に抽出する。
-        const linkPattern = /\[[^\]]*\]\(/g;
-        // 同じ行に複数あるリンクを順番に保持する変数を用意する。
-        let linkMatch;
-
-        // 現在行から未処理のリンクが見つかる間は抽出を続ける。
-        while ((linkMatch = linkPattern.exec(linkLine)) !== null) {
-            // リンク先の括弧は対応する閉じ括弧までパスに含める。
-            const start = linkMatch.index + linkMatch[0].length;
-            let end = start;
-            let depth = 1;
-            for (; end < linkLine.length; end++) {
-                if (linkLine[end] === '\\') {
-                    end++;
-                    continue;
-                }
-                if (linkLine[end] === '(') depth++;
-                if (linkLine[end] === ')' && --depth === 0) break;
-            }
-            if (depth !== 0) continue;
-            linkPattern.lastIndex = end + 1;
-            let target = linkLine
-                .slice(start, end)
-                .trim()
-                .replace(/\\([()])/g, '$1');
-
-            // 山括弧で囲まれた空白入りリンク先は、囲みを外して正規化する。
-            if (target.startsWith('<') && target.endsWith('>')) {
-                // Markdownの囲みだけを除き内部のパスを維持する。
-                target = target.slice(1, -1);
-            }
+        // 開き角括弧の直前にバックスラッシュが奇数個ある場合はリンクとして扱わない。
+        const linkPattern = /(?<!\\)(?:\\\\)*\[(?:\\.|[^\]\\])*\]\([ \t]*/g;
+        while (linkPattern.test(linkLine)) {
+            const destination = parseLinkDestination(linkLine, linkPattern.lastIndex);
+            if (!destination) continue;
+            const { target, nextIndex } = destination;
+            linkPattern.lastIndex = nextIndex;
 
             // 外部URLとメールリンクはローカルファイル検証の対象外にする。
             if (/^(https?:|mailto:)/.test(target)) {
@@ -211,8 +214,8 @@ function validateFileName(filePath, projectRoot) {
     // 拡張子を除いた名前だけを命名規則と照合する。
     const fileName = path.basename(filePath, '.md');
 
-    // indexまたはkebab-caseなら命名上の問題なしと判定する。
-    if (fileName === 'index' || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fileName)) {
+    // indexを含む単語と、ハイフンで連結した名前を許可する。
+    if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fileName)) {
         // 呼び出し元へ追加すべき命名問題がないことを示す。
         return [];
     }
@@ -256,10 +259,7 @@ function getCodeExampleCommand(line, fenceMarker) {
     }
 
     // インデントと代表的なshell promptを除き、実際のコマンド部分へ揃える。
-    return line
-        .replace(/^(?: {4}|\t)/, '')
-        .trimStart()
-        .replace(/^(?:PS(?:\s+[^>]*)?>|[A-Z]:\\[^>]*>|\$)\s*/i, '');
+    return line.trimStart().replace(/^(?:PS(?:\s+[^>]*)?>|[A-Z]:\\[^>]*>|\$)\s*/i, '');
 }
 
 // 1行の内容に一致するルールを、行番号付きの問題へ変換する。
