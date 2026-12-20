@@ -3,8 +3,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { csv, toCsv } = require('./collector');
 
+const rowSeparator = Buffer.from('\r\n');
+
+// 部分書き込みを考慮し、位置指定時は次に書き込むバイト位置を返す。
+function writeBytes(destination, buffer, count, position) {
+    let written = 0;
+    while (written < count) {
+        const size = fs.writeSync(destination, buffer, written, count - written, position);
+        if (!size) throw new Error('CSVの書き込みが進行しませんでした。');
+        written += size;
+        // 追記モードの出力先では OS に末尾位置の管理を任せる。
+        if (position !== null) position += size;
+    }
+    return position;
+}
+
 // 途中公開と完成時に、一定サイズのバッファだけでCSV断片をコピーする。
-function copyContents(file, destination, buffer) {
+function copyContents(file, destination, buffer, position = null) {
     // 対象断片だけを読み取り専用で開く。
     const source = fs.openSync(file, 'r');
     // コピー失敗時にも読み取り資源を解放する。
@@ -13,18 +28,9 @@ function copyContents(file, destination, buffer) {
         let count;
         // 文字列化せずUTF-8やCSV内の改行をそのまま保持する。
         while ((count = fs.readSync(source, buffer, 0, buffer.length, null)) > 0) {
-            // 部分書き込みでも全バイトが保存されるまで進める。
-            let written = 0;
-            // 端末やファイルシステムの書き込み単位に依存しない。
-            while (written < count) {
-                // 次に未保存のバイトから書き込む。
-                const size = fs.writeSync(destination, buffer, written, count - written);
-                // 進行しない書き込みで無限ループにしない。
-                if (!size) throw new Error('CSVの書き込みが進行しませんでした。');
-                // 実際に書けた分だけ進める。
-                written += size;
-            }
+            position = writeBytes(destination, buffer, count, position);
         }
+        return position;
     } finally {
         // 次レコードを開く前に閉じる。
         fs.closeSync(source);
@@ -170,7 +176,8 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
         }
         if (rollbackError) throw rollbackError;
         // 途中CSVを先頭から書き直さず、完成済み行だけ追記する。
-        const destination = fs.openSync(currentPartial, 'a');
+        // Windows の追記専用ハンドルでは切り詰められないため、既存ファイルを書き込み用に開く。
+        const destination = fs.openSync(currentPartial, fs.constants.O_WRONLY);
         // 読み書きエラー時も出力ハンドルを解放する。
         try {
             // APIの応答順によらず選択順を維持する。
@@ -178,8 +185,8 @@ function createCsvSpool(directory, fields, mode, partialOutput) {
                 // 改行までを一行として扱い、直前までの確定済みバイト数を保持する。
                 const start = fs.fstatSync(destination).size;
                 try {
-                    copyContents(files.get(ids[publishedRows]), destination, buffer);
-                    fs.writeFileSync(destination, '\r\n');
+                    const end = copyContents(files.get(ids[publishedRows]), destination, buffer, start);
+                    writeBytes(destination, rowSeparator, rowSeparator.length, end);
                 } catch (error) {
                     // 終了時の再試行で同じ行を二重に書かないよう、未完了の追記だけを戻す。
                     try {
