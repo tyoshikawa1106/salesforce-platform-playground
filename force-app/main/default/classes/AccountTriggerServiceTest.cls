@@ -128,6 +128,14 @@ private with sharing class AccountTriggerServiceTest {
 
             Assert.areEqual('テスト株式会社', changedUpdatedAccount.Name);
 
+            // 大文字と小文字だけの変更でも既存の略称を補正
+            Account caseChangedAccount = new Account(Id = ACCOUNT_ID, Name = '㈱abc');
+            service.normalizeChangedAccountNamesForUpdate(
+                new List<Account>{ caseChangedAccount },
+                new Map<Id, Account>{ ACCOUNT_ID => new Account(Id = ACCOUNT_ID, Name = '㈱ABC') }
+            );
+            Assert.areEqual('株式会社abc', caseChangedAccount.Name);
+
             // 未変更の取引先名は補正処理を行わず保持
             Account unchangedSavedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
             Account unchangedAccountRecord = new Account(

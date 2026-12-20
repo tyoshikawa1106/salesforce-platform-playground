@@ -46,10 +46,11 @@ function createHeadingAnchor(heading, anchorCounts) {
     // GitHubの見出し正規化順に、装飾、空白、記号を取り除く。
     const baseAnchor = heading
         .toLowerCase()
-        .replace(/[`*_~]/g, '')
+        .replace(/(?<![\p{L}\p{N}_])(_{1,3})(?![_\s])(.+?)(?<!\s)\1(?![\p{L}\p{N}_])/gu, '$2')
+        .replace(/[`*~]/g, '')
         .trim()
         .replace(/\s/g, '-')
-        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .replace(/[^\p{L}\p{N}_\s-]/gu, '')
         .replace(/\s/g, '');
     // 同名見出しの出現回数を、次に付与するsuffixとして使用する。
     const count = anchorCounts.get(baseAnchor) || 0;
@@ -138,13 +139,15 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
             anchors.add(createHeadingAnchor(headingMatch[2], anchorCounts));
         }
 
+        // 同じ長さのバッククォートで囲んだコード例を隠し、前後のリンクやコード付きラベルを残す。
+        const linkLine = line.replace(/(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/g, ' ');
         // Markdownのインラインリンクからリンク先部分だけを順番に抽出する。
         const linkPattern = /\[[^\]]*\]\(([^)]+)\)/g;
         // 同じ行に複数あるリンクを順番に保持する変数を用意する。
         let linkMatch;
 
         // 現在行から未処理のリンクが見つかる間は抽出を続ける。
-        while ((linkMatch = linkPattern.exec(line)) !== null) {
+        while ((linkMatch = linkPattern.exec(linkLine)) !== null) {
             // 前後空白を除いたリンク先を検証用の値として保持する。
             let target = linkMatch[1].trim();
 

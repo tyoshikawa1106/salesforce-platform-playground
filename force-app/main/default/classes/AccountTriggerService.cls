@@ -77,7 +77,7 @@ public with sharing class AccountTriggerService {
         }
         // 旧値が削除済み扱いの場合は補正対象として扱う
         Account oldAccount = oldAccountMap.get(accountRecord.Id);
-        return oldAccount == null || accountRecord.Name != oldAccount.Name;
+        return oldAccount == null || !accountRecord.Name.equals(oldAccount.Name);
     }
 
     /**
