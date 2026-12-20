@@ -262,10 +262,8 @@ export default class TestDataDelete extends LightningElement {
                 this.acceptanceUnknown = requested;
                 // 不明な受付は自動で再送しない
                 this.response = undefined;
-                // ジョブ確認後に画面を開き直して明示的に再確認
-                this.errorMessage = requested
-                    ? '受付結果が不明です。設定のApexジョブで実行状況を確認してください。自動再実行は行いません。'
-                    : '削除確認を表示できませんでした。再確認してください。';
+                // 受付不明の案内は再照会のエラーとは別に表示
+                this.errorMessage = requested ? '' : '削除確認を表示できませんでした。再確認してください。';
             } finally {
                 // 結果照会を可能にする
                 if (requested)

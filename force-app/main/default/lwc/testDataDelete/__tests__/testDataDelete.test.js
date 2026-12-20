@@ -183,6 +183,17 @@ describe('削除の確認と受付', () => {
         buttons(element)[0].click();
         await flush();
         expect(element.shadowRoot.textContent).toContain('受付不明');
+        const guidance = '設定のApexジョブで実行状況を確認してから、画面を開き直してください。';
+        expect(element.shadowRoot.textContent).toContain(guidance);
+        buttons(element)[1].click();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain(guidance);
+        expect(buttons(element)[0].disabled).toBe(true);
+        getView.mockRejectedValueOnce(new Error('offline'));
+        buttons(element)[1].click();
+        await flush();
+        expect(element.shadowRoot.textContent).toContain('状態を取得できませんでした');
+        expect(element.shadowRoot.textContent).toContain(guidance);
         buttons(element)[1].click();
         await flush();
         expect(buttons(element)[0].disabled).toBe(true);
