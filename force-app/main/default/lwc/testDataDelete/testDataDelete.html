@@ -42,6 +42,10 @@
                 </div>
             </div>
         </template>
+        <div lwc:if={acceptanceUnknown} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
+            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <p class="slds-media__body slds-hyphenate">受付結果が不明です。設定のApexジョブで実行状況を確認してから、画面を開き直してください。自動再実行は行いません。</p>
+        </div>
         <template lwc:if={errorMessage}>
             <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
