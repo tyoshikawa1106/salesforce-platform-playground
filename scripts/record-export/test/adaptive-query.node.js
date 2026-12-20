@@ -57,6 +57,23 @@ test('未知のAPIエラーでも元コードとHTTP診断を保持し、生本�
     }
 });
 
+test('横型の途中CSVで長い行の部分書き込み後も複数行を順番に追記する', (t) => {
+    const dir = temp(t);
+    const output = path.join(dir, 'out.partial.csv');
+    const spool = createCsvSpool(dir, fields, 'records', output);
+    spool.activatePartial();
+    const records = data.map((record, index) => (index === 1 ? { ...record, Long: '長文'.repeat(12000) } : record));
+    for (const record of records) spool.append(record.Id, fields, record);
+    const write = fs.writeSync;
+    // 本文はバッファ境界をまたぎ、改行も 1 バイトずつ書き込む。
+    const mock = t.mock.method(fs, 'writeSync', (fd, buffer, offset, length, position) =>
+        write(fd, buffer, offset, Math.min(length, length === 2 ? 1 : 4096), position)
+    );
+    spool.publishPartial(ids);
+    mock.mock.restore();
+    assert.equal(fs.readFileSync(output, 'utf8'), toCsv({ fields, records }));
+});
+
 for (const failure of ['行の途中', '改行', '改行と切り戻し']) {
     test(`横型の途中CSVで${failure}に失敗しても同じ値を重複して追記しない`, (t) => {
         const dir = temp(t);
@@ -68,16 +85,15 @@ for (const failure of ['行の途中', '改行', '改行と切り戻し']) {
         const first = fs.readFileSync(output, 'utf8');
         spool.append(ids[1], fields, data[1]);
         const write = fs.writeSync;
-        // 本文の一部または改行の直前まで実際に書いてから失敗させる。
-        const mock =
-            failure === '行の途中'
-                ? t.mock.method(fs, 'writeSync', (fd, buffer, offset) => {
-                      write(fd, buffer, offset, 3);
-                      throw error('EIO');
-                  })
-                : t.mock.method(fs, 'writeFileSync', () => {
-                      throw error('EIO');
-                  });
+        // 本文または改行の一部を実際の末尾位置に書いてから失敗させる。
+        const mock = t.mock.method(fs, 'writeSync', (fd, buffer, offset, length, position) => {
+            assert.equal(position, fs.fstatSync(fd).size);
+            if (failure === '行の途中' || buffer.toString('utf8', offset, offset + length) === '\r\n') {
+                write(fd, buffer, offset, failure === '行の途中' ? 3 : 1, position);
+                throw error('EIO');
+            }
+            return write(fd, buffer, offset, length, position);
+        });
         if (failure === '改行と切り戻し') {
             const truncate = t.mock.method(fs, 'ftruncateSync', () => {
                 throw error('ENOSPC');
