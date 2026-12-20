@@ -34,6 +34,15 @@
 | テストデータ            | 既存の `TestDataFactory` の呼び出しは `TestDataFactoryTest` に限る。                                                                                                                                                                                                                                       |
 | アクセシビリティ        | 重要な LWC テストでは対象 DOM に対して `toBeAccessible()` で検証する。                                                                                                                                                                                                                                     |
 
+### データテーブル
+
+[共通の開発ルール](agent-development-rules.md#データテーブル)と[一覧の共通仕様](../specifications/lwc/index.md#データテーブル)を適用する。表の種類に応じて `salesforceApiUtils` を次のように使う。
+
+| 種類               | 実装                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 標準データテーブル | 検索やページ移動で表を再生成する場合は、`DatatablePreferences` で列操作と手動の幅変更を復元する。               |
+| SLDS の表          | 列設定、ドラッグ、キーボード操作には `TableColumnsMixin` を再利用し、画面離脱時に `cancelColumnDrag()` を呼ぶ。 |
+
 ### アプリケーションと権限
 
 | 項目                   | 内容                                                                                                                                                                                                                      |
@@ -75,15 +84,15 @@
 
 ### 静的解析
 
-| 項目          | 内容                                                                                                                                                  |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ESLint        | [静的解析](agent-development-rules.md#静的解析)の JavaScript 検査には `npm run lint` を使う。運用スクリプトの対象は `scripts/**/*.js` とする。        |
-| Code Analyzer | 全件解析には原則として `npm run code-analyzer` または `npm run code-analyzer:ci` を使う。両方とも `--target force-app` を指定している。               |
-| 個別解析      | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。                           |
-| 結果とログ    | `--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。                                                        |
-| 出力先の制限  | リポジトリ直下へ `code-analyzer-results-*` を出力しない。                                                                                             |
-| 外部の手順    | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。 |
-| SLDS Linter   | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                       |
+| 項目          | 内容                                                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ESLint        | [静的解析](agent-development-rules.md#静的解析)の JavaScript 検査には `npm run lint` を使う。運用スクリプトの対象は `scripts/**/*.js` とする。                                     |
+| Code Analyzer | 全件解析には原則として `npm run code-analyzer` または `npm run code-analyzer:ci` を使う。両方とも `--target force-app` を指定している。                                            |
+| 個別解析      | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。                                                        |
+| 結果とログ    | [個別実行](../../logs/code-analyzer/code-analyzer-guide.md#対象を限定した確認)では、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。 |
+| 出力先の制限  | リポジトリ直下へ `code-analyzer-results-*` を出力しない。                                                                                                                          |
+| 外部の手順    | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                              |
+| SLDS Linter   | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                                                    |
 
 `logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しない。
 

@@ -99,16 +99,16 @@ npm ci
 
 #### 導入手順
 
-| 手順 | 操作・確認内容                                                                   |
-| ---- | -------------------------------------------------------------------------------- |
-| 1    | `.prettierrc` に 4 spaces 前提の Prettier 設定を入れる。                         |
-| 2    | `.prettierignore` で整形対象外を確認する。                                       |
-| 3    | `package.json` に scripts、`lint-staged`、必要な devDependencies を揃える。      |
-| 4    | `npm install` で `package-lock.json` を更新する。                                |
-| 5    | `npm run prettier` を実行し、初回整形差分を確認する。                            |
-| 6    | `npm run prettier:verify` を実行する。                                           |
-| 7    | Apex を含む場合は、必要に応じて `sf code-analyzer run` と Apex test を実行する。 |
-| 8    | このドキュメントと同じ粒度で、対象プロジェクトの setup docs に採用内容を残す。   |
+| 手順 | 操作・確認内容                                                                    |
+| ---- | --------------------------------------------------------------------------------- |
+| 1    | `.prettierrc` に 4 spaces 前提の Prettier 設定を入れる。                          |
+| 2    | `.prettierignore` で整形対象外を確認する。                                        |
+| 3    | `package.json` に scripts、`lint-staged`、必要な devDependencies を揃える。       |
+| 4    | `npm install` で `package-lock.json` を更新する。                                 |
+| 5    | `npm run prettier` を実行し、初回整形差分を確認する。                             |
+| 6    | `npm run prettier:verify` を実行する。                                            |
+| 7    | Apex を含む場合は、必要に応じて `npm run code-analyzer` と Apex test を実行する。 |
+| 8    | このドキュメントと同じ粒度で、対象プロジェクトの setup docs に採用内容を残す。    |
 
 #### 確認コマンド
 
@@ -119,10 +119,10 @@ npm run prettier:verify
 git diff
 ```
 
-Apex があるプロジェクトでは、必要に応じて次も確認する。
+このプロジェクトでは、必要に応じて次のコマンドで確認する。全件解析と組織テストは[テストと解析の実行確認](../development/agent-development-rules.md#テストと解析の実行確認)に従う。
 
 ```sh
-sf code-analyzer run --target force-app
+npm run code-analyzer
 sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-org <alias>
 ```
 

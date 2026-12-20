@@ -42,13 +42,19 @@ logs/code-analyzer/ci.json
 
 変更ファイルだけを解析するなど、`sf code-analyzer run` を直接実行する場合は、解析対象を `--target` で明示し、解析結果と実行ログの両方を `logs/code-analyzer/` 配下へ保存します。
 
-```sh
-sf code-analyzer run \
-  --rule-selector Recommended \
-  --target force-app/main/default/classes/Example.cls \
-  --output-file logs/code-analyzer/scoped.json \
-  --include-fixes \
-  2>&1 | tee logs/code-analyzer/scoped.log
+次の例は Bash または Zsh で実行します。severity 1〜5 の指摘を失敗とし、解析が失敗したときは `tee` が成功しても終了コードが非ゼロになるようにします。
+
+```bash
+(
+  set -o pipefail
+  sf code-analyzer run \
+    --rule-selector Recommended \
+    --target force-app/main/default/classes/Example.cls \
+    --severity-threshold 5 \
+    --output-file logs/code-analyzer/scoped.json \
+    --include-fixes \
+    2>&1 | tee logs/code-analyzer/scoped.log
+)
 ```
 
 外部取得物のコマンド例が `./code-analyzer-results-*` を指定していても、このリポジトリでは使用しません。出力先だけを `logs/code-analyzer/` 配下へ置き換えます。

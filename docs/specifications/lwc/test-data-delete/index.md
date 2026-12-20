@@ -176,7 +176,9 @@ WITH SYSTEM_MODE
 
 ### 既知の差異・確認事項
 
-なし。
+差異なし。[Issue #782](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/782)、[PR #1298](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/1298) と照合し、削除範囲、実行権限、Scratch Org・Sandbox に限定する受付条件が一致した。
+
+手動作成分も削除対象に含むため、実行前に対象組織の管理者に削除範囲と残すべきデータの有無を確認する。
 
 ### テストコード
 

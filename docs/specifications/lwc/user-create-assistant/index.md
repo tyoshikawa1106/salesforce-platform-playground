@@ -165,6 +165,10 @@ WITH USER_MODE
 
 ### 既知の差異・確認事項
 
+差異なし。[Issue #1040](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1040)、[Issue #1042](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1042)、[Issue #1067](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1067) と照合し、ユーザーのコピー、権限の引き継ぎ、本人の無効化防止、保存結果が不明な場合の案内が一致した。
+
+導入先のユーザー管理担当者に、画面で入力できる項目と表示順が登録要件を満たすか確認する。
+
 標準項目のグループと表示順は設定画面を参考にした画面定義。Salesforce の設定画面に対する組織別のレイアウト変更をそのまま再現する構成ではない。
 
 ### テストコード

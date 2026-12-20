@@ -137,7 +137,7 @@
 
 ### 既知の差異・確認事項
 
-比較対象となる外部要求文書は未確認。現行実装は、会話で確認した表示要件とリポジトリ内の実装を基準に記載している。
+差異なし。[Issue #531](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/531)、[Issue #1024](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1024) と照合し、顧客・会社の各タブで現在のケースを先頭に置き、ほかのケースを作成日時の降順で並べ、合計最大 20 件を表示することを確認した。
 
 ### テストコード
 

@@ -128,6 +128,10 @@ npm run setup:org-explorer -- --verify
 
 ### 既知の差異・確認事項
 
+差異なし。[Issue #836](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/836) と照合し、Scratch Org に限定し、再実行時に既存のロールとユーザーを維持する動作が一致した。
+
+対象組織の管理者に、デモ用ユーザーの作成条件と組織固有の入力規則を確認する。
+
 特定のカスタム検証やUser自動化が追加された組織では、その制約によって停止する場合がある。定義は合成データであり、実在する会社・個人の情報を参照しない。
 
 ### テストコードと確認内容

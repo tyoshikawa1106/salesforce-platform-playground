@@ -256,7 +256,9 @@ ORDER BY CreatedDate DESC, Id DESC LIMIT 201
 
 ### 既知の差異・確認事項
 
-未確認：Chromeでの所有者検索・保存操作は、開発組織へ反映後に確認する。個人取引先が有効な組織での除外分岐は、対応する組織での検証が必要。
+差異なし。[Issue #786](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/786) と照合し、法人取引先の検索と最大 200 件単位の編集・保存を確認した。
+
+開発組織への反映後に Chrome で所有者検索と保存を確認する。個人取引先が有効な組織での除外分岐は、対応する組織での検証が必要。
 
 ### テストコード
 
