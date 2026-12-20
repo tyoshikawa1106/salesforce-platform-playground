@@ -38,11 +38,11 @@
 | `SandboxMaskingSelector`           | `SandboxMaskingSelectorTest`           |
 | `SandboxMaskingWrapper`            | `SandboxMaskingWrapperTest`            |
 
-| 対象資材                                                                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SandboxMaskingPreviewWrapper` は件数・項目一覧・ラベル・手動入力の初期値を返す。                                                                               |
-| `SandboxMaskingObjectService` が対象オブジェクト、`SandboxMaskingManualFieldService` が手動項目、`SandboxMaskingStandardRules` が既定項目の置換方法を判定する。 |
-| これらの組み合わせは `SandboxMaskingControllerTest` と `SandboxMaskingServiceTest` で検証する。                                                                 |
+| 対象資材                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SandboxMaskingPreviewWrapper` は件数・項目一覧・ラベル・手動入力の初期値を返す。                                                                                                                                                                              |
+| 画面とバッチは `SandboxMaskingObjectService` から対象の定義を直接取得する。<br>`SandboxMaskingService` は受付時に既定対象を検証し、手動指定の解析を `SandboxMaskingManualFieldService` に依頼する。既定の置換方法は `SandboxMaskingStandardRules` が判定する。 |
+| これらの組み合わせは `SandboxMaskingControllerTest` と `SandboxMaskingServiceTest` で検証する。                                                                                                                                                                |
 
 ---
 

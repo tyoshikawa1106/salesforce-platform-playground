@@ -76,7 +76,7 @@ private with sharing class SandboxMaskingBatchServiceTest {
             Map<String, List<String>> selection = definition.resolveManualFields(
                 new Map<String, String>{'Account' => 'Description'}
             );
-            Map<String, String> rules = definition.getRulesFor(definition.getObject('Account'), selection.get('Account'));
+            Map<String, String> rules = definition.getRulesFor(objects.describeTarget('Account'), selection.get('Account'));
             Test.startTest();
             List<SObject> updates = service.buildUpdates(new SandboxMaskingBatchWrapper.ScopeInput(new List<Account>{source}, 5111222), rules, Account.SObjectType).records;
             update as user updates;

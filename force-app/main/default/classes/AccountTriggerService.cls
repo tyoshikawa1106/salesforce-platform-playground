@@ -13,47 +13,31 @@ public with sharing class AccountTriggerService {
     private static final String LIMITED_COMPANY_FORMAL = '有限会社';
 
     /**
-     * 登録前の取引先名補正
-     *
-     * @param accounts Trigger.new から渡された取引先レコード
+     * 取引先名の補正結果
+     * @param accounts 登録・更新前の取引先一覧。入力レコードは変更しない
+     * @param oldAccountMap 更新前の取引先。登録時は null
+     * @return 登録前は ID がないため、入力順の添字をキーに変更が必要な名称だけを返す
      */
-    public void normalizeAccountNamesForInsert(List<Account> accounts) {
-        // 作成前レコードは旧値なしで名称補正を判定
-        normalizeNames(accounts, null);
-    }
-
-    /**
-     * 更新前の取引先名補正
-     *
-     * @param accounts Trigger.new から渡された取引先レコード
-     * @param oldAccountMap Id をキーにした変更前の取引先レコード
-     */
-    public void normalizeChangedAccountNamesForUpdate(List<Account> accounts, Map<Id, Account> oldAccountMap) {
-        // 更新前後の差分を使って変更された名称だけを補正
-        normalizeNames(accounts, oldAccountMap);
-    }
-
-    /**
-     * 取引先一覧の名称の正規化
-     * @param accounts 対象の取引先一覧
-     * @param oldAccountMap 更新前の取引先をIDで引けるマップ
-     */
-    private void normalizeNames(List<Account> accounts, Map<Id, Account> oldAccountMap) {
-        // 空リストではトリガー処理を即時終了
-        Boolean hasAccounts = accounts != null && !accounts.isEmpty();
-        if (!hasAccounts) {
-            return;
+    public Map<Integer, String> getNormalizedNames(List<Account> accounts, Map<Id, Account> oldAccountMap) {
+        Map<Integer, String> names = new Map<Integer, String>();
+        if (accounts == null) {
+            return names;
         }
 
-        for (Account accountRecord : accounts) {
-            // レコード単位で補正対象かを判定
-            Boolean shouldNormalize = shouldNormalizeName(accountRecord, oldAccountMap);
-            if (!shouldNormalize) {
+        for (Integer index = 0; index < accounts.size(); index++) {
+            Account accountRecord = accounts[index];
+            // 旧値から変更された名称と新規の名称だけを補正
+            if (!shouldNormalizeName(accountRecord, oldAccountMap)) {
                 continue;
             }
 
-            accountRecord.Name = normalizeName(accountRecord.Name);
+            // 略称がない場合は反映対象に含めない
+            String normalized = normalizeName(accountRecord.Name);
+            if (!normalized.equals(accountRecord.Name)) {
+                names.put(index, normalized);
+            }
         }
+        return names;
     }
 
     /**

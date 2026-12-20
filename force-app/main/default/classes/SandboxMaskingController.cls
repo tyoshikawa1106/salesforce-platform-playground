@@ -24,7 +24,7 @@ public with sharing class SandboxMaskingController {
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 権限確認済みの追加候補を画面へ返却
-            List<SandboxMaskingWrapper> options = service.listAdditionalObjects();
+            List<SandboxMaskingWrapper> options = objects.listAdditional();
             return options;
         } catch (SandboxMaskingService.MaskingException e) {
             throw createMaskingError(e);
@@ -66,7 +66,7 @@ public with sharing class SandboxMaskingController {
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
             // 選択されたオブジェクトの対応可否を確認
-            Schema.DescribeSObjectResult info = service.getObject(objectName);
+            Schema.DescribeSObjectResult info = objects.describeTarget(objectName);
             // 各対象項目と置換方法を決定
             List<SandboxMaskingWrapper> fields = service.getFields(info);
             return fields;
@@ -93,7 +93,7 @@ public with sharing class SandboxMaskingController {
             // 既定対象と追加項目を実行順に整列
             List<String> displayOrder = SandboxMaskingService.getRunOrder(INITIAL_MANUAL_FIELDS.keySet());
             for (String name : displayOrder) {
-                Schema.DescribeSObjectResult info = service.getObject(name);
+                Schema.DescribeSObjectResult info = objects.describeTarget(name);
                 // 実際の実行条件でプレビュー件数を算出
                 String recordFilter = service.getRecordFilter(name);
                 // 実行時と同じ条件で対象件数を取得
@@ -154,12 +154,6 @@ public with sharing class SandboxMaskingController {
             List<UserPermissionAccess> permissions = selector.selectPermissions();
             // 組織区分と権限を確認して対象外の操作を拒否
             service.requireAccess(permissions);
-            // バッチと同じ順序で検証する既定対象を取得
-            List<String> order = SandboxMaskingService.getRunOrder();
-            // 実行順に各オブジェクトの利用可否を確認
-            for (String name : order) {
-                service.getObject(name);
-            }
             // 手動指定と自動項目だけで実行する追加対象を一括で検証
             Map<String, List<String>> selection = service.resolveManualFields(fieldsByObject);
             // 最初の取引先バッチの処理単位を手動指定に合わせて調整

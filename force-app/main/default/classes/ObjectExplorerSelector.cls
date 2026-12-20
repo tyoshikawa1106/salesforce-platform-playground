@@ -1,7 +1,7 @@
 /**
  * オブジェクトエクスプローラー画面
  */
-public inherited sharing class ObjectExplorerSelector {
+public with sharing class ObjectExplorerSelector {
 
     /**
      * 日時取得対象の項目名と ID

@@ -112,48 +112,15 @@ public with sharing class SandboxMaskingService {
     }
 
     /**
-     * 手動で追加できるオブジェクトの一覧
-     * @return 追加候補
-     */
-    public List<SandboxMaskingWrapper> listAdditionalObjects() {
-        // 手動設定で追加できるオブジェクトだけを返却
-        return this.objects.listAdditional();
-    }
-
-    /**
-     * 更新可能な対象オブジェクトの定義
-     * @param objectName 対象 API 名
-     * @return 検証済みの定義
-     */
-    public Schema.DescribeSObjectResult getObject(String objectName) {
-        // スキーマと権限を確認した対象の定義を返却
-        return this.objects.describeTarget(objectName);
-    }
-
-    /**
-     * 個人取引先の利用判定
-     * @return 個人取引先の種別項目が存在する場合 true
-     */
-    public Boolean hasPersonAccounts() {
-        return SandboxMaskingStandardRules.usesPersonAccounts();
-    }
-
-    /**
-     * オブジェクト別のマスキングルール
-     * @param info 対象オブジェクト定義
-     * @return 項目 API 名と固定の置換方法
-     */
-    public Map<String, String> getRulesFor(Schema.DescribeSObjectResult info) {
-        // 自動で適用できる項目別の置換方式を返却
-        return this.standard.getFixedRules(info);
-    }
-
-    /**
-     * 一括実行の手動設定を正式な項目名へ変換
+     * 一括実行の既定対象と手動設定の検証
      * @param inputs オブジェクト別の入力
      * @return 対象別の検証済み項目名
      */
     public Map<String, List<String>> resolveManualFields(Map<String, String> inputs) {
+        // 既定対象が利用できない場合は手動設定の解析前に受付を中止
+        for (String name : STANDARD_ORDER) {
+            this.objects.describeTarget(name);
+        }
         // 画面入力を検証済みの対象別項目一覧に変換
         return this.manual.parseSelection(inputs);
     }
@@ -191,7 +158,7 @@ public with sharing class SandboxMaskingService {
         if (names == null || names.isEmpty()) {
             return standardSize;
         }
-        Map<String, Schema.SObjectField> fields = getObject(objectName).fields.getMap();
+        Map<String, Schema.SObjectField> fields = this.objects.describeTarget(objectName).fields.getMap();
         Integer characters = 0;
         for (String name : names) {
             characters += fields.get(name).getDescribe().getLength();
@@ -207,7 +174,7 @@ public with sharing class SandboxMaskingService {
      */
     public List<SandboxMaskingWrapper> getFields(Schema.DescribeSObjectResult info) {
         // 画面の項目ごとに表示する自動置換方式を取得
-        Map<String, String> rules = getRulesFor(info);
+        Map<String, String> rules = this.standard.getFixedRules(info);
         Map<String, Schema.SObjectField> available = info.fields.getMap();
         List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
         for (String name : rules.keySet()) {
@@ -225,7 +192,7 @@ public with sharing class SandboxMaskingService {
      * @return 個人取引先に対応する Contact を除く条件
      */
     public String getRecordFilter(String objectName) {
-        return objectName == 'Contact' && hasPersonAccounts() ? ' WHERE' +
+        return objectName == 'Contact' && SandboxMaskingStandardRules.usesPersonAccounts() ? ' WHERE' +
             ' IsPersonAccount = false' : '';
     }
 
@@ -236,7 +203,7 @@ public with sharing class SandboxMaskingService {
      */
     public Schema.DescribeSObjectResult getAdditionalObject(String name) {
         // 選択対象のスキーマと利用条件を検証
-        Schema.DescribeSObjectResult info = getObject(name);
+        Schema.DescribeSObjectResult info = this.objects.describeTarget(name);
         // 既定の対象を重複して選択させない
         List<String> defaults = SandboxMaskingService.getRunOrder();
         // 追加対象として指定された既定オブジェクトを拒否
