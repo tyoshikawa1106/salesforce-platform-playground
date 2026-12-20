@@ -141,7 +141,7 @@ SELECT Id FROM {対象オブジェクト} WHERE {削除対象条件} ALL ROWS
 
 ### 既知の差異・確認事項
 
-比較状態は未確認。対象組織の管理者に、削除対象の範囲と既存の自動化による影響が運用要件に合うか確認する。
+差異なし。[Issue #782](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/782)、[PR #1298](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/1298) と照合し、実行環境、子から親への処理順、残件や失敗による停止条件、結果通知が一致した。
 
 | 項目           | 内容                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------- |

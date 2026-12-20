@@ -113,11 +113,11 @@ SELECT Id FROM Account
 
 ### 既知の差異・確認事項
 
-比較状態は差異あり。[Issue #772](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/772) の実行対象に含まれる Developer Edition では、現行のバッチは削除を開始しない。導入先の管理者に実行環境と履歴保存の要件を確認する。
+差異なし。[PR #774](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/774)、[PR #1212](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/1212)、[PR #1298](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/1298) と照合し、独自の履歴保存や補完処理を設けず、取引先の行ロックと実行中ジョブの確認を併用する設計、および Scratch Org・Sandbox に限定する実行条件が一致した。
 
 | 項目         | 内容                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 比較元       | 比較元の設計方針にある履歴保存・履歴ベースの排他・補完処理は採用していない。複数scopeの実動作、実メール到達、Chromeでの削除操作は別途検証が必要。                   |
+| 実機確認     | 複数スコープの処理、メールの到達、Chrome での削除操作は別途検証する。                                                                                               |
 | メール       | メールは「【集計結果】」「【実行条件】」「【エラーコード別の件数】」の順に構成する。                                                                                |
 | 取引先情報   | 取引先名・取引先ID・DMLメッセージは集計に保持せず、通知にも含めない。                                                                                               |
 | 失敗時       | 失敗した取引先ごとに同じコードを一度だけ数え、全スコープの合計をコード順に表示する。                                                                                |

@@ -207,7 +207,7 @@ ORDER BY CreatedDate DESC, Id DESC LIMIT :size
 
 ### 既知の差異・確認事項
 
-比較状態は未確認。対象組織の運用担当者に、必要な履歴期間と想定件数での応答時間の要件を確認する。
+差異なし。[Issue #1131](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1131)、[Issue #1295](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1295) と照合し、予約・履歴・クラス定義の照会と、ジョブ履歴の ID・種別を画面から除いて CSV に残す仕様が一致した。
 
 長期間の実績が必要なときは、対象期間の履歴が組織に残っているか確認する。クラス定義だけで業務上の運用有無を確定しない。大量データでの応答時間とブラウザーのメモリー使用量は対象組織で確認する。
 
