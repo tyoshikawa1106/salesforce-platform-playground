@@ -62,6 +62,19 @@ async function flushPromises() {
 }
 
 describe('c-object-metrics-overview', () => {
+    it('同じ画面でgetObjectMetricsの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        await flushPromises();
+        getObjectMetrics.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getObjectMetrics.emit(countResponse);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('.c-counts button')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     beforeEach(() => {
         Object.defineProperty(window, 'scrollTo', {
             value: jest.fn(),

@@ -25,6 +25,23 @@ describe('c-object-record-search form flows', () => {
         jest.restoreAllMocks();
     });
 
+    it.each([['Create', 'Edit'], ['Edit', 'Create']])('%sレイアウトの診断を同じモードの復旧時だけ解除する', async (mode, otherMode) => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        emitObjectInfo();
+        await flushPromises();
+        getLayout.emitError({ body: { message: '取得失敗' }, status: 500 }, (config) => config.mode === mode);
+        await flushPromises();
+        emitLayout({ mode: otherMode });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        emitLayout({ mode });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('isConnectedが公開されない環境でも接続中は作成モーダルを開く', async () => {
         /**
          * 接続状態を取得できない実行環境を再現する

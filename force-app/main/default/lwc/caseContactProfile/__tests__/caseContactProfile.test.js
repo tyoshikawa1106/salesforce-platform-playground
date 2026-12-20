@@ -136,6 +136,40 @@ const createCaseRecord = ({
 });
 
 describe('c-case-contact-profile', () => {
+    it.each([
+        [CONTACT_RECORD_ID, CASE_ACCOUNT_RECORD_ID],
+        [CASE_ACCOUNT_RECORD_ID, CONTACT_RECORD_ID]
+    ])('関連先%sの診断は別の関連先が成功しても残し、同じ取得の復旧時に消す', async (failedId, otherId) => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        getRelatedListCount.emitError(
+            { body: { message: '取得失敗' }, status: 500 },
+            (config) => config.parentRecordId === failedId
+        );
+        await flushPromises();
+        emitCaseCount(otherId, 0);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        emitCaseCount(failedId, 0);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
+    it('同じ画面でgetRecordの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        await flushPromises();
+        getRecord.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        expect(mockGenerateUrl).toHaveBeenCalled();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('ケース切替直後は旧プロフィールとリンクを表示しない', async () => {
         const element = createComponent();
         getRecord.emit(createCaseRecord({contactName: 'previous-case-contact'}));

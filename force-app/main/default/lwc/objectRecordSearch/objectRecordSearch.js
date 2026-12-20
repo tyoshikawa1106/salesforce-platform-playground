@@ -278,6 +278,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             if (result.error) {
                 // オブジェクト情報の取得失敗を記録
                 this.reportClientError(result.error, 'wiredObjectInfo', 'wire');
+            } else if (result.data && this.clientError?.operation === 'wiredObjectInfo') {
+                // この取得処理の復旧時だけ診断を解除
+                this.clientError = undefined;
             }
             // 既定レコードタイプと項目権限をフォーム状態へ反映
             this.updateFormState();
@@ -305,6 +308,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             if (result.error) {
                 // 新規作成レイアウトの取得失敗を記録
                 this.reportClientError(result.error, 'wiredCreateLayout', 'wire');
+            } else if (result.data && this.clientError?.operation === 'wiredCreateLayout') {
+                // この取得処理の復旧時だけ診断を解除
+                this.clientError = undefined;
             }
             // 作成項目と新規ボタンの可否を更新
             this.updateFormState();
@@ -336,6 +342,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             if (result.error) {
                 // 編集レイアウトの取得失敗を記録
                 this.reportClientError(result.error, 'wiredEditLayout', 'wire');
+            } else if (result.data && this.clientError?.operation === 'wiredEditLayout') {
+                // この取得処理の復旧時だけ診断を解除
+                this.clientError = undefined;
             }
             // 編集対象に対応するレイアウトが確定してからフォームを開く
             if ((result.data || result.error) && this.pendingEditLayout) {
