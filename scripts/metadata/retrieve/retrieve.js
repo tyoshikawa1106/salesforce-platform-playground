@@ -235,24 +235,6 @@ function collectWarnings(...warningGroups) {
     return [...warnings];
 }
 
-// Metadata APIのfilePropertiesを配列へ揃える。
-function normalizeFileProperties(fileProperties) {
-    // 複数件の標準応答はそのまま利用する。
-    if (Array.isArray(fileProperties)) {
-        // 複数のファイル情報は応答順を維持
-        return fileProperties;
-    }
-
-    // 1件だけオブジェクトで返る応答も同じ集計へ含める。
-    if (fileProperties && typeof fileProperties === 'object') {
-        // 一件の応答も同じ一覧形式で返却
-        return [fileProperties];
-    }
-
-    // 未返却または不正な値はAPI件数を確認できない状態として空配列にする。
-    return [];
-}
-
 // Metadata APIファイルをmetadata type別の件数へ集計する。
 function countMetadataApiFilesByType(fileProperties) {
     // type名ごとの件数を重複なく保持する。
@@ -335,6 +317,11 @@ function parseRetrieveCommandResult(commandResult) {
         };
     }
 
+    // 省略可能な成否フラグも、明示された場合は真偽値に限る。
+    if ([result.done, result.success].some((value) => value !== undefined && typeof value !== 'boolean')) {
+        return { outcome: 'failure', error: 'retrieveの完了・成功フラグが不正です。', warnings: topLevelWarnings };
+    }
+
     // 対応済みのCLI応答形式に取得ファイル一覧があることを確認する。
     const hasFileResults = Array.isArray(result.files) || Array.isArray(result.inboundFiles);
 
@@ -354,6 +341,8 @@ function parseRetrieveCommandResult(commandResult) {
     const failedFiles = [];
     // 成功したファイルだけを数えるために分離
     const retrievedFiles = [];
+    // 空白だけの識別子や数値をファイル名として数えない。
+    const hasName = (value) => typeof value === 'string' && value.trim().length > 0;
     // 取得応答をファイルごとに分類
     for (const file of files) {
         // CLIの状態または診断で失敗を判定
@@ -362,7 +351,11 @@ function parseRetrieveCommandResult(commandResult) {
             const component = [file.type, file.fullName].filter(Boolean).join(':');
             // 詳細がなければ資材名か対象不明の案内を記録
             failedFiles.push(getWarningText(file) || component || '取得失敗（対象不明）');
-        } else if (file?.filePath || file?.fileName || (file?.type && file.fullName)) {
+        } else if (
+            hasName(file?.filePath) ||
+            hasName(file?.fileName) ||
+            (hasName(file?.type) && hasName(file?.fullName))
+        ) {
             // 失敗のない資材を集計対象に追加
             retrievedFiles.push(file);
         } else {
@@ -384,18 +377,21 @@ function parseRetrieveCommandResult(commandResult) {
     // 取得成功したfile responseからcomponent識別子を作る。
     for (const file of retrievedFiles) {
         // typeとfullNameがある通常応答をcomponent単位へまとめる。
-        if (file?.type && file?.fullName) {
+        if (hasName(file?.type) && hasName(file?.fullName)) {
             // sourceとmeta XMLの重複を除外するキーを追加する。
             components.add(`${file.type}\u0000${file.fullName}`);
         }
     }
 
-    // filePropertiesが返った場合だけMetadata API側のファイル件数を確定する。
-    const hasFileProperties = result.fileProperties !== undefined && result.fileProperties !== null;
-    // 単一オブジェクトと配列の両方を同じ件数集計へ揃える。
-    const fileProperties = normalizeFileProperties(result.fileProperties);
+    // 単一オブジェクトと配列を同じ形式にし、未返却と0件を区別する。
+    const properties = result.fileProperties;
+    const fileProperties = Array.isArray(properties) ? properties : [properties].filter((item) => item != null);
+    // 不正な要素を取得済みファイルとして数えない。
+    if (fileProperties.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+        return { outcome: 'failure', error: 'retrieveのfilePropertiesが不正です。', warnings };
+    }
     // source変換後のfilesとは別に、Metadata API上限判定に使う件数を保持する。
-    const apiFileCount = hasFileProperties ? fileProperties.length : undefined;
+    const apiFileCount = properties == null ? undefined : fileProperties.length;
     // 上限に近づいた原因を追加API呼び出しなしでmetadata type別に集計する。
     const metadataTypeCounts = countMetadataApiFilesByType(fileProperties);
     // 10,000件ちょうども取得完了と断定せず、manifest分割が必要な結果として扱う。

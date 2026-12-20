@@ -2552,3 +2552,16 @@ test('接続先の省略と空の接続先指定を区別する', () => {
         }
     }
 });
+
+test('ハイフンで始まる相対パスを再開コマンドから読み戻せる', () => {
+    for (const mode of ['records', 'record-fields-preview']) {
+        const cwd = process.cwd();
+        const settings = parseOptions(['--fields', './-fields.txt', '--output', './-data.csv'], mode);
+        const command = buildResumeCommand(settings, mode, 'demo', path.resolve(cwd, settings.output), cwd);
+        const args = command.split(' -- ')[1].replaceAll("'", '').split(' ');
+        const resumed = parseOptions(args, mode);
+        assert.equal(path.resolve(cwd, resumed.fields), path.resolve(cwd, settings.fields));
+        assert.equal(path.resolve(cwd, resumed.output), path.resolve(cwd, settings.output));
+        assert.equal(resumed.resume, true);
+    }
+});

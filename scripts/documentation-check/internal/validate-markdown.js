@@ -3,6 +3,10 @@
 
 const path = require('node:path');
 
+// 見出し直後は新しい段落またはコード例を開始できる。
+const headingPattern = /^ {0,3}(#{1,6})[ \t]+(.+)$/;
+const indentPattern = /^(?: {4}| {0,3}\t)/;
+
 // Markdown内の記述場所にかかわらず拒否する文字列ルール。
 const unsafeLineRules = Object.freeze([
     {
@@ -27,7 +31,7 @@ const unsafeCommandRules = Object.freeze([
     },
     {
         message: 'winget管理対象全体ではなく更新対象を個別に指定してください。',
-        pattern: /^winget\s+upgrade\s+--all(?:\s|$)/i
+        pattern: /^winget\s+upgrade(?:\s+\S+)*\s+--all(?:\s|$)/i
     },
     {
         message: 'Homebrew管理対象全体を確認なしで変更しないでください。',
@@ -169,9 +173,9 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
             inParagraph = false;
             return;
         }
-        if (!inParagraph && /^(?: {4}| {0,3}\t)/.test(line)) return;
+        if (!inParagraph && indentPattern.test(line)) return;
 
-        const headingMatch = line.match(/^ {0,3}(#{1,6})[ \t]+(.+)$/);
+        const headingMatch = line.match(headingPattern);
         inParagraph = !headingMatch;
 
         // 見出しの場合だけレベル、H1件数、アンカーを更新する。
@@ -256,19 +260,35 @@ function getNextFenceMarker(line, currentMarker) {
     return { isFenceLine: closesFence, marker: closesFence ? null : currentMarker };
 }
 
-// コード例の行からshell promptとインデントを除いたコマンドを取得する。
-function getCodeExampleCommand(line, fenceMarker) {
-    // フェンス外ではMarkdownの4-spaceまたはtabインデントもコード例として扱う。
-    const isIndentedCode = /^(?: {4}| {0,3}\t)/.test(line);
-
-    // 通常の説明行はコマンドルールへ渡さない。
-    if (fenceMarker === null && !isIndentedCode) {
-        // コマンド例ではないことをnullで呼び出し元へ伝える。
-        return null;
+// 引用符内やエスケープされた区切りは引数の一部として残す。
+function splitCommands(line) {
+    // 行頭のシェルプロンプトを検査対象から外す。
+    const text = line.trimStart().replace(/^(?:PS(?:\s+[^>]*)?>|[A-Z]:\\[^>]*>|\$)\s*/i, '');
+    const commands = [];
+    let start = 0;
+    let quote = '';
+    for (let index = 0; index < text.length; index++) {
+        const char = text[index];
+        // 単一引用符の中ではバックスラッシュもそのまま扱う。
+        if (char === '\\' && quote !== "'") {
+            index++;
+            continue;
+        }
+        if (quote) {
+            if (char === quote) quote = '';
+        } else if (char === '"' || char === "'") {
+            quote = char;
+        } else if (char === '#' && (!index || /\s/.test(text[index - 1]))) {
+            // コメント中のコマンド例は実行しない。
+            commands.push(text.slice(start, index).trim());
+            return commands.filter(Boolean);
+        } else if (';&|'.includes(char)) {
+            commands.push(text.slice(start, index).trim());
+            start = index + 1;
+        }
     }
-
-    // インデントと代表的なshell promptを除き、実際のコマンド部分へ揃える。
-    return line.trimStart().replace(/^(?:PS(?:\s+[^>]*)?>|[A-Z]:\\[^>]*>|\$)\s*/i, '');
+    commands.push(text.slice(start).trim());
+    return commands.filter(Boolean);
 }
 
 // 1行の内容に一致するルールを、行番号付きの問題へ変換する。
@@ -286,6 +306,9 @@ function validateUnsafeCommandExamples({ content, filePath, projectRoot }) {
     // コマンド限定ルールの適用範囲を判定するためフェンス状態を保持する。
     let fenceMarker = null;
 
+    // 継続行のインデントをコード開始と誤認しない。
+    let inParagraph = false;
+
     // 元の行番号を維持したまま全行の安全性を確認する。
     content.split(/\r\n|[\r\n]/).forEach((line, index) => {
         // 記述場所に依存しない危険な文字列は全行で確認する。
@@ -296,23 +319,22 @@ function validateUnsafeCommandExamples({ content, filePath, projectRoot }) {
         // 次の行のコマンド判定に使用する現在のmarkerへ更新する。
         fenceMarker = fence.marker;
 
-        // フェンス自体はコマンドとして評価しない。
-        if (fence.isFenceLine) {
-            // フェンス記号自体を危険なコマンドとして誤検出しない。
+        // フェンスと空行は段落を終了する。
+        if (fence.isFenceLine || !line.trim()) {
+            inParagraph = false;
             return;
         }
-
-        // コード例の場合だけpromptを除いたコマンドを取り出す。
-        const command = getCodeExampleCommand(line, fenceMarker);
-
-        // 説明文でコマンド名に言及しただけの場合は実行例として扱わない。
-        if (command === null) {
-            // 説明文中のコマンド名を危険な実行例として誤検出しない。
+        // 段落の途中ではインデントされた行も本文として読み進める。
+        if (fenceMarker === null && (inParagraph || !indentPattern.test(line))) {
+            inParagraph = !headingPattern.test(line);
             return;
         }
-
-        // 安全でない実行例に一致した全ルールを問題一覧へ追加する。
-        issues.push(...collectRuleIssues({ filePath, index, projectRoot, rules: unsafeCommandRules, value: command }));
+        // 同じ行の複数コマンドを元の行番号で報告する。
+        for (const command of splitCommands(line)) {
+            issues.push(
+                ...collectRuleIssues({ filePath, index, projectRoot, rules: unsafeCommandRules, value: command })
+            );
+        }
     });
 
     // 全行から収集した安全性の問題を呼び出し元へ返す。
