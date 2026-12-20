@@ -25,7 +25,7 @@ public with sharing class ObjectRecordSearchQueryPlan {
             throw new IllegalArgumentException('検索条件の必須値が不足しています。');
         }
         // 動的 SOQL の FROM 句に使える固定カタログのオブジェクトかを判定
-        Boolean isSupportedObject = isSupportedObject(
+        Boolean isSupportedObject = ObjectMetricCatalog.hasObjectApiName(
             request.context.config.objectApiName
         );
         // 許可済み項目以外で ORDER BY しないよう検証
@@ -56,18 +56,6 @@ public with sharing class ObjectRecordSearchQueryPlan {
             request.context.config != null &&
             request.sortSpec != null &&
             request.fetchSize != null && request.fetchSize > 0 && request.fetchSize <= SEARCH_FETCH_SIZE;
-    }
-
-    /**
-     * 検索対象オブジェクトの判定
-     * @param objectApiName 対象オブジェクトのAPI名
-     * @return 検索対象オブジェクトの判定結果
-     */
-    private static Boolean isSupportedObject(String objectApiName) {
-        Boolean hasObjectApiName = ObjectMetricCatalog.hasObjectApiName(
-            objectApiName
-        );
-        return hasObjectApiName;
     }
 
     /**

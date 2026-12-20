@@ -1882,14 +1882,6 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
     }
 
     /**
-     * 履歴取得の再試行
-     */
-    retryRead() {
-        // 現在のタブの履歴を再度読み込む。
-        return this.read();
-    }
-
-    /**
      * 現在ページの履歴取得
      */
     async read() {

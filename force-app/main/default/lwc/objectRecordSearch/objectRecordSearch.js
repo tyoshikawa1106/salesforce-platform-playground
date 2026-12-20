@@ -9,20 +9,19 @@ import { getLayout } from 'lightning/uiLayoutApi';
 import ObjectRecordFormModal from 'c/objectRecordFormModal';
 import searchRecords from '@salesforce/apex/ObjectRecordSearchController.searchRecords';
 import deleteRecords from '@salesforce/apex/ObjectRecordSearchController.deleteRecords';
-import { createToastMessage } from './objectRecordSearchLogic';
+import { createNextPageState, createPreviousPageState } from './objectRecordSearchState';
 import {
     MASTER_RECORD_TYPE_ID,
     createFormViewState,
     createFormWireState,
     createInitialSearchState,
-    createNextSearchState,
-    createPreviousSearchState,
     createSearchCriteriaState,
     createSearchFailureState,
     createSearchRequest,
     createSearchSuccessState,
     createSortSearchState,
     createTableColumns,
+    createToastMessage,
     hasFormWireInputChanged
 } from './objectRecordSearchLogic';
 
@@ -720,7 +719,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 現在状態からLogicが生成した前ページ検索状態を反映
             this.clearActionMessages();
             this.applySearchState(
-                createPreviousSearchState({
+                createPreviousPageState({
                     // 現在ページ番号から1つ戻す基準を渡す
                     pageNumber: this.pageNumber,
                     // 前ページ境界を解決する履歴を渡す
@@ -748,7 +747,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 現在状態からLogicが生成した次ページ検索状態を反映
             this.clearActionMessages();
             this.applySearchState(
-                createNextSearchState({
+                createNextPageState({
                     // 現在ページ番号から1つ進める基準を渡す
                     pageNumber: this.pageNumber,
                     // 現在境界を履歴へ追加するため既存履歴を渡す

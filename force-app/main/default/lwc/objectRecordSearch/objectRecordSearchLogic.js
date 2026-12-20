@@ -19,9 +19,7 @@ import {
     DEFAULT_SORTED_BY,
     createAccessMessages,
     createInitialPaginationState,
-    createNextPageState,
     createPaginationStateFromResponse,
-    createPreviousPageState,
     normalizeSortDirection
 } from './objectRecordSearchState';
 
@@ -169,33 +167,6 @@ export function createSearchCriteriaState(draftSearchTerm = '') {
         // 新しい検索条件ではカーソル履歴を初期化
         ...createInitialPaginationState()
     };
-}
-
-/**
- * 前ページの検索条件
- */
-export function createPreviousSearchState({ pageNumber, pagePositionHistory }) {
-    // Stateへ現在ページ情報を渡して前ページ境界を解決
-    return createPreviousPageState({ pageNumber, pagePositionHistory });
-}
-
-/**
- * 次ページの検索条件
- */
-export function createNextSearchState({
-    pageNumber,
-    pagePositionHistory,
-    nextPagePosition
-}) {
-    // Stateへ現在ページ情報を渡して次ページ境界を解決
-    return createNextPageState({
-        // 現在ページ番号を渡す
-        pageNumber,
-        // 使用済みページ取得位置履歴を渡す
-        pagePositionHistory,
-        // Apex応答の次ページ取得位置を渡す
-        nextPagePosition
-    });
 }
 
 /**

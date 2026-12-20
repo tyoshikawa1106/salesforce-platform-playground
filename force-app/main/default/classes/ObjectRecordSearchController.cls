@@ -99,7 +99,7 @@ public with sharing class ObjectRecordSearchController {
             }
             ObjectRecordSearchContext context = contextResult.context;
             // 許可済み項目だけで検索用ソート条件を作成
-            ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(
+            ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
                 context,
                 request
             );

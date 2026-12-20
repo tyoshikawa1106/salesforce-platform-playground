@@ -191,16 +191,6 @@ public with sharing class ObjectRecordSearchService {
     }
 
     /**
-     * ソート条件の検証
-     * @param context 検索画面の内部処理状態
-     * @param request 検索条件とページ指定
-     * @return 許可済み項目と方向だけを持つソート条件
-     */
-    public ObjectRecordSearchSortSupport.SortSpec createSortSpec(ObjectRecordSearchContext context, ObjectRecordSearchRequestWrapper request) {
-        return ObjectRecordSearchSortSupport.createSortSpec(context, request);
-    }
-
-    /**
      * 検索・ソート・ページ条件
      *
      * @param context 検索画面の内部処理状態
