@@ -111,7 +111,7 @@ SELECT Id FROM Account WHERE Id IN :candidates WITH SYSTEM_MODE FOR UPDATE
 ```
 
 ```sql
-SELECT Id, Status, NumberOfErrors
+SELECT Id, Status
 FROM AsyncApexJob
 WHERE Id = :jobId AND ApexClass.Name = 'AccountDeleteBatch' AND JobType = 'BatchApex'
 WITH SYSTEM_MODE
@@ -164,7 +164,7 @@ LIMIT 1
 | 3    | 確認中・通信中の二重操作を防止し、確認結果がtrueのときだけApexへ要求する。                                                                                                                                           |
 | 4    | サーバーは組織共通の取引先1件をロックしてから重複を確認。取引先がない場合はジョブの重複確認だけを行う。選択した行のロックに失敗した場合は登録しない。                                                                |
 | 5    | サーバーが返したジョブIDと受付メッセージを表示。受付成功を削除完了とは扱わない。                                                                                                                                     |
-| 6    | 同じジョブの終端状態を再取得するまで再実行を禁止する。                                                                                                                                                               |
+| 6    | 同じジョブの終端状態（`Completed`、`Failed`、`Aborted`）を再取得するまで再実行を禁止する。                                                                                                                           |
 
 ### 制約・注意事項
 

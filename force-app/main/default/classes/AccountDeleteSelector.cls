@@ -24,8 +24,7 @@ public with sharing class AccountDeleteSelector {
         Map<String, Object> binds = new Map<String, Object>{ 'requestedBy' => requestedBy };
         String query = 'SELECT' +
             ' Id' +
-            ', Status' +
-            ', NumberOfErrors ' +
+            ', Status ' +
             'FROM' +
             ' AsyncApexJob' +
             ' WHERE' +
