@@ -46,7 +46,11 @@ function createHeadingAnchor(heading, anchorCounts) {
     // GitHubの見出し正規化順に、装飾、空白、記号を取り除く。
     const baseAnchor = heading
         .toLowerCase()
-        .replace(/(?<![\p{L}\p{N}_])(_{1,3})(?![_\s])(.+?)(?<!\s)\1(?![\p{L}\p{N}_])/gu, '$2')
+        // コード内の下線は強調記号として解釈しない。
+        .replace(
+            /(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)|(?<![\p{L}\p{N}_])(_{1,3})(?![_\s])(.+?)(?<!\s)\3(?![\p{L}\p{N}_])/gu,
+            '$2$4'
+        )
         .replace(/[`*~]/g, '')
         .trim()
         .replace(/\s/g, '-')
@@ -142,14 +146,30 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
         // 同じ長さのバッククォートで囲んだコード例を隠し、前後のリンクやコード付きラベルを残す。
         const linkLine = line.replace(/(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/g, ' ');
         // Markdownのインラインリンクからリンク先部分だけを順番に抽出する。
-        const linkPattern = /\[[^\]]*\]\(([^)]+)\)/g;
+        const linkPattern = /\[[^\]]*\]\(/g;
         // 同じ行に複数あるリンクを順番に保持する変数を用意する。
         let linkMatch;
 
         // 現在行から未処理のリンクが見つかる間は抽出を続ける。
         while ((linkMatch = linkPattern.exec(linkLine)) !== null) {
-            // 前後空白を除いたリンク先を検証用の値として保持する。
-            let target = linkMatch[1].trim();
+            // リンク先の括弧は対応する閉じ括弧までパスに含める。
+            const start = linkMatch.index + linkMatch[0].length;
+            let end = start;
+            let depth = 1;
+            for (; end < linkLine.length; end++) {
+                if (linkLine[end] === '\\') {
+                    end++;
+                    continue;
+                }
+                if (linkLine[end] === '(') depth++;
+                if (linkLine[end] === ')' && --depth === 0) break;
+            }
+            if (depth !== 0) continue;
+            linkPattern.lastIndex = end + 1;
+            let target = linkLine
+                .slice(start, end)
+                .trim()
+                .replace(/\\([()])/g, '$1');
 
             // 山括弧で囲まれた空白入りリンク先は、囲みを外して正規化する。
             if (target.startsWith('<') && target.endsWith('>')) {

@@ -2,7 +2,7 @@
  * Sandboxマスキングバッチ
  */
 @IsTest
-private class SandboxMaskingBatchTest {
+private with sharing class SandboxMaskingBatchTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService definition = new SandboxMaskingService(objects);

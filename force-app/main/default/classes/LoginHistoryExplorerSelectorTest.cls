@@ -2,7 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 @IsTest
-private class LoginHistoryExplorerSelectorTest {
+private with sharing class LoginHistoryExplorerSelectorTest {
 
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
 

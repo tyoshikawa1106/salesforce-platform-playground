@@ -2,7 +2,7 @@
  * 言語・地域設定画面
  */
 @IsTest
-private class UserLocaleSettingsSelectorTest {
+private with sharing class UserLocaleSettingsSelectorTest {
 
     private static UserLocaleSettingsSelector selector = new UserLocaleSettingsSelector();
 

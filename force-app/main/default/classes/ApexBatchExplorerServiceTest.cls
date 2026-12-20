@@ -2,7 +2,7 @@
  * Apexバッチエクスプローラー画面
  */
 @IsTest
-private class ApexBatchExplorerServiceTest {
+private with sharing class ApexBatchExplorerServiceTest {
 
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
 

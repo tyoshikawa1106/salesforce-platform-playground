@@ -54,6 +54,20 @@ test('API参照名のアンダースコアを保持し、インラインコー�
     ]);
 });
 
+test('コード内の下線と括弧を含むリンク先を保ち、後続リンクも抽出する', () => {
+    const parsed = parseMarkdown({
+        content: '# ``_key_`` と _強調_\n[画像](files/a(b(c)).png) [次](<#_key_-と-強調>)',
+        filePath: path.join(projectRoot, 'docs/example.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual([...parsed.anchors], ['_key_-と-強調']);
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'files/a(b(c)).png' },
+        { line: 2, target: '#_key_-と-強調' }
+    ]);
+});
+
 test('コードフェンス内の見出しを無視し、見出しレベルの飛びを報告する', () => {
     // コードフェンスとH1からH3への見出しレベル飛びを含むMarkdownを解析する。
     const filePath = path.join(projectRoot, 'docs/example.md');

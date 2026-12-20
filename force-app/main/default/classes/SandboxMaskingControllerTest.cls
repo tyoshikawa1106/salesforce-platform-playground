@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-private class SandboxMaskingControllerTest {
+private with sharing class SandboxMaskingControllerTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);

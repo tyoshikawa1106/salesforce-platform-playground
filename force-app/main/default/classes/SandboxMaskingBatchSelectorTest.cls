@@ -2,7 +2,7 @@
  * Sandboxマスキングバッチ
  */
 @IsTest
-private class SandboxMaskingBatchSelectorTest {
+private with sharing class SandboxMaskingBatchSelectorTest {
 
     private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
 

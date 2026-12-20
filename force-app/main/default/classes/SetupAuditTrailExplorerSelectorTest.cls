@@ -2,7 +2,7 @@
  * 設定変更履歴エクスプローラー画面
  */
 @IsTest
-private class SetupAuditTrailExplorerSelectorTest {
+private with sharing class SetupAuditTrailExplorerSelectorTest {
 
     private static SetupAuditTrailExplorerSelector selector = new SetupAuditTrailExplorerSelector();
 

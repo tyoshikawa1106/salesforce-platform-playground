@@ -1,4 +1,8 @@
 import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
+
+// 異体字や結合文字を含む名前も、カード間で同じ書記素境界を使う。
+const initialsSegmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+
 /**
  * 組織図データの初期化
  */
@@ -364,7 +368,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
             status,
             memberCountText,
             depth,
-            initials: node.label.slice(0, 1),
+            initials: initialsSegmenter.segment(node.label).containing(0)?.segment ?? '',
             titleText: node.kind === 'USER' ? fieldText(node.title, node.titleState) : status,
             showDepartment:
                 mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.departmentState),

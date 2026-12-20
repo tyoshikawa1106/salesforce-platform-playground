@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-public class SandboxMaskingServiceTest {
+public with sharing class SandboxMaskingServiceTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService service = new SandboxMaskingService(objects);

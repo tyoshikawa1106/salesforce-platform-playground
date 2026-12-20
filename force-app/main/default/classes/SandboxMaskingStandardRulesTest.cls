@@ -2,7 +2,7 @@
  * Sandboxマスキングの標準項目
  */
 @IsTest
-public class SandboxMaskingStandardRulesTest {
+public with sharing class SandboxMaskingStandardRulesTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules(objects);

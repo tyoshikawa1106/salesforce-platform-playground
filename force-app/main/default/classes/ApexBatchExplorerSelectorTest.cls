@@ -2,7 +2,7 @@
  * Apexバッチエクスプローラー画面
  */
 @IsTest
-private class ApexBatchExplorerSelectorTest {
+private with sharing class ApexBatchExplorerSelectorTest {
 
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();

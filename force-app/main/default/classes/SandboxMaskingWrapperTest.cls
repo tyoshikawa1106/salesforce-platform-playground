@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-private class SandboxMaskingWrapperTest {
+private with sharing class SandboxMaskingWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

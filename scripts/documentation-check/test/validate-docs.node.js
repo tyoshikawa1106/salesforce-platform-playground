@@ -35,6 +35,20 @@ test('リンク、アンカー、docs indexからの到達性をまとめて検�
     assert.deepEqual(issues, ['docs/unreachable.md: docs/index.md から辿れません。']);
 });
 
+test('二つ目の#以降も含めてアンカーを照合する', () => {
+    const docsIndex = path.join(projectRoot, 'docs/index.md');
+    const issues = validateDocumentation({
+        docsIndex,
+        docsMarkdownFiles: [docsIndex],
+        fileExists: (file) => file === docsIndex,
+        fragmentMarkdownFiles: [],
+        markdownFiles: [docsIndex],
+        projectRoot,
+        readFile: () => '# Index\n[正](#index) [誤](#index#typo)'
+    });
+    assert.deepEqual(issues, ['docs/index.md:2: アンカーがありません: #index#typo']);
+});
+
 test('不正なURLエンコードをリンク元の問題として報告する', () => {
     // 不正なURLエンコードを含むリンクをメモリ上に用意する。
     const docsIndex = path.join(projectRoot, 'docs/index.md');

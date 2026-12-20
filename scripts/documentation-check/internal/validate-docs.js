@@ -64,7 +64,9 @@ function validateDocumentation({
         // 解析済みのローカルリンクを1件ずつ実ファイルと照合する。
         for (const { line, target } of parsedFiles.get(filePath).localLinks) {
             // URL片をファイルパスとアンカーに分け、相対パスを実ファイルへ解決する。
-            const [rawPath, rawAnchor] = target.split('#', 2);
+            const separator = target.indexOf('#');
+            const rawPath = separator < 0 ? target : target.slice(0, separator);
+            const rawAnchor = separator < 0 ? undefined : target.slice(separator + 1);
             // 不正なURLエンコードを検証全体の例外にせず、リンク単位の問題として扱う。
             let decodedPath;
             // 比較に使う復号後の見出し名を保持
