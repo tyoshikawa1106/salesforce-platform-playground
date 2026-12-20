@@ -2,7 +2,7 @@
  * Sandboxマスキングの対象オブジェクト
  */
 @IsTest
-public class SandboxMaskingObjectServiceTest {
+public with sharing class SandboxMaskingObjectServiceTest {
 
     private static SandboxMaskingObjectService service = new SandboxMaskingObjectService(new SandboxMaskingSelector());
 

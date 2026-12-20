@@ -70,7 +70,6 @@ function getAdditionalDocumentMarkdownFiles(markdownFiles = getManagedMarkdownFi
 
 module.exports = {
     docsIndex,
-    docsRoot,
     fragmentMarkdownFiles,
     getAdditionalDocumentMarkdownFiles,
     getDocsMarkdownFiles,

@@ -2,7 +2,7 @@
  * Apexバッチエクスプローラー画面
  */
 @IsTest
-private class ApexBatchExplorerControllerTest {
+private with sharing class ApexBatchExplorerControllerTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

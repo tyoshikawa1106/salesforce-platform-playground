@@ -2,9 +2,6 @@
  * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteWrapper {
-    // 実行先を画面で識別する組織名
-    @AuraEnabled
-    public String organizationName { get; set; }
     // 実行条件を満たさない理由
     @AuraEnabled
     public String errorMessage { get; set; }
@@ -38,7 +35,6 @@ public with sharing class TestDataDeleteWrapper {
      */
     public TestDataDeleteWrapper() {
         // 画面の表示用データを自然な既定値で初期化
-        this.organizationName = UserInfo.getOrganizationName();
         this.errorMessage = '';
         this.objectNames = new List<String>();
         this.labels = new Map<String, String>();

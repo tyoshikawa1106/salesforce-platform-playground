@@ -1,7 +1,7 @@
 /**
  * 設定変更履歴エクスプローラー画面
  */
-public class SetupAuditTrailExplorerWrapper {
+public with sharing class SetupAuditTrailExplorerWrapper {
 
     // 一覧またはCSVに表示する設定変更履歴
     @AuraEnabled public List<SetupAuditTrail> records { get; set; }

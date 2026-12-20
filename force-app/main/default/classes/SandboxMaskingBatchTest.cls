@@ -2,10 +2,8 @@
  * Sandboxマスキングバッチ
  */
 @IsTest
-private class SandboxMaskingBatchTest {
+private with sharing class SandboxMaskingBatchTest {
 
-    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
-    private static SandboxMaskingService definition = new SandboxMaskingService(objects);
     private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -359,7 +357,7 @@ private class SandboxMaskingBatchTest {
      * @return 有効かつ利用可能なレコードタイプのID。該当なしの場合はnull
      */
     private static Id findPersonRecordType() {
-        if (!definition.hasPersonAccounts()) {
+        if (!SandboxMaskingStandardRules.usesPersonAccounts()) {
             return null;
         }
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);

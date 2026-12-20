@@ -185,27 +185,6 @@ export default class ObjectExplorerLookup extends LightningElement {
         return this.candidatesOpen ? 'object-options' : null;
     }
     /**
-     * 表示範囲内の候補
-     */
-    get lookupOptions() {
-        // 描画範囲の候補を返却
-        return this.candidateView.items;
-    }
-    /**
-     * 候補リスト上端の余白
-     */
-    get candidateTopStyle() {
-        // 先頭側の省略行に必要な余白を設定
-        return this.candidateView.topStyle;
-    }
-    /**
-     * 候補リスト下端の余白
-     */
-    get candidateBottomStyle() {
-        // 末尾側の省略行に必要な余白を設定
-        return this.candidateView.bottomStyle;
-    }
-    /**
      * 候補の空判定
      */
     get noCandidates() {

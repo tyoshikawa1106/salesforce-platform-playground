@@ -51,7 +51,7 @@ private with sharing class ObjectRecordSearchServiceTest {
                 '  Service Alpha  '
             );
             ObjectRecordSearchContext validContext = createAccountContext(service);
-            ObjectRecordSearchSortSupport.SortSpec validSortSpec = service.createSortSpec(
+            ObjectRecordSearchSortSupport.SortSpec validSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
                 validContext,
                 validRequest
             );
@@ -74,7 +74,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             );
             invalidRequest.startIndex = -1;
             ObjectRecordSearchContext invalidContext = createAccountContext(service);
-            ObjectRecordSearchSortSupport.SortSpec invalidSortSpec = service.createSortSpec(
+            ObjectRecordSearchSortSupport.SortSpec invalidSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
                 invalidContext,
                 invalidRequest
             );
@@ -283,7 +283,7 @@ private with sharing class ObjectRecordSearchServiceTest {
      */
     private static ObjectRecordSearchQueryPlan.SearchQueryRequest createQueryRequest(ObjectRecordSearchRequestWrapper request) {
         ObjectRecordSearchContext context = createAccountContext(service);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context, request);
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context, request);
         ObjectRecordSearchService.SearchQueryRequestResult result = service.createSearchQueryRequest(context, request, sortSpec);
         Assert.isTrue(result.isSuccess());
         return result.searchQueryRequest;

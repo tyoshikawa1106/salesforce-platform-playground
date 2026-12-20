@@ -54,10 +54,6 @@ export function createProfile({
     return {
         // Contact関連リストとURL生成へ使うIDを保持
         contactId,
-        // Caseへ直接設定されたAccount IDを保持
-        caseAccountId,
-        // Contactが所属するAccount IDを保持
-        contactAccountId,
         // 会社関連リストとURL生成へ使う優先Account IDを保持
         accountId,
         // 顧客名を空欄なしの表示値へ変換

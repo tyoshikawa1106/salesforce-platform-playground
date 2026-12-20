@@ -2,7 +2,7 @@
  * 言語・地域設定画面
  */
 @IsTest
-private class UserLocaleSettingsWrapperTest {
+private with sharing class UserLocaleSettingsWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

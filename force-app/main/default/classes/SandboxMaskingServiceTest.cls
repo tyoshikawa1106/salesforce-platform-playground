@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-public class SandboxMaskingServiceTest {
+public with sharing class SandboxMaskingServiceTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService service = new SandboxMaskingService(objects);
@@ -64,32 +64,15 @@ public class SandboxMaskingServiceTest {
      * マスキング対象外のユーザーオブジェクトを拒否
      */
     @IsTest
-    static void testGetObject() {
+    static void testGetAdditionalObject1() {
         System.runAs(testAdminUser) {
             Test.startTest();
             try {
-                service.getObject('User');
+                service.getAdditionalObject('User');
                 Assert.fail();
             } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isTrue(e.getMessage().contains('選択したオブジェクトを更新できません'));
             }
-            Test.stopTest();
-        }
-    }
-
-    /**
-     * 固定対象とユーザーを追加候補から除外
-     */
-    @IsTest
-    static void testListAdditionalObjects() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            Set<String> choices = new Set<String>();
-            for (SandboxMaskingWrapper option : service.listAdditionalObjects()) {
-                choices.add(option.value);
-            }
-            Assert.isFalse(choices.contains('User'));
-            Assert.isFalse(choices.contains('Account'));
             Test.stopTest();
         }
     }
@@ -103,7 +86,7 @@ public class SandboxMaskingServiceTest {
             Test.startTest();
             // 追加対象の入力可能な項目を照合
             Assert.isTrue(service.resolveManualFields(null).isEmpty());
-            for (SandboxMaskingWrapper option : service.listAdditionalObjects()) {
+            for (SandboxMaskingWrapper option : objects.listAdditional()) {
                 if (option.value == 'Case' || option.value == 'Product2') {
                     assertAutomaticSelection(option.value, '');
                     assertAutomaticSelection(option.value, 'CreatedDate');
@@ -122,7 +105,7 @@ public class SandboxMaskingServiceTest {
             Map<String, List<String>> selected = service.resolveManualFields(inputs);
             Assert.isFalse(selected.containsKey('Contact'));
             Assert.areEqual(new List<String>{'Description'}, selected.get('Task'));
-            Map<String, String> rules = service.getRulesFor(service.getObject('Contact'), new List<String>{'LastName', 'Description'});
+            Map<String, String> rules = service.getRulesFor(objects.describeTarget('Contact'), new List<String>{'LastName', 'Description'});
             Assert.areEqual('RECORD_ID', rules.get('LastName'));
             Assert.areEqual('MANUAL', rules.get('Description'));
             Test.stopTest();
@@ -149,11 +132,11 @@ public class SandboxMaskingServiceTest {
     static void testGetFields() {
         System.runAs(testAdminUser) {
             ExpectedFields expectedFields = new ExpectedFields();
-            Map<String, Map<String, String>> rules = expectedFields.getFixedRules(service.hasPersonAccounts());
+            Map<String, Map<String, String>> rules = expectedFields.getFixedRules(SandboxMaskingStandardRules.usesPersonAccounts());
             Test.startTest();
             for (String objectName : rules.keySet()) {
                 Map<String, String> fixed = rules.get(objectName);
-                Schema.DescribeSObjectResult info = service.getObject(objectName);
+                Schema.DescribeSObjectResult info = objects.describeTarget(objectName);
                 Map<String, Schema.SObjectField> fields = info.fields.getMap();
                 Set<String> expected = expectedFields.existingFieldNames(fields, fixed.keySet());
                 Set<String> actual = new Set<String>();
@@ -253,7 +236,7 @@ public class SandboxMaskingServiceTest {
      * @param input 空欄または対象外の日時項目
      */
     private static void assertAutomaticSelection(String name, String input) {
-        Map<String, String> automatic = service.getRulesFor(service.getObject(name));
+        Map<String, String> automatic = service.getRulesFor(objects.describeTarget(name), null);
         try {
             Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{name => input});
             Assert.isFalse(automatic.isEmpty());
@@ -290,7 +273,7 @@ public class SandboxMaskingServiceTest {
      * 追加対象に指定された既定の取引先を拒否
      */
     @IsTest
-    static void testGetAdditionalObject() {
+    static void testGetAdditionalObject2() {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual(Product2.SObjectType, service.getAdditionalObject('Product2').getSObjectType());
@@ -335,7 +318,7 @@ public class SandboxMaskingServiceTest {
     static void testBuildPreview() {
         System.runAs(testAdminUser) {
             List<SandboxMaskingService.TargetCount> rows = new List<SandboxMaskingService.TargetCount>{
-                new SandboxMaskingService.TargetCount(service.getObject('Account'), 0)
+                new SandboxMaskingService.TargetCount(objects.describeTarget('Account'), 0)
             };
             Map<String, List<String>> initial = new Map<String, List<String>>{'Account' => new List<String>{'Description'}};
             Test.startTest();

@@ -2,7 +2,7 @@
  * OAuthトークン発行結果
  */
 @IsTest
-public class OAuthTokenIssuanceResultTest {
+public with sharing class OAuthTokenIssuanceResultTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

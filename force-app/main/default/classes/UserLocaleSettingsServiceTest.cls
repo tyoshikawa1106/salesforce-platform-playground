@@ -2,7 +2,7 @@
  * 言語・地域設定画面
  */
 @IsTest
-private class UserLocaleSettingsServiceTest {
+private with sharing class UserLocaleSettingsServiceTest {
 
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
 

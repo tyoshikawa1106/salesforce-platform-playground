@@ -19,9 +19,7 @@ import {
     DEFAULT_SORTED_BY,
     createAccessMessages,
     createInitialPaginationState,
-    createNextPageState,
     createPaginationStateFromResponse,
-    createPreviousPageState,
     normalizeSortDirection
 } from './objectRecordSearchState';
 
@@ -172,33 +170,6 @@ export function createSearchCriteriaState(draftSearchTerm = '') {
 }
 
 /**
- * 前ページの検索条件
- */
-export function createPreviousSearchState({ pageNumber, pagePositionHistory }) {
-    // Stateへ現在ページ情報を渡して前ページ境界を解決
-    return createPreviousPageState({ pageNumber, pagePositionHistory });
-}
-
-/**
- * 次ページの検索条件
- */
-export function createNextSearchState({
-    pageNumber,
-    pagePositionHistory,
-    nextPagePosition
-}) {
-    // Stateへ現在ページ情報を渡して次ページ境界を解決
-    return createNextPageState({
-        // 現在ページ番号を渡す
-        pageNumber,
-        // 使用済みページ取得位置履歴を渡す
-        pagePositionHistory,
-        // Apex応答の次ページ取得位置を渡す
-        nextPagePosition
-    });
-}
-
-/**
  * 並べ替え後の検索条件
  */
 export function createSortSearchState({ fieldName, sortDirection }) {
@@ -313,8 +284,6 @@ export function createFormViewState({
     const formSections = formRecordId ? editSections : createSections;
     // 表示中のフォームモードに対応する応答を選択
     const formLayoutResult = formRecordId ? editLayoutResult : createLayoutResult;
-    // 表示中のモードの読込状態だけを画面へ返す
-    const isFormLayoutLoading = formRecordId ? isEditLayoutLoading : isCreateLayoutLoading;
     // 操作権限のあるモードで入力可能項目がない場合に案内
     const shouldShowFormFieldMessage = Boolean(
         isRecordFormObject && (
@@ -370,10 +339,6 @@ export function createFormViewState({
         ),
         // ファイルアップロード方式か保持
         isFileUploadObject,
-        // 標準レコードフォーム方式か保持
-        isRecordFormObject,
-        // フォームレイアウトの取得中状態を保持
-        isFormLayoutLoading,
         // オブジェクト固有の新規操作ボタンラベルを保持
         newButtonLabel: objectUiCapability.newButtonLabel,
         // 権限または対応状況の案内一覧を保持

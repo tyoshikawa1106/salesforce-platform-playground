@@ -136,7 +136,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             ObjectRecordSearchRequestWrapper input = new ObjectRecordSearchRequestWrapper();
             input.metricKey = 'accounts';
             ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
-            ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context.context, input);
+            ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context.context, input);
             ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
             try {
                 selector.searchRecords(prepared.searchQueryRequest);
@@ -267,8 +267,9 @@ private with sharing class ObjectRecordSearchSelectorTest {
         input.sortBy = field;
         input.sortDirection = direction;
         ObjectRecordSearchContext context = service.resolveSearchContext(key).context;
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context, input);
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = service.createSearchQueryRequest(
-            context, input, service.createSortSpec(context, input)
+            context, input, sortSpec
         ).searchQueryRequest;
         request.paginationCursor = selector.createPaginationCursor(request);
         Database.CursorFetchResult fetched = selector.searchRecords(request);
@@ -298,7 +299,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
         input.metricKey = 'accounts';
         input.searchTerm = searchTerm;
         ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(context.context, input);
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context.context, input);
         ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
         return prepared.searchQueryRequest;
     }

@@ -3,8 +3,6 @@
  */
 public with sharing class ObjectRecordSearchController {
 
-    // 画面設定取得で想定外の処理失敗が発生した場合の案内
-    private static final String CONFIG_ERROR_MESSAGE = '検索画面を表示できませんでした。時間をおいてもう一度お試しください。';
     // 検索で想定外の処理失敗が発生した場合の案内
     private static final String SEARCH_ERROR_MESSAGE = 'レコード一覧を表示できませんでした。検索条件を見直して、もう一度お試しください。';
     // 削除で想定外の処理失敗が発生した場合の案内
@@ -33,34 +31,6 @@ public with sharing class ObjectRecordSearchController {
 
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
-
-    /**
-     * 表示キー別の検索画面設定
-     *
-     * @param metricKey データボードカードの表示キー
-     * @return 検索画面設定
-     */
-    @AuraEnabled(cacheable=true)
-    public static ObjectRecordSearchConfigWrapper getObjectConfig(String metricKey) {
-        try {
-            // 表示キーと権限に応じた検索画面の準備結果を取得
-            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
-                metricKey
-            );
-            if (!contextResult.isSuccess()) {
-                String errorMessage = getErrorMessage(
-                    contextResult.errorCode,
-                    CONFIG_ERROR_MESSAGE
-                );
-                throw createHandledException(errorMessage);
-            }
-            return contextResult.context.config;
-        } catch (AuraHandledException e) {
-            throw e;
-        } catch (Exception e) {
-            throw createHandledException(CONFIG_ERROR_MESSAGE);
-        }
-    }
 
     /**
      * 対象オブジェクトのレコード検索
@@ -99,7 +69,7 @@ public with sharing class ObjectRecordSearchController {
             }
             ObjectRecordSearchContext context = contextResult.context;
             // 許可済み項目だけで検索用ソート条件を作成
-            ObjectRecordSearchSortSupport.SortSpec sortSpec = service.createSortSpec(
+            ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
                 context,
                 request
             );

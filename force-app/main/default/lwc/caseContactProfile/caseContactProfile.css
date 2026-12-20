@@ -2,10 +2,6 @@
     display: block;
 }
 
-.c-customer-card {
-    min-block-size: var(--slds-g-spacing-10, 4rem);
-}
-
 .c-customer-card-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

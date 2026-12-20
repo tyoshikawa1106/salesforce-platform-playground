@@ -2,7 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 @IsTest
-private class LoginHistoryExplorerServiceTest {
+private with sharing class LoginHistoryExplorerServiceTest {
 
     private static LoginHistoryExplorerService service = new LoginHistoryExplorerService();
 

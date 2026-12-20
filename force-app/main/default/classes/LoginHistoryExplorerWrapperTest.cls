@@ -2,7 +2,7 @@
  * ログイン履歴エクスプローラー画面
  */
 @IsTest
-private class LoginHistoryExplorerWrapperTest {
+private with sharing class LoginHistoryExplorerWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

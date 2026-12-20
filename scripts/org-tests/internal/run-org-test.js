@@ -158,4 +158,4 @@ function startOrgTest(main, testLabel) {
         });
 }
 
-module.exports = { createOrgTestMain, isParallelApexTestingEnabled, startOrgTest };
+module.exports = { createOrgTestMain, startOrgTest };

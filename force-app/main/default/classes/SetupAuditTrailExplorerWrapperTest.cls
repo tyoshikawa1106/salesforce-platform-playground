@@ -2,7 +2,7 @@
  * 設定変更履歴エクスプローラー画面
  */
 @IsTest
-private class SetupAuditTrailExplorerWrapperTest {
+private with sharing class SetupAuditTrailExplorerWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

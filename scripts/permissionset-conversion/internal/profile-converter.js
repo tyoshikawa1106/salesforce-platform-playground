@@ -1669,8 +1669,6 @@ function convertProfile({
 
 module.exports = {
     convertProfile,
-    metadataNamespace,
-    parseBoolean,
     parseProfileXml,
     supportedProfileElements,
     validatePermissionSetApiName,

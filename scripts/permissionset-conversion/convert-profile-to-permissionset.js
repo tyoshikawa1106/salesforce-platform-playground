@@ -964,19 +964,12 @@ if (require.main === module) {
 }
 
 module.exports = {
-    confirmRun,
-    defaultConfigRelativePath,
-    defaultOutputRootRelativePath,
     formatRunTimestamp,
     loadConfiguredProfiles,
     main,
     parseArguments,
-    parseConfiguredProfilePaths,
-    printReviewEntries,
-    resolveInputPaths,
     resolvePaths,
     resolveRunOutputDirectory,
-    validateConversionPlans,
     validateOutputTargets,
     writeConversionPlans
 };

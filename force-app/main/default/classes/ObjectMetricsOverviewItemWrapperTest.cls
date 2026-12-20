@@ -25,7 +25,6 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
             );
 
             Assert.areEqual('accounts', countedWrapper.key);
-            Assert.areEqual('Account', countedWrapper.objectApiName);
             Assert.areEqual('取引先', countedWrapper.label);
             Assert.areEqual('standard:account', countedWrapper.iconName);
             Assert.areEqual(50000, countedWrapper.value);

@@ -34,6 +34,40 @@ test('Markdownの見出し、重複アンカー、ローカルリンクを解析
     assert.deepEqual(parsed.issues, []);
 });
 
+test('API参照名のアンダースコアを保持し、インラインコードの外のリンクだけを抽出する', () => {
+    const parsed = parseMarkdown({
+        content: [
+            '# `Account__c`',
+            '## _Account__c_',
+            '`[例](missing.md)` [`項目`](#account__c) ```x` [例](other.md) ```',
+            '[詳細](#account__c-1)'
+        ].join('\n'),
+        filePath: path.join(projectRoot, 'docs/example.md'),
+        projectRoot,
+        requireH1: true
+    });
+
+    assert.deepEqual([...parsed.anchors], ['account__c', 'account__c-1']);
+    assert.deepEqual(parsed.localLinks, [
+        { line: 3, target: '#account__c' },
+        { line: 4, target: '#account__c-1' }
+    ]);
+});
+
+test('コード内の下線と括弧を含むリンク先を保ち、後続リンクも抽出する', () => {
+    const parsed = parseMarkdown({
+        content: '# ``_key_`` と _強調_\n[画像](files/a(b(c)).png) [次](<#_key_-と-強調>)',
+        filePath: path.join(projectRoot, 'docs/example.md'),
+        projectRoot,
+        requireH1: true
+    });
+    assert.deepEqual([...parsed.anchors], ['_key_-と-強調']);
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'files/a(b(c)).png' },
+        { line: 2, target: '#_key_-と-強調' }
+    ]);
+});
+
 test('コードフェンス内の見出しを無視し、見出しレベルの飛びを報告する', () => {
     // コードフェンスとH1からH3への見出しレベル飛びを含むMarkdownを解析する。
     const filePath = path.join(projectRoot, 'docs/example.md');

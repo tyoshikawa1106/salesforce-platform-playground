@@ -2,7 +2,7 @@
  * Sandboxマスキングバッチ
  */
 @IsTest
-private class SandboxMaskingBatchWrapperTest {
+private with sharing class SandboxMaskingBatchWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

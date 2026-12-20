@@ -154,14 +154,6 @@ export default class OauthTokenIssuance extends LightningElement {
     }
 
     /**
-     * 認証設定の入力を無効にする条件
-     */
-    get configDisabled() {
-        // 送信済みリクエストの処理中は設定を固定
-        return this.exchanging;
-    }
-
-    /**
      * コールバック入力を無効にする条件
      */
     get callbackDisabled() {

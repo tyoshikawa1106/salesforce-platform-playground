@@ -13,14 +13,8 @@
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
-                    <template lwc:if={clientError.code}>
-                        <p data-error-code>エラーコード：{clientError.code}</p>
-                    </template>
-                    <p data-error-location>処理場所：{clientError.location}</p>
-                    <p data-error-type>エラー種別：{clientError.errorType}</p>
-                    <template lwc:if={clientError.reason}>
-                        <p data-error-reason>理由：{clientError.reason}</p>
-                    </template>
+                    <p>処理場所：{clientError.location}</p>
+                    <p>エラー種別：{clientError.errorType}</p>
                 </div>
             </div>
         </template>
@@ -107,7 +101,7 @@
                     disabled={isBusy}
                 ></lightning-button>
                 <lightning-button
-                    label={newButtonLabel}
+                    label={formViewState.newButtonLabel}
                     onclick={handleNewRecord}
                     disabled={createDisabled}
                 ></lightning-button>
@@ -120,12 +114,12 @@
             </div>
         </div>
 
-        <template lwc:if={hasAccessMessages}>
+        <template lwc:if={formViewState.hasAccessMessages}>
             <div
                 class="slds-text-body_regular slds-box slds-theme_shade slds-m-horizontal_medium slds-m-bottom_small"
             >
                 <ul class="slds-list_dotted">
-                    <template for:each={accessMessages} for:item="notice">
+                    <template for:each={formViewState.accessMessages} for:item="notice">
                         <li key={notice.key}>{notice.message}</li>
                     </template>
                 </ul>

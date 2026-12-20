@@ -73,6 +73,16 @@ it('構造の継続ページで重複を統合し、旧カード上限で上司�
     expect(first['USER:1000']).toBeUndefined();
 });
 
+it.each([
+    ['𠮷田', '𠮷'],
+    ['か\u3099く', 'か\u3099'],
+    ['吉田', '吉'],
+    ['', '']
+])('カード名「%s」の頭文字を分割せずに表示する', (label, expected) => {
+    const graph = graphFor([{ ...node(1), label }]);
+    expect(buildView(graph, 'MANAGER').rows[0].initials).toBe(expected);
+});
+
 it('循環入力でも有限回で配置し、同じ深さのカードを重ねない', () => {
     const graph = graphFor([node(1), node(2, 'USER:1'), node(3, 'USER:1')]);
     const view = buildView(graph, 'MANAGER');

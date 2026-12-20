@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-private class SandboxMaskingControllerTest {
+private with sharing class SandboxMaskingControllerTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);
@@ -115,7 +115,7 @@ private class SandboxMaskingControllerTest {
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
             String extra = 'Account';
-            for (SandboxMaskingWrapper option : service.listAdditionalObjects()) {
+            for (SandboxMaskingWrapper option : objects.listAdditional()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
                     SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{'Name', 'Description'});
@@ -132,7 +132,7 @@ private class SandboxMaskingControllerTest {
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
             Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
             Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-            Assert.areEqual(service.getRulesFor(service.getObject(extra)).size(), initial.get(extra).fields.size());
+            Assert.areEqual(service.getRulesFor(objects.describeTarget(extra), null).size(), initial.get(extra).fields.size());
         }
     }
 

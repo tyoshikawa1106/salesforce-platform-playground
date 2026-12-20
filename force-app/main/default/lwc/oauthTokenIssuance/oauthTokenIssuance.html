@@ -54,7 +54,7 @@
                 label="コンシューマー鍵"
                 value={clientId}
                 required
-                disabled={configDisabled}
+                disabled={exchanging}
                 onchange={handleConfigChange}
             ></lightning-input>
             <lightning-input
@@ -63,7 +63,7 @@
                 label="コンシューマーの秘密"
                 field-level-help="アプリケーションが秘密を要求する場合に入力してください。"
                 value={clientSecret}
-                disabled={configDisabled}
+                disabled={exchanging}
                 onchange={handleConfigChange}
             ></lightning-input>
             <lightning-input
@@ -73,7 +73,7 @@
                 field-level-help="接続アプリケーションまたは外部クライアントアプリケーションに登録したコールバック URL を入力してください。"
                 value={redirectUri}
                 required
-                disabled={configDisabled}
+                disabled={exchanging}
                 onchange={handleConfigChange}
             ></lightning-input>
             <h2 class="slds-text-heading_small slds-m-top_large">トークン発行</h2>

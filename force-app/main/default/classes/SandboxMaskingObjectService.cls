@@ -42,15 +42,6 @@ public with sharing class SandboxMaskingObjectService {
     }
 
     /**
-     * マスキング対象オブジェクトの判定
-     * @param info オブジェクトのメタデータ
-     * @return マスキング対象オブジェクトの判定結果
-     */
-    private Boolean isSupported(Schema.DescribeSObjectResult info) {
-        return info.isQueryable();
-    }
-
-    /**
      * 追加候補を名前で絞り込むための組織スキーマ
      * @return トランザクション内で共有する型一覧
      */
@@ -97,7 +88,7 @@ public with sharing class SandboxMaskingObjectService {
         for (String name : types.keySet()) {
             if (isAdditionalName(name)) {
                 Schema.DescribeSObjectResult info = types.get(name).getDescribe(SObjectDescribeOptions.DEFERRED);
-                if (!OBJECT_TYPES.containsKey(info.getName()) && !info.isCustomSetting() && isSupported(info)) {
+                if (!OBJECT_TYPES.containsKey(info.getName()) && !info.isCustomSetting() && info.isQueryable()) {
                     options.add(new SandboxMaskingWrapper(info.getLabel(), info.getName(), new List<String>()));
                 }
             }
@@ -118,7 +109,7 @@ public with sharing class SandboxMaskingObjectService {
         }
         if (objectType != null) {
             Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-            if (!info.isCustomSetting() && isSupported(info)) {
+            if (!info.isCustomSetting() && info.isQueryable()) {
                 return info;
             }
         }

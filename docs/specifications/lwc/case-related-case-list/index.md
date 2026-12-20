@@ -137,7 +137,7 @@
 
 ### 既知の差異・確認事項
 
-差異なし。[Issue #531](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/531)、[Issue #1024](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1024) と照合し、顧客・会社の各タブで現在のケースを先頭に置き、ほかのケースを作成日時の降順で並べ、合計最大 20 件を表示することを確認した。
+差異なし。[Issue #531](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/531)、[Issue #1024](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1024) と照合し、顧客・会社の各タブで現在のケースを必ず含め、全体を作成日時の降順で最大 20 件表示することを確認した。
 
 ### テストコード
 

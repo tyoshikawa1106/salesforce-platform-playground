@@ -2,7 +2,7 @@
  * Sandboxマスキング画面
  */
 @IsTest
-private class SandboxMaskingSelectorTest {
+private with sharing class SandboxMaskingSelectorTest {
 
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
 

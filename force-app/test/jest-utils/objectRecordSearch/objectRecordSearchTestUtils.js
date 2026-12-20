@@ -12,8 +12,6 @@ export const searchResponse = {
         createable: true,
         updateable: true,
         searchable: true,
-        nameFieldCreateable: true,
-        nameFieldUpdateable: true,
         displayFields: [
             { apiName: 'Industry', label: '業種', dataType: 'text', sortable: true },
             { apiName: 'Type', label: '種別', dataType: 'text', sortable: true },

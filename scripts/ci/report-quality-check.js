@@ -217,4 +217,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { findOpenIssue, formatJstTimestamp, main, reportCheck, runGh };
+module.exports = { formatJstTimestamp, main, reportCheck, runGh };

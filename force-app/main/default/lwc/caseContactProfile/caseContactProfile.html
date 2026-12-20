@@ -12,28 +12,22 @@
                 <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
-                    <template lwc:if={clientError.code}>
-                        <p data-error-code>エラーコード：{clientError.code}</p>
-                    </template>
-                    <p data-error-location>処理場所：{clientError.location}</p>
-                    <p data-error-type>エラー種別：{clientError.errorType}</p>
-                    <template lwc:if={clientError.reason}>
-                        <p data-error-reason>理由：{clientError.reason}</p>
-                    </template>
+                    <p>処理場所：{clientError.location}</p>
+                    <p>エラー種別：{clientError.errorType}</p>
                 </div>
             </div>
         </template>
         <template lwc:if={hasLoaded}>
-            <h2 slot="title" class="slds-truncate" title={contactName}>
+            <h2 slot="title" class="slds-truncate" title={profile.contactName}>
                 <template lwc:if={contactRecordUrl}>
                     <a
                         href={contactRecordUrl}
                         target="_blank"
                         rel="noopener"
-                        >{contactName}</a
+                        >{profile.contactName}</a
                     >
                 </template>
-                <template lwc:else>{contactName}</template>
+                <template lwc:else>{profile.contactName}</template>
             </h2>
         </template>
         <template lwc:if={isLoading}>
@@ -72,57 +66,57 @@
                 <div>
                     <dt class="slds-text-title">電話</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        <template lwc:if={contactPhone}>
+                        <template lwc:if={profile.contactPhone}>
                             <lightning-formatted-phone
-                                value={contactPhone}
+                                value={profile.contactPhone}
                             ></lightning-formatted-phone>
                         </template>
-                        <template lwc:else>{contactPhoneText}</template>
+                        <template lwc:else>{profile.contactPhoneText}</template>
                     </dd>
                 </div>
                 <div>
                     <dt class="slds-text-title">メール</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        <template lwc:if={contactEmail}>
+                        <template lwc:if={profile.contactEmail}>
                             <lightning-formatted-email
-                                value={contactEmail}
+                                value={profile.contactEmail}
                             ></lightning-formatted-email>
                         </template>
-                        <template lwc:else>{contactEmailText}</template>
+                        <template lwc:else>{profile.contactEmailText}</template>
                     </dd>
                 </div>
                 <div>
                     <dt class="slds-text-title">携帯電話</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        <template lwc:if={contactMobilePhone}>
+                        <template lwc:if={profile.contactMobilePhone}>
                             <lightning-formatted-phone
-                                value={contactMobilePhone}
+                                value={profile.contactMobilePhone}
                             ></lightning-formatted-phone>
                         </template>
-                        <template lwc:else>{contactMobilePhoneText}</template>
+                        <template lwc:else>{profile.contactMobilePhoneText}</template>
                     </dd>
                 </div>
                 <div>
                     <dt class="slds-text-title">FAX</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        <template lwc:if={contactFax}>
+                        <template lwc:if={profile.contactFax}>
                             <lightning-formatted-phone
-                                value={contactFax}
+                                value={profile.contactFax}
                             ></lightning-formatted-phone>
                         </template>
-                        <template lwc:else>{contactFaxText}</template>
+                        <template lwc:else>{profile.contactFaxText}</template>
                     </dd>
                 </div>
                 <div>
                     <dt class="slds-text-title">部署</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        {department}
+                        {profile.department}
                     </dd>
                 </div>
                 <div>
                     <dt class="slds-text-title">役職</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        {title}
+                        {profile.title}
                     </dd>
                 </div>
                 <div
@@ -135,23 +129,23 @@
                                 href={accountRecordUrl}
                                 target="_blank"
                                 rel="noopener"
-                                >{companyName}</a
+                                >{profile.companyName}</a
                             >
                         </template>
-                        <template lwc:else>{companyName}</template>
+                        <template lwc:else>{profile.companyName}</template>
                     </dd>
                 </div>
                 <div class="c-customer-card-field-full">
                     <dt class="slds-text-title">WebサイトURL</dt>
                     <dd class="c-customer-card-value slds-m-top_x-small">
-                        <template lwc:if={website}>
+                        <template lwc:if={profile.website}>
                             <lightning-formatted-url
-                                label={website}
+                                label={profile.website}
                                 target="_blank"
-                                value={website}
+                                value={profile.website}
                             ></lightning-formatted-url>
                         </template>
-                        <template lwc:else>{websiteText}</template>
+                        <template lwc:else>{profile.websiteText}</template>
                     </dd>
                 </div>
             </dl>

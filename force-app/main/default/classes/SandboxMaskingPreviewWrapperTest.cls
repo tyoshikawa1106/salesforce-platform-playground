@@ -2,7 +2,7 @@
  * Sandboxマスキングのプレビュー
  */
 @IsTest
-public class SandboxMaskingPreviewWrapperTest {
+public with sharing class SandboxMaskingPreviewWrapperTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

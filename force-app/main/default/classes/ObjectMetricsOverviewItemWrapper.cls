@@ -7,10 +7,6 @@ public with sharing class ObjectMetricsOverviewItemWrapper {
     @AuraEnabled
     public String key { get; private set; }
 
-    // 対象オブジェクト API 参照名
-    @AuraEnabled
-    public String objectApiName { get; private set; }
-
     // 画面表示ラベル
     @AuraEnabled
     public String label { get; private set; }
@@ -40,8 +36,6 @@ public with sharing class ObjectMetricsOverviewItemWrapper {
     public ObjectMetricsOverviewItemWrapper(ObjectMetricCatalog.MetricDefinition definition, ObjectMetricsOverviewService.ObjectMetricCount metricCount) {
         // LWC 側のカード設定と突き合わせるキーを返す
         this.key = definition.key;
-        // レコード一覧への遷移対象を特定できるようにする
-        this.objectApiName = definition.objectApiName;
         // カードの見出しへ表示するラベルを返す
         this.label = definition.label;
         // カード上の Salesforce アイコンを指定できるようにする

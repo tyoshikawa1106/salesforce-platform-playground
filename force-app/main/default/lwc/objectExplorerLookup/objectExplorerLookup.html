@@ -82,8 +82,8 @@
                                 onmousedown={handleOptionMouseDown}
                                 onscroll={handleCandidateScroll}
                             >
-                                <li role="presentation" aria-hidden="true" style={candidateTopStyle}></li>
-                                <template for:each={lookupOptions} for:item="option">
+                                <li role="presentation" aria-hidden="true" style={candidateView.topStyle}></li>
+                                <template for:each={candidateView.items} for:item="option">
                                     <li key={option.value} role="presentation">
                                         <div
                                             id={option.domId}
@@ -114,7 +114,7 @@
                                         </div>
                                     </li>
                                 </template>
-                                <li role="presentation" aria-hidden="true" style={candidateBottomStyle}></li>
+                                <li role="presentation" aria-hidden="true" style={candidateView.bottomStyle}></li>
                             </ul>
                             <template lwc:if={loading}>
                                 <p

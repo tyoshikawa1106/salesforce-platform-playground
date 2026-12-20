@@ -2,7 +2,7 @@
  * 言語・地域設定画面
  */
 @IsTest
-private class UserLocaleSettingsControllerTest {
+private with sharing class UserLocaleSettingsControllerTest {
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 

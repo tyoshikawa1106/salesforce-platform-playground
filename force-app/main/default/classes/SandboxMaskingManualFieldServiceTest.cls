@@ -2,7 +2,7 @@
  * Sandboxマスキングの手動項目
  */
 @IsTest
-public class SandboxMaskingManualFieldServiceTest {
+public with sharing class SandboxMaskingManualFieldServiceTest {
 
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingStandardRules standard = new SandboxMaskingStandardRules(objects);

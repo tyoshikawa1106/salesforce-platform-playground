@@ -2,7 +2,7 @@
  * 設定変更履歴エクスプローラー画面
  */
 @IsTest
-private class SetupAuditTrailExplorerControllerTest {
+private with sharing class SetupAuditTrailExplorerControllerTest {
 
     private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
 

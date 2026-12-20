@@ -289,7 +289,6 @@ module.exports = {
     buildSfArgs,
     defaultPlan,
     extractSfSummary,
-    getSourcePaths,
     parseArgs,
     prepareEntries,
     readPlan,

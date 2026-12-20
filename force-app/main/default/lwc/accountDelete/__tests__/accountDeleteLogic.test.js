@@ -15,7 +15,6 @@ describe('取引先削除の表示モデル', () => {
     });
     it('別ジョブの完了応答で受付済み状態を解除しない', () => {
         const view = createDeleteView({ latestJob: { Id: 'old-job', Status: 'Completed' } }, false, 'new-job');
-        expect(view.acceptedJobCompleted).toBe(false);
         expect(view.hasRun).toBe(true);
         expect(view.status).toBe('状態未確認');
         expect(view.jobId).toBe('new-job');
@@ -23,7 +22,6 @@ describe('取引先削除の表示モデル', () => {
     });
     it('受付したジョブが終了したら再実行を許可する', () => {
         const view = createDeleteView({ latestJob: { Id: 'job', Status: 'Completed' } }, false, 'job');
-        expect(view.acceptedJobCompleted).toBe(true);
         expect(view.canStart).toBe(true);
         expect(view.status).toBe('完了');
     });

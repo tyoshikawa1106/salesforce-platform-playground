@@ -97,7 +97,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         this.definition.requireAccess(permissions);
-        Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
+        Schema.DescribeSObjectResult info = objects.describeTarget(this.objectName);
         // 手動指定と自動判定を合わせた置換対象を抽出
         Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
         // 置換方法の定義を保持したまま照会項目を拡張
@@ -137,7 +137,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         List<UserPermissionAccess> permissions = accessSelector.selectPermissions();
         // 権限と実行環境を検証してから処理を開始
         this.definition.requireAccess(permissions);
-        Schema.DescribeSObjectResult info = this.definition.getObject(this.objectName);
+        Schema.DescribeSObjectResult info = objects.describeTarget(this.objectName);
         // 対象オブジェクトの各項目に適用する置換方式を確定
         Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
         // 今回処理するレコードと開始番号をまとめる
