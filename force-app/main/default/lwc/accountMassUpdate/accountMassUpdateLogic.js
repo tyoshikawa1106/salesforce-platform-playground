@@ -136,9 +136,10 @@ export function buildRows(records, changes, errors, editableFields, picklists, b
             industryValue: row.Industry || '',
             typeValue: row.Type || '',
             ratingValue: row.Rating || '',
-            industryOptions: createOptions(metadata?.Industry, row.Industry),
-            typeOptions: createOptions(metadata?.Type, row.Type),
-            ratingOptions: createOptions(metadata?.Rating, row.Rating),
+            // 編集中も保存時点の値を候補に残し、項目単位で元に戻せるようにする
+            industryOptions: createOptions(metadata?.Industry, original.Industry),
+            typeOptions: createOptions(metadata?.Type, original.Type),
+            ratingOptions: createOptions(metadata?.Rating, original.Rating),
             ownerDisabled: busy || !editableFields.includes('OwnerId'),
             industryDisabled: busy || !editableFields.includes('Industry') || !metadata?.Industry,
             typeDisabled: busy || !editableFields.includes('Type') || !metadata?.Type,

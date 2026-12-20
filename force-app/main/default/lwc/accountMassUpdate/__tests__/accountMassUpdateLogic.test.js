@@ -11,6 +11,23 @@ const record = {
 };
 
 describe('取引先一括更新の画面ロジック', () => {
+    it.each(['Industry', 'Type', 'Rating'])('%sの候補外の保存値に戻しても他の編集は保持する', (field) => {
+        const original = { ...record, [field]: 'Legacy', RecordTypeId: 'custom' };
+        const picklists = { custom: { [field]: { values: [{ label: '有効', value: 'Active' }] } } };
+        const other = { [record.Id]: { OwnerId: '005000000000002AAA' } };
+        for (const value of ['Active', '']) {
+            const changes = applyEdit([original], other, record.Id, field, value);
+            const [row] = buildRows([original], changes, {}, [field], picklists, false);
+            const key = field.toLowerCase();
+            expect(row[key + 'Value']).toBe(value);
+            expect(row[key + 'Options'].map((option) => option.value)).toEqual(['', 'Active', 'Legacy']);
+
+            const restored = applyEdit([original], changes, record.Id, field, 'Legacy');
+            expect(restored).toEqual(other);
+            expect(buildSaveRequest([original], restored).changes).toEqual([{ Id: record.Id, ...other[record.Id] }]);
+        }
+    });
+
     it.each([null, '012000000000000AAA'])('レコードタイプが%sの既存行にはMasterの候補を使う', (recordTypeId) => {
         const masterValues = [{ label: '低', value: 'Cold' }];
         const customValues = [{ label: '高', value: 'Hot' }];

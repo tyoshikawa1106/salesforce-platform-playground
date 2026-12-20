@@ -6,13 +6,11 @@ const STATUS_LABELS = {
     Preparing: '準備中',
     Processing: '進行中',
     Completed: '完了',
-    PartialFailure: '一部失敗',
     Failed: '異常終了',
-    Aborted: '中断',
-    Rejected: '開始拒否'
+    Aborted: '中断'
 };
 // 確定結果を持つ状態だけを再実行可能とする
-const TERMINAL_STATUSES = new Set(['Completed', 'PartialFailure', 'Failed', 'Aborted', 'Rejected']);
+const TERMINAL_STATUSES = new Set(['Completed', 'Failed', 'Aborted']);
 
 /**
  * 削除状況の表示データ作成
