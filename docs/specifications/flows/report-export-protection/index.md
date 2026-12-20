@@ -91,9 +91,9 @@
 
 ### 既知の差異・確認事項
 
-取得定義は [PR #127](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/127)、[PR #561](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/561) と一致する。判定 Flow は `Draft`、対応するポリシーは `active=true` で、10,000 行を超える対象操作に追加認証を要求する設定になっている。
+比較対象なし。Salesforce が提供する[レポートエクスポート用の既定のトランザクションセキュリティポリシー](https://help.salesforce.com/s/articleView?id=005321565&language=en_US&type=1)の判定 Flow である。このリポジトリでは標準の定義を管理しており、独自の判定要件や外部契約はない。
 
-セキュリティ要件との比較は未確認。取得履歴だけでは適用すべき操作と閾値を判断できない。セキュリティ管理者に承認済みの条件を確認し、対象組織での制御結果は[確認手順](tests.md)で検証する。
+取得した定義では Flow は `Draft`、関連ポリシーは `active=true` である。対象組織で追加認証が求められるかは、次の確認手順で検証する。
 
 ### 確認手順
 

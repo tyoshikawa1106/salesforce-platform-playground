@@ -94,9 +94,7 @@ Flow内に独自のFault経路はない。表示や回答保存のエラーはSa
 
 ### 既知の差異・確認事項
 
-[Issue #144](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/144)、[PR #145](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/145) の取得対象と照合し、Survey Flow の定義が取得時から変わっておらず、状態が `Active` であることを確認した。
-
-業務要件との比較は未確認。取得記録には推奨度の設問と回答範囲の承認基準がない。回答の集計に影響するため、配信前にアンケート管理者が承認した調査票と照合する。
+比較対象なし。Net Promoter Score は [Salesforce Surveys の有効化時に追加されるサンプルアンケート](https://help.salesforce.com/s/articleView?id=sf.task_enable_surveys.htm&language=en_US&type=5)である。このリポジトリでは標準の定義を管理しており、独自の調査要件や外部契約はない。
 
 ### 確認手順
 
