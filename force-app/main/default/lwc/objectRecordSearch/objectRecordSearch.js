@@ -506,14 +506,6 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     }
 
     /**
-     * レイアウトモード
-     */
-    get layoutMode() {
-        // レイアウト解析を伴わない軽量状態からwire条件を返却
-        return this.formWireState.layoutMode;
-    }
-
-    /**
      * 既定のレコードタイプ ID
      */
     get defaultRecordTypeId() {
@@ -532,46 +524,6 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
         }
         // 既存行の未指定値は利用者の既定タイプへ置き換えずMasterとして扱う
         return this.rows.find((row) => row.id === this.formRecordId)?.recordTypeId || MASTER_RECORD_TYPE_ID;
-    }
-
-    /**
-     * 新規作成ボタンの表示名
-     */
-    get newButtonLabel() {
-        // Logicが生成したオブジェクト別の操作ラベルを返却
-        return this.formViewState.newButtonLabel;
-    }
-
-    /**
-     * 権限に関する案内の有無
-     */
-    get hasAccessMessages() {
-        // Logicが生成した案内有無をテンプレートへ返却
-        return this.formViewState.hasAccessMessages;
-    }
-
-    /**
-     * 権限に関する案内
-     */
-    get accessMessages() {
-        // Logicが生成した権限と対応状況の案内一覧を返却
-        return this.formViewState.accessMessages;
-    }
-
-    /**
-     * フォームのセクション一覧
-     */
-    get formSections() {
-        // LogicがUI API応答から生成したセクションを返却
-        return this.formViewState.formSections;
-    }
-
-    /**
-     * フォームのタイトル
-     */
-    get formTitle() {
-        // Logicが作成、編集、アップロード別に生成したタイトルを返却
-        return this.formViewState.formTitle;
     }
 
     /**
@@ -1084,12 +1036,12 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // フォーム表示時点の設定を独立したモーダルへ渡す
                 const result = await ObjectRecordFormModal.open({
                     size: 'large',
-                    label: this.formTitle,
+                    label: this.formViewState.formTitle,
                     objectApiName: this.config.objectApiName,
                     objectLabel: this.config.objectLabel,
                     recordId,
                     recordTypeId: recordId ? this.editRecordTypeId : this.defaultRecordTypeId,
-                    formSections: this.formSections,
+                    formSections: this.formViewState.formSections,
                     isFileUpload: this.formViewState.isFileUploadObject
                 });
                 // キャンセルや標準の閉じる操作では一覧を再取得しない

@@ -107,7 +107,7 @@
                     disabled={isBusy}
                 ></lightning-button>
                 <lightning-button
-                    label={newButtonLabel}
+                    label={formViewState.newButtonLabel}
                     onclick={handleNewRecord}
                     disabled={createDisabled}
                 ></lightning-button>
@@ -120,12 +120,12 @@
             </div>
         </div>
 
-        <template lwc:if={hasAccessMessages}>
+        <template lwc:if={formViewState.hasAccessMessages}>
             <div
                 class="slds-text-body_regular slds-box slds-theme_shade slds-m-horizontal_medium slds-m-bottom_small"
             >
                 <ul class="slds-list_dotted">
-                    <template for:each={accessMessages} for:item="notice">
+                    <template for:each={formViewState.accessMessages} for:item="notice">
                         <li key={notice.key}>{notice.message}</li>
                     </template>
                 </ul>

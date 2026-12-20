@@ -272,7 +272,7 @@ export default class CaseEmailMessageList extends LightningElement {
      */
     get showCountMismatch() {
         // 最終ページまで取得したときだけ、標準カーソルの表示上限内で件数を照合
-        return this.hasLoaded && !this.isBusy && !this.hasNextPage &&
+        return this.hasLoadedInitialPage && !this.isBusy && !this.hasNextPage &&
             this.emailMessages.length !== Math.min(this.totalEmailMessageCount, 100000);
     }
 
@@ -281,7 +281,7 @@ export default class CaseEmailMessageList extends LightningElement {
      */
     get emptyListMessage() {
         // 件数と一覧の再取得が完了してから結果を表示
-        if (!this.hasLoaded || this.isBusy)
+        if (!this.hasLoadedInitialPage || this.isBusy)
             // 取得中は該当なしの案内を保留
             return '';
         // 別々に取得した件数と一覧に食い違いがあれば手動更新を案内
@@ -297,20 +297,12 @@ export default class CaseEmailMessageList extends LightningElement {
         // 取得状態と総件数に応じたタイトル生成をLogicへ委譲
         return createCardTitle({
             // 初期ページ取得済みかどうかを渡す
-            hasLoaded: this.hasLoaded,
+            hasLoaded: this.hasLoadedInitialPage,
             // 全体エラーの有無を渡す
             errorMessage: this.errorMessage,
             // COUNTで取得した総件数を渡す
             totalCount: this.totalEmailMessageCount
         });
-    }
-
-    /**
-     * 初回取得の完了判定
-     */
-    get hasLoaded() {
-        // 成功または失敗のどちらかを受信済みなら完了扱い
-        return this.hasLoadedInitialPage;
     }
 
     /**
