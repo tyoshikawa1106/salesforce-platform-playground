@@ -339,8 +339,6 @@ export function createFormViewState({
         ),
         // ファイルアップロード方式か保持
         isFileUploadObject,
-        // 標準レコードフォーム方式か保持
-        isRecordFormObject,
         // オブジェクト固有の新規操作ボタンラベルを保持
         newButtonLabel: objectUiCapability.newButtonLabel,
         // 権限または対応状況の案内一覧を保持

@@ -411,7 +411,7 @@ export function objectOptionWindow(options, activeIndex, scrollTop, rowHeight = 
         position: start + index + 1, total: options.length,
         className: `slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta${start + index === activeIndex ? ' slds-has-focus' : ''}` }));
     // 余白と候補行を同じモデルから返す
-    return { items, start, end, topStyle: `height:${start * rowHeight}px`, bottomStyle: `height:${(options.length - end) * rowHeight}px` };
+    return { items, start, topStyle: `height:${start * rowHeight}px`, bottomStyle: `height:${(options.length - end) * rowHeight}px` };
 }
 
 /**
