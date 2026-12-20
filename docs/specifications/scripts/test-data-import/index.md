@@ -113,7 +113,7 @@
 
 ### 既知の差異・確認事項
 
-状態: 未確認
+差異なし。[Issue #627](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/627) と照合し、通常実行の投入先を既定組織に限定し、Scratch Org 構築時は作成した組織を引き継ぐことを確認した。
 
 Node.jsテストではSalesforce CLIと組織情報を模擬している。
 

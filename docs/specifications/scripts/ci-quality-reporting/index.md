@@ -104,7 +104,7 @@ GitHub Actionsから次の環境変数を受け取る。
 
 ### 既知の差異・確認事項
 
-状態: 未確認
+差異なし。[Issue #643](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/643) と照合し、初回失敗時の Issue 作成、継続失敗時の追記、復旧時のクローズを確認した。
 
 Node.jsテストではGitHub CLI操作を模擬している。
 

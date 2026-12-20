@@ -344,7 +344,7 @@ npm run sf:export:records -- --object Account --record-limit 2000 --output expor
 
 ### 既知の差異・確認事項
 
-状態: 未確認。承認済み要求との比較は実施していない。
+差異なし。[Issue #795](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/795) と照合し、項目の指定順を保ち、横型 CSV では空欄を補完せず縦型プレビューでのみ補完することを確認した。
 
 対応する入力条件、再開時の制約と自動テストは本仕様の各節を参照。
 
