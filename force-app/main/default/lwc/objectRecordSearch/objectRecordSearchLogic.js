@@ -284,8 +284,6 @@ export function createFormViewState({
     const formSections = formRecordId ? editSections : createSections;
     // 表示中のフォームモードに対応する応答を選択
     const formLayoutResult = formRecordId ? editLayoutResult : createLayoutResult;
-    // 表示中のモードの読込状態だけを画面へ返す
-    const isFormLayoutLoading = formRecordId ? isEditLayoutLoading : isCreateLayoutLoading;
     // 操作権限のあるモードで入力可能項目がない場合に案内
     const shouldShowFormFieldMessage = Boolean(
         isRecordFormObject && (
@@ -343,8 +341,6 @@ export function createFormViewState({
         isFileUploadObject,
         // 標準レコードフォーム方式か保持
         isRecordFormObject,
-        // フォームレイアウトの取得中状態を保持
-        isFormLayoutLoading,
         // オブジェクト固有の新規操作ボタンラベルを保持
         newButtonLabel: objectUiCapability.newButtonLabel,
         // 権限または対応状況の案内一覧を保持

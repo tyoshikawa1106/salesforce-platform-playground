@@ -77,8 +77,7 @@ export function createView(response, counts, busy, acceptedJobId, acceptanceUnkn
                 : STATUS_LABELS[job.Status] || '状態未確認'
             : acceptedJobId
               ? '受付ジョブ確認中'
-              : '',
-        allKnown
+              : ''
     };
 }
 

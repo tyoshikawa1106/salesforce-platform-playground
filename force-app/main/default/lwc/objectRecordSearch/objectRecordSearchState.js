@@ -2,7 +2,7 @@
 const FIRST_PAGE_NUMBER = 1;
 
 // 1回の検索で取得する既定件数
-export const DEFAULT_PAGE_SIZE = 50;
+const DEFAULT_PAGE_SIZE = 50;
 // Name相当列を示す既定の画面列キー
 export const DEFAULT_SORTED_BY = 'recordUrl';
 // 初期表示を昇順で統一

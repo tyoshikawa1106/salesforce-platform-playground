@@ -3,7 +3,7 @@ export const FORM_MODE_RECORD = 'record';
 // ContentDocument向けファイルアップロード画面モード
 export const FORM_MODE_FILE_UPLOAD = 'fileUpload';
 // 汎用画面では作成と編集を提供しない画面モード
-export const FORM_MODE_UNSUPPORTED = 'unsupported';
+const FORM_MODE_UNSUPPORTED = 'unsupported';
 
 // ページレイアウト不足時にも必要項目を補えるオブジェクト別定義
 const FORM_FIELD_OVERRIDES = {

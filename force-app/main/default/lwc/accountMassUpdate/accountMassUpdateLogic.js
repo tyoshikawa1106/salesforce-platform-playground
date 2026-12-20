@@ -4,7 +4,7 @@ import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 export const MASTER_RECORD_TYPE_ID = '012000000000000AAA';
 
 // 合意した更新項目だけを画面と保存要求で共有
-export const EDIT_FIELDS = ['OwnerId', 'Industry', 'Type', 'Rating'];
+const EDIT_FIELDS = ['OwnerId', 'Industry', 'Type', 'Rating'];
 
 /**
  * 検索条件の検証

@@ -209,7 +209,6 @@ describe('objectRecordSearchLogic', () => {
                 createUnavailable: false,
                 editUnavailable: false,
                 isRecordFormObject: true,
-                isFormLayoutLoading: false,
                 newButtonLabel: '新規',
                 hasAccessMessages: true,
                 formTitle: '取引先を作成'

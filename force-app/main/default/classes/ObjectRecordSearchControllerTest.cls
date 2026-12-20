@@ -7,51 +7,6 @@ private with sharing class ObjectRecordSearchControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * 対応する検索設定を返し、未対応のキーを拒否
-     */
-    @IsTest
-    static void testGetObjectConfig() {
-        System.runAs(testAdminUser) {
-            Test.startTest();
-            // メトリクスキーに対応する検索設定を返却
-            ObjectRecordSearchConfigWrapper config;
-
-            config = ObjectRecordSearchController.getObjectConfig('accounts');
-
-            Assert.areEqual('accounts', config.metricKey);
-            Assert.areEqual('Account', config.objectApiName);
-            Assert.areEqual('Name', config.nameFieldApiName);
-            Assert.isTrue(config.createable);
-            Assert.isTrue(config.updateable);
-            Assert.isTrue(config.nameFieldCreateable);
-            Assert.isTrue(config.nameFieldUpdateable);
-            Assert.isTrue(config.displayFields.size() > 0);
-            Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
-            for (
-                ObjectRecordSearchFieldWrapper displayField : config.displayFields
-            ) {
-                displayFieldsByApiName.put(displayField.apiName, displayField);
-            }
-            Assert.isTrue(displayFieldsByApiName.containsKey('AccountNumber'));
-            Assert.isTrue(displayFieldsByApiName.containsKey('Industry'));
-            Assert.isTrue(displayFieldsByApiName.containsKey('BillingState'));
-            Assert.isTrue(displayFieldsByApiName.containsKey('BillingCity'));
-            Assert.isFalse(displayFieldsByApiName.containsKey('BillingCountry'));
-            Assert.areEqual('text', displayFieldsByApiName.get('Industry').dataType);
-            Assert.areEqual('phone', displayFieldsByApiName.get('Phone').dataType);
-            Assert.areEqual('url', displayFieldsByApiName.get('Website').dataType);
-
-            // 設定取得の未対応メトリクスはカード選択用メッセージへ変換
-            String errorMessage;
-
-            errorMessage = getConfigErrorMessage('unknown');
-
-            Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', errorMessage);
-            Test.stopTest();
-        }
-    }
-
-    /**
      * Name 項目の検索語でレコード一覧を返却
      */
     @IsTest
@@ -73,6 +28,31 @@ private with sharing class ObjectRecordSearchControllerTest {
 
             Test.stopTest();
         }
+        // 検索結果とともに画面へ返す設定を検証
+        ObjectRecordSearchConfigWrapper config = result.config;
+        Assert.areEqual('accounts', config.metricKey);
+        Assert.areEqual('Account', config.objectApiName);
+        Assert.areEqual('Name', config.nameFieldApiName);
+        Assert.isTrue(config.createable);
+        Assert.isTrue(config.updateable);
+        Assert.isTrue(config.nameFieldCreateable);
+        Assert.isTrue(config.nameFieldUpdateable);
+        Assert.isTrue(config.displayFields.size() > 0);
+        Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
+        for (
+            ObjectRecordSearchFieldWrapper displayField : config.displayFields
+        ) {
+            displayFieldsByApiName.put(displayField.apiName, displayField);
+        }
+        Assert.isTrue(displayFieldsByApiName.containsKey('AccountNumber'));
+        Assert.isTrue(displayFieldsByApiName.containsKey('Industry'));
+        Assert.isTrue(displayFieldsByApiName.containsKey('BillingState'));
+        Assert.isTrue(displayFieldsByApiName.containsKey('BillingCity'));
+        Assert.isFalse(displayFieldsByApiName.containsKey('BillingCountry'));
+        Assert.areEqual('text', displayFieldsByApiName.get('Industry').dataType);
+        Assert.areEqual('phone', displayFieldsByApiName.get('Phone').dataType);
+        Assert.areEqual('url', displayFieldsByApiName.get('Website').dataType);
+
         Assert.areEqual(1, result.records.size());
         Assert.areEqual('検索対象 Alpha', result.records[0].name);
         Assert.isTrue(result.records[0].recordUrl.contains('/lightning/r/Account/'));
@@ -155,7 +135,7 @@ private with sharing class ObjectRecordSearchControllerTest {
                 ObjectRecordSearchController.searchRecords(unsupportedRequest);
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('別のカードを選択'));
+                Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', e.getMessage());
             }
 
             // 不正なページ取得位置は画面向けエラーへ変換
@@ -275,20 +255,6 @@ private with sharing class ObjectRecordSearchControllerTest {
             Assert.areNotEqual(first.records[1].id, nextPage.records[0].id);
             Assert.areEqual(first.records[0].id, previous.records[0].id);
             Assert.areEqual(first.records.size(), previous.records.size());
-        }
-    }
-
-    /**
-     * 検索設定のエラー内容の取得
-     * @param metricKey 対象の指標キー
-     * @return 検索設定のエラー内容
-     */
-    private static String getConfigErrorMessage(String metricKey) {
-        try {
-            ObjectRecordSearchController.getObjectConfig(metricKey);
-            return null;
-        } catch (AuraHandledException e) {
-            return e.getMessage();
         }
     }
 
