@@ -101,6 +101,11 @@ function parseOptions(args, mode = 'records') {
 function buildResumeCommand(options, mode, targetOrg, output, cwd, platform = process.platform) {
     // macOS/LinuxはPOSIX shell、WindowsはPowerShellの文字列規則で引用する。
     const quote = (value) => "'" + String(value).replace(/'/g, platform === 'win32' ? "''" : "'\\''") + "'";
+    // 相対化で先頭の ./ が消えても、ファイル名をオプションと誤認させない。
+    const relativeFile = (file) => {
+        const relative = path.relative(cwd, path.resolve(cwd, file));
+        return relative.startsWith('-') ? '.' + path.sep + relative : relative;
+    };
     // 再開に必要な接続先・項目ファイル・出力を省略しない。
     const args = [
         '--target-org',
@@ -108,9 +113,9 @@ function buildResumeCommand(options, mode, targetOrg, output, cwd, platform = pr
         '--object',
         options.object,
         '--fields',
-        path.relative(cwd, path.resolve(cwd, options.fields)),
+        relativeFile(options.fields),
         '--output',
-        path.relative(cwd, output)
+        relativeFile(output)
     ];
     // 指定した絞り込み条件は再開時も引き継ぐ。
     if (options.recordTypeId) args.push('--record-type-id', options.recordTypeId);

@@ -112,3 +112,12 @@ test('繰り返し回数の丸め込みと安全な整数範囲外の指定を�
         delete target.repeat;
     }
 });
+
+test('後続entryのラベルや単独実行指定が不正ならplan読込時に停止する', () => {
+    const first = { label: 'first', operation: 'apex', file: 'first.apex', standalone: true };
+    for (const invalid of [{ label: 42 }, { label: '  ' }, { standalone: 'false' }, { repeat: null }]) {
+        const imports = [first, { ...first, label: 'second', ...invalid }];
+        const fileSystem = { readFileSync: () => JSON.stringify({ imports }) };
+        assert.throws(() => readPlan({ fileSystem, repoRoot, planPath: 'plan.json' }), /label|standalone|正の整数/);
+    }
+});

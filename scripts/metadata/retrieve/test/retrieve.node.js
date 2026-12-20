@@ -649,3 +649,23 @@ test('ファイル名やエラー本文を欠く取得失敗を成功に含め�
         assert.equal(parseRetrieveCommandResult(createRetrieveResult({ inboundFiles: [invalid] })).outcome, 'failure');
     }
 });
+
+test('完了・成功フラグやファイル識別情報の型が不正な応答を成功扱いしない', () => {
+    for (const invalid of [
+        { done: 'false' },
+        { success: 'false' },
+        { done: null },
+        { success: 0 },
+        { files: [{ fileName: 123 }] },
+        { inboundFiles: [{ filePath: '  ' }] },
+        { files: [{ type: 'ApexClass', fullName: [] }] },
+        { fileProperties: 42 },
+        { fileProperties: [null] }
+    ]) {
+        const command = createRetrieveResult();
+        const payload = JSON.parse(command.stdout);
+        Object.assign(payload.result, invalid);
+        command.stdout = JSON.stringify(payload);
+        assert.equal(parseRetrieveCommandResult(command).outcome, 'failure', JSON.stringify(invalid));
+    }
+});

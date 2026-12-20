@@ -151,13 +151,26 @@ function readPlan({ fileSystem, planPath, repoRoot }) {
     const plan = JSON.parse(fileSystem.readFileSync(absolutePlanPath, 'utf8'));
 
     // 実行対象が1件以上あるimports配列だけを受け付ける。
-    if (!Array.isArray(plan.imports) || plan.imports.length === 0) {
+    if (!Array.isArray(plan?.imports) || plan.imports.length === 0) {
         // 空または不正なplanで組織操作を開始しない。
         throw new Error('import planのimportsには1件以上のentryが必要です。');
     }
 
     // --onlyでentryを特定できるよう、labelの重複を許可しない。
-    const labels = plan.imports.map((entry) => entry.label).filter(Boolean);
+    const labels = plan.imports.map((entry) => {
+        // 途中のファイル名生成で失敗しないよう全件を投入前に確認する。
+        if (typeof entry?.label !== 'string' || !entry.label.trim()) {
+            throw new Error('import planのentry labelには空でない文字列を指定してください。');
+        }
+        // 文字列のfalseで共通preambleを省略しない。
+        if (entry.standalone !== undefined && typeof entry.standalone !== 'boolean') {
+            throw new Error('standaloneには真偽値を指定してください。');
+        }
+        // 明示したnullや不正な回数を既定値に置き換えない。
+        if (entry.repeat !== undefined) assertPositiveInteger(entry.repeat, entry.label);
+        return entry.label;
+    });
+    if (plan.repeat !== undefined) assertPositiveInteger(plan.repeat, '既定の繰り返し回数');
     // Set化後に件数が減る場合は同じlabelが複数存在すると判定する。
     if (new Set(labels).size !== labels.length) {
         // --onlyの対象が曖昧になるplanを拒否する。
@@ -186,7 +199,7 @@ function getSelectedEntries(plan, only) {
 // entryが単独実行か、共通preambleとの合成対象かを判定する。
 function getSourcePaths(plan, entry) {
     // 実行内容を特定する3項目が揃っているかをまとめて確認する。
-    const requiredKeys = ['label', 'operation', 'file'];
+    const requiredKeys = ['operation', 'file'];
     // 値がない必須keyだけをエラー表示用に収集する。
     const missingKeys = requiredKeys.filter((key) => !entry[key]);
 

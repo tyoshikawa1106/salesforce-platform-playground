@@ -334,3 +334,30 @@ test('リンク付き見出しは表示文字で連番を付け、リンク先�
         { line: 4, target: 'a (b.md' }
     ]);
 });
+
+test('段落継続中の注意書きを除外し、空行と見出しに続くコード例は検出する', () => {
+    const text = '本文\n    setx PATH は使用しない。[詳細](next.md)\n\n    setx PATH x\n## 例\n\tsetx PATH y';
+    assert.deepEqual(parseExample(text).localLinks, [{ line: 2, target: 'next.md' }]);
+    assert.deepEqual(
+        validateUnsafeContent(text).map((issue) => issue.split(':')[1]),
+        ['4', '6']
+    );
+});
+
+test('一括更新を引数順とコマンド連結にかかわらず検出し、引用文と個別更新を除外する', () => {
+    const text = [
+        '~~~sh',
+        'winget upgrade --silent --all',
+        'brew update && brew upgrade',
+        'echo "x && brew upgrade"',
+        'brew upgrade node',
+        'winget upgrade --id Example',
+        'brew cleanup; echo done',
+        'echo x || brew autoremove',
+        '~~~'
+    ].join('\n');
+    assert.deepEqual(
+        validateUnsafeContent(text).map((issue) => issue.split(':')[1]),
+        ['2', '3', '7', '8']
+    );
+});
