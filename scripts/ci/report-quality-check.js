@@ -89,8 +89,13 @@ function findOpenIssue(issueTitle, runGhCommand) {
 
     // タイトルが完全一致する監視Issueだけを更新対象にする。
     const issue = issues.find(({ title }) => title === issueTitle);
-    // 整数のIssue番号を取得できた場合だけ既存Issueとして返す。
-    return Number.isInteger(issue?.number) ? issue.number : null;
+    // 同名Issueがない場合だけ新規作成を許可する。
+    if (!issue) return null;
+    // 番号が壊れた応答では重複作成や誤更新を避ける。
+    if (!Number.isSafeInteger(issue.number) || issue.number < 1) {
+        throw new Error('同名の監視IssueのIssue番号が不正です。');
+    }
+    return issue.number;
 }
 
 // チェック結果をIssueへ記録し、成功時は既存の障害検知Issueをクローズする。

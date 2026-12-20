@@ -320,3 +320,17 @@ test('連番と同じ見出しが先にある場合と後にある場合の両�
     const parsed = parseExample('# Index\n## Item\n## Item-1\n## Item\n## Item-2\n## Item');
     assert.deepEqual([...parsed.anchors], ['index', 'item', 'item-1', 'item-2', 'item-2-1', 'item-3']);
 });
+
+test('リンク付き見出しは表示文字で連番を付け、リンク先も検査する', () => {
+    const parsed = parseExample(
+        '# Index\n## [Apexバッチエクスプローラー](lwc/apex-batch-explorer/index.md)\n## Apexバッチエクスプローラー\n## [A [B]](<a (b.md> "説明") と [C](https://example.org)'
+    );
+    assert.deepEqual(
+        [...parsed.anchors],
+        ['index', 'apexバッチエクスプローラー', 'apexバッチエクスプローラー-1', 'a-b-と-c']
+    );
+    assert.deepEqual(parsed.localLinks, [
+        { line: 2, target: 'lwc/apex-batch-explorer/index.md' },
+        { line: 4, target: 'a (b.md' }
+    ]);
+});

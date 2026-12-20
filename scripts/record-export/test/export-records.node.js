@@ -2542,3 +2542,13 @@ test('横型ではメール・電話・テキストエリアも実値のまま�
     assert.equal(result.records[0].Description, '元の説明文\n改行あり');
     assert.equal(result.statuses.size, 0);
 });
+
+test('接続先の省略と空の接続先指定を区別する', () => {
+    for (const mode of ['records', 'record-fields-preview']) {
+        assert.equal(parseOptions([], mode).targetOrg, undefined);
+        assert.equal(parseOptions(['--target-org', 'demo'], mode).targetOrg, 'demo');
+        for (const value of ['', '  ']) {
+            assert.throws(() => parseOptions(['--target-org', value], mode), /--target-org/);
+        }
+    }
+});

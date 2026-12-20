@@ -297,3 +297,19 @@ test('複数の報告失敗をまとめて通知し、最後のチェックも�
     );
     assert.equal(recorder.calls.at(-1)[3], 'CI: Weekly Windows script checksが失敗しています');
 });
+
+test('同名Issueの番号が不正なら障害と復旧のどちらでも書き込まない', () => {
+    for (const result of ['failure', 'success']) {
+        for (const number of [undefined, null, 0, -1, 1.5, '42', Number.MAX_SAFE_INTEGER + 1]) {
+            const recorder = createGhRecorder([{ number, title: 'CI: Nightly npm checksが失敗しています' }]);
+            assert.throws(
+                () => reportCheck({ ...baseContext, result, runGhCommand: recorder.runGhCommand }),
+                /Issue番号/
+            );
+            assert.deepEqual(
+                recorder.calls.map((args) => args.slice(0, 2)),
+                [['issue', 'list']]
+            );
+        }
+    }
+});
