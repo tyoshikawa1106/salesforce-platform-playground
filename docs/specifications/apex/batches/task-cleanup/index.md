@@ -81,6 +81,8 @@ WITH USER_MODE
 
 ### 既知の差異・確認事項
 
-| 要件との比較 | 実装と影響                                                                        | 確認先                     |
-| ------------ | --------------------------------------------------------------------------------- | -------------------------- |
-| 未確認       | 作成日から 3 暦年を基準に未完了 ToDo を通常削除。繰り返しのシリーズ親は削除対象外 | 導入先の保管期限と削除対象 |
+差異なし。[Issue #1114](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1114)、[Issue #1127](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1127)、[Issue #1133](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/1133)、[PR #1298](https://github.com/tyoshikawa1106/salesforce-platform-playground/pull/1298) と照合し、3 暦年前の同日を含む抽出、完了状態の再確認、ユーザーモードでの通常削除を確認した。
+
+| 実装と影響                                                                        | 運用時の確認事項           |
+| --------------------------------------------------------------------------------- | -------------------------- |
+| 作成日から 3 暦年を基準に未完了 ToDo を通常削除。繰り返しのシリーズ親は削除対象外 | 導入先の保管期限と削除対象 |
