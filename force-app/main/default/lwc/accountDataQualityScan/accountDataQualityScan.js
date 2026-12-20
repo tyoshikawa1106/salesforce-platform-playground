@@ -69,6 +69,8 @@ export default class AccountDataQualityScan extends LightningElement {
     accessErrorMessage;
     // スキャン開始中の二重操作を防ぐ状態を保持
     isStarting = false;
+    // 開始要求の応答が失われた場合は最新状態の確認を待つ
+    acceptanceUnknown = false;
     // 手動状態更新中の二重操作を防ぐ状態を保持
     isRefreshing = false;
     // refreshApexへ渡すwireレスポンス全体を保持
@@ -160,7 +162,7 @@ export default class AccountDataQualityScan extends LightningElement {
      */
     get isStartDisabled() {
         // 初回読込中またはサーバー処理中は新しい開始を許可しない
-        if (this.isLoading || this.isBusy || this.accessErrorMessage) {
+        if (this.isLoading || this.isBusy || this.accessErrorMessage || this.acceptanceUnknown) {
             // 状態が確定するまで開始操作を抑止
             return true;
         }
@@ -221,19 +223,17 @@ export default class AccountDataQualityScan extends LightningElement {
             // 開始失敗時は画面とトーストの両方へ理由を表示
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
-                if (!getApexMessage(error))
-                    // 開始要求で発生した例外の処理箇所を記録
+                // サーバーによる拒否と通信障害を区別する
+                const rejection = getApexMessage(error);
+                this.acceptanceUnknown = !rejection;
+                if (this.acceptanceUnknown) {
                     this.reportClientError(error, 'handleStart', 'processing');
-                // Salesforceエラーを利用者向け文言へ変換
-                this.errorMessage = reduceErrors(
-                    error,
-                    'スキャンを開始できませんでした。'
-                );
-                // 開始失敗をエラートーストで通知
+                }
+                this.errorMessage = rejection || 'スキャンの受付結果が不明です。状態を更新して実行状況を確認してください。';
                 this.dispatchEvent(
                     new ShowToastEvent({
                         // 失敗内容を示す見出しを設定
-                        title: START_ERROR_TITLE,
+                        title: this.acceptanceUnknown ? 'スキャンの受付結果が不明です' : START_ERROR_TITLE,
                         // 画面と同じ安全なエラー文言を設定
                         message: errorNoticeText(this.errorMessage),
                         // エラートーストとして表示
@@ -295,6 +295,8 @@ export default class AccountDataQualityScan extends LightningElement {
         try {
             // 最新状態のwire反映まで待機
             await refreshApex(this.wiredLatestScanResult);
+            // 変更がなくwireの再通知がない場合も照会成功で受付待ちを解除
+            this.acceptanceUnknown = false;
             // 通信エラーは解除し、最新応答の権限不足は表示し続ける
             this.errorMessage = this.accessErrorMessage;
         } catch (error) {

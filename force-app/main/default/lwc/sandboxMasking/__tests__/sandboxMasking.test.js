@@ -579,4 +579,18 @@ describe('Sandboxマスキング', () => {
         await flush();
         expect(element.shadowRoot.textContent).not.toContain('99件');
     });
+    it('受付応答が失われた場合は再送を止め、Apexジョブの確認を案内する', async () => {
+        startRun.mockRejectedValueOnce({ status: 504 });
+        const element = await mount();
+        const root = element.shadowRoot;
+        const button = buttonByLabel(root, 'マスキングを実行');
+        button.click();
+        await flush();
+        expect(root.textContent).toContain('受付結果が不明です');
+        expect(root.textContent).toContain('Apexジョブ');
+        expect(button.disabled).toBe(true);
+        button.click();
+        await flush();
+        expect(startRun).toHaveBeenCalledTimes(1);
+    });
 });

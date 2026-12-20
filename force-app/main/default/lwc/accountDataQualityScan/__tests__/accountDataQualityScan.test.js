@@ -272,8 +272,34 @@ describe('c-account-data-quality-scan', () => {
         expect(refreshApex).not.toHaveBeenCalled();
     });
 
-});
 
+    it('開始応答が不明なら状態の再取得に成功するまで再送を防ぐ', async () => {
+        const element = createComponent();
+        startScan.mockRejectedValueOnce({ status: 504 });
+        getLatestScan.emit(null);
+        await flushPromises();
+        const start = element.shadowRoot.querySelector('lightning-button');
+        const refresh = element.shadowRoot.querySelector('lightning-button-icon');
+        start.click();
+        await flushPromises();
+        expect(element.shadowRoot.textContent).toContain('スキャンの受付結果が不明です');
+        expect(start.disabled).toBe(true);
+        refreshApex.mockRejectedValueOnce({ status: 503 });
+        refresh.click();
+        // refreshApexの完了後に操作ロックの解除と再描画を待つ
+        await flushPromises();
+        await flushPromises();
+        expect(start.disabled).toBe(true);
+        refreshApex.mockResolvedValueOnce();
+        refresh.click();
+        // refreshApexの完了後に操作ロックの解除と再描画を待つ
+        await flushPromises();
+        await flushPromises();
+        expect(refreshApex).toHaveBeenCalledTimes(2);
+        expect(start.disabled).toBe(false);
+        expect(startScan).toHaveBeenCalledTimes(1);
+    });
+});
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

@@ -370,13 +370,19 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             // 非同期変換の対象ケースを固定
             const recordId = this.recordId;
             // URL生成を含めたカード表示を作成
-            const cases = await this.createCaseCards(this.contactCaseRecords);
+            const { cases, failedLink } = await this.createCaseCards(this.contactCaseRecords);
             // 後続の応答またはケース変更があれば古い結果を破棄
             if (requestId !== this.contactCasesRequestId || recordId !== this.recordId) {
                 // 最新の表示状態を維持
                 return;
             }
             // 現在ケースを反映したカードを表示
+            // 最新の一覧に対応するリンクの診断だけを反映
+            if (failedLink) {
+                this.reportClientError(failedLink.reason, 'updateContactCases', 'navigation');
+            } else if (this.clientError?.operation === 'updateContactCases') {
+                this.clientError = undefined;
+            }
             this.contactCases = cases;
             // 初回表示のローディングを終了
             this.contactCasesHaveLoaded = true;
@@ -448,13 +454,19 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             // 非同期変換の対象ケースを固定
             const recordId = this.recordId;
             // URL生成を含めたカード表示を作成
-            const cases = await this.createCaseCards(this.accountCaseRecords);
+            const { cases, failedLink } = await this.createCaseCards(this.accountCaseRecords);
             // 後続の応答またはケース変更があれば古い結果を破棄
             if (requestId !== this.accountCasesRequestId || recordId !== this.recordId) {
                 // 最新の表示状態を維持
                 return;
             }
             // 現在ケースを反映したカードを表示
+            // 最新の一覧に対応するリンクの診断だけを反映
+            if (failedLink) {
+                this.reportClientError(failedLink.reason, 'updateAccountCases', 'navigation');
+            } else if (this.clientError?.operation === 'updateAccountCases') {
+                this.clientError = undefined;
+            }
             this.accountCases = cases;
             // 初回表示のローディングを終了
             this.accountCasesHaveLoaded = true;
@@ -561,7 +573,8 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         );
 
         // 全ケースのURL生成完了後に同じ表示順でカード一覧を返却
-        return Promise.all(
+        let failedLink;
+        const cases = await Promise.all(
             // 各UI APIレコードを表示専用の値へ正規化
             relatedCases.map(async (record) => {
                 // 現在Caseは同じ画面への不要なリンクを表示しない
@@ -577,7 +590,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                     CASE_CONTACT_ID_FIELD
                 );
                 // Case、Account、ContactのURLを並行生成
-                const [url, accountUrl, contactUrl] = await Promise.all([
+                const links = await Promise.allSettled([
                     isCurrentCase
                         ? Promise.resolve(undefined)
                         : this.generateRecordUrl(record.id, 'Case'),
@@ -585,6 +598,9 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                     this.generateRecordUrl(contactId, 'Contact')
                 ]);
 
+                // リンク単位の失敗で他の項目を失わず、診断は要求の有効性を確認後に表示
+                failedLink ??= links.find((link) => link.status === 'rejected');
+                const [url, accountUrl, contactUrl] = links.map((link) => link.value);
                 // UI API の項目値とレコード URL からケースカードを作成
                 return createCaseCard({
                     // 繰り返し描画へ使うCase IDを渡す
@@ -625,16 +641,17 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 });
             })
         );
+        return { cases, failedLink };
     }
 
     /**
      * レコード URL の生成
      */
-    generateRecordUrl(recordId, objectApiName) {
+    async generateRecordUrl(recordId, objectApiName) {
         // 参照先がない場合はリンクを生成しない
         if (!recordId) {
             // 遷移先がなければリンクなしで非同期処理を完了
-            return Promise.resolve(undefined);
+            return undefined;
         }
 
         // URL生成に失敗しても項目情報はリンクなしで表示を継続
@@ -650,15 +667,6 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 // 対象レコードの参照画面を開く
                 actionName: 'view'
             }
-        }).catch((error) => {
-            // URLを作れない場合はリンクを表示せず、失敗箇所を通知
-            // 表示対象が変わった後の古いURL生成失敗は表示しない
-            if ([...(this.contactCaseRecords || []), ...(this.accountCaseRecords || [])].some((record) => record.id === recordId)) {
-                // ケースへのリンクを作れなかった箇所を記録
-                this.reportClientError(error, 'generateRecordUrl', 'navigation');
-            }
-            // リンク生成に失敗しても行自体は表示
-            return undefined;
         });
     }
 
