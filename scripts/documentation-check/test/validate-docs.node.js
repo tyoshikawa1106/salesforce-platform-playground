@@ -84,3 +84,33 @@ test('山括弧内の片側の丸括弧をパスに含め、リンク切れと�
         'docs/index.md:2: リンク先がありません: next.md'
     ]);
 });
+
+test('改行形式を変えてもコード例と有効な参照を除き、実際のリンク切れだけを報告する', () => {
+    const docsIndex = path.join(projectRoot, 'docs/index.md');
+    const lines = [
+        '# Index #',
+        '## Item',
+        '## Item-1',
+        '## Item',
+        '~~~md',
+        '~~~js',
+        '[例](skip.md)',
+        '~~~',
+        '    [例](skip.md)',
+        '[見出し](#item-2) [外部](HTTPS://example.com)',
+        '[詳細 [API]](<missing (v1.md> "title")'
+    ];
+
+    for (const eol of ['\n', '\r\n', '\r']) {
+        const issues = validateDocumentation({
+            docsIndex,
+            docsMarkdownFiles: [docsIndex],
+            fileExists: (file) => file === docsIndex,
+            fragmentMarkdownFiles: [],
+            markdownFiles: [docsIndex],
+            projectRoot,
+            readFile: () => lines.join(eol)
+        });
+        assert.deepEqual(issues, ['docs/index.md:11: リンク先がありません: missing (v1.md']);
+    }
+});

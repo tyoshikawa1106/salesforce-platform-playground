@@ -42,7 +42,7 @@ function getRelativePath(projectRoot, filePath) {
 }
 
 // GitHub Markdownと同じ形式で見出しアンカーを作り、同名見出しには連番を付ける。
-function createHeadingAnchor(heading, anchorCounts) {
+function createHeadingAnchor(heading, anchorCounts, anchors) {
     // GitHubの見出し正規化順に、装飾、空白、記号を取り除く。
     const baseAnchor = heading
         .toLowerCase()
@@ -55,17 +55,20 @@ function createHeadingAnchor(heading, anchorCounts) {
         .trim()
         .replace(/\s/g, '-')
         .replace(/[^\p{L}\p{N}_-]/gu, '');
-    // 同名見出しの出現回数を、次に付与するsuffixとして使用する。
-    const count = anchorCounts.get(baseAnchor) || 0;
-
-    // 今回の見出しを数えた状態へ更新する。
-    anchorCounts.set(baseAnchor, count + 1);
-    // 最初の見出しにはsuffixを付けず、2件目以降へ0始まりの連番を付ける。
-    return count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
+    // 連番付きの名前が別の見出しで使われている場合も衝突を避ける。
+    let suffix = anchorCounts.get(baseAnchor) ?? 0;
+    let anchor = baseAnchor;
+    while (anchors.has(anchor)) {
+        suffix++;
+        anchor = baseAnchor + '-' + suffix;
+    }
+    anchorCounts.set(baseAnchor, suffix);
+    return anchor;
 }
 
 // 山括弧内は空白と丸括弧もパスの一部として扱い、通常のパスだけ丸括弧の対応を追う。
 function parseLinkDestination(line, start) {
+    while (line[start] === ' ' || line[start] === '\t') start++;
     const enclosed = line[start] === '<';
     const first = enclosed ? start + 1 : start;
     let depth = 0;
@@ -97,10 +100,34 @@ function parseLinkDestination(line, start) {
     };
 }
 
+// リンク先は元の行から読み取り、同じ行で閉じたコード例とエスケープだけを読み飛ばす。
+function collectLocalLinks(line, lineNumber, localLinks) {
+    const tokens = /\\.|(`+)(?!`)(?:.*?(?<!`)\1(?!`))?|\[|\]/g;
+    let depth = 0;
+    let token;
+    while ((token = tokens.exec(line)) !== null) {
+        if (token[0] === '[') {
+            depth++;
+            continue;
+        }
+        if (token[0] !== ']' || depth === 0) continue;
+        depth--;
+        if (line[tokens.lastIndex] !== '(') continue;
+
+        const destination = parseLinkDestination(line, tokens.lastIndex + 1);
+        if (!destination) continue;
+        const { target, nextIndex } = destination;
+        tokens.lastIndex = nextIndex;
+        if (!/^(https?:|mailto:)/i.test(target)) {
+            localLinks.push({ line: lineNumber, target });
+        }
+    }
+}
+
 // 1つのMarkdownから、見出し、ローカルリンク、構造上の問題を収集する。
 function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
     // 元の行番号を維持したまま、Markdownを1行ずつ解析する。
-    const lines = content.split('\n');
+    const lines = content.split(/\r\n|[\r\n]/);
     // 同名見出しの連番と、リンク検証用のアンカー一覧を別々に保持する。
     const anchors = new Set();
     // アンカーごとの出現回数を保持し、重複suffixを決定する。
@@ -117,6 +144,8 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
     let h1Count = 0;
     // 次の見出しが複数段飛んでいないか確認するため直前レベルを保持する。
     let previousHeadingLevel = 0;
+    // インデントだけでは直前の段落を中断しない。
+    let inParagraph = false;
 
     // 各行の元のindexを行番号へ利用しながら文書構造を収集する。
     lines.forEach((line, index) => {
@@ -130,20 +159,14 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
         // 短い同種markerでは閉じない状態を次の行へ引き継ぐ。
         fenceMarker = fence.marker;
 
-        // フェンス行では構造解析をせず、コードブロック状態だけを更新する。
-        if (fence.isFenceLine) {
-            // フェンス行自体を見出しやリンクとして解析しない。
+        if (fence.isFenceLine || fenceMarker !== null || !line.trim()) {
+            inParagraph = false;
             return;
         }
+        if (!inParagraph && /^(?: {4}| {0,3}\t)/.test(line)) return;
 
-        // コードブロック内の例示は文書構造として解析しない。
-        if (fenceMarker !== null) {
-            // フェンス内の例示を見出しやローカルリンクへ誤登録しない。
-            return;
-        }
-
-        // 現在行がMarkdown見出しかを先頭の#で判定する。
-        const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+        const headingMatch = line.match(/^ {0,3}(#{1,6})[ \t]+(.+)$/);
+        inParagraph = !headingMatch;
 
         // 見出しの場合だけレベル、H1件数、アンカーを更新する。
         if (headingMatch) {
@@ -167,28 +190,12 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
             // 次の見出しとのレベル差を確認できるよう現在値を保持する。
             previousHeadingLevel = headingLevel;
             // ローカルリンクの照合に使うGitHub形式アンカーを登録する。
-            anchors.add(createHeadingAnchor(headingMatch[2], anchorCounts));
+            // 空白で区切られた末尾の # だけを閉じ記号として扱う。
+            const heading = headingMatch[2].replace(/[ \t]+#+[ \t]*$/, '');
+            anchors.add(createHeadingAnchor(heading, anchorCounts, anchors));
         }
 
-        // 同じ長さのバッククォートで囲んだコード例を隠し、前後のリンクやコード付きラベルを残す。
-        const linkLine = line.replace(/(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/g, ' ');
-        // 開き角括弧の直前にバックスラッシュが奇数個ある場合はリンクとして扱わない。
-        const linkPattern = /(?<!\\)(?:\\\\)*\[(?:\\.|[^\]\\])*\]\([ \t]*/g;
-        while (linkPattern.test(linkLine)) {
-            const destination = parseLinkDestination(linkLine, linkPattern.lastIndex);
-            if (!destination) continue;
-            const { target, nextIndex } = destination;
-            linkPattern.lastIndex = nextIndex;
-
-            // 外部URLとメールリンクはローカルファイル検証の対象外にする。
-            if (/^(https?:|mailto:)/.test(target)) {
-                // 外部URLをローカル文書のリンクグラフへ登録しない。
-                continue;
-            }
-
-            // 存在確認とアンカー確認は全ファイルの解析後にまとめて行う。
-            localLinks.push({ line: index + 1, target });
-        }
+        collectLocalLinks(line, index + 1, localLinks);
     });
 
     // 文書末尾まで閉じられなかったコードフェンスを、開始行付きの構造問題として扱う。
@@ -226,31 +233,26 @@ function validateFileName(filePath, projectRoot) {
 
 // コードフェンスの開始・終了を判定し、次の行で使用するmarkerを返す。
 function getNextFenceMarker(line, currentMarker) {
-    // 3文字以上のbacktickまたはtildeだけをフェンスとして認識する。
-    const marker = line.trimStart().match(/^(```+|~~~+)/)?.[1];
+    const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (!match) return { isFenceLine: false, marker: currentMarker };
 
-    // フェンス行でなければ現在の状態をそのまま次行へ渡す。
-    if (!marker) {
-        // 呼び出し元が現在行を通常内容として解析できる状態を返す。
-        return { isFenceLine: false, marker: currentMarker };
-    }
-
-    // フェンス外でmarkerを検出した場合は新しいコードブロックを開始する。
+    const [, marker, rest] = match;
     if (currentMarker === null) {
-        // 開始markerを次行以降の終了判定へ引き渡す。
+        // バッククォートを含む情報文字列では同じ記号のフェンスを開始しない。
+        if (marker[0] === '`' && rest.includes('`')) return { isFenceLine: false, marker: null };
         return { isFenceLine: true, marker };
     }
 
-    // 開始marker以上の長さを持つ同種markerだけを終了フェンスとして扱う。
-    const closesFence = currentMarker[0] === marker[0] && marker.length >= currentMarker.length;
-    // 終了時はmarkerを解除し、それ以外は現在のフェンスを維持する。
-    return { isFenceLine: true, marker: closesFence ? null : currentMarker };
+    // 開始時と同種で同じ長さ以上の記号に、空白かタブだけが続く場合に閉じる。
+    const closesFence =
+        currentMarker[0] === marker[0] && marker.length >= currentMarker.length && /^[ \t]*$/.test(rest);
+    return { isFenceLine: closesFence, marker: closesFence ? null : currentMarker };
 }
 
 // コード例の行からshell promptとインデントを除いたコマンドを取得する。
 function getCodeExampleCommand(line, fenceMarker) {
     // フェンス外ではMarkdownの4-spaceまたはtabインデントもコード例として扱う。
-    const isIndentedCode = /^(?: {4}|\t)/.test(line);
+    const isIndentedCode = /^(?: {4}| {0,3}\t)/.test(line);
 
     // 通常の説明行はコマンドルールへ渡さない。
     if (fenceMarker === null && !isIndentedCode) {
@@ -278,7 +280,7 @@ function validateUnsafeCommandExamples({ content, filePath, projectRoot }) {
     let fenceMarker = null;
 
     // 元の行番号を維持したまま全行の安全性を確認する。
-    content.split('\n').forEach((line, index) => {
+    content.split(/\r\n|[\r\n]/).forEach((line, index) => {
         // 記述場所に依存しない危険な文字列は全行で確認する。
         issues.push(...collectRuleIssues({ filePath, index, projectRoot, rules: unsafeLineRules, value: line }));
 
