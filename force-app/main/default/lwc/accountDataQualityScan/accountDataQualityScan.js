@@ -50,7 +50,7 @@ export default class AccountDataQualityScan extends LightningElement {
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -88,6 +88,10 @@ export default class AccountDataQualityScan extends LightningElement {
 
             // nullを含む取得成功時は最新状態へ置き換え
             if (data !== undefined) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredLatestScan') {
+                    this.clientError = undefined;
+                }
                 // 権限不足と通常のスキャン取得を同じ応答契約で反映
                 this.applyScanResponse(data);
             // 取得失敗時は確認済みの実行状態を保持してエラーへ移行

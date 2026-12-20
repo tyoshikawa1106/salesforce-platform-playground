@@ -35,7 +35,7 @@ export default class ObjectMetricsOverview extends LightningElement {
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -71,6 +71,10 @@ export default class ObjectMetricsOverview extends LightningElement {
 
             // 取得成功時はカード項目を最新値へ置き換え
             if (data) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredObjectMetrics') {
+                    this.clientError = undefined;
+                }
                 // Apex応答を画面表示用の安定した構造へ変換
                 this.metricItems = normalizeMetricItems(data.metrics);
                 // 再取得成功時は以前のエラー表示を解除

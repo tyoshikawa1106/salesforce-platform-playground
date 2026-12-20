@@ -115,6 +115,19 @@ async function emitCountAndPage(count, page) {
 }
 
 describe('c-case-email-message-list', () => {
+    it('同じ画面でgetEmailMessageCountの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        await flushPromises();
+        getEmailMessageCount.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        await emitCountAndPage(0, emptyPage);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('lightning-card').title).toContain('(0)');
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('件数の再配信後も一覧の取得失敗を保持する', async () => {
         const element = createComponent();
         getEmailMessages.mockRejectedValueOnce(new Error('read failed'));

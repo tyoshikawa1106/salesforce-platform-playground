@@ -126,7 +126,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -266,6 +266,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 if (!this.recordId || data.id?.slice(0, 15) !== this.recordId.slice(0, 15))
                     // 別レコードの応答による上書きを防止
                     return;
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredCase') {
+                    this.clientError = undefined;
+                }
                 // 更新前のContactを保持して関連リストの切り替えを判定
                 const previousContactId = this.contactId;
                 // 更新前のAccountを保持して関連リストの切り替えを判定
@@ -322,6 +326,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         try {
             // 関連リスト取得成功時は再生成に使う元データを保持
             if (data) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredContactCases') {
+                    this.clientError = undefined;
+                }
                 // 現在ケースの変更時にも使えるよう未加工レコードを保存
                 this.contactCaseRecords = data.records;
                 // 現在ケースと最新関連リストからカードを作成
@@ -396,6 +404,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
         try {
             // 関連リスト取得成功時は再生成に使う元データを保持
             if (data) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredAccountCases') {
+                    this.clientError = undefined;
+                }
                 // 現在ケースの変更時にも使えるよう未加工レコードを保存
                 this.accountCaseRecords = data.records;
                 // 現在ケースと最新関連リストからカードを作成

@@ -224,6 +224,40 @@ const getTabText = (tab) =>
         .join(' ');
 
 describe('c-case-related-case-list', () => {
+    it.each([
+        [CONTACT_RECORD_ID, ACCOUNT_RECORD_ID],
+        [ACCOUNT_RECORD_ID, CONTACT_RECORD_ID]
+    ])('関連先%sの診断は別の関連先が成功しても残し、同じ取得の復旧時に消す', async (failedId, otherId) => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        getRelatedListRecords.emitError(
+            { body: { message: '取得失敗' }, status: 500 },
+            (config) => config.parentRecordId === failedId
+        );
+        await flushPromises();
+        emitRelatedCases(otherId, []);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        emitRelatedCases(failedId, []);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
+    it('同じ画面でgetRecordの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        await flushPromises();
+        getRecord.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('lightning-tab')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('次のケースを受信するまで旧ケースのカードを表示しない', async () => {
         const element = createComponent();
         getRecord.emit(createCaseRecord());

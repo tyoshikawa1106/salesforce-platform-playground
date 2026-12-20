@@ -64,6 +64,19 @@ async function flushPromises() {
 }
 
 describe('c-account-data-quality-scan', () => {
+    it('同じ画面でgetLatestScanの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        await flushPromises();
+        getLatestScan.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getLatestScan.emit(null);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

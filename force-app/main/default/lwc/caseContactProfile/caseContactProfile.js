@@ -87,7 +87,7 @@ export default class CaseContactProfile extends NavigationMixin(
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -161,6 +161,10 @@ export default class CaseContactProfile extends NavigationMixin(
                 if (!this.recordId || data.id?.slice(0, 15) !== this.recordId.slice(0, 15))
                     // 別レコードの応答による上書きを防止
                     return;
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredCase') {
+                    this.clientError = undefined;
+                }
                 // 更新前のContact IDを件数リセット判定用に保持
                 const previousContactId = this.contactId;
                 // 更新前のAccount IDを件数リセット判定用に保持
@@ -216,6 +220,10 @@ export default class CaseContactProfile extends NavigationMixin(
         try {
             // 取得成功時は件数と上限超過状態を反映
             if (data) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredContactCaseCount') {
+                    this.clientError = undefined;
+                }
                 // Contactタブに表示する正確な件数を保存
                 this.contactCaseCount = data.count;
                 // 上限より多い場合のプラス表示を制御
@@ -246,6 +254,10 @@ export default class CaseContactProfile extends NavigationMixin(
         try {
             // 取得成功時は件数と上限超過状態を反映
             if (data) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredAccountCaseCount') {
+                    this.clientError = undefined;
+                }
                 // Accountタブに表示する正確な件数を保存
                 this.accountCaseCount = data.count;
                 // 上限より多い場合のプラス表示を制御

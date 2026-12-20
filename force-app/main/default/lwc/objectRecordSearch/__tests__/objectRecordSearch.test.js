@@ -12,6 +12,20 @@ import {
 } from '../../../../../test/jest-utils/objectRecordSearch/objectRecordSearchTestUtils';
 
 describe('c-object-record-search', () => {
+    it('同じ画面でgetObjectInfoの取得が復旧したら診断表示を解除する', async () => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        getObjectInfo.error({ message: '取得失敗' });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getObjectInfo.emit({ apiName: 'Account', defaultRecordTypeId: '012000000000000AAA', fields: {} });
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('lightning-datatable')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);

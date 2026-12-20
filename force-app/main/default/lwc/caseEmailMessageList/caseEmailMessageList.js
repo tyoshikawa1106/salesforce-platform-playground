@@ -47,7 +47,7 @@ export default class CaseEmailMessageList extends LightningElement {
             // 同一診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation };
     }
 
     /**
@@ -152,6 +152,10 @@ export default class CaseEmailMessageList extends LightningElement {
 
             // 0件を含む取得成功時は初期ページを命令的に取得
             if (data !== undefined) {
+                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
+                if (this.clientError?.operation === 'wiredEmailMessageCount') {
+                    this.clientError = undefined;
+                }
                 // Apexの整数値をJavaScript数値へ統一
                 this.totalEmailMessageCount = Number(data);
                 // 手動再読み込み以外で未取得のCaseだけ初期ページを読み込む
