@@ -69,6 +69,8 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     confirming = false;
     // 実行受付の多重送信を防ぐ
     submitting = false;
+    // 応答欠落時は画面を開き直すまで再送しない
+    acceptanceUnknown = false;
     // 受付中の離脱でのみ、再接続時に結果と入力を引き継ぐ
     restoreSubmission = false;
     // 項目表の行高の監視
@@ -81,7 +83,7 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
      */
     connectedCallback() {
         // 送信済みの受付結果と手動入力は再初期化で消さない
-        if (this.restoreSubmission) {
+        if (this.restoreSubmission || this.acceptanceUnknown) {
             // 復帰時の受付状態確認を一度で終了
             this.restoreSubmission = false;
             // 再描画した表に高さ監視を付け直す
@@ -228,7 +230,12 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
             // 離脱・再接続後の画面へ古い処理を反映しない
             if (version === this.version) {
                 // サーバーのエラーを画面上で通知
-                this.error = getApexMessage(error, '処理に失敗しました。実行状況と権限を確認してください。');
+                // 参照失敗や明示的な拒否では入力を保持して再試行を許可する
+                const rejection = getApexMessage(error);
+                this.acceptanceUnknown = this.submitting && !rejection;
+                this.error = this.acceptanceUnknown
+                    ? '受付結果が不明です。設定のApexジョブで実行状況を確認してから、画面を開き直してください。'
+                    : rejection || '処理に失敗しました。実行状況と権限を確認してください。';
             }
         } finally {
             // 離脱・再接続後の画面へ古い処理を反映しない
@@ -253,7 +260,7 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     /** 実行中または初期表示前の編集ロック */
     get editingDisabled() {
         // 確認・送信・受付完了時の入力を抑止
-        return !this.targets.length || this.busy || this.confirming || this.submitting || Boolean(this.message);
+        return !this.targets.length || this.busy || this.confirming || this.submitting || this.acceptanceUnknown || Boolean(this.message);
     }
 
     /** 絞り込み済みの選択肢にキーボード選択状態を反映する */

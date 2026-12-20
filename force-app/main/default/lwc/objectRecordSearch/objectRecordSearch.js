@@ -903,17 +903,15 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     return;
                 }
                 // 例外本文を記録せず、失敗した処理だけを通知
-                if (!getApexMessage(error))
-                    // 利用者向けの失敗理由を取得できない場合に診断を記録
+                // 応答がない場合は削除の成否を断定せず、同じ選択の再送を防ぐ
+                const rejection = getApexMessage(error);
+                if (!rejection) {
+                    this.selectedRowIds = [];
                     this.reportClientError(error, 'handleDeleteSelected', 'processing');
-                // 削除処理全体の失敗を画面上のエラーへ反映
-                this.errorMessage = reduceErrors(
-                    error,
-                    '削除結果を確認できませんでした。一覧を再読み込みして対象レコードを確認してください。'
-                );
-                // 同じ利用者向け文言をトーストでも通知
-                this.showToast('削除に失敗しました', this.errorMessage, 'error');
-            // 成否にかかわらず削除操作の抑止を解除
+                }
+                this.errorTitle = rejection ? '削除に失敗しました' : '削除結果が不明です';
+                this.errorMessage = rejection || '削除結果を確認できませんでした。一覧を再読み込みして対象レコードを確認してください。';
+                this.showToast(this.errorTitle, this.errorMessage, 'error');
             } finally {
                 // 成否にかかわらず削除中状態を解除
                 this.isDeleting = false;

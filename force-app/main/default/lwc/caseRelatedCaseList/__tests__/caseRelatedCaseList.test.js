@@ -636,8 +636,43 @@ describe('c-case-related-case-list', () => {
         expect(getTabText(tab)).not.toContain('現在の問い合わせ');
     });
 
-});
 
+    it.each(['Account', 'Contact'])('関連する%sのURL生成失敗を表示し、復旧時に解除する', async (type) => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        const row = createRelatedCase({ id: '500000000000002AAA', caseNumber: 'CASE-URL' });
+        mockGenerateUrl.mockImplementation(page => (page.attributes.objectApiName === type
+            ? Promise.reject(new Error('offline')) : Promise.resolve('/record')));
+        emitRelatedCases(CONTACT_RECORD_ID, [row]);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+        expect(getTabText(element.shadowRoot.querySelector('lightning-tab'))).toContain('CASE-URL');
+        mockGenerateUrl.mockResolvedValue('/record');
+        emitRelatedCases(CONTACT_RECORD_ID, [row]);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
+    it('同じケースを再取得した後に届く古いURL生成エラーを無視する', async () => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        const row = createRelatedCase({ id: '500000000000002AAA', caseNumber: 'CASE-URL' });
+        let fail;
+        const pending = new Promise((resolve, reject) => { fail = reject; });
+        mockGenerateUrl.mockImplementation(page => (page.attributes.objectApiName === 'Case'
+            ? pending : Promise.resolve('/record')));
+        emitRelatedCases(CONTACT_RECORD_ID, [row]);
+        await flushPromises();
+        mockGenerateUrl.mockResolvedValue('/record');
+        emitRelatedCases(CONTACT_RECORD_ID, [row]);
+        await flushPromises();
+        fail(new Error('offline'));
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+});
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

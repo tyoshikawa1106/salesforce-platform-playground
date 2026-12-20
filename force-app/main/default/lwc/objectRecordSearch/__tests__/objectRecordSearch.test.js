@@ -570,8 +570,26 @@ describe('c-object-record-search', () => {
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     });
 
-});
 
+    it('削除応答が不明なら失敗と断定せず、同じ選択の再送を防ぐ', async () => {
+        const element = createComponent();
+        const toast = jest.fn();
+        element.addEventListener('lightning__showtoast', toast);
+        deleteRecords.mockRejectedValueOnce({ status: 504 });
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+            new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
+        );
+        const button = findButton(element, '選択したレコードを削除');
+        button.click();
+        await flushPromises();
+        expect(toast.mock.calls[0][0].detail.title).toBe('削除結果が不明です');
+        expect(element.shadowRoot.textContent).toContain('一覧を再読み込み');
+        expect(button.disabled).toBe(true);
+        expect(element.shadowRoot.querySelector('lightning-datatable').selectedRows).toEqual([]);
+    });
+});
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {
