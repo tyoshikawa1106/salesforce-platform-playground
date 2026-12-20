@@ -12,7 +12,7 @@ function readOptionValue(argv, index, option) {
     const value = argv[index + 1];
 
     // 値の欠落や次のオプション名を値として受け付けない。
-    if (value === undefined || value.startsWith('-')) {
+    if (value === undefined || !value.trim() || value.startsWith('-')) {
         // 不足しているオプション名を含めて利用者へ通知する。
         throw new Error(`${option}には値が必要です。`);
     }
@@ -67,7 +67,7 @@ function parseArgs(argv) {
         // entry固有値がない場合の回数だけを上書きできるよう分岐する。
         if (arg === '--default-repeat') {
             // 数値変換後の妥当性はentry準備時に共通検証する。
-            args.defaultRepeat = Number(readOptionValue(argv, index, arg));
+            args.defaultRepeat = readRepeat(argv, index, arg);
             // 回数の値を未対応引数として誤検出しない。
             index += 1;
             // 確定済みの既定回数に他のオプション判定を重ねない。
@@ -87,7 +87,7 @@ function parseArgs(argv) {
         // 選択entryの回数を最優先で上書きできるよう分岐する。
         if (arg === '--repeat') {
             // 選択entryへ優先適用する回数として数値化する。
-            args.repeat = Number(readOptionValue(argv, index, arg));
+            args.repeat = readRepeat(argv, index, arg);
             // 回数の値を未対応引数として誤検出しない。
             index += 1;
             // 確定済みの個別回数に他のオプション判定を重ねない。
@@ -102,12 +102,21 @@ function parseArgs(argv) {
     return args;
 }
 
+// 数値化の前に小数や指数表記を除き、丸めで別の回数になることを防ぐ。
+function readRepeat(argv, index, option) {
+    const raw = readOptionValue(argv, index, option);
+    // CLIでは10進数字だけを受け付け、planと同じ範囲で検証する。
+    const count = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    assertPositiveInteger(count, option);
+    return count;
+}
+
 // repeat回数として使用する値が正の整数であることを確認する。
 function assertPositiveInteger(value, label) {
     // 0、負数、小数、NaNを繰り返し回数として受け付けない。
-    if (!Number.isInteger(value) || value < 1) {
+    if (!Number.isSafeInteger(value) || value < 1) {
         // 対象設定名を含めて修正すべき値の条件を通知する。
-        throw new Error(`${label}には正の整数を指定してください。`);
+        throw new Error(`${label}には正の整数を指定してください（上限は9007199254740991）。`);
     }
 }
 

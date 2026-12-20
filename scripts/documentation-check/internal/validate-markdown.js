@@ -102,6 +102,9 @@ function parseLinkDestination(line, start) {
 
 // リンク先は元の行から読み取り、同じ行で閉じたコード例とエスケープだけを読み飛ばす。
 function collectLocalLinks(line, lineNumber, localLinks) {
+    // 見出しのアンカーにはリンク先とタイトルを含めず、ラベルを残す。
+    let visibleText = '';
+    let offset = 0;
     const tokens = /\\.|(`+)(?!`)(?:.*?(?<!`)\1(?!`))?|\[|\]/g;
     let depth = 0;
     let token;
@@ -117,11 +120,14 @@ function collectLocalLinks(line, lineNumber, localLinks) {
         const destination = parseLinkDestination(line, tokens.lastIndex + 1);
         if (!destination) continue;
         const { target, nextIndex } = destination;
+        visibleText += line.slice(offset, tokens.lastIndex);
+        offset = nextIndex;
         tokens.lastIndex = nextIndex;
         if (!/^(https?:|mailto:)/i.test(target)) {
             localLinks.push({ line: lineNumber, target });
         }
     }
+    return visibleText + line.slice(offset);
 }
 
 // 1つのMarkdownから、見出し、ローカルリンク、構造上の問題を収集する。
@@ -192,10 +198,11 @@ function parseMarkdown({ content, filePath, projectRoot, requireH1 }) {
             // ローカルリンクの照合に使うGitHub形式アンカーを登録する。
             // 空白で区切られた末尾の # だけを閉じ記号として扱う。
             const heading = headingMatch[2].replace(/[ \t]+#+[ \t]*$/, '');
-            anchors.add(createHeadingAnchor(heading, anchorCounts, anchors));
+            const label = collectLocalLinks(heading, index + 1, localLinks);
+            anchors.add(createHeadingAnchor(label, anchorCounts, anchors));
+        } else {
+            collectLocalLinks(line, index + 1, localLinks);
         }
-
-        collectLocalLinks(line, index + 1, localLinks);
     });
 
     // 文書末尾まで閉じられなかったコードフェンスを、開始行付きの構造問題として扱う。

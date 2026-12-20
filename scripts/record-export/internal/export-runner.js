@@ -35,6 +35,10 @@ function parseOptions(args, mode = 'records') {
             help: { type: 'boolean', default: false }
         }
     });
+    // 空の明示指定で意図しない既定組織に切り替えない。
+    if (values['target-org'] !== undefined && !values['target-org'].trim()) {
+        throw new Error('--target-orgにはaliasまたはusernameを指定してください。');
+    }
     // 再開先を曖昧にせず、元の出力名を明示してもらう。
     if (values.resume && (!values.output || values['check-auth'])) {
         // 接続確認だけの実行では再開データへ触れない。
@@ -507,7 +511,7 @@ async function main(
     // 明示指定がなければ、この実行ディレクトリのdefault target orgを使う。
     let targetOrg = options.targetOrg;
     // 設定の取得を待ってから、共通処理で既定組織を検証する。
-    if (!targetOrg) {
+    if (targetOrg === undefined) {
         // 非同期で取得した応答だけを同期の共通判定へ渡す。
         const configResponse = await runOrgCommand(['config', 'get', 'target-org', '--json'], cwd);
         // 既定組織の有無・一意性の判定は共通実装を使用する。

@@ -91,3 +91,24 @@ test('実際のimport planの全entryを定義順に準備できる', () => {
         );
     }
 });
+
+test('空の対象指定を全件投入として受け付けない', () => {
+    for (const value of ['', '   ']) {
+        assert.throws(() => parseArgs(['--only', value]), /--only/);
+    }
+});
+
+test('繰り返し回数の丸め込みと安全な整数範囲外の指定を拒否する', () => {
+    for (const option of ['--repeat', '--default-repeat']) {
+        for (const value of ['9007199254740993', '1.0000000000000001', '0', '1e3']) {
+            assert.throws(() => parseArgs([option, value]), /正の整数/);
+        }
+    }
+    const args = parseArgs([]);
+    const plan = readPlan({ fileSystem: fs, planPath: args.plan, repoRoot });
+    for (const target of [plan.imports[0], plan]) {
+        target.repeat = Number.MAX_SAFE_INTEGER + 1;
+        assert.throws(() => prepareEntries({ args, fileSystem: fs, plan, repoRoot }), /正の整数/);
+        delete target.repeat;
+    }
+});
