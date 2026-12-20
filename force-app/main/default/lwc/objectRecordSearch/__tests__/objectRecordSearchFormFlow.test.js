@@ -329,9 +329,7 @@ describe('c-object-record-search form flows', () => {
             createSearchResponse({
                 metricKey: 'contacts',
                 objectApiName: 'Contact',
-                objectLabel: '取引先責任者',
-                nameFieldCreateable: false,
-                nameFieldUpdateable: false
+                objectLabel: '取引先責任者'
             })
         );
         await flushPromises();
@@ -362,9 +360,7 @@ describe('c-object-record-search form flows', () => {
             createSearchResponse({
                 metricKey: 'leads',
                 objectApiName: 'Lead',
-                objectLabel: 'リード',
-                nameFieldCreateable: false,
-                nameFieldUpdateable: false
+                objectLabel: 'リード'
             })
         );
         await flushPromises();

@@ -39,14 +39,6 @@ public with sharing class ObjectRecordSearchConfigWrapper {
     @AuraEnabled
     public Boolean searchable { get; private set; }
 
-    // Name 相当項目を作成時に設定できるかどうか
-    @AuraEnabled
-    public Boolean nameFieldCreateable { get; private set; }
-
-    // Name 相当項目を更新できるかどうか
-    @AuraEnabled
-    public Boolean nameFieldUpdateable { get; private set; }
-
     // 一覧に追加表示する固定項目
     @AuraEnabled
     public List<ObjectRecordSearchFieldWrapper> displayFields {
@@ -80,10 +72,6 @@ public with sharing class ObjectRecordSearchConfigWrapper {
         this.updateable = objectDescribe.isUpdateable();
         // 名称検索を使える場合だけ検索条件へ採用できるようにする
         this.searchable = nameFieldDescribe.isAccessible() && nameFieldDescribe.isFilterable();
-        // 新規作成時に Name 相当項目を入力できるか返す
-        this.nameFieldCreateable = nameFieldDescribe.isCreateable();
-        // 更新時に Name 相当項目を変更できるか返す
-        this.nameFieldUpdateable = nameFieldDescribe.isUpdateable();
         // 固定表示項目を後続処理で追加できるようにする
         this.displayFields = new List<ObjectRecordSearchFieldWrapper>();
     }

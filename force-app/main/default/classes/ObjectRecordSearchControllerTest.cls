@@ -35,8 +35,6 @@ private with sharing class ObjectRecordSearchControllerTest {
         Assert.areEqual('Name', config.nameFieldApiName);
         Assert.isTrue(config.createable);
         Assert.isTrue(config.updateable);
-        Assert.isTrue(config.nameFieldCreateable);
-        Assert.isTrue(config.nameFieldUpdateable);
         Assert.isTrue(config.displayFields.size() > 0);
         Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
         for (
