@@ -294,4 +294,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { main, parseArgs, queryRecords, readApexResult, readOrgRecords };
+module.exports = { main, parseArgs, queryRecords, readApexResult };

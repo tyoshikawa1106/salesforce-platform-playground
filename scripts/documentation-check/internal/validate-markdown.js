@@ -311,7 +311,6 @@ function validateUnsafeCommandExamples({ content, filePath, projectRoot }) {
 }
 
 module.exports = {
-    createHeadingAnchor,
     getRelativePath,
     parseMarkdown,
     validateFileName,

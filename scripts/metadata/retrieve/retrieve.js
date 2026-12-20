@@ -777,7 +777,6 @@ module.exports = {
     main,
     manifests,
     metadataApiFileLimit,
-    parseManifestSource,
     parseRetrieveCommandResult,
     retrieveProgressIntervalMilliseconds,
     retrieveOutputMaxBuffer,

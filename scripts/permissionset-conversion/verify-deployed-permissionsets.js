@@ -321,7 +321,6 @@ if (require.main === module) {
 module.exports = {
     main,
     parseArguments,
-    printDifferences,
     resolveSourceDirectory,
     resolveVerificationDirectory
 };

@@ -330,7 +330,6 @@ async function runAndMonitorTests({
 
 module.exports = {
     getResultCommand,
-    registerInterruptHandler,
     runAndMonitorTests,
     sfCommandTimeoutMs
 };
