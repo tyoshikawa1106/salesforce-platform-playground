@@ -110,13 +110,17 @@ SELECT Id FROM Account WITH SYSTEM_MODE ORDER BY Id LIMIT 1
 SELECT Id FROM Account WHERE Id IN :candidates WITH SYSTEM_MODE FOR UPDATE
 ```
 
+実行状況は `AccessLevel.SYSTEM_MODE` で照会し、`requestedBy` にログインユーザーのIDを指定して本人のジョブだけに限定する。初回は次の条件で最新の1件を取得する。受付済みのジョブIDがある場合は `AND Id = :jobId` を加え、そのジョブだけを追跡する。
+
 ```sql
 SELECT Id, Status
 FROM AsyncApexJob
-WHERE Id = :jobId AND ApexClass.Name = 'AccountDeleteBatch' AND JobType = 'BatchApex'
-WITH SYSTEM_MODE
+WHERE CreatedById = :requestedBy AND ApexClass.Name = 'AccountDeleteBatch' AND JobType = 'BatchApex'
+ORDER BY CreatedDate DESC, Id DESC
 LIMIT 1
 ```
+
+重複受付の確認では、実行者を限定せずに処理中のジョブがあるかを調べる。他の実行者のジョブ情報は画面に返さない。
 
 ```sql
 SELECT Id
