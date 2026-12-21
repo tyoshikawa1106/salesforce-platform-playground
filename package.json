@@ -72,7 +72,8 @@
         "jest-environment-jsdom@29": {
             ".": "30.5.2",
             "jsdom": "31.3.0"
-        }
+        },
+        "parse5@7": "8.1.1"
     },
     "lint-staged": {
         "**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}": [
