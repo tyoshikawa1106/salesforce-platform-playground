@@ -1194,6 +1194,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
      * 構造一覧の保存済み分類
      */
     async readStructureClassification(objectName) {
+        // 再接続や選択変更後に前の要求の診断を表示しない
+        const sequence = this.detailSequence;
         // 構造表示を維持したまま分類取得の失敗を処理
         try {
             // 選択した対象の分類行を取得
@@ -1207,7 +1209,10 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             throw new TypeError('分類情報の形式が正しくありません。');
         } catch (error) {
             // 構造表示に使う分類の取得失敗を記録
-            this.reportClientError(error, 'readStructureClassification', 'classification');
+            if (sequence === this.detailSequence) {
+                // 選択中の対象の失敗だけを記録
+                this.reportClientError(error, 'readStructureClassification', 'classification');
+            }
             // 分類の取得に失敗しても項目定義の閲覧を維持する
             return { rows: {}, notice: 'データ分類を取得できませんでした。対象を選択し直してください。' };
         }
@@ -1241,12 +1246,22 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // 日時とユーザー名は項目API名に対応する同じ応答から取得
             audit = await getFieldAudit({ objectName: data.apiName });
         } catch (error) {
+            // 切り替え前の監査結果は診断にも反映しない
+            if (sequence !== this.detailSequence) {
+                // 旧要求の処理を終了
+                return data;
+            }
             // 認証・監査情報の取得箇所を識別
             const message = getApexMessage(error, '項目の作成・更新情報を取得できませんでした。API連携設定と権限を確認してください。');
             // 項目一覧を開いていなくても安全な失敗理由を表示
             this.reportClientError(error, 'readObjectInfo', 'field-audit', message);
             // 構造の閲覧は継続し、情報未取得を成功と見せない
             return { ...data, auditNotice: message };
+        }
+        // 切り替え前の監査結果は診断にも反映しない
+        if (sequence !== this.detailSequence) {
+            // 旧要求の処理を終了
+            return data;
         }
         // 監査情報を表示用に変換できない場合を処理
         try {

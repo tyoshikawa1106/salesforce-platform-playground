@@ -1,7 +1,7 @@
 // 実行コマンド: node scripts/scratch-org/steps/deploy-external-client-apps.js [--alias <alias>]
 // 用途: Scratch Org専用のローカルECAとOAuth設定を反映する。
 
-const { mkdtempSync, rmSync } = require('node:fs');
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { runSf, runSfWithOutput } = require('../../common/run-command');
@@ -45,38 +45,38 @@ function main({
 
             // 作成aliasのログインユーザーが有効な標準システム管理者か確認する。
             const escapedUsername = orgInfo.username.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
-            // 組織から返る一致結果だけを使い、Dev組織の実行ユーザーは参照しない。
-            const adminQuery = runSfQuery(
-                [
-                    'data',
-                    'query',
-                    '--target-org',
-                    orgInfo.username,
-                    '--query',
-                    `SELECT Username, Profile.Name FROM User WHERE Username = '${escapedUsername}' AND IsActive = true AND Profile.Name IN ('System Administrator', 'システム管理者') LIMIT 2`,
-                    '--json'
-                ],
-                repoRoot
-            );
-            // 確認できないユーザーをRun Asに設定しない。
-            if (adminQuery.status !== 0) throw new Error('Scratch Orgの作成ユーザーを確認できません。');
-            // 作成aliasのユーザーに一意に一致する応答を要求する。
-            const admin = JSON.parse(adminQuery.stdout);
-            // 作成ユーザーが実行者に必要な条件を満たすか判定
-            if (
-                admin.status !== 0 ||
-                admin.result?.records?.length !== 1 ||
-                admin.result.records[0].Username !== orgInfo.username ||
-                !['System Administrator', 'システム管理者'].includes(admin.result.records[0].Profile?.Name)
-            ) {
-                // 実行ユーザーを確認できない場合は反映を中止
-                throw new Error('Scratch Orgの作成ユーザーが有効な標準システム管理者と確認できません。');
-            }
-
             // Run Asを含むパッケージをGit管理外に作成する。
             const directory = mkdtempSync(path.join(tmpdir(), 'scratch-org-eca-'));
             // 反映失敗時も組織固有の一時資材を除去
             try {
+                // Windowsでも丸括弧をコマンドラインへ渡さず管理者を照合する。
+                const adminFile = path.join(directory, 'admin.soql');
+                // 一時ディレクトリは後段の成否にかかわらず削除する。
+                writeFileSync(
+                    adminFile,
+                    `SELECT Username, Profile.Name FROM User WHERE Username = '${escapedUsername}' AND IsActive = true AND Profile.Name IN ('System Administrator', 'システム管理者') LIMIT 2`,
+                    { mode: 0o600 }
+                );
+                // 実行ユーザーは同じScratch Orgに限定する。
+                const adminQuery = runSfQuery(
+                    ['data', 'query', '--target-org', orgInfo.username, '--file', adminFile, '--json'],
+                    repoRoot
+                );
+                // 確認できないユーザーをRun Asに設定しない。
+                if (adminQuery.status !== 0) throw new Error('Scratch Orgの作成ユーザーを確認できません。');
+                // 作成aliasのユーザーに一意に一致する応答を要求する。
+                const admin = JSON.parse(adminQuery.stdout);
+                // 作成ユーザーが実行者に必要な条件を満たすか判定
+                if (
+                    admin.status !== 0 ||
+                    admin.result?.records?.length !== 1 ||
+                    admin.result.records[0].Username !== orgInfo.username ||
+                    !['System Administrator', 'システム管理者'].includes(admin.result.records[0].Profile?.Name)
+                ) {
+                    // 実行ユーザーを確認できない場合は反映を中止
+                    throw new Error('Scratch Orgの作成ユーザーが有効な標準システム管理者と確認できません。');
+                }
+
                 // 基本設定と後段ポリシーを同じ一時ルートの別パッケージへ分ける。
                 const packageDirectory = path.join(directory, 'base');
                 // Git管理の定義を変換し、専用manifestの範囲を維持する。

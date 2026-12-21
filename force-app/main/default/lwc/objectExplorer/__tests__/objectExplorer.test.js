@@ -167,6 +167,30 @@ it('関連図の先行表示中に離脱した場合は古い分類応答で再�
     expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
 });
 
+it.each(['分類', '監査', '監査形式'])('再接続後の新しい構造に古い%sの失敗を表示しない', async kind => {
+    let finish;
+    const request = kind === '分類' ? getClassifyData : getFieldAudit;
+    if (kind !== '分類') {
+        getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
+    }
+    request.mockImplementationOnce(() => new Promise((resolve, reject) => {
+        finish = () => (kind === '監査形式' ? resolve(null) : reject(new Error('旧要求')));
+    }));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    expect(request).toHaveBeenCalledTimes(1);
+    element.remove();
+    document.body.appendChild(element);
+    await flush();
+    getObjectInfo.mockResolvedValueOnce({ ...objectInfo, label: '再取得後の取引先' });
+    await pickAccount(element);
+    finish();
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('再取得後の取引先');
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
+});
+
 it('離脱前の候補を再接続後に反映せず新しい検索を許可する', async () => {
     const element = createComponent();
     await flush();

@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { buildSfCommand } = require('../../common/run-command');
 const assert = require('node:assert/strict');
 const { existsSync, mkdirSync, readFileSync, copyFileSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
@@ -108,7 +109,12 @@ function scratchQuery(args) {
     if (args.includes('--use-tooling-api'))
         return { status: 0, stdout: JSON.stringify({ status: 0, result: { totalSize: 0, records: [] } }) };
     if (args[0] === 'data') {
-        assert.match(args[args.indexOf('--query') + 1], /Profile.Name IN \('System Administrator', 'システム管理者'\)/);
+        assert.doesNotThrow(() => buildSfCommand(args, 'win32'));
+        assert.ok(args.includes('--file'));
+        assert.match(
+            readFileSync(args[args.indexOf('--file') + 1], 'utf8'),
+            /Profile.Name IN \('System Administrator', 'システム管理者'\)/
+        );
         return {
             status: 0,
             stdout: JSON.stringify({
@@ -334,6 +340,10 @@ test('対応設定の不足、外部接続先、Flow設定の不一致を反映�
 });
 
 function credentialsQuery(args) {
+    assert.doesNotThrow(() => buildSfCommand(args, 'win32'));
+    assert.ok(args.includes('--file'));
+    const query = readFileSync(args[args.indexOf('--file') + 1], 'utf8');
+    assert.ok(query.includes("DistributionState = 'Local' AND DeveloperName IN ('DifferentAppName')"));
     assert.equal(args[args.indexOf('--target-org') + 1], 'scratch@example.com');
     return {
         status: 0,

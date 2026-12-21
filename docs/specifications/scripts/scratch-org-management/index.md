@@ -28,12 +28,12 @@
 | Scratch定義      | `config/project-scratch-def.json`                                                               | Scratch Org のedition、features、settingsを定義する                |
 | テストスクリプト | `scripts/scratch-org/test/*.node.js`                                                            | 引数、工程の順序、CLI引数、manifest整合を検証する                  |
 
-| 項目       | 内容                                                                                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ECA        | ECAの反映処理は`steps/deploy-external-client-apps.js`、パッケージの検証と組織固有値の置換は`internal/eca-package.js`、OAuthログイン情報の登録は`internal/eca-provider-credentials.js`が担当する。 |
-| 共通条件   | いずれも`scripts/scratch-org/`配下にある。                                                                                                                                                        |
-| OAuth      | ECAと関連メタデータの反映範囲は`manifest/rebuild-scratch-org-external-client-apps.xml`、プロバイダー名からECA名への対応は`scratch-org.json`の`externalClientAppProviders`を正とする。             |
-| 同名の設定 | 名前が同じであることは前提にしない。                                                                                                                                                              |
+| 項目       | 内容                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ECA        | ECAの反映処理は`steps/deploy-external-client-apps.js`、パッケージの検証と組織固有値の置換は`internal/eca-package.js`、OAuthログイン情報の登録は`internal/eca-provider-credentials.js`が担当する。管理者とアプリの照合には一時 SOQL ファイルを使い、処理後に削除する。OAuth ログイン情報は書き込まない。 |
+| 共通条件   | いずれも`scripts/scratch-org/`配下にある。                                                                                                                                                                                                                                                              |
+| OAuth      | ECAと関連メタデータの反映範囲は`manifest/rebuild-scratch-org-external-client-apps.xml`、プロバイダー名からECA名への対応は`scratch-org.json`の`externalClientAppProviders`を正とする。                                                                                                                   |
+| 同名の設定 | 名前が同じであることは前提にしない。                                                                                                                                                                                                                                                                    |
 
 ### 関連コンポーネント
 

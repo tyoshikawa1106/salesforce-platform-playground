@@ -10,10 +10,10 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                         | 確認内容                       |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML の表記差と権限の変更の区別 |
-| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なプロファイル権限の抽出   |
+| テストコード                                                                                                         | 確認内容                                                              |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [permission-set-verifier.node.js](../../../../scripts/permissionset-conversion/test/permission-set-verifier.node.js) | XML の表記差と権限の変更の区別、説明の欠落と文字列 `undefined` の区別 |
+| [profile-converter.node.js](../../../../scripts/permissionset-conversion/test/profile-converter.node.js)             | 有効なプロファイル権限の抽出                                          |
 
 ---
 

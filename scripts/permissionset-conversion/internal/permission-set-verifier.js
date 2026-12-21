@@ -50,6 +50,9 @@ function parsePermissionSetXml(xml, sourceDescription) {
 
 // 文字列booleanや子要素順を揃え、XML表記ではなく意味を比較できる値にする。
 function normalizeValue(value) {
+    // 欠落を文字列の「undefined」と区別する。
+    if (value === undefined) return undefined;
+
     // 繰り返し値の各子要素にも正規化を適用する。
     if (Array.isArray(value)) {
         // 配列内の値も同じ比較規則に揃える。

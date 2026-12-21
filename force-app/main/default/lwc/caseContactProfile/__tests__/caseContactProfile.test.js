@@ -216,6 +216,36 @@ describe('c-case-contact-profile', () => {
         expect(element.shadowRoot.querySelectorAll('a').length).toBe(0);
     });
 
+    it('同じ親の再取得後に古いURL生成失敗で最新リンクを消さない', async () => {
+        const element = createComponent();
+        let fail;
+        mockGenerateUrl.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            fail = reject;
+        }));
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(2);
+        fail(new Error('old'));
+        await flushPromises();
+        expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(2);
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
+    it('片側のリンク失敗時はもう一方を維持し再取得成功で診断を消す', async () => {
+        const element = createComponent();
+        mockGenerateUrl.mockRejectedValueOnce(new Error('URL unavailable'));
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(1);
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(2);
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('replaces cleared links only with the latest parent URLs', async () => {
         const element = createComponent();
         getRecord.emit(createCaseRecord());

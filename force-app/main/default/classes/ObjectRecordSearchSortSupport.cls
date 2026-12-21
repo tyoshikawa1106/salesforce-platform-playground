@@ -27,15 +27,10 @@ public with sharing class ObjectRecordSearchSortSupport {
         Boolean isFieldSortable = fieldDescribe.isSortable();
         if (!isFieldSortable) {
             fieldApiName = context.config.nameFieldApiName;
-            fieldDescribe = context.getAllowedFieldDescribe(fieldApiName);
         }
         SortSpec sortSpec = new SortSpec();
-        // ソート条件が属する検索対象オブジェクトを保持
-        sortSpec.objectApiName = context.config.objectApiName;
         sortSpec.fieldApiName = fieldApiName;
         sortSpec.direction = getSortDirection(request);
-        sortSpec.fieldDescribe = fieldDescribe;
-        sortSpec.nameFieldApiName = context.config.nameFieldApiName;
         return sortSpec;
     }
 
@@ -70,12 +65,8 @@ public with sharing class ObjectRecordSearchSortSupport {
      */
     public class SortSpec {
 
-        // ソート条件が属する検索対象オブジェクト
-        public String objectApiName = '';
         public String fieldApiName = '';
         public String direction = '';
-        public Schema.DescribeFieldResult fieldDescribe;
-        public String nameFieldApiName = '';
     }
 
 }

@@ -91,7 +91,6 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'NumberSent',
             'Description'
         },
-        'CampaignMember' => new List<String>{ 'Status' },
         'Case' => new List<String>{
             'Type',
             'Origin',
@@ -148,14 +147,6 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'ShippingCity',
             'ShippingHandling',
             'Tax',
-            'Description'
-        },
-        'ContractLineItem' => new List<String>{
-            'Quantity',
-            'UnitPrice',
-            'Discount',
-            'StartDate',
-            'EndDate',
             'Description'
         },
         'WorkOrder' => new List<String>{

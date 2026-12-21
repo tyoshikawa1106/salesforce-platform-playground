@@ -33,7 +33,7 @@
 | [ObjectRecordSearchSelectorTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSelectorTest.cls)                             | 名称条件のバインドとカーソルによる一覧取得                                             |
 | [ObjectRecordSearchServiceTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchServiceTest.cls)                               | 検索結果の組み立て、並び順、ページ位置の検証                                           |
 | [ObjectRecordSearchQueryPlanTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchQueryPlanTest.cls)                           | 検索条件、識別子、取得件数の検証                                                       |
-| [ObjectRecordSearchSortSupportTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls)                       | ソート対象外の項目と未設定の並び順                                                     |
+| [ObjectRecordSearchSortSupportTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchSortSupportTest.cls)                       | ソート不可項目を既定列に戻す際の方向維持と未指定時の昇順                               |
 | [ObjectRecordSearchConfigWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchConfigWrapperTest.cls)                   | 検索設定の集計定義と操作可否                                                           |
 | [ObjectRecordSearchContextTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchContextTest.cls)                               | 検索設定の保持と照会項目の選定                                                         |
 | [ObjectRecordSearchDeleteWrapperTest.cls](../../../../force-app/main/default/classes/ObjectRecordSearchDeleteWrapperTest.cls)                   | 削除件数とエラーの保持・初期化                                                         |
