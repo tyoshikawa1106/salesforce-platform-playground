@@ -248,6 +248,7 @@ public with sharing class SalesforceApiClient {
      * 共通クラス: Salesforce API 通信
      */
     public class RejectedUpdateException extends Exception {}
+
     /**
      * 同一組織への Metadata API 更新要求
      * @param body 認証値を含まないSOAP本文テンプレート

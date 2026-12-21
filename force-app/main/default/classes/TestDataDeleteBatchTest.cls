@@ -15,6 +15,7 @@ private with sharing class TestDataDeleteBatchTest {
      */
     private class Context implements Database.BatchableContext {
         private Id jobId;
+
         /**
          * 標準ジョブをfinish用に保持
          * @param jobId テスト内の標準ジョブ
@@ -22,6 +23,7 @@ private with sharing class TestDataDeleteBatchTest {
         private Context(Id jobId) {
             this.jobId = jobId;
         }
+
         /**
          * 現在のジョブを返却
          * @return テスト対象のジョブ
@@ -29,6 +31,7 @@ private with sharing class TestDataDeleteBatchTest {
         public Id getJobId() {
             return this.jobId;
         }
+
         /**
          * 子ワーカーなしのコンテキストを表現
          * @return 子ワーカージョブなし

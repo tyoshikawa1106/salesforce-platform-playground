@@ -38,6 +38,7 @@ public with sharing class LoginHistoryExplorerSelector {
     private class QueryFilter {
         public String clause;
         public Map<String, Object> binds;
+
         /**
          * 検証済み条件の SOQL バインド値
          * @param criteria サービスで検証した検索条件。

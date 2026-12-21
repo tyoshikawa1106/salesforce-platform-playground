@@ -197,6 +197,7 @@ private with sharing class ObjectExplorerApiClientTest {
      */
     private class BulkMock implements HttpCalloutMock {
         private Set<String> names;
+
         /**
          * 読取・更新を許可する同じ対象を固定
          * @param names 最大10項目の完全名
@@ -392,6 +393,7 @@ private with sharing class ObjectExplorerApiClientTest {
      */
     private class ResponseMock implements HttpCalloutMock {
         private String scenario;
+
         /**
          * 通信契約の検証ケースを選択
          * @param scenario 再現する応答種別

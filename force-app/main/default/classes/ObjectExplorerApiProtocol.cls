@@ -123,6 +123,7 @@ public with sharing class ObjectExplorerApiProtocol {
     public class CustomFieldCodec {
         private final String metadataNamespace = 'http://soap.sforce.com/2006/04/metadata';
         private MetadataApiSoapCodec soap = new MetadataApiSoapCodec();
+
         /**
          * 分類一括更新の SOAP 本文
          * @param fields 検証済み完全名と分類5属性の対応

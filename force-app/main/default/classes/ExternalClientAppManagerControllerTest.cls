@@ -590,6 +590,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
         private Boolean fail;
         private Boolean revoked = false;
+
         /**
          * 成功・失敗を指定
          * @param fail 標準APIの例外を再現するか
@@ -638,6 +639,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
         private String method;
         private String path;
         private HttpResponse response;
+
         /**
          * 検証する要求と返す応答を設定
          * @param method HTTPメソッド

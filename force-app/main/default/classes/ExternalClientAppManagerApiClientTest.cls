@@ -473,6 +473,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         private Integer statusCode;
         private String body;
         private Integer calls = 0;
+
         /**
          * 本人確認の応答を指定
          * @param statusCode 本人確認APIのHTTP番号
@@ -523,6 +524,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         private Integer statusCalls = 0;
         private Boolean revoked = false;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
+
         /**
          * 認証状態を指定
          * @param mode 保存状態または外部URLシナリオ
@@ -569,6 +571,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         private Integer statusCode;
         private String body;
         private String expectedQuery;
+
         /**
          * 固定応答を準備
          * @param statusCode HTTP番号

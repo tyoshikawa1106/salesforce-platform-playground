@@ -103,6 +103,7 @@ public with sharing class AccountMassUpdateSelector {
         // 権限を適用した取得結果を返却
         return records;
     }
+
     /**
      * 個人取引先を除くロック条件
      * @param wrapper 検証済みの対象範囲
