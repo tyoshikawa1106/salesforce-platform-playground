@@ -8,11 +8,11 @@
 
 ## 前提条件
 
-| 項目       | 内容                                    |
-| ---------- | --------------------------------------- |
-| Salesforce | Salesforce CLI が使えること             |
-| Node.js    | Node.js 24 / npm が使えること           |
-| CLI        | Salesforce 開発組織へログインできること |
+| 項目       | 内容                                            |
+| ---------- | ----------------------------------------------- |
+| Salesforce | Salesforce CLI が使えること                     |
+| Node.js    | Node.js 24.22.1 以上 25 未満 / npm が使えること |
+| CLI        | Salesforce 開発組織へログインできること         |
 
 ### プロジェクトで採用している値
 
@@ -21,7 +21,7 @@
 
 | 対象           | 現在の採用値                                                            | 設定の起点                         | 変更時に揃える範囲                                 |
 | -------------- | ----------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
-| Node.js        | 24                                                                      | `.node-version`、`package.json`    | CI の `node-version`、README、setup docs           |
+| Node.js        | `>=24.22.1 <25`（`.node-version` は `24.22.1`）                         | `.node-version`、`package.json`    | CI の `node-version`、README、setup docs           |
 | npm scripts    | `package.json` の `scripts` と `lint-staged`                            | `package.json`                     | CI、pre-commit、各 docs に記載したコマンド         |
 | Prettier       | 4 spaces、single quote、trailing comma なし、120文字、Apex / XML plugin | `.prettierrc`、`package.json`      | `lint-staged`、整形対象、初回整形差分、setup docs  |
 | 参考にした構成 | DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の formatter 関連設定    | `.prettierrc` に採用した現在の設定 | 参考元ではなく、対象プロジェクトで必要な設定を優先 |
