@@ -245,6 +245,29 @@ describe('c-case-related-case-list', () => {
         expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
     });
 
+    it.each([
+        [CONTACT_RECORD_ID, 'contactId', 'accountId'],
+        [ACCOUNT_RECORD_ID, 'accountId', 'contactId']
+    ])('同一ケースで関連先%sを外したときだけ取得診断を消す', async (failedId, target, other) => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        getRelatedListRecords.emitError(
+            { body: { message: '取得失敗' }, status: 500 },
+            (config) => config.parentRecordId === failedId
+        );
+        await flushPromises();
+        getRecord.emit(createCaseRecord({ [other]: null }));
+        await flushPromises();
+        const dom = element.shadowRoot;
+        const operation = target === 'contactId' ? 'wiredContactCases' : 'wiredAccountCases';
+        expect(dom.querySelector('[data-client-error]').textContent).toContain(operation);
+        getRecord.emit(createCaseRecord({ [other]: null, [target]: null }));
+        await flushPromises();
+        expect(dom.querySelector('[data-client-error]')).toBeNull();
+        expect(dom.textContent).not.toContain('の問い合わせを読み込めませんでした');
+    });
+
     it('同じ画面でgetRecordの取得が復旧したら診断表示を解除する', async () => {
         const element = createComponent();
         await flushPromises();
