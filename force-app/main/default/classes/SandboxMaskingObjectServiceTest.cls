@@ -3,7 +3,6 @@
  */
 @IsTest
 public with sharing class SandboxMaskingObjectServiceTest {
-
     private static SandboxMaskingObjectService service = new SandboxMaskingObjectService(new SandboxMaskingSelector());
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -43,12 +42,12 @@ public with sharing class SandboxMaskingObjectServiceTest {
          */
         public List<EntityParticle> selectWritableFields(Set<String> objectNames, Set<String> names) {
             calls++;
-            Assert.areEqual(new Set<String>{'Task', 'Contact'}, objectNames);
-            Assert.areEqual(new Set<String>{'AccountId', 'CreatedDate'}, names);
+            Assert.areEqual(new Set<String>{ 'Task', 'Contact' }, objectNames);
+            Assert.areEqual(new Set<String>{ 'AccountId', 'CreatedDate' }, names);
             // Task側だけで要求された項目と、同じ名前を持つContact側の項目を返す
             return (List<EntityParticle>) JSON.deserialize(
                 '[{"QualifiedApiName":"AccountId","EntityDefinition":{"QualifiedApiName":"Task"}},' +
-                '{"QualifiedApiName":"AccountId","EntityDefinition":{"QualifiedApiName":"Contact"}}]',
+                    '{"QualifiedApiName":"AccountId","EntityDefinition":{"QualifiedApiName":"Contact"}}]',
                 List<EntityParticle>.class
             );
         }
@@ -61,15 +60,15 @@ public with sharing class SandboxMaskingObjectServiceTest {
             FieldDefinitions provider = new FieldDefinitions();
             SandboxMaskingObjectService target = new SandboxMaskingObjectService(provider);
             Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{
-                Task.SObjectType => new Set<String>{'Description', 'AccountId'},
-                Contact.SObjectType => new Set<String>{'LastName', 'CreatedDate'}
+                Task.SObjectType => new Set<String>{ 'Description', 'AccountId' },
+                Contact.SObjectType => new Set<String>{ 'LastName', 'CreatedDate' }
             };
             Test.startTest();
             Map<String, Set<String>> result = target.getWritableFieldsByObject(candidates);
             Test.stopTest();
             Assert.areEqual(1, provider.calls);
-            Assert.areEqual(new Set<String>{'Description', 'AccountId'}, result.get('Task'));
-            Assert.areEqual(new Set<String>{'LastName'}, result.get('Contact'));
+            Assert.areEqual(new Set<String>{ 'Description', 'AccountId' }, result.get('Task'));
+            Assert.areEqual(new Set<String>{ 'LastName' }, result.get('Contact'));
         }
     }
 
@@ -118,10 +117,12 @@ public with sharing class SandboxMaskingObjectServiceTest {
     static void testGetWritableFieldNames() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Set<String> names = service.getWritableFieldNames(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
-                new Set<String>{'Subject', 'CaseNumber', 'CreatedDate', 'MissingFieldForMasking'});
+            Set<String> names = service.getWritableFieldNames(
+                Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                new Set<String>{ 'Subject', 'CaseNumber', 'CreatedDate', 'MissingFieldForMasking' }
+            );
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'Subject'}, names);
+            Assert.areEqual(new Set<String>{ 'Subject' }, names);
         }
     }
 
@@ -132,8 +133,8 @@ public with sharing class SandboxMaskingObjectServiceTest {
     static void testGetWritableFieldsByObject1() {
         System.runAs(testAdminUser) {
             Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{
-                Task.SObjectType => new Set<String>{'Description'},
-                Contact.SObjectType => new Set<String>{'LastName'}
+                Task.SObjectType => new Set<String>{ 'Description' },
+                Contact.SObjectType => new Set<String>{ 'LastName' }
             };
             Test.startTest();
             Integer before = Limits.getQueries();
@@ -145,10 +146,10 @@ public with sharing class SandboxMaskingObjectServiceTest {
             Map<String, Set<String>> second = service.getWritableFieldsByObject(candidates);
             Assert.areEqual(before + 1, Limits.getQueries());
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'LastName'}, first.get('Contact'));
-            Assert.areEqual(new Set<String>{'Description'}, first.get('Task'));
+            Assert.areEqual(new Set<String>{ 'LastName' }, first.get('Contact'));
+            Assert.areEqual(new Set<String>{ 'Description' }, first.get('Task'));
             Assert.areEqual(first, second);
-            Assert.areEqual(new Set<String>{'LastName', 'CreatedDate'}, candidates.get(Contact.SObjectType));
+            Assert.areEqual(new Set<String>{ 'LastName', 'CreatedDate' }, candidates.get(Contact.SObjectType));
         }
     }
 }

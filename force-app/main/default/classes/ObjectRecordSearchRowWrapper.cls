@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchRowWrapper {
-
     // レコード ID
     @AuraEnabled
     public Id id { get; private set; }
@@ -30,26 +29,23 @@ public with sharing class ObjectRecordSearchRowWrapper {
      * @param nameFieldApiName Name 相当項目 API 参照名
      * @param displayFields 一覧に追加表示する固定項目
      */
-    public ObjectRecordSearchRowWrapper(SObject record, String nameFieldApiName, List<ObjectRecordSearchFieldWrapper> displayFields) {
+    public ObjectRecordSearchRowWrapper(
+        SObject record,
+        String nameFieldApiName,
+        List<ObjectRecordSearchFieldWrapper> displayFields
+    ) {
         // 行操作と詳細遷移に使うレコード ID を保持
         this.id = (Id) record.get('Id');
         // 未対応または参照不可のオブジェクトでは値なしを維持
-        this.recordTypeId = (Id)record.getPopulatedFieldsAsMap().get('RecordTypeId');
+        this.recordTypeId = (Id) record.getPopulatedFieldsAsMap().get('RecordTypeId');
         // Name が空の場合でも行リンクを識別できる表示名を確保
         Object rawName = record.get(nameFieldApiName);
         this.name = rawName == null ? String.valueOf(this.id) : String.valueOf(rawName);
         // 標準レコード詳細へ遷移できる相対 URL を作成
         this.recordUrl =
-            '/lightning/r/' +
-            record.getSObjectType().getDescribe().getName() +
-            '/' +
-            String.valueOf(this.id) +
-            '/view';
+            '/lightning/r/' + record.getSObjectType().getDescribe().getName() + '/' + String.valueOf(this.id) + '/view';
         // Boolean・数値・日付・日時・nullを元の型のまま返却
-        this.fieldValues = createFieldValues(
-            record,
-            displayFields ?? new List<ObjectRecordSearchFieldWrapper>()
-        );
+        this.fieldValues = createFieldValues(record, displayFields ?? new List<ObjectRecordSearchFieldWrapper>());
     }
 
     /**
@@ -63,10 +59,7 @@ public with sharing class ObjectRecordSearchRowWrapper {
         Map<String, Object> valuesByField = new Map<String, Object>();
         for (ObjectRecordSearchFieldWrapper displayField : displayFields) {
             Object fieldValue = record.get(displayField.apiName);
-            valuesByField.put(
-                displayField.apiName,
-                fieldValue
-            );
+            valuesByField.put(displayField.apiName, fieldValue);
         }
         return valuesByField;
     }

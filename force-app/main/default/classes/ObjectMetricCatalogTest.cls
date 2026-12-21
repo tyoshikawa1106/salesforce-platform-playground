@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectMetricCatalogTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -75,5 +74,4 @@ private with sharing class ObjectMetricCatalogTest {
             Assert.isFalse(blank);
         }
     }
-
 }

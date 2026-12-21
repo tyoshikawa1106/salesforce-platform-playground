@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerServiceTest {
-
     private static ObjectExplorerService service = new ObjectExplorerService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -75,7 +74,7 @@ private with sharing class ObjectExplorerServiceTest {
             for (Map<String, Object> candidate : found) {
                 Assert.isTrue(
                     ((String) candidate.get('apiName')).toLowerCase().contains('account') ||
-                    ((String) candidate.get('label')).toLowerCase().contains('account')
+                        ((String) candidate.get('label')).toLowerCase().contains('account')
                 );
             }
             List<Map<String, Object>> candidates = service.searchObjects('');

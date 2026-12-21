@@ -2,7 +2,6 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerOwnerService {
-
     /**
      * 所有者検索語の正規化
      * @param term 検索語、nullを許容
@@ -24,11 +23,11 @@ public with sharing class ObjectExplorerOwnerService {
         List<Object> rows = new List<Object>();
         // IDと表示名を別々の索引で対応付けない
         for (User record : users) {
-            rows.add(createOwnerChoice(new List<SObject>{record}));
+            rows.add(createOwnerChoice(new List<SObject>{ record }));
         }
         // 公開グループも同じ表示契約を使用
         for (Group record : groups) {
-            rows.add(createOwnerChoice(new List<SObject>{record}));
+            rows.add(createOwnerChoice(new List<SObject>{ record }));
         }
         // 元の検索結果は変更しない
         return rows;
@@ -47,18 +46,18 @@ public with sharing class ObjectExplorerOwnerService {
         for (Map<String, Object> row : rows.values()) {
             // 未設定には所有者レコードが不要
             if (row.get('BusinessOwnerId') != null) {
-                ids.add((Id)(String)row.get('BusinessOwnerId'));
+                ids.add((Id) (String) row.get('BusinessOwnerId'));
             }
         }
         // 編集で明示選択したIDだけを追加
         for (Object item : changes) {
             // 入力検証済みの一項目から所有者を取り出す
-            Map<String, Object> change = (Map<String, Object>)item;
+            Map<String, Object> change = (Map<String, Object>) item;
             // 表示ラベルをIDとして使用しない
-            String ownerId = (String)((Map<String, Object>)change.get('draft')).get('ownerId');
+            String ownerId = (String) ((Map<String, Object>) change.get('draft')).get('ownerId');
             // 明示解除は検索対象に含めない
             if (ownerId != '') {
-                ids.add((Id)ownerId);
+                ids.add((Id) ownerId);
             }
         }
         // 取得を項目数に比例して増やさない
@@ -73,9 +72,9 @@ public with sharing class ObjectExplorerOwnerService {
      */
     public List<SObject> selectCachedOwner(String ownerId, Map<Id, SObject> records) {
         // 空値を他の所有者へ補完しない
-        SObject owner = ownerId == '' ? null : records.get((Id)ownerId);
+        SObject owner = ownerId == '' ? null : records.get((Id) ownerId);
         // IDが見つからない場合は後続の検証で拒否
-        return owner == null ? new List<SObject>() : new List<SObject>{owner};
+        return owner == null ? new List<SObject>() : new List<SObject>{ owner };
     }
 
     /**
@@ -103,13 +102,15 @@ public with sharing class ObjectExplorerOwnerService {
         if (ownerId == '') {
             // 空IDに別レコードが対応していれば拒否
             if (!owners.isEmpty()) {
-                throw ObjectExplorerAccessPolicy.createException('未設定の所有者に候補が対応しています。更新は行いません。');
+                throw ObjectExplorerAccessPolicy.createException(
+                    '未設定の所有者に候補が対応しています。更新は行いません。'
+                );
             }
             // 解除対象にはAPI識別子の照合が不要
             return;
         }
         // 件数とIDの両方で対象の一意性を確認
-        if (owners.size() != 1 || owners[0].Id != (Id)ownerId) {
+        if (owners.size() != 1 || owners[0].Id != (Id) ownerId) {
             throw ObjectExplorerAccessPolicy.createException('選択した所有者を特定できません。更新は行いません。');
         }
         // 同じレコードのAPI識別子が存在することを確認
@@ -141,10 +142,10 @@ public with sharing class ObjectExplorerOwnerService {
     public Map<Id, String> createOwnerLabels(List<User> users, List<Group> groups) {
         Map<Id, String> labels = new Map<Id, String>();
         for (User record : users) {
-            labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label'));
+            labels.put(record.Id, createOwnerChoice(new List<SObject>{ record }).get('label'));
         }
         for (Group record : groups) {
-            labels.put(record.Id, createOwnerChoice(new List<SObject>{record}).get('label'));
+            labels.put(record.Id, createOwnerChoice(new List<SObject>{ record }).get('label'));
         }
         return labels;
     }
@@ -156,15 +157,18 @@ public with sharing class ObjectExplorerOwnerService {
      * @return クライアントの識別名を使用しないAPI用の分類
      */
     public Map<String, Object> createMetadataDraft(Map<String, Object> values, List<SObject> owners) {
-        Map<String, Object> result = new Map<String, Object>{'complianceGroup' => values.get('complianceGroup'),
-            'securityClassification' => values.get('securityClassification'), 'businessStatus' => values.get('businessStatus'),
-            'businessOwnerUser' => '', 'businessOwnerGroup' => ''};
+        Map<String, Object> result = new Map<String, Object>{
+            'complianceGroup' => values.get('complianceGroup'),
+            'securityClassification' => values.get('securityClassification'),
+            'businessStatus' => values.get('businessStatus'),
+            'businessOwnerUser' => '',
+            'businessOwnerGroup' => ''
+        };
         if (!owners.isEmpty()) {
             SObject owner = owners[0];
             if (owner instanceof User) {
                 result.put('businessOwnerUser', owner.get('Username'));
-            }
-            else {
+            } else {
                 result.put('businessOwnerGroup', owner.get('DeveloperName'));
             }
         }
@@ -178,11 +182,15 @@ public with sharing class ObjectExplorerOwnerService {
      */
     public Map<String, String> createOwnerChoice(List<SObject> owners) {
         if (owners.isEmpty()) {
-            return new Map<String, String>{'value' => '', 'label' => '未設定'};
+            return new Map<String, String>{ 'value' => '', 'label' => '未設定' };
         }
         SObject owner = owners[0];
-        String identifier = (String)owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
-        return new Map<String, String>{'value' => String.valueOf(owner.Id), 'label' => (String)owner.get('Name'), 'description' => identifier};
+        String identifier = (String) owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
+        return new Map<String, String>{
+            'value' => String.valueOf(owner.Id),
+            'label' => (String) owner.get('Name'),
+            'description' => identifier
+        };
     }
 
     /**
@@ -191,7 +199,7 @@ public with sharing class ObjectExplorerOwnerService {
      */
     private void validateOwnerIdentifier(SObject owner) {
         // レコードの種類に対応する識別子だけを使用
-        String identifier = (String)owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
+        String identifier = (String) owner.get(owner instanceof User ? 'Username' : 'DeveloperName');
         // 表示名からの代用や未設定への変換を許可しない
         if (String.isBlank(identifier)) {
             throw ObjectExplorerAccessPolicy.createException('所有者のAPI識別子を確認できません。更新は行いません。');
@@ -202,7 +210,6 @@ public with sharing class ObjectExplorerOwnerService {
      * オブジェクトエクスプローラー画面
      */
     public class CsvOwners {
-
         private ObjectExplorerOwnerService owners = new ObjectExplorerOwnerService();
 
         private final Integer idLimit;
@@ -232,21 +239,29 @@ public with sharing class ObjectExplorerOwnerService {
          */
         public Set<Id> parseIds(String idsJson) {
             // JSONの構文と配列形式はID照合より前に確定
-            List<Object> values = new ObjectExplorerAccessPolicy().readJsonArray(idsJson, 100000, 'CSVの所有者ID要求が不正です。配列で指定してください。');
+            List<Object> values = new ObjectExplorerAccessPolicy().readJsonArray(
+                idsJson,
+                100000,
+                'CSVの所有者ID要求が不正です。配列で指定してください。'
+            );
             // ブラウザのCSV上限をサーバー側でも適用
             if (values.size() > this.idLimit) {
-                throw ObjectExplorerAccessPolicy.createException('CSVの所有者IDは' + this.idLimit + '件以内で指定してください。');
+                throw ObjectExplorerAccessPolicy.createException(
+                    'CSVの所有者IDは' + this.idLimit + '件以内で指定してください。'
+                );
             }
             // ID以外の識別名は検索しない
             Set<Id> ids = new Set<Id>();
             // 不正な一件があれば取得全体を拒否
             for (Object value : values) {
                 // 型とレコード種別を同時に確認
-                if (!(value instanceof String) || !Pattern.matches('(005|00G)[A-Za-z0-9]{15}', (String)value)) {
-                    throw ObjectExplorerAccessPolicy.createException('所有者にはユーザーまたは公開グループの18桁IDを指定してください。');
+                if (!(value instanceof String) || !Pattern.matches('(005|00G)[A-Za-z0-9]{15}', (String) value)) {
+                    throw ObjectExplorerAccessPolicy.createException(
+                        '所有者にはユーザーまたは公開グループの18桁IDを指定してください。'
+                    );
                 }
                 // SalesforceのID型で照合する集合へ統一
-                ids.add((Id)(String)value);
+                ids.add((Id) (String) value);
             }
             // 検証済み条件だけをSelectorへ引き渡す
             return ids;
@@ -264,16 +279,24 @@ public with sharing class ObjectExplorerOwnerService {
             // 無効ユーザーは新規指定できない状態として返す
             for (User record : users) {
                 // 表示名とIDを同じレコードから生成
-                Map<String, String> owner = this.owners.createOwnerChoice(new List<SObject>{record});
+                Map<String, String> owner = this.owners.createOwnerChoice(new List<SObject>{ record });
                 // 表示名の一致をIDの代用にしない
-                result.put(owner.get('value'), new Map<String, Object>{'value' => owner.get('value'), 'label' => owner.get('label'), 'active' => record.IsActive});
+                result.put(owner.get('value'), new Map<String, Object>{
+                    'value' => owner.get('value'),
+                    'label' => owner.get('label'),
+                    'active' => record.IsActive
+                });
             }
             // 公開グループはSelectorの種別条件で取得済み
             for (Group record : groups) {
                 // グループも同じID契約を使用
-                Map<String, String> owner = this.owners.createOwnerChoice(new List<SObject>{record});
+                Map<String, String> owner = this.owners.createOwnerChoice(new List<SObject>{ record });
                 // 未取得のIDへ候補を補完しない
-                result.put(owner.get('value'), new Map<String, Object>{'value' => owner.get('value'), 'label' => owner.get('label'), 'active' => true});
+                result.put(owner.get('value'), new Map<String, Object>{
+                    'value' => owner.get('value'),
+                    'label' => owner.get('label'),
+                    'active' => true
+                });
             }
             // 元の取得レコードを変更しない
             return result;

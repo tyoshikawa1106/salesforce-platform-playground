@@ -2,18 +2,14 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerSelector {
-
     /**
      * 実行ユーザーの実効権限
      * @return 現在のユーザーに適用される権限。
      */
     public List<UserPermissionAccess> getPermissions() {
         return [
-            SELECT
-                 PermissionsMonitorLoginHistory
-                ,PermissionsManageUsers
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsMonitorLoginHistory, PermissionsManageUsers
+            FROM UserPermissionAccess
             WITH USER_MODE
             LIMIT 1
         ];
@@ -29,14 +25,9 @@ public with sharing class LoginHistoryExplorerSelector {
             return new List<User>();
         }
         return [
-            SELECT
-                 Id
-                ,Name
-                ,Username
-            FROM
-                User
-            WHERE
-                Id IN: ids
+            SELECT Id, Name, Username
+            FROM User
+            WHERE Id IN :ids
             WITH USER_MODE
         ];
     }
@@ -45,9 +36,9 @@ public with sharing class LoginHistoryExplorerSelector {
      * ログイン履歴エクスプローラー画面
      */
     private class QueryFilter {
-
         public String clause;
         public Map<String, Object> binds;
+
         /**
          * 検証済み条件の SOQL バインド値
          * @param criteria サービスで検証した検索条件。
@@ -82,10 +73,7 @@ public with sharing class LoginHistoryExplorerSelector {
                 this.binds.put('nextId', criteria.nextId);
                 this.binds.put('nextTime', criteria.nextTime);
             }
-            this.clause = ' FROM' +
-                ' LoginHistory ' +
-                'WHERE ' +
-                String.join(terms, ' AND ');
+            this.clause = ' FROM' + ' LoginHistory ' + 'WHERE ' + String.join(terms, ' AND ');
         }
     }
 
@@ -96,7 +84,11 @@ public with sharing class LoginHistoryExplorerSelector {
      * @param fieldNames Serviceで参照権限を確認した履歴項目のAPI名
      * @return 参照可能な各項目を含む履歴。
      */
-    public List<LoginHistory> getRecords(LoginHistoryExplorerService.Criteria criteria, Integer fetchSize, Set<String> fieldNames) {
+    public List<LoginHistory> getRecords(
+        LoginHistoryExplorerService.Criteria criteria,
+        Integer fetchSize,
+        Set<String> fieldNames
+    ) {
         // 参照可能な項目がない場合は照会を省略
         if (fieldNames == null || fieldNames.isEmpty()) {
             // 非公開の項目を補わず空の履歴を返却
@@ -107,9 +99,11 @@ public with sharing class LoginHistoryExplorerSelector {
         // 画面とCSVが使用できる項目に照会を限定
         String fields = String.join(new List<String>(fieldNames), ', ');
         filter.binds.put('fetchSize', fetchSize);
-        return Database.queryWithBinds('SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC' +
-            ', Id DESC ' +
-            'LIMIT :fetchSize', filter.binds, AccessLevel.USER_MODE);
+        return Database.queryWithBinds(
+            'SELECT ' + fields + filter.clause + ' ORDER BY LoginTime DESC' + ', Id DESC ' + 'LIMIT :fetchSize',
+            filter.binds,
+            AccessLevel.USER_MODE
+        );
     }
 
     /**
@@ -119,7 +113,6 @@ public with sharing class LoginHistoryExplorerSelector {
      */
     public Integer countRecords(LoginHistoryExplorerService.Criteria criteria) {
         QueryFilter filter = new QueryFilter(criteria);
-        return Database.countQueryWithBinds('SELECT' +
-            ' COUNT()' + filter.clause, filter.binds, AccessLevel.USER_MODE);
+        return Database.countQueryWithBinds('SELECT' + ' COUNT()' + filter.clause, filter.binds, AccessLevel.USER_MODE);
     }
 }

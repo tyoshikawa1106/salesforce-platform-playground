@@ -2,7 +2,6 @@
  * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatchWrapper {
-
     public Integer successCount { get; set; }
     public Integer failureCount { get; set; }
     public Map<String, Integer> errorCounts { get; set; }

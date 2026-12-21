@@ -2,7 +2,6 @@
  * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceService {
-
     private static final Pattern VERIFIER = Pattern.compile('^[A-Za-z0-9._~-]{43,128}$');
     private static final String TOKEN_PATH = '/services/oauth2/token';
 
@@ -23,7 +22,12 @@ public with sharing class OAuthTokenIssuanceService {
         // 認可時のチャレンジに対応する元の検証値を取得
         String codeVerifier = authorization?.get('codeVerifier');
         // 不完全な認可情報で一度限りの交換を開始しない
-        if (String.isBlank(clientId) || String.isBlank(redirectUri) || String.isBlank(code) || String.isBlank(codeVerifier)) {
+        if (
+            String.isBlank(clientId) ||
+            String.isBlank(redirectUri) ||
+            String.isBlank(code) ||
+            String.isBlank(codeVerifier)
+        ) {
             // 認可のやり直しが必要な入力不足を知らせる
             OAuthTokenIssuanceResult wrapper = new OAuthTokenIssuanceResult();
             wrapper.errorMessage = '認可コードの交換に必要な情報が不足しています。';
@@ -42,11 +46,16 @@ public with sharing class OAuthTokenIssuanceService {
         }
 
         // OAuth のフォームデータとして予約文字を安全に送る
-        String body = 'grant_type=authorization_code'
-            + '&client_id=' + EncodingUtil.urlEncode(clientId, 'UTF-8')
-            + '&redirect_uri=' + EncodingUtil.urlEncode(redirectUri, 'UTF-8')
-            + '&code=' + EncodingUtil.urlEncode(code, 'UTF-8')
-            + '&code_verifier=' + EncodingUtil.urlEncode(codeVerifier, 'UTF-8');
+        String body =
+            'grant_type=authorization_code' +
+            '&client_id=' +
+            EncodingUtil.urlEncode(clientId, 'UTF-8') +
+            '&redirect_uri=' +
+            EncodingUtil.urlEncode(redirectUri, 'UTF-8') +
+            '&code=' +
+            EncodingUtil.urlEncode(code, 'UTF-8') +
+            '&code_verifier=' +
+            EncodingUtil.urlEncode(codeVerifier, 'UTF-8');
         // シークレットは要求するアプリでのみ設定
         if (!String.isBlank(clientSecret)) {
             // シークレットを URL へ出さずフォーム本文に設定

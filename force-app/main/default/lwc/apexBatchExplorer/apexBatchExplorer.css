@@ -1,6 +1,6 @@
 .c-class-search {
     /* 列名を取得する前も検索欄の高さを確保する。 */
-    min-height: calc(var(--slds-g-sizing-10, 3rem) + var(--slds-g-spacing-2, .5rem));
+    min-height: calc(var(--slds-g-sizing-10, 3rem) + var(--slds-g-spacing-2, 0.5rem));
     max-width: calc(var(--slds-g-sizing-15, 20rem) * 1.25);
 }
 

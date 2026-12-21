@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerControllerTest {
-
     private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
 
@@ -87,14 +86,9 @@ private with sharing class OrgExplorerControllerTest {
             Set<Id> rootIds = indexNodes(roots.nodes).keySet();
             Assert.isFalse(rootIds.isEmpty());
             Integer userRoleCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    UserRole
-                WHERE
-                    Id IN: rootIds
-                AND
-                    ParentRoleId != null
+                SELECT COUNT()
+                FROM UserRole
+                WHERE Id IN :rootIds AND ParentRoleId != NULL
             ];
             Assert.areEqual(0, userRoleCount);
             Assert.isFalse(rootIds.contains(child.Id));
@@ -143,7 +137,10 @@ private with sharing class OrgExplorerControllerTest {
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', page));
             page.parentId = null;
             page.cursor = 'invalid-base64';
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', page));
+            Assert.areEqual(
+                'ページの有効期限または条件が変わりました。再読込してください。',
+                getFailureMessage('PAGE', page)
+            );
             Assert.areEqual('入力内容を確認してください。', getFailureMessage('PAGE', null));
             Integer invalidQueries = Limits.getQueries();
             Assert.areEqual(0, invalidQueries);
@@ -151,14 +148,20 @@ private with sharing class OrgExplorerControllerTest {
             // 構造取得へのメンバーカーソル転用の拒否
             OrgExplorerPageRequest cursorRequest = managerRequest('MANAGER_STRUCTURE', null);
             cursorRequest.startIndex = 5;
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', cursorRequest));
+            Assert.areEqual(
+                'ページの有効期限または条件が変わりました。再読込してください。',
+                getFailureMessage('PAGE', cursorRequest)
+            );
             Integer cursorQueries = Limits.getQueries();
             Assert.areEqual(0, cursorQueries);
 
             // 負の取得位置での部下の照会拒否
             OrgExplorerPageRequest negativeRequest = managerRequest('MANAGER_MEMBERS', testAdminUser.Id);
             negativeRequest.startIndex = -1;
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', negativeRequest));
+            Assert.areEqual(
+                'ページの有効期限または条件が変わりました。再読込してください。',
+                getFailureMessage('PAGE', negativeRequest)
+            );
             Test.stopTest();
         }
     }
@@ -189,12 +192,9 @@ private with sharing class OrgExplorerControllerTest {
             request.parentId = role.Id;
             request.includeInactive = true;
             List<User> expected = [
-                SELECT
-                     Id
-                FROM
-                    User
-                WHERE
-                    UserRoleId =: role.Id
+                SELECT Id
+                FROM User
+                WHERE UserRoleId = :role.Id
                 ORDER BY Name, Id
             ];
             Test.startTest();
@@ -220,7 +220,10 @@ private with sharing class OrgExplorerControllerTest {
         System.runAs(testAdminUser) {
             OrgExplorerPageRequest request = managerRequest('MANAGER_MEMBERS', fakeId(User.SObjectType));
             Test.startTest();
-            Assert.areEqual('対象を表示できません。検索または再読込をお試しください。', getFailureMessage('PAGE', request));
+            Assert.areEqual(
+                '対象を表示できません。検索または再読込をお試しください。',
+                getFailureMessage('PAGE', request)
+            );
             Test.stopTest();
         }
     }
@@ -239,7 +242,9 @@ private with sharing class OrgExplorerControllerTest {
             Test.startTest();
             OrgExplorerPageResponse rootResponse = OrgExplorerController.getPage(rootPage);
             OrgExplorerPageResponse response = OrgExplorerController.getPage(managerPage);
-            OrgExplorerPageResponse members = OrgExplorerController.getPage(managerRequest('MANAGER_MEMBERS', team[0].Id));
+            OrgExplorerPageResponse members = OrgExplorerController.getPage(
+                managerRequest('MANAGER_MEMBERS', team[0].Id)
+            );
             Test.stopTest();
             Assert.areEqual(role.Name, members.nodes[0].roleName);
             Assert.isTrue(members.memberColumns.contains('roleName'));
@@ -267,12 +272,9 @@ private with sharing class OrgExplorerControllerTest {
             OrgExplorerSearchRequest request = new OrgExplorerSearchRequest();
             request.requestId = 'manager-search';
             List<User> targets = [
-                SELECT
-                     Name
-                FROM
-                    User
-                WHERE
-                    Id =: team[1].Id
+                SELECT Name
+                FROM User
+                WHERE Id = :team[1].Id
             ];
             Assert.areEqual(1, targets.size());
             User target = targets[0];
@@ -307,7 +309,10 @@ private with sharing class OrgExplorerControllerTest {
             request.startIndex = first.nextIndex;
             OrgExplorerPageResponse second = OrgExplorerController.getPage(request);
             request.includeInactive = false;
-            Assert.areEqual('ページの有効期限または条件が変わりました。再読込してください。', getFailureMessage('PAGE', request));
+            Assert.areEqual(
+                'ページの有効期限または条件が変わりました。再読込してください。',
+                getFailureMessage('PAGE', request)
+            );
             request.paginationCursor = null;
             request.startIndex = 0;
             OrgExplorerPageResponse active = OrgExplorerController.getPage(request);
@@ -380,12 +385,9 @@ private with sharing class OrgExplorerControllerTest {
         System.runAs(testAdminUser) {
             List<User> team = teamData.createActiveReports();
             List<User> records = [
-                SELECT
-                     Name
-                FROM
-                    User
-                WHERE
-                    Id =: team[1].Id
+                SELECT Name
+                FROM User
+                WHERE Id = :team[1].Id
             ];
             OrgExplorerSearchRequest search = new OrgExplorerSearchRequest();
             search.requestId = 'active-search';
@@ -452,7 +454,6 @@ private with sharing class OrgExplorerControllerTest {
      * 組織エクスプローラー画面
      */
     private class TeamData {
-
         /**
          * 階層テスト用の未保存ユーザー
          * @param lastName テストユーザーの姓
@@ -590,7 +591,16 @@ private with sharing class OrgExplorerControllerTest {
         Assert.areEqual(expectedOrder, actualOrder);
         Assert.areEqual(pages[0].nodes[1].label, pages[1].nodes[0].label);
         Assert.areEqual(
-            new List<String>{ 'label', 'email', 'department', 'title', 'managerName', 'employeeNumber', 'profileName', 'isActive' },
+            new List<String>{
+                'label',
+                'email',
+                'department',
+                'title',
+                'managerName',
+                'employeeNumber',
+                'profileName',
+                'isActive'
+            },
             pages[0].memberColumns
         );
         Assert.areEqual(false, pages[0].nodes[0].isActive);
@@ -619,12 +629,9 @@ private with sharing class OrgExplorerControllerTest {
      */
     private static Id previousManager(Id managerId) {
         List<User> previous = [
-            SELECT
-                 ManagerId
-            FROM
-                User
-            WHERE
-                ManagerId <: managerId
+            SELECT ManagerId
+            FROM User
+            WHERE ManagerId < :managerId
             ORDER BY ManagerId DESC
             LIMIT 1
         ];
@@ -708,12 +715,9 @@ private with sharing class OrgExplorerControllerTest {
         request.includeInactive = true;
         // 既存ロールの総数によらず、作成したロールから始まるページを検証する。
         List<UserRole> previousRoles = [
-            SELECT
-                 Id
-            FROM
-                UserRole
-            WHERE
-                Id <: firstRoleId
+            SELECT Id
+            FROM UserRole
+            WHERE Id < :firstRoleId
             ORDER BY Id DESC
             LIMIT 1
         ];

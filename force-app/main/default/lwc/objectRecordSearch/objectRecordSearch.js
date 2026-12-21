@@ -1,5 +1,12 @@
 import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
-import { DatatablePreferences, getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
+import {
+    DatatablePreferences,
+    getApexMessage,
+    reduceErrors,
+    errorNoticePreview,
+    errorNoticeText,
+    scrollToScreenStart
+} from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -240,15 +247,12 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // 検索成功応答でページ操作の抑止を解除
                 this.isSearchPending = false;
                 // 検索応答からLogicが生成した画面状態をまとめて反映
-                Object.assign(
-                    this,
-                    createSearchSuccessState(data, this.pageSize)
-                );
+                Object.assign(this, createSearchSuccessState(data, this.pageSize));
                 // 再検索前の一覧取得エラーを解除
                 this.clearSearchDiagnostic();
                 // 対象オブジェクト変更をフォーム状態へ反映
                 this.updateFormState();
-            // 取得失敗時は古い一覧を残さずエラー状態へ移行
+                // 取得失敗時は古い一覧を残さずエラー状態へ移行
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredRecords', 'wire');
@@ -335,9 +339,10 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 編集用応答だけを保存して作成用応答と混在させない
             this.editLayoutResult = result;
             // 要求中のIDと取得済み応答のIDを混同しない
-            this.editLayoutContext = (result.data || result.error)
-                ? { objectApiName: this.layoutObjectApiName, recordTypeId: this.editRecordTypeId }
-                : undefined;
+            this.editLayoutContext =
+                result.data || result.error
+                    ? { objectApiName: this.layoutObjectApiName, recordTypeId: this.editRecordTypeId }
+                    : undefined;
             // 編集レイアウトの取得失敗を作成レイアウトと区別
             if (result.error) {
                 // 編集レイアウトの取得失敗を記録
@@ -366,9 +371,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
      */
     get title() {
         // 設定取得前は汎用タイトルへフォールバック
-        return this.config?.objectLabel
-            ? `${this.config.objectLabel} 一覧`
-            : 'レコード一覧';
+        return this.config?.objectLabel ? `${this.config.objectLabel} 一覧` : 'レコード一覧';
     }
 
     /**
@@ -474,9 +477,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 前のwire結果が残っていても新しい検索の完了を待つ
             this.isSearchPending ||
             // 初回wire応答前の取得状態を判定
-            (!this.errorMessage &&
-                !this.wiredSearchResult?.data &&
-                !this.wiredSearchResult?.error)
+            (!this.errorMessage && !this.wiredSearchResult?.data && !this.wiredSearchResult?.error)
         );
     }
 
@@ -485,9 +486,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
      */
     get deleteDisabled() {
         // 処理中、権限なし、未選択のいずれかで無効化
-        return (
-            this.isBusy || !this.config?.deletable || this.selectedCount === 0
-        );
+        return this.isBusy || !this.config?.deletable || this.selectedCount === 0;
     }
 
     /**
@@ -738,9 +737,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             const { fieldName, sortDirection } = event.detail;
             // ソート条件とページング初期化を1つの画面状態として反映
             this.clearActionMessages();
-            this.applySearchState(
-                createSortSearchState({ fieldName, sortDirection })
-            );
+            this.applySearchState(createSortSearchState({ fieldName, sortDirection }));
         } catch (boundaryError) {
             // 検索結果の並べ替えで発生したエラーを記録
             this.reportClientError(boundaryError, 'handleSort', 'ui-event');
@@ -880,10 +877,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // 削除失敗がある場合は成功件数に応じた見出しで警告
                 if (result.errors?.length) {
                     // 全件失敗を部分失敗と誤認させない警告見出しを選択
-                    const warningTitle =
-                        result.deletedCount > 0
-                            ? '一部削除できませんでした'
-                            : '削除できませんでした';
+                    const warningTitle = result.deletedCount > 0 ? '一部削除できませんでした' : '削除できませんでした';
                     // 再取得後も失敗理由を読み返せるよう画面に残す
                     const message = createToastMessage(result.errors, '一部のレコードを削除できませんでした。');
                     // 再描画後も確認できるよう注意事項を保存
@@ -893,7 +887,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 }
                 // 削除後の一覧を再取得して親件数を更新
                 await this.refreshRecordsAndNotifyChange();
-            // Apex削除失敗時は一覧をエラー状態へ移行
+                // Apex削除失敗時は一覧をエラー状態へ移行
             } catch (error) {
                 // 通信失敗時も送信済みの要求が反映された可能性がある
                 if (connectionVersion !== this.connectionVersion) {
@@ -910,7 +904,8 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     this.reportClientError(error, 'handleDeleteSelected', 'processing');
                 }
                 this.errorTitle = rejection ? '削除に失敗しました' : '削除結果が不明です';
-                this.errorMessage = rejection || '削除結果を確認できませんでした。一覧を再読み込みして対象レコードを確認してください。';
+                this.errorMessage =
+                    rejection || '削除結果を確認できませんでした。一覧を再読み込みして対象レコードを確認してください。';
                 this.showToast(this.errorTitle, this.errorMessage, 'error');
             } finally {
                 // 成否にかかわらず削除中状態を解除
@@ -1022,10 +1017,11 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // キーボード操作とフォーカス管理をLightningModalへ委譲
             try {
                 // 対象と取得済み応答が一致するまで古いレイアウトを使わない
-                if (recordId && (
-                    this.editLayoutContext?.objectApiName !== this.layoutObjectApiName ||
-                    this.editLayoutContext?.recordTypeId !== this.editRecordTypeId
-                )) {
+                if (
+                    recordId &&
+                    (this.editLayoutContext?.objectApiName !== this.layoutObjectApiName ||
+                        this.editLayoutContext?.recordTypeId !== this.editRecordTypeId)
+                ) {
                     // 古いレイアウトで項目と必須条件を決めない
                     await new Promise((resolve) => {
                         // レイアウトの応答後に編集を再開する通知先を保持
@@ -1113,12 +1109,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             formRecordId: this.formRecordId
         });
         // wire入力が変わった場合だけリアクティブ状態を差し替え
-        if (
-            hasFormWireInputChanged(
-                this.formWireState,
-                nextFormWireState
-            )
-        ) {
+        if (hasFormWireInputChanged(this.formWireState, nextFormWireState)) {
             // 同値の再代入によるUI API wireの再実行循環を防止
             this.formWireState = nextFormWireState;
         }

@@ -14,7 +14,12 @@
                         <h1 class="slds-page-header__title">外部クライアントアプリ認証管理</h1>
                     </div>
                     <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="処理中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
@@ -33,7 +38,13 @@
                 class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                 role="alert"
             >
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={errorPreview}>
                         <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
@@ -48,7 +59,8 @@
             </div>
         </template>
         <template lwc:if={showAuthenticationStatus}>
-            <div lwc:if={authenticationUrl}
+            <div
+                lwc:if={authenticationUrl}
                 class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap"
                 role="status"
             >
@@ -70,11 +82,7 @@
                 外部クライアントアプリケーションの鍵・秘密を更新します。
                 生成した値は、Salesforceの標準設定画面で確認してください。
             </p>
-            <section
-                class="slds-box slds-theme_default"
-                aria-label="コンシューマ鍵と秘密の更新"
-                aria-busy={busy}
-            >
+            <section class="slds-box slds-theme_default" aria-label="コンシューマ鍵と秘密の更新" aria-busy={busy}>
                 <h2 class="c-card-title slds-m-bottom_small">コンシューマ鍵と秘密の更新</h2>
                 <div lwc:if={busy} role="status" class="slds-assistive-text">
                     <span class="slds-media__body slds-hyphenate">処理中です。</span>
@@ -121,7 +129,12 @@
                                             disabled={busy}
                                             aria-label="外部クライアントアプリケーションの選択を解除"
                                         >
-                                            <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                            <lightning-icon
+                                                icon-name="utility:close"
+                                                size="x-small"
+                                                alternative-text=""
+                                                aria-hidden="true"
+                                            ></lightning-icon>
                                         </button>
                                     </div>
                                 </template>
@@ -149,8 +162,15 @@
                                             onkeydown={handleSearchKey}
                                             disabled={busy}
                                         />
-                                        <span class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
-                                            <lightning-icon alternative-text="アプリ検索" icon-name="utility:search" size="x-small"></lightning-icon>
+                                        <span
+                                            class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center"
+                                            style="pointer-events: none"
+                                        >
+                                            <lightning-icon
+                                                alternative-text="アプリ検索"
+                                                icon-name="utility:search"
+                                                size="x-small"
+                                            ></lightning-icon>
                                         </span>
                                     </div>
                                 </template>
@@ -175,7 +195,11 @@
                                                         onmousedown={handleOptionMouseDown}
                                                     >
                                                         <span class="slds-media__figure">
-                                                            <c-lookup-object-icon object-api-name="ExternalClientApplication" size="small" alternative-text=""></c-lookup-object-icon>
+                                                            <c-lookup-object-icon
+                                                                object-api-name="ExternalClientApplication"
+                                                                size="small"
+                                                                alternative-text=""
+                                                            ></c-lookup-object-icon>
                                                         </span>
                                                         <span class="slds-media__body slds-grid slds-grid_vertical">
                                                             <span
@@ -191,7 +215,11 @@
                                                 </li>
                                             </template>
                                         </ul>
-                                        <div lwc:if={candidatesBusy} role="status" class="slds-media slds-media_center slds-m-vertical_medium">
+                                        <div
+                                            lwc:if={candidatesBusy}
+                                            role="status"
+                                            class="slds-media slds-media_center slds-m-vertical_medium"
+                                        >
                                             <span class="slds-media__body slds-hyphenate">候補を検索中…</span>
                                         </div>
                                         <template lwc:if={noCandidates}>
@@ -239,27 +267,59 @@
                             OAuthログイン情報の状態と有効期限を表示します。「適用済み」の行は、連携先の切り替えを確認してから削除してください。
                         </p>
                         <div class="c-table-scroll slds-scrollable">
-                            <table style={table.style}
+                            <table
+                                style={table.style}
                                 class="c-stage-table slds-table slds-table_bordered slds-text-body_small"
                                 aria-label="OAuthログイン情報"
                             >
                                 <thead>
                                     <tr>
                                         <template for:each={table.columns} for:item="column">
-                                            <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
+                                            <th
+                                                key={column.label}
+                                                scope="col"
+                                                style={column.style}
+                                                class="slds-cell-wrap"
+                                            >
                                                 <div class="slds-grid slds-grid_vertical-align-center">
-                                                    <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
-                                                    <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
-                                                        data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
-                                                        <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
-                                                        <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
+                                                    <span class="slds-truncate slds-grow" title={column.label}
+                                                        >{column.label}</span
+                                                    >
+                                                    <lightning-button-menu
+                                                        lwc:if={column.key}
+                                                        alternative-text={column.menuLabel}
+                                                        data-key={column.key}
+                                                        onselect={handleWrapSelect}
+                                                        variant="bare"
+                                                        icon-name="utility:chevrondown"
+                                                        icon-size="x-small"
+                                                        menu-alignment="auto"
+                                                    >
+                                                        <lightning-menu-item
+                                                            label="テキストを折り返し"
+                                                            value="wrap"
+                                                            checked={column.wrapped}
+                                                        ></lightning-menu-item>
+                                                        <lightning-menu-item
+                                                            label="テキストを切り詰め"
+                                                            value="clip"
+                                                            checked={column.clipped}
+                                                        ></lightning-menu-item>
                                                     </lightning-button-menu>
                                                 </div>
-                                                <span class="c-column-resizer" role="separator" tabindex="0"
-                                                    aria-orientation="vertical" aria-label={column.resizeLabel}
-                                                    aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
-                                                    data-column={column.id} onkeydown={handleColumnKeydown}
-                                                    onpointerdown={handleColumnPointerDown}></span>
+                                                <span
+                                                    class="c-column-resizer"
+                                                    role="separator"
+                                                    tabindex="0"
+                                                    aria-orientation="vertical"
+                                                    aria-label={column.resizeLabel}
+                                                    aria-valuemin={column.min}
+                                                    aria-valuemax={column.max}
+                                                    aria-valuenow={column.width}
+                                                    data-column={column.id}
+                                                    onkeydown={handleColumnKeydown}
+                                                    onpointerdown={handleColumnPointerDown}
+                                                ></span>
                                             </th>
                                         </template>
                                     </tr>
@@ -267,10 +327,27 @@
                                 <tbody>
                                     <template for:each={stages} for:item="stage">
                                         <tr key={stage.id}>
-                                            <th data-text="id" data-wrap={wrappedColumns.id} scope="row" class="slds-cell-wrap">{stage.id}</th>
-                                            <td data-text="state" data-wrap={wrappedColumns.state} class="slds-cell-wrap">{stage.stateLabel}</td>
+                                            <th
+                                                data-text="id"
+                                                data-wrap={wrappedColumns.id}
+                                                scope="row"
+                                                class="slds-cell-wrap"
+                                            >
+                                                {stage.id}
+                                            </th>
+                                            <td
+                                                data-text="state"
+                                                data-wrap={wrappedColumns.state}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {stage.stateLabel}
+                                            </td>
 
-                                            <td data-text="expiration" data-wrap={wrappedColumns.expiration} class="slds-cell-wrap">
+                                            <td
+                                                data-text="expiration"
+                                                data-wrap={wrappedColumns.expiration}
+                                                class="slds-cell-wrap"
+                                            >
                                                 <lightning-formatted-date-time
                                                     value={stage.expirationDate}
                                                     year="numeric"

@@ -2,7 +2,6 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
-
     private static SandboxMaskingSelector accessSelector = new SandboxMaskingSelector();
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(accessSelector);
     private static SandboxMaskingSelector.MaskingJobs maskingJobs = new SandboxMaskingSelector.MaskingJobs();
@@ -36,7 +35,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
                 throw new SandboxMaskingService.MaskingException('Sandboxマスキングがすでに実行中です。');
             }
         } catch (QueryException e) {
-            throw new SandboxMaskingService.MaskingException('受付状況を確認できません。Apexジョブを確認してください。');
+            throw new SandboxMaskingService.MaskingException(
+                '受付状況を確認できません。Apexジョブを確認してください。'
+            );
         }
         return Database.executeBatch(batch, size);
     }
@@ -107,7 +108,11 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         // 対象オブジェクトに適用する抽出条件を確定
         String filter = this.definition.getRecordFilter(this.objectName);
         // マスキング対象のレコード範囲を固定
-        Database.QueryLocator records = this.selector.selectRecords(this.objectName, filter, String.join(new List<String>(columns), ','));
+        Database.QueryLocator records = this.selector.selectRecords(
+            this.objectName,
+            filter,
+            String.join(new List<String>(columns), ',')
+        );
         // 実行スコープを組み立てるカーソルを返却
         return records;
     }
@@ -119,8 +124,11 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
      * @return 更新ルールの判定に必要な項目名
      */
     @TestVisible
-    private static Set<String> getContextColumns(Schema.SObjectType objectType, Map<String, Schema.SObjectField> fields) {
-        Set<String> columns = new Set<String>{'Id'};
+    private static Set<String> getContextColumns(
+        Schema.SObjectType objectType,
+        Map<String, Schema.SObjectField> fields
+    ) {
+        Set<String> columns = new Set<String>{ 'Id' };
         if (objectType == Account.SObjectType && fields.containsKey('IsPersonAccount')) {
             columns.add('IsPersonAccount');
         }
@@ -141,9 +149,16 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         // 対象オブジェクトの各項目に適用する置換方式を確定
         Map<String, String> rules = this.definition.getRulesFor(info, this.manualFields.get(this.objectName));
         // 今回処理するレコードと開始番号をまとめる
-        SandboxMaskingBatchWrapper.ScopeInput input = new SandboxMaskingBatchWrapper.ScopeInput(scope, this.nextSequence);
+        SandboxMaskingBatchWrapper.ScopeInput input = new SandboxMaskingBatchWrapper.ScopeInput(
+            scope,
+            this.nextSequence
+        );
         // 置換対象だけで更新用レコードを構成
-        SandboxMaskingBatchService.ScopeUpdates updates = this.service.buildUpdates(input, rules, info.getSObjectType());
+        SandboxMaskingBatchService.ScopeUpdates updates = this.service.buildUpdates(
+            input,
+            rules,
+            info.getSObjectType()
+        );
         // 置換前後の値が同じ場合も割り当て済みの番号は再使用しない
         this.nextSequence = updates.nextSequence;
         // 変更がないスコープでは更新を省略
@@ -207,7 +222,9 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
             // 実行者のフィードへ確定した件数とエラーコードだけを投稿
             insert as user new FeedItem(ParentId = userId, Body = 'Sandboxマスキング 実行結果\n' + summary);
         } catch (DmlException e) {
-            throw new SandboxMaskingService.MaskingException('マスキング結果のChatter投稿に失敗しました。Apexジョブを確認してください。');
+            throw new SandboxMaskingService.MaskingException(
+                'マスキング結果のChatter投稿に失敗しました。Apexジョブを確認してください。'
+            );
         }
     }
 }

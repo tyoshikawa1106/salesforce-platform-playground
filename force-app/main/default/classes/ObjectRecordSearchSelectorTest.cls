@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchSelectorTest {
-
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
 
@@ -15,7 +14,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
     @IsTest
     static void testSearchRecords1() {
         System.runAs(testAdminUser) {
-            insert new List<Account>{new Account(Name = 'Selector Alpha'), new Account(Name = 'Selector Beta')};
+            insert new List<Account>{ new Account(Name = 'Selector Alpha'), new Account(Name = 'Selector Beta') };
             Test.startTest();
             ObjectRecordSearchQueryPlan.SearchQueryRequest request = createSearchRequest(' Selector Alpha ');
             Database.PaginationCursor cursor = selector.createPaginationCursor(request);
@@ -59,10 +58,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             insert new List<Account>{ target, new Account(Name = '取得対象外') };
             Test.startTest();
 
-            records = selector.getRecordsById(
-                'Account',
-                new Set<Id>{ target.Id }
-            );
+            records = selector.getRecordsById('Account', new Set<Id>{ target.Id });
 
             Test.stopTest();
         }
@@ -93,10 +89,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
 
             // 未対応オブジェクトは ID 未指定でも拒否
             try {
-                selector.getRecordsById(
-                    'UnknownObject__c',
-                    new Set<Id>()
-                );
+                selector.getRecordsById('UnknownObject__c', new Set<Id>());
                 Assert.fail();
             } catch (IllegalArgumentException e) {
                 Assert.isTrue(e.getMessage().contains('許可されていない'));
@@ -116,10 +109,7 @@ private with sharing class ObjectRecordSearchSelectorTest {
             insert new Account(Name = '対象外IDでは取得しない取引先');
             Test.startTest();
 
-            records = selector.getRecordsById(
-                'Account',
-                new Set<Id>{ nonAccountId }
-            );
+            records = selector.getRecordsById('Account', new Set<Id>{ nonAccountId });
 
             Test.stopTest();
         }
@@ -136,8 +126,15 @@ private with sharing class ObjectRecordSearchSelectorTest {
             ObjectRecordSearchRequestWrapper input = new ObjectRecordSearchRequestWrapper();
             input.metricKey = 'accounts';
             ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
-            ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context.context, input);
-            ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
+            ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+                context.context,
+                input
+            );
+            ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(
+                context.context,
+                input,
+                sortSpec
+            );
             try {
                 selector.searchRecords(prepared.searchQueryRequest);
                 Assert.fail();
@@ -160,17 +157,13 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 new Opportunity(Name = '順序C', StageName = 'Prospecting', CloseDate = Date.today())
             };
             List<Opportunity> ascending = [
-                SELECT
-                     Id
-                FROM
-                    Opportunity
+                SELECT Id
+                FROM Opportunity
                 ORDER BY StageName ASC NULLS LAST, Id ASC
             ];
             List<Opportunity> descending = [
-                SELECT
-                     Id
-                FROM
-                    Opportunity
+                SELECT Id
+                FROM Opportunity
                 ORDER BY StageName DESC NULLS LAST, Id ASC
             ];
             Test.startTest();
@@ -192,17 +185,13 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 new Product2(Name = '有効B', IsActive = true)
             };
             List<Product2> ascending = [
-                SELECT
-                     Id
-                FROM
-                    Product2
+                SELECT Id
+                FROM Product2
                 ORDER BY IsActive ASC NULLS LAST, Id ASC
             ];
             List<Product2> descending = [
-                SELECT
-                     Id
-                FROM
-                    Product2
+                SELECT Id
+                FROM Product2
                 ORDER BY IsActive DESC NULLS LAST, Id ASC
             ];
             Test.startTest();
@@ -225,10 +214,8 @@ private with sharing class ObjectRecordSearchSelectorTest {
                 new Account(Name = '未設定B')
             };
             List<Account> expected = [
-                SELECT
-                     Id
-                FROM
-                    Account
+                SELECT Id
+                FROM Account
                 ORDER BY Industry ASC NULLS LAST, Id ASC
             ];
             Test.startTest();
@@ -269,7 +256,9 @@ private with sharing class ObjectRecordSearchSelectorTest {
         ObjectRecordSearchContext context = service.resolveSearchContext(key).context;
         ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context, input);
         ObjectRecordSearchQueryPlan.SearchQueryRequest request = service.createSearchQueryRequest(
-            context, input, sortSpec
+            context,
+            input,
+            sortSpec
         ).searchQueryRequest;
         request.paginationCursor = selector.createPaginationCursor(request);
         Database.CursorFetchResult fetched = selector.searchRecords(request);
@@ -299,8 +288,15 @@ private with sharing class ObjectRecordSearchSelectorTest {
         input.metricKey = 'accounts';
         input.searchTerm = searchTerm;
         ObjectRecordSearchService.SearchContextResult context = service.resolveSearchContext(input.metricKey);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context.context, input);
-        ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(context.context, input, sortSpec);
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+            context.context,
+            input
+        );
+        ObjectRecordSearchService.SearchQueryRequestResult prepared = service.createSearchQueryRequest(
+            context.context,
+            input,
+            sortSpec
+        );
         return prepared.searchQueryRequest;
     }
 }

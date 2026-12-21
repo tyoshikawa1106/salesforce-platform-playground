@@ -2,7 +2,6 @@
  * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanQueueable implements Queueable, Finalizer {
-
     // 1トランザクションで品質判定する既定件数
     private static final Integer DEFAULT_FETCH_SIZE = 500;
 
@@ -123,7 +122,7 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
         Exception cause = failure instanceof AsyncException ? failure.getCause() : failure;
         String reason = AccountDataQualityScanService.SAFE_FAILURE_MESSAGE;
         if (cause instanceof DmlException) {
-            reason = AccountDataQualityScanWrapper.describeScanSave((DmlException)cause);
+            reason = AccountDataQualityScanWrapper.describeScanSave((DmlException) cause);
         }
         DataQualityScan__c failedScan = this.service.markFailed(scanRecord, reason);
         // 保存済みスキャンがある場合だけ失敗状態を永続化
@@ -132,7 +131,10 @@ public with sharing class AccountDataQualityScanQueueable implements Queueable, 
                 update as user failedScan;
             } catch (DmlException e) {
                 // 失敗状態自体を保存できなかった箇所をジョブ例外に記録
-                AsyncException saveFailure = AccountDataQualityScanService.createJobFailure('スキャン失敗状態の保存', e);
+                AsyncException saveFailure = AccountDataQualityScanService.createJobFailure(
+                    'スキャン失敗状態の保存',
+                    e
+                );
                 // 管理レコードで通知できない失敗を非同期ジョブへ伝達
                 throw saveFailure;
             }

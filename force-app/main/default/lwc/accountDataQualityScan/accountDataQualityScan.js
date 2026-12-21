@@ -1,5 +1,11 @@
 import { shouldUpdateDiagnostic } from 'c/lwcDiagnosticUtils';
-import { getApexMessage, reduceErrors, errorNoticePreview, errorNoticeText, scrollToScreenStart } from 'c/salesforceApiUtils';
+import {
+    getApexMessage,
+    reduceErrors,
+    errorNoticePreview,
+    errorNoticeText,
+    scrollToScreenStart
+} from 'c/salesforceApiUtils';
 import { clientErrorDetails } from './accountDataQualityScanLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -13,8 +19,7 @@ const START_SUCCESS_TITLE = 'スキャンを開始しました';
 // スキャン開始失敗を利用者へ通知する見出し
 const START_ERROR_TITLE = 'スキャンを開始できません';
 // 状態取得失敗時の代替文言
-const LOAD_ERROR_MESSAGE =
-    'スキャン状態を取得できませんでした。権限設定を確認してください。';
+const LOAD_ERROR_MESSAGE = 'スキャン状態を取得できませんでした。権限設定を確認してください。';
 
 /**
  * 取引先データ品質スキャン
@@ -96,7 +101,7 @@ export default class AccountDataQualityScan extends LightningElement {
                 }
                 // 権限不足と通常のスキャン取得を同じ応答契約で反映
                 this.applyScanResponse(data);
-            // 取得失敗時は確認済みの実行状態を保持してエラーへ移行
+                // 取得失敗時は確認済みの実行状態を保持してエラーへ移行
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredLatestScan', 'wire');
@@ -143,9 +148,7 @@ export default class AccountDataQualityScan extends LightningElement {
     get isLoading() {
         // 成功、失敗、明示エラーのいずれもない間だけ読込中とする
         return (
-            !this.errorMessage &&
-            this.wiredLatestScanResult?.data === undefined &&
-            !this.wiredLatestScanResult?.error
+            !this.errorMessage && this.wiredLatestScanResult?.data === undefined && !this.wiredLatestScanResult?.error
         );
     }
 
@@ -220,7 +223,7 @@ export default class AccountDataQualityScan extends LightningElement {
                 );
                 // 非同期登録直後の待機状態を画面へ反映
                 await this.refreshLatestScan();
-            // 開始失敗時は画面とトーストの両方へ理由を表示
+                // 開始失敗時は画面とトーストの両方へ理由を表示
             } catch (error) {
                 // 例外本文を記録せず、失敗した処理だけを通知
                 // サーバーによる拒否と通信障害を区別する
@@ -229,7 +232,8 @@ export default class AccountDataQualityScan extends LightningElement {
                 if (this.acceptanceUnknown) {
                     this.reportClientError(error, 'handleStart', 'processing');
                 }
-                this.errorMessage = rejection || 'スキャンの受付結果が不明です。状態を更新して実行状況を確認してください。';
+                this.errorMessage =
+                    rejection || 'スキャンの受付結果が不明です。状態を更新して実行状況を確認してください。';
                 this.dispatchEvent(
                     new ShowToastEvent({
                         // 失敗内容を示す見出しを設定
@@ -240,7 +244,7 @@ export default class AccountDataQualityScan extends LightningElement {
                         variant: 'error'
                     })
                 );
-            // 成否にかかわらず開始操作を再び許可
+                // 成否にかかわらず開始操作を再び許可
             } finally {
                 // 開始中状態を解除
                 this.isStarting = false;

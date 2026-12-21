@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OAuthTokenIssuanceServiceTest {
-
     private static OAuthTokenIssuanceService service = new OAuthTokenIssuanceService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -17,10 +16,14 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     @IsTest
     static void testExchangeCode1() {
         System.runAs(testAdminUser) {
-            Test.setMock(HttpCalloutMock.class, new TokenResponse(200,
-                '{"access_token":"access","refresh_token":"refresh","id_token":"id.jwt","scope":"api","token_type":"Bearer"}',
-                'secret+&'
-            ));
+            Test.setMock(
+                HttpCalloutMock.class,
+                new TokenResponse(
+                    200,
+                    '{"access_token":"access","refresh_token":"refresh","id_token":"id.jwt","scope":"api","token_type":"Bearer"}',
+                    'secret+&'
+                )
+            );
 
             Test.startTest();
             OAuthTokenIssuanceResult result = service.exchangeCode(authorization('secret+&', VERIFIER));
@@ -77,9 +80,14 @@ private with sharing class OAuthTokenIssuanceServiceTest {
     @IsTest
     static void testExchangeCode4() {
         System.runAs(testAdminUser) {
-            Test.setMock(HttpCalloutMock.class, new TokenResponse(
-                400, '{"error":"invalid_grant","error_description":"private-response","access_token":"private-token"}', null
-            ));
+            Test.setMock(
+                HttpCalloutMock.class,
+                new TokenResponse(
+                    400,
+                    '{"error":"invalid_grant","error_description":"private-response","access_token":"private-token"}',
+                    null
+                )
+            );
 
             Test.startTest();
             OAuthTokenIssuanceResult result = service.exchangeCode(authorization(null, VERIFIER));
@@ -112,7 +120,6 @@ private with sharing class OAuthTokenIssuanceServiceTest {
      * OAuth トークン発行画面
      */
     private class TokenResponse implements HttpCalloutMock {
-
         private final Integer statusCode;
         private final String body;
         private final String secret;
@@ -140,7 +147,10 @@ private with sharing class OAuthTokenIssuanceServiceTest {
             Map<String, String> fields = new Map<String, String>();
             for (String value : request.getBody().split('&')) {
                 Integer separator = value.indexOf('=');
-                fields.put(value.substring(0, separator), EncodingUtil.urlDecode(value.substring(separator + 1), 'UTF-8'));
+                fields.put(
+                    value.substring(0, separator),
+                    EncodingUtil.urlDecode(value.substring(separator + 1), 'UTF-8')
+                );
             }
             Assert.areEqual('authorization_code', fields.get('grant_type'));
             Assert.areEqual('key', fields.get('client_id'));

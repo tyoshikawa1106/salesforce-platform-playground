@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountPdfServiceTest {
-
     private static final AccountPdfService SERVICE = new AccountPdfService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -16,7 +15,11 @@ private with sharing class AccountPdfServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 取引先 ID を検証して返却
-            Account accountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            Account accountRecord = new Account(
+                Id = Id.valueOf(
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                )
+            );
             AccountPdfService.AccountIdValidationResult validResult;
 
             validResult = SERVICE.validateAccountId(String.valueOf(accountRecord.Id));
@@ -38,7 +41,11 @@ private with sharing class AccountPdfServiceTest {
             Assert.isTrue(malformedResult.errorMessage.contains('取引先を確認できませんでした'));
 
             // 取引先以外の ID を拒否
-            Contact contactRecord = new Contact(Id = Id.valueOf(Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            Contact contactRecord = new Contact(
+                Id = Id.valueOf(
+                    Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                )
+            );
 
             AccountPdfService.AccountIdValidationResult contactResult;
             contactResult = SERVICE.validateAccountId(String.valueOf(contactRecord.Id));

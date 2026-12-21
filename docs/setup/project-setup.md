@@ -87,6 +87,14 @@ npm ci
 | プロジェクト設定 | このプロジェクトの Prettier 設定は、Salesforce のサンプルギャラリーで使われている DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の構成を参考にしている。 |
 | 適用範囲         | 参考元の設定そのものではなく、`.prettierrc` と `package.json` に採用した現在の設定をこのプロジェクトの基準とする。                                        |
 
+Apex クラス（`.cls`）とトリガー（`.trigger`）は、共通の `printWidth: 120` を折り返しの目安にする。
+この 2 種類に限り `apexInsertFinalNewline: false` を指定し、Salesforce から取得したソースに合わせて末尾改行なしで整形する。
+匿名 Apex（`.apex`）は `apex-anonymous` パーサーで末尾改行ありで整形する。
+LWC の JavaScript（Jest を含む）・HTML・CSS と Visualforce ページ（`.page`）は末尾改行ありで整形する。
+LWC テンプレートには `lwc` パーサー、Visualforce ページには `html` パーサーを使う。
+タグと表示テキストの境界では、整形後も必要な空白が保たれているか確認する。
+付随するメタデータ XML は整形対象外とする。
+
 #### Prettier 関連ファイル
 
 | ファイル                      | 目的                                                                                        |
@@ -156,24 +164,27 @@ npm run prettier:verify
 次の拡張子の staged files がある場合、pre-commit hook で `prettier --write` が実行される。
 
 ```text
-cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
+apex, cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
 ```
 
-コミット時の流れ:
+`lint-staged` は `--concurrent false` で並列実行を無効にし、`package.json` の設定順に処理する。
+各処理は対象ファイルがある場合だけ実行する。Prettier が失敗した場合は ESLint と Jest を実行せず、ESLint が失敗した場合は Jest を実行しない。
 
 ```text
 git add
 git commit
 Husky pre-commit hook
 npm run precommit
-lint-staged
+lint-staged --concurrent false
 prettier --write
+ESLint（Aura・LWC の JavaScript、続いて scripts の JavaScript）
+LWC Jest（変更ファイルに関連するテスト）
 書き換えられた staged files を再 stage
 commit
 ```
 
 編集済みでも `git add` していないファイルは、commit 時の `lint-staged` 対象にはならない。
-`.prettierignore` に含まれるファイルやディレクトリも対象外。
+`.prettierignore` は Prettier の整形対象だけを制御する。
 
 ### 3. Salesforce CLI
 
@@ -219,7 +230,7 @@ npm list prettier prettier-plugin-apex --depth=0
 npm run prettier:verify
 ```
 
-`npm run prettier:verify` は `.prettierignore` で除外した Apex クラスとトリガーの整形結果を検証しない。
+コミット時はステージした Apex クラス、トリガー、匿名 Apex、LWC、Visualforce ページを自動整形する。定期品質チェックでは `npm run prettier:verify` でこれらを含む対象全体を検査する。
 
 ### 同期に失敗した場合
 

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SandboxMaskingWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,7 +12,7 @@ private with sharing class SandboxMaskingWrapperTest {
     static void testSandboxMaskingWrapper() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            SandboxMaskingWrapper wrapper = new SandboxMaskingWrapper('メール', 'Email', new List<String>{'EMAIL'});
+            SandboxMaskingWrapper wrapper = new SandboxMaskingWrapper('メール', 'Email', new List<String>{ 'EMAIL' });
             Test.stopTest();
             Assert.isNull(wrapper.dataType);
             Assert.areEqual('メール', wrapper.label);

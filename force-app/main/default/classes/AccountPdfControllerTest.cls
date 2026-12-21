@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountPdfControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -58,7 +57,9 @@ private with sharing class AccountPdfControllerTest {
      */
     @IsTest
     static void testAccountPdfController3() {
-        Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+        Id missingAccountId = Id.valueOf(
+            Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+        );
         setCurrentPage(String.valueOf(missingAccountId));
         AccountPdfController result;
         System.runAs(testAdminUser) {

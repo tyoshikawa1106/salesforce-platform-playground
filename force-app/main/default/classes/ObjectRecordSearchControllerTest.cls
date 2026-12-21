@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -11,15 +10,18 @@ private with sharing class ObjectRecordSearchControllerTest {
      */
     @IsTest
     static void testSearchRecords1() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            'Alpha'
-        );
+        ObjectRecordSearchRequestWrapper request = createSearchRequest('accounts', 'Alpha');
         request.pageNumber = 1;
         ObjectRecordSearchResultWrapper result;
         System.runAs(testAdminUser) {
             insert new List<Account>{
-                new Account(Name = '検索対象 Alpha', Industry = 'Technology', Type = 'Prospect', BillingState = '東京都', BillingCity = '千代田区'),
+                new Account(
+                    Name = '検索対象 Alpha',
+                    Industry = 'Technology',
+                    Type = 'Prospect',
+                    BillingState = '東京都',
+                    BillingCity = '千代田区'
+                ),
                 new Account(Name = '検索対象 Beta')
             };
             Test.startTest();
@@ -36,10 +38,9 @@ private with sharing class ObjectRecordSearchControllerTest {
         Assert.isTrue(config.createable);
         Assert.isTrue(config.updateable);
         Assert.isTrue(config.displayFields.size() > 0);
-        Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName = new Map<String, ObjectRecordSearchFieldWrapper>();
-        for (
-            ObjectRecordSearchFieldWrapper displayField : config.displayFields
-        ) {
+        Map<String, ObjectRecordSearchFieldWrapper> displayFieldsByApiName =
+            new Map<String, ObjectRecordSearchFieldWrapper>();
+        for (ObjectRecordSearchFieldWrapper displayField : config.displayFields) {
             displayFieldsByApiName.put(displayField.apiName, displayField);
         }
         Assert.isTrue(displayFieldsByApiName.containsKey('AccountNumber'));
@@ -65,16 +66,10 @@ private with sharing class ObjectRecordSearchControllerTest {
      */
     @IsTest
     static void testSearchRecords2() {
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            ' '
-        );
+        ObjectRecordSearchRequestWrapper request = createSearchRequest('accounts', ' ');
         ObjectRecordSearchResultWrapper result;
         System.runAs(testAdminUser) {
-            insert new List<Account>{
-                new Account(Name = '検索対象 Alpha'),
-                new Account(Name = '検索対象 Beta')
-            };
+            insert new List<Account>{ new Account(Name = '検索対象 Alpha'), new Account(Name = '検索対象 Beta') };
             Test.startTest();
 
             result = ObjectRecordSearchController.searchRecords(request);
@@ -96,10 +91,7 @@ private with sharing class ObjectRecordSearchControllerTest {
             // 削除 ID が null の場合は空の削除結果を返却
             ObjectRecordSearchDeleteWrapper result;
 
-            result = ObjectRecordSearchController.deleteRecords(
-                'accounts',
-                null
-            );
+            result = ObjectRecordSearchController.deleteRecords('accounts', null);
 
             Assert.areEqual(0, result.requestedCount);
             Assert.areEqual(0, result.deletedCount);
@@ -123,24 +115,21 @@ private with sharing class ObjectRecordSearchControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 未対応メトリクスキーは画面向けエラーへ変換
-            ObjectRecordSearchRequestWrapper unsupportedRequest = createSearchRequest(
-                'unknown',
-                null
-            );
+            ObjectRecordSearchRequestWrapper unsupportedRequest = createSearchRequest('unknown', null);
             unsupportedRequest.pageNumber = 1;
 
             try {
                 ObjectRecordSearchController.searchRecords(unsupportedRequest);
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.areEqual('このカードのレコード一覧は表示できません。別のカードを選択してください。', e.getMessage());
+                Assert.areEqual(
+                    'このカードのレコード一覧は表示できません。別のカードを選択してください。',
+                    e.getMessage()
+                );
             }
 
             // 不正なページ取得位置は画面向けエラーへ変換
-            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest(
-                'accounts',
-                null
-            );
+            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest('accounts', null);
             invalidRequest.startIndex = -1;
 
             try {
@@ -164,19 +153,13 @@ private with sharing class ObjectRecordSearchControllerTest {
             insert new List<Account>{ target, new Account(Name = '削除対象外') };
             Test.startTest();
 
-            result = ObjectRecordSearchController.deleteRecords(
-                'accounts',
-                new List<Id>{ target.Id }
-            );
+            result = ObjectRecordSearchController.deleteRecords('accounts', new List<Id>{ target.Id });
 
             Test.stopTest();
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
-                WHERE
-                    Name = '削除対象外'
+                SELECT COUNT()
+                FROM Account
+                WHERE Name = '削除対象外'
             ];
             Assert.areEqual(1, accountCount);
         }
@@ -184,14 +167,9 @@ private with sharing class ObjectRecordSearchControllerTest {
         Assert.areEqual(1, result.deletedCount);
         Assert.areEqual(0, result.errors.size());
         Integer remainingAccountCount = [
-            SELECT
-                 COUNT()
-            FROM
-                Account
-            WHERE
-                Id =: target.Id
-            AND
-                IsDeleted = FALSE
+            SELECT COUNT()
+            FROM Account
+            WHERE Id = :target.Id AND IsDeleted = FALSE
             ALL ROWS
         ];
         Assert.areEqual(0, remainingAccountCount);
@@ -208,10 +186,7 @@ private with sharing class ObjectRecordSearchControllerTest {
             insert target;
             Test.startTest();
 
-            result = ObjectRecordSearchController.deleteRecords(
-                'accounts',
-                new List<Id>{ target.Id, target.Id }
-            );
+            result = ObjectRecordSearchController.deleteRecords('accounts', new List<Id>{ target.Id, target.Id });
 
             Test.stopTest();
         }
@@ -240,7 +215,10 @@ private with sharing class ObjectRecordSearchControllerTest {
             request.paginationCursor = first.paginationCursor;
             request.startIndex = first.nextIndex;
             request.pageNumber = 2;
-            request = (ObjectRecordSearchRequestWrapper) JSON.deserialize(JSON.serialize(request), ObjectRecordSearchRequestWrapper.class);
+            request = (ObjectRecordSearchRequestWrapper) JSON.deserialize(
+                JSON.serialize(request),
+                ObjectRecordSearchRequestWrapper.class
+            );
             ObjectRecordSearchResultWrapper nextPage = ObjectRecordSearchController.searchRecordsForRequest(request, 2);
             request.startIndex = 0;
             request.pageNumber = 1;
@@ -263,10 +241,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      */
     private static String getDeleteErrorMessage(String metricKey) {
         try {
-            ObjectRecordSearchController.deleteRecords(
-                metricKey,
-                new List<Id>{ UserInfo.getUserId() }
-            );
+            ObjectRecordSearchController.deleteRecords(metricKey, new List<Id>{ UserInfo.getUserId() });
             return null;
         } catch (AuraHandledException e) {
             return e.getMessage();
@@ -294,14 +269,23 @@ private with sharing class ObjectRecordSearchControllerTest {
         System.runAs(testAdminUser) {
             String uniqueName = 'Inactive' + System.now().getTime();
             insert new User(
-                LastName = uniqueName, Alias = 'inactive', IsActive = false, ProfileId = UserInfo.getProfileId(),
-                Username = uniqueName + UserInfo.getOrganizationId() + '@example.invalid', Email = 'inactive@example.invalid',
-                LanguageLocaleKey = 'ja', LocaleSidKey = 'ja_JP', TimeZoneSidKey = 'Asia/Tokyo', EmailEncodingKey = 'UTF-8'
+                LastName = uniqueName,
+                Alias = 'inactive',
+                IsActive = false,
+                ProfileId = UserInfo.getProfileId(),
+                Username = uniqueName + UserInfo.getOrganizationId() + '@example.invalid',
+                Email = 'inactive@example.invalid',
+                LanguageLocaleKey = 'ja',
+                LocaleSidKey = 'ja_JP',
+                TimeZoneSidKey = 'Asia/Tokyo',
+                EmailEncodingKey = 'UTF-8'
             );
             ObjectRecordSearchRequestWrapper request = createSearchRequest('users', uniqueName);
             Test.startTest();
             ObjectRecordSearchResultWrapper filtered = ObjectRecordSearchController.searchRecords(request);
-            ObjectRecordSearchResultWrapper visible = ObjectRecordSearchController.searchRecords(createSearchRequest('users', ''));
+            ObjectRecordSearchResultWrapper visible = ObjectRecordSearchController.searchRecords(
+                createSearchRequest('users', '')
+            );
             Test.stopTest();
             Assert.isTrue(filtered.records.isEmpty());
             Assert.isFalse(visible.records.isEmpty());

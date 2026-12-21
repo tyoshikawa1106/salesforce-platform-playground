@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountPdfSelectorTest {
-
     private static final AccountPdfSelector SELECTOR = new AccountPdfSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -54,7 +53,9 @@ private with sharing class AccountPdfSelectorTest {
             Assert.isTrue(missingResults.isEmpty());
 
             // 存在しない取引先は空の一覧を返却
-            Id missingAccountId = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            Id missingAccountId = Id.valueOf(
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             List<Account> unknownResults;
 
             unknownResults = SELECTOR.getById(missingAccountId);

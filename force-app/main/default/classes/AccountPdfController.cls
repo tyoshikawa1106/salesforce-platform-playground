@@ -24,9 +24,8 @@ public with sharing class AccountPdfController {
         try {
             String accountIdParameter = ApexPages.currentPage().getParameters().get('accountId');
             String sanitizedAccountIdParameter = accountIdParameter?.escapeHtml4();
-            AccountPdfService.AccountIdValidationResult validationResult = this.service.validateAccountId(
-                sanitizedAccountIdParameter
-            );
+            AccountPdfService.AccountIdValidationResult validationResult =
+                this.service.validateAccountId(sanitizedAccountIdParameter);
             if (!validationResult.isValid) {
                 setError(validationResult.errorMessage);
                 return;

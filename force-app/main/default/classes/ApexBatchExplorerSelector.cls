@@ -2,7 +2,6 @@
  * Apexバッチエクスプローラー画面
  */
 public with sharing class ApexBatchExplorerSelector {
-
     /** 現在の利用者の設定参照権限。
      * @return 利用者に適用される設定参照権限。
      */
@@ -16,11 +15,26 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<CronTrigger> getSchedules(Datetime cutoff) {
         return [
-            SELECT Id, CreatedDate, CronExpression, TimeZoneSidKey, NextFireTime, PreviousFireTime, StartTime, EndTime, State,
-                OwnerId, CronJobDetail.Name, CronJobDetail.JobType
+            SELECT
+                Id,
+                CreatedDate,
+                CronExpression,
+                TimeZoneSidKey,
+                NextFireTime,
+                PreviousFireTime,
+                StartTime,
+                EndTime,
+                State,
+                OwnerId,
+                CronJobDetail.Name,
+                CronJobDetail.JobType
             FROM CronTrigger
-            WHERE CronJobDetail.JobType IN ('7','9') AND State NOT IN ('COMPLETE','DELETED') AND CreatedDate <= :cutoff
-            WITH USER_MODE ORDER BY CronJobDetail.Name, Id
+            WHERE
+                CronJobDetail.JobType IN ('7', '9')
+                AND State NOT IN ('COMPLETE', 'DELETED')
+                AND CreatedDate <= :cutoff
+            WITH USER_MODE
+            ORDER BY CronJobDetail.Name, Id
         ];
     }
 
@@ -45,12 +59,19 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<AggregateResult> getLinks(Set<Id> triggerIds) {
         // 対象の予約がなければ実行履歴を照会しない
-        if (triggerIds == null || triggerIds.isEmpty()) { return new List<AggregateResult>(); }
+        if (triggerIds == null || triggerIds.isEmpty()) {
+            return new List<AggregateResult>();
+        }
         return [
-            SELECT CronTriggerId triggerKey, ApexClassId classKey, ApexClass.Name classLabel, ApexClass.NamespacePrefix namespacePrefix
+            SELECT
+                CronTriggerId triggerKey,
+                ApexClassId classKey,
+                ApexClass.Name classLabel,
+                ApexClass.NamespacePrefix namespacePrefix
             FROM AsyncApexJob
-            WHERE JobType = 'ScheduledApex' AND CronTriggerId IN :triggerIds AND ApexClassId != null
-            WITH USER_MODE GROUP BY CronTriggerId, ApexClassId, ApexClass.Name, ApexClass.NamespacePrefix
+            WHERE JobType = 'ScheduledApex' AND CronTriggerId IN :triggerIds AND ApexClassId != NULL
+            WITH USER_MODE
+            GROUP BY CronTriggerId, ApexClassId, ApexClass.Name, ApexClass.NamespacePrefix
         ];
     }
 
@@ -61,16 +82,25 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<ApexTypeImplementor> getDefinitions(ApexBatchExplorerService.Criteria criteria, Integer size) {
         Map<String, Object> binds = new Map<String, Object>{
-            'interfaceName' => criteria.interfaceName, 'namespacePrefix' => criteria.namespacePrefix, 'size' => size, 'boundary' => criteria.boundary
+            'interfaceName' => criteria.interfaceName,
+            'namespacePrefix' => criteria.namespacePrefix,
+            'size' => size,
+            'boundary' => criteria.boundary
         };
         String boundary = String.isBlank(criteria.boundary) ? '' : ' AND DurableId > :boundary';
         // クラス定義共通の監査情報と、タブで実際に使う項目を取得する
         String tabFields = criteria.tab == 'batch' ? ', ApexClass.LengthWithoutComments' : ', ApexClassId';
-        return Database.queryWithBinds('SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
-            'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +
-            tabFields + ' FROM ApexTypeImplementor ' +
-            'WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix AND InterfaceApexClassId = null AND IsConcrete = true' +
-            boundary + ' ORDER BY DurableId LIMIT :size', binds, AccessLevel.USER_MODE);
+        return Database.queryWithBinds(
+            'SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
+                'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +
+                tabFields +
+                ' FROM ApexTypeImplementor ' +
+                'WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix AND InterfaceApexClassId = null AND IsConcrete = true' +
+                boundary +
+                ' ORDER BY DurableId LIMIT :size',
+            binds,
+            AccessLevel.USER_MODE
+        );
     }
 
     /** ページ内のクラス名に対応する標準のバッチインターフェースを一括取得する。
@@ -85,11 +115,18 @@ public with sharing class ApexBatchExplorerSelector {
         }
         // IN句に渡す実装クラス名を集約
         Set<String> classNames = new Set<String>();
-        for (ApexTypeImplementor definition : definitions) { classNames.add(definition.ClassName); }
+        for (ApexTypeImplementor definition : definitions) {
+            classNames.add(definition.ClassName);
+        }
         return [
-            SELECT ClassNamespacePrefix, ClassName, InterfaceName FROM ApexTypeImplementor
-            WHERE InterfaceName IN ('AllowsCallouts','Stateful') AND InterfaceNamespacePrefix = 'Database'
-                AND InterfaceApexClassId = null AND IsConcrete = true AND ClassName IN :classNames
+            SELECT ClassNamespacePrefix, ClassName, InterfaceName
+            FROM ApexTypeImplementor
+            WHERE
+                InterfaceName IN ('AllowsCallouts', 'Stateful')
+                AND InterfaceNamespacePrefix = 'Database'
+                AND InterfaceApexClassId = NULL
+                AND IsConcrete = TRUE
+                AND ClassName IN :classNames
             WITH USER_MODE
         ];
     }
@@ -101,13 +138,22 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<AsyncApexJob> getJobs(ApexBatchExplorerService.Criteria criteria, Integer size) {
         Map<String, Object> binds = new Map<String, Object>{
-            'types' => criteria.types, 'cutoff' => criteria.cutoff,
-            'before' => criteria.beforeTime, 'lastId' => criteria.beforeId, 'size' => size
+            'types' => criteria.types,
+            'cutoff' => criteria.cutoff,
+            'before' => criteria.beforeTime,
+            'lastId' => criteria.beforeId,
+            'size' => size
         };
-        String boundary = criteria.beforeId == null ? '' : ' AND (CreatedDate < :before OR (CreatedDate = :before AND Id < :lastId))';
-        return Database.queryWithBinds('SELECT Id,ApexClass.Name,ApexClass.NamespacePrefix,CreatedBy.Name,CreatedDate,CompletedDate,' +
-            'JobType,Status,ExtendedStatus,JobItemsProcessed,TotalJobItems,NumberOfErrors FROM AsyncApexJob WHERE JobType IN :types ' +
-            'AND CreatedDate <= :cutoff' + boundary +
-            ' ORDER BY CreatedDate DESC, Id DESC LIMIT :size', binds, AccessLevel.USER_MODE);
+        String boundary =
+            criteria.beforeId == null ? '' : ' AND (CreatedDate < :before OR (CreatedDate = :before AND Id < :lastId))';
+        return Database.queryWithBinds(
+            'SELECT Id,ApexClass.Name,ApexClass.NamespacePrefix,CreatedBy.Name,CreatedDate,CompletedDate,' +
+                'JobType,Status,ExtendedStatus,JobItemsProcessed,TotalJobItems,NumberOfErrors FROM AsyncApexJob WHERE JobType IN :types ' +
+                'AND CreatedDate <= :cutoff' +
+                boundary +
+                ' ORDER BY CreatedDate DESC, Id DESC LIMIT :size',
+            binds,
+            AccessLevel.USER_MODE
+        );
     }
 }

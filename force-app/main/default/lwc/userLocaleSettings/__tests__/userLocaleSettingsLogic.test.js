@@ -12,11 +12,24 @@ describe('userLocaleSettingsLogic', () => {
     });
 
     it.each([
-        ['ja', 'ja_JP'], ['en_US', 'en_US'], ['fr', 'fr_FR'],
-        ['de', 'de_DE'], ['es', 'es_ES'], ['it', 'it_IT'], ['sv', 'sv_SE'],
-        ['ko', 'ko_KR'], ['da', 'da_DK'], ['th', 'th_TH'], ['fi', 'fi_FI'],
-        ['ru', 'ru_RU'], ['no', 'no_NO'], ['zh_CN', 'zh_CN'],
-        ['zh_TW', 'zh_TW'], ['pt_BR', 'pt_BR'], ['nl_NL', 'nl_NL'], ['es_MX', 'es_MX']
+        ['ja', 'ja_JP'],
+        ['en_US', 'en_US'],
+        ['fr', 'fr_FR'],
+        ['de', 'de_DE'],
+        ['es', 'es_ES'],
+        ['it', 'it_IT'],
+        ['sv', 'sv_SE'],
+        ['ko', 'ko_KR'],
+        ['da', 'da_DK'],
+        ['th', 'th_TH'],
+        ['fi', 'fi_FI'],
+        ['ru', 'ru_RU'],
+        ['no', 'no_NO'],
+        ['zh_CN', 'zh_CN'],
+        ['zh_TW', 'zh_TW'],
+        ['pt_BR', 'pt_BR'],
+        ['nl_NL', 'nl_NL'],
+        ['es_MX', 'es_MX']
     ])('selects a valid default for %s', (language, locale) => {
         expect(selectDefaultLocale(language, [{ value: locale, label: locale }])).toBe(locale);
     });
@@ -39,7 +52,8 @@ describe('userLocaleSettingsLogic', () => {
 
     it('allows a manually chosen locale and sends only two settings', () => {
         expect(createSaveRequest('ja', 'en_GB', languages, locales)).toEqual({
-            errorMessage: '', parameters: { language: 'ja', locale: 'en_GB' }
+            errorMessage: '',
+            parameters: { language: 'ja', locale: 'en_GB' }
         });
     });
 

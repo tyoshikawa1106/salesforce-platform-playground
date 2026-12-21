@@ -2,7 +2,6 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerFieldService {
-
     /**
      * 項目 ID と API 名の対応表
      * @param info 参照可否確認済みのオブジェクト定義
@@ -43,7 +42,7 @@ public with sharing class ObjectExplorerFieldService {
     private Id parseCustomFieldId(String durableId) {
         String fieldId = durableId?.substringAfter('.');
         // カスタム項目の接頭辞とIDの桁数を確認
-        return Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '') ? (Id)fieldId : null;
+        return Pattern.matches('00N[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?', fieldId ?? '') ? (Id) fieldId : null;
     }
 
     /**
@@ -53,7 +52,11 @@ public with sharing class ObjectExplorerFieldService {
      * @param users 実行ユーザーが参照できる作成者・更新者
      * @return API名ごとの作成・更新表示値
      */
-    public Map<String, Object> createAuditView(Map<Id, String> targets, List<Map<String, Object>> records, List<User> users) {
+    public Map<String, Object> createAuditView(
+        Map<Id, String> targets,
+        List<Map<String, Object>> records,
+        List<User> users
+    ) {
         // 同じ項目へ対応した表示情報を保持
         Map<String, Object> result = new Map<String, Object>();
         // 人物名は可視な同じIDのUserレコードだけから取得
@@ -61,26 +64,30 @@ public with sharing class ObjectExplorerFieldService {
         // 応答順に依存せずIDで照合
         for (Map<String, Object> record : records) {
             // 検証済み項目IDからAPI名を解決
-            String apiName = targets.get((Id)String.valueOf(record.get('Id')));
+            String apiName = targets.get((Id) String.valueOf(record.get('Id')));
             // 別項目と重複した応答を拒否
             if (apiName == null || result.containsKey(apiName)) {
                 throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報の対応を確認できませんでした。');
             }
             // 更新者・作成者を名前ではなく応答のIDで照合
-            User creator = visibleUsers.get((Id)(String)record.get('CreatedById'));
+            User creator = visibleUsers.get((Id) (String) record.get('CreatedById'));
             // 閲覧できないUserのIDや名前を公開しない
-            User modifier = visibleUsers.get((Id)(String)record.get('LastModifiedById'));
+            User modifier = visibleUsers.get((Id) (String) record.get('LastModifiedById'));
             // 日時と可視なユーザーを同じ対象へ合成
-            result.put(apiName, new Map<String, Object>{'createdDate' => record.get('CreatedDate'),
+            result.put(apiName, new Map<String, Object>{
+                'createdDate' => record.get('CreatedDate'),
                 'createdById' => creator?.Id,
                 'createdByName' => creator?.Name,
                 'lastModifiedDate' => record.get('LastModifiedDate'),
                 'lastModifiedById' => modifier?.Id,
-                'lastModifiedByName' => modifier?.Name});
+                'lastModifiedByName' => modifier?.Name
+            });
         }
         // 未取得の項目を未設定として扱わない
         if (result.size() != targets.size()) {
-            throw ObjectExplorerAccessPolicy.createException('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
+            throw ObjectExplorerAccessPolicy.createException(
+                '項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。'
+            );
         }
         // 全件を照合した表示値だけを返却
         return result;
@@ -93,7 +100,10 @@ public with sharing class ObjectExplorerFieldService {
      */
     public Set<Id> collectAuditUserIds(List<Map<String, Object>> records) {
         // Userの参照権限・名前のFLSがなければ人物照会を行わない
-        if (!Schema.User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() || !Schema.User.Name.getDescribe().isAccessible()) {
+        if (
+            !Schema.User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() ||
+            !Schema.User.Name.getDescribe().isAccessible()
+        ) {
             return new Set<Id>();
         }
         // 項目数にかかわらず人物IDを重複排除
@@ -101,9 +111,9 @@ public with sharing class ObjectExplorerFieldService {
         // 作成者・更新者は同じ項目応答のIDだけを使用
         for (Map<String, Object> record : records) {
             // 名前からの逆引きをしない
-            ids.add((Id)(String)record.get('CreatedById'));
+            ids.add((Id) (String) record.get('CreatedById'));
             // 更新者も同じネイティブIDで扱う
-            ids.add((Id)(String)record.get('LastModifiedById'));
+            ids.add((Id) (String) record.get('LastModifiedById'));
         }
         // 未取得を全ユーザー検索へ補完しない
         ids.remove(null);
@@ -165,7 +175,8 @@ public with sharing class ObjectExplorerFieldService {
             ids.add('\'' + String.valueOf(fieldId) + '\'');
         }
         // 認証値やMetadata本文を取得せず日時とユーザー名だけを要求
-        return 'SELECT' +
+        return (
+            'SELECT' +
             ' Id' +
             ', CreatedDate' +
             ', CreatedById' +
@@ -174,7 +185,10 @@ public with sharing class ObjectExplorerFieldService {
             'FROM' +
             ' CustomField ' +
             'WHERE' +
-            ' Id IN (' + String.join(ids, ',') + ')';
+            ' Id IN (' +
+            String.join(ids, ',') +
+            ')'
+        );
     }
 
     /**
@@ -204,11 +218,11 @@ public with sharing class ObjectExplorerFieldService {
         // 呼出元の項目一覧は変更しない
         List<Map<String, Object>> fields = new List<Map<String, Object>>();
         // 可視と確認済みの項目だけへ型を設定
-        for (Map<String, Object> field : (List<Map<String, Object>>)data.get('fields')) {
+        for (Map<String, Object> field : (List<Map<String, Object>>) data.get('fields')) {
             // 同じAPI名の属性を複製
             Map<String, Object> row = new Map<String, Object>(field);
             // 参照可能な項目に一致する定義を取得
-            FieldDefinition definition = definitions.get((String)field.get('apiName'));
+            FieldDefinition definition = definitions.get((String) field.get('apiName'));
             // 表示言語の型表記を取得
             String label = definition?.DataType;
             // 未取得の型を別の種類へ推測しない
@@ -235,7 +249,11 @@ public with sharing class ObjectExplorerFieldService {
      * @param ownerLabels 所有者IDに対応する可視表示名
      * @return 一覧の分類と編集可否
      */
-    public Map<String, Object> createRows(List<FieldDefinition> records, Schema.SObjectType objectType, Map<Id, String> ownerLabels) {
+    public Map<String, Object> createRows(
+        List<FieldDefinition> records,
+        Schema.SObjectType objectType,
+        Map<Id, String> ownerLabels
+    ) {
         // 未設定の表示を一度だけ定義し、入力の所有者Mapは変更しない
         Map<Id, String> displayLabels = new Map<Id, String>(ownerLabels);
         // 未設定のIDと参照できない既存IDを区別
@@ -257,11 +275,15 @@ public with sharing class ObjectExplorerFieldService {
             // 参照可否と編集対象の判定を区別
             Boolean editable = ObjectExplorerAccessPolicy.isEditable(info, field);
             // 同じ項目の分類・所有者・編集状態をまとめる
-            rows.put(field.getName(), new Map<String, Object>{'complianceGroup' => record.ComplianceGroup,
-                'securityClassification' => record.SecurityClassification, 'businessStatus' => record.BusinessStatus,
-                'ownerId' => (String)record.BusinessOwnerId ?? '',
+            rows.put(field.getName(), new Map<String, Object>{
+                'complianceGroup' => record.ComplianceGroup,
+                'securityClassification' => record.SecurityClassification,
+                'businessStatus' => record.BusinessStatus,
+                'ownerId' => (String) record.BusinessOwnerId ?? '',
                 'ownerLabel' => displayLabels.get(record.BusinessOwnerId) ?? '参照できない所有者',
-                'editable' => editable, 'reason' => editable ? '' : 'この種類の項目は分類編集の対象外です。'});
+                'editable' => editable,
+                'reason' => editable ? '' : 'この種類の項目は分類編集の対象外です。'
+            });
         }
         // 検証済みの分類一覧だけを公開
         return rows;

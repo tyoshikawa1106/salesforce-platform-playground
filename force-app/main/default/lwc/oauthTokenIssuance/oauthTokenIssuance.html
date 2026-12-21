@@ -10,14 +10,28 @@
                         <h1 class="slds-page-header__title">OAuthトークン発行</h1>
                     </div>
                     <div lwc:if={startDisabled} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="処理中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
             </div>
         </header>
         <template lwc:if={error}>
-            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                role="alert"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={errorPreview}>
                         <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
@@ -46,7 +60,6 @@
         </section>
 
         <div class="slds-box slds-theme_default">
-
             <h2 class="slds-text-heading_small">アプリケーション情報</h2>
             <lightning-input
                 data-config
@@ -87,7 +100,8 @@
                     aria-disabled={startDisabled}
                     onclick={handleAuthorize}
                     onauxclick={handleAuxiliaryAuthorize}
-                >別タブで認可する</a>
+                    >別タブで認可する</a
+                >
                 <lightning-button
                     lwc:else
                     variant="brand"
@@ -107,7 +121,8 @@
                 ></lightning-textarea>
             </div>
             <p id="authorization-url-help" class="slds-text-body_small slds-m-top_x-small">
-                別タブのアドレスバーから URL 全体をコピーして貼り付けてください。エラー画面が表示されても、URL に認可コードが残っていれば使えます。
+                別タブのアドレスバーから URL 全体をコピーして貼り付けてください。エラー画面が表示されても、URL
+                に認可コードが残っていれば使えます。
                 別タブが開かない場合は、「別タブで認可する」をもう一度押してください。
             </p>
             <template lwc:if={codeReady}>
@@ -124,12 +139,19 @@
             <template lwc:if={result}>
                 <section class="slds-box slds-theme_shade slds-m-top_large" aria-labelledby="token-result-heading">
                     <h2 id="token-result-heading" class="slds-text-heading_small">トークン発行結果</h2>
-                    <section class="slds-box slds-theme_default slds-m-top_small" aria-labelledby="issued-tokens-heading">
+                    <section
+                        class="slds-box slds-theme_default slds-m-top_small"
+                        aria-labelledby="issued-tokens-heading"
+                    >
                         <h3 id="issued-tokens-heading" class="slds-text-title_bold">トークン</h3>
                         <template for:each={tokenRows} for:item="row">
                             <div key={row.name} class="slds-m-top_small">
                                 <template lwc:if={row.value}>
-                                    <lightning-textarea label={row.label} value={row.value} read-only></lightning-textarea>
+                                    <lightning-textarea
+                                        label={row.label}
+                                        value={row.value}
+                                        read-only
+                                    ></lightning-textarea>
                                 </template>
                                 <template lwc:else>
                                     <p>{row.label}は応答に含まれていません。</p>
@@ -137,7 +159,10 @@
                             </div>
                         </template>
                     </section>
-                    <section class="slds-box slds-theme_default slds-m-top_small" aria-labelledby="issuance-info-heading">
+                    <section
+                        class="slds-box slds-theme_default slds-m-top_small"
+                        aria-labelledby="issuance-info-heading"
+                    >
                         <h3 id="issuance-info-heading" class="slds-text-title_bold">発行情報</h3>
                         <dl>
                             <div class="slds-grid slds-wrap slds-m-top_x-small">

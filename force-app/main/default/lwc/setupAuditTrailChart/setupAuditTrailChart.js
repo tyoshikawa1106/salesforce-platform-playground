@@ -122,7 +122,7 @@ export default class SetupAuditTrailChart extends LightningElement {
         const days = [...dates.values()].sort((a, b) => b.label.localeCompare(a.label));
         // 画面の表示順に六つのグラフを構築
         this.charts = [
-            this.makeChart('users', 'ユーザー', rank(users), row => {
+            this.makeChart('users', 'ユーザー', rank(users), (row) => {
                 // 同姓同名でも、棒にフォーカスした状態で対象ユーザーを識別できるようにする。
                 const identity = loginNames.get(row.key) || row.key;
                 // 表示名とユーザー識別用の補足を分離
@@ -134,7 +134,7 @@ export default class SetupAuditTrailChart extends LightningElement {
             this.makeChart('namespaces', '名前空間プレフィックス', rank(namespaces)),
             this.makeChart('actions', 'アクション', rank(actions)),
             this.makeChart('sections', 'セクション', rank(sections)),
-            this.makeChart('days', '日付', days, row => {
+            this.makeChart('days', '日付', days, (row) => {
                 // 集計日の曜日がブラウザーのタイムゾーンで変わらないようにする。
                 const weekday = new Date(row.label + 'T00:00:00Z').getUTCDay();
                 // 週末の色と曜日を日付に付加
@@ -188,7 +188,7 @@ export default class SetupAuditTrailChart extends LightningElement {
                     id,
                     formattedCount,
                     buttonLabel: (description.buttonName ?? row.label) + ' ' + formattedCount + '件',
-                    style: 'width:' + (100 * row.count / max) + '%',
+                    style: 'width:' + (100 * row.count) / max + '%',
                     disabled: !row.filter
                 };
             })

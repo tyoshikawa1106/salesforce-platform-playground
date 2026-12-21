@@ -2,7 +2,6 @@
  * 取引先一括削除画面
  */
 public with sharing class AccountDeleteSelector {
-
     /**
      * 追跡中または最新の削除ジョブの取得
      * @param jobId 追跡対象のジョブID、未指定時は最新ジョブ
@@ -22,7 +21,8 @@ public with sharing class AccountDeleteSelector {
     private List<AsyncApexJob> getJobsForUser(Id jobId, Id requestedBy) {
         // 指定IDの有無にかかわらず実行者とバッチ種別を限定
         Map<String, Object> binds = new Map<String, Object>{ 'requestedBy' => requestedBy };
-        String query = 'SELECT' +
+        String query =
+            'SELECT' +
             ' Id' +
             ', Status ' +
             'FROM' +
@@ -35,14 +35,11 @@ public with sharing class AccountDeleteSelector {
             ' JobType = \'BatchApex\'';
         // 追跡中は新しいジョブが作成されても検索対象を変えない
         if (jobId != null) {
-            query += ' AND' +
-                ' Id = :jobId';
+            query += ' AND' + ' Id = :jobId';
             binds.put('jobId', jobId);
         }
         // ID未指定の初回表示では最新一件を選ぶ
-        query += ' ORDER BY CreatedDate DESC' +
-            ', Id DESC ' +
-            'LIMIT 1';
+        query += ' ORDER BY CreatedDate DESC' + ', Id DESC ' + 'LIMIT 1';
         return Database.queryWithBinds(query, binds, AccessLevel.SYSTEM_MODE);
     }
 
@@ -72,7 +69,7 @@ public with sharing class AccountDeleteSelector {
             List<Account> locks = [
                 SELECT Id
                 FROM Account
-                WHERE Id IN: candidates
+                WHERE Id IN :candidates
                 WITH SYSTEM_MODE
                 FOR UPDATE
             ];
@@ -87,16 +84,12 @@ public with sharing class AccountDeleteSelector {
     public List<AsyncApexJob> getActiveJobs() {
         // 他ユーザーのジョブ情報は画面へ公開せず重複判定のみに使用
         return [
-            SELECT
-                 Id
-            FROM
-                AsyncApexJob
+            SELECT Id
+            FROM AsyncApexJob
             WHERE
                 ApexClass.Name = 'AccountDeleteBatch'
-            AND
-                JobType = 'BatchApex'
-            AND
-                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+                AND JobType = 'BatchApex'
+                AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -109,10 +102,8 @@ public with sharing class AccountDeleteSelector {
     public List<UserPermissionAccess> getPermissions() {
         // 現在の実行者に対する全データ編集権限だけを照会
         return [
-            SELECT
-                PermissionsModifyAllData
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsModifyAllData
+            FROM UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];

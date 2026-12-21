@@ -2,7 +2,6 @@
  * Apexバッチエクスプローラー画面
  */
 public with sharing class ApexBatchExplorerController {
-
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
 
@@ -19,13 +18,20 @@ public with sharing class ApexBatchExplorerController {
             // 実行者の設定参照権限を確認
             Boolean allowed = service.canView(permissions);
             // 権限がない場合は予約や履歴を照会しない
-            if (!allowed) { throw new AuraHandledException('設定・定義を参照する権限が必要です。システム管理者にお問い合わせください。'); }
-            ApexBatchExplorerService.Filters filters = (ApexBatchExplorerService.Filters)JSON.deserialize(request,ApexBatchExplorerService.Filters.class);
+            if (!allowed) {
+                throw new AuraHandledException(
+                    '設定・定義を参照する権限が必要です。システム管理者にお問い合わせください。'
+                );
+            }
+            ApexBatchExplorerService.Filters filters = (ApexBatchExplorerService.Filters) JSON.deserialize(
+                request,
+                ApexBatchExplorerService.Filters.class
+            );
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
             ApexBatchExplorerWrapper wrapper;
             if (criteria.tab == 'history') {
-                List<AsyncApexJob> jobs = selector.getJobs(criteria,PAGE_SIZE+1);
-                wrapper = service.buildJobs(jobs,PAGE_SIZE);
+                List<AsyncApexJob> jobs = selector.getJobs(criteria, PAGE_SIZE + 1);
+                wrapper = service.buildJobs(jobs, PAGE_SIZE);
             } else {
                 wrapper = loadInventory(criteria);
             }
@@ -52,7 +58,7 @@ public with sharing class ApexBatchExplorerController {
      * @return 予約またはクラスのページ
      */
     private static ApexBatchExplorerWrapper loadInventory(ApexBatchExplorerService.Criteria criteria) {
-        Map<Id,List<String>> reservations;
+        Map<Id, List<String>> reservations;
         if (criteria.tab == 'schedule' || criteria.tab == 'scheduler') {
             List<CronTrigger> schedules = selector.getSchedules(criteria.cutoff);
             // 照会可能な予約だけを関連付けの対象にする
@@ -70,11 +76,11 @@ public with sharing class ApexBatchExplorerController {
                 // クラス単位の集計に進まず予約単位の明細を返却
                 return wrapper;
             }
-            reservations = service.getReservations(schedules,links);
+            reservations = service.getReservations(schedules, links);
         }
-        List<ApexTypeImplementor> definitions = selector.getDefinitions(criteria,PAGE_SIZE+1);
+        List<ApexTypeImplementor> definitions = selector.getDefinitions(criteria, PAGE_SIZE + 1);
         // クラス定義と予約情報から一覧の行を作成
-        ApexBatchExplorerWrapper wrapper = service.buildClasses(definitions,reservations,PAGE_SIZE);
+        ApexBatchExplorerWrapper wrapper = service.buildClasses(definitions, reservations, PAGE_SIZE);
         if (criteria.tab == 'batch') {
             // 実装クラスの外部通信と状態保持の対応状況を照会
             List<ApexTypeImplementor> implementations = selector.getBatchInterfaces(definitions);

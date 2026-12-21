@@ -1,7 +1,16 @@
 <template>
     <lightning-modal-header class="slds-is-relative" label={label}>
-        <div lwc:if={isSaving} class="slds-is-absolute slds-p-around_medium" style="right: 1rem; top: 50%; transform: translateY(-50%);">
-            <lightning-spinner alternative-text="保存中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        <div
+            lwc:if={isSaving}
+            class="slds-is-absolute slds-p-around_medium"
+            style="right: 1rem; top: 50%; transform: translateY(-50%)"
+        >
+            <lightning-spinner
+                alternative-text="保存中"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
     </lightning-modal-header>
     <lightning-modal-body>
@@ -11,8 +20,18 @@
             <p>先に閉じた場合は、一覧の［再読み込み］で結果を確認してください。</p>
         </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -33,8 +52,17 @@
         </template>
         <template lwc:else>
             <template lwc:if={errorMessage}>
-                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div
+                    role="alert"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <template lwc:if={errorMessagePreview}>
                             <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>

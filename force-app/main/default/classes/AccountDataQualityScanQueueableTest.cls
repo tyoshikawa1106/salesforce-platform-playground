@@ -3,14 +3,17 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanQueueableTest {
-
     private static AccountDataQualityScanSelector scanSelector = new AccountDataQualityScanSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static final DataQualityScan__c EMPTY_SCAN = new DataQualityScan__c(
-        TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-        MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+        TargetObject__c = 'Account',
+        ProcessedCount__c = 0,
+        MissingPhoneCount__c = 0,
+        MissingIndustryCount__c = 0,
+        MissingAddressCount__c = 0,
+        MissingWebsiteCount__c = 0,
         MissingAccountNumberCount__c = 0
     );
 
@@ -197,7 +200,10 @@ private with sharing class AccountDataQualityScanQueueableTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // カーソル未指定時のジョブ登録拒否
-            Id scanId = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            Id scanId = Id.valueOf(
+                DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '000000000001'
+            );
             AccountDataQualityScanQueueable missingCursorJob = new AccountDataQualityScanQueueable(null, 0, scanId);
             try {
                 missingCursorJob.enqueueInitialJob();
@@ -287,17 +293,15 @@ private with sharing class AccountDataQualityScanQueueableTest {
     private static DataQualityScan__c getScan(Id scanId) {
         return [
             SELECT
-                 Status__c
-                ,ActiveKey__c
-                ,ProcessedCount__c
-                ,MissingPhoneCount__c
-                ,MissingWebsiteCount__c
-                ,CompletedAt__c
-                ,ErrorMessage__c
-            FROM
-                DataQualityScan__c
-            WHERE
-                Id =: scanId
+                Status__c,
+                ActiveKey__c,
+                ProcessedCount__c,
+                MissingPhoneCount__c,
+                MissingWebsiteCount__c,
+                CompletedAt__c,
+                ErrorMessage__c
+            FROM DataQualityScan__c
+            WHERE Id = :scanId
         ];
     }
 

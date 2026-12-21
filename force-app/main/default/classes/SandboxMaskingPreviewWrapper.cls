@@ -2,15 +2,18 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingPreviewWrapper {
-
     // 追加オブジェクトの見出しに表示する組織のラベル
-    @AuraEnabled public String objectLabel { get; set; }
+    @AuraEnabled
+    public String objectLabel { get; set; }
     // 初期表示時に手動設定欄へ記入する項目 API 名
-    @AuraEnabled public List<String> initialFieldNames { get; set; }
+    @AuraEnabled
+    public List<String> initialFieldNames { get; set; }
     // 実行ユーザーが参照できる対象レコード数
-    @AuraEnabled public Integer recordCount { get; set; }
+    @AuraEnabled
+    public Integer recordCount { get; set; }
     // 同じ対象に適用する項目と置換方法
-    @AuraEnabled public List<SandboxMaskingWrapper> fields { get; set; }
+    @AuraEnabled
+    public List<SandboxMaskingWrapper> fields { get; set; }
 
     /**
      * オブジェクト別の確認内容

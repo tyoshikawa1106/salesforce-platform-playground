@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchFieldWrapper {
-
     // 項目 API 参照名
     @AuraEnabled
     public String apiName { get; private set; }
@@ -49,5 +48,4 @@ public with sharing class ObjectRecordSearchFieldWrapper {
         // Describeが許可するソート操作だけを画面へ公開
         this.sortable = fieldDescribe?.isSortable() == true;
     }
-
 }

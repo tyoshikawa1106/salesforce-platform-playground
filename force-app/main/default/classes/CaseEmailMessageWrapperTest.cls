@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -45,13 +44,7 @@ private with sharing class CaseEmailMessageWrapperTest {
             Test.startTest();
 
             paginationCursor = Database.getPaginationCursorWithBinds(
-                'SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' Case ' +
-                'WHERE' +
-                ' Id IN :caseIds ' +
-                'ORDER BY Id',
+                'SELECT' + ' Id ' + 'FROM' + ' Case ' + 'WHERE' + ' Id IN :caseIds ' + 'ORDER BY Id',
                 new Map<String, Object>{ 'caseIds' => caseIds },
                 AccessLevel.USER_MODE
             );

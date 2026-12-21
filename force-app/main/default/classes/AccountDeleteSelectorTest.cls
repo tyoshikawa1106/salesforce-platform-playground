@@ -3,13 +3,13 @@
  */
 @IsTest
 private with sharing class AccountDeleteSelectorTest {
-
     private static AccountDeleteSelector selector = new AccountDeleteSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     // 実在するユーザーを追加せず、ジョブの所有者と異なるIDを検索条件にする
-    private static final Id OTHER_USER_ID = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '0'.repeat(12);
+    private static final Id OTHER_USER_ID =
+        User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '0'.repeat(12);
 
     /**
      * 実行者自身の最新ジョブだけを取得

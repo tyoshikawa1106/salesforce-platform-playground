@@ -19,7 +19,6 @@ describe('取引先削除の確認モーダル', () => {
     });
 });
 
-
 describe('モーダル内の例外表示', () => {
     afterEach(() => {
         document.body.replaceChildren();
@@ -32,7 +31,9 @@ describe('モーダル内の例外表示', () => {
             throw new TypeError('private-value');
         };
         document.body.appendChild(modal);
-        const cancel = [...modal.shadowRoot.querySelectorAll('lightning-button')].find((button) => button.label === 'キャンセル');
+        const cancel = [...modal.shadowRoot.querySelectorAll('lightning-button')].find(
+            (button) => button.label === 'キャンセル'
+        );
         cancel.click();
         await Promise.resolve();
         const panel = modal.shadowRoot.querySelector('[data-client-error]');

@@ -2,10 +2,12 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingController {
-
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(selector);
-    private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);
+    private static SandboxMaskingService service = new SandboxMaskingService(
+        objects,
+        SandboxMaskingService.Execution.SCREEN
+    );
 
     // 手動設定の初期値。キーはオブジェクトAPI名、値は画面に表示する項目API名
     // 例：'Account' => new List<String>{'Description'}, 'Product2' => new List<String>{'Name'}

@@ -25,7 +25,8 @@ public with sharing class TestDataDeleteBatchService {
             permissions.isEmpty() ||
             permissions[0].PermissionsModifyAllData != true
         ) {
-            wrapper.errorMessage = 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
+            wrapper.errorMessage =
+                'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
             return wrapper;
         }
         // 外部から書き換えられた計画を固定の許可リストと照合
@@ -98,8 +99,7 @@ public with sharing class TestDataDeleteBatchService {
             // 参照先が欠けたエントリも必ずカスタム側の段階で削除を試行
             String operator = current.standardPricePhase ? ' IN ' : ' NOT IN ';
             // 全エントリを標準価格とそれ以外へ漏れなく分割
-            return filter + ' AND' +
-                ' Pricebook2Id' + operator + '(SELECT Id FROM Pricebook2 WHERE IsStandard = true)';
+            return filter + ' AND' + ' Pricebook2Id' + operator + '(SELECT Id FROM Pricebook2 WHERE IsStandard = true)';
         }
         // 価格以外はオブジェクト単位の条件を維持
         return filter;

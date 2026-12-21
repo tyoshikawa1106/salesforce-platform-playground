@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerControllerTest {
-
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
 
     private static ObjectExplorerApiProtocol.RecordReader recordReader = new ObjectExplorerApiProtocol.RecordReader();
@@ -70,11 +69,19 @@ private with sharing class ObjectExplorerControllerTest {
             Test.startTest();
             Id fieldId = new List<Id>(auditTargets().keySet())[0];
             Map<String, Object> row = new Map<String, Object>{
-                'Id' => fieldId, 'CreatedDate' => '2026-01-01T00:00:00.000Z', 'LastModifiedDate' => '2026-01-02T00:00:00.000Z',
-                'CreatedById' => testAdminUser.Id, 'LastModifiedById' => testAdminUser.Id
+                'Id' => fieldId,
+                'CreatedDate' => '2026-01-01T00:00:00.000Z',
+                'LastModifiedDate' => '2026-01-02T00:00:00.000Z',
+                'CreatedById' => testAdminUser.Id,
+                'LastModifiedById' => testAdminUser.Id
             };
             AuditMock mock = new AuditMock();
-            mock.responses.add(httpResponse(200, JSON.serialize(new Map<String, Object>{'done' => true, 'records' => new List<Object>{row}})));
+            mock.responses.add(
+                httpResponse(
+                    200,
+                    JSON.serialize(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ row } })
+                )
+            );
             Test.setMock(HttpCalloutMock.class, mock);
             Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(
                 JSON.serialize(ObjectExplorerController.readFieldAudit(auditTargets()))
@@ -84,7 +91,9 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual('2026-01-01T00:00:00.000Z', field.get('createdDate'));
             Assert.areEqual(String.valueOf(testAdminUser.Id), field.get('createdById'));
             Assert.areEqual(3, mock.requests.size());
-            Assert.isTrue(EncodingUtil.urlDecode(mock.requests[2].getEndpoint(), 'UTF-8').contains(String.valueOf(fieldId)));
+            Assert.isTrue(
+                EncodingUtil.urlDecode(mock.requests[2].getEndpoint(), 'UTF-8').contains(String.valueOf(fieldId))
+            );
             Test.stopTest();
         }
     }
@@ -99,9 +108,8 @@ private with sharing class ObjectExplorerControllerTest {
             Integer beforeCalls = Limits.getCallouts();
             Assert.isTrue(
                 ((Map<String, Object>) JSON.deserializeUntyped(
-                        JSON.serialize(ObjectExplorerController.getFieldAudit('Organization'))
-                    ))
-                    .isEmpty()
+                    JSON.serialize(ObjectExplorerController.getFieldAudit('Organization'))
+                )).isEmpty()
             );
             Assert.areEqual(beforeCalls, Limits.getCallouts());
             Test.stopTest();
@@ -116,12 +124,39 @@ private with sharing class ObjectExplorerControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 接続先組織の確認とTooling照会のどちらで失敗したかを公開メッセージで区別する
-            assertAuditFailure(new List<HttpResponse>{null}, 'API接続・本人確認：[OE-API-CONNECTION]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')}, 'API接続・本人確認：[OE-AUTH-401]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), httpResponse(200, '{}')}, 'API接続・本人確認：[OE-IDENTITY-MISMATCH]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(403, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-HTTP-403]');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, '{"done":false,"records":[]}')}, '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
-            assertAuditFailure(new List<HttpResponse>{httpResponse(200, '{}'), identityResponse(), httpResponse(200, 'PRIVATE_RESPONSE')}, '項目の作成・更新情報のAPI取得：[OE-API-RESPONSE]');
+            assertAuditFailure(new List<HttpResponse>{ null }, 'API接続・本人確認：[OE-API-CONNECTION]');
+            assertAuditFailure(
+                new List<HttpResponse>{ httpResponse(401, 'PRIVATE_RESPONSE') },
+                'API接続・本人確認：[OE-AUTH-401]'
+            );
+            assertAuditFailure(
+                new List<HttpResponse>{ httpResponse(200, '{}'), httpResponse(200, '{}') },
+                'API接続・本人確認：[OE-IDENTITY-MISMATCH]'
+            );
+            assertAuditFailure(
+                new List<HttpResponse>{
+                    httpResponse(200, '{}'),
+                    identityResponse(),
+                    httpResponse(403, 'PRIVATE_RESPONSE')
+                },
+                '項目の作成・更新情報のAPI取得：[OE-API-HTTP-403]'
+            );
+            assertAuditFailure(
+                new List<HttpResponse>{
+                    httpResponse(200, '{}'),
+                    identityResponse(),
+                    httpResponse(200, '{"done":false,"records":[]}')
+                },
+                '項目の作成・更新情報のAPI取得：項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。'
+            );
+            assertAuditFailure(
+                new List<HttpResponse>{
+                    httpResponse(200, '{}'),
+                    identityResponse(),
+                    httpResponse(200, 'PRIVATE_RESPONSE')
+                },
+                '項目の作成・更新情報のAPI取得：[OE-API-RESPONSE]'
+            );
             Assert.areEqual(13, Limits.getCallouts());
             Test.stopTest();
         }
@@ -153,9 +188,8 @@ private with sharing class ObjectExplorerControllerTest {
             Test.startTest();
             Assert.isFalse(
                 ((List<Object>) JSON.deserializeUntyped(
-                        JSON.serialize(ObjectExplorerController.searchObjects('Account'))
-                    ))
-                    .isEmpty()
+                    JSON.serialize(ObjectExplorerController.searchObjects('Account'))
+                )).isEmpty()
             );
             Test.stopTest();
         }
@@ -213,9 +247,8 @@ private with sharing class ObjectExplorerControllerTest {
             Test.startTest();
             Assert.isTrue(
                 ((List<Object>) JSON.deserializeUntyped(
-                        JSON.serialize(ObjectExplorerController.searchClassifyOwners(null))
-                    ))
-                    .isEmpty()
+                    JSON.serialize(ObjectExplorerController.searchClassifyOwners(null))
+                )).isEmpty()
             );
             Assert.areEqual(0, Limits.getCallouts());
             Test.stopTest();
@@ -229,9 +262,13 @@ private with sharing class ObjectExplorerControllerTest {
     static void testSaveClassifyData4() {
         System.runAs(testAdminUser) {
             AuditMock mock = new AuditMock();
-            mock.responses[1] = httpResponse(200, JSON.serialize(new Map<String, String>{
-                'organization_id' => UserInfo.getOrganizationId(), 'user_id' => 'PRIVATE_USER'
-            }));
+            mock.responses[1] = httpResponse(
+                200,
+                JSON.serialize(new Map<String, String>{
+                    'organization_id' => UserInfo.getOrganizationId(),
+                    'user_id' => 'PRIVATE_USER'
+                })
+            );
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             String message = rejectedSaveMessage(changes(new List<String>{ 'Name' }, ChangeMode.CHANGE_STATUS));
@@ -272,7 +309,7 @@ private with sharing class ObjectExplorerControllerTest {
     @IsTest
     static void testSaveDefinedFields1() {
         System.runAs(testAdminUser) {
-            List<String> names = new List<String>{'Name', 'Example1__c', 'Example2__c'};
+            List<String> names = new List<String>{ 'Name', 'Example1__c', 'Example2__c' };
             SaveMock mock = new SaveMock('Account', new Set<String>(names), 'rejectCustom');
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
@@ -280,7 +317,7 @@ private with sharing class ObjectExplorerControllerTest {
             Test.stopTest();
             Assert.areEqual(names.size(), results.size());
             for (Integer i = 0; i < names.size(); i++) {
-                Map<String, Object> row = (Map<String, Object>)results[i];
+                Map<String, Object> row = (Map<String, Object>) results[i];
                 Assert.areEqual(names[i], row.get('apiName'));
                 Assert.areEqual(i != 1, row.get('success'));
             }
@@ -297,13 +334,13 @@ private with sharing class ObjectExplorerControllerTest {
     @IsTest
     static void testSaveDefinedFields2() {
         System.runAs(testAdminUser) {
-            List<String> names = new List<String>{'Example1__c'};
+            List<String> names = new List<String>{ 'Example1__c' };
             SaveMock mock = new SaveMock('Account', new Set<String>(names), 'success');
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             List<Object> results = mock.saveDefinedFields(changes(names, ChangeMode.UNCHANGED));
             Test.stopTest();
-            Assert.areEqual(true, ((Map<String,Object>)results[0]).get('success'));
+            Assert.areEqual(true, ((Map<String, Object>) results[0]).get('success'));
             Assert.areEqual(0, mock.definitionReads);
             Assert.areEqual(0, mock.writes);
         }
@@ -379,11 +416,16 @@ private with sharing class ObjectExplorerControllerTest {
             Test.setMock(HttpCalloutMock.class, mock);
             List<Object> results = ObjectExplorerController.saveClassifyData(
                 'Account',
-                changes(new List<String>{ 'Name' }, ChangeMode.CHANGE_STATUS).replace('"securityClassification":"', '"securityClassification":"Conflict')
+                changes(new List<String>{ 'Name' }, ChangeMode.CHANGE_STATUS).replace(
+                    '"securityClassification":"',
+                    '"securityClassification":"Conflict'
+                )
             );
             Assert.areEqual(false, ((Map<String, Object>) results[0]).get('success'));
             Assert.areEqual(0, mock.writes);
-            Assert.isTrue(String.valueOf(((Map<String, Object>)results[0]).get('message')).contains('編集中に分類が変更'));
+            Assert.isTrue(
+                String.valueOf(((Map<String, Object>) results[0]).get('message')).contains('編集中に分類が変更')
+            );
             SaveMock failed = new SaveMock('Account', new Set<String>{ 'Name' }, 'connectionError');
             Test.setMock(HttpCalloutMock.class, failed);
             results = ObjectExplorerController.saveClassifyData(
@@ -391,7 +433,9 @@ private with sharing class ObjectExplorerControllerTest {
                 changes(new List<String>{ 'Name' }, ChangeMode.CHANGE_STATUS)
             );
             Assert.areEqual(false, ((Map<String, Object>) results[0]).get('success'));
-            Assert.isTrue(String.valueOf(((Map<String, Object>) results[0]).get('message')).contains('更新送信後の確認'));
+            Assert.isTrue(
+                String.valueOf(((Map<String, Object>) results[0]).get('message')).contains('更新送信後の確認')
+            );
             Assert.areEqual(0, failed.reads);
             Test.stopTest();
         }
@@ -417,7 +461,6 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     public class SaveMock implements HttpCalloutMock {
-
         private String objectName;
         private String scenario;
         private List<FieldDefinition> definitions;
@@ -449,17 +492,22 @@ private with sharing class ObjectExplorerControllerTest {
          */
         public List<Object> saveDefinedFields(String request) {
             List<Object> changes = new ObjectExplorerAccessPolicy.RequestValidator().parseChanges(request);
-            List<ObjectExplorerClassifyService.FieldContext> contexts = new List<ObjectExplorerClassifyService.FieldContext>();
+            List<ObjectExplorerClassifyService.FieldContext> contexts =
+                new List<ObjectExplorerClassifyService.FieldContext>();
             for (Object item : changes) {
-                Map<String, Object> change = (Map<String, Object>)item;
+                Map<String, Object> change = (Map<String, Object>) item;
                 ObjectExplorerClassifyService.FieldContext context = new ObjectExplorerClassifyService.FieldContext();
                 context.objectName = this.objectName;
-                context.fieldName = (String)change.get('apiName');
+                context.fieldName = (String) change.get('apiName');
                 context.customField = context.fieldName.endsWith('__c');
                 context.change = change;
                 contexts.add(context);
             }
-            return new ObjectExplorerController.ClassificationSave().saveDefinedFields(changes, contexts, this.definitions);
+            return new ObjectExplorerController.ClassificationSave().saveDefinedFields(
+                changes,
+                contexts,
+                this.definitions
+            );
         }
 
         /**
@@ -514,11 +562,18 @@ private with sharing class ObjectExplorerControllerTest {
             String results = '';
             Dom.Document document = new Dom.Document();
             document.load(request.getBody());
-            List<Dom.XmlNode> fields = document.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', 'http://soap.sforce.com/2006/04/metadata').getChildElements();
+            List<Dom.XmlNode> fields = document.getRootElement()
+                .getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/')
+                .getChildElement('updateMetadata', 'http://soap.sforce.com/2006/04/metadata')
+                .getChildElements();
             for (Dom.XmlNode field : fields) {
-                String name = field.getChildElement('fullName', 'http://soap.sforce.com/2006/04/metadata').getText().substringAfter('.');
+                String name = field.getChildElement('fullName', 'http://soap.sforce.com/2006/04/metadata')
+                    .getText()
+                    .substringAfter('.');
                 Assert.isTrue(this.originalRows.containsKey(name));
-                Boolean success = !new Set<String>{'rejectPhone:Phone','rejectCustom:Example1__c'}.contains(this.scenario + ':' + name);
+                Boolean success = !new Set<String>{ 'rejectPhone:Phone', 'rejectCustom:Example1__c' }.contains(
+                    this.scenario + ':' + name
+                );
                 results +=
                     '<result><fullName>' +
                     this.objectName +
@@ -552,7 +607,10 @@ private with sharing class ObjectExplorerControllerTest {
             String ns = 'http://soap.sforce.com/2006/04/metadata';
             Dom.Document document = new Dom.Document();
             document.load(request.getBody());
-            List<Dom.XmlNode> names = document.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('readMetadata', ns).getChildElements();
+            List<Dom.XmlNode> names = document.getRootElement()
+                .getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/')
+                .getChildElement('readMetadata', ns)
+                .getChildElements();
             Assert.areEqual('CustomField', names.remove(0).getText());
             String records = '';
             for (Dom.XmlNode node : names) {
@@ -560,8 +618,12 @@ private with sharing class ObjectExplorerControllerTest {
                 String fullName = node.getText();
                 records = createCustomRecord(fullName) + records;
             }
-            response.setBody('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>' +
-                '<readMetadataResponse xmlns="http://soap.sforce.com/2006/04/metadata"><result>' + records + '</result></readMetadataResponse></env:Body></env:Envelope>');
+            response.setBody(
+                '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>' +
+                    '<readMetadataResponse xmlns="http://soap.sforce.com/2006/04/metadata"><result>' +
+                    records +
+                    '</result></readMetadataResponse></env:Body></env:Envelope>'
+            );
         }
 
         /**
@@ -573,7 +635,13 @@ private with sharing class ObjectExplorerControllerTest {
             String name = fullName.substringAfter('.');
             Assert.isTrue(this.originalRows.containsKey(name));
             String status = this.scenario == 'definitionConflict' ? '<businessStatus>Active</businessStatus>' : '';
-            return '<records><fullName>' + fullName + '</fullName><label>維持する定義</label>' + status + '<type>Text</type></records>';
+            return (
+                '<records><fullName>' +
+                fullName +
+                '</fullName><label>維持する定義</label>' +
+                status +
+                '<type>Text</type></records>'
+            );
         }
 
         /**
@@ -600,7 +668,9 @@ private with sharing class ObjectExplorerControllerTest {
             }
             String query = EncodingUtil.urlDecode(endpoint.substringAfter('?q='), 'UTF-8');
             List<Object> rows = new List<Object>();
-            Matcher names = Pattern.compile('\'([A-Za-z0-9_]+)\'').matcher(query.substringAfter('QualifiedApiName IN ('));
+            Matcher names = Pattern.compile('\'([A-Za-z0-9_]+)\'').matcher(
+                query.substringAfter('QualifiedApiName IN (')
+            );
             Boolean reflectWrite = this.writes > 0 && this.scenario != 'stale';
             while (names.find()) {
                 String name = names.group(1);
@@ -616,8 +686,7 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class AuditMock implements HttpCalloutMock {
-
-        public List<HttpResponse> responses = new List<HttpResponse>{httpResponse(200, '{}'), identityResponse()};
+        public List<HttpResponse> responses = new List<HttpResponse>{ httpResponse(200, '{}'), identityResponse() };
         public List<HttpRequest> requests = new List<HttpRequest>();
 
         /**
@@ -650,11 +719,17 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual(2, Limits.getCallouts());
             mock.status = ConnectApi.CredentialAuthenticationStatus.NotConfigured;
             result = ObjectExplorerController.getApiAuthentication();
-            Assert.areEqual(new Map<String, Object>{ 'status' => 'REQUIRED', 'message' => 'Salesforce APIを使用します。認証ボタンをクリックしてください。' }, result);
+            Assert.areEqual(
+                new Map<String, Object>{
+                    'status' => 'REQUIRED',
+                    'message' => 'Salesforce APIを使用します。認証ボタンをクリックしてください。'
+                },
+                result
+            );
             Assert.areEqual(2, Limits.getCallouts());
             mock.status = ConnectApi.CredentialAuthenticationStatus.Configured;
             AuditMock denied = new AuditMock();
-            denied.responses = new List<HttpResponse>{httpResponse(401, 'PRIVATE_RESPONSE')};
+            denied.responses = new List<HttpResponse>{ httpResponse(401, 'PRIVATE_RESPONSE') };
             Test.setMock(HttpCalloutMock.class, denied);
             result = ObjectExplorerController.getApiAuthentication();
             Assert.areEqual('REQUIRED', result.get('status'));
@@ -679,7 +754,10 @@ private with sharing class ObjectExplorerControllerTest {
                 ObjectExplorerController.getApiAuthenticationUrl();
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。', e.getMessage());
+                Assert.areEqual(
+                    '[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。',
+                    e.getMessage()
+                );
             }
             Assert.areEqual(2, mock.urlRequests);
             Test.stopTest();
@@ -706,7 +784,6 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class CredentialMock extends SalesforceApiClient.CredentialAccess {
-
         private ConnectApi.CredentialAuthenticationStatus status = ConnectApi.CredentialAuthenticationStatus.Configured;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
         private Integer urlRequests = 0;
@@ -741,7 +818,6 @@ private with sharing class ObjectExplorerControllerTest {
      * オブジェクトエクスプローラー画面
      */
     private class FieldDefinitions {
-
         /**
          * 標準項目とテスト用カスタム項目の定義
          * @param objectName 対象オブジェクト
@@ -749,18 +825,22 @@ private with sharing class ObjectExplorerControllerTest {
          * @return 模擬要求と応答に共通の項目定義
          */
         private List<FieldDefinition> testDefinitions(String objectName, Set<String> names) {
-            Set<String> standardNames = new Set<String>{'Name', 'Phone'};
+            Set<String> standardNames = new Set<String>{ 'Name', 'Phone' };
             standardNames.retainAll(names);
             Set<String> simulatedNames = new Set<String>(names);
             simulatedNames.removeAll(standardNames);
             List<Object> custom = new List<Object>();
             for (String name : simulatedNames) {
                 String suffix = name.substringBetween('Example', '__c');
-                custom.add(new Map<String, Object>{'QualifiedApiName' => name,
-                    'DurableId' => objectName + '.00N' + suffix.leftPad(12, '0')});
+                custom.add(new Map<String, Object>{
+                    'QualifiedApiName' => name,
+                    'DurableId' => objectName + '.00N' + suffix.leftPad(12, '0')
+                });
             }
             List<FieldDefinition> definitions = selector.selectFieldsByNames(objectName, standardNames);
-            definitions.addAll((List<FieldDefinition>)JSON.deserialize(JSON.serialize(custom), List<FieldDefinition>.class));
+            definitions.addAll(
+                (List<FieldDefinition>) JSON.deserialize(JSON.serialize(custom), List<FieldDefinition>.class)
+            );
             return definitions;
         }
 
@@ -781,14 +861,15 @@ private with sharing class ObjectExplorerControllerTest {
      * @return 再取得に失敗した項目の公開メッセージ
      */
     private static String assertVerificationFailure(Integer statusCode, String body) {
-        SaveMock writes = new SaveMock('Account', new Set<String>{'Name', 'Phone'}, 'rejectPhone');
+        SaveMock writes = new SaveMock('Account', new Set<String>{ 'Name', 'Phone' }, 'rejectPhone');
         HttpResponse failedRead = new HttpResponse();
         failedRead.setStatusCode(statusCode);
         failedRead.setBody(body);
         writes.verificationResponse = failedRead;
         Test.setMock(HttpCalloutMock.class, writes);
         List<Object> results = ObjectExplorerController.saveClassifyData(
-            'Account', changes(new List<String>{'Name', 'Phone'}, ChangeMode.CHANGE_STATUS)
+            'Account',
+            changes(new List<String>{ 'Name', 'Phone' }, ChangeMode.CHANGE_STATUS)
         );
         Assert.areEqual(2, results.size());
         Map<String, Object> pending = (Map<String, Object>) results[0];
@@ -849,7 +930,7 @@ private with sharing class ObjectExplorerControllerTest {
         SaveMock mock = new SaveMock('Account', new Set<String>{ 'Example1__c' }, scenario);
         Test.setMock(HttpCalloutMock.class, mock);
         List<Object> results = mock.saveDefinedFields(request);
-        Map<String, Object> result = (Map<String, Object>)results[0];
+        Map<String, Object> result = (Map<String, Object>) results[0];
         Assert.areEqual(false, result.get('success'));
         Assert.areEqual(0, mock.writes);
         Assert.isFalse(JSON.serialize(result).contains('PRIVATE_RESPONSE'));
@@ -860,7 +941,7 @@ private with sharing class ObjectExplorerControllerTest {
      * @return 監査対象のIDと正式名
      */
     private static Map<Id, String> auditTargets() {
-        return new Map<Id, String>{Id.valueOf('00N' + '1'.leftPad(12, '0')) => 'Example1__c'};
+        return new Map<Id, String>{ Id.valueOf('00N' + '1'.leftPad(12, '0')) => 'Example1__c' };
     }
 
     /**
@@ -872,10 +953,13 @@ private with sharing class ObjectExplorerControllerTest {
     public static String changes(List<String> names, ChangeMode requestedMode) {
         List<Object> result = new List<Object>();
         Map<String, Map<String, Object>> rows = recordReader.createFieldRows(
-            fieldDefinitions.testDefinitions('Account', new Set<String>(names)));
+            fieldDefinitions.testDefinitions('Account', new Set<String>(names))
+        );
         for (String name : names) {
             Map<String, Object> row = rows.get(name);
-            List<String> compliance = new List<String>(new Set<String>(((String)row.get('ComplianceGroup') ?? '').split(';')));
+            List<String> compliance = new List<String>(
+                new Set<String>(((String) row.get('ComplianceGroup') ?? '').split(';'))
+            );
             compliance.sort();
             Map<String, Object> original = new Map<String, Object>{
                 'complianceGroup' => String.join(compliance, ';'),
@@ -910,18 +994,24 @@ private with sharing class ObjectExplorerControllerTest {
      * @return 組織確認用のREST応答
      */
     private static HttpResponse identityResponse() {
-        return httpResponse(200, JSON.serialize(new Map<String, Object>{
-            'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
-        }));
+        return httpResponse(
+            200,
+            JSON.serialize(new Map<String, Object>{
+                'organization_id' => UserInfo.getOrganizationId(),
+                'user_id' => UserInfo.getUserId()
+            })
+        );
     }
 
     /** 一部の項目で競合があっても他の項目の保存を継続する */
     @IsTest
     static void testSaveClassifyData10() {
         System.runAs(testAdminUser) {
-            SaveMock mock = new SaveMock('Account', new Set<String>{'Name', 'Phone'}, 'success');
+            SaveMock mock = new SaveMock('Account', new Set<String>{ 'Name', 'Phone' }, 'success');
             Test.setMock(HttpCalloutMock.class, mock);
-            List<Object> entries = (List<Object>) JSON.deserializeUntyped(changes(new List<String>{'Name', 'Phone'}, ChangeMode.CHANGE_STATUS));
+            List<Object> entries = (List<Object>) JSON.deserializeUntyped(
+                changes(new List<String>{ 'Name', 'Phone' }, ChangeMode.CHANGE_STATUS)
+            );
             Map<String, Object> changed = (Map<String, Object>) entries[1];
             Map<String, Object> original = (Map<String, Object>) changed.get('original');
             original.put('securityClassification', 'Conflict');
@@ -931,7 +1021,9 @@ private with sharing class ObjectExplorerControllerTest {
             Assert.areEqual(2, results.size());
             Assert.areEqual(true, ((Map<String, Object>) results[0]).get('success'));
             Assert.areEqual(false, ((Map<String, Object>) results[1]).get('success'));
-            Assert.isTrue(String.valueOf(((Map<String, Object>) results[1]).get('message')).contains('編集中に分類が変更'));
+            Assert.isTrue(
+                String.valueOf(((Map<String, Object>) results[1]).get('message')).contains('編集中に分類が変更')
+            );
             Assert.areEqual(1, mock.writes);
         }
     }

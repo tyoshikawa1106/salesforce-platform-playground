@@ -40,8 +40,7 @@ const getCreatedDate = (record) => record?.fields?.CreatedDate?.value || '';
 /**
  * 作成日時の降順比較
  */
-const compareCreatedDateDescending = (left, right) =>
-    getCreatedDate(right).localeCompare(getCreatedDate(left));
+const compareCreatedDateDescending = (left, right) => getCreatedDate(right).localeCompare(getCreatedDate(left));
 
 /**
  * 表示対象ケースの抽出
@@ -53,15 +52,12 @@ export function selectRelatedCaseRecords(records = [], currentRecord) {
         .sort(compareCreatedDateDescending);
 
     // 表示中Caseを必ず含めるため、別Caseに割り当てる最大件数を調整
-    const otherRecordLimit = currentRecord
-        ? DISPLAY_LIMIT - 1
-        : DISPLAY_LIMIT;
+    const otherRecordLimit = currentRecord ? DISPLAY_LIMIT - 1 : DISPLAY_LIMIT;
 
     // 表示中Caseを含む最大20件を作成日時の降順で返却
-    return [
-        ...otherRecords.slice(0, otherRecordLimit),
-        ...(currentRecord ? [currentRecord] : [])
-    ].sort(compareCreatedDateDescending);
+    return [...otherRecords.slice(0, otherRecordLimit), ...(currentRecord ? [currentRecord] : [])].sort(
+        compareCreatedDateDescending
+    );
 }
 
 /**

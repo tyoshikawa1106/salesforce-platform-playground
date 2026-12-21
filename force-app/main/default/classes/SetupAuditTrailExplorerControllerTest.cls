@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SetupAuditTrailExplorerControllerTest {
-
     private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -17,10 +16,23 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             Test.startTest();
             Map<String, String> labels = SetupAuditTrailExplorerController.getColumnLabels();
             Test.stopTest();
-            Assert.areEqual(new Set<String>{
-                'CreatedDate', 'Username', 'ResponsibleNamespacePrefix', 'Action', 'Display', 'Section', 'DelegateUser',
-                'Id', 'CreatedById', 'SystemModstamp', 'CreatedByContext', 'CreatedByIssuer'
-            }, labels.keySet());
+            Assert.areEqual(
+                new Set<String>{
+                    'CreatedDate',
+                    'Username',
+                    'ResponsibleNamespacePrefix',
+                    'Action',
+                    'Display',
+                    'Section',
+                    'DelegateUser',
+                    'Id',
+                    'CreatedById',
+                    'SystemModstamp',
+                    'CreatedByContext',
+                    'CreatedByIssuer'
+                },
+                labels.keySet()
+            );
             Assert.areEqual(User.Username.getDescribe().getLabel(), labels.get('Username'));
             Assert.areEqual(SetupAuditTrail.Action.getDescribe().getLabel(), labels.get('Action'));
             Assert.areEqual(SetupAuditTrail.Display.getDescribe().getLabel(), labels.get('Display'));
@@ -39,8 +51,10 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             Map<String, Object> query = new Map<String, Object>{ 'monthStart' => month, 'cutoff' => cutoff };
             Assert.areEqual(cutoff, SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
             query.put('monthStart', month.addMonths(-1));
-            Assert.areEqual(service.getMidnight(month),
-                SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt);
+            Assert.areEqual(
+                service.getMidnight(month),
+                SetupAuditTrailExplorerController.readCriteria(JSON.serialize(query)).endAt
+            );
             Test.stopTest();
         }
     }
@@ -63,10 +77,15 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
 
             // 月単位のエクスポート基準日時の維持
             Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 12, 0, 0, 0);
-            SetupAuditTrailExplorerWrapper page = SetupAuditTrailExplorerController.load(JSON.serialize(
-                new Map<String, Object>{ 'monthStart' => Date.newInstance(2000, 1, 1), 'csv' => true, 'cutoff' => cutoff,
-                    'nextTime' => cutoff, 'nextId' => UserInfo.getUserId() }
-            ));
+            SetupAuditTrailExplorerWrapper page = SetupAuditTrailExplorerController.load(
+                JSON.serialize(new Map<String, Object>{
+                    'monthStart' => Date.newInstance(2000, 1, 1),
+                    'csv' => true,
+                    'cutoff' => cutoff,
+                    'nextTime' => cutoff,
+                    'nextId' => UserInfo.getUserId()
+                })
+            );
             Assert.areEqual(cutoff, page.cutoff);
 
             // 不正な検索条件の拒否
@@ -94,7 +113,9 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             // 対象日に履歴がない場合のグラフ取得
             SetupAuditTrailExplorerWrapper dayResult = SetupAuditTrailExplorerController.load(
                 JSON.serialize(new Map<String, Object>{
-                    'monthStart' => Date.newInstance(2000, 1, 1), 'day' => Date.newInstance(2000, 1, 2), 'chart' => true
+                    'monthStart' => Date.newInstance(2000, 1, 1),
+                    'day' => Date.newInstance(2000, 1, 2),
+                    'chart' => true
                 })
             );
             Assert.areEqual(0, dayResult.buckets.size());
@@ -112,7 +133,11 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             // 収録件数にかかわらず、権限確認とCSV明細は各一度だけ照会
             Integer beforeQueries = Limits.getQueries();
             Datetime beforeRequest = System.now();
-            SetupAuditTrailExplorerWrapper initialResult = SetupAuditTrailExplorerController.exportAllHistory(null, null, null);
+            SetupAuditTrailExplorerWrapper initialResult = SetupAuditTrailExplorerController.exportAllHistory(
+                null,
+                null,
+                null
+            );
             Datetime afterRequest = System.now();
             Assert.areEqual(beforeQueries + 2, Limits.getQueries());
             Assert.isTrue(initialResult.cutoff >= beforeRequest && initialResult.cutoff <= afterRequest);
@@ -120,7 +145,9 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             // 継続ページへの取得上限の引き継ぎ
             Datetime cutoff = Datetime.newInstanceGMT(2000, 1, 1, 0, 0, 0);
             SetupAuditTrailExplorerWrapper continuedResult = SetupAuditTrailExplorerController.exportAllHistory(
-                cutoff, UserInfo.getUserId(), System.now()
+                cutoff,
+                UserInfo.getUserId(),
+                System.now()
             );
             Assert.areEqual(cutoff, continuedResult.cutoff);
             Assert.isTrue(continuedResult.records.isEmpty());
@@ -136,7 +163,8 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
     static void testLoadOptionsAt1() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            SetupAuditTrailExplorerWrapper result = SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01"}');
+            SetupAuditTrailExplorerWrapper result =
+                SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01"}');
             Test.stopTest();
             Assert.isTrue(result.options.get('action').isEmpty());
             Assert.isTrue(result.buckets.isEmpty());
@@ -153,7 +181,9 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             Test.startTest();
             // 不完全な候補カーソルの拒否
             try {
-                SetupAuditTrailExplorerController.loadOptionsAt('{"monthStart":"2000-01-01","nextTime":"2000-01-02T00:00:00Z"}');
+                SetupAuditTrailExplorerController.loadOptionsAt(
+                    '{"monthStart":"2000-01-01","nextTime":"2000-01-02T00:00:00Z"}'
+                );
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.areEqual(1, Limits.getQueries());
@@ -190,7 +220,12 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
             Id userId = UserInfo.getUserId();
             Test.startTest();
             Integer total = SetupAuditTrailExplorerController.countMatches(
-                JSON.serialize(new Map<String, Object>{ 'monthStart' => month, 'day' => month, 'userId' => userId, 'action' => 'PermSetCreate' })
+                JSON.serialize(new Map<String, Object>{
+                    'monthStart' => month,
+                    'day' => month,
+                    'userId' => userId,
+                    'action' => 'PermSetCreate'
+                })
             );
             Test.stopTest();
             Assert.areEqual(0, total);
@@ -205,7 +240,9 @@ private with sharing class SetupAuditTrailExplorerControllerTest {
     private static Boolean rejectsAfterSourceQuery(String route) {
         Datetime boundary = Datetime.newInstanceGMT(2000, 1, 2, 0, 0, 0);
         Map<String, Object> criteria = new Map<String, Object>{
-            'monthStart' => Date.newInstance(2000, 1, 1), 'nextTime' => boundary, 'nextId' => UserInfo.getUserId()
+            'monthStart' => Date.newInstance(2000, 1, 1),
+            'nextTime' => boundary,
+            'nextId' => UserInfo.getUserId()
         };
         Integer queries = Limits.getQueries();
         try {

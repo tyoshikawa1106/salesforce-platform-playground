@@ -106,7 +106,10 @@ describe('取引先一括更新画面', () => {
         expect(button(element, '前へ')).toBeUndefined();
         expect(button(element, '次へ')).toBeUndefined();
         expect(element.shadowRoot.textContent).not.toContain('現在のページ');
-        expect(element.shadowRoot.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('条件に一致する法人取引先はありません。');
+        expect(
+            element.shadowRoot.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]')
+                .textContent
+        ).toContain('条件に一致する法人取引先はありません。');
         searchAccounts.mockResolvedValueOnce({ errorMessage: '取得失敗' });
         button(element, '検索').click();
         await flush();
@@ -153,7 +156,7 @@ describe('取引先一括更新画面', () => {
         expect(button(element, '変更を保存').disabled).toBe(false);
     });
 
-    it.each(['次へ', '検索'])('再接続前の「%s」の確認結果で編集内容や新しい確認を変更しない', async label => {
+    it.each(['次へ', '検索'])('再接続前の「%s」の確認結果で編集内容や新しい確認を変更しない', async (label) => {
         searchAccounts.mockResolvedValue({ ...response, hasNext: true });
         const element = await createComponent();
         await search(element);
@@ -161,12 +164,19 @@ describe('取引先一括更新画面', () => {
         await flush();
         let oldConfirm;
         let newConfirm;
-        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
-            oldConfirm = resolve;
-        }))
-            .mockImplementationOnce(() => new Promise(resolve => {
-                newConfirm = resolve;
-            }));
+        LightningConfirm.open
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        oldConfirm = resolve;
+                    })
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        newConfirm = resolve;
+                    })
+            );
         button(element, label).click();
         await flush();
         element.remove();
@@ -190,9 +200,12 @@ describe('取引先一括更新画面', () => {
         edit(element);
         await flush();
         let finish;
-        searchAccounts.mockImplementationOnce(() => new Promise(resolve => {
-            finish = resolve;
-        }));
+        searchAccounts.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
         button(element, '次へ').click();
         await flush();
         element.remove();
@@ -219,7 +232,11 @@ describe('取引先一括更新画面', () => {
         await flush();
         expect(element.shadowRoot.textContent).toContain('ページを取得できませんでした');
         let finish;
-        searchAccounts.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+        searchAccounts.mockReturnValueOnce(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
         button(element, '次へ').click();
         await flush();
         expect(element.shadowRoot.textContent).not.toContain('ページを取得できませんでした');
@@ -261,15 +278,16 @@ describe('取引先一括更新画面', () => {
         searchAccounts.mockResolvedValue({ ...response, records: [record, other] });
         const element = await createComponent();
         await search(element);
-        element.shadowRoot.querySelectorAll('[data-field="Rating"]').forEach(input => {
+        element.shadowRoot.querySelectorAll('[data-field="Rating"]').forEach((input) => {
             input.dispatchEvent(new CustomEvent('change', { detail: { value: 'Cold' } }));
         });
         await flush();
         saveAccounts.mockResolvedValue({ successIds: [record.Id], errors: { [other.Id]: '更新できません。' } });
         button(element, '変更を保存').click();
         await flush();
-        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent)
-            .toBe('1件を保存しました。1件を保存できませんでした。一覧の「状態」を確認してください。');
+        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent).toBe(
+            '1件を保存しました。1件を保存できませんでした。一覧の「状態」を確認してください。'
+        );
         expect(element.shadowRoot.textContent).toContain('未保存の変更：1件');
     });
 
@@ -287,7 +305,9 @@ describe('取引先一括更新画面', () => {
         await flush();
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').value).toBe('Cold');
         expect(element.shadowRoot.textContent).toContain('検索後に変更されています');
-        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent).toBe('1件を保存できませんでした。一覧の「状態」を確認してください。');
+        expect(element.shadowRoot.querySelector('main > [role="alert"]').textContent).toBe(
+            '1件を保存できませんでした。一覧の「状態」を確認してください。'
+        );
         button(element, '変更を保存').click();
         await flush();
         expect(saveAccounts).toHaveBeenLastCalledWith(
@@ -308,7 +328,7 @@ describe('取引先一括更新画面', () => {
 
         expect(element.shadowRoot.querySelectorAll('tbody tr')).toHaveLength(1);
         const menus = element.shadowRoot.querySelectorAll('thead lightning-button-menu');
-        expect([...menus].map(menu => menu.dataset.key)).toEqual(['name', 'created', 'modified', 'status']);
+        expect([...menus].map((menu) => menu.dataset.key)).toEqual(['name', 'created', 'modified', 'status']);
         menus[3].dispatchEvent(new CustomEvent('select', { detail: { value: 'wrap' } }));
         await flush();
         expect(element.shadowRoot.querySelector('[data-text="status"]').dataset.wrap).toBe('true');
@@ -340,7 +360,9 @@ describe('取引先一括更新画面', () => {
 
     it('検索の権限拒否とゼロ件を区別して表示する', async () => {
         const element = await createComponent();
-        searchAccounts.mockResolvedValueOnce({ errorMessage: '参照権限が必要です。システム管理者にお問い合わせください。' });
+        searchAccounts.mockResolvedValueOnce({
+            errorMessage: '参照権限が必要です。システム管理者にお問い合わせください。'
+        });
         button(element, '検索').click();
         await flush();
         expect(element.shadowRoot.textContent).toContain('参照権限が必要です');
@@ -357,7 +379,8 @@ describe('取引先一括更新画面', () => {
         searchAccounts.mockResolvedValueOnce({ ...response, records: [record, last], hasNext: true });
         const element = await createComponent();
         await search(element);
-        element.shadowRoot.querySelector(`[data-id="${last.Id}"][data-field="OwnerId"]`)
+        element.shadowRoot
+            .querySelector(`[data-id="${last.Id}"][data-field="OwnerId"]`)
             .dispatchEvent(new CustomEvent('change', { detail: { recordId: '005000000000002AAA' } }));
         await flush();
         saveAccounts.mockResolvedValue({ successIds: [last.Id], errors: {} });
@@ -385,11 +408,15 @@ describe('取引先一括更新画面', () => {
         await flush();
         expect(button(element, '次へ').disabled).toBe(true);
         expect(getPicklistValuesByRecordType.getLastConfig().recordTypeId).toBe(record.RecordTypeId);
-        getPicklistValuesByRecordType.emit({ picklistFieldValues: { Rating: { values: [{ label: '一つ目', value: 'Hot' }] } } });
+        getPicklistValuesByRecordType.emit({
+            picklistFieldValues: { Rating: { values: [{ label: '一つ目', value: 'Hot' }] } }
+        });
         await flush();
         expect(button(element, '次へ').disabled).toBe(true);
         expect(getPicklistValuesByRecordType.getLastConfig().recordTypeId).toBe(another.RecordTypeId);
-        getPicklistValuesByRecordType.emit({ picklistFieldValues: { Rating: { values: [{ label: '二つ目', value: 'Hot' }] } } });
+        getPicklistValuesByRecordType.emit({
+            picklistFieldValues: { Rating: { values: [{ label: '二つ目', value: 'Hot' }] } }
+        });
         await flush();
         const ratings = element.shadowRoot.querySelectorAll('[data-field="Rating"]');
         expect(ratings[0].options).toContainEqual({ label: '一つ目', value: 'Hot' });
@@ -411,7 +438,14 @@ describe('取引先一括更新画面', () => {
         await flush();
         expect(getPicklistValuesByRecordType.getLastConfig().recordTypeId).toBe(masterId);
         getPicklistValuesByRecordType.emit({
-            picklistFieldValues: { Rating: { values: [{ label: '高', value: 'Hot' }, { label: '低', value: 'Cold' }] } }
+            picklistFieldValues: {
+                Rating: {
+                    values: [
+                        { label: '高', value: 'Hot' },
+                        { label: '低', value: 'Cold' }
+                    ]
+                }
+            }
         });
         await flush();
         const ratings = element.shadowRoot.querySelectorAll('[data-field="Rating"]');
@@ -435,9 +469,7 @@ describe('取引先一括更新画面', () => {
         expect(element.shadowRoot.querySelectorAll('[data-field="Rating"]')[1].value).toBe('Cold');
         await expect(element).toBeAccessible();
     });
-
 });
-
 
 describe('選択肢の再取得', () => {
     beforeEach(() => {
@@ -466,7 +498,9 @@ describe('選択肢の再取得', () => {
         await flush();
         expect(getPicklistValuesByRecordType.getLastConfig().recordTypeId).toBe(expectedTypeId);
         expect(button(element, '検索').disabled).toBe(true);
-        getPicklistValuesByRecordType.emit({ picklistFieldValues: { Rating: { values: [{ label: '高', value: 'Hot' }] } } });
+        getPicklistValuesByRecordType.emit({
+            picklistFieldValues: { Rating: { values: [{ label: '高', value: 'Hot' }] } }
+        });
         await flush();
         expect(element.shadowRoot.querySelector('[data-field="Rating"]').disabled).toBe(false);
         expect(element.shadowRoot.textContent).not.toContain('一部の選択肢を取得できませんでした');
@@ -487,7 +521,9 @@ describe('選択肢の再取得', () => {
         getPicklistValuesByRecordType.error({ message: 'Temporary failure' });
         await flush();
         expect(getPicklistValuesByRecordType.getLastConfig().recordTypeId).toBe(another.RecordTypeId);
-        getPicklistValuesByRecordType.emit({ picklistFieldValues: { Rating: { values: [{ label: '高', value: 'Hot' }] } } });
+        getPicklistValuesByRecordType.emit({
+            picklistFieldValues: { Rating: { values: [{ label: '高', value: 'Hot' }] } }
+        });
         await flush();
         button(element, '検索').click();
         await flush();
@@ -530,7 +566,8 @@ describe('処理場所付きエラー表示', () => {
 });
 
 it('途中ページが空ならそのページの案内と前へ戻る操作を表示する', async () => {
-    searchAccounts.mockResolvedValueOnce({ ...response, hasNext: true })
+    searchAccounts
+        .mockResolvedValueOnce({ ...response, hasNext: true })
         .mockResolvedValueOnce({ ...response, records: [], hasNext: false });
     const element = await createComponent();
     await search(element);

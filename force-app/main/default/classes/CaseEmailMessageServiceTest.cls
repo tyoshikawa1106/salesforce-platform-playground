@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageServiceTest {
-
     private static CaseEmailMessageService service = new CaseEmailMessageService();
     private static CaseEmailMessageSelector selector = new CaseEmailMessageSelector();
 
@@ -17,7 +16,11 @@ private with sharing class CaseEmailMessageServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // Case ID を検証済み ID として返却
-            Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            Case caseRecord = new Case(
+                Id = Id.valueOf(
+                    Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                )
+            );
             CaseEmailMessageService.CaseIdValidationResult validResult;
 
             validResult = service.validateCaseId(caseRecord.Id);
@@ -57,7 +60,11 @@ private with sharing class CaseEmailMessageServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 初回ページの問い合わせ条件を作成
-            Case caseRecord = new Case(Id = Id.valueOf(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+            Case caseRecord = new Case(
+                Id = Id.valueOf(
+                    Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                )
+            );
             CaseEmailMessageService.PageQueryResult initialResult;
 
             initialResult = service.createPageQuery(caseRecord.Id, null, null);
@@ -208,15 +215,8 @@ private with sharing class CaseEmailMessageServiceTest {
             Incoming = true,
             Status = '0'
         );
-        CaseEmailMessageService.PageQuery pageQuery = service.createPageQuery(
-                caseRecord.Id,
-                null,
-                0
-            )
-            .pageQuery;
-        Database.PaginationCursor paginationCursor = selector.getPaginationCursorByCaseId(
-            caseRecord.Id
-        );
+        CaseEmailMessageService.PageQuery pageQuery = service.createPageQuery(caseRecord.Id, null, 0).pageQuery;
+        Database.PaginationCursor paginationCursor = selector.getPaginationCursorByCaseId(caseRecord.Id);
         pageQuery.startIndex = paginationCursor.getNumRecords();
         CaseEmailMessageService.PageQuery result;
         System.runAs(testAdminUser) {
@@ -228,5 +228,4 @@ private with sharing class CaseEmailMessageServiceTest {
         }
         Assert.areEqual(0, result.fetchSize);
     }
-
 }

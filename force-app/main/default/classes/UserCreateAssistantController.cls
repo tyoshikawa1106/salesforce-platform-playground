@@ -2,7 +2,6 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantController {
-
     private static UserCreateAssistantService service = new UserCreateAssistantService();
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
 
@@ -23,7 +22,9 @@ public with sharing class UserCreateAssistantController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
-            throw new AuraHandledException('コピー元ユーザーの検索条件を取得できませんでした。もう一度お試しください。');
+            throw new AuraHandledException(
+                'コピー元ユーザーの検索条件を取得できませんでした。もう一度お試しください。'
+            );
         }
     }
 
@@ -55,7 +56,7 @@ public with sharing class UserCreateAssistantController {
             // 利用者権限から表示項目を確定
             UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
             // 表示順と各項目の区分を同時に確定
-            Map<String,String> groups = catalog.getFieldGroups();
+            Map<String, String> groups = catalog.getFieldGroups();
             // 読み取り可能な参照先の表示名も照会
             List<String> columns = service.getQueryFields(catalog.orderedNames);
             // 選択した本人だけの情報を取得
@@ -112,7 +113,11 @@ public with sharing class UserCreateAssistantController {
                 // コピー元の入力と権限を再確認してから無効化
                 stage = 'source';
                 // 元ユーザーの他の値は更新対象に含めない
-                User original = service.prepareUser(sources, request.sourceValuesJson, UserCreateAssistantFieldInput.Side.SOURCE);
+                User original = service.prepareUser(
+                    sources,
+                    request.sourceValuesJson,
+                    UserCreateAssistantFieldInput.Side.SOURCE
+                );
                 // 元のユーザー名や利用枠を空けてからユーザーを作成
                 Database.SaveResult updated = Database.update(original, false, AccessLevel.USER_MODE);
                 checkUserResult(updated, stage, original);
@@ -189,16 +194,18 @@ public with sharing class UserCreateAssistantController {
     private static AuraHandledException getSaveError(Exception e, String stage, List<PermissionSetAssignment> grants) {
         // 安全な検証メッセージはそのまま返却
         if (e instanceof AuraHandledException) {
-            return (AuraHandledException)e;
+            return (AuraHandledException) e;
         }
         // 操作全体が拒否された場合も、例外に含まれる行情報をすべて確認
         if (e instanceof DmlException) {
             // 保存段階と割り当て行に対応するエラーだけを画面へ返却
-            return new UserCreateAssistantWrapper.SaveContext(stage).createSaveException((DmlException)e, grants);
+            return new UserCreateAssistantWrapper.SaveContext(stage).createSaveException((DmlException) e, grants);
         }
         // 通知の失敗はユーザー本体の入力エラーと区別
         if (stage == 'email') {
-            return new AuraHandledException('パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。');
+            return new AuraHandledException(
+                'パスワードリセットメールの送信を要求できませんでした。送信権限・組織のメール設定を確認してください。ユーザー作成は取り消しました。'
+            );
         }
         // 割り当ての取得時など、個別結果がない場合は両方の種類を案内
         if (stage == 'grant') {

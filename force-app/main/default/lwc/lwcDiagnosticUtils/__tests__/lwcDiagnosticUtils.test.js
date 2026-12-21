@@ -12,9 +12,12 @@ describe('LWC診断情報の整形と状態更新判定', () => {
     });
 
     it('本文・接続先・端末パスを除き、フレームの重複と件数を制限する', () => {
-        const stack = 'TypeError: PRIVATE_VALUE\n' + Array.from({ length: 12 }, (_, index) =>
-            `at https://private.example/path/file${index}.js:${index + 1}:2`
-        ).join('\n');
+        const stack =
+            'TypeError: PRIVATE_VALUE\n' +
+            Array.from(
+                { length: 12 },
+                (_, index) => `at https://private.example/path/file${index}.js:${index + 1}:2`
+            ).join('\n');
         const result = createDiagnosticDetails('sample.js', { name: 'TypeError', stack }, 'load', 'render');
 
         expect(result.location).toBe('sample.js / load / render');
@@ -46,20 +49,36 @@ describe('LWC診断情報の整形と状態更新判定', () => {
     });
 
     it('同じフレームを最初の出現順で一度だけ記録する', () => {
-        const result = createDiagnosticDetails('sample.js', { stack: 'Error\n at first.js:1:2\n at first.js:1:2\n at next.mjs:3:4' }, 'load', 'render');
+        const result = createDiagnosticDetails(
+            'sample.js',
+            { stack: 'Error\n at first.js:1:2\n at first.js:1:2\n at next.mjs:3:4' },
+            'load',
+            'render'
+        );
 
         expect(result.frames).toEqual(['first.js:1:2', 'next.mjs:3:4']);
     });
 
     it('新規の診断状態を許可し、コンソールへ出力しない', () => {
-        const details = Object.freeze({ location: 'sample.js / load / api', errorType: 'SalesforceError', frames: Object.freeze([]), code: 'PUBLIC-CODE', message: 'PRIVATE_MESSAGE', body: 'PRIVATE_RESPONSE' });
+        const details = Object.freeze({
+            location: 'sample.js / load / api',
+            errorType: 'SalesforceError',
+            frames: Object.freeze([]),
+            code: 'PUBLIC-CODE',
+            message: 'PRIVATE_MESSAGE',
+            body: 'PRIVATE_RESPONSE'
+        });
 
         expect(shouldUpdateDiagnostic(undefined, details)).toBe(true);
         expect(output).not.toHaveBeenCalled();
     });
 
     it('同じ診断なら更新を省略し、画面が持つ状態も書き換えない', () => {
-        const previous = Object.freeze({ location: 'sample.js / load / render', errorType: 'Error', frames: Object.freeze(['first.js:1:2']) });
+        const previous = Object.freeze({
+            location: 'sample.js / load / render',
+            errorType: 'Error',
+            frames: Object.freeze(['first.js:1:2'])
+        });
 
         expect(shouldUpdateDiagnostic(previous, { ...previous, frames: ['first.js:1:2'] })).toBe(false);
         expect(output).not.toHaveBeenCalled();

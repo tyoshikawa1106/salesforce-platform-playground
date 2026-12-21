@@ -116,8 +116,15 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
             childCounts.set(node.parentKey, (childCounts.get(node.parentKey) || 0) + 1);
     });
     // 孫以下や別の枝を含めず、名称とIDで順序を固定
-    const children = roles.filter((node) => node.key !== root.key && (direction === 'parent' ? node.key === root.parentKey : node.parentKey === root.key))
-        .sort((left, right) => left.label.localeCompare(right.label, 'ja') || left.recordId.localeCompare(right.recordId))
+    const children = roles
+        .filter(
+            (node) =>
+                node.key !== root.key &&
+                (direction === 'parent' ? node.key === root.parentKey : node.parentKey === root.key)
+        )
+        .sort(
+            (left, right) => left.label.localeCompare(right.label, 'ja') || left.recordId.localeCompare(right.recordId)
+        )
         .map((node) => ({
             key: node.key,
             label: node.label,
@@ -126,7 +133,13 @@ export function roleHierarchyView(nodes, targetId, direction = 'children') {
             summary: `メンバー ${Number.isInteger(node.memberCount) ? `${node.memberCount}人` : '—'} ｜ 下位ロール ${childCounts.get(node.key) || 0}件`
         }));
     // 一覧の有無を描画時に再計算しない。
-    return { rootLabel: root.label, children, hasChildren: children.length > 0, listLabel: direction === 'parent' ? '上位ロール' : '下位ロール', emptyMessage: direction === 'parent' ? '参照できる上位ロールはありません。' : '直下の下位ロールはありません。' };
+    return {
+        rootLabel: root.label,
+        children,
+        hasChildren: children.length > 0,
+        listLabel: direction === 'parent' ? '上位ロール' : '下位ロール',
+        emptyMessage: direction === 'parent' ? '参照できる上位ロールはありません。' : '直下の下位ロールはありません。'
+    };
 }
 
 /**
@@ -299,7 +312,9 @@ function hierarchyLayout(keys, roots, children, cardWidth, cardHeight, isSubtree
         }
         // 最上位と全配下のカードから上下左右に同じ余白を取り、枠を含む描画範囲を確定する。
         const frame = {
-            key: root, x: frameX, y: outerMargin,
+            key: root,
+            x: frameX,
+            y: outerMargin,
             width: right - columnX + padding * 2,
             height: y - top + cardHeight + padding * 2
         };
@@ -346,7 +361,14 @@ export function buildView(graph, mode, fieldLabels = {}) {
         }
     });
     // カードの情報と選択状態は二つの配置で共用する。
-    const { positions, frames, width, height } = hierarchyLayout(keys, roots, children, cardWidth, cardHeight, graph.isSubtree);
+    const { positions, frames, width, height } = hierarchyLayout(
+        keys,
+        roots,
+        children,
+        cardWidth,
+        cardHeight,
+        graph.isSubtree
+    );
     // 座標と深さから表示行を構成
     const rows = Array.from(positions, ([key, { x, y, depth }]) => {
         // 配置した位置に対応するノード情報を取得
@@ -357,9 +379,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
         const status = node.kind === 'USER' ? (node.isActive ? '有効' : '無効') : 'ロール';
         // 子部品が描画だけを担当できるモデルを作成する。
         // 人数を読み上げにも含め、未集計とゼロ件を区別
-        const memberCountText = Number.isInteger(node.memberCount)
-            ? `メンバー ${node.memberCount}人`
-            : '';
+        const memberCountText = Number.isInteger(node.memberCount) ? `メンバー ${node.memberCount}人` : '';
         // 配置計算と同じノードからカードの表示値を組み立てる。
         return {
             ...node,
@@ -374,8 +394,7 @@ export function buildView(graph, mode, fieldLabels = {}) {
                 mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.departmentState),
             showTitle: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.titleState),
             showRole: mode === 'MANAGER' && node.kind === 'USER' && ['VALUE', 'EMPTY'].includes(node.role?.state),
-            roleText:
-                mode === 'MANAGER' && node.kind === 'USER' ? fieldText(node.role?.name, node.role?.state) : '',
+            roleText: mode === 'MANAGER' && node.kind === 'USER' ? fieldText(node.role?.name, node.role?.state) : '',
             // ラベルはサーバーで参照が許可された項目定義から受け取る。
             departmentLabel: fieldLabels.department || '',
             titleLabel: fieldLabels.title || '',
@@ -399,7 +418,10 @@ export function buildView(graph, mode, fieldLabels = {}) {
             // 列の中間で同じ親の子へ分岐する。
             const branchX = (right + child.x) / 2;
             // 子の左辺中央まで直交線を描く。
-            return { key: row.key, d: `M${right},${parent.y + cardHeight / 2} H${branchX} V${child.y + cardHeight / 2} H${child.x}` };
+            return {
+                key: row.key,
+                d: `M${right},${parent.y + cardHeight / 2} H${branchX} V${child.y + cardHeight / 2} H${child.x}`
+            };
         });
     // 可視な範囲だけの大きさを返す。
     return {
@@ -498,10 +520,17 @@ export function memberColumns(fields = [], labels = {}) {
         // 参照列だけ固定見出しを優先し、その他は項目情報に従う。
         const label = column.label || labels[field];
         // 権限のない列や空の見出しを表示しない。
-        return fields.includes(field) && label ? [{
-            ...column, label, hideDefaultActions: column.type === 'readOnlyCheckbox', wrapText: false,
-            cellAttributes: { class: 'slds-text-body_small' }
-        }] : [];
+        return fields.includes(field) && label
+            ? [
+                  {
+                      ...column,
+                      label,
+                      hideDefaultActions: column.type === 'readOnlyCheckbox',
+                      wrapText: false,
+                      cellAttributes: { class: 'slds-text-body_small' }
+                  }
+              ]
+            : [];
     });
 }
 
@@ -525,7 +554,6 @@ export function memberPageLabel(index, memberCount, hasNext) {
  */
 export const clientErrorDetails = createDiagnosticDetails.bind(null, 'orgExplorer.js');
 
-
 /**
  * 画面に表示できる診断情報
  */
@@ -533,9 +561,12 @@ export function safeClientDiagnostic(code) {
     // レコード値・URL・例外本文を含まない固定の表示だけを許可
     const reasons = {
         'ORG-JS-DOM-TARGET': 'ドラッグの操作対象でDOMのclosest機能を利用できません。',
-        'ORG-JS-MODEL': '組織図の描画データが不正です。rowsは配列、各行のkeyは空でない文字列、edgesは描画用配列、widthとheightは正の有限数値である必要があります。',
+        'ORG-JS-MODEL':
+            '組織図の描画データが不正です。rowsは配列、各行のkeyは空でない文字列、edgesは描画用配列、widthとheightは正の有限数値である必要があります。',
         'ORG-JS-UNEXPECTED': '組織図の操作中に想定外の値または機能が使用されました。'
     };
     // 未知のコードやオブジェクト由来のプロパティ名を採用しない
-    return typeof code === 'string' && Object.prototype.hasOwnProperty.call(reasons, code) ? { code, reason: reasons[code] } : { code: 'ORG-JS-UNEXPECTED', reason: reasons['ORG-JS-UNEXPECTED'] };
+    return typeof code === 'string' && Object.prototype.hasOwnProperty.call(reasons, code)
+        ? { code, reason: reasons[code] }
+        : { code: 'ORG-JS-UNEXPECTED', reason: reasons['ORG-JS-UNEXPECTED'] };
 }

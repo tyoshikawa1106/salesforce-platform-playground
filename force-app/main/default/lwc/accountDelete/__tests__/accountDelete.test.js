@@ -54,12 +54,19 @@ describe('取引先一括削除画面', () => {
     it('再接続前の確認が成立しても送信せず、新しい確認のロックを維持する', async () => {
         let finishOld;
         let finishNew;
-        AccountDeleteConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
-            finishOld = resolve;
-        }))
-            .mockImplementationOnce(() => new Promise(resolve => {
-                finishNew = resolve;
-            }));
+        AccountDeleteConfirm.open
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishOld = resolve;
+                    })
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishNew = resolve;
+                    })
+            );
         const element = await mount();
         executeButton(element).click();
         element.remove();
@@ -78,9 +85,12 @@ describe('取引先一括削除画面', () => {
     it('送信後の再接続では受付結果を待ち、削除を二重に開始しない', async () => {
         let finish;
         AccountDeleteConfirm.open.mockResolvedValueOnce(true);
-        startRun.mockImplementationOnce(() => new Promise(resolve => {
-            finish = resolve;
-        }));
+        startRun.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
         const element = await mount();
         executeButton(element).click();
         await flush();
@@ -101,7 +111,6 @@ describe('取引先一括削除画面', () => {
         expect(executeButton(element).disabled).toBe(false);
         await expect(element).toBeAccessible();
     });
-
 
     it('画面を開き直しても前回の完了済みジョブを表示しない', async () => {
         getView.mockResolvedValue({ latestJob: { Id: 'previous', Status: 'Completed' } });
@@ -250,7 +259,6 @@ describe('取引先一括削除画面', () => {
         expect(executeButton(element).disabled).toBe(false);
     });
 
-
     it('最新の実行状況を取得して待機中から進行中、完了へ更新する', async () => {
         getView.mockResolvedValueOnce({ latestJob: { Id: 'previous', Status: 'Completed' } });
         AccountDeleteConfirm.open.mockResolvedValue(true);
@@ -273,15 +281,19 @@ describe('取引先一括削除画面', () => {
     });
 
     it('別の最新ジョブが存在しても表示中のIDで状態を取得する', async () => {
-        getView.mockImplementation(({ jobId }) => Promise.resolve({
-            latestJob: jobId ? { Id: jobId, Status: 'Completed' } : { Id: 'A', Status: 'Processing' }
-        }));
+        getView.mockImplementation(({ jobId }) =>
+            Promise.resolve({
+                latestJob: jobId ? { Id: jobId, Status: 'Completed' } : { Id: 'A', Status: 'Processing' }
+            })
+        );
         const element = await mount();
         expect(getView).toHaveBeenLastCalledWith({ jobId: null });
         // 最新ジョブBが存在する状況で、ID指定時だけAを返す
-        getView.mockImplementation(({ jobId }) => Promise.resolve({
-            latestJob: jobId ? { Id: jobId, Status: 'Completed' } : { Id: 'B', Status: 'Processing' }
-        }));
+        getView.mockImplementation(({ jobId }) =>
+            Promise.resolve({
+                latestJob: jobId ? { Id: jobId, Status: 'Completed' } : { Id: 'B', Status: 'Processing' }
+            })
+        );
         refreshButton(element).click();
         await flush();
         expect(getView).toHaveBeenLastCalledWith({ jobId: 'A' });
@@ -304,7 +316,6 @@ describe('取引先一括削除画面', () => {
         expect(executeButton(element).disabled).toBe(false);
     });
 });
-
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

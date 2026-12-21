@@ -1,25 +1,40 @@
 <template>
     <section aria-label={listLabel}>
-        <div class="c-member-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-m-bottom_medium slds-wrap">
+        <div
+            class="c-member-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-m-bottom_medium slds-wrap"
+        >
             <h2>{heading}</h2>
             <slot name="actions"></slot>
         </div>
         <template lwc:if={targetLabel}>
-            <div lwc:if={loading} role="status" class="c-member-table"><span class="slds-assistive-text">所属ユーザーを読み込み中…</span></div>
-            <template lwc:elseif={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                <div class="slds-media__body slds-hyphenate">
-                    <template lwc:if={errorPreview}>
-                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
-                        <ul class="slds-list_dotted">
-                            <template for:each={errorPreview.reasons} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
-                    </template>
-                    <template lwc:else>{error}</template>
-                </div>
-            </div></template>
+            <div lwc:if={loading} role="status" class="c-member-table">
+                <span class="slds-assistive-text">所属ユーザーを読み込み中…</span>
+            </div>
+            <template lwc:elseif={error}
+                ><div
+                    role="alert"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
+                    <div class="slds-media__body slds-hyphenate">
+                        <template lwc:if={errorPreview}>
+                            <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={errorPreview.reasons} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>{error}</template>
+                    </div>
+                </div></template
+            >
             <template lwc:elseif={hasRows}>
                 <div class="c-member-table">
                     <c-org-explorer-datatable
@@ -35,8 +50,18 @@
                     ></c-org-explorer-datatable>
                 </div>
             </template>
-            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <div
+                lwc:else
+                role="status"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:info"
+                    size="small"
+                    variant="inverse"
+                    alternative-text=""
+                ></lightning-icon>
                 <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
             </div>
         </template>

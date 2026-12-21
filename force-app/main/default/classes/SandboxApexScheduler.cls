@@ -2,7 +2,6 @@
  * Sandbox定期ジョブ一括登録
  */
 public with sharing class SandboxApexScheduler {
-
     private static final String TASK_CLEANUP_JOB = 'TaskCleanupBatch - Daily 03';
 
     /**
@@ -29,16 +28,12 @@ public with sharing class SandboxApexScheduler {
         Set<String> jobNames = new Set<String>{ jobName, jobName + ' JST' };
         // 他のユーザーが登録した管理対象ジョブも重複確認の対象
         List<CronTrigger> existingJobs = [
-            SELECT
-                 Id
-            FROM
-                CronTrigger
+            SELECT Id
+            FROM CronTrigger
             WHERE
                 CronJobDetail.Name IN :jobNames
-            AND
-                CronJobDetail.JobType = '7'
-            AND
-                State NOT IN ('DELETED', 'COMPLETE')
+                AND CronJobDetail.JobType = '7'
+                AND State NOT IN ('DELETED', 'COMPLETE')
             WITH SYSTEM_MODE
             LIMIT 1
         ];

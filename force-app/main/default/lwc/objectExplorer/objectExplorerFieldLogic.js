@@ -10,7 +10,9 @@ export function fieldTypeLabel(field) {
     // Salesforceの型表記を取得したまま基準にする
     const label = field.typeLabel || '';
     // 半角・全角の空括弧を表示とCSVで統一して除去
-    return String(field.type || '').toUpperCase() === 'REFERENCE' ? label.replace(/\s*(?:\(\s*\)|（\s*）)\s*$/u, '') : label;
+    return String(field.type || '').toUpperCase() === 'REFERENCE'
+        ? label.replace(/\s*(?:\(\s*\)|（\s*）)\s*$/u, '')
+        : label;
 }
 
 /**
@@ -59,7 +61,14 @@ export function formatStructureRows(fields, locale, timeZone) {
         return [];
     }
     // Salesforceの言語とタイムゾーンに合わせ、分単位まで表示
-    const formatter = new Intl.DateTimeFormat(locale?.replace('_', '-'), { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const formatter = new Intl.DateTimeFormat(locale?.replace('_', '-'), {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
     // 同じ行順で説明・ヘルプテキストの空欄と監査情報を表示用に整形
     return fields.map((field) => ({
         ...field,

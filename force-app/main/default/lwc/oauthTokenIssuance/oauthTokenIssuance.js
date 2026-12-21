@@ -409,11 +409,7 @@ export default class OauthTokenIssuance extends LightningElement {
             this.clearResult();
         } catch (error) {
             // 入力値をエラーメッセージへ差し込まない
-            this.showIssueError(
-                error instanceof TypeError
-                    ? '認可後の URL 全体を貼り付けてください。'
-                    : error.message
-            );
+            this.showIssueError(error instanceof TypeError ? '認可後の URL 全体を貼り付けてください。' : error.message);
         }
     }
 
@@ -455,7 +451,9 @@ export default class OauthTokenIssuance extends LightningElement {
                 this.result = result;
             } else {
                 // Apex で安全な文言に変換済みの理由を表示
-                this.showIssueError(result?.errorMessage || 'トークンを取得できませんでした。もう一度認可してください。');
+                this.showIssueError(
+                    result?.errorMessage || 'トークンを取得できませんでした。もう一度認可してください。'
+                );
             }
         } catch {
             // 離脱前の操作の失敗を表示しない

@@ -252,7 +252,10 @@ export default class UserLocaleSettings extends LightningElement {
             if (this.isConnected && version === this.operationVersion) {
                 // 再読み込み失敗と保存失敗を区別
                 this.errorMessage = this.isEditing
-                    ? getApexMessage(error, '保存結果を確認できませんでした。再読み込みして現在の言語・地域を確認してください。')
+                    ? getApexMessage(
+                          error,
+                          '保存結果を確認できませんでした。再読み込みして現在の言語・地域を確認してください。'
+                      )
                     : '保存しました。画面を再読み込みしてください。';
             }
         } finally {

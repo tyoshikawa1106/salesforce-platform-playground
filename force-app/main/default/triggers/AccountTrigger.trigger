@@ -1,6 +1,5 @@
 // 取引先トリガー
-trigger AccountTrigger on Account (before insert, before update) {
-
+trigger AccountTrigger on Account(before insert, before update) {
     AccountTriggerHandler handler = new AccountTriggerHandler();
 
     if (Trigger.isInsert) {

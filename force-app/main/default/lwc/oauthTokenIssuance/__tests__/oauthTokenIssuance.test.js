@@ -7,11 +7,9 @@ import OAuthTokenIssuance from 'c/oauthTokenIssuance';
 import getAuthorizationOrigin from '@salesforce/apex/OAuthTokenIssuanceController.getAuthorizationOrigin';
 import exchangeCode from '@salesforce/apex/OAuthTokenIssuanceController.exchangeCode';
 
-jest.mock(
-    '@salesforce/apex/OAuthTokenIssuanceController.getAuthorizationOrigin',
-    () => ({ default: jest.fn() }),
-    { virtual: true }
-);
+jest.mock('@salesforce/apex/OAuthTokenIssuanceController.getAuthorizationOrigin', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 jest.mock('@salesforce/apex/OAuthTokenIssuanceController.exchangeCode', () => ({ default: jest.fn() }), {
     virtual: true
 });
@@ -37,7 +35,9 @@ function setInput(input, value) {
  * ラベルに対応するボタンを取得する
  */
 function accessTokenField(element) {
-    return [...element.shadowRoot.querySelectorAll('lightning-textarea')].find(field => field.label === 'アクセストークン');
+    return [...element.shadowRoot.querySelectorAll('lightning-textarea')].find(
+        (field) => field.label === 'アクセストークン'
+    );
 }
 
 function button(element, label) {
@@ -50,7 +50,10 @@ function button(element, label) {
 async function mountForm() {
     const element = createElement('c-oauth-token-issuance', { is: OAuthTokenIssuance });
     document.body.appendChild(element);
-    getRecord.emit({ id: CURRENT_USER_ID, fields: { Name: { value: 'Sample API User' }, Username: { value: USERNAME } } });
+    getRecord.emit({
+        id: CURRENT_USER_ID,
+        fields: { Name: { value: 'Sample API User' }, Username: { value: USERNAME } }
+    });
     await tick();
     await tick();
     await tick();
@@ -132,7 +135,9 @@ test('PKCE の準備をやり直すときは取得済みの API 接続先を使�
 });
 
 test('同じ画面に入力欄を残して、認可コードを交換し ID トークンを表示する', async () => {
-    window.crypto.subtle.digest.mockImplementation(async (_algorithm, bytes) => Uint8Array.from(createHash('sha256').update(bytes).digest()).buffer);
+    window.crypto.subtle.digest.mockImplementation(
+        async (_algorithm, bytes) => Uint8Array.from(createHash('sha256').update(bytes).digest()).buffer
+    );
     exchangeCode.mockResolvedValue({
         accessToken: 'access',
         refreshToken: 'refresh',
@@ -147,7 +152,11 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(url.searchParams.has('client_secret')).toBe(false);
 
     const configFields = [...element.shadowRoot.querySelectorAll('lightning-input')];
-    expect(configFields.map((field) => field.label)).toEqual(['コンシューマー鍵', 'コンシューマーの秘密', 'コールバック URL']);
+    expect(configFields.map((field) => field.label)).toEqual([
+        'コンシューマー鍵',
+        'コンシューマーの秘密',
+        'コールバック URL'
+    ]);
     expect(configFields[1].value).toBe('test-client-secret');
     expect(configFields[2].fieldLevelHelp).toContain('アプリケーションに登録したコールバック URL');
 
@@ -186,9 +195,13 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     expect(configFields[1].value).toBe('');
     expect(input.value).toBe('');
     expect(input.parentElement.dataset.locked).toBe('true');
-    expect(resultFields.filter(field => field.readOnly).every(field => !field.closest('[data-locked]'))).toBe(true);
+    expect(resultFields.filter((field) => field.readOnly).every((field) => !field.closest('[data-locked]'))).toBe(true);
     expect(button(element, 'コピー')).toBeUndefined();
-    expect(resultFields.filter(field => field.readOnly).map(field => field.value)).toEqual(['access', 'refresh', 'id.jwt']);
+    expect(resultFields.filter((field) => field.readOnly).map((field) => field.value)).toEqual([
+        'access',
+        'refresh',
+        'id.jwt'
+    ]);
     await expect(element).toBeAccessible();
 });
 
@@ -273,10 +286,7 @@ test.each([
 ])('%s を変更すると前の発行結果が消える', async (fieldName, value) => {
     exchangeCode.mockResolvedValue({ accessToken: 'first-token' });
     const { element } = await startAuthorization();
-    setInput(
-        element.shadowRoot.querySelector('lightning-textarea'),
-        CALLBACK + '?code=issued'
-    );
+    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued');
     await tick();
     button(element, 'トークンを発行').click();
     await tick();
@@ -298,10 +308,7 @@ test('画面から離れた後に前の交換結果が届いても再表示し�
         })
     );
     const { element } = await startAuthorization();
-    setInput(
-        element.shadowRoot.querySelector('lightning-textarea'),
-        CALLBACK + '?code=issued'
-    );
+    setInput(element.shadowRoot.querySelector('lightning-textarea'), CALLBACK + '?code=issued');
     await tick();
     button(element, 'トークンを発行').click();
     expect(exchangeCode).toHaveBeenCalledTimes(1);

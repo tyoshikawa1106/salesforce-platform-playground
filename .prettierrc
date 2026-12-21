@@ -6,6 +6,10 @@
     "plugins": ["prettier-plugin-apex", "@prettier/plugin-xml"],
     "overrides": [
         {
+            "files": "**/*.{cls,trigger}",
+            "options": { "apexInsertFinalNewline": false }
+        },
+        {
             "files": "**/lwc/**/*.html",
             "options": { "parser": "lwc" }
         },

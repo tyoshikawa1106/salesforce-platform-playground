@@ -2,7 +2,6 @@
  * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsController {
-
     private static UserLocaleSettingsService service = new UserLocaleSettingsService();
     private static UserLocaleSettingsSelector selector = new UserLocaleSettingsSelector();
 

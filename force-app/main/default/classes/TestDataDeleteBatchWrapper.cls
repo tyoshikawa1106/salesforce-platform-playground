@@ -2,7 +2,6 @@
  * テストデータ削除バッチ
  */
 public with sharing class TestDataDeleteBatchWrapper {
-
     private static TestDataDeleteService service = new TestDataDeleteService();
 
     public List<String> objectNames;

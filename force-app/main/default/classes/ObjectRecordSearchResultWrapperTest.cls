@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchResultWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -20,8 +19,7 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
             populatedWrapper = new ObjectRecordSearchResultWrapper(
                 config,
                 new List<ObjectRecordSearchRowWrapper>()
-            )
-                .withPageState(2, null, 50);
+            ).withPageState(2, null, 50);
 
             Assert.areEqual('accounts', populatedWrapper.config.metricKey);
             Assert.areEqual(0, populatedWrapper.records.size());
@@ -33,11 +31,11 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
             // null のレコード一覧と取得位置を既定値へ変換
             ObjectRecordSearchResultWrapper emptyWrapper;
 
-            emptyWrapper = new ObjectRecordSearchResultWrapper(
-                createConfigWrapper(),
+            emptyWrapper = new ObjectRecordSearchResultWrapper(createConfigWrapper(), null).withPageState(
+                null,
+                null,
                 null
-            )
-                .withPageState(null, null, null);
+            );
 
             Assert.isTrue(emptyWrapper.records.isEmpty());
             Assert.areEqual(50, emptyWrapper.pageSize);
@@ -53,14 +51,11 @@ private with sharing class ObjectRecordSearchResultWrapperTest {
      * @return 検索設定のテスト入力
      */
     private static ObjectRecordSearchConfigWrapper createConfigWrapper() {
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         return new ObjectRecordSearchConfigWrapper(
             ObjectMetricCatalog.getDefinition('accounts'),
             Account.Name.getDescribe(),
             objectDescribe
-        )
-            .withDisplayFields(new List<ObjectRecordSearchFieldWrapper>());
+        ).withDisplayFields(new List<ObjectRecordSearchFieldWrapper>());
     }
 }

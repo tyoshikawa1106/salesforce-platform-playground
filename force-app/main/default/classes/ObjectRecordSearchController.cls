@@ -2,32 +2,40 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchController {
-
     // 検索で想定外の処理失敗が発生した場合の案内
-    private static final String SEARCH_ERROR_MESSAGE = 'レコード一覧を表示できませんでした。検索条件を見直して、もう一度お試しください。';
+    private static final String SEARCH_ERROR_MESSAGE =
+        'レコード一覧を表示できませんでした。検索条件を見直して、もう一度お試しください。';
     // 削除で想定外の処理失敗が発生した場合の案内
-    private static final String DELETE_ERROR_MESSAGE = '選択したレコードを削除できませんでした。権限やレコードの状態を確認してください。';
+    private static final String DELETE_ERROR_MESSAGE =
+        '選択したレコードを削除できませんでした。権限やレコードの状態を確認してください。';
     // データボードカードが検索対象として定義されていない場合の案内
-    private static final String UNSUPPORTED_METRIC_MESSAGE = 'このカードのレコード一覧は表示できません。別のカードを選択してください。';
+    private static final String UNSUPPORTED_METRIC_MESSAGE =
+        'このカードのレコード一覧は表示できません。別のカードを選択してください。';
     // 固定カタログの対象オブジェクトが組織に存在しない場合の案内
-    private static final String OBJECT_UNAVAILABLE_MESSAGE = 'このカードの対象オブジェクトを利用できません。別のカードを選択してください。';
+    private static final String OBJECT_UNAVAILABLE_MESSAGE =
+        'このカードの対象オブジェクトを利用できません。別のカードを選択してください。';
     // 利用者が対象オブジェクトを検索できない場合の案内
-    private static final String OBJECT_ACCESS_DENIED_MESSAGE = 'このレコード一覧を表示する権限が必要です。システム管理者にお問い合わせください。';
+    private static final String OBJECT_ACCESS_DENIED_MESSAGE =
+        'このレコード一覧を表示する権限が必要です。システム管理者にお問い合わせください。';
     // 一覧の主表示に使う項目が組織に存在しない場合の案内
-    private static final String NAME_FIELD_UNAVAILABLE_MESSAGE = '検索に必要な項目を利用できません。項目設定についてシステム管理者にお問い合わせください。';
+    private static final String NAME_FIELD_UNAVAILABLE_MESSAGE =
+        '検索に必要な項目を利用できません。項目設定についてシステム管理者にお問い合わせください。';
     // 利用者が一覧の主表示項目を参照できない場合の案内
-    private static final String NAME_FIELD_ACCESS_DENIED_MESSAGE = '検索に必要な項目を参照する権限が必要です。システム管理者にお問い合わせください。';
+    private static final String NAME_FIELD_ACCESS_DENIED_MESSAGE =
+        '検索に必要な項目を参照する権限が必要です。システム管理者にお問い合わせください。';
     // 現在の検索条件でページ情報を再利用できない場合の案内
-    private static final String INVALID_PAGE_POSITION_MESSAGE = 'ページ情報を読み込めませんでした。一覧を更新してからもう一度お試しください。';
+    private static final String INVALID_PAGE_POSITION_MESSAGE =
+        'ページ情報を読み込めませんでした。一覧を更新してからもう一度お試しください。';
     // 下位層の判定結果を利用者が次の操作を選べる案内へ変換
-    private static final Map<ObjectRecordSearchService.ErrorCode, String> ERROR_MESSAGES_BY_CODE = new Map<ObjectRecordSearchService.ErrorCode, String>{
-        ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY => UNSUPPORTED_METRIC_MESSAGE,
-        ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE => OBJECT_UNAVAILABLE_MESSAGE,
-        ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED => OBJECT_ACCESS_DENIED_MESSAGE,
-        ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE => NAME_FIELD_UNAVAILABLE_MESSAGE,
-        ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED => NAME_FIELD_ACCESS_DENIED_MESSAGE,
-        ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION => INVALID_PAGE_POSITION_MESSAGE
-    };
+    private static final Map<ObjectRecordSearchService.ErrorCode, String> ERROR_MESSAGES_BY_CODE =
+        new Map<ObjectRecordSearchService.ErrorCode, String>{
+            ObjectRecordSearchService.ErrorCode.UNSUPPORTED_METRIC_KEY => UNSUPPORTED_METRIC_MESSAGE,
+            ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE => OBJECT_UNAVAILABLE_MESSAGE,
+            ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED => OBJECT_ACCESS_DENIED_MESSAGE,
+            ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE => NAME_FIELD_UNAVAILABLE_MESSAGE,
+            ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED => NAME_FIELD_ACCESS_DENIED_MESSAGE,
+            ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION => INVALID_PAGE_POSITION_MESSAGE
+        };
 
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
@@ -53,18 +61,16 @@ public with sharing class ObjectRecordSearchController {
      * @return 取得した行と継続位置
      */
     @TestVisible
-    private static ObjectRecordSearchResultWrapper searchRecordsForRequest(ObjectRecordSearchRequestWrapper request, Integer fetchSize) {
+    private static ObjectRecordSearchResultWrapper searchRecordsForRequest(
+        ObjectRecordSearchRequestWrapper request,
+        Integer fetchSize
+    ) {
         try {
             // リクエストの表示キーで検索対象オブジェクトを確定
             String metricKey = request?.metricKey;
-            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
-                metricKey
-            );
+            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(metricKey);
             if (!contextResult.isSuccess()) {
-                String errorMessage = getErrorMessage(
-                    contextResult.errorCode,
-                    SEARCH_ERROR_MESSAGE
-                );
+                String errorMessage = getErrorMessage(contextResult.errorCode, SEARCH_ERROR_MESSAGE);
                 throw createHandledException(errorMessage);
             }
             ObjectRecordSearchContext context = contextResult.context;
@@ -80,10 +86,7 @@ public with sharing class ObjectRecordSearchController {
                 sortSpec
             );
             if (!requestResult.isSuccess()) {
-                String errorMessage = getErrorMessage(
-                    requestResult.errorCode,
-                    SEARCH_ERROR_MESSAGE
-                );
+                String errorMessage = getErrorMessage(requestResult.errorCode, SEARCH_ERROR_MESSAGE);
                 throw createHandledException(errorMessage);
             }
             ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = requestResult.searchQueryRequest;
@@ -94,10 +97,7 @@ public with sharing class ObjectRecordSearchController {
             // 既存カーソルの位置からページを取得
             Database.CursorFetchResult records = selector.searchRecords(searchQueryRequest);
             // 検索結果を LWC 返却用の行とページ状態へ変換
-            ObjectRecordSearchResultWrapper result = service.createSearchResult(
-                searchQueryRequest,
-                records
-            );
+            ObjectRecordSearchResultWrapper result = service.createSearchResult(searchQueryRequest, records);
             return result;
         } catch (AuraHandledException e) {
             throw e;
@@ -117,22 +117,14 @@ public with sharing class ObjectRecordSearchController {
     public static ObjectRecordSearchDeleteWrapper deleteRecords(String metricKey, List<Id> recordIds) {
         try {
             // 削除対象オブジェクトの権限と表示設定を確定
-            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(
-                metricKey
-            );
+            ObjectRecordSearchService.SearchContextResult contextResult = service.resolveSearchContext(metricKey);
             if (!contextResult.isSuccess()) {
-                String errorMessage = getErrorMessage(
-                    contextResult.errorCode,
-                    DELETE_ERROR_MESSAGE
-                );
+                String errorMessage = getErrorMessage(contextResult.errorCode, DELETE_ERROR_MESSAGE);
                 throw createHandledException(errorMessage);
             }
             ObjectRecordSearchContext context = contextResult.context;
             ObjectRecordSearchConfigWrapper config = context.config;
-            Boolean canDeleteRecords = service.canDeleteRecords(
-                config,
-                recordIds
-            );
+            Boolean canDeleteRecords = service.canDeleteRecords(config, recordIds);
             // 削除対象がない場合も要求件数を画面へ返せる結果にする
             if (!canDeleteRecords) {
                 ObjectRecordSearchDeleteWrapper emptyResult = service.createDeleteResult(
@@ -144,16 +136,10 @@ public with sharing class ObjectRecordSearchController {
             // 削除要求された ID を重複のない検索条件へ変換
             Set<Id> recordIdsToDelete = new Set<Id>(recordIds);
             // Selector 内で ID 条件の動的 SOQL と bind 値を組み立てて実行
-            List<SObject> recordsToDelete = selector.getRecordsById(
-                config.objectApiName,
-                recordIdsToDelete
-            );
+            List<SObject> recordsToDelete = selector.getRecordsById(config.objectApiName, recordIdsToDelete);
             // 部分成功を許容した DML 結果を画面向け結果へ変換
             List<Database.DeleteResult> deleteResults = Database.delete(recordsToDelete, false, AccessLevel.USER_MODE);
-            ObjectRecordSearchDeleteWrapper result = service.createDeleteResult(
-                recordIds,
-                deleteResults
-            );
+            ObjectRecordSearchDeleteWrapper result = service.createDeleteResult(recordIds, deleteResults);
             return result;
         } catch (AuraHandledException e) {
             throw e;

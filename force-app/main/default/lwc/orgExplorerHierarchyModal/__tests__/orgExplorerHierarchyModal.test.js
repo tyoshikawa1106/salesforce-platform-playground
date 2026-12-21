@@ -5,7 +5,16 @@ afterEach(() => document.body.replaceChildren());
 it('標準ヘッダーへロール名を渡し、重複ラベルなしで直下行を表示する', async () => {
     const modal = createElement('c-org-explorer-hierarchy-modal', { is: OrgExplorerHierarchyModal });
     modal.label = '本部';
-    modal.hierarchy = { listLabel: '下位ロール', hasChildren: true, children: Array.from({ length: 2 }, (_, i) => ({ key: `role${i}`, label: `支部${i}`, selectLabel: `支部${i}を選択`, summary: `メンバー ${i}人 ｜ 下位ロール 0件` })) };
+    modal.hierarchy = {
+        listLabel: '下位ロール',
+        hasChildren: true,
+        children: Array.from({ length: 2 }, (_, i) => ({
+            key: `role${i}`,
+            label: `支部${i}`,
+            selectLabel: `支部${i}を選択`,
+            summary: `メンバー ${i}人 ｜ 下位ロール 0件`
+        }))
+    };
     const closeHandler = jest.fn();
     modal.closeHandler = closeHandler;
     document.body.appendChild(modal);
@@ -26,7 +35,12 @@ it('標準ヘッダーへロール名を渡し、重複ラベルなしで直下�
 it('末端ロールを空状態で表示し、閉じる操作では選択結果を返さない', () => {
     const modal = createElement('c-org-explorer-hierarchy-modal', { is: OrgExplorerHierarchyModal });
     modal.label = '末端';
-    modal.hierarchy = { listLabel: '下位ロール', emptyMessage: '直下の下位ロールはありません。', hasChildren: false, children: [] };
+    modal.hierarchy = {
+        listLabel: '下位ロール',
+        emptyMessage: '直下の下位ロールはありません。',
+        hasChildren: false,
+        children: []
+    };
     modal.closeHandler = jest.fn();
     document.body.appendChild(modal);
     expect(modal.shadowRoot.textContent).toContain('直下の下位ロールはありません。');

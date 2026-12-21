@@ -3,17 +3,19 @@
  */
 @IsTest
 private with sharing class TestDataDeleteBatchTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static Boolean deletionAllowed = OrgEnvironment.isSandbox();
-    private static String environmentError = deletionAllowed ? '' : 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
+    private static String environmentError = deletionAllowed
+        ? ''
+        : 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
 
     /**
      * テストデータ削除バッチ
      */
     private class Context implements Database.BatchableContext {
         private Id jobId;
+
         /**
          * 標準ジョブをfinish用に保持
          * @param jobId テスト内の標準ジョブ
@@ -21,6 +23,7 @@ private with sharing class TestDataDeleteBatchTest {
         private Context(Id jobId) {
             this.jobId = jobId;
         }
+
         /**
          * 現在のジョブを返却
          * @return テスト対象のジョブ
@@ -28,6 +31,7 @@ private with sharing class TestDataDeleteBatchTest {
         public Id getJobId() {
             return this.jobId;
         }
+
         /**
          * 子ワーカーなしのコンテキストを表現
          * @return 子ワーカージョブなし
@@ -58,14 +62,9 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position);
             Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'TestDataDeleteBatch'
-                AND
-                    JobType = 'BatchApex'
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex'
             ];
             Assert.areEqual(1, batchJobCount);
             System.abortJob(jobId);
@@ -93,16 +92,9 @@ private with sharing class TestDataDeleteBatchTest {
             batch.finish(context);
             Assert.areEqual(environmentError, readState(batch).errorMessage);
             List<AsyncApexJob> next = [
-                SELECT
-                     Id
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'TestDataDeleteBatch'
-                AND
-                    JobType = 'BatchApex'
-                AND
-                    Id !=: currentJob
+                SELECT Id
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex' AND Id != :currentJob
             ];
             Assert.areEqual(deletionAllowed ? 1 : 0, next.size());
             Assert.areEqual(deletionAllowed ? 0 : 1, Limits.getEmailInvocations());
@@ -110,7 +102,9 @@ private with sharing class TestDataDeleteBatchTest {
                 new TestDataDeleteBatch(last).start(new Context(currentJob));
                 Assert.fail();
             } catch (TestDataDeleteBatch.DeleteRunException e) {
-                Assert.isTrue(deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError);
+                Assert.isTrue(
+                    deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError
+                );
             }
             System.abortJob(currentJob);
             if (deletionAllowed) {
@@ -143,14 +137,9 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(current.position, readState(batch).position);
             Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'TestDataDeleteBatch'
-                AND
-                    JobType = 'BatchApex'
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex'
             ];
             Assert.areEqual(1, batchJobCount);
             System.abortJob(jobId);
@@ -165,7 +154,8 @@ private with sharing class TestDataDeleteBatchTest {
     static void testExecute4() {
         System.runAs(testAdminUser) {
             List<Account> accounts = new List<Account>{
-                new Account(Name = '任意の名称A'), new Account(Name = '任意の名称B')
+                new Account(Name = '任意の名称A'),
+                new Account(Name = '任意の名称B')
             };
             insert accounts;
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
@@ -175,20 +165,14 @@ private with sharing class TestDataDeleteBatchTest {
                 Id jobId = Database.executeBatch(new TestDataDeleteBatch(plan), 2);
                 Test.stopTest();
                 Integer accountCount = [
-                    SELECT
-                         COUNT()
-                    FROM
-                        Account
+                    SELECT COUNT()
+                    FROM Account
                 ];
                 Assert.areEqual(0, accountCount);
                 List<AsyncApexJob> jobs = [
-                    SELECT
-                         Status
-                        ,NumberOfErrors
-                    FROM
-                        AsyncApexJob
-                    WHERE
-                        Id =: jobId
+                    SELECT Status, NumberOfErrors
+                    FROM AsyncApexJob
+                    WHERE Id = :jobId
                 ];
                 Assert.areEqual('Completed', jobs[0].Status);
                 Assert.areEqual(0, jobs[0].NumberOfErrors);
@@ -203,10 +187,8 @@ private with sharing class TestDataDeleteBatchTest {
                 batch.execute(null, accounts);
                 Test.stopTest();
                 Integer remainingAccountCount = [
-                    SELECT
-                         COUNT()
-                    FROM
-                        Account
+                    SELECT COUNT()
+                    FROM Account
                 ];
                 Assert.areEqual(2, remainingAccountCount);
                 Assert.areEqual(environmentError, readState(batch).errorMessage);
@@ -235,17 +217,13 @@ private with sharing class TestDataDeleteBatchTest {
             Test.startTest();
             batch.execute(null, firstScope);
             Integer contactCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Contact
+                SELECT COUNT()
+                FROM Contact
             ];
             Assert.areEqual(deletionAllowed ? 1 : 2, contactCount);
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(1, accountCount);
             TestDataDeleteBatch restored = (TestDataDeleteBatch) JSON.deserialize(
@@ -255,17 +233,13 @@ private with sharing class TestDataDeleteBatchTest {
             restored.execute(null, secondScope);
             Test.stopTest();
             Integer remainingContactCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Contact
+                SELECT COUNT()
+                FROM Contact
             ];
             Assert.areEqual(deletionAllowed ? 0 : 2, remainingContactCount);
             Integer remainingAccountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(1, remainingAccountCount);
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
@@ -306,10 +280,8 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'));
             Assert.areEqual(environmentError, result.get('errorMessage'));
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(deletionAllowed ? 0 : 2, accountCount);
             Assert.areEqual(deletionAllowed ? 1 : 0, result.get('failureCount'));
@@ -339,10 +311,8 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(1, Limits.getEmailInvocations());
             Test.stopTest();
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(1, accountCount);
         }
@@ -355,7 +325,10 @@ private with sharing class TestDataDeleteBatchTest {
      */
     private static TestDataDeleteBatchWrapper readState(TestDataDeleteBatch batch) {
         Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(batch));
-        return (TestDataDeleteBatchWrapper) JSON.deserialize(JSON.serialize(state.get('wrapper')), TestDataDeleteBatchWrapper.class);
+        return (TestDataDeleteBatchWrapper) JSON.deserialize(
+            JSON.serialize(state.get('wrapper')),
+            TestDataDeleteBatchWrapper.class
+        );
     }
 
     /**

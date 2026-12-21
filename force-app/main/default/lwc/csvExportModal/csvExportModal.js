@@ -88,7 +88,10 @@ export default class CsvExportModal extends LightningModal {
             // 件数取得を再開できるように閉じて開き直す手順を表示
             if (this.isCurrent())
                 // 件数取得の失敗時にダイアログの開き直しを案内
-                this.error = getApexMessage(error, '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。');
+                this.error = getApexMessage(
+                    error,
+                    '検索結果の件数を取得できませんでした。閉じてもう一度お試しください。'
+                );
         }
     }
 
@@ -115,7 +118,9 @@ export default class CsvExportModal extends LightningModal {
      */
     get confirmation() {
         // 件数の未確定とゼロ件を区別
-        return this.exportSubject && this.period !== 'results' ? this.exportSubject + 'をCSV出力しますか？' : confirmationText(this.period, this.range, this.selection?.count);
+        return this.exportSubject && this.period !== 'results'
+            ? this.exportSubject + 'をCSV出力しますか？'
+            : confirmationText(this.period, this.range, this.selection?.count);
     }
 
     /**
@@ -143,7 +148,7 @@ export default class CsvExportModal extends LightningModal {
         // ページ取得中も同じ確認画面で進捗とエラーを扱う。
         try {
             // 終了したページだけを進捗に加える。
-            await this.buildFile(this.selection, this.isCurrent, rows => {
+            await this.buildFile(this.selection, this.isCurrent, (rows) => {
                 // 中断済みの画面に進捗を反映しない。
                 if (this.isCurrent())
                     // 完了したページまでの出力件数を進捗欄に反映

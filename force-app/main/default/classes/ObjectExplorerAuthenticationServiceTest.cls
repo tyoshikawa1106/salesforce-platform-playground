@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerAuthenticationServiceTest {
-
     private static ObjectExplorerAuthenticationService service = new ObjectExplorerAuthenticationService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -15,12 +14,18 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
     static void testCreateAuthenticationState() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, Object> configured = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.Configured);
-            Map<String, Object> required = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.NotConfigured);
-            Map<String, Object> unknown = service.createAuthenticationState(ConnectApi.CredentialAuthenticationStatus.Unknown);
+            Map<String, Object> configured = service.createAuthenticationState(
+                ConnectApi.CredentialAuthenticationStatus.Configured
+            );
+            Map<String, Object> required = service.createAuthenticationState(
+                ConnectApi.CredentialAuthenticationStatus.NotConfigured
+            );
+            Map<String, Object> unknown = service.createAuthenticationState(
+                ConnectApi.CredentialAuthenticationStatus.Unknown
+            );
             Map<String, Object> missing = service.createAuthenticationState(null);
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'status', 'message'}, configured.keySet());
+            Assert.areEqual(new Set<String>{ 'status', 'message' }, configured.keySet());
             Assert.areEqual('AUTHENTICATED', configured.get('status'));
             Assert.areEqual('', configured.get('message'));
             Assert.areEqual('REQUIRED', required.get('status'));
@@ -37,10 +42,18 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
     static void testCreateAuthenticationFailure() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, Object> rejected = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-AUTH-401]'));
-            Map<String, Object> forbidden = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-API-HTTP-403]'));
-            Map<String, Object> internalFailure = service.createAuthenticationFailure(new QueryException('PRIVATE_VALUE [OE-AUTH-401]'));
-            Map<String, Object> mismatch = service.createAuthenticationFailure(new SalesforceApiClient.IntegrationException('[OE-IDENTITY-MISMATCH]'));
+            Map<String, Object> rejected = service.createAuthenticationFailure(
+                new SalesforceApiClient.IntegrationException('[OE-AUTH-401]')
+            );
+            Map<String, Object> forbidden = service.createAuthenticationFailure(
+                new SalesforceApiClient.IntegrationException('[OE-API-HTTP-403]')
+            );
+            Map<String, Object> internalFailure = service.createAuthenticationFailure(
+                new QueryException('PRIVATE_VALUE [OE-AUTH-401]')
+            );
+            Map<String, Object> mismatch = service.createAuthenticationFailure(
+                new SalesforceApiClient.IntegrationException('[OE-IDENTITY-MISMATCH]')
+            );
             Test.stopTest();
             Assert.areEqual('REQUIRED', rejected.get('status'));
             Assert.areEqual('UNAVAILABLE', forbidden.get('status'));
@@ -65,12 +78,24 @@ private with sharing class ObjectExplorerAuthenticationServiceTest {
 
             // 未指定・別ホスト・類似ホストの認証 URL の拒否
             String origin = Url.getOrgDomainUrl().toExternalForm();
-            for (String invalid : new List<String>{null, '', 'javascript:alert(1)', 'https://example.com/auth', origin + '.example.com/auth', origin + '@example.com/auth'}) {
+            for (
+                String invalid : new List<String>{
+                    null,
+                    '',
+                    'javascript:alert(1)',
+                    'https://example.com/auth',
+                    origin + '.example.com/auth',
+                    origin + '@example.com/auth'
+                }
+            ) {
                 try {
                     service.requireAuthenticationUrl(invalid);
                     Assert.fail();
                 } catch (AuraHandledException e) {
-                    Assert.areEqual('[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。', e.getMessage());
+                    Assert.areEqual(
+                        '[OE-AUTH-URL] API認証の開始URLを取得できませんでした。システム管理者にお問い合わせください。',
+                        e.getMessage()
+                    );
                 }
             }
             Test.stopTest();

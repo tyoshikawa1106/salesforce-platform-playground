@@ -9,7 +9,14 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 import ACCOUNT_OBJECT from '@salesforce/schema/Account';
 import searchAccounts from '@salesforce/apex/AccountMassUpdateController.searchAccounts';
 import saveAccounts from '@salesforce/apex/AccountMassUpdateController.saveAccounts';
-import { MASTER_RECORD_TYPE_ID, applyEdit, buildRows, buildSaveRequest, retainFailedChanges, validateSearch } from './accountMassUpdateLogic';
+import {
+    MASTER_RECORD_TYPE_ID,
+    applyEdit,
+    buildRows,
+    buildSaveRequest,
+    retainFailedChanges,
+    validateSearch
+} from './accountMassUpdateLogic';
 
 /**
  * 取引先の一括更新
@@ -21,8 +28,16 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
 
     /** 表示列と列ごとの設定 */
     get table() {
-        return this.tableView([['取引先名', 220, 'name'], ['所有者', 240], ['業種', 200], ['種別', 180], ['評価', 160],
-            ['作成日時', 180, 'created'], ['最終更新日時', 180, 'modified'], ['状態', 220, 'status']]);
+        return this.tableView([
+            ['取引先名', 220, 'name'],
+            ['所有者', 240],
+            ['業種', 200],
+            ['種別', 180],
+            ['評価', 160],
+            ['作成日時', 180, 'created'],
+            ['最終更新日時', 180, 'modified'],
+            ['状態', 220, 'status']
+        ]);
     }
 
     /**
@@ -142,7 +157,8 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
                     // Salesforceから返った失敗の取得元を診断表示
                     this.reportClientError(error, 'handlePicklists', 'wire');
                     // 選択肢が不明な項目を編集できない理由を表示
-                    this.errorMessage = '一部の選択肢を取得できませんでした。該当する項目は編集できません。再検索して取得し直してください。';
+                    this.errorMessage =
+                        '一部の選択肢を取得できませんでした。該当する項目は編集できません。再検索して取得し直してください。';
                 } else {
                     // 取得に成功したタイプの選択肢だけを再利用
                     this.picklists = { ...this.picklists, [this.activeRecordTypeId]: data.picklistFieldValues || {} };
@@ -232,7 +248,9 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
             return 'このページに表示できる法人取引先はありません。次のページへ進めます。';
         }
         // 先頭の該当なしと前ページに戻れる状態を区別
-        return this.pageIndex > 0 ? 'このページに表示できる法人取引先はありません。前のページへ戻れます。' : '条件に一致する法人取引先はありません。';
+        return this.pageIndex > 0
+            ? 'このページに表示できる法人取引先はありません。前のページへ戻れます。'
+            : '条件に一致する法人取引先はありません。';
     }
 
     /**
@@ -372,9 +390,15 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
             // 入力を破棄する場合だけ確認
             if (this.changeCount) {
                 // 検索とページ移動の目的を確認文に示す。
-                const message = searching ? '未保存の変更を破棄して再検索しますか？' : '未保存の変更を破棄してページを移動しますか？';
+                const message = searching
+                    ? '未保存の変更を破棄して再検索しますか？'
+                    : '未保存の変更を破棄してページを移動しますか？';
                 // キャンセルと古い画面の同意からは照会しない。
-                const confirmed = await LightningConfirm.open({ message, label: '変更の破棄を確認', variant: 'header' });
+                const confirmed = await LightningConfirm.open({
+                    message,
+                    label: '変更の破棄を確認',
+                    variant: 'header'
+                });
                 // 現在の画面で確認できた場合だけ取得へ進む。
                 if (!confirmed || request !== this.navigationRequest)
                     // キャンセル済みまたは失効した移動を中止
@@ -397,7 +421,9 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
             // 診断用に操作を区別
             this.reportClientError(error, searching ? 'handleSearch' : 'handlePage', 'processing');
             // 未保存の変更を維持して再操作を案内する。
-            this.errorMessage = searching ? '検索できませんでした。条件と権限を確認して再実行してください。' : 'ページを取得できませんでした。再実行してください。';
+            this.errorMessage = searching
+                ? '検索できませんでした。条件と権限を確認して再実行してください。'
+                : 'ページを取得できませんでした。再実行してください。';
         } finally {
             // 古い確認や照会の終了では新しい操作を解放しない。
             if (request === this.navigationRequest)
@@ -502,8 +528,10 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
                     // 保存処理の例外を診断欄に記録
                     this.reportClientError(error, 'handleSave', 'processing');
                 // 不確実な応答では入力を保持し再検索を案内
-                this.errorMessage =
-                    getApexMessage(error, '保存結果を確認できませんでした。再検索して現在の値を確認してください。');
+                this.errorMessage = getApexMessage(
+                    error,
+                    '保存結果を確認できませんでした。再検索して現在の値を確認してください。'
+                );
             } finally {
                 // 部分失敗でも残りの編集を再開
                 this.busy = false;
@@ -656,13 +684,6 @@ export default class AccountMassUpdate extends TableColumnsMixin(LightningElemen
      */
     refreshRows() {
         // 変更経路を共通化してハイライトと入力値の不整合を防止
-        this.rows = buildRows(
-            this.records,
-            this.changes,
-            this.errors,
-            this.editableFields,
-            this.picklists,
-            this.busy
-        );
+        this.rows = buildRows(this.records, this.changes, this.errors, this.editableFields, this.picklists, this.busy);
     }
 }

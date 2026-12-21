@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageSelectorTest {
-
     private static CaseEmailMessageSelector selector = new CaseEmailMessageSelector();
     private static CaseEmailMessageService service = new CaseEmailMessageService();
 
@@ -202,7 +201,6 @@ private with sharing class CaseEmailMessageSelectorTest {
      * @return メール履歴の指定ページ
      */
     private static CaseEmailMessageWrapper getPage(CaseEmailMessageService.PageQuery pageQuery) {
-
         Database.PaginationCursor paginationCursor = pageQuery.paginationCursor;
         if (paginationCursor == null) {
             paginationCursor = selector.getPaginationCursorByCaseId(pageQuery.caseId);

@@ -35,10 +35,17 @@ describe('取引先一括更新の画面ロジック', () => {
             { ...record, RecordTypeId: recordTypeId, Rating: null },
             { ...record, Id: '001000000000002AAA', RecordTypeId: '012000000000001AAA', Rating: null }
         ];
-        const rows = buildRows(records, {}, {}, ['Rating'], {
-            '012000000000000AAA': { Rating: { values: masterValues } },
-            '012000000000001AAA': { Rating: { values: customValues } }
-        }, false);
+        const rows = buildRows(
+            records,
+            {},
+            {},
+            ['Rating'],
+            {
+                '012000000000000AAA': { Rating: { values: masterValues } },
+                '012000000000001AAA': { Rating: { values: customValues } }
+            },
+            false
+        );
         expect(rows[0].ratingOptions).toEqual([{ label: '-- なし --', value: '' }, ...masterValues]);
         expect(rows[1].ratingOptions).toEqual([{ label: '-- なし --', value: '' }, ...customValues]);
         expect(rows.every((row) => !row.ratingDisabled)).toBe(true);
@@ -70,7 +77,9 @@ describe('取引先一括更新の画面ロジック', () => {
     it('終了日当日や片側だけの日付は許可し、逆転を拒否する', () => {
         expect(validateSearch({ startDate: '2026-09-24', endDate: '2026-09-24' })).toBe('');
         expect(validateSearch({ startDate: '2026-09-24' })).toBe('');
-        expect(validateSearch({ startDate: '2026-09-25', endDate: '2026-09-24' })).toBe('「作成日 FROM」には「作成日 TO」以前の日付を指定してください。');
+        expect(validateSearch({ startDate: '2026-09-25', endDate: '2026-09-24' })).toBe(
+            '「作成日 FROM」には「作成日 TO」以前の日付を指定してください。'
+        );
     });
     it('行の変更表示・エラー・権限とレコードタイプ別選択肢を合成する', () => {
         const rows = buildRows(

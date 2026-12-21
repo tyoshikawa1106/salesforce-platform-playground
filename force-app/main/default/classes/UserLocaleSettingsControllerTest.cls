@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserLocaleSettingsControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -31,25 +30,15 @@ private with sharing class UserLocaleSettingsControllerTest {
             Test.startTest();
             // 本人の言語と地域だけを保存
             List<User> beforeRecords = [
-                SELECT
-                     TimeZoneSidKey
-                    ,EmailEncodingKey
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT TimeZoneSidKey, EmailEncodingKey
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             UserLocaleSettingsWrapper validResult = UserLocaleSettingsController.saveSettings('en_US', 'en_GB');
             List<User> records = [
-                SELECT
-                     LanguageLocaleKey
-                    ,LocaleSidKey
-                    ,TimeZoneSidKey
-                    ,EmailEncodingKey
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT LanguageLocaleKey, LocaleSidKey, TimeZoneSidKey, EmailEncodingKey
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             Assert.areEqual('', validResult.errorMessage);
             Assert.areEqual('en_US', records[0].LanguageLocaleKey);

@@ -2,7 +2,6 @@
  * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateWrapper {
-
     // 利用者へ返す拒否理由
     @AuraEnabled
     public String errorMessage { get; set; }
@@ -77,7 +76,9 @@ public with sharing class AccountMassUpdateWrapper {
      * 取引先一括更新の行別結果と対象項目
      */
     public class AccountSaveResult {
-        private final Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        private final Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
 
         /**
          * Salesforce の本文と参照可能な対象項目の表示
@@ -108,12 +109,18 @@ public with sharing class AccountMassUpdateWrapper {
             // Salesforce が返した順序で重複を除く。
             List<String> reasons = new List<String>();
             for (Database.Error failure : errors ?? new List<Database.Error>()) {
-                String reason = describeAccountSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode());
+                String reason = describeAccountSaveReason(
+                    failure.getFields(),
+                    failure.getMessage(),
+                    failure.getStatusCode()
+                );
                 if (!reasons.contains(reason)) {
                     reasons.add(reason);
                 }
             }
-            return reasons.isEmpty() ? '入力値、入力規則、所有者変更権限を確認してください。' : String.join(reasons, '\n');
+            return reasons.isEmpty()
+                ? '入力値、入力規則、所有者変更権限を確認してください。'
+                : String.join(reasons, '\n');
         }
 
         /**

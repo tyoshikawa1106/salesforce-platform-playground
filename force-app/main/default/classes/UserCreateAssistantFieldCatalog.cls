@@ -2,7 +2,6 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldCatalog {
-
     // ユーザー編集ページに対応する項目をセクション順に列挙
     private static final List<String> STANDARD_GROUPS = new List<String>{
         '一般情報|LastName UserRoleId FirstName UserLicenseId Alias ProfileId Email IsActive Username UserPermissionsMarketingUser CommunityNickname UserPermissionsOfflineUser Title UserPermissionsKnowledgeUser CompanyName UserPermissionsInteractionUser Department UserPermissionsSupportUser Division UserPermissionsSiteforceContributorUser UserPermissionsSiteforcePublisherUser UserPermissionsWorkDotComUserFeature UserPermissionsJigsawProspectingUser JigsawImportLimitOverride UserPermissionsSFContentUser ForecastEnabled CallCenterId Phone Extension Fax MobilePhone EmailEncodingKey EmployeeNumber IndividualId',
@@ -14,16 +13,26 @@ public with sharing class UserCreateAssistantFieldCatalog {
     };
     // 従来から書き込み可能な場合だけ表示している任意機能の項目
     private static final Set<String> OPTIONAL_LAYOUT_FIELDS = new Set<String>{
-        'UserPermissionsWorkDotComUserFeature', 'UserPermissionsJigsawProspectingUser', 'JigsawImportLimitOverride'
+        'UserPermissionsWorkDotComUserFeature',
+        'UserPermissionsJigsawProspectingUser',
+        'JigsawImportLimitOverride'
     };
     // 標準項目の表示順と、個別の項目名から参照できるセクション定義
     private static final List<String> STANDARD_NAMES = new List<String>();
-    private static final Map<String,String> STANDARD_SECTIONS = new Map<String,String>();
+    private static final Map<String, String> STANDARD_SECTIONS = new Map<String, String>();
     // 固定項目はサーバーが選択元の保存済み値から解決
-    private static final Set<String> LOCKED = new Set<String>{'ProfileId', 'UserRoleId', 'UserLicenseId'};
+    private static final Set<String> LOCKED = new Set<String>{ 'ProfileId', 'UserRoleId', 'UserLicenseId' };
     // 組織の既定値があっても画面で明示的に指定する基本項目
     private static final Set<String> REQUIRED = new Set<String>{
-        'LastName','Alias','Email','Username','TimeZoneSidKey','LocaleSidKey','LanguageLocaleKey','EmailEncodingKey','IsActive'
+        'LastName',
+        'Alias',
+        'Email',
+        'Username',
+        'TimeZoneSidKey',
+        'LocaleSidKey',
+        'LanguageLocaleKey',
+        'EmailEncodingKey',
+        'IsActive'
     };
     // 管理画面以外の標準属性、認証やログインに関わる派生属性を除外
     private static final Pattern EXCLUDED_STANDARD = Pattern.compile(
@@ -31,21 +40,39 @@ public with sharing class UserCreateAssistantFieldCatalog {
     );
     // 複合位置と暗号化テキストは表示・保存の対象外
     private static final Set<Schema.DisplayType> EXCLUDED_TYPES = new Set<Schema.DisplayType>{
-        Schema.DisplayType.EncryptedString, Schema.DisplayType.Location
+        Schema.DisplayType.EncryptedString,
+        Schema.DisplayType.Location
     };
     // 基本入力と Salesforce の型の対応
-    private static final Map<String,String> INPUT_TYPES = new Map<String,String>{
-        'STRING'=>'text','TEXTAREA'=>'textarea','EMAIL'=>'email','URL'=>'url','PHONE'=>'tel',
-        'INTEGER'=>'number','LONG'=>'number','DOUBLE'=>'number','CURRENCY'=>'number','PERCENT'=>'number',
-        'DATE'=>'date','DATETIME'=>'datetime','TIME'=>'time','BOOLEAN'=>'checkbox','PICKLIST'=>'picklist',
-        'MULTIPICKLIST'=>'multipicklist','REFERENCE'=>'reference','COMBOBOX'=>'text'
+    private static final Map<String, String> INPUT_TYPES = new Map<String, String>{
+        'STRING' => 'text',
+        'TEXTAREA' => 'textarea',
+        'EMAIL' => 'email',
+        'URL' => 'url',
+        'PHONE' => 'tel',
+        'INTEGER' => 'number',
+        'LONG' => 'number',
+        'DOUBLE' => 'number',
+        'CURRENCY' => 'number',
+        'PERCENT' => 'number',
+        'DATE' => 'date',
+        'DATETIME' => 'datetime',
+        'TIME' => 'time',
+        'BOOLEAN' => 'checkbox',
+        'PICKLIST' => 'picklist',
+        'MULTIPICKLIST' => 'multipicklist',
+        'REFERENCE' => 'reference',
+        'COMBOBOX' => 'text'
     };
     // 同じ要求の項目検証と表示で利用する User の Describe
-    private static final Map<String, Schema.SObjectField> USER_FIELDS = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+    private static final Map<String, Schema.SObjectField> USER_FIELDS = User.SObjectType.getDescribe(
+        SObjectDescribeOptions.DEFERRED
+    ).fields.getMap();
 
     // 組織で住所コードを参照できる場合は、対応する住所文字列の重複表示を防ぐ
-    private static final Map<String,Schema.SObjectField> ADDRESS_CODES = new Map<String,Schema.SObjectField>{
-        'State' => USER_FIELDS.get('StateCode'), 'Country' => USER_FIELDS.get('CountryCode')
+    private static final Map<String, Schema.SObjectField> ADDRESS_CODES = new Map<String, Schema.SObjectField>{
+        'State' => USER_FIELDS.get('StateCode'),
+        'Country' => USER_FIELDS.get('CountryCode')
     };
 
     // 標準画面の順序と照会での優先順を明示した項目名一覧
@@ -65,10 +92,10 @@ public with sharing class UserCreateAssistantFieldCatalog {
      * 参照可能な項目のセクション分類
      * @return API 名からセクション表示名への対応
      */
-    public Map<String,String> getFieldGroups() {
+    public Map<String, String> getFieldGroups() {
         // 繰り返し取得しても以前の項目名を残さない
         this.orderedNames = new List<String>();
-        Map<String,String> groups = new Map<String,String>();
+        Map<String, String> groups = new Map<String, String>();
         Set<String> remainingNames = USER_FIELDS.keySet().clone();
         // 設定画面の順序で標準項目を登録
         for (String name : STANDARD_NAMES) {
@@ -99,7 +126,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
      * @param groups グループ別の入力データ
      * @param name 対象項目のAPI名
      */
-    private void addFormField(Map<String,String> groups, String name) {
+    private void addFormField(Map<String, String> groups, String name) {
         Schema.DescribeFieldResult field = getUserField(name);
         // 組織で利用できる項目だけを分類
         if (field == null) {
@@ -184,8 +211,13 @@ public with sharing class UserCreateAssistantFieldCatalog {
      */
     public static Boolean isRequired(Schema.DescribeFieldResult field) {
         // システム既定値を持つ項目に過剰な入力を要求しない
-        return REQUIRED.contains(field.getName()) || (field.getType() != Schema.DisplayType.Boolean
-            && !field.isNillable() && !field.isDefaultedOnCreate() && field.isCreateable());
+        return (
+            REQUIRED.contains(field.getName()) ||
+            (field.getType() != Schema.DisplayType.Boolean &&
+                !field.isNillable() &&
+                !field.isDefaultedOnCreate() &&
+                field.isCreateable())
+        );
     }
 
     /**
@@ -223,7 +255,7 @@ public with sharing class UserCreateAssistantFieldCatalog {
         Schema.SObjectField nameField = target.fields.getMap().get('Name');
         // 関連先の共有は照会時のユーザーモードで適用
         return target.isAccessible() && nameField != null && nameField.getDescribe().isAccessible()
-            ? field.getRelationshipName() : null;
+            ? field.getRelationshipName()
+            : null;
     }
-
 }

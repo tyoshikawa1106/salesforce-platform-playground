@@ -23,11 +23,9 @@ jest.mock(
     { virtual: true }
 );
 
-jest.mock(
-    '@salesforce/apex/CaseEmailMessageController.getEmailMessages',
-    () => ({ default: jest.fn() }),
-    { virtual: true }
-);
+jest.mock('@salesforce/apex/CaseEmailMessageController.getEmailMessages', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 const paginationCursor = { cursorId: 'pagination-cursor' };
 
@@ -107,7 +105,6 @@ async function flushPromises() {
  * 件数とページの応答を順に通知する
  */
 async function emitCountAndPage(count, page) {
-
     getEmailMessages.mockResolvedValueOnce(page);
     getEmailMessageCount.emit(count);
     await flushPromises();
@@ -148,55 +145,65 @@ describe('c-case-email-message-list', () => {
         expect(element.shadowRoot.textContent).not.toContain('メールメッセージを読み込めませんでした。');
     });
 
-    it.each(['initial', 'more'])('preserves count errors after an in-flight %s page and recovers on refresh', async (phase) => {
-        const element = createComponent();
-        if (phase === 'more') {
-            await emitCountAndPage(100, initialPage);
+    it.each(['initial', 'more'])(
+        'preserves count errors after an in-flight %s page and recovers on refresh',
+        async (phase) => {
+            const element = createComponent();
+            if (phase === 'more') {
+                await emitCountAndPage(100, initialPage);
+            }
+            let finishPage;
+            getEmailMessages.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishPage = resolve;
+                    })
+            );
+            if (phase === 'initial') {
+                getEmailMessageCount.emit(100);
+            } else {
+                element.shadowRoot.querySelector('lightning-button').click();
+            }
+            await flushPromises();
+            getEmailMessageCount.error({ message: '件数取得失敗' });
+            await flushPromises();
+            const callsBeforeCompletion = getEmailMessages.mock.calls.length;
+            finishPage(phase === 'initial' ? initialPage : nextPage);
+            await flushPromises();
+            await flushPromises();
+
+            expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+                '件数取得失敗'
+            );
+            expect(element.shadowRoot.querySelector('ul.slds-timeline')).toBeNull();
+            expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ');
+            expect(getEmailMessages).toHaveBeenCalledTimes(callsBeforeCompletion);
+            expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
+
+            refreshApex.mockImplementationOnce(async () => {
+                getEmailMessageCount.emit(0);
+            });
+
+            getEmailMessages.mockResolvedValueOnce(emptyPage);
+            element.shadowRoot.querySelector('lightning-button-icon').click();
+            await flushPromises();
+            await flushPromises();
+            expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
+            expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ (0)');
+            expect(getEmailMessages).toHaveBeenCalledTimes(callsBeforeCompletion + 1);
         }
-        let finishPage;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
-            finishPage = resolve;
-        }));
-        if (phase === 'initial') {
-
-            getEmailMessageCount.emit(100);
-        } else {
-            element.shadowRoot.querySelector('lightning-button').click();
-        }
-        await flushPromises();
-        getEmailMessageCount.error({ message: '件数取得失敗' });
-        await flushPromises();
-        const callsBeforeCompletion = getEmailMessages.mock.calls.length;
-        finishPage(phase === 'initial' ? initialPage : nextPage);
-        await flushPromises();
-        await flushPromises();
-
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('件数取得失敗');
-        expect(element.shadowRoot.querySelector('ul.slds-timeline')).toBeNull();
-        expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ');
-        expect(getEmailMessages).toHaveBeenCalledTimes(callsBeforeCompletion);
-        expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
-
-        refreshApex.mockImplementationOnce(async () => {
-            getEmailMessageCount.emit(0);
-        });
-
-        getEmailMessages.mockResolvedValueOnce(emptyPage);
-        element.shadowRoot.querySelector('lightning-button-icon').click();
-        await flushPromises();
-        await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
-        expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ (0)');
-        expect(getEmailMessages).toHaveBeenCalledTimes(callsBeforeCompletion + 1);
-    });
+    );
 
     it('waits for an invalidated initial page before loading a recovered count', async () => {
         const element = createComponent();
         let finishPage;
 
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
-            finishPage = resolve;
-        }));
+        getEmailMessages.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishPage = resolve;
+                })
+        );
         getEmailMessageCount.emit(100);
         await flushPromises();
         getEmailMessageCount.error({ message: '件数取得失敗' });
@@ -219,7 +226,11 @@ describe('c-case-email-message-list', () => {
 
     it('アドレスがないメールはリンクなしの代替ラベルを描画する', async () => {
         const element = createComponent();
-        await emitCountAndPage(1, { emailMessages: [{ ...emailMessages[0], FromAddress: null, ToAddress: '  ' }], hasNextPage: false, nextIndex: 1 });
+        await emitCountAndPage(1, {
+            emailMessages: [{ ...emailMessages[0], FromAddress: null, ToAddress: '  ' }],
+            hasNextPage: false,
+            nextIndex: 1
+        });
         expect(element.shadowRoot.querySelectorAll('a[href^="mailto:"]')).toHaveLength(0);
         expect(element.shadowRoot.textContent).toContain('(差出人なし)');
         expect(element.shadowRoot.textContent).toContain('(宛先なし)');
@@ -228,9 +239,14 @@ describe('c-case-email-message-list', () => {
     it.each(['success', 'failure'])('旧ケースの初期取得が%sでも切替先の件数応答を待つ', async (outcome) => {
         const element = createComponent();
         let finish;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            finish = () => (outcome === 'success' ? resolve(initialPage) : reject(new Error('旧ケース')));
-        })).mockResolvedValueOnce(emptyPage);
+        getEmailMessages
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve, reject) => {
+                        finish = () => (outcome === 'success' ? resolve(initialPage) : reject(new Error('旧ケース')));
+                    })
+            )
+            .mockResolvedValueOnce(emptyPage);
         getEmailMessageCount.emit(8);
         await flushPromises();
         element.recordId = '500000000000002AAA';
@@ -249,47 +265,54 @@ describe('c-case-email-message-list', () => {
         expect(element.shadowRoot.textContent).toContain('このケースに紐づくメールメッセージはありません。');
     });
 
-    it.each(['初回一覧', '再読み込みの件数', '再読み込みの一覧'])('%sの応答を待たずに別ケースを表示し、古い応答で再取得しない', async (phase) => {
-        const element = createComponent();
-        let finish;
-        const pending = new Promise((resolve) => {
-            finish = resolve;
-        });
-        if (phase === '初回一覧') {
-            getEmailMessages.mockReturnValueOnce(pending);
-            getEmailMessageCount.emit(3);
-        } else {
-            await emitCountAndPage(3, initialPage);
-            if (phase === '再読み込みの件数') {
-                refreshApex.mockReturnValueOnce(pending);
-            } else {
-                refreshApex.mockResolvedValueOnce();
+    it.each(['初回一覧', '再読み込みの件数', '再読み込みの一覧'])(
+        '%sの応答を待たずに別ケースを表示し、古い応答で再取得しない',
+        async (phase) => {
+            const element = createComponent();
+            let finish;
+            const pending = new Promise((resolve) => {
+                finish = resolve;
+            });
+            if (phase === '初回一覧') {
                 getEmailMessages.mockReturnValueOnce(pending);
+                getEmailMessageCount.emit(3);
+            } else {
+                await emitCountAndPage(3, initialPage);
+                if (phase === '再読み込みの件数') {
+                    refreshApex.mockReturnValueOnce(pending);
+                } else {
+                    refreshApex.mockResolvedValueOnce();
+                    getEmailMessages.mockReturnValueOnce(pending);
+                }
+                element.shadowRoot.querySelector('lightning-button-icon').click();
             }
-            element.shadowRoot.querySelector('lightning-button-icon').click();
+            await flushPromises();
+            await flushPromises();
+            const calls = getEmailMessages.mock.calls.length;
+            element.recordId = '500000000000002AAA';
+            await flushPromises();
+            getEmailMessages.mockResolvedValueOnce(emptyPage);
+            getEmailMessageCount.emit(0);
+            await flushPromises();
+            await flushPromises();
+            const dom = element.shadowRoot;
+            const title = dom.querySelector('lightning-card').title;
+            const spinner = dom.querySelector('lightning-spinner');
+            finish(initialPage);
+            await flushPromises();
+            await flushPromises();
+            await flushPromises();
+            expect(title).toBe('メールログ (0)');
+            expect(spinner).toBeNull();
+            expect(getEmailMessages).toHaveBeenLastCalledWith({
+                caseId: element.recordId,
+                paginationCursor: null,
+                startIndex: 0
+            });
+            expect(getEmailMessages).toHaveBeenCalledTimes(calls + 1);
+            expect(dom.querySelector('ul.slds-timeline')).toBeNull();
         }
-        await flushPromises();
-        await flushPromises();
-        const calls = getEmailMessages.mock.calls.length;
-        element.recordId = '500000000000002AAA';
-        await flushPromises();
-        getEmailMessages.mockResolvedValueOnce(emptyPage);
-        getEmailMessageCount.emit(0);
-        await flushPromises();
-        await flushPromises();
-        const dom = element.shadowRoot;
-        const title = dom.querySelector('lightning-card').title;
-        const spinner = dom.querySelector('lightning-spinner');
-        finish(initialPage);
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
-        expect(title).toBe('メールログ (0)');
-        expect(spinner).toBeNull();
-        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor: null, startIndex: 0 });
-        expect(getEmailMessages).toHaveBeenCalledTimes(calls + 1);
-        expect(dom.querySelector('ul.slds-timeline')).toBeNull();
-    });
+    );
 
     it('loads the new case when navigation changes during refresh', async () => {
         const element = createComponent();
@@ -298,9 +321,12 @@ describe('c-case-email-message-list', () => {
         refreshApex.mockResolvedValue();
 
         let finishOldRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
-            finishOldRequest = resolve;
-        }));
+        getEmailMessages.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldRequest = resolve;
+                })
+        );
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         await flushPromises();
@@ -313,62 +339,90 @@ describe('c-case-email-message-list', () => {
         finishOldRequest(initialPage);
         await flushPromises();
         await flushPromises();
-        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: '500000000000002AAA', paginationCursor: null, startIndex: 0 });
+        expect(getEmailMessages).toHaveBeenLastCalledWith({
+            caseId: '500000000000002AAA',
+            paginationCursor: null,
+            startIndex: 0
+        });
         expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
         expect(element.shadowRoot.textContent).toContain('このケースに紐づくメールメッセージはありません。');
     });
 
-    it.each(['success', 'failure'])('ignores an old case load-more %s after another case has loaded', async (outcome) => {
-        const element = createComponent();
-        await emitCountAndPage(100, initialPage);
-        await flushPromises();
-        let finishOldRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            finishOldRequest = outcome === 'success' ? () => resolve(nextPage) : () => reject(new Error('古いケースの失敗'));
-        }));
-        element.shadowRoot.querySelector('lightning-button').click();
-        await flushPromises();
+    it.each(['success', 'failure'])(
+        'ignores an old case load-more %s after another case has loaded',
+        async (outcome) => {
+            const element = createComponent();
+            await emitCountAndPage(100, initialPage);
+            await flushPromises();
+            let finishOldRequest;
+            getEmailMessages.mockImplementationOnce(
+                () =>
+                    new Promise((resolve, reject) => {
+                        finishOldRequest =
+                            outcome === 'success'
+                                ? () => resolve(nextPage)
+                                : () => reject(new Error('古いケースの失敗'));
+                    })
+            );
+            element.shadowRoot.querySelector('lightning-button').click();
+            await flushPromises();
 
-        element.recordId = '500000000000002AAA';
-        await flushPromises();
-        const newCursor = { cursorId: 'new-case-cursor' };
+            element.recordId = '500000000000002AAA';
+            await flushPromises();
+            const newCursor = { cursorId: 'new-case-cursor' };
 
-        getEmailMessages.mockResolvedValueOnce({ paginationCursor: newCursor, emailMessages: [{ Id: '02s000000000004AAA', Subject: '新しいケース' }], hasNextPage: true, nextIndex: 50 });
-        getEmailMessageCount.emit(60);
-        await flushPromises();
-        await flushPromises();
-        await flushPromises();
+            getEmailMessages.mockResolvedValueOnce({
+                paginationCursor: newCursor,
+                emailMessages: [{ Id: '02s000000000004AAA', Subject: '新しいケース' }],
+                hasNextPage: true,
+                nextIndex: 50
+            });
+            getEmailMessageCount.emit(60);
+            await flushPromises();
+            await flushPromises();
+            await flushPromises();
 
-        // 旧ケースの応答後も、新しいケースの追加取得中は操作をロック
-        let finishNewRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
-            finishNewRequest = resolve;
-        }));
-        element.shadowRoot.querySelector('lightning-button').click();
-        await flushPromises();
-        finishOldRequest();
-        await flushPromises();
-        await flushPromises();
-        expect(element.shadowRoot.textContent).toContain('新しいケース');
-        expect(element.shadowRoot.textContent).not.toContain('次のメール');
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
-        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
-        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: '500000000000002AAA', paginationCursor: newCursor, startIndex: 50 });
+            // 旧ケースの応答後も、新しいケースの追加取得中は操作をロック
+            let finishNewRequest;
+            getEmailMessages.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishNewRequest = resolve;
+                    })
+            );
+            element.shadowRoot.querySelector('lightning-button').click();
+            await flushPromises();
+            finishOldRequest();
+            await flushPromises();
+            await flushPromises();
+            expect(element.shadowRoot.textContent).toContain('新しいケース');
+            expect(element.shadowRoot.textContent).not.toContain('次のメール');
+            expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
+            expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
+            expect(getEmailMessages).toHaveBeenLastCalledWith({
+                caseId: '500000000000002AAA',
+                paginationCursor: newCursor,
+                startIndex: 50
+            });
 
-        finishNewRequest(emptyPage);
-        await flushPromises();
-        await flushPromises();
-        expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
-    });
+            finishNewRequest(emptyPage);
+            await flushPromises();
+            await flushPromises();
+            expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+        }
+    );
 
     it('discards an old page even when navigation returns to the original case', async () => {
         const element = createComponent();
         await emitCountAndPage(100, initialPage);
         await flushPromises();
         let finishOldRequest;
-        getEmailMessages.mockImplementationOnce(() => new Promise((resolve) => {
-            finishOldRequest = resolve;
-        }));
+        getEmailMessages.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldRequest = resolve;
+                })
+        );
         element.shadowRoot.querySelector('lightning-button').click();
         await flushPromises();
         element.recordId = '500000000000002AAA';
@@ -440,9 +494,10 @@ describe('c-case-email-message-list', () => {
         expect(timeline.textContent).toContain('お問い合わせありがとうございます。\n確認します。');
         expect(timeline.textContent).toContain('(本文なし)');
         expect(element.shadowRoot.querySelector('lightning-card').title).toBe('メールログ (3)');
-        expect(
-            timeline.nextElementSibling?.querySelector('lightning-button')
-        ).toHaveProperty('label', '次のメールを読み込む');
+        expect(timeline.nextElementSibling?.querySelector('lightning-button')).toHaveProperty(
+            'label',
+            '次のメールを読み込む'
+        );
         await expect(element).toBeAccessible();
     });
 
@@ -573,7 +628,11 @@ describe('c-case-email-message-list', () => {
             });
             root.querySelector('lightning-button').click();
             await flushPromises();
-            expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor, startIndex });
+            expect(getEmailMessages).toHaveBeenLastCalledWith({
+                caseId: element.recordId,
+                paginationCursor,
+                startIndex
+            });
             expect(subjects()).toHaveLength(nextIndex);
         };
         await loadNextPage(50);
@@ -588,7 +647,11 @@ describe('c-case-email-message-list', () => {
         root.querySelector('lightning-button-icon').click();
         await flushPromises();
         await flushPromises();
-        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor: null, startIndex: 0 });
+        expect(getEmailMessages).toHaveBeenLastCalledWith({
+            caseId: element.recordId,
+            paginationCursor: null,
+            startIndex: 0
+        });
         expect(subjects()).toEqual(firstPage.emailMessages.map((message) => message.Subject));
         expect(root.querySelector('lightning-card').title).toBe('メールログ (248)');
 
@@ -618,7 +681,6 @@ describe('c-case-email-message-list', () => {
         expect(timelineItems).toHaveLength(2);
     });
 });
-
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

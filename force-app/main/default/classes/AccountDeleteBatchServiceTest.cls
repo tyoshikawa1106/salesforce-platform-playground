@@ -3,13 +3,13 @@
  */
 @IsTest
 private with sharing class AccountDeleteBatchServiceTest {
-
     private static AccountDeleteBatchService service = new AccountDeleteBatchService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static final List<UserPermissionAccess> ADMIN_PERMISSIONS = (List<UserPermissionAccess>) JSON.deserialize(
-        '[{"PermissionsModifyAllData":true}]', List<UserPermissionAccess>.class
+        '[{"PermissionsModifyAllData":true}]',
+        List<UserPermissionAccess>.class
     );
 
     /**
@@ -83,7 +83,11 @@ private with sharing class AccountDeleteBatchServiceTest {
             allowedCurrent.failureCount = 2;
             allowedCurrent.errorMessage = '以前のエラー';
             String allowedMessage = service.getBlockMessageForConditions(true, true, true);
-            AccountDeleteBatchWrapper allowedWrapper = service.applyExecutionConditions(allowedCurrent, new List<Account>(), allowedMessage);
+            AccountDeleteBatchWrapper allowedWrapper = service.applyExecutionConditions(
+                allowedCurrent,
+                new List<Account>(),
+                allowedMessage
+            );
             Assert.areEqual('', allowedWrapper.errorMessage);
             Assert.areEqual(2, allowedWrapper.failureCount);
             Assert.areEqual('以前のエラー', allowedCurrent.errorMessage);
@@ -100,7 +104,11 @@ private with sharing class AccountDeleteBatchServiceTest {
                 new Account(Id = Id.valueOf(accountPrefix + '000000000003'), Name = '失敗C')
             };
             String deniedMessage = service.getBlockMessageForConditions(false, true, true);
-            AccountDeleteBatchWrapper deniedWrapper = service.applyExecutionConditions(deniedCurrent, accounts, deniedMessage);
+            AccountDeleteBatchWrapper deniedWrapper = service.applyExecutionConditions(
+                deniedCurrent,
+                accounts,
+                deniedMessage
+            );
             Assert.areEqual(expectedMessage, deniedWrapper.errorMessage);
             Assert.areEqual(4, deniedWrapper.failureCount);
             Assert.areEqual(2, deniedWrapper.successCount);
@@ -137,8 +145,16 @@ private with sharing class AccountDeleteBatchServiceTest {
             String expectedMessage = sandbox ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
-            AccountDeleteBatchWrapper started = service.checkStartConditions(current, new List<AsyncApexJob>(), ADMIN_PERMISSIONS);
-            AccountDeleteBatchWrapper blocked = service.checkStartConditions(current, new List<AsyncApexJob>{ new AsyncApexJob() }, ADMIN_PERMISSIONS);
+            AccountDeleteBatchWrapper started = service.checkStartConditions(
+                current,
+                new List<AsyncApexJob>(),
+                ADMIN_PERMISSIONS
+            );
+            AccountDeleteBatchWrapper blocked = service.checkStartConditions(
+                current,
+                new List<AsyncApexJob>{ new AsyncApexJob() },
+                ADMIN_PERMISSIONS
+            );
             Assert.areEqual(sandbox ? '実行中の取引先削除があります。' : expectedMessage, blocked.errorMessage);
             Test.stopTest();
             Assert.areEqual(expectedMessage, started.errorMessage);
@@ -156,7 +172,11 @@ private with sharing class AccountDeleteBatchServiceTest {
             String expectedMessage = sandbox ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             Test.startTest();
-            AccountDeleteBatchWrapper executed = service.checkExecutionConditions(current, new List<Account>(), ADMIN_PERMISSIONS);
+            AccountDeleteBatchWrapper executed = service.checkExecutionConditions(
+                current,
+                new List<Account>(),
+                ADMIN_PERMISSIONS
+            );
             Test.stopTest();
             Assert.areEqual(expectedMessage, executed.errorMessage);
             Assert.areEqual(0, executed.failureCount);
@@ -171,9 +191,13 @@ private with sharing class AccountDeleteBatchServiceTest {
         System.runAs(testAdminUser) {
             AccountDeleteBatchWrapper current = new AccountDeleteBatchWrapper();
             current.successCount = 3;
-            List<Account> scope = new List<Account>{new Account(), new Account()};
+            List<Account> scope = new List<Account>{ new Account(), new Account() };
             Test.startTest();
-            AccountDeleteBatchWrapper wrapper = service.checkExecutionConditions(current, scope, new List<UserPermissionAccess>());
+            AccountDeleteBatchWrapper wrapper = service.checkExecutionConditions(
+                current,
+                scope,
+                new List<UserPermissionAccess>()
+            );
             AccountDeleteBatchWrapper denied = service.checkStartConditions(current, new List<AsyncApexJob>(), null);
             Test.stopTest();
             Assert.isTrue(String.isNotBlank(wrapper.errorMessage));
@@ -204,10 +228,8 @@ private with sharing class AccountDeleteBatchServiceTest {
             Assert.areEqual(0, current.failureCount);
             Assert.isTrue(current.errorCounts.isEmpty());
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(0, accountCount);
         }
@@ -253,7 +275,10 @@ private with sharing class AccountDeleteBatchServiceTest {
             overflow.errorCounts.put('EXECUTION_BLOCKED', 2);
             overflow.errorCounts.put('DELETE_FAILED', 1);
             overflow.errorMessage = '非公開の理由';
-            AsyncApexJob overflowJob = (AsyncApexJob) JSON.deserialize('{"Id":"707000000000001","NumberOfErrors":0}', AsyncApexJob.class);
+            AsyncApexJob overflowJob = (AsyncApexJob) JSON.deserialize(
+                '{"Id":"707000000000001","NumberOfErrors":0}',
+                AsyncApexJob.class
+            );
             String overflowBody = service.buildBody(overflowJob, overflow);
             Assert.isTrue(overflowBody.contains('ジョブID: ' + overflowJob.Id));
             Assert.isTrue(overflowBody.endsWith('DELETE_FAILED: 1件\nEXECUTION_BLOCKED: 2件'));
@@ -262,7 +287,10 @@ private with sharing class AccountDeleteBatchServiceTest {
             // 部分成功時にも取引先と失敗理由を通知しない
             List<Account> accounts = createMixedAccounts();
             List<Database.DeleteResult> results = deleteForResults(accounts);
-            AccountDeleteBatchWrapper partialWrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
+            AccountDeleteBatchWrapper partialWrapper = service.aggregateDeleteResults(
+                results,
+                new AccountDeleteBatchWrapper()
+            );
             String expectedMessage = results[1].getErrors()[0].getMessage();
             AsyncApexJob partialJob = (AsyncApexJob) JSON.deserialize('{"NumberOfErrors":0}', AsyncApexJob.class);
             String partialBody = service.buildBody(partialJob, partialWrapper);
@@ -283,7 +311,10 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testFinishRun1() {
         System.runAs(testAdminUser) {
-            AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":0}', AsyncApexJob.class);
+            AsyncApexJob job = (AsyncApexJob) JSON.deserialize(
+                '{"Status":"Processing","NumberOfErrors":0}',
+                AsyncApexJob.class
+            );
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             Test.startTest();
             Boolean sent = service.finishRun(new List<AsyncApexJob>{ job }, wrapper);
@@ -321,7 +352,10 @@ private with sharing class AccountDeleteBatchServiceTest {
     @IsTest
     static void testFinishRun3() {
         System.runAs(testAdminUser) {
-            AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":1}', AsyncApexJob.class);
+            AsyncApexJob job = (AsyncApexJob) JSON.deserialize(
+                '{"Status":"Processing","NumberOfErrors":1}',
+                AsyncApexJob.class
+            );
             AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
             wrapper.successCount = 2;
             wrapper.failureCount = 1;
@@ -343,13 +377,16 @@ private with sharing class AccountDeleteBatchServiceTest {
             Test.startTest();
             List<Database.DeleteResult> results = deleteForResults(accounts);
             AccountDeleteBatchWrapper first = service.aggregateDeleteResults(
-                new List<Database.DeleteResult>{ results[0] }, initial
+                new List<Database.DeleteResult>{ results[0] },
+                initial
             );
             AccountDeleteBatchWrapper exact = service.aggregateDeleteResults(
-                new List<Database.DeleteResult>{ results[1] }, first
+                new List<Database.DeleteResult>{ results[1] },
+                first
             );
             AccountDeleteBatchWrapper overflow = service.aggregateDeleteResults(
-                new List<Database.DeleteResult>{ results[2] }, exact
+                new List<Database.DeleteResult>{ results[2] },
+                exact
             );
             Test.stopTest();
             Assert.isTrue(initial.errorCounts.isEmpty());
@@ -377,7 +414,10 @@ private with sharing class AccountDeleteBatchServiceTest {
             }
             Test.startTest();
             List<Database.DeleteResult> results = deleteForResults(targets);
-            AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(results, new AccountDeleteBatchWrapper());
+            AccountDeleteBatchWrapper wrapper = service.aggregateDeleteResults(
+                results,
+                new AccountDeleteBatchWrapper()
+            );
             Test.stopTest();
             Assert.areEqual(targets.size(), wrapper.successCount);
             Assert.areEqual(0, wrapper.failureCount);
@@ -394,7 +434,10 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     private static void verifyDeletionSummary() {
         // 対象なしの完了結果を通知
-        AsyncApexJob job = (AsyncApexJob) JSON.deserialize('{"Status":"Processing","NumberOfErrors":0}', AsyncApexJob.class);
+        AsyncApexJob job = (AsyncApexJob) JSON.deserialize(
+            '{"Status":"Processing","NumberOfErrors":0}',
+            AsyncApexJob.class
+        );
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();
 
         String body = service.buildBody(job, wrapper);
@@ -438,7 +481,9 @@ private with sharing class AccountDeleteBatchServiceTest {
      */
     private static List<Account> createDeletedAccounts() {
         List<Account> accounts = new List<Account>{
-            createAccount('失敗A'), createAccount('失敗B'), createAccount('失敗C')
+            createAccount('失敗A'),
+            createAccount('失敗B'),
+            createAccount('失敗C')
         };
         insert accounts;
         delete accounts;
@@ -480,7 +525,7 @@ private with sharing class AccountDeleteBatchServiceTest {
             new Map<String, Object>{ 'personId' => personId },
             AccessLevel.USER_MODE
         )[0];
-        Id contactId = (Id)person.get('PersonContactId');
+        Id contactId = (Id) person.get('PersonContactId');
         Assert.isNotNull(contactId);
         return contactId;
     }
@@ -495,7 +540,8 @@ private with sharing class AccountDeleteBatchServiceTest {
             return null;
         }
         List<RecordType> types = Database.query(
-            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id');
+            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id'
+        );
         Map<Id, Schema.RecordTypeInfo> byId = info.getRecordTypeInfosById();
         for (RecordType candidate : types) {
             if (byId.get(candidate.Id)?.isAvailable() == true) {

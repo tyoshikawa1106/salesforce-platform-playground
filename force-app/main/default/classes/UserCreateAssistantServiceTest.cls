@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserCreateAssistantServiceTest {
-
     private static UserCreateAssistantService service = new UserCreateAssistantService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -15,15 +14,32 @@ private with sharing class UserCreateAssistantServiceTest {
     static void testRequireAccess() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual('利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。', getAccessError(new List<UserPermissionAccess>()));
+            Assert.areEqual(
+                '利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。',
+                getAccessError(new List<UserPermissionAccess>())
+            );
             for (Boolean manageUsers : new List<Boolean>{ false, true }) {
-                Map<String, Boolean> flags = new Map<String, Boolean>{ 'PermissionsViewSetup' => false, 'PermissionsManageUsers' => manageUsers };
-                UserPermissionAccess current = (UserPermissionAccess) JSON.deserialize(JSON.serialize(flags), UserPermissionAccess.class);
-                Assert.areEqual('利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。', getAccessError(new List<UserPermissionAccess>{ current }));
+                Map<String, Boolean> flags = new Map<String, Boolean>{
+                    'PermissionsViewSetup' => false,
+                    'PermissionsManageUsers' => manageUsers
+                };
+                UserPermissionAccess current = (UserPermissionAccess) JSON.deserialize(
+                    JSON.serialize(flags),
+                    UserPermissionAccess.class
+                );
+                Assert.areEqual(
+                    '利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。',
+                    getAccessError(new List<UserPermissionAccess>{ current })
+                );
             }
             UserPermissionAccess missingManageUsers = (UserPermissionAccess) JSON.deserialize(
-                '{"PermissionsViewSetup":true,"PermissionsManageUsers":false}', UserPermissionAccess.class);
-            Assert.areEqual('利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。', getAccessError(new List<UserPermissionAccess>{ missingManageUsers }));
+                '{"PermissionsViewSetup":true,"PermissionsManageUsers":false}',
+                UserPermissionAccess.class
+            );
+            Assert.areEqual(
+                '利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。',
+                getAccessError(new List<UserPermissionAccess>{ missingManageUsers })
+            );
             Test.stopTest();
         }
     }
@@ -36,17 +52,27 @@ private with sharing class UserCreateAssistantServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // ユーザー作成フォームの標準項目を表示順に配置
-            User source = new User(Id = testAdminUser.Id, ProfileId = UserInfo.getProfileId(), LastName = '表示テスト', LocaleSidKey = 'ja_JP');
-            Profile profile = (Profile)JSON.deserialize('{"Name":"試験プロファイル","UserLicense":{"Name":"試験ライセンス"}}', Profile.class);
+            User source = new User(
+                Id = testAdminUser.Id,
+                ProfileId = UserInfo.getProfileId(),
+                LastName = '表示テスト',
+                LocaleSidKey = 'ja_JP'
+            );
+            Profile profile = (Profile) JSON.deserialize(
+                '{"Name":"試験プロファイル","UserLicense":{"Name":"試験ライセンス"}}',
+                Profile.class
+            );
             source.putSObject('Profile', profile);
             UserCreateAssistantFieldCatalog catalog = new UserCreateAssistantFieldCatalog();
             Map<String, String> groups = catalog.getFieldGroups();
-            UserCreateAssistantWrapper form = service.createForm(groups, catalog.orderedNames, new List<User>{ source });
+            UserCreateAssistantWrapper form = service.createForm(groups, catalog.orderedNames, new List<User>{
+                source
+            });
             Map<String, Map<String, Object>> byName = new Map<String, Map<String, Object>>();
             List<String> leadingNames = new List<String>();
             Set<String> namesToCheck = new Set<String>{ 'Username', 'Email', 'Alias', 'LastName', 'FirstName' };
             for (Map<String, Object> field : form.fields) {
-                String apiName = (String)field.get('apiName');
+                String apiName = (String) field.get('apiName');
                 byName.put(apiName, field);
                 if (namesToCheck.contains(apiName)) {
                     leadingNames.add(apiName);
@@ -66,9 +92,11 @@ private with sharing class UserCreateAssistantServiceTest {
             }
 
             // 取引先責任者に紐づくユーザーをコピー元としたフォーム作成を拒否
-            List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
+            List<User> sources = new List<User>{
+                new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))
+            };
             try {
-                service.createForm(new Map<String,String>(), new List<String>(), sources);
+                service.createForm(new Map<String, String>(), new List<String>(), sources);
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isNotNull(e.getMessage());
@@ -100,7 +128,9 @@ private with sharing class UserCreateAssistantServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 取引先責任者に紐づくユーザーをコピー元とした保存準備を拒否
-            List<User> sources = new List<User>{new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))};
+            List<User> sources = new List<User>{
+                new User(Id = sampleId(User.SObjectType), ContactId = sampleId(Contact.SObjectType))
+            };
             for (UserCreateAssistantFieldInput.Side side : UserCreateAssistantFieldInput.Side.values()) {
                 try {
                     service.prepareUser(sources, '{"LastName":"検証"}', side);
@@ -111,8 +141,16 @@ private with sharing class UserCreateAssistantServiceTest {
             }
 
             // コピー元の変更項目だけの更新
-            User source = new User(Id = sampleId(User.SObjectType), LastName = '変更前', ProfileId = UserInfo.getProfileId());
-            User updateRecord = service.prepareUser(new List<User>{ source }, '{"LastName":"変更後","Department":null}', UserCreateAssistantFieldInput.Side.SOURCE);
+            User source = new User(
+                Id = sampleId(User.SObjectType),
+                LastName = '変更前',
+                ProfileId = UserInfo.getProfileId()
+            );
+            User updateRecord = service.prepareUser(
+                new List<User>{ source },
+                '{"LastName":"変更後","Department":null}',
+                UserCreateAssistantFieldInput.Side.SOURCE
+            );
             Assert.areEqual(source.Id, updateRecord.Id);
             Assert.areEqual('変更後', updateRecord.LastName);
             Assert.isFalse(updateRecord.IsActive);
@@ -146,7 +184,11 @@ private with sharing class UserCreateAssistantServiceTest {
             directRequest.targetId = testAdminUser.Id;
             directRequest.copyPermissionSets = true;
             directRequest.copyPermissionSetGroups = false;
-            List<PermissionSetAssignment> directResult = service.createAssignments(directRequest, directSource, new List<PermissionSetAssignment>());
+            List<PermissionSetAssignment> directResult = service.createAssignments(
+                directRequest,
+                directSource,
+                new List<PermissionSetAssignment>()
+            );
             Assert.areEqual(1, directResult.size());
             Assert.areEqual(directSetId, directResult[0].PermissionSetId);
             Assert.isNull(directResult[0].PermissionSetGroupId);
@@ -164,18 +206,27 @@ private with sharing class UserCreateAssistantServiceTest {
             existingRequest.targetId = testAdminUser.Id;
             existingRequest.copyPermissionSets = true;
             existingRequest.copyPermissionSetGroups = true;
-            List<PermissionSetAssignment> existingResult = service.createAssignments(existingRequest, existing, existing);
+            List<PermissionSetAssignment> existingResult = service.createAssignments(
+                existingRequest,
+                existing,
+                existing
+            );
             Assert.isTrue(existingResult.isEmpty());
 
             // 期限切れ割り当ての引き継ぎ対象からの除外
             PermissionSetAssignment expired = new PermissionSetAssignment(
-                PermissionSetId = sampleId(PermissionSet.SObjectType), ExpirationDate = System.now().addDays(-1)
+                PermissionSetId = sampleId(PermissionSet.SObjectType),
+                ExpirationDate = System.now().addDays(-1)
             );
             UserCreateAssistantWrapper expiredRequest = new UserCreateAssistantWrapper();
             expiredRequest.targetId = testAdminUser.Id;
             expiredRequest.copyPermissionSets = true;
             expiredRequest.copyPermissionSetGroups = true;
-            List<PermissionSetAssignment> expiredResult = service.createAssignments(expiredRequest, new List<PermissionSetAssignment>{ expired }, new List<PermissionSetAssignment>());
+            List<PermissionSetAssignment> expiredResult = service.createAssignments(
+                expiredRequest,
+                new List<PermissionSetAssignment>{ expired },
+                new List<PermissionSetAssignment>()
+            );
             Assert.isTrue(expiredResult.isEmpty());
             Test.stopTest();
         }
@@ -190,13 +241,21 @@ private with sharing class UserCreateAssistantServiceTest {
         Datetime expiration = System.now().addDays(7);
         List<PermissionSetAssignment> source = new List<PermissionSetAssignment>{
             new PermissionSetAssignment(PermissionSetId = setId),
-            new PermissionSetAssignment(PermissionSetId = setId, PermissionSetGroupId = groupId, ExpirationDate = expiration)
+            new PermissionSetAssignment(
+                PermissionSetId = setId,
+                PermissionSetGroupId = groupId,
+                ExpirationDate = expiration
+            )
         };
         UserCreateAssistantWrapper request = new UserCreateAssistantWrapper();
         request.targetId = testAdminUser.Id;
         request.copyPermissionSets = false;
         request.copyPermissionSetGroups = true;
-        List<PermissionSetAssignment> result = service.createAssignments(request, source, new List<PermissionSetAssignment>());
+        List<PermissionSetAssignment> result = service.createAssignments(
+            request,
+            source,
+            new List<PermissionSetAssignment>()
+        );
         Assert.areEqual(1, result.size());
         Assert.areEqual(testAdminUser.Id, result[0].AssigneeId);
         Assert.areEqual(groupId, result[0].PermissionSetGroupId);
@@ -224,7 +283,7 @@ private with sharing class UserCreateAssistantServiceTest {
      * @return 対象型と同じ接頭辞を持つテスト用識別子
      */
     private static Id sampleId(Schema.SObjectType objectType) {
-        return (Id)(objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+        return (Id) (objectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
     }
 
     /** コピー元の選択に必要なプロファイルIDだけを抽出 */
@@ -234,10 +293,10 @@ private with sharing class UserCreateAssistantServiceTest {
             Id profileId = UserInfo.getProfileId();
             Profile source = new Profile(Id = profileId);
             Test.startTest();
-            List<Id> ids = service.getSourceProfileIds(new List<Profile>{source});
+            List<Id> ids = service.getSourceProfileIds(new List<Profile>{ source });
             Assert.isTrue(service.getSourceProfileIds(new List<Profile>()).isEmpty());
             Test.stopTest();
-            Assert.areEqual(new List<Id>{profileId}, ids);
+            Assert.areEqual(new List<Id>{ profileId }, ids);
         }
     }
 }

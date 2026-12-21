@@ -2,7 +2,6 @@
  * 共通クラス: Salesforce 組織の環境判定
  */
 public with sharing class OrgEnvironment {
-
     // 同一トランザクション内で Sandbox 判定を取得済みかどうか
     private static Boolean hasCachedIsSandbox = false;
     // 同一トランザクション内の重複問い合わせを避ける Sandbox 判定結果
@@ -26,10 +25,8 @@ public with sharing class OrgEnvironment {
         if (!hasCachedIsSandbox) {
             // 判定に必要な組織情報を 1 件取得
             List<Organization> organizations = [
-                SELECT
-                     IsSandbox
-                FROM
-                    Organization
+                SELECT IsSandbox
+                FROM Organization
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];

@@ -25,7 +25,9 @@
                     <span lwc:if={node.showTitle} class="slds-truncate" title={node.titleText}
                         >{node.titleLabel}：{node.titleText}</span
                     >
-                    <span lwc:if={node.showRole} class="slds-truncate" title={node.roleText}>{node.roleLabel}：{node.roleText}</span>
+                    <span lwc:if={node.showRole} class="slds-truncate" title={node.roleText}
+                        >{node.roleLabel}：{node.roleText}</span
+                    >
                 </template>
                 <span lwc:else class="slds-truncate" title={node.titleText}>{node.titleText}</span>
                 <span class="slds-text-body_small">{node.memberCountText}</span>

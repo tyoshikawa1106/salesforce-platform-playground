@@ -1,14 +1,30 @@
 <template>
-    <lightning-card
-        icon-name="standard:account"
-        title="取引先データ品質スキャン"
-    >
-        <div lwc:if={isRefreshDisabled} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
-            <lightning-spinner alternative-text="スキャン状態を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+    <lightning-card icon-name="standard:account" title="取引先データ品質スキャン">
+        <div
+            lwc:if={isRefreshDisabled}
+            slot="actions"
+            class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small"
+        >
+            <lightning-spinner
+                alternative-text="スキャン状態を読み込んでいます"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -38,8 +54,17 @@
         </template>
         <template lwc:elseif={errorMessage}>
             <div class="slds-m-around_medium">
-                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                    role="alert"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <template lwc:if={errorMessagePreview}>
                             <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
@@ -57,11 +82,22 @@
         <template lwc:elseif={hasScan}>
             <div class="slds-p-horizontal_medium slds-p-bottom_medium">
                 <template lwc:if={viewModel.hasError}>
-                    <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <div
+                        class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                        role="alert"
+                    >
+                        <lightning-icon
+                            class="slds-media__figure"
+                            icon-name="utility:error"
+                            size="x-small"
+                            variant="inverse"
+                            aria-hidden="true"
+                        ></lightning-icon>
                         <div class="slds-media__body slds-hyphenate">
                             <template lwc:if={viewModelErrormessagePreview}>
-                                <p lwc:if={viewModelErrormessagePreview.summary}>{viewModelErrormessagePreview.summary}</p>
+                                <p lwc:if={viewModelErrormessagePreview.summary}>
+                                    {viewModelErrormessagePreview.summary}
+                                </p>
                                 <ul class="slds-list_dotted">
                                     <template for:each={viewModelErrormessagePreview.reasons} for:item="reason">
                                         <li key={reason}>{reason}</li>
@@ -110,8 +146,12 @@
                         <span>進捗</span>
                         <span>
                             <lightning-formatted-number value={viewModel.processedCount}></lightning-formatted-number>
-                            / <lightning-formatted-number value={viewModel.totalCount}></lightning-formatted-number>
-                            件（<lightning-formatted-number value={viewModel.progressPercent}></lightning-formatted-number>%）
+                            /&#32;
+                            <lightning-formatted-number value={viewModel.totalCount}></lightning-formatted-number>
+                            件（<lightning-formatted-number
+                                value={viewModel.progressPercent}
+                            ></lightning-formatted-number
+                            >%）
                         </span>
                     </div>
                     <lightning-progress-bar value={viewModel.progressPercent}></lightning-progress-bar>
@@ -122,7 +162,9 @@
                         <article class="slds-box slds-box_x-small slds-text-align_center">
                             <span class="slds-text-title">電話番号なし</span>
                             <p class="slds-text-heading_medium">
-                                <lightning-formatted-number value={viewModel.missingPhoneCount}></lightning-formatted-number>
+                                <lightning-formatted-number
+                                    value={viewModel.missingPhoneCount}
+                                ></lightning-formatted-number>
                             </p>
                         </article>
                     </div>
@@ -130,7 +172,9 @@
                         <article class="slds-box slds-box_x-small slds-text-align_center">
                             <span class="slds-text-title">業種なし</span>
                             <p class="slds-text-heading_medium">
-                                <lightning-formatted-number value={viewModel.missingIndustryCount}></lightning-formatted-number>
+                                <lightning-formatted-number
+                                    value={viewModel.missingIndustryCount}
+                                ></lightning-formatted-number>
                             </p>
                         </article>
                     </div>
@@ -138,7 +182,9 @@
                         <article class="slds-box slds-box_x-small slds-text-align_center">
                             <span class="slds-text-title">請求先住所不足</span>
                             <p class="slds-text-heading_medium">
-                                <lightning-formatted-number value={viewModel.missingAddressCount}></lightning-formatted-number>
+                                <lightning-formatted-number
+                                    value={viewModel.missingAddressCount}
+                                ></lightning-formatted-number>
                             </p>
                         </article>
                     </div>
@@ -146,7 +192,9 @@
                         <article class="slds-box slds-box_x-small slds-text-align_center">
                             <span class="slds-text-title">Webサイトなし</span>
                             <p class="slds-text-heading_medium">
-                                <lightning-formatted-number value={viewModel.missingWebsiteCount}></lightning-formatted-number>
+                                <lightning-formatted-number
+                                    value={viewModel.missingWebsiteCount}
+                                ></lightning-formatted-number>
                             </p>
                         </article>
                     </div>
@@ -154,12 +202,13 @@
                         <article class="slds-box slds-box_x-small slds-text-align_center">
                             <span class="slds-text-title">取引先番号なし</span>
                             <p class="slds-text-heading_medium">
-                                <lightning-formatted-number value={viewModel.missingAccountNumberCount}></lightning-formatted-number>
+                                <lightning-formatted-number
+                                    value={viewModel.missingAccountNumberCount}
+                                ></lightning-formatted-number>
                             </p>
                         </article>
                     </div>
                 </div>
-
             </div>
         </template>
         <template lwc:else>

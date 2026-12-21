@@ -2,7 +2,6 @@
  * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatch implements Database.Batchable<SObject>, Database.Stateful {
-
     private TaskCleanupBatchService service = new TaskCleanupBatchService();
     private TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
 

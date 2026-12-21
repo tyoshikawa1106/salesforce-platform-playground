@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ApexBatchExplorerWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -15,7 +14,7 @@ private with sharing class ApexBatchExplorerWrapperTest {
             Test.startTest();
             ApexBatchExplorerWrapper wrapper = new ApexBatchExplorerWrapper();
             Assert.isTrue(wrapper.rows.isEmpty());
-            Assert.areEqual('',wrapper.nextCursor);
+            Assert.areEqual('', wrapper.nextCursor);
             Assert.isNull(wrapper.columns);
             Assert.isNull(wrapper.cutoff);
             Test.stopTest();

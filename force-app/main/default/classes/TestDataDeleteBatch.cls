@@ -177,6 +177,5 @@ public with sharing class TestDataDeleteBatch implements Database.Batchable<SObj
     /**
      * テストデータ削除バッチ
      */
-    public class DeleteRunException extends Exception {
-    }
+    public class DeleteRunException extends Exception {}
 }

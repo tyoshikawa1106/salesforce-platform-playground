@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerCapabilitiesResponse {
-
     // 上司階層を利用できるかどうか
     // 公開DTOの自動setterであり、処理を切り替えるBoolean引数には該当しない
     @SuppressWarnings('PMD.AvoidBooleanMethodParameters')

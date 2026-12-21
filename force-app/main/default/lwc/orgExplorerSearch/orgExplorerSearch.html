@@ -41,7 +41,12 @@
                                     onclick={handleClear}
                                     aria-label={clearLabel}
                                 >
-                                    <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                    <lightning-icon
+                                        icon-name="utility:close"
+                                        size="x-small"
+                                        alternative-text=""
+                                        aria-hidden="true"
+                                    ></lightning-icon>
                                 </button>
                             </div>
                         </template>
@@ -71,8 +76,15 @@
                                     onkeydown={handleKeyDown}
                                     placeholder={lookupPlaceholder}
                                 />
-                                <span class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
-                                    <lightning-icon alternative-text={searchLabel} icon-name="utility:search" size="x-small"></lightning-icon>
+                                <span
+                                    class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center"
+                                    style="pointer-events: none"
+                                >
+                                    <lightning-icon
+                                        alternative-text={searchLabel}
+                                        icon-name="utility:search"
+                                        size="x-small"
+                                    ></lightning-icon>
                                 </span>
                             </div>
                         </template>

@@ -8,7 +8,9 @@ afterEach(() => {
 it('keeps all login IDs selectable while rendering only a window of bars', async () => {
     const chart = createElement('c-login-history-chart', { is: Chart });
     const rows = Array.from({ length: 60000 }, (_, index) => ({
-        label: String(index), count: 1, filter: { recordId: String(index) }
+        label: String(index),
+        count: 1,
+        filter: { recordId: String(index) }
     }));
     chart.groups = [{ key: 'recordId', title: 'ID', rows }];
     document.body.appendChild(chart);

@@ -2,7 +2,6 @@
  * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsWrapper {
-
     // 現在または保存する言語
     @AuraEnabled
     public String language { get; set; }

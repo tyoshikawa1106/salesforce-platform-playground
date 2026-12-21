@@ -62,23 +62,19 @@ public with sharing class AccountPdfService {
         // Web サイトが未入力なら「―」を表示
         viewModel.website = normalizeValue(accountRecord.Website);
         // 請求先の郵便番号・所在地・国を改行で区切る
-        viewModel.billingAddress = formatAddress(
-            new List<String>{
-                accountRecord.BillingPostalCode,
-                joinAddressParts(accountRecord.BillingState, accountRecord.BillingCity),
-                accountRecord.BillingStreet,
-                accountRecord.BillingCountry
-            }
-        );
+        viewModel.billingAddress = formatAddress(new List<String>{
+            accountRecord.BillingPostalCode,
+            joinAddressParts(accountRecord.BillingState, accountRecord.BillingCity),
+            accountRecord.BillingStreet,
+            accountRecord.BillingCountry
+        });
         // 納入先の郵便番号・所在地・国を改行で区切る
-        viewModel.shippingAddress = formatAddress(
-            new List<String>{
-                accountRecord.ShippingPostalCode,
-                joinAddressParts(accountRecord.ShippingState, accountRecord.ShippingCity),
-                accountRecord.ShippingStreet,
-                accountRecord.ShippingCountry
-            }
-        );
+        viewModel.shippingAddress = formatAddress(new List<String>{
+            accountRecord.ShippingPostalCode,
+            joinAddressParts(accountRecord.ShippingState, accountRecord.ShippingCity),
+            accountRecord.ShippingStreet,
+            accountRecord.ShippingCountry
+        });
         // 説明が未入力なら「―」を表示
         viewModel.description = normalizeValue(accountRecord.Description);
         // 取引先の表示項目を成功結果として返す

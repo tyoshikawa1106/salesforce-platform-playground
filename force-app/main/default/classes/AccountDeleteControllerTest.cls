@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDeleteControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -82,7 +81,11 @@ private with sharing class AccountDeleteControllerTest {
             AccountDeleteWrapper blocked = AccountDeleteController.startRun();
             Assert.isTrue(blocked.blockMessage.contains('Sandbox'));
             Assert.isTrue(String.isBlank(blocked.jobId));
-            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'AccountDeleteBatch' AND JobType = 'BatchApex']);
+            Assert.areEqual(0, [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'AccountDeleteBatch' AND JobType = 'BatchApex'
+            ]);
             OrgEnvironment.sandboxOverride = true;
             AccountDeleteWrapper accepted = AccountDeleteController.startRun();
             Assert.isTrue(String.isNotBlank(accepted.jobId));

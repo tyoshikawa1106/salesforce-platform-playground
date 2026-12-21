@@ -2,17 +2,22 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantFieldInput {
-
     // JSON の数値を Salesforce が要求する精度の Apex 型に変換
-    private static final Map<Schema.DisplayType,Type> NUMBER_TYPES = new Map<Schema.DisplayType,Type>{
-        Schema.DisplayType.Integer=>Integer.class, Schema.DisplayType.Long=>Long.class,
-        Schema.DisplayType.Currency=>Decimal.class, Schema.DisplayType.Percent=>Decimal.class, Schema.DisplayType.Double=>Decimal.class
+    private static final Map<Schema.DisplayType, Type> NUMBER_TYPES = new Map<Schema.DisplayType, Type>{
+        Schema.DisplayType.Integer => Integer.class,
+        Schema.DisplayType.Long => Long.class,
+        Schema.DisplayType.Currency => Decimal.class,
+        Schema.DisplayType.Percent => Decimal.class,
+        Schema.DisplayType.Double => Decimal.class
     };
 
     /**
      * 入力対象ユーザーの種別
      */
-    public enum Side { SOURCE, TARGET }
+    public enum Side {
+        SOURCE,
+        TARGET
+    }
 
     /**
      * 項目の型・権限確認と入力値の反映
@@ -22,7 +27,7 @@ public with sharing class UserCreateAssistantFieldInput {
      */
     public void applyChanges(User record, String changesJson, Side inputSide) {
         // 任意の SObject 形式を直接 DML に渡さない
-        Map<String,Object> changes = readChanges(changesJson);
+        Map<String, Object> changes = readChanges(changesJson);
         // 指定された項目に限定して更新内容を構築
         for (String name : changes.keySet()) {
             // サーバー側で編集可否を再判定
@@ -41,12 +46,14 @@ public with sharing class UserCreateAssistantFieldInput {
      * @param record 型変換後の新規ユーザー
      * @param changes 画面から明示的に受け取った値
      */
-    private void checkRequired(User record, Map<String,Object> changes) {
+    private void checkRequired(User record, Map<String, Object> changes) {
         // 新規ユーザー作成に必要な入力を検証
         for (String name : UserCreateAssistantFieldCatalog.getRequiredNames()) {
             // Salesforce の既定値による暗黙の作成を防止
             if (!changes.containsKey(name) || record.get(name) == null) {
-                throw new AuraHandledException(UserCreateAssistantFieldCatalog.getUserField(name).getLabel() + ' を入力してください。');
+                throw new AuraHandledException(
+                    UserCreateAssistantFieldCatalog.getUserField(name).getLabel() + ' を入力してください。'
+                );
             }
         }
     }
@@ -56,19 +63,19 @@ public with sharing class UserCreateAssistantFieldInput {
      * @param changesJson 項目の変更内容を格納したJSON
      * @return 追加ユーザー項目の変更値の読み取り
      */
-    private Map<String,Object> readChanges(String changesJson) {
+    private Map<String, Object> readChanges(String changesJson) {
         // 空または未指定の変更は空の疎な入力を表す
         if (String.isBlank(changesJson)) {
-            return new Map<String,Object>();
+            return new Map<String, Object>();
         }
         // JSON の形状を確認し、レコードや配列の直接指定を拒否
         Object raw = JSON.deserializeUntyped(changesJson);
         // フォーム以外の入力形式は処理しない
-        if (!(raw instanceof Map<String,Object>)) {
+        if (!(raw instanceof Map<String, Object>)) {
             throw new AuraHandledException('入力内容を確認してください。');
         }
         // サーバーの項目定義と照合する入力だけを返却
-        return (Map<String,Object>)raw;
+        return (Map<String, Object>) raw;
     }
 
     /**
@@ -77,7 +84,7 @@ public with sharing class UserCreateAssistantFieldInput {
      */
     public void checkSourceUnchanged(String sourceValuesJson) {
         // 空白・空の JSON オブジェクトを同じ変更なしとして扱う
-        Map<String,Object> changes = readChanges(sourceValuesJson);
+        Map<String, Object> changes = readChanges(sourceValuesJson);
         // 参照専用時に渡された更新は拒否
         if (!changes.isEmpty()) {
             throw new AuraHandledException('コピー元を編集するには無効化を選択してください。');
@@ -93,8 +100,11 @@ public with sharing class UserCreateAssistantFieldInput {
     private Schema.DescribeFieldResult requireWritable(String name, Side inputSide) {
         // 入力された項目だけを画面と同じ公開条件で検証
         Schema.DescribeFieldResult field = UserCreateAssistantFieldCatalog.getUserField(name);
-        if (!name.equals(field?.getName()) || UserCreateAssistantFieldCatalog.getFormGroup(field) == null
-            || (inputSide == Side.SOURCE && name == 'IsActive')) {
+        if (
+            !name.equals(field?.getName()) ||
+            UserCreateAssistantFieldCatalog.getFormGroup(field) == null ||
+            (inputSide == Side.SOURCE && name == 'IsActive')
+        ) {
             throw new AuraHandledException('変更できない項目が含まれています。画面を開き直してください。');
         }
         // 作成・変更それぞれで許可された項目だけを扱う
@@ -131,7 +141,7 @@ public with sharing class UserCreateAssistantFieldInput {
             return null;
         }
         // 入れ子の構造を自由文字列として保存しない
-        if (raw instanceof Map<String,Object> || raw instanceof List<Object>) {
+        if (raw instanceof Map<String, Object> || raw instanceof List<Object>) {
             throw new AuraHandledException(field.getLabel() + ' の入力形式を確認してください。');
         }
         // 日時と数値は実行者のロケールに依存しない形式として解釈
@@ -181,7 +191,11 @@ public with sharing class UserCreateAssistantFieldInput {
         // 小数秒をミリ秒単位へ揃える
         String fraction = (parts.group(4) == null ? '' : parts.group(4)) + '000';
         // 時・分・秒それぞれの範囲は Time で検証
-        return Time.newInstance(Integer.valueOf(parts.group(1)), Integer.valueOf(parts.group(2)),
-            parts.group(3) == null ? 0 : Integer.valueOf(parts.group(3)), Integer.valueOf(fraction.substring(0,3)));
+        return Time.newInstance(
+            Integer.valueOf(parts.group(1)),
+            Integer.valueOf(parts.group(2)),
+            parts.group(3) == null ? 0 : Integer.valueOf(parts.group(3)),
+            Integer.valueOf(fraction.substring(0, 3))
+        );
     }
 }

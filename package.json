@@ -30,10 +30,10 @@
         "sf:export:records": "node scripts/record-export/export-latest-records.js",
         "sf:convert:profile": "node scripts/permissionset-conversion/convert-profile-to-permissionset.js",
         "sf:verify:permissionsets": "node scripts/permissionset-conversion/verify-deployed-permissionsets.js",
-        "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
-        "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+        "prettier": "prettier --write \"**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+        "prettier:verify": "prettier --check \"**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
         "prepare": "husky || true",
-        "precommit": "lint-staged",
+        "precommit": "lint-staged --concurrent false",
         "postinstall": "patch-package --error-on-fail --error-on-warn"
     },
     "devDependencies": {
@@ -75,7 +75,7 @@
         }
     },
     "lint-staged": {
-        "**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}": [
+        "**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}": [
             "prettier --write"
         ],
         "**/{aura,lwc}/**/*.js": [

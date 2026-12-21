@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewServiceTest {
-
     private static ObjectMetricsOverviewService service = new ObjectMetricsOverviewService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -55,9 +54,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // カタログ定義と参照権限から件数 SOQL を作成
-            ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-                'accounts'
-            );
+            ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition('accounts');
             List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
                 accountDefinition
             };
@@ -67,8 +64,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
 
             Integer countQueryCount = validCountQueries.size();
             String query = validCountQueries[0].query;
-            Boolean targetsAccount = query.contains('FROM' +
-                ' Account');
+            Boolean targetsAccount = query.contains('FROM' + ' Account');
             Boolean usesUserMode = query.contains('WITH USER_MODE');
             Boolean hasDisplayLimit = query.contains('LIMIT 50000');
             Assert.areEqual(1, countQueryCount);
@@ -79,9 +75,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             // null の定義を空の件数取得計画へ変換
             List<ObjectMetricsOverviewService.CountQuery> missingCountQueries;
 
-            missingCountQueries = service.createCountQueries(
-                new List<ObjectMetricCatalog.MetricDefinition>{ null }
-            );
+            missingCountQueries = service.createCountQueries(new List<ObjectMetricCatalog.MetricDefinition>{ null });
 
             Assert.areEqual('', missingCountQueries[0].metricKey);
             Assert.areEqual('', missingCountQueries[0].query);
@@ -104,9 +98,8 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // null と不足した件数結果を安全なゼロ件へ変換
-            ObjectMetricCatalog.MetricDefinition missingAccountDefinition = ObjectMetricCatalog.getDefinition(
-                'accounts'
-            );
+            ObjectMetricCatalog.MetricDefinition missingAccountDefinition =
+                ObjectMetricCatalog.getDefinition('accounts');
             List<ObjectMetricsOverviewService.CountQuery> missingCountQueries = service.createCountQueries(
                 new List<ObjectMetricCatalog.MetricDefinition>{ null, missingAccountDefinition }
             );
@@ -123,16 +116,20 @@ private with sharing class ObjectMetricsOverviewServiceTest {
             Assert.isFalse(missingMetricValues.get('accounts').capped);
 
             // 表示上限以上の件数を capped 状態へ変換
-            ObjectMetricCatalog.MetricDefinition cappedAccountDefinition = ObjectMetricCatalog.getDefinition(
-                'accounts'
-            );
+            ObjectMetricCatalog.MetricDefinition cappedAccountDefinition =
+                ObjectMetricCatalog.getDefinition('accounts');
             List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
                 cappedAccountDefinition
             };
             List<ObjectMetricsOverviewService.CountQuery> cappedCountQueries = service.createCountQueries(definitions);
             Map<String, ObjectMetricsOverviewService.ObjectMetricCount> cappedMetricValues;
 
-            cappedMetricValues = service.createMetricValues(cappedCountQueries, new List<ObjectMetricsOverviewService.ObjectMetricCount>{ new ObjectMetricsOverviewService.ObjectMetricCount(50000) });
+            cappedMetricValues = service.createMetricValues(
+                cappedCountQueries,
+                new List<ObjectMetricsOverviewService.ObjectMetricCount>{
+                    new ObjectMetricsOverviewService.ObjectMetricCount(50000)
+                }
+            );
 
             ObjectMetricsOverviewService.ObjectMetricCount accountMetric = cappedMetricValues.get('accounts');
             Assert.areEqual(50000, accountMetric.value);
@@ -148,9 +145,7 @@ private with sharing class ObjectMetricsOverviewServiceTest {
     static void testCreateCountQueries2() {
         ObjectMetricsOverviewService service = new ObjectMetricsOverviewService(2);
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>();
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
+        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition('accounts');
         definitions.addAll(new List<ObjectMetricCatalog.MetricDefinition>{ accountDefinition, accountDefinition });
         System.runAs(testAdminUser) {
             Test.startTest();
@@ -188,12 +183,8 @@ private with sharing class ObjectMetricsOverviewServiceTest {
      * @return メトリクスキーごとの件数と上限到達状態
      */
     private static Map<String, ObjectMetricsOverviewService.ObjectMetricCount> createMetricValues() {
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        ObjectMetricCatalog.MetricDefinition contactDefinition = ObjectMetricCatalog.getDefinition(
-            'contacts'
-        );
+        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition('accounts');
+        ObjectMetricCatalog.MetricDefinition contactDefinition = ObjectMetricCatalog.getDefinition('contacts');
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
             accountDefinition,
             contactDefinition
@@ -201,7 +192,10 @@ private with sharing class ObjectMetricsOverviewServiceTest {
         List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
         Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues = service.createMetricValues(
             countQueries,
-            new List<ObjectMetricsOverviewService.ObjectMetricCount>{ new ObjectMetricsOverviewService.ObjectMetricCount(50000), new ObjectMetricsOverviewService.ObjectMetricCount(34) }
+            new List<ObjectMetricsOverviewService.ObjectMetricCount>{
+                new ObjectMetricsOverviewService.ObjectMetricCount(50000),
+                new ObjectMetricsOverviewService.ObjectMetricCount(34)
+            }
         );
         return metricValues;
     }

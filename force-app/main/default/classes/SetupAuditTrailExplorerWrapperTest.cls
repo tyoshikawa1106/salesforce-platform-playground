@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SetupAuditTrailExplorerWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

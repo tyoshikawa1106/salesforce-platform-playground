@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TaskCleanupBatchSelectorTest {
-
     private static TaskCleanupBatchSelector selector = new TaskCleanupBatchSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -27,7 +26,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
         Datetime previousDay = cutoff.addDays(-1);
         Test.setCreatedDate(tasks[2].Id, previousDay);
         Test.setCreatedDate(tasks[3].Id, previousDay);
-        List<Task> scope = new List<Task>{tasks[0], tasks[1], tasks[2]};
+        List<Task> scope = new List<Task>{ tasks[0], tasks[1], tasks[2] };
         System.runAs(testAdminUser) {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);
@@ -43,10 +42,10 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Integer emptyScopeQueries = Limits.getQueries() - queriesBeforeEmptyScope;
             Test.stopTest();
 
-            Assert.areEqual(new Set<Id>{tasks[0].Id, tasks[3].Id}, ids);
+            Assert.areEqual(new Set<Id>{ tasks[0].Id, tasks[3].Id }, ids);
             Map<Id, Task> lockedById = new Map<Id, Task>(locked);
             Set<Id> lockedIds = lockedById.keySet();
-            Assert.areEqual(new Set<Id>{tasks[0].Id}, lockedIds);
+            Assert.areEqual(new Set<Id>{ tasks[0].Id }, lockedIds);
             Boolean emptyScopeHasNoTasks = empty.isEmpty();
             Assert.isTrue(emptyScopeHasNoTasks);
             Assert.areEqual(0, emptyScopeQueries);
@@ -60,9 +59,13 @@ private with sharing class TaskCleanupBatchSelectorTest {
     static void testGetDeletableTasks2() {
         Date firstDay = Date.today();
         Task series = new Task(
-            Subject = '繰り返し', IsRecurrence = true, RecurrenceType = 'RecursDaily',
-            RecurrenceInterval = 1, RecurrenceStartDateOnly = firstDay,
-            RecurrenceEndDateOnly = firstDay.addDays(1), RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
+            Subject = '繰り返し',
+            IsRecurrence = true,
+            RecurrenceType = 'RecursDaily',
+            RecurrenceInterval = 1,
+            RecurrenceStartDateOnly = firstDay,
+            RecurrenceEndDateOnly = firstDay.addDays(1),
+            RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
         );
         insert series;
         Date lastEligibleDate = Date.today().addYears(-3);
@@ -72,7 +75,7 @@ private with sharing class TaskCleanupBatchSelectorTest {
             Test.startTest();
             Database.QueryLocator locator = selector.getCandidates(cutoff);
             Database.QueryLocatorIterator candidates = locator.iterator();
-            List<Task> locked = selector.getDeletableTasks(new List<Task>{series}, cutoff);
+            List<Task> locked = selector.getDeletableTasks(new List<Task>{ series }, cutoff);
             Test.stopTest();
 
             Boolean hasCandidate = candidates.hasNext();

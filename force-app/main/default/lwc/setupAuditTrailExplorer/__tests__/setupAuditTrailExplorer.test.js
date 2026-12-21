@@ -9,35 +9,67 @@ import loadFilterOptions from '@salesforce/apex/SetupAuditTrailExplorerControlle
 import exportAllHistory from '@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory';
 import load from '@salesforce/apex/SetupAuditTrailExplorerController.load';
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.load', () => {
-    const request = jest.fn();
-    return { default: Object.assign(({
-        criteriaJson
-    }) => request({ input: JSON.parse(criteriaJson) }), { request }) };
-}, { virtual: true });
+jest.mock(
+    '@salesforce/apex/SetupAuditTrailExplorerController.load',
+    () => {
+        const request = jest.fn();
+        return {
+            default: Object.assign(({ criteriaJson }) => request({ input: JSON.parse(criteriaJson) }), { request })
+        };
+    },
+    { virtual: true }
+);
 
+jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.startSearch', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.startSearch', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock(
+    '@salesforce/apex/SetupAuditTrailExplorerController.countMatches',
+    () => {
+        const request = jest.fn();
+        const month = jest.fn();
+        return {
+            default: Object.assign(
+                ({ criteriaJson }) => {
+                    const input = JSON.parse(criteriaJson);
+                    return Object.hasOwn(input, 'day') ? request({ input }) : month(input);
+                },
+                { request, month }
+            )
+        };
+    },
+    { virtual: true }
+);
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.countMatches', () => {
-    const request = jest.fn();
-    const month = jest.fn();
-    return { default: Object.assign(({ criteriaJson }) => {
-        const input = JSON.parse(criteriaJson);
-        return Object.hasOwn(input, 'day') ? request({ input }) : month(input);
-    }, { request, month }) };
-}, { virtual: true });
+jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.loadOptionsAt', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.loadOptionsAt', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.getColumnLabels', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
-jest.mock('@salesforce/apex/SetupAuditTrailExplorerController.getColumnLabels', () => ({ default: jest.fn() }), { virtual: true });
-
-const labels = { CreatedDate: '作成日', Username: 'ユーザー名', ResponsibleNamespacePrefix: 'ソースの名前空間プレフィックス',
-    Action: 'アクション', Display: '表示', Section: 'セクション', DelegateUser: '代理ユーザー', Id: '設定変更履歴 ID', CreatedById: '作成者 ID',
-    SystemModstamp: 'System Modstamp', CreatedByContext: 'コンテキストによって作成', CreatedByIssuer: '発行者によって作成' };
-const expectedHeader = '作成日,ユーザー名,ソースの名前空間プレフィックス,アクション,表示,セクション,代理ユーザー,設定変更履歴 ID,作成者 ID,System Modstamp,コンテキストによって作成,発行者によって作成\n';
+const labels = {
+    CreatedDate: '作成日',
+    Username: 'ユーザー名',
+    ResponsibleNamespacePrefix: 'ソースの名前空間プレフィックス',
+    Action: 'アクション',
+    Display: '表示',
+    Section: 'セクション',
+    DelegateUser: '代理ユーザー',
+    Id: '設定変更履歴 ID',
+    CreatedById: '作成者 ID',
+    SystemModstamp: 'System Modstamp',
+    CreatedByContext: 'コンテキストによって作成',
+    CreatedByIssuer: '発行者によって作成'
+};
+const expectedHeader =
+    '作成日,ユーザー名,ソースの名前空間プレフィックス,アクション,表示,セクション,代理ユーザー,設定変更履歴 ID,作成者 ID,System Modstamp,コンテキストによって作成,発行者によって作成\n';
 const countMonth = countMatches.month;
 const cutoff = '2026-11-19T10:00:00.000Z';
 let activeModal;
@@ -46,30 +78,34 @@ beforeEach(() => {
     getColumnLabels.mockReset().mockResolvedValue(labels);
     startSearch.mockReset().mockResolvedValue(cutoff);
     // 標準オーバーレイの開閉を模擬し、CSV 確認画面には実コンポーネントを使用
-    jest.spyOn(ExportModal, 'open').mockImplementation(({ size, ...options }) => new Promise(resolve => {
-        const modal = createElement('c-csv-export-modal', { is: ExportModal });
-        expect(size).toBe('small');
-        Object.assign(modal, options);
-        activeModal = modal;
-        modal.closeHandler = result => {
-            modal.remove();
-            activeModal = undefined;
-            resolve(result);
-        };
-        document.body.appendChild(modal);
-    }));
-    loadFilterOptions.mockResolvedValue({ options: { action: ['createdApexClass'], namespacePrefix: [], delegateUser: [] } });
+    jest.spyOn(ExportModal, 'open').mockImplementation(
+        ({ size, ...options }) =>
+            new Promise((resolve) => {
+                const modal = createElement('c-csv-export-modal', { is: ExportModal });
+                expect(size).toBe('small');
+                Object.assign(modal, options);
+                activeModal = modal;
+                modal.closeHandler = (result) => {
+                    modal.remove();
+                    activeModal = undefined;
+                    resolve(result);
+                };
+                document.body.appendChild(modal);
+            })
+    );
+    loadFilterOptions.mockResolvedValue({
+        options: { action: ['createdApexClass'], namespacePrefix: [], delegateUser: [] }
+    });
     countMonth.mockResolvedValue(0);
     countMatches.request.mockResolvedValue(0);
 });
 
 jest.mock('@salesforce/i18n/timeZone', () => ({ default: 'Asia/Tokyo' }), { virtual: true });
 
-
 /**
  * 非同期処理と画面の更新を待つ
  */
-const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
+const flush = () => new Promise((resolve) => require('timers').setImmediate(resolve));
 
 /**
  * 表示中のダイアログを取得する
@@ -84,7 +120,7 @@ function currentDialog() {
 function confirmCsv() {
     const dialog = currentDialog();
     expect(dialog).not.toBeNull();
-    [...dialog.querySelectorAll('lightning-button')].find(button => button.label === '出力').click();
+    [...dialog.querySelectorAll('lightning-button')].find((button) => button.label === '出力').click();
 }
 
 /**
@@ -120,7 +156,7 @@ async function chooseLookup(component, field, value) {
  * テスト対象の画面で検索を実行する
  */
 async function search(component) {
-    [...component.shadowRoot.querySelectorAll('lightning-button')].find(button => button.label === '検索').click();
+    [...component.shadowRoot.querySelectorAll('lightning-button')].find((button) => button.label === '検索').click();
     await flush();
 }
 
@@ -134,13 +170,18 @@ afterEach(() => {
     jest.restoreAllMocks();
 });
 
-const accessDenied = { body: { message: '利用権限の確認：「設定変更履歴の参照」権限が必要です。システム管理者にお問い合わせください。' } };
+const accessDenied = {
+    body: { message: '利用権限の確認：「設定変更履歴の参照」権限が必要です。システム管理者にお問い合わせください。' }
+};
 
 it('権限を確認できるまで履歴・分析・CSVの操作と取得を開始しない', async () => {
     let deny;
-    startSearch.mockImplementationOnce(() => new Promise((resolve, reject) => {
-        deny = reject;
-    }));
+    startSearch.mockImplementationOnce(
+        () =>
+            new Promise((resolve, reject) => {
+                deny = reject;
+            })
+    );
     const root = mount().shadowRoot;
     expect(root.querySelector('[role="status"]').textContent).toContain('利用権限を確認');
     expect(root.querySelector('lightning-button, lightning-tabset, lightning-button-menu')).toBeNull();
@@ -149,7 +190,14 @@ it('権限を確認できるまで履歴・分析・CSVの操作と取得を開�
     expect(root.querySelector('[role="alert"]').textContent).toBe(accessDenied.body.message);
     expect(root.querySelector('lightning-button')).toBeNull();
     expect(root.querySelector('lightning-tabset, lightning-button-menu, lightning-datatable')).toBeNull();
-    for (const query of [getColumnLabels, countMonth, countMatches.request, load.request, loadFilterOptions, exportAllHistory]) {
+    for (const query of [
+        getColumnLabels,
+        countMonth,
+        countMatches.request,
+        load.request,
+        loadFilterOptions,
+        exportAllHistory
+    ]) {
         expect(query).not.toHaveBeenCalled();
     }
     expect(startSearch).toHaveBeenCalledTimes(1);
@@ -158,9 +206,13 @@ it('権限を確認できるまで履歴・分析・CSVの操作と取得を開�
 
 it('権限照会の通信失敗と再接続前の古い許可応答で機能を開かない', async () => {
     let allow;
-    startSearch.mockImplementationOnce(() => new Promise(resolve => {
-        allow = resolve;
-    }))
+    startSearch
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    allow = resolve;
+                })
+        )
         .mockRejectedValueOnce(new Error('offline'));
     const component = mount();
     component.remove();
@@ -191,15 +243,27 @@ it('CSV取得時の権限喪失で履歴とモーダルを閉じ、部分ファ�
 
 it('uses the field labels returned by Salesforce when the list is retried', async () => {
     load.request.mockResolvedValue({ records: [{ Id: 'row' }] });
-    getColumnLabels.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ...labels, Action: 'Action', Display: 'Display' });
+    getColumnLabels
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue({ ...labels, Action: 'Action', Display: 'Display' });
     const root = mount().shadowRoot;
     await flush();
     expect(root.querySelector('lightning-datatable')).toBeNull();
-    [...root.querySelectorAll('lightning-button')].find(button => button.label === '再試行').click();
+    [...root.querySelectorAll('lightning-button')].find((button) => button.label === '再試行').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').columns.map(column => column.label)).toEqual([
-        '作成日', 'ユーザー名', 'ソースの名前空間プレフィックス', 'Action', 'Display', 'セクション', '代理ユーザー',
-        '設定変更履歴 ID', '作成者 ID', 'System Modstamp', 'コンテキストによって作成', '発行者によって作成'
+    expect(root.querySelector('lightning-datatable').columns.map((column) => column.label)).toEqual([
+        '作成日',
+        'ユーザー名',
+        'ソースの名前空間プレフィックス',
+        'Action',
+        'Display',
+        'セクション',
+        '代理ユーザー',
+        '設定変更履歴 ID',
+        '作成者 ID',
+        'System Modstamp',
+        'コンテキストによって作成',
+        '発行者によって作成'
     ]);
 });
 
@@ -207,16 +271,31 @@ it('merges chart buckets across pages and reuses them as filter options', async 
     const bucket = { day: '2026-11-18', userId: '005000000000001', action: 'createdApexClass' };
     const namespacedBucket = { ...bucket, namespacePrefix: 'sample' };
     const delegatedBucket = { ...bucket, delegateUser: 'Delegate@example.com' };
-    load.request.mockResolvedValueOnce({ records: [] })
-        .mockResolvedValueOnce({ buckets: [{ ...bucket, count: 2 }, { ...delegatedBucket, count: 4 }],
-            delegateNames: { 'delegate@example.com': '代理 担当' }, nextId: 'cursor', nextTime: 'time' })
-        .mockResolvedValueOnce({ buckets: [{ ...bucket, count: 3 }, { ...namespacedBucket, count: 1 }] });
+    load.request
+        .mockResolvedValueOnce({ records: [] })
+        .mockResolvedValueOnce({
+            buckets: [
+                { ...bucket, count: 2 },
+                { ...delegatedBucket, count: 4 }
+            ],
+            delegateNames: { 'delegate@example.com': '代理 担当' },
+            nextId: 'cursor',
+            nextTime: 'time'
+        })
+        .mockResolvedValueOnce({
+            buckets: [
+                { ...bucket, count: 3 },
+                { ...namespacedBucket, count: 1 }
+            ]
+        });
     const component = mount();
     await flush();
     const [, chartTab] = component.shadowRoot.querySelectorAll('lightning-tab');
     chartTab.dispatchEvent(new CustomEvent('active'));
     await flush();
-    expect(load.request).toHaveBeenLastCalledWith({ input: expect.objectContaining({ chart: true, includeDelegateNames: true, nextId: 'cursor', nextTime: 'time' }) });
+    expect(load.request).toHaveBeenLastCalledWith({
+        input: expect.objectContaining({ chart: true, includeDelegateNames: true, nextId: 'cursor', nextTime: 'time' })
+    });
     expect(component.shadowRoot.querySelector('c-setup-audit-trail-chart').buckets).toEqual([
         { ...bucket, count: 5 },
         { ...delegatedBucket, count: 4 },
@@ -224,14 +303,26 @@ it('merges chart buckets across pages and reuses them as filter options', async 
     ]);
     await chooseLookup(component, 'namespacePrefix', 'sample');
     await chooseLookup(component, 'delegateUser', delegatedBucket.delegateUser);
-    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
+    expect(
+        component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()
+    ).toBe('代理 担当');
     expect(loadFilterOptions).not.toHaveBeenCalled();
 });
 
 it('counts unnamed creators across chart pages with their original IDs', async () => {
-    load.request.mockResolvedValueOnce({ records: [] })
-        .mockResolvedValueOnce({ buckets: [{ userId: 'employee', action: 'first', count: 1 }], nextId: 'row', nextTime: cutoff })
-        .mockResolvedValueOnce({ buckets: [{ userId: 'employee', action: 'next', count: 2 }, { userId: 'other', action: 'other', count: 4 }] })
+    load.request
+        .mockResolvedValueOnce({ records: [] })
+        .mockResolvedValueOnce({
+            buckets: [{ userId: 'employee', action: 'first', count: 1 }],
+            nextId: 'row',
+            nextTime: cutoff
+        })
+        .mockResolvedValueOnce({
+            buckets: [
+                { userId: 'employee', action: 'next', count: 2 },
+                { userId: 'other', action: 'other', count: 4 }
+            ]
+        })
         .mockResolvedValue({ records: [] });
     const root = mount().shadowRoot;
     await flush();
@@ -247,25 +338,35 @@ it('counts unnamed creators across chart pages with their original IDs', async (
 
 it('loads candidates on demand and applies selected filters only on search', async () => {
     load.request.mockResolvedValue({ records: [] });
-    loadFilterOptions.mockResolvedValueOnce({
-        options: { action: [], namespacePrefix: ['first'], delegateUser: [] }, nextId: 'cursor', nextTime: 'time'
-    }).mockResolvedValue({
-        options: { action: [], namespacePrefix: ['first', 'second'], delegateUser: ['Delegate@example.com', 'former@example.com'] },
-        delegateNames: { 'delegate@example.com': '代理 担当' }
-    });
+    loadFilterOptions
+        .mockResolvedValueOnce({
+            options: { action: [], namespacePrefix: ['first'], delegateUser: [] },
+            nextId: 'cursor',
+            nextTime: 'time'
+        })
+        .mockResolvedValue({
+            options: {
+                action: [],
+                namespacePrefix: ['first', 'second'],
+                delegateUser: ['Delegate@example.com', 'former@example.com']
+            },
+            delegateNames: { 'delegate@example.com': '代理 担当' }
+        });
     const component = mount();
     await flush();
     expect(loadFilterOptions).not.toHaveBeenCalled();
     const namespace = component.shadowRoot.querySelector('input[data-field="namespacePrefix"]');
     namespace.click();
     await flush();
-    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map(option => option.dataset.value))
-        .toEqual(['first', 'second']);
+    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map((option) => option.dataset.value)).toEqual(
+        ['first', 'second']
+    );
     namespace.value = 'sec';
     namespace.dispatchEvent(new CustomEvent('input'));
     await flush();
-    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map(option => option.dataset.value))
-        .toEqual(['second']);
+    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map((option) => option.dataset.value)).toEqual(
+        ['second']
+    );
     namespace.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     await flush();
     namespace.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -275,26 +376,35 @@ it('loads candidates on demand and applies selected filters only on search', asy
     await chooseLookup(component, 'delegateUser', 'Delegate@example.com');
     await search(component);
     expect(load.request).toHaveBeenCalledTimes(2);
-    expect(load.request).toHaveBeenLastCalledWith({ input: expect.objectContaining({ namespacePrefix: 'second', delegateUser: 'Delegate@example.com' }) });
+    expect(load.request).toHaveBeenLastCalledWith({
+        input: expect.objectContaining({ namespacePrefix: 'second', delegateUser: 'Delegate@example.com' })
+    });
     await chooseLookup(component, 'namespacePrefix', '');
     await search(component);
     expect(component.shadowRoot.querySelector('input[data-field="namespacePrefix"]').value).toBe('');
-    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
+    expect(
+        component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()
+    ).toBe('代理 担当');
     component.shadowRoot.querySelector('input[data-field="namespacePrefix"]').click();
     await flush();
-    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map(option => option.dataset.value))
-        .toEqual(['first', 'second']);
+    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map((option) => option.dataset.value)).toEqual(
+        ['first', 'second']
+    );
     expect(load.request.mock.lastCall[0].input).not.toHaveProperty('namespacePrefix');
     await chooseLookup(component, 'delegateUser', 'former@example.com');
-    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('former@example.com');
+    expect(
+        component.shadowRoot.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()
+    ).toBe('former@example.com');
 });
 
 it('finds a delegate by name or login and selects the login shown on the second line', async () => {
     const login = 'delegate@example.com';
     const other = 'other@example.com';
     load.request.mockResolvedValue({ records: [] });
-    loadFilterOptions.mockResolvedValue({ options: { delegateUser: [login, other] },
-        delegateNames: { [login]: '代理 担当', [other]: '代理 担当' } });
+    loadFilterOptions.mockResolvedValue({
+        options: { delegateUser: [login, other] },
+        delegateNames: { [login]: '代理 担当', [other]: '代理 担当' }
+    });
     const component = mount();
     const root = component.shadowRoot;
     await flush();
@@ -304,9 +414,13 @@ it('finds a delegate by name or login and selects the login shown on the second 
     input.value = '担当';
     input.dispatchEvent(new CustomEvent('input'));
     await flush();
-    expect([...root.querySelectorAll('[role="option"]')].map(option =>
-        [...option.querySelector('.slds-media__body').children].map(line => line.textContent))).toEqual([
-        ['代理 担当', login], ['代理 担当', other]
+    expect(
+        [...root.querySelectorAll('[role="option"]')].map((option) =>
+            [...option.querySelector('.slds-media__body').children].map((line) => line.textContent)
+        )
+    ).toEqual([
+        ['代理 担当', login],
+        ['代理 担当', other]
     ]);
     input.value = 'OTHER@';
     input.dispatchEvent(new CustomEvent('input'));
@@ -315,7 +429,9 @@ it('finds a delegate by name or login and selects the login shown on the second 
     expect(options).toHaveLength(1);
     options[0].click();
     await flush();
-    expect(root.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe('代理 担当');
+    expect(root.querySelector('[aria-readonly="true"][data-field="delegateUser"]').textContent.trim()).toBe(
+        '代理 担当'
+    );
     await search(component);
     expect(load.request.mock.lastCall[0].input.delegateUser).toBe(other);
 });
@@ -339,7 +455,9 @@ it('shows raw action codes and month users', async () => {
     expect(userOption.querySelector('.slds-media__body').children[1].textContent).toBe('audit@example.com');
     userOption.click();
     await flush();
-    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe('山田 太郎');
+    expect(component.shadowRoot.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe(
+        '山田 太郎'
+    );
     expect(component.shadowRoot.textContent).not.toContain(userId);
     const action = component.shadowRoot.querySelector('input[data-field="action"]');
     action.click();
@@ -354,11 +472,15 @@ it('shows raw action codes and month users', async () => {
     const selectedAction = component.shadowRoot.querySelector('[aria-readonly="true"][data-field="action"]');
     expect(selectedAction.textContent.trim()).toBe('filteredLookupActivate');
     const box = selectedAction.closest('section.slds-box');
-    expect(box.querySelectorAll('.slds-combobox_container.slds-has-selection [role="combobox"][aria-readonly="true"]')).toHaveLength(2);
+    expect(
+        box.querySelectorAll('.slds-combobox_container.slds-has-selection [role="combobox"][aria-readonly="true"]')
+    ).toHaveLength(2);
     expect(box.querySelector('button[data-field="action"]').getAttribute('aria-label')).toBe('アクションの選択を解除');
-    expect([...box.querySelectorAll('lightning-button')].some(button => button.label === '検索')).toBe(true);
+    expect([...box.querySelectorAll('lightning-button')].some((button) => button.label === '検索')).toBe(true);
     await search(component);
-    expect(load.request).toHaveBeenLastCalledWith({ input: expect.objectContaining({ userId, action: 'filteredLookupActivate' }) });
+    expect(load.request).toHaveBeenLastCalledWith({
+        input: expect.objectContaining({ userId, action: 'filteredLookupActivate' })
+    });
 
     component.shadowRoot.querySelector('input[data-field="delegateUser"]').click();
     await flush();
@@ -370,7 +492,9 @@ it('retries the same list page after a request fails', async () => {
     load.request.mockRejectedValueOnce({ body: { message: '取得エラー' } }).mockResolvedValueOnce({ records: [] });
     const component = mount();
     await flush();
-    const retry = [...component.shadowRoot.querySelectorAll('lightning-button')].find(button => button.label === '再試行');
+    const retry = [...component.shadowRoot.querySelectorAll('lightning-button')].find(
+        (button) => button.label === '再試行'
+    );
     retry.click();
     await flush();
     expect(load.request).toHaveBeenCalledTimes(2);
@@ -378,178 +502,231 @@ it('retries the same list page after a request fails', async () => {
     expect(component.shadowRoot.textContent).toContain('条件に一致する設定変更履歴はありません。');
 });
 
-it.each(['month', 'all'])('downloads %s history with UTF-8 text and standard date and newline formatting', async period => {
-    const originalCreate = URL.createObjectURL;
-    const originalRevoke = URL.revokeObjectURL;
-    const download = jest.spyOn(HTMLAnchorElement.prototype, 'click');
-    const downloaded = new Promise(resolve => download.mockImplementation(() => resolve()));
-    const row = {
-        CreatedDate: '2026-11-18T00:00:00.000Z',
-        CreatedBy: { Username: 'audit@example.com' },
-        ResponsibleNamespacePrefix: 'sample',
-        Display: '=原文,"引用"\r\n続き🧪',
-        Section: 'Apps',
-        DelegateUser: 'delegate@example.com'
-    };
-    URL.createObjectURL = jest.fn(() => 'blob:audit');
-    URL.revokeObjectURL = jest.fn();
-    load.request.mockResolvedValue({ records: [] });
-    const component = mount();
-    try {
-        await flush();
-        await chooseLookup(component, 'action', 'createdApexClass');
-        await search(component);
-        const exportPage = period === 'month' ? load.request : exportAllHistory;
-        const serverCutoff = '2026-11-19T13:43:07.912Z';
-        startSearch.mockResolvedValueOnce(serverCutoff);
-        const login = { ...row, Id: 'login', Action: 'suOrgAdminLogin', CreatedById: 'admin', CreatedBy: { Username: row.DelegateUser },
-            Display: '対象 のログインアクセスを使用してログイン済み' };
-        exportPage.mockResolvedValueOnce({ records: [row], nextId: 'cursor', nextTime: 'time',
-            cutoff: serverCutoff })
-            .mockResolvedValueOnce({ records: [{ ...row, Id: 'permission', CreatedById: 'employee', CreatedBy: null }, login],
-                cutoff: serverCutoff });
-        const monthStart = load.request.mock.calls[0][0].input.monthStart;
-        const menu = component.shadowRoot.querySelector('lightning-button-menu');
-        const launcher = period === 'all' ? menu : component.shadowRoot.querySelector('[data-monthly-export]');
-        const focusLauncher = jest.spyOn(launcher, 'focus');
-        expect(menu.querySelector('lightning-menu-item').label).toBe('CSV出力 (全期間)');
-        if (period === 'month') {
-            [...component.shadowRoot.querySelectorAll('lightning-button')].find(button => button.label === 'CSV出力').click();
-        } else {
-            menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
-        }
-        await flush();
-        expect(currentDialog().textContent).toContain(period === 'all' ? '取得可能な全期間' : monthStart.slice(0, 7));
-        expect(exportAllHistory).not.toHaveBeenCalled();
-        expect(load.request.mock.calls.some(([{ input }]) => input.csv)).toBe(false);
-        confirmCsv();
-        await downloaded;
-        await flush();
+it.each(['month', 'all'])(
+    'downloads %s history with UTF-8 text and standard date and newline formatting',
+    async (period) => {
+        const originalCreate = URL.createObjectURL;
+        const originalRevoke = URL.revokeObjectURL;
+        const download = jest.spyOn(HTMLAnchorElement.prototype, 'click');
+        const downloaded = new Promise((resolve) => download.mockImplementation(() => resolve()));
+        const row = {
+            CreatedDate: '2026-11-18T00:00:00.000Z',
+            CreatedBy: { Username: 'audit@example.com' },
+            ResponsibleNamespacePrefix: 'sample',
+            Display: '=原文,"引用"\r\n続き🧪',
+            Section: 'Apps',
+            DelegateUser: 'delegate@example.com'
+        };
+        URL.createObjectURL = jest.fn(() => 'blob:audit');
+        URL.revokeObjectURL = jest.fn();
+        load.request.mockResolvedValue({ records: [] });
+        const component = mount();
+        try {
+            await flush();
+            await chooseLookup(component, 'action', 'createdApexClass');
+            await search(component);
+            const exportPage = period === 'month' ? load.request : exportAllHistory;
+            const serverCutoff = '2026-11-19T13:43:07.912Z';
+            startSearch.mockResolvedValueOnce(serverCutoff);
+            const login = {
+                ...row,
+                Id: 'login',
+                Action: 'suOrgAdminLogin',
+                CreatedById: 'admin',
+                CreatedBy: { Username: row.DelegateUser },
+                Display: '対象 のログインアクセスを使用してログイン済み'
+            };
+            exportPage
+                .mockResolvedValueOnce({ records: [row], nextId: 'cursor', nextTime: 'time', cutoff: serverCutoff })
+                .mockResolvedValueOnce({
+                    records: [{ ...row, Id: 'permission', CreatedById: 'employee', CreatedBy: null }, login],
+                    cutoff: serverCutoff
+                });
+            const monthStart = load.request.mock.calls[0][0].input.monthStart;
+            const menu = component.shadowRoot.querySelector('lightning-button-menu');
+            const launcher = period === 'all' ? menu : component.shadowRoot.querySelector('[data-monthly-export]');
+            const focusLauncher = jest.spyOn(launcher, 'focus');
+            expect(menu.querySelector('lightning-menu-item').label).toBe('CSV出力 (全期間)');
+            if (period === 'month') {
+                [...component.shadowRoot.querySelectorAll('lightning-button')]
+                    .find((button) => button.label === 'CSV出力')
+                    .click();
+            } else {
+                menu.dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+            }
+            await flush();
+            expect(currentDialog().textContent).toContain(
+                period === 'all' ? '取得可能な全期間' : monthStart.slice(0, 7)
+            );
+            expect(exportAllHistory).not.toHaveBeenCalled();
+            expect(load.request.mock.calls.some(([{ input }]) => input.csv)).toBe(false);
+            confirmCsv();
+            await downloaded;
+            await flush();
 
-        const queries = period === 'month'
-            ? load.request.mock.calls.slice(2).map(([request]) => request.input)
-            : exportAllHistory.mock.calls.map(([request]) => request);
-        const monthQuery = { monthStart, csv: true };
-        expect(queries).toEqual([
-            { ...(period === 'month' ? monthQuery : {}), cutoff: serverCutoff },
-            { ...(period === 'month' ? monthQuery : {}), cutoff: serverCutoff, nextId: 'cursor', nextTime: 'time' }
-        ]);
-        expect(download).toHaveBeenCalledTimes(1);
-        expect(focusLauncher).toHaveBeenCalled();
-        expect(component.shadowRoot.querySelector('lightning-spinner')).toBeNull();
-        const [blob] = URL.createObjectURL.mock.calls[0];
-        const csv = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(reader.error);
-            reader.readAsText(blob, 'utf-8');
-        });
-        const header = expectedHeader;
-        /**
-         * 権限変更を表す監査履歴を生成する
-         */
-        const permissionLine = (username, id, creatorId) =>
-            '"2026/11/18 9:00:00 JST","' + username + '","sample","","\'=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' + id + '","' + creatorId + '","","",""\n';
-        expect(csv).toBe(header + permissionLine('audit@example.com', '', '') + permissionLine('', 'permission', 'employee') +
-            '"2026/11/18 9:00:00 JST","delegate@example.com","sample","suOrgAdminLogin","' + login.Display + '","Apps","delegate@example.com","login","admin","","",""\n');
-        expect(component.shadowRoot.querySelector('a[data-download]').download)
-            .toMatch(new RegExp('^' + (period === 'month' ? 'SetupAuditTrailMonthly' + monthStart.slice(0, 7).replace('-', '') : 'SetupAuditTrailAll') + '_\\d{17}\\.csv$'));
-        component.remove();
-        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:audit');
-    } finally {
-        component.remove();
-        URL.createObjectURL = originalCreate;
-        URL.revokeObjectURL = originalRevoke;
-    }
-});
-
-it.each(['month', 'all'])('rejects an empty continuation for %s but allows an empty first page on retry', async period => {
-    const originalCreate = URL.createObjectURL;
-    const originalRevoke = URL.revokeObjectURL;
-    URL.createObjectURL = jest.fn(() => 'blob:audit');
-    URL.revokeObjectURL = jest.fn();
-    const download = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    load.request.mockResolvedValue({ records: [] });
-    const component = mount();
-    try {
-        await flush();
-        const fetchPage = period === 'all' ? exportAllHistory : load.request;
-        fetchPage.mockResolvedValueOnce({ records: [{ Id: 'last', CreatedDate: cutoff }], nextId: 'last', nextTime: cutoff, cutoff })
-            .mockResolvedValueOnce({ records: [], cutoff })
-            .mockImplementationOnce(request => {
-                const retry = period === 'all' ? request : request.input;
-                return Promise.resolve({ records: retry.cutoff === cutoff ? [] : [{ CreatedDate: cutoff, Display: '初回出力後の履歴' }] });
+            const queries =
+                period === 'month'
+                    ? load.request.mock.calls.slice(2).map(([request]) => request.input)
+                    : exportAllHistory.mock.calls.map(([request]) => request);
+            const monthQuery = { monthStart, csv: true };
+            expect(queries).toEqual([
+                { ...(period === 'month' ? monthQuery : {}), cutoff: serverCutoff },
+                { ...(period === 'month' ? monthQuery : {}), cutoff: serverCutoff, nextId: 'cursor', nextTime: 'time' }
+            ]);
+            expect(download).toHaveBeenCalledTimes(1);
+            expect(focusLauncher).toHaveBeenCalled();
+            expect(component.shadowRoot.querySelector('lightning-spinner')).toBeNull();
+            const [blob] = URL.createObjectURL.mock.calls[0];
+            const csv = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsText(blob, 'utf-8');
             });
-        // 基準時刻を取り直した場合だけ、初回の範囲外の履歴を返す
-        startSearch.mockResolvedValueOnce(cutoff).mockResolvedValue('2026-11-19T11:00:00.000Z');
-        if (period === 'all') {
-            component.shadowRoot.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
-        } else {
-            component.shadowRoot.querySelector('[data-monthly-export]').click();
+            const header = expectedHeader;
+            /**
+             * 権限変更を表す監査履歴を生成する
+             */
+            const permissionLine = (username, id, creatorId) =>
+                '"2026/11/18 9:00:00 JST","' +
+                username +
+                '","sample","","\'=原文,""引用""\r\n続き🧪","Apps","delegate@example.com","' +
+                id +
+                '","' +
+                creatorId +
+                '","","",""\n';
+            expect(csv).toBe(
+                header +
+                    permissionLine('audit@example.com', '', '') +
+                    permissionLine('', 'permission', 'employee') +
+                    '"2026/11/18 9:00:00 JST","delegate@example.com","sample","suOrgAdminLogin","' +
+                    login.Display +
+                    '","Apps","delegate@example.com","login","admin","","",""\n'
+            );
+            expect(component.shadowRoot.querySelector('a[data-download]').download).toMatch(
+                new RegExp(
+                    '^' +
+                        (period === 'month'
+                            ? 'SetupAuditTrailMonthly' + monthStart.slice(0, 7).replace('-', '')
+                            : 'SetupAuditTrailAll') +
+                        '_\\d{17}\\.csv$'
+                )
+            );
+            component.remove();
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:audit');
+        } finally {
+            component.remove();
+            URL.createObjectURL = originalCreate;
+            URL.revokeObjectURL = originalRevoke;
         }
-        confirmCsv();
-        await flush();
-        expect(download).not.toHaveBeenCalled();
-        expect(URL.createObjectURL).not.toHaveBeenCalled();
-        expect(currentDialog().querySelector('[role="alert"]').textContent)
-            .toBe('続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。');
-
-        confirmCsv();
-        await flush();
-        expect(download).toHaveBeenCalledTimes(1);
-        expect(currentDialog()).toBeUndefined();
-        const reader = new FileReader();
-        const contents = new Promise(resolve => {
-            reader.onload = () => resolve(reader.result);
-        });
-        reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
-        expect(await contents).toBe(expectedHeader);
-    } finally {
-        component.remove();
-        URL.createObjectURL = originalCreate;
-        URL.revokeObjectURL = originalRevoke;
     }
-});
+);
+
+it.each(['month', 'all'])(
+    'rejects an empty continuation for %s but allows an empty first page on retry',
+    async (period) => {
+        const originalCreate = URL.createObjectURL;
+        const originalRevoke = URL.revokeObjectURL;
+        URL.createObjectURL = jest.fn(() => 'blob:audit');
+        URL.revokeObjectURL = jest.fn();
+        const download = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        load.request.mockResolvedValue({ records: [] });
+        const component = mount();
+        try {
+            await flush();
+            const fetchPage = period === 'all' ? exportAllHistory : load.request;
+            fetchPage
+                .mockResolvedValueOnce({
+                    records: [{ Id: 'last', CreatedDate: cutoff }],
+                    nextId: 'last',
+                    nextTime: cutoff,
+                    cutoff
+                })
+                .mockResolvedValueOnce({ records: [], cutoff })
+                .mockImplementationOnce((request) => {
+                    const retry = period === 'all' ? request : request.input;
+                    return Promise.resolve({
+                        records: retry.cutoff === cutoff ? [] : [{ CreatedDate: cutoff, Display: '初回出力後の履歴' }]
+                    });
+                });
+            // 基準時刻を取り直した場合だけ、初回の範囲外の履歴を返す
+            startSearch.mockResolvedValueOnce(cutoff).mockResolvedValue('2026-11-19T11:00:00.000Z');
+            if (period === 'all') {
+                component.shadowRoot
+                    .querySelector('lightning-button-menu')
+                    .dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+            } else {
+                component.shadowRoot.querySelector('[data-monthly-export]').click();
+            }
+            confirmCsv();
+            await flush();
+            expect(download).not.toHaveBeenCalled();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(currentDialog().querySelector('[role="alert"]').textContent).toBe(
+                '続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。'
+            );
+
+            confirmCsv();
+            await flush();
+            expect(download).toHaveBeenCalledTimes(1);
+            expect(currentDialog()).toBeUndefined();
+            const reader = new FileReader();
+            const contents = new Promise((resolve) => {
+                reader.onload = () => resolve(reader.result);
+            });
+            reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
+            expect(await contents).toBe(expectedHeader);
+        } finally {
+            component.remove();
+            URL.createObjectURL = originalCreate;
+            URL.revokeObjectURL = originalRevoke;
+        }
+    }
+);
 
 it('retries only the failed CSV page after a temporary connection error', async () => {
     const page = { records: [{ CreatedDate: '2026-11-18T00:00:00Z' }], nextId: 'cursor', nextTime: 'time' };
-    load.request.mockResolvedValueOnce({ records: [] })
+    load.request
+        .mockResolvedValueOnce({ records: [] })
         .mockResolvedValueOnce(page)
         .mockRejectedValueOnce({ status: 503 })
         .mockImplementationOnce(() => new Promise(() => {}));
     const component = mount();
     await flush();
-    [...component.shadowRoot.querySelectorAll('lightning-button')]
-        .find(button => button.label === 'CSV出力').click();
+    [...component.shadowRoot.querySelectorAll('lightning-button')].find((button) => button.label === 'CSV出力').click();
     confirmCsv();
     await flush();
 
     expect(load.request).toHaveBeenCalledTimes(4);
     expect(load.request.mock.calls[2]).toEqual(load.request.mock.calls[3]);
-    expect(load.request.mock.calls[3][0].input).toEqual(expect.objectContaining({ nextId: 'cursor', nextTime: 'time' }));
-    expect(currentDialog().querySelector('[role="status"]').textContent)
-        .toBe('CSVを作成中（1件取得済み）');
+    expect(load.request.mock.calls[3][0].input).toEqual(
+        expect.objectContaining({ nextId: 'cursor', nextTime: 'time' })
+    );
+    expect(currentDialog().querySelector('[role="status"]').textContent).toBe('CSVを作成中（1件取得済み）');
     expect(currentDialog().querySelector('[role="status"]').textContent).toContain('CSVを作成中');
 });
 
 it('shows a CSV permission error without retrying', async () => {
-    load.request.mockResolvedValueOnce({ records: [] })
-        .mockRejectedValueOnce({ status: 403, body: { message: 'アクセス権限が必要です。システム管理者にお問い合わせください。' } });
+    load.request.mockResolvedValueOnce({ records: [] }).mockRejectedValueOnce({
+        status: 403,
+        body: { message: 'アクセス権限が必要です。システム管理者にお問い合わせください。' }
+    });
     const component = mount();
     await flush();
-    [...component.shadowRoot.querySelectorAll('lightning-button')]
-        .find(button => button.label === 'CSV出力').click();
+    [...component.shadowRoot.querySelectorAll('lightning-button')].find((button) => button.label === 'CSV出力').click();
     confirmCsv();
     await flush();
 
     expect(load.request).toHaveBeenCalledTimes(2);
-    expect(currentDialog().querySelector('[role="alert"]').textContent)
-        .toContain('アクセス権限が必要です。システム管理者にお問い合わせください。');
+    expect(currentDialog().querySelector('[role="alert"]').textContent).toContain(
+        'アクセス権限が必要です。システム管理者にお問い合わせください。'
+    );
     expect(currentDialog().querySelector('[role="status"]')).toBeNull();
 });
 
 it('retries from the same modal after an export error and downloads only the completed file', async () => {
-    load.request.mockResolvedValueOnce({ records: [] })
+    load.request
+        .mockResolvedValueOnce({ records: [] })
         .mockRejectedValueOnce({ body: { message: '一時的に出力できません。' } })
         .mockResolvedValueOnce({ records: [] });
     const component = mount();
@@ -578,13 +755,17 @@ it('retries from the same modal after an export error and downloads only the com
 
 it('stops fetching CSV pages when the component is removed', async () => {
     let finishPage;
-    load.request.mockResolvedValueOnce({ records: [] }).mockImplementationOnce(() => new Promise(resolve => {
-        finishPage = resolve;
-    }));
+    load.request.mockResolvedValueOnce({ records: [] }).mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishPage = resolve;
+            })
+    );
     const component = mount();
     await flush();
-    const button = [...component.shadowRoot.querySelectorAll('lightning-button')]
-        .find(child => child.label === 'CSV出力');
+    const button = [...component.shadowRoot.querySelectorAll('lightning-button')].find(
+        (child) => child.label === 'CSV出力'
+    );
     const originalController = window.AbortController;
     try {
         window.AbortController = undefined;
@@ -602,17 +783,16 @@ it('stops fetching CSV pages when the component is removed', async () => {
 
 it('reports how many CSV rows have been fetched while waiting for the next page', async () => {
     const row = { CreatedDate: '2026-11-18T00:00:00Z' };
-    load.request.mockResolvedValueOnce({ records: [] })
+    load.request
+        .mockResolvedValueOnce({ records: [] })
         .mockResolvedValueOnce({ records: [row], nextId: 'cursor', nextTime: 'time' })
         .mockImplementationOnce(() => new Promise(() => {}));
     const component = mount();
     await flush();
-    [...component.shadowRoot.querySelectorAll('lightning-button')]
-        .find(child => child.label === 'CSV出力').click();
+    [...component.shadowRoot.querySelectorAll('lightning-button')].find((child) => child.label === 'CSV出力').click();
     confirmCsv();
     await flush();
-    expect(currentDialog().querySelector('[role="status"]').textContent)
-        .toBe('CSVを作成中（1件取得済み）');
+    expect(currentDialog().querySelector('[role="status"]').textContent).toBe('CSVを作成中（1件取得済み）');
 });
 
 it('keeps the current result when the normalized action filter is unchanged', async () => {
@@ -623,7 +803,6 @@ it('keeps the current result when the normalized action filter is unchanged', as
     await chooseLookup(component, 'action', 'createdApexClass');
     expect(load.request).toHaveBeenCalledTimes(1);
 });
-
 
 it('shows the monthly count and keeps it when a list filter changes', async () => {
     countMonth.mockResolvedValue(21638);
@@ -651,7 +830,7 @@ it('renders the remaining local rows as the table approaches the end of a batch'
     expect(table.enableInfiniteLoading).toBe(true);
     table.dispatchEvent(new CustomEvent('loadmore'));
     await flush();
-    expect(table.data.map(row => row.Id)).toEqual(records.map(row => row.Id));
+    expect(table.data.map((row) => row.Id)).toEqual(records.map((row) => row.Id));
     expect(table.enableInfiniteLoading).toBe(false);
     expect(load.request).toHaveBeenCalledTimes(1);
 });
@@ -671,14 +850,17 @@ it('moves through adjacent pages and resets the cursor only after search', async
     /**
      * ラベルに対応するボタンを取得する
      */
-    const button = label => [...root.querySelectorAll('nav lightning-button')].find(item => item.label === label);
+    const button = (label) => [...root.querySelectorAll('nav lightning-button')].find((item) => item.label === label);
     await flush();
-    expect([...root.querySelectorAll('nav lightning-button')].map(item => item.label)).toEqual(['次へ']);
+    expect([...root.querySelectorAll('nav lightning-button')].map((item) => item.label)).toEqual(['次へ']);
     expect(load.request.mock.calls[0][0].input).toMatchObject({ pageSize: 1000, chart: false });
     let finishPage;
-    load.request.mockImplementationOnce(() => new Promise(resolve => {
-        finishPage = resolve;
-    }));
+    load.request.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishPage = resolve;
+            })
+    );
     button('次へ').click();
     await flush();
     expect(root.querySelector('.c-history-viewport')).not.toBeNull();
@@ -704,10 +886,12 @@ it('moves through adjacent pages and resets the cursor only after search', async
     expect(root.querySelector('.c-pagination')).toBeNull();
     expect(root.querySelector('[data-result-export]')).toBeNull();
     expect(root.textContent).not.toContain('0 / 0ページ');
-    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('条件に一致する設定変更履歴はありません。');
+    expect(
+        root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent
+    ).toContain('条件に一致する設定変更履歴はありません。');
 });
 
-it.each([1, 1000])('shows 1 / 1 without adjacent pages for a monthly total of %i', async total => {
+it.each([1, 1000])('shows 1 / 1 without adjacent pages for a monthly total of %i', async (total) => {
     countMonth.mockResolvedValue(total);
     load.request.mockResolvedValue({ records: [{ Id: 'row' }] });
     const component = mount();
@@ -723,8 +907,9 @@ it('counts all chart pages including delegated logins and reuses the monthly res
         if (!input.chart) {
             return { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' };
         }
-        return input.nextId ? { buckets: [{ action: 'change', count: 500 }, login] } :
-            { buckets: [{ action: 'change', count: 500 }], nextId: 'more', nextTime: 'time' };
+        return input.nextId
+            ? { buckets: [{ action: 'change', count: 500 }, login] }
+            : { buckets: [{ action: 'change', count: 500 }], nextId: 'more', nextTime: 'time' };
     });
     const root = mount().shadowRoot;
     await flush();
@@ -749,12 +934,20 @@ it('counts all chart pages including delegated logins and reuses the monthly res
     await expect(root.host).toBeAccessible();
 });
 
-it.each([true, false])('ignores an old monthly analysis after switching months (failure: %s)', async fails => {
+it.each([true, false])('ignores an old monthly analysis after switching months (failure: %s)', async (fails) => {
     let settle;
-    load.request.mockResolvedValueOnce({ records: [] })
-        .mockImplementationOnce(() => new Promise((resolve, reject) => {
-            settle = () => (fails ? reject(new Error('old month')) : resolve({ buckets: [{ action: 'old', count: 10 }] }));
-        }))
+    load.request
+        .mockResolvedValueOnce({ records: [] })
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    settle = () => {
+                        return fails
+                            ? reject(new Error('old month'))
+                            : resolve({ buckets: [{ action: 'old', count: 10 }] });
+                    };
+                })
+        )
         .mockResolvedValueOnce({ buckets: [{ action: 'current', count: 2 }] });
     const root = mount().shadowRoot;
     await flush();
@@ -771,11 +964,17 @@ it.each([true, false])('ignores an old monthly analysis after switching months (
 
 it('keeps a pending filtered count independent of the monthly analysis', async () => {
     let finishCount;
-    countMatches.request.mockImplementation(() => new Promise(resolve => {
-        finishCount = resolve;
-    }));
-    load.request.mockImplementation(({ input }) => (input.chart ? { buckets: [{ action: 'change', count: 2001 }] } :
-        { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' }));
+    countMatches.request.mockImplementation(
+        () =>
+            new Promise((resolve) => {
+                finishCount = resolve;
+            })
+    );
+    load.request.mockImplementation(({ input }) => {
+        return input.chart
+            ? { buckets: [{ action: 'change', count: 2001 }] }
+            : { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' };
+    });
     const component = mount();
     await flush();
     await chooseLookup(component, 'action', 'createdApexClass');
@@ -789,7 +988,9 @@ it('keeps a pending filtered count independent of the monthly analysis', async (
     history.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(history.textContent).toContain('1 / 2ページ');
-    expect(history.querySelector('[aria-readonly="true"][data-field="action"]').textContent.trim()).toBe('createdApexClass');
+    expect(history.querySelector('[aria-readonly="true"][data-field="action"]').textContent.trim()).toBe(
+        'createdApexClass'
+    );
     expect(countMatches.request).toHaveBeenCalledTimes(1);
 });
 
@@ -802,10 +1003,11 @@ it('finishes monthly analysis in the background without replacing a newer histor
         if (!input.chart) {
             return { records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' };
         }
-        return input.nextId ? new Promise(resolve => {
-            finishChart = resolve;
-        }) :
-            { buckets: [{ action: 'change', count: 1 }], nextId: 'more', nextTime: 'time' };
+        return input.nextId
+            ? new Promise((resolve) => {
+                  finishChart = resolve;
+              })
+            : { buckets: [{ action: 'change', count: 1 }], nextId: 'more', nextTime: 'time' };
     });
     countMatches.request.mockResolvedValue(1001);
     const component = mount();
@@ -825,7 +1027,9 @@ it('finishes monthly analysis in the background without replacing a newer histor
     await flush();
     expect(root.querySelector('h2[aria-live]').textContent).toContain('2,001件');
     expect(load.request.mock.calls.filter(([{ input }]) => input.chart)).toHaveLength(2);
-    chart.querySelector('c-setup-audit-trail-chart').dispatchEvent(new CustomEvent('selectfilter', { detail: { day: '2026-11-02' } }));
+    chart
+        .querySelector('c-setup-audit-trail-chart')
+        .dispatchEvent(new CustomEvent('selectfilter', { detail: { day: '2026-11-02' } }));
     await flush();
     expect(load.request.mock.lastCall[0].input).toMatchObject({ action: null, day: '2026-11-02', cutoff });
 });
@@ -851,7 +1055,9 @@ it('limits month navigation to the current month and the six preceding months', 
     const next = component.shadowRoot.querySelector('[data-step="1"]');
     expect(next.disabled).toBe(true);
     expect(previous.disabled).toBe(false);
-    expect(component.shadowRoot.querySelector('.c-month-navigation h2').textContent).toMatch(/^\d{4}年\d{1,2}月（0件）$/);
+    expect(component.shadowRoot.querySelector('.c-month-navigation h2').textContent).toMatch(
+        /^\d{4}年\d{1,2}月（0件）$/
+    );
     for (let offset = 0; offset < 6; offset += 1) {
         previous.click();
     }
@@ -862,8 +1068,7 @@ it('limits month navigation to the current month and the six preceding months', 
     expect(startSearch).toHaveBeenCalledTimes(7);
 });
 
-
-it.each([true, false])('keeps one spinner until both counts settle (success: %s)', async succeeds => {
+it.each([true, false])('keeps one spinner until both counts settle (success: %s)', async (succeeds) => {
     let resolveRequests;
     let rejectRequests;
     const pending = new Promise((resolve, reject) => {
@@ -871,7 +1076,11 @@ it.each([true, false])('keeps one spinner until both counts settle (success: %s)
         rejectRequests = reject;
     });
     let finishMonth;
-    countMonth.mockReturnValueOnce(new Promise(resolve => { finishMonth = resolve; }));
+    countMonth.mockReturnValueOnce(
+        new Promise((resolve) => {
+            finishMonth = resolve;
+        })
+    );
     countMatches.request.mockReturnValueOnce(pending.then(() => 1001));
     load.request.mockResolvedValue({ records: [{ Id: 'first' }], nextId: 'cursor', nextTime: 'time' });
 
@@ -897,17 +1106,20 @@ it.each([true, false])('keeps one spinner until both counts settle (success: %s)
     expect(root.querySelector('lightning-spinner')).toBeNull();
 });
 
-it.each([true, false])('clears the filter candidate spinner after loading (success: %s)', async succeeds => {
+it.each([true, false])('clears the filter candidate spinner after loading (success: %s)', async (succeeds) => {
     let finishRequest;
-    loadFilterOptions.mockImplementationOnce(() => new Promise((resolve, reject) => {
-        finishRequest = () => {
-            if (succeeds) {
-                resolve({ options: { action: ['createdApexClass'] } });
-            } else {
-                reject(new Error('Request failed'));
-            }
-        };
-    }));
+    loadFilterOptions.mockImplementationOnce(
+        () =>
+            new Promise((resolve, reject) => {
+                finishRequest = () => {
+                    if (succeeds) {
+                        resolve({ options: { action: ['createdApexClass'] } });
+                    } else {
+                        reject(new Error('Request failed'));
+                    }
+                };
+            })
+    );
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
     const root = component.shadowRoot;
@@ -923,7 +1135,10 @@ it.each([true, false])('clears the filter candidate spinner after loading (succe
 });
 
 it('queries ordinary actions for the selected creator with normal detail pagination', async () => {
-    loadFilterOptions.mockResolvedValue({ options: { action: ['changedApexClass'] }, userOptions: { target: 'target' } });
+    loadFilterOptions.mockResolvedValue({
+        options: { action: ['changedApexClass'] },
+        userOptions: { target: 'target' }
+    });
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
     await flush();
@@ -931,24 +1146,53 @@ it('queries ordinary actions for the selected creator with normal detail paginat
     await chooseLookup(component, 'action', 'changedApexClass');
     await search(component);
     expect(load.request.mock.calls.map(([{ input }]) => input.matchIndex)).toEqual([undefined, undefined]);
-    expect(load.request.mock.lastCall[0].input).toMatchObject({ action: 'changedApexClass', userId: 'target', pageSize: 1000 });
+    expect(load.request.mock.lastCall[0].input).toMatchObject({
+        action: 'changedApexClass',
+        userId: 'target',
+        pageSize: 1000
+    });
     expect(countMatches.request).not.toHaveBeenCalled();
 });
 
 it('shows recorded usernames and actions on screen and indexes the section across source pages', async () => {
-    const target = { Id: 'login', Action: 'suOrgAdminLogin', Display: '対象 のログインアクセスを使用してログイン済み',
-        CreatedDate: '2026-11-02T03:00:00Z', CreatedById: 'admin', CreatedBy: { Username: 'admin' }, DelegateUser: 'admin', Section: 'ログイン' };
-    const logout = { ...target, Id: 'logout', Action: 'suOrgAdminLogout', Display: '対象 のログインアクセスを使用してログアウト済み',
-        CreatedDate: '2026-11-02T03:00:05Z', CreatedById: 'targetId', CreatedBy: { Name: '対象', Username: 'target' } };
-    const changed = { Id: 'changed', CreatedById: 'service', Action: 'PermSetEntityPermChanged', Section: '権限',
-        Display: '権限セット X を変更: ArchiveJobSession オブジェクト権限を 参照' };
-    loadFilterOptions.mockResolvedValue({ options: { section: ['ログイン', '権限'] }, userOptions: { targetId: 'target' } });
+    const target = {
+        Id: 'login',
+        Action: 'suOrgAdminLogin',
+        Display: '対象 のログインアクセスを使用してログイン済み',
+        CreatedDate: '2026-11-02T03:00:00Z',
+        CreatedById: 'admin',
+        CreatedBy: { Username: 'admin' },
+        DelegateUser: 'admin',
+        Section: 'ログイン'
+    };
+    const logout = {
+        ...target,
+        Id: 'logout',
+        Action: 'suOrgAdminLogout',
+        Display: '対象 のログインアクセスを使用してログアウト済み',
+        CreatedDate: '2026-11-02T03:00:05Z',
+        CreatedById: 'targetId',
+        CreatedBy: { Name: '対象', Username: 'target' }
+    };
+    const changed = {
+        Id: 'changed',
+        CreatedById: 'service',
+        Action: 'PermSetEntityPermChanged',
+        Section: '権限',
+        Display: '権限セット X を変更: ArchiveJobSession オブジェクト権限を 参照'
+    };
+    loadFilterOptions.mockResolvedValue({
+        options: { section: ['ログイン', '権限'] },
+        userOptions: { targetId: 'target' }
+    });
     load.request.mockImplementation(({ input }) => {
         if (input.matchIndex) {
             return input.nextId ? { records: [] } : { records: [logout], nextId: 'cursor', nextTime: 'time' };
         }
         if (input.chart) {
-            return { buckets: [{ userId: 'admin', loginName: 'admin', day: '2026-11-02', section: 'ログイン', count: 1 }] };
+            return {
+                buckets: [{ userId: 'admin', loginName: 'admin', day: '2026-11-02', section: 'ログイン', count: 1 }]
+            };
         }
         return { records: input.recordIds ? [logout] : [target, changed] };
     });
@@ -958,8 +1202,8 @@ it('shows recorded usernames and actions on screen and indexes the section acros
      * データテーブルを取得する
      */
     const table = () => component.shadowRoot.querySelector('lightning-datatable');
-    expect(table().data.map(row => row.displayedUser)).toEqual(['admin', undefined]);
-    expect(table().data.map(row => row.DelegateUser)).toEqual(['admin', undefined]);
+    expect(table().data.map((row) => row.displayedUser)).toEqual(['admin', undefined]);
+    expect(table().data.map((row) => row.DelegateUser)).toEqual(['admin', undefined]);
     expect(table().columns.slice(3, 5)).toMatchObject([
         { fieldName: 'Action', label: 'アクション' },
         { fieldName: 'Display', label: '表示' }
@@ -970,7 +1214,7 @@ it('shows recorded usernames and actions on screen and indexes the section acros
     await search(component);
     await flush();
     expect(load.request).toHaveBeenLastCalledWith({ input: expect.objectContaining({ recordIds: ['logout'] }) });
-    expect(table().data.map(row => row.displayedUser)).toEqual(['target']);
+    expect(table().data.map((row) => row.displayedUser)).toEqual(['target']);
     expect(countMatches.request).not.toHaveBeenCalled();
     component.shadowRoot.querySelector('[data-result-export]').click();
     await flush();
@@ -980,16 +1224,24 @@ it('shows recorded usernames and actions on screen and indexes the section acros
     load.request.mockRejectedValueOnce({ body: { message: 'CSV取得エラー' } });
     confirmCsv();
     await flush();
-    expect(load.request.mock.lastCall[0].input).toMatchObject({ csv: true, userId: 'targetId', section: 'ログイン',
-        cutoff, recordIds: ['logout'] });
+    expect(load.request.mock.lastCall[0].input).toMatchObject({
+        csv: true,
+        userId: 'targetId',
+        section: 'ログイン',
+        cutoff,
+        recordIds: ['logout']
+    });
     expect(dialog.querySelector('[role="alert"]').textContent).toBe('CSV取得エラー');
-    [...dialog.querySelectorAll('lightning-button')].find(button => button.label === 'キャンセル').click();
+    [...dialog.querySelectorAll('lightning-button')].find((button) => button.label === 'キャンセル').click();
 
-    const chartTab = [...component.shadowRoot.querySelectorAll('lightning-tab')].find(tab => tab.value === 'chart');
+    const chartTab = [...component.shadowRoot.querySelectorAll('lightning-tab')].find((tab) => tab.value === 'chart');
     chartTab.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(component.shadowRoot.querySelector('c-setup-audit-trail-chart').buckets[0]).toMatchObject({
-        userId: 'admin', loginName: 'admin', day: '2026-11-02', section: 'ログイン'
+        userId: 'admin',
+        loginName: 'admin',
+        day: '2026-11-02',
+        section: 'ログイン'
     });
 });
 
@@ -1001,7 +1253,8 @@ it('preserves the lookup through keyboard selection, IME composition and clearin
     /**
      * キー入力を通知する
      */
-    const key = (value, composing = false) => input.dispatchEvent(new KeyboardEvent('keydown', { key: value, isComposing: composing }));
+    const key = (value, composing = false) =>
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: value, isComposing: composing }));
     input.focus();
     await flush();
     key('ArrowDown');
@@ -1044,13 +1297,18 @@ it('allows retry inside the failed lookup and displays the returned options', as
 
 it('refreshes monthly pagination and ignores the previous monthly count after search', async () => {
     let finishInitialCount;
-    countMonth.mockImplementationOnce(() => new Promise(resolve => {
-        finishInitialCount = resolve;
-    }))
+    countMonth
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishInitialCount = resolve;
+                })
+        )
         .mockResolvedValueOnce(1001);
     // Apex 応答に総件数とページ境界を設定し、明細は各ページの代表行に限定
     const firstPage = [{ Id: 'first' }];
-    load.request.mockResolvedValueOnce({ records: firstPage })
+    load.request
+        .mockResolvedValueOnce({ records: firstPage })
         .mockResolvedValueOnce({ records: firstPage, nextId: 'cursor', nextTime: 'time' })
         .mockResolvedValueOnce({ records: [{ Id: 'last' }] });
     const component = mount();
@@ -1060,7 +1318,7 @@ it('refreshes monthly pagination and ignores the previous monthly count after se
     await flush();
     const root = component.shadowRoot;
     expect(root.querySelector('.c-month-navigation h2').textContent).toContain('1,001件');
-    [...root.querySelectorAll('nav lightning-button')].find(button => button.label === '次へ').click();
+    [...root.querySelectorAll('nav lightning-button')].find((button) => button.label === '次へ').click();
     await flush();
     expect(root.querySelector('nav').textContent).toContain('2 / 2ページ');
 });
@@ -1068,10 +1326,14 @@ it('refreshes monthly pagination and ignores the previous monthly count after se
 it('reloads candidates after each search even if a previous options request finishes last', async () => {
     load.request.mockResolvedValue({ records: [] });
     let finishStale;
-    loadFilterOptions.mockResolvedValueOnce({ options: { action: ['original'] } })
-        .mockImplementationOnce(() => new Promise(resolve => {
-            finishStale = resolve;
-        }))
+    loadFilterOptions
+        .mockResolvedValueOnce({ options: { action: ['original'] } })
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishStale = resolve;
+                })
+        )
         .mockResolvedValueOnce({ options: { action: ['latest'] } });
     const component = mount();
     const root = component.shadowRoot;
@@ -1092,40 +1354,51 @@ it('reloads candidates after each search even if a previous options request fini
     await openActions();
     finishStale({ options: { action: ['stale'] } });
     await flush();
-    expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.value)).toEqual(['latest']);
+    expect([...root.querySelectorAll('[role="option"]')].map((option) => option.dataset.value)).toEqual(['latest']);
 });
 
 it.each([
     ['担当者', '担当者'],
     [null, 'viewer@example.com']
-])('replaces the day filter and keeps the monthly chart user label on drilldown with name %s', async (userName, label) => {
-    const userId = 'target';
-    load.request.mockImplementation(({ input }) => (input.chart
-        ? { buckets: [{ userId, userName, loginName: 'viewer@example.com', day: input.monthStart, count: 1 }] }
-        : { records: [] }));
-    const component = mount();
-    const root = component.shadowRoot;
-    await flush();
-    const day = load.request.mock.calls[0][0].input.monthStart;
-    root.querySelector('[data-field="day"]').dispatchEvent(new CustomEvent('change', { detail: { value: day } }));
-    await search(component);
-    root.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
-    await flush();
-    const chart = root.querySelector('c-setup-audit-trail-chart');
-    chart.shadowRoot.querySelector('section[aria-label="ユーザー"] button').click();
-    await flush();
-    expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe(label);
-    expect(load.request.mock.lastCall[0].input).toMatchObject({ day: null, userId, pageSize: 1000 });
-    expect(loadFilterOptions).not.toHaveBeenCalled();
-});
+])(
+    'replaces the day filter and keeps the monthly chart user label on drilldown with name %s',
+    async (userName, label) => {
+        const userId = 'target';
+        load.request.mockImplementation(({ input }) => {
+            return input.chart
+                ? { buckets: [{ userId, userName, loginName: 'viewer@example.com', day: input.monthStart, count: 1 }] }
+                : { records: [] };
+        });
+        const component = mount();
+        const root = component.shadowRoot;
+        await flush();
+        const day = load.request.mock.calls[0][0].input.monthStart;
+        root.querySelector('[data-field="day"]').dispatchEvent(new CustomEvent('change', { detail: { value: day } }));
+        await search(component);
+        root.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
+        await flush();
+        const chart = root.querySelector('c-setup-audit-trail-chart');
+        chart.shadowRoot.querySelector('section[aria-label="ユーザー"] button').click();
+        await flush();
+        expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe(label);
+        expect(load.request.mock.lastCall[0].input).toMatchObject({ day: null, userId, pageSize: 1000 });
+        expect(loadFilterOptions).not.toHaveBeenCalled();
+    }
+);
 
 it('uses the actual last page when a delayed filtered count includes unavailable pages', async () => {
     let finishCount;
-    countMatches.request.mockImplementation(() => new Promise(resolve => {
-        finishCount = resolve;
-    }));
-    load.request.mockImplementation(({ input }) => (input.nextId ? { records: [{ Id: 'last' }] } :
-        { records: [{ Id: 'first' }], nextId: 'second-page', nextTime: 'time' }));
+    countMatches.request.mockImplementation(
+        () =>
+            new Promise((resolve) => {
+                finishCount = resolve;
+            })
+    );
+    load.request.mockImplementation(({ input }) => {
+        return input.nextId
+            ? { records: [{ Id: 'last' }] }
+            : { records: [{ Id: 'first' }], nextId: 'second-page', nextTime: 'time' };
+    });
     const component = mount();
     await flush();
     await chooseLookup(component, 'action', 'createdApexClass');
@@ -1155,20 +1428,22 @@ it('can retry a failed filtered count without reloading the visible records', as
     await search(component);
     const nav = component.shadowRoot.querySelector('nav');
     const reads = load.request.mock.calls.length;
-    const retry = [...nav.querySelectorAll('lightning-button')].find(item => item.label === '絞り込み件数を再取得');
+    const retry = [...nav.querySelectorAll('lightning-button')].find((item) => item.label === '絞り込み件数を再取得');
     expect(retry).toBeDefined();
     retry.click();
     await flush();
     expect(load.request).toHaveBeenCalledTimes(reads);
     expect(nav.textContent).toContain('1 / 2ページ');
-    expect([...nav.querySelectorAll('lightning-button')].map(item => item.label)).toEqual(['次へ']);
+    expect([...nav.querySelectorAll('lightning-button')].map((item) => item.label)).toEqual(['次へ']);
 });
 
 it('returns to available history if records beyond the saved cursor have expired', async () => {
     startSearch.mockResolvedValueOnce(cutoff).mockResolvedValueOnce('2026-11-20T01:00:00.000Z');
     countMonth.mockResolvedValueOnce(1001).mockResolvedValueOnce(1);
-    load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'expired', nextTime: 'time' })
-        .mockResolvedValueOnce({ records: [] }).mockResolvedValueOnce({ records: [{ Id: 'remaining' }] });
+    load.request
+        .mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'expired', nextTime: 'time' })
+        .mockResolvedValueOnce({ records: [] })
+        .mockResolvedValueOnce({ records: [{ Id: 'remaining' }] });
     const component = mount();
     await flush();
     const root = component.shadowRoot;
@@ -1177,7 +1452,7 @@ it('returns to available history if records beyond the saved cursor have expired
     expect(load.request.mock.calls.map(([{ input }]) => input.cutoff)).toEqual([cutoff, cutoff, cutoff]);
     expect(countMonth.mock.calls.map(([input]) => input.cutoff)).toEqual([cutoff, cutoff]);
     expect(root.querySelector('nav').textContent).toContain('1 / 1ページ');
-    expect(root.querySelector('lightning-datatable').data.map(row => row.Id)).toEqual(['remaining']);
+    expect(root.querySelector('lightning-datatable').data.map((row) => row.Id)).toEqual(['remaining']);
     expect(root.querySelector('.c-month-navigation h2').textContent).toContain('（1件）');
 });
 
@@ -1196,13 +1471,13 @@ it('shows a full matched page while probing later source batches and resumes at 
                 return { records: [], nextId: 'skip', nextTime: 'time' };
             }
             if (++probeReads === 1) {
-                return new Promise(resolve => {
+                return new Promise((resolve) => {
                     finishProbe = resolve;
                 });
             }
             return { records: [{ Id: 'c' }] };
         }
-        return { records: (input.recordIds || []).map(Id => ({ Id })) };
+        return { records: (input.recordIds || []).map((Id) => ({ Id })) };
     });
     const component = mount();
     await flush();
@@ -1212,7 +1487,7 @@ it('shows a full matched page while probing later source batches and resumes at 
     /**
      * 表示行のレコード ID を取得する
      */
-    const rows = () => root.querySelector('lightning-datatable').data.map(row => row.Id);
+    const rows = () => root.querySelector('lightning-datatable').data.map((row) => row.Id);
     expect(rows()).toEqual(['a', 'b']);
     expect(root.querySelector('nav [aria-live]').textContent).toBe('1ページ');
     expect(root.querySelector('nav [role="status"]').textContent).toContain('次の一致を確認中');
@@ -1235,10 +1510,12 @@ it('uses one server cutoff across views and renews it on explicit search', async
     component.shadowRoot.querySelector('input[data-field="action"]').click();
     await flush();
     expect(JSON.parse(loadFilterOptions.mock.lastCall[0].criteriaJson)).toEqual({
-        monthStart: load.request.mock.calls[0][0].input.monthStart, cutoff
+        monthStart: load.request.mock.calls[0][0].input.monthStart,
+        cutoff
     });
-    const chart = component.shadowRoot.querySelector('lightning-tab[value="chart"]') ||
-        [...component.shadowRoot.querySelectorAll('lightning-tab')].find(item => item.value === 'chart');
+    const chart =
+        component.shadowRoot.querySelector('lightning-tab[value="chart"]') ||
+        [...component.shadowRoot.querySelectorAll('lightning-tab')].find((item) => item.value === 'chart');
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(load.request.mock.calls.map(([{ input }]) => input.cutoff)).toEqual([cutoff, cutoff]);
@@ -1251,9 +1528,12 @@ it('uses one server cutoff across views and renews it on explicit search', async
 
 it('cancels a confirmed CSV export and ignores its outstanding page', async () => {
     let finish;
-    exportAllHistory.mockImplementationOnce(() => new Promise(resolve => {
-        finish = resolve;
-    }));
+    exportAllHistory.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+    );
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
     await flush();
@@ -1282,25 +1562,32 @@ it('reuses five pages and refetches the evicted page with the original cutoff', 
      * 指定したボタンでページを移動する
      */
     async function move(label) {
-        [...root.querySelectorAll('nav lightning-button')].find(button => button.label === label).click();
+        [...root.querySelectorAll('nav lightning-button')].find((button) => button.label === label).click();
         await flush();
     }
     /**
      * 指定した方向へページを順に移動する
      */
     function visit(pages, direction) {
-        return pages.reduce((previous, page) => previous.then(async () => {
-            await move(direction);
-            expect(root.querySelector('lightning-datatable').data[0].Id).toBe(String(page));
-        }), Promise.resolve());
+        return pages.reduce(
+            (previous, page) =>
+                previous.then(async () => {
+                    await move(direction);
+                    expect(root.querySelector('lightning-datatable').data[0].Id).toBe(String(page));
+                }),
+            Promise.resolve()
+        );
     }
     await visit([2, 3, 4, 5, 6], '次へ');
     await visit([5, 4, 3, 2], '前へ');
     expect(load.request).toHaveBeenCalledTimes(6);
     let finishPage;
-    load.request.mockImplementationOnce(() => new Promise(resolve => {
-        finishPage = resolve;
-    }));
+    load.request.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishPage = resolve;
+            })
+    );
     await move('前へ');
     expect(load.request).toHaveBeenCalledTimes(7);
     expect(load.request.mock.lastCall[0].input).toMatchObject({ cutoff });
@@ -1313,7 +1600,7 @@ it('reuses five pages and refetches the evicted page with the original cutoff', 
 
 it('preserves the indexed history page on a tab round trip and clears the section on drilldown', async () => {
     jest.replaceProperty(historyLogic, 'PAGE_SIZE', 2);
-    const rows = ['c', 'b', 'a'].map(Id => ({ Id, CreatedDate: 'time' }));
+    const rows = ['c', 'b', 'a'].map((Id) => ({ Id, CreatedDate: 'time' }));
     loadFilterOptions.mockResolvedValue({ options: { section: ['A'] } });
     load.request.mockImplementation(({ input }) => {
         if (input.matchIndex) {
@@ -1322,7 +1609,7 @@ it('preserves the indexed history page on a tab round trip and clears the sectio
         if (input.chart) {
             return { buckets: [{ action: 'change', count: rows.length }] };
         }
-        return { records: rows.filter(row => input.recordIds?.includes(row.Id)) };
+        return { records: rows.filter((row) => input.recordIds?.includes(row.Id)) };
     });
     const component = mount();
     await flush();
@@ -1331,8 +1618,8 @@ it('preserves the indexed history page on a tab round trip and clears the sectio
     const root = component.shadowRoot;
     root.querySelector('nav lightning-button').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').data.map(row => row.Id)).toEqual(['a']);
-    const chartTab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'chart');
+    expect(root.querySelector('lightning-datatable').data.map((row) => row.Id)).toEqual(['a']);
+    const chartTab = [...root.querySelectorAll('lightning-tab')].find((item) => item.value === 'chart');
     chartTab.dispatchEvent(new CustomEvent('active'));
     await flush();
     const chart = root.querySelector('c-setup-audit-trail-chart');
@@ -1341,7 +1628,7 @@ it('preserves the indexed history page on a tab round trip and clears the sectio
     const reads = load.request.mock.calls.length;
     root.querySelectorAll('lightning-tab')[0].dispatchEvent(new CustomEvent('active'));
     await flush();
-    expect(root.querySelector('lightning-datatable').data.map(row => row.Id)).toEqual(['a']);
+    expect(root.querySelector('lightning-datatable').data.map((row) => row.Id)).toEqual(['a']);
     expect(root.querySelector('nav').textContent).toContain('2 / 2ページ');
     chartTab.dispatchEvent(new CustomEvent('active'));
     await flush();
@@ -1355,16 +1642,18 @@ it('preserves the indexed history page on a tab round trip and clears the sectio
 });
 
 it('retains monthly lookup options from the chart until the next explicit search', async () => {
-    load.request.mockImplementation(({ input }) => (input.chart
-        ? { buckets: [{ action: 'change', section: 'A', count: 1 }] }
-        : { records: [] }));
+    load.request.mockImplementation(({ input }) => {
+        return input.chart ? { buckets: [{ action: 'change', section: 'A', count: 1 }] } : { records: [] };
+    });
     loadFilterOptions.mockResolvedValue({ options: { section: ['B'] } });
     const component = mount();
     const root = component.shadowRoot;
     await flush();
     root.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
     await flush();
-    root.querySelector('c-setup-audit-trail-chart').dispatchEvent(new CustomEvent('selectfilter', { detail: { action: 'change' } }));
+    root.querySelector('c-setup-audit-trail-chart').dispatchEvent(
+        new CustomEvent('selectfilter', { detail: { action: 'change' } })
+    );
     await flush();
     /**
      * セクションの一覧を開く
@@ -1372,7 +1661,7 @@ it('retains monthly lookup options from the chart until the next explicit search
     const openSections = async () => {
         root.querySelector('input[data-field="section"]').click();
         await flush();
-        return [...root.querySelectorAll('[role="option"]')].map(item => item.dataset.value);
+        return [...root.querySelectorAll('[role="option"]')].map((item) => item.dataset.value);
     };
     expect(await openSections()).toEqual(['A']);
     expect(loadFilterOptions).not.toHaveBeenCalled();
@@ -1383,8 +1672,14 @@ it('retains monthly lookup options from the chart until the next explicit search
 
 it('retries the visible detail page before probing more matches after detail retrieval fails', async () => {
     jest.replaceProperty(historyLogic, 'PAGE_SIZE', 1);
-    const login = { Id: 'first', CreatedDate: cutoff, Action: 'suOrgAdminLogin', DelegateUser: 'admin',
-        CreatedBy: { Username: 'admin' }, Display: '対象 のログインアクセスを使用してログイン済み' };
+    const login = {
+        Id: 'first',
+        CreatedDate: cutoff,
+        Action: 'suOrgAdminLogin',
+        DelegateUser: 'admin',
+        CreatedBy: { Username: 'admin' },
+        Display: '対象 のログインアクセスを使用してログイン済み'
+    };
     loadFilterOptions.mockResolvedValue({ options: { section: ['A'] } });
     let failDetail = true;
     load.request.mockImplementation(({ input }) => {
@@ -1403,9 +1698,9 @@ it('retries the visible detail page before probing more matches after detail ret
     await search(component);
     const root = component.shadowRoot;
     expect(root.querySelector('lightning-datatable')).toBeNull();
-    [...root.querySelectorAll('lightning-button')].find(button => button.label === '再試行').click();
+    [...root.querySelectorAll('lightning-button')].find((button) => button.label === '再試行').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').data.map(row => row.Id)).toEqual(['first']);
+    expect(root.querySelector('lightning-datatable').data.map((row) => row.Id)).toEqual(['first']);
     expect(root.querySelector('nav').textContent).toContain('1 / 1ページ');
 });
 
@@ -1419,7 +1714,7 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     /**
      * キー入力を通知する
      */
-    const key = value => input.dispatchEvent(new KeyboardEvent('keydown', { key: value }));
+    const key = (value) => input.dispatchEvent(new KeyboardEvent('keydown', { key: value }));
     input.focus();
     await flush();
     /**
@@ -1449,7 +1744,7 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     input.value = '19';
     input.dispatchEvent(new CustomEvent('input'));
     await flush();
-    expect(options().map(option => option.dataset.value)).toEqual([actions.at(-1)]);
+    expect(options().map((option) => option.dataset.value)).toEqual([actions.at(-1)]);
     options()[0].click();
     await flush();
     input = root.querySelector('[aria-readonly="true"][data-field="action"]');
@@ -1457,22 +1752,30 @@ it('keeps a long lookup bounded while scrolling, choosing the last item and sear
     expect(loadFilterOptions).toHaveBeenCalledTimes(1);
 });
 
-it.each(['before', 'after'])('uses a complete monthly chart if the monthly count fails %s analysis', async timing => {
+it.each(['before', 'after'])('uses a complete monthly chart if the monthly count fails %s analysis', async (timing) => {
     let failCount;
     let finishChart;
-    countMonth.mockImplementationOnce(() => new Promise((resolve, reject) => {
-        failCount = reject;
-    }));
-    load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' })
+    countMonth.mockImplementationOnce(
+        () =>
+            new Promise((resolve, reject) => {
+                failCount = reject;
+            })
+    );
+    load.request
+        .mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'detail', nextTime: 'time' })
         .mockResolvedValueOnce({ buckets: [{ count: 1000 }], nextId: 'chart', nextTime: 'time' })
-        .mockImplementationOnce(() => new Promise(resolve => {
-            finishChart = resolve;
-        }));
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishChart = resolve;
+                })
+        );
     const root = mount().shadowRoot;
     /**
      * 再試行ボタンの表示を確認する
      */
-    const retryShown = () => [...root.querySelectorAll('lightning-button')].some(button => button.label === '総件数を再取得');
+    const retryShown = () =>
+        [...root.querySelectorAll('lightning-button')].some((button) => button.label === '総件数を再取得');
     await flush();
     const [history, chart] = root.querySelectorAll('lightning-tab');
     chart.dispatchEvent(new CustomEvent('active'));
@@ -1499,7 +1802,8 @@ it.each(['before', 'after'])('uses a complete monthly chart if the monthly count
 });
 
 it('retries only the failed chart page with the same snapshot and counts it once', async () => {
-    load.request.mockResolvedValueOnce({ records: [] })
+    load.request
+        .mockResolvedValueOnce({ records: [] })
         .mockResolvedValueOnce({ buckets: [{ action: 'change', count: 2 }], nextId: 'next', nextTime: 'time' })
         .mockRejectedValueOnce({ status: 503 })
         .mockResolvedValueOnce({ buckets: [{ action: 'change', count: 1 }] });
@@ -1514,10 +1818,12 @@ it('retries only the failed chart page with the same snapshot and counts it once
 
 it('keeps a failed monthly analysis retry separate from the visible history tab', async () => {
     let failChart;
-    load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }] })
-        .mockImplementationOnce(() => new Promise((resolve, reject) => {
-            failChart = reject;
-        }));
+    load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }] }).mockImplementationOnce(
+        () =>
+            new Promise((resolve, reject) => {
+                failChart = reject;
+            })
+    );
     const root = mount().shadowRoot;
     await flush();
     const [history, chart] = root.querySelectorAll('lightning-tab');
@@ -1540,7 +1846,9 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
     notification.querySelector('lightning-button').click();
     await flush();
     expect(root.querySelector('main > [role="alert"]')).toBeNull();
-    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('この月の設定変更履歴はありません。');
+    expect(
+        root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent
+    ).toContain('この月の設定変更履歴はありません。');
     expect(chart.textContent).not.toContain('この月の設定変更履歴はありません。');
     history.dispatchEvent(new CustomEvent('active'));
     await flush();
@@ -1549,9 +1857,13 @@ it('keeps a failed monthly analysis retry separate from the visible history tab'
 
 it('closes the unfinished lookup on reconnect and uses fresh candidates when reopened', async () => {
     let finishOldOptions;
-    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => {
-        finishOldOptions = resolve;
-    }))
+    loadFilterOptions
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldOptions = resolve;
+                })
+        )
         .mockResolvedValueOnce({ options: { action: ['current'] } });
     load.request.mockResolvedValue({ records: [] });
     const component = mount();
@@ -1571,20 +1883,30 @@ it('closes the unfinished lookup on reconnect and uses fresh candidates when reo
     await flush();
     finishOldOptions({ options: { action: ['obsolete'] } });
     await flush();
-    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map(row => row.dataset.value)).toEqual(['current']);
+    expect([...component.shadowRoot.querySelectorAll('[role="option"]')].map((row) => row.dataset.value)).toEqual([
+        'current'
+    ]);
 });
 
 it('restores an open lookup and its typed search after recovering an expired page', async () => {
     let finishPage;
     let finishOldOptions;
-    load.request.mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'expired', nextTime: 'time' })
-        .mockImplementationOnce(() => new Promise(resolve => {
-            finishPage = resolve;
-        }))
+    load.request
+        .mockResolvedValueOnce({ records: [{ Id: 'first' }], nextId: 'expired', nextTime: 'time' })
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishPage = resolve;
+                })
+        )
         .mockResolvedValueOnce({ records: [{ Id: 'remaining' }] });
-    loadFilterOptions.mockImplementationOnce(() => new Promise(resolve => {
-        finishOldOptions = resolve;
-    }))
+    loadFilterOptions
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldOptions = resolve;
+                })
+        )
         .mockResolvedValueOnce({ options: { action: ['change', 'create'] } });
     const root = mount().shadowRoot;
     await flush();
@@ -1599,47 +1921,69 @@ it('restores an open lookup and its typed search after recovering an expired pag
     finishOldOptions({ options: { action: ['changedObsolete'] } });
     await flush();
     expect(input.value).toBe('chan');
-    expect([...root.querySelectorAll('[role="option"]')].map(row => row.dataset.value)).toEqual(['change']);
+    expect([...root.querySelectorAll('[role="option"]')].map((row) => row.dataset.value)).toEqual(['change']);
     expect(loadFilterOptions).toHaveBeenCalledTimes(2);
     expect(startSearch).toHaveBeenCalledTimes(1);
 });
 
-it.each(['lookup', 'chart'])('offers name-only users by ID from %s data, including delegated logins', async source => {
-    const delegated = { userId: 'other', userName: '同じ氏名', action: 'suOrgAdminLogin', count: 1 };
-    load.request.mockImplementation(({ input }) => (input.chart ?
-        { buckets: [{ userId: 'first', userName: '同じ氏名', count: 1 }, { userId: 'noLabel', count: 1 }, delegated] } :
-        { records: [] }));
-    loadFilterOptions.mockResolvedValueOnce({ options: {}, userNames: { first: '同じ氏名', other: '同じ氏名' } });
-    const component = mount();
-    const root = component.shadowRoot;
-    await flush();
-    if (source === 'chart') {
-        root.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
+it.each(['lookup', 'chart'])(
+    'offers name-only users by ID from %s data, including delegated logins',
+    async (source) => {
+        const delegated = { userId: 'other', userName: '同じ氏名', action: 'suOrgAdminLogin', count: 1 };
+        load.request.mockImplementation(({ input }) => {
+            return input.chart
+                ? {
+                      buckets: [
+                          { userId: 'first', userName: '同じ氏名', count: 1 },
+                          { userId: 'noLabel', count: 1 },
+                          delegated
+                      ]
+                  }
+                : { records: [] };
+        });
+        loadFilterOptions.mockResolvedValueOnce({ options: {}, userNames: { first: '同じ氏名', other: '同じ氏名' } });
+        const component = mount();
+        const root = component.shadowRoot;
         await flush();
-        root.querySelectorAll('lightning-tab')[0].dispatchEvent(new CustomEvent('active'));
+        if (source === 'chart') {
+            root.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
+            await flush();
+            root.querySelectorAll('lightning-tab')[0].dispatchEvent(new CustomEvent('active'));
+            await flush();
+        }
+        const input = root.querySelector('input[data-field="userId"]');
+        input.click();
         await flush();
+        expect(
+            [...root.querySelectorAll('[role="option"]')]
+                .map((option) => [
+                    option.dataset.value,
+                    ...[...option.querySelector('.slds-media__body').children].map((line) => line.textContent)
+                ])
+                .sort()
+        ).toEqual([
+            ['first', '同じ氏名', 'first'],
+            ['other', '同じ氏名', 'other']
+        ]);
+        input.value = 'other';
+        input.dispatchEvent(new CustomEvent('input'));
+        await flush();
+        root.querySelector('[role="option"]').click();
+        await search(component);
+        expect(load.request.mock.lastCall[0].input.userId).toBe('other');
+        expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe('同じ氏名');
     }
-    const input = root.querySelector('input[data-field="userId"]');
-    input.click();
-    await flush();
-    expect([...root.querySelectorAll('[role="option"]')].map(option =>
-        [option.dataset.value, ...[...option.querySelector('.slds-media__body').children].map(line => line.textContent)]
-    ).sort()).toEqual([['first', '同じ氏名', 'first'], ['other', '同じ氏名', 'other']]);
-    input.value = 'other';
-    input.dispatchEvent(new CustomEvent('input'));
-    await flush();
-    root.querySelector('[role="option"]').click();
-    await search(component);
-    expect(load.request.mock.lastCall[0].input.userId).toBe('other');
-    expect(root.querySelector('[aria-readonly="true"][data-field="userId"]').textContent.trim()).toBe('同じ氏名');
-});
+);
 
-it.each([false, true])('shares the pending list count with CSV confirmation (filtered: %s)', async filtered => {
+it.each([false, true])('shares the pending list count with CSV confirmation (filtered: %s)', async (filtered) => {
     const counter = filtered ? countMatches.request : countMonth;
     let finishCount;
-    counter.mockImplementation(() => new Promise(resolve => {
-        finishCount = resolve;
-    }));
+    counter.mockImplementation(
+        () =>
+            new Promise((resolve) => {
+                finishCount = resolve;
+            })
+    );
     load.request.mockResolvedValue({ records: [{ Id: 'first' }], nextId: 'next', nextTime: cutoff });
     const component = mount();
     await flush();
@@ -1661,11 +2005,12 @@ it.each([false, true])('shares the pending list count with CSV confirmation (fil
 
 it('exports all result pages with the applied action and original cutoff from the second history page', async () => {
     jest.replaceProperty(historyLogic, 'PAGE_SIZE', 1);
-    const rows = ['first', 'second'].map(Id => ({ Id, CreatedDate: cutoff, Display: Id }));
+    const rows = ['first', 'second'].map((Id) => ({ Id, CreatedDate: cutoff, Display: Id }));
     const boundary = { nextId: 'first', nextTime: cutoff };
     countMatches.request.mockResolvedValue(2);
-    load.request.mockImplementation(({ input }) => (input.nextId
-        ? { records: [rows[1]] } : { records: [rows[0]], ...boundary }));
+    load.request.mockImplementation(({ input }) => {
+        return input.nextId ? { records: [rows[1]] } : { records: [rows[0]], ...boundary };
+    });
     const component = mount();
     const root = component.shadowRoot;
     await flush();
@@ -1687,7 +2032,7 @@ it('exports all result pages with the applied action and original cutoff from th
         expect(currentDialog().textContent).toContain('全2件');
         confirmCsv();
         await flush();
-        const queries = load.request.mock.calls.map(([{ input }]) => input).filter(input => input.csv);
+        const queries = load.request.mock.calls.map(([{ input }]) => input).filter((input) => input.csv);
         expect(queries[0].nextId).toBeUndefined();
         expect(queries).toEqual([
             expect.objectContaining({ action: 'createdApexClass', cutoff }),
@@ -1695,13 +2040,18 @@ it('exports all result pages with the applied action and original cutoff from th
         ]);
         expect(click).toHaveBeenCalledTimes(1);
         const exportMonth = queries[0].monthStart.slice(0, 7).replace('-', '');
-        expect(root.querySelector('a[data-download]').download).toMatch(new RegExp('^SetupAuditTrailSearchResults' + exportMonth + '_\\d{17}\\.csv$'));
+        expect(root.querySelector('a[data-download]').download).toMatch(
+            new RegExp('^SetupAuditTrailSearchResults' + exportMonth + '_\\d{17}\\.csv$')
+        );
         const reader = new FileReader();
-        const csv = new Promise(resolve => {
+        const csv = new Promise((resolve) => {
             reader.onload = () => resolve(reader.result);
         });
         reader.readAsText(URL.createObjectURL.mock.calls[0][0]);
-        expect((await csv).split('\n').slice(1, 3)).toEqual([expect.stringContaining('"first"'), expect.stringContaining('"second"')]);
+        expect((await csv).split('\n').slice(1, 3)).toEqual([
+            expect.stringContaining('"first"'),
+            expect.stringContaining('"second"')
+        ]);
     } finally {
         component.remove();
         URL.createObjectURL = originalCreate;
@@ -1731,28 +2081,33 @@ it('uses the same section match IDs for confirmation and export, and rejects inc
     const download = jest.spyOn(HTMLAnchorElement.prototype, 'click');
     confirmCsv();
     await flush();
-    expect(load.request.mock.lastCall[0].input).toMatchObject({ section: 'A', recordIds: ['matches'], cutoff, csv: true });
+    expect(load.request.mock.lastCall[0].input).toMatchObject({
+        section: 'A',
+        recordIds: ['matches'],
+        cutoff,
+        csv: true
+    });
     expect(currentDialog().querySelector('[role="alert"]').textContent).toContain('再検索');
     expect(download).not.toHaveBeenCalled();
 });
 
 it('未処理のApex例外を一覧取得の案内に置き換える', async () => {
     const component = mount();
-    load.request.mockRejectedValueOnce({ body: { exceptionType: 'System.QueryException', message: 'Unexpected query failure' } });
+    load.request.mockRejectedValueOnce({
+        body: { exceptionType: 'System.QueryException', message: 'Unexpected query failure' }
+    });
     await flush();
     expect(component.shadowRoot.textContent).toContain('設定変更履歴を取得できませんでした。もう一度お試しください。');
     expect(component.shadowRoot.textContent).not.toContain('Unexpected query failure');
 });
 
 it('照合IDの一部が消えた一覧は再試行時にIDから読み直す', async () => {
-    const rows = ['a', 'b'].map(Id => ({ Id, CreatedDate: cutoff }));
+    const rows = ['a', 'b'].map((Id) => ({ Id, CreatedDate: cutoff }));
     let changed = false;
     loadFilterOptions.mockResolvedValue({ options: { section: ['A'] } });
     load.request.mockImplementation(({ input }) => {
-        if (input.matchIndex)
-            return { records: changed ? rows.slice(0, 1) : rows };
-        if (input.recordIds)
-            changed = true;
+        if (input.matchIndex) return { records: changed ? rows.slice(0, 1) : rows };
+        if (input.recordIds) changed = true;
         return { records: rows.slice(0, 1) };
     });
     const component = mount();
@@ -1761,7 +2116,7 @@ it('照合IDの一部が消えた一覧は再試行時にIDから読み直す', 
     await search(component);
     const root = component.shadowRoot;
     expect(root.querySelector('[role="alert"]').textContent).toContain('検索結果の履歴が変わりました。');
-    [...root.querySelectorAll('lightning-button')].find(button => button.label === '再試行').click();
+    [...root.querySelectorAll('lightning-button')].find((button) => button.label === '再試行').click();
     await flush();
-    expect(root.querySelector('lightning-datatable').data.map(row => row.Id)).toEqual(['a']);
+    expect(root.querySelector('lightning-datatable').data.map((row) => row.Id)).toEqual(['a']);
 });

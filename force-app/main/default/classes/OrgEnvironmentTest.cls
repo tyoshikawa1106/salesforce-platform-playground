@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgEnvironmentTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,10 +12,8 @@ private with sharing class OrgEnvironmentTest {
     static void testIsSandbox() {
         System.runAs(testAdminUser) {
             List<Organization> orgRows = [
-                SELECT
-                     IsSandbox
-                FROM
-                    Organization
+                SELECT IsSandbox
+                FROM Organization
                 WITH SYSTEM_MODE
                 LIMIT 1
             ];

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchFieldWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -26,11 +25,7 @@ private with sharing class ObjectRecordSearchFieldWrapperTest {
             // コンストラクタで受け取った値を公開
             ObjectRecordSearchFieldWrapper configuredWrapper;
 
-            configuredWrapper = new ObjectRecordSearchFieldWrapper(
-                'Industry',
-                'Industry',
-                'text'
-            );
+            configuredWrapper = new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text');
 
             Assert.areEqual('Industry', configuredWrapper.apiName);
             Assert.areEqual('Industry', configuredWrapper.label);

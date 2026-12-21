@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchFieldCatalog {
-
     private static final Map<String, List<String>> DISPLAY_FIELDS_BY_OBJECT = new Map<String, List<String>>{
         'Account' => new List<String>{
             'AccountNumber',
@@ -49,25 +48,10 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'NextStep',
             'Description'
         },
-        'OpportunityLineItem' => new List<String>{
-            'Quantity',
-            'UnitPrice',
-            'ServiceDate',
-            'Description'
-        },
-        'Product2' => new List<String>{
-            'ProductCode',
-            'Family',
-            'QuantityUnitOfMeasure',
-            'IsActive',
-            'Description'
-        },
+        'OpportunityLineItem' => new List<String>{ 'Quantity', 'UnitPrice', 'ServiceDate', 'Description' },
+        'Product2' => new List<String>{ 'ProductCode', 'Family', 'QuantityUnitOfMeasure', 'IsActive', 'Description' },
         'Pricebook2' => new List<String>{ 'IsStandard', 'IsActive' },
-        'PricebookEntry' => new List<String>{
-            'UnitPrice',
-            'IsActive',
-            'UseStandardPrice'
-        },
+        'PricebookEntry' => new List<String>{ 'UnitPrice', 'IsActive', 'UseStandardPrice' },
         'Asset' => new List<String>{
             'Status',
             'Quantity',
@@ -124,18 +108,8 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'ShippingCity',
             'Description'
         },
-        'OrderItem' => new List<String>{
-            'Quantity',
-            'UnitPrice',
-            'ServiceDate',
-            'Description'
-        },
-        'Entitlement' => new List<String>{
-            'Type',
-            'StartDate',
-            'EndDate',
-            'Description'
-        },
+        'OrderItem' => new List<String>{ 'Quantity', 'UnitPrice', 'ServiceDate', 'Description' },
+        'Entitlement' => new List<String>{ 'Type', 'StartDate', 'EndDate', 'Description' },
         'ServiceContract' => new List<String>{
             'Status',
             'StartDate',
@@ -149,30 +123,10 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'Tax',
             'Description'
         },
-        'WorkOrder' => new List<String>{
-            'Status',
-            'Priority',
-            'State',
-            'City',
-            'Description'
-        },
-        'WorkOrderLineItem' => new List<String>{
-            'Status',
-            'Description'
-        },
-        'Task' => new List<String>{
-            'Status',
-            'Priority',
-            'ActivityDate',
-            'Description'
-        },
-        'Event' => new List<String>{
-            'StartDateTime',
-            'EndDateTime',
-            'Location',
-            'ShowAs',
-            'Description'
-        },
+        'WorkOrder' => new List<String>{ 'Status', 'Priority', 'State', 'City', 'Description' },
+        'WorkOrderLineItem' => new List<String>{ 'Status', 'Description' },
+        'Task' => new List<String>{ 'Status', 'Priority', 'ActivityDate', 'Description' },
+        'Event' => new List<String>{ 'StartDateTime', 'EndDateTime', 'Location', 'ShowAs', 'Description' },
         'EmailMessage' => new List<String>{
             'FromAddress',
             'ToAddress',
@@ -181,24 +135,21 @@ public with sharing class ObjectRecordSearchFieldCatalog {
             'Status',
             'TextBody'
         },
-        'ContentDocument' => new List<String>{
-            'FileType',
-            'FileExtension',
-            'ContentSize'
-        }
+        'ContentDocument' => new List<String>{ 'FileType', 'FileExtension', 'ContentSize' }
     };
-    private static final Map<Schema.DisplayType, String> DATATABLE_TYPES_BY_SCHEMA_TYPE = new Map<Schema.DisplayType, String>{
-        Schema.DisplayType.Boolean => 'boolean',
-        Schema.DisplayType.Currency => 'number',
-        Schema.DisplayType.Date => 'date-local',
-        Schema.DisplayType.DateTime => 'date',
-        Schema.DisplayType.Double => 'number',
-        Schema.DisplayType.Email => 'email',
-        Schema.DisplayType.Integer => 'number',
-        Schema.DisplayType.Percent => 'number',
-        Schema.DisplayType.Phone => 'phone',
-        Schema.DisplayType.Url => 'url'
-    };
+    private static final Map<Schema.DisplayType, String> DATATABLE_TYPES_BY_SCHEMA_TYPE =
+        new Map<Schema.DisplayType, String>{
+            Schema.DisplayType.Boolean => 'boolean',
+            Schema.DisplayType.Currency => 'number',
+            Schema.DisplayType.Date => 'date-local',
+            Schema.DisplayType.DateTime => 'date',
+            Schema.DisplayType.Double => 'number',
+            Schema.DisplayType.Email => 'email',
+            Schema.DisplayType.Integer => 'number',
+            Schema.DisplayType.Percent => 'number',
+            Schema.DisplayType.Phone => 'phone',
+            Schema.DisplayType.Url => 'url'
+        };
 
     /**
      * 参照可能な固定表示項目
@@ -207,26 +158,29 @@ public with sharing class ObjectRecordSearchFieldCatalog {
      * @param objectDescribe 対象オブジェクトの describe 結果
      * @return 一覧に追加表示する固定項目
      */
-    public static List<ObjectRecordSearchFieldWrapper> getDisplayFields(String objectApiName, Schema.DescribeSObjectResult objectDescribe) {
+    public static List<ObjectRecordSearchFieldWrapper> getDisplayFields(
+        String objectApiName,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
         // カタログ定義済み項目から参照可能な項目だけを画面へ返す
         List<ObjectRecordSearchFieldWrapper> displayFields = new List<ObjectRecordSearchFieldWrapper>();
         Map<String, Schema.SObjectField> fieldsByApiName = objectDescribe.fields.getMap();
-        List<String> displayFieldApiNames = getDisplayFieldApiNames(
-            objectApiName
-        );
+        List<String> displayFieldApiNames = getDisplayFieldApiNames(objectApiName);
         for (String fieldApiName : displayFieldApiNames) {
             // 権限がない項目は一覧の追加表示対象から除外
             Schema.SObjectField fieldToken = fieldsByApiName.get(fieldApiName);
             // 現在ユーザーの実際の項目権限を共通判定へ渡す
             Boolean readable = fieldToken?.getDescribe().isAccessible() == true;
             // メタデータの存在と参照可否を同じ順序で確認
-            Schema.DescribeFieldResult fieldDescribe = getAccessibleFieldDescribe(fieldsByApiName, fieldApiName, readable);
+            Schema.DescribeFieldResult fieldDescribe = getAccessibleFieldDescribe(
+                fieldsByApiName,
+                fieldApiName,
+                readable
+            );
             if (fieldDescribe == null) {
                 continue;
             }
-            ObjectRecordSearchFieldWrapper displayField = createDisplayField(
-                fieldDescribe
-            );
+            ObjectRecordSearchFieldWrapper displayField = createDisplayField(fieldDescribe);
             displayFields.add(displayField);
         }
         return displayFields;
@@ -240,7 +194,11 @@ public with sharing class ObjectRecordSearchFieldCatalog {
      * @return 表示可能な定義、存在しないか権限がなければnull
      */
     @TestVisible
-    private static Schema.DescribeFieldResult getAccessibleFieldDescribe(Map<String, Schema.SObjectField> fieldsByApiName, String fieldApiName, Boolean isFieldAccessible) {
+    private static Schema.DescribeFieldResult getAccessibleFieldDescribe(
+        Map<String, Schema.SObjectField> fieldsByApiName,
+        String fieldApiName,
+        Boolean isFieldAccessible
+    ) {
         // オブジェクトに存在しない項目は表示対象から除外
         Boolean hasFieldApiName = fieldsByApiName.containsKey(fieldApiName);
         if (!hasFieldApiName) {
@@ -266,10 +224,7 @@ public with sharing class ObjectRecordSearchFieldCatalog {
         Schema.DisplayType fieldType = fieldDescribe.getType();
         String datatableType = getDatatableType(fieldType);
 
-        return new ObjectRecordSearchFieldWrapper(
-            fieldDescribe,
-            datatableType
-        );
+        return new ObjectRecordSearchFieldWrapper(fieldDescribe, datatableType);
     }
 
     /**
@@ -279,9 +234,7 @@ public with sharing class ObjectRecordSearchFieldCatalog {
      */
     private static List<String> getDisplayFieldApiNames(String objectApiName) {
         // 固定項目未定義のオブジェクトは追加表示項目なしで扱う
-        Boolean hasDisplayFields = DISPLAY_FIELDS_BY_OBJECT.containsKey(
-            objectApiName
-        );
+        Boolean hasDisplayFields = DISPLAY_FIELDS_BY_OBJECT.containsKey(objectApiName);
         if (!hasDisplayFields) {
             return new List<String>();
         }

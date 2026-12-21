@@ -2,19 +2,27 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingStandardRules {
-
     private SandboxMaskingObjectService objects;
 
     private static final Map<String, String> ACCOUNT_RULES = new Map<String, String>{
-        'Name' => 'TEXT', 'Phone' => 'PHONE', 'Fax' => 'PHONE',
-        'BillingStreet' => 'STREET', 'ShippingStreet' => 'STREET'
+        'Name' => 'TEXT',
+        'Phone' => 'PHONE',
+        'Fax' => 'PHONE',
+        'BillingStreet' => 'STREET',
+        'ShippingStreet' => 'STREET'
     };
     private static final Map<String, String> PERSON_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'PersonEmail' => 'EMAIL',
-        'PersonMailingStreet' => 'STREET', 'PersonOtherStreet' => 'STREET'
+        'LastName' => 'RECORD_ID',
+        'FirstName' => 'FIRST_NAME',
+        'PersonEmail' => 'EMAIL',
+        'PersonMailingStreet' => 'STREET',
+        'PersonOtherStreet' => 'STREET'
     };
     private static final Map<String, String> CONTACT_RULES = new Map<String, String>{
-        'LastName' => 'RECORD_ID', 'FirstName' => 'FIRST_NAME', 'Phone' => 'PHONE', 'Email' => 'EMAIL'
+        'LastName' => 'RECORD_ID',
+        'FirstName' => 'FIRST_NAME',
+        'Phone' => 'PHONE',
+        'Email' => 'EMAIL'
     };
 
     /**
@@ -31,7 +39,9 @@ public with sharing class SandboxMaskingStandardRules {
      * @return 個人取引先の種別項目が存在する場合 true
      */
     public static Boolean usesPersonAccounts() {
-        return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
+        return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            .fields.getMap()
+            .containsKey('IsPersonAccount');
     }
 
     /**
@@ -61,14 +71,17 @@ public with sharing class SandboxMaskingStandardRules {
         Boolean activity = info.getSObjectType() == Task.SObjectType || info.getSObjectType() == Event.SObjectType;
         Map<String, String> rules = new Map<String, String>();
         if (activity) {
-            rules = new Map<String, String>{'Description' => 'DESCRIPTION'};
+            rules = new Map<String, String>{ 'Description' => 'DESCRIPTION' };
         } else {
             // 活動以外で既定の置換規則が必要な対象を取得
             List<String> defaults = SandboxMaskingService.getRunOrder();
             // 追加オブジェクトには顧客専用の置換規則を適用しない
             if (defaults.contains(info.getName())) {
                 // 個人取引先の利用状況に合わせて顧客情報の置換方法を選択
-                rules = getCustomerRules(info.getSObjectType(), info.getSObjectType() == Account.SObjectType && usesPersonAccounts());
+                rules = getCustomerRules(
+                    info.getSObjectType(),
+                    info.getSObjectType() == Account.SObjectType && usesPersonAccounts()
+                );
             }
         }
         // 活動・追加オブジェクトでも導入先の項目定義から連絡先を抽出する

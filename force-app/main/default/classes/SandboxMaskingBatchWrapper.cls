@@ -2,7 +2,6 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchWrapper {
-
     public Integer succeeded = 0;
     public Integer scopeErrors = 0;
     public Integer failed = 0;
@@ -21,7 +20,6 @@ public with sharing class SandboxMaskingBatchWrapper {
      * 1スコープの更新元レコードと開始番号
      */
     public class ScopeInput {
-
         public List<SObject> records { get; private set; }
         public Integer firstSequence { get; private set; }
 

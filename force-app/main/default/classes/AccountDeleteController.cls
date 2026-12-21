@@ -2,7 +2,6 @@
  * 取引先一括削除画面
  */
 public with sharing class AccountDeleteController {
-
     private static AccountDeleteService service = new AccountDeleteService();
     private static AccountDeleteSelector selector = new AccountDeleteSelector();
     private static AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();

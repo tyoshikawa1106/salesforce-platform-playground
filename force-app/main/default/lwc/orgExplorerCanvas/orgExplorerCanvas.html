@@ -12,7 +12,15 @@
             <svg class="c-lines slds-is-absolute" width={model.width} height={model.height} aria-hidden="true">
                 <template lwc:if={model.frames}>
                     <template for:each={model.frames} for:item="frame">
-                        <rect key={frame.key} class="c-branch-frame" x={frame.x} y={frame.y} width={frame.width} height={frame.height} rx="8"></rect>
+                        <rect
+                            key={frame.key}
+                            class="c-branch-frame"
+                            x={frame.x}
+                            y={frame.y}
+                            width={frame.width}
+                            height={frame.height}
+                            rx="8"
+                        ></rect>
                     </template>
                 </template>
                 <template for:each={model.edges} for:item="edge"><path key={edge.key} d={edge.d}></path></template>

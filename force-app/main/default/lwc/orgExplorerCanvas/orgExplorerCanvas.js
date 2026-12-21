@@ -26,7 +26,9 @@ export default class OrgExplorerCanvas extends LightningElement {
         // 必要な構造だけを判定し、値そのものは診断へ公開しない。
         this.modelIssue = !isCanvasModel(value);
         // 不正な応答は正常なゼロ件と扱わず、空の図と診断を表示
-        this._model = this.modelIssue ? { rows: [], edges: [], width: 600, height: 420, countText: '描画できません' } : value;
+        this._model = this.modelIssue
+            ? { rows: [], edges: [], width: 600, height: 420, countText: '描画できません' }
+            : value;
     }
     // 閲覧位置はブラウザメモリ内だけに保持
     viewport = { x: 0, y: 0, scale: BASE_SCALE };
@@ -161,14 +163,17 @@ export default class OrgExplorerCanvas extends LightningElement {
                 event.currentTarget.setPointerCapture?.(event.pointerId);
             } catch (error) {
                 // 取得できない場合も領域外へ出た時点で終了する代替操作を継続する。
-                if (error?.name !== 'TypeError' && error?.name !== 'NotFoundError' && error?.name !== 'NotSupportedError') {
+                if (
+                    error?.name !== 'TypeError' &&
+                    error?.name !== 'NotFoundError' &&
+                    error?.name !== 'NotSupportedError'
+                ) {
                     // 捕捉失敗を図の診断に記録
                     this.reportCanvasError(error, 'handlePointerDown', 'pointer-capture');
                 }
             }
             // 開始座標と表示位置を保持
             this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, viewport: this.viewport };
-
         } catch (error) {
             // 子の操作失敗を標準エラーページへ伝播させない。
             this.reportCanvasError(error, 'handlePointerDown', 'pointer-event');
@@ -219,7 +224,10 @@ export default class OrgExplorerCanvas extends LightningElement {
                         this.viewport = { ...this.viewport, ...position };
                     } catch (error) {
                         // 本文を含まない診断だけを作成
-                        const details = { ...clientErrorDetails(error, 'handlePointerMove', 'animation-frame'), code: 'ORG-JS-UNEXPECTED' };
+                        const details = {
+                            ...clientErrorDetails(error, 'handlePointerMove', 'animation-frame'),
+                            code: 'ORG-JS-UNEXPECTED'
+                        };
                         // DOMツリーを越えて公開せず、直接の親画面へ失敗を通知
                         this.dispatchEvent(new CustomEvent('clienterror', { detail: details }));
                     } finally {
@@ -238,7 +246,6 @@ export default class OrgExplorerCanvas extends LightningElement {
                     this.reportCanvasError(error, 'handlePointerMove', 'animation-request');
                 }
             }
-
         } catch (error) {
             // 子の操作失敗を標準エラーページへ伝播させない。
             this.reportCanvasError(error, 'handlePointerMove', 'pointer-event');
@@ -348,7 +355,6 @@ export default class OrgExplorerCanvas extends LightningElement {
                 x: event.clientX - rect.left,
                 y: event.clientY - rect.top
             });
-
         } catch (error) {
             // 子の操作失敗を標準エラーページへ伝播させない。
             this.reportCanvasError(error, 'handleWheel', 'pointer-event');

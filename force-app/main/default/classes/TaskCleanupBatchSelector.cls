@@ -2,7 +2,6 @@
  * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatchSelector {
-
     /**
      * バッチ開始時の候補
      * @param cutoffExclusive 対象最終日の翌日0時
@@ -11,16 +10,9 @@ public with sharing class TaskCleanupBatchSelector {
     public Database.QueryLocator getCandidates(Datetime cutoffExclusive) {
         // シリーズ親を除き、完了済みの回への連動削除を防止
         return Database.getQueryLocator([
-            SELECT
-                 Id
-            FROM
-                Task
-            WHERE
-                CreatedDate <: cutoffExclusive
-            AND
-                IsClosed = false
-            AND
-                IsRecurrence = false
+            SELECT Id
+            FROM Task
+            WHERE CreatedDate < :cutoffExclusive AND IsClosed = FALSE AND IsRecurrence = FALSE
             WITH USER_MODE
         ]);
     }
@@ -39,18 +31,9 @@ public with sharing class TaskCleanupBatchSelector {
         }
         // 完了への変更を反映し、削除まで同時更新を防止
         return [
-            SELECT
-                 Id
-            FROM
-                Task
-            WHERE
-                Id IN: scope
-            AND
-                CreatedDate <: cutoffExclusive
-            AND
-                IsClosed = false
-            AND
-                IsRecurrence = false
+            SELECT Id
+            FROM Task
+            WHERE Id IN :scope AND CreatedDate < :cutoffExclusive AND IsClosed = FALSE AND IsRecurrence = FALSE
             WITH USER_MODE
             FOR UPDATE
         ];

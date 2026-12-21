@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewService {
-
     // 件数取得による負荷と画面表示値を最大 50,000 件へ制限
     private static final Integer MAX_DISPLAY_COUNT = 50000;
     // 同期 Apex の SOQL 上限に余裕を残す件数取得計画の最大数
@@ -37,9 +36,8 @@ public with sharing class ObjectMetricsOverviewService {
      */
     public List<CountQuery> createCountQueries(List<ObjectMetricCatalog.MetricDefinition> definitions) {
         // null の定義一覧は空の取得計画へ正規化
-        List<ObjectMetricCatalog.MetricDefinition> safeDefinitions = definitions == null
-            ? new List<ObjectMetricCatalog.MetricDefinition>()
-            : definitions;
+        List<ObjectMetricCatalog.MetricDefinition> safeDefinitions =
+            definitions == null ? new List<ObjectMetricCatalog.MetricDefinition>() : definitions;
         // 固定カタログの肥大化による同期 SOQL 上限超過を実行前に拒否
         Integer definitionCount = safeDefinitions.size();
         if (definitionCount > this.countQueryLimit) {
@@ -56,7 +54,11 @@ public with sharing class ObjectMetricsOverviewService {
             // 定義と実際の参照・検索可否を同じ計画判定へ渡す
             Schema.DescribeSObjectResult description = objectType?.getDescribe(SObjectDescribeOptions.DEFERRED);
             // 許可されたメタデータだけで問い合わせを生成
-            String query = createCountQuery(definition, objectType != null, description?.isAccessible() == true && description.isQueryable());
+            String query = createCountQuery(
+                definition,
+                objectType != null,
+                description?.isAccessible() == true && description.isQueryable()
+            );
             // 不正な定義はキーなしの空クエリとして安全に保持
             String metricKey = definition == null ? '' : definition.key;
             // 未加工結果との対応を保つ件数取得計画を追加
@@ -76,7 +78,11 @@ public with sharing class ObjectMetricsOverviewService {
      * @return 利用者権限で実行する件数 SOQL、取得対象外の場合は空文字
      */
     @TestVisible
-    private String createCountQuery(ObjectMetricCatalog.MetricDefinition definition, Boolean objectAvailable, Boolean readable) {
+    private String createCountQuery(
+        ObjectMetricCatalog.MetricDefinition definition,
+        Boolean objectAvailable,
+        Boolean readable
+    ) {
         // カタログ外または組織に存在しない定義は SOQL 対象外にする
         Boolean isCatalogDefinition =
             definition != null && ObjectMetricCatalog.hasObjectApiName(definition.objectApiName);
@@ -92,17 +98,18 @@ public with sharing class ObjectMetricsOverviewService {
             return '';
         }
         // User は有効ユーザーだけを件数対象にする
-        String whereClause = definition.objectApiName == 'User' ? ' WHERE' +
-            ' IsActive = TRUE' : '';
+        String whereClause = definition.objectApiName == 'User' ? ' WHERE' + ' IsActive = TRUE' : '';
         // 表示上限で COUNT を止める利用者権限の SOQL を作成
-        return 'SELECT' +
+        return (
+            'SELECT' +
             ' COUNT() ' +
             'FROM ' +
             definition.objectApiName +
             whereClause +
             ' WITH USER_MODE ' +
             'LIMIT ' +
-            MAX_DISPLAY_COUNT;
+            MAX_DISPLAY_COUNT
+        );
     }
 
     /**
@@ -119,9 +126,8 @@ public with sharing class ObjectMetricsOverviewService {
         // null の取得計画は空の一覧へ正規化
         List<CountQuery> safeCountQueries = countQueries == null ? new List<CountQuery>() : countQueries;
         // null の取得結果は空の一覧へ正規化
-        List<ObjectMetricCount> safeVisibleRecordCounts = visibleRecordCounts == null
-            ? new List<ObjectMetricCount>()
-            : visibleRecordCounts;
+        List<ObjectMetricCount> safeVisibleRecordCounts =
+            visibleRecordCounts == null ? new List<ObjectMetricCount>() : visibleRecordCounts;
         // カタログ順の結果を保持する非 null の Map を作成
         Map<String, ObjectMetricCount> metricValues = new Map<String, ObjectMetricCount>();
         // 取得計画数を loop 条件の固定値として保持
@@ -136,9 +142,8 @@ public with sharing class ObjectMetricsOverviewService {
                 continue;
             }
             // 件数型で確定済みの値を再加工せず同じキーへ対応付け
-            ObjectMetricCount metricValue = index < safeVisibleRecordCounts.size()
-                ? safeVisibleRecordCounts[index]
-                : null;
+            ObjectMetricCount metricValue =
+                index < safeVisibleRecordCounts.size() ? safeVisibleRecordCounts[index] : null;
             // 不足した結果だけを未取得の初期状態へ揃える
             metricValue = metricValue ?? new ObjectMetricCount();
             metricValues.put(countQuery.metricKey, metricValue);
@@ -155,9 +160,8 @@ public with sharing class ObjectMetricsOverviewService {
      */
     public ObjectMetricsOverviewSummaryWrapper createObjectMetrics(Map<String, ObjectMetricCount> metricValues) {
         // null 入力でも全カードをゼロ件で返せるよう空 Map に正規化
-        Map<String, ObjectMetricCount> safeMetricValues = metricValues == null
-            ? new Map<String, ObjectMetricCount>()
-            : metricValues;
+        Map<String, ObjectMetricCount> safeMetricValues =
+            metricValues == null ? new Map<String, ObjectMetricCount>() : metricValues;
         // カタログ定義順のカードを保持する非 null の List を作成
         List<ObjectMetricsOverviewItemWrapper> metricItems = new List<ObjectMetricsOverviewItemWrapper>();
         // 表示順を固定したカタログ定義を取得

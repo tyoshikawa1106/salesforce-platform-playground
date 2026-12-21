@@ -2,7 +2,6 @@
  * 共通クラス: データボードの対象オブジェクト定義
  */
 public with sharing class ObjectMetricCatalog {
-
     // データボードのカード表示順を固定
     private static final List<MetricDefinition> ORDERED_DEFINITIONS = createOrderedDefinitions();
     // LWC から受け取る表示キーで定義を解決
@@ -42,8 +41,7 @@ public with sharing class ObjectMetricCatalog {
     public static Boolean hasObjectApiName(String objectApiName) {
         // 動的 SOQL で許可するオブジェクトをカタログ定義に限定
         Boolean hasObjectApiName = String.isNotBlank(objectApiName);
-        Boolean isCatalogObject = hasObjectApiName &&
-            OBJECT_API_NAMES.contains(objectApiName);
+        Boolean isCatalogObject = hasObjectApiName && OBJECT_API_NAMES.contains(objectApiName);
         return isCatalogObject;
     }
 
@@ -84,66 +82,34 @@ public with sharing class ObjectMetricCatalog {
     private static List<MetricDefinition> createOrderedDefinitions() {
         return new List<MetricDefinition>{
             new MetricDefinition('accounts', 'Account', present('取引先', 'standard:account')),
-            new MetricDefinition(
-                'contacts',
-                'Contact',
-                present('取引先責任者', 'standard:contact')
-            ),
+            new MetricDefinition('contacts', 'Contact', present('取引先責任者', 'standard:contact')),
             new MetricDefinition('leads', 'Lead', present('リード', 'standard:lead')),
-            new MetricDefinition(
-                'opportunities',
-                'Opportunity',
-                present('商談', 'standard:opportunity')
-            ),
+            new MetricDefinition('opportunities', 'Opportunity', present('商談', 'standard:opportunity')),
             new MetricDefinition(
                 'opportunityLineItems',
                 'OpportunityLineItem',
                 present('商談商品', 'standard:product_consumed')
             ),
             new MetricDefinition('products', 'Product2', present('商品', 'standard:product')),
-            new MetricDefinition(
-                'pricebooks',
-                'Pricebook2',
-                present('価格表', 'standard:pricebook')
-            ),
+            new MetricDefinition('pricebooks', 'Pricebook2', present('価格表', 'standard:pricebook')),
             new MetricDefinition(
                 'pricebookEntries',
                 'PricebookEntry',
                 present('価格表エントリ', 'standard:price_book_entries')
             ),
             new MetricDefinition('assets', 'Asset', present('納入商品', 'standard:asset_object')),
-            new MetricDefinition(
-                'campaigns',
-                'Campaign',
-                present('キャンペーン', 'standard:campaign')
-            ),
+            new MetricDefinition('campaigns', 'Campaign', present('キャンペーン', 'standard:campaign')),
             new MetricDefinition('cases', 'Case', present('ケース', 'standard:case')),
-            new MetricDefinition(
-                'contracts',
-                'Contract',
-                present('契約', 'standard:contract')
-            ),
+            new MetricDefinition('contracts', 'Contract', present('契約', 'standard:contract')),
             new MetricDefinition('orders', 'Order', present('注文', 'standard:order_item')),
-            new MetricDefinition(
-                'orderItems',
-                'OrderItem',
-                present('注文商品', 'standard:order_item')
-            ),
-            new MetricDefinition(
-                'entitlements',
-                'Entitlement',
-                present('エンタイトルメント', 'standard:entitlement')
-            ),
+            new MetricDefinition('orderItems', 'OrderItem', present('注文商品', 'standard:order_item')),
+            new MetricDefinition('entitlements', 'Entitlement', present('エンタイトルメント', 'standard:entitlement')),
             new MetricDefinition(
                 'serviceContracts',
                 'ServiceContract',
                 present('サービス契約', 'standard:service_contract')
             ),
-            new MetricDefinition(
-                'workOrders',
-                'WorkOrder',
-                present('作業指示', 'standard:work_order')
-            ),
+            new MetricDefinition('workOrders', 'WorkOrder', present('作業指示', 'standard:work_order')),
             new MetricDefinition(
                 'workOrderLineItems',
                 'WorkOrderLineItem',
@@ -156,31 +122,15 @@ public with sharing class ObjectMetricCatalog {
             ),
             new MetricDefinition('events', 'Event', present('行動', 'standard:event')),
             new MetricDefinition('tasks', 'Task', present('ToDo', 'standard:task')),
-            new MetricDefinition(
-                'emailMessages',
-                'EmailMessage',
-                present('メールメッセージ', 'standard:email')
-            ),
+            new MetricDefinition('emailMessages', 'EmailMessage', present('メールメッセージ', 'standard:email')),
             new MetricDefinition(
                 'emailTemplates',
                 'EmailTemplate',
                 present('メールテンプレート', 'utility:insert_template')
             ),
-            new MetricDefinition(
-                'reports',
-                'Report',
-                present('レポート', 'standard:report')
-            ),
-            new MetricDefinition(
-                'dashboards',
-                'Dashboard',
-                present('ダッシュボード', 'standard:dashboard')
-            ),
-            new MetricDefinition(
-                'files',
-                'ContentDocument',
-                present('ファイル', 'standard:file')
-            ),
+            new MetricDefinition('reports', 'Report', present('レポート', 'standard:report')),
+            new MetricDefinition('dashboards', 'Dashboard', present('ダッシュボード', 'standard:dashboard')),
+            new MetricDefinition('files', 'ContentDocument', present('ファイル', 'standard:file')),
             new MetricDefinition('users', 'User', present('ユーザー', 'standard:user'))
         };
     }
@@ -199,7 +149,6 @@ public with sharing class ObjectMetricCatalog {
      * 共通クラス: データボードの対象オブジェクト定義
      */
     private class MetricPresentation {
-
         // カード見出しとして LWC に渡す表示名
         private String label;
         // カードに表示する Lightning icon 名
@@ -222,7 +171,6 @@ public with sharing class ObjectMetricCatalog {
      * 共通クラス: データボードの対象オブジェクト定義
      */
     public class MetricDefinition {
-
         /**
          * カードの表示キー
          */
@@ -254,11 +202,7 @@ public with sharing class ObjectMetricCatalog {
          * @param objectApiName 対象オブジェクト API 参照名
          * @param presentation カード表示情報
          */
-        private MetricDefinition(
-            String key,
-            String objectApiName,
-            MetricPresentation presentation
-        ) {
+        private MetricDefinition(String key, String objectApiName, MetricPresentation presentation) {
             this.key = key;
             this.objectApiName = objectApiName;
             this.label = presentation.label;

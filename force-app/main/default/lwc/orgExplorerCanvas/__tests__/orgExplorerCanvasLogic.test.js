@@ -17,15 +17,34 @@ describe('スクロール位置', () => {
 
     it('図が収まる軸は動かさず、ドラッグで枠外にある部分へは入力した距離ずつ戻れる', () => {
         const small = { x: 10, y: -20, scale: 0.25 };
-        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: 80, deltaY: -8 })).toEqual({ ...small, y: -12 });
-        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: -80, deltaY: -100 })).toEqual({ ...small, y: 0 });
+        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: 80, deltaY: -8 })).toEqual({
+            ...small,
+            y: -12
+        });
+        expect(scrollViewport(small, model, bounds, { ...wheel, deltaX: -80, deltaY: -100 })).toEqual({
+            ...small,
+            y: 0
+        });
     });
 
     it('行・ページ単位とShiftの横ホイール入力を移動距離に換算する', () => {
-        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 1, deltaY: 3 })).toEqual({ ...start, y: -48 });
-        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 2, deltaX: 1, deltaY: 1 })).toEqual({ ...start, x: -320, y: -240 });
-        for (const delta of [{ deltaX: 0, deltaY: 10 }, { deltaX: 10, deltaY: 0 }]) {
-            expect(scrollViewport(start, model, bounds, { ...wheel, ...delta, shiftKey: true })).toEqual({ ...start, x: -10 });
+        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 1, deltaY: 3 })).toEqual({
+            ...start,
+            y: -48
+        });
+        expect(scrollViewport(start, model, bounds, { ...wheel, deltaMode: 2, deltaX: 1, deltaY: 1 })).toEqual({
+            ...start,
+            x: -320,
+            y: -240
+        });
+        for (const delta of [
+            { deltaX: 0, deltaY: 10 },
+            { deltaX: 10, deltaY: 0 }
+        ]) {
+            expect(scrollViewport(start, model, bounds, { ...wheel, ...delta, shiftKey: true })).toEqual({
+                ...start,
+                x: -10
+            });
         }
     });
 });
@@ -62,7 +81,10 @@ describe('表示座標', () => {
 });
 
 it('横幅を広げた上司カードも等倍で中央に配置する', () => {
-    const position = alignRoot({ layout: { x: 1024, y: 24, width: 300 }, style: 'CSSの書式には依存しない' }, { width: 800 });
+    const position = alignRoot(
+        { layout: { x: 1024, y: 24, width: 300 }, style: 'CSSの書式には依存しない' },
+        { width: 800 }
+    );
     expect(position.x + (1024 + 150) * position.scale).toBe(400);
     expect(position.y + 24 * position.scale).toBe(24);
 });
@@ -75,10 +97,19 @@ it.each([
     expect(alignRoot({ layout }, { width: 800 })).toEqual({ x: 0, y: 0, scale: 0.85 });
 });
 
-
 it('描画モデルは配列・キー・有限寸法が正しい場合だけ受け付ける', () => {
     const { isCanvasModel } = require('../orgExplorerCanvasLogic');
     const valid = Object.freeze({ rows: [{ key: 'root' }], edges: [], width: 600, height: 420 });
     expect(isCanvasModel(valid)).toBe(true);
-    for (const value of [null, {}, { ...valid, rows: 'PRIVATE_VALUE' }, { ...valid, rows: [null] }, { ...valid, rows: [{}] }, { ...valid, edges: [null] }, { ...valid, width: NaN }, { ...valid, height: 0 }]) expect(isCanvasModel(value)).toBe(false);
+    for (const value of [
+        null,
+        {},
+        { ...valid, rows: 'PRIVATE_VALUE' },
+        { ...valid, rows: [null] },
+        { ...valid, rows: [{}] },
+        { ...valid, edges: [null] },
+        { ...valid, width: NaN },
+        { ...valid, height: 0 }
+    ])
+        expect(isCanvasModel(value)).toBe(false);
 });

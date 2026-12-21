@@ -2,7 +2,6 @@
  * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateController {
-
     private static AccountMassUpdateService service = new AccountMassUpdateService();
     private static AccountMassUpdateSelector selector = new AccountMassUpdateSelector();
 

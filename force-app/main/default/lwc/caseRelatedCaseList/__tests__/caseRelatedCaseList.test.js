@@ -12,14 +12,15 @@ jest.mock('lightning/navigation', () => {
     /**
      * ナビゲーションをテスト用の実装に置き換える
      */
-    const NavigationMixin = (Base) => class extends Base {
-        /**
-         * テスト用の遷移先 URL を生成する
-         */
-        [GenerateUrl](pageReference) {
-            return mockGenerateUrl(pageReference);
-        }
-    };
+    const NavigationMixin = (Base) =>
+        class extends Base {
+            /**
+             * テスト用の遷移先 URL を生成する
+             */
+            [GenerateUrl](pageReference) {
+                return mockGenerateUrl(pageReference);
+            }
+        };
     NavigationMixin.GenerateUrl = GenerateUrl;
     return { NavigationMixin };
 });
@@ -183,10 +184,7 @@ const emitRelatedCases = (parentRecordId, records) => {
 /**
  * タブに含まれる要素を取得する
  */
-const getTabElements = (tab) =>
-    tab.shadowRoot
-        .querySelector('slot')
-        .assignedElements({ flatten: true });
+const getTabElements = (tab) => tab.shadowRoot.querySelector('slot').assignedElements({ flatten: true });
 
 /**
  * タブに表示されたタイルを取得する
@@ -211,9 +209,7 @@ const getTileCaseLink = (tile) => tile.querySelector('h3 a');
  * ラベルに対応する詳細リンクを取得する
  */
 const getTileDetailLink = (tile, label) =>
-    [...tile.querySelectorAll('.slds-tile__detail a')].find(
-        (link) => link.textContent.trim() === label
-    );
+    [...tile.querySelectorAll('.slds-tile__detail a')].find((link) => link.textContent.trim() === label);
 
 /**
  * タブの表示テキストを取得する
@@ -285,7 +281,9 @@ describe('c-case-related-case-list', () => {
         const element = createComponent();
         getRecord.emit(createCaseRecord());
         await flushPromises();
-        emitRelatedCases(CONTACT_RECORD_ID, [createRelatedCase({id:'500000000000002AAA',caseNumber:'PREVIOUS-RELATED-CASE'})]);
+        emitRelatedCases(CONTACT_RECORD_ID, [
+            createRelatedCase({ id: '500000000000002AAA', caseNumber: 'PREVIOUS-RELATED-CASE' })
+        ]);
         await flushPromises();
         element.recordId = '500000000000099AAA';
         await flushPromises();
@@ -301,39 +299,46 @@ describe('c-case-related-case-list', () => {
     it.each([
         ['contactId', CONTACT_RECORD_ID, '003000000000002AAA', 0],
         ['accountId', ACCOUNT_RECORD_ID, '001000000000002AAA', 1]
-    ])('keeps the latest %s cards when older URL generation finishes last', async (field, oldParent, newParent, tabIndex) => {
-        const element = createComponent();
-        getRecord.emit(createCaseRecord());
-        await flushPromises();
-        let finishOldRequest;
-        const oldUrls = new Promise((resolve) => {
-            finishOldRequest = resolve;
-        });
-        mockGenerateUrl.mockImplementation((page) => (
-            page.attributes.recordId === '500000000000002AAA' ? oldUrls : Promise.resolve('https://www.example.com')
-        ));
-        emitRelatedCases(oldParent, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
-        await flushPromises();
+    ])(
+        'keeps the latest %s cards when older URL generation finishes last',
+        async (field, oldParent, newParent, tabIndex) => {
+            const element = createComponent();
+            getRecord.emit(createCaseRecord());
+            await flushPromises();
+            let finishOldRequest;
+            const oldUrls = new Promise((resolve) => {
+                finishOldRequest = resolve;
+            });
+            mockGenerateUrl.mockImplementation((page) => {
+                return page.attributes.recordId === '500000000000002AAA'
+                    ? oldUrls
+                    : Promise.resolve('https://www.example.com');
+            });
+            emitRelatedCases(oldParent, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
+            await flushPromises();
 
-        getRecord.emit(createCaseRecord({ [field]: newParent }));
-        await flushPromises();
-        emitRelatedCases(newParent, [createRelatedCase({ id: '500000000000003AAA', caseNumber: 'NEW-CASE' })]);
-        await flushPromises();
-        finishOldRequest('https://www.example.com/old');
-        await flushPromises();
-        const tab = element.shadowRoot.querySelectorAll('lightning-tab')[tabIndex];
-        expect(getTabText(tab)).toContain('NEW-CASE');
-        expect(getTabText(tab)).not.toContain('OLD-CASE');
-    });
+            getRecord.emit(createCaseRecord({ [field]: newParent }));
+            await flushPromises();
+            emitRelatedCases(newParent, [createRelatedCase({ id: '500000000000003AAA', caseNumber: 'NEW-CASE' })]);
+            await flushPromises();
+            finishOldRequest('https://www.example.com/old');
+            await flushPromises();
+            const tab = element.shadowRoot.querySelectorAll('lightning-tab')[tabIndex];
+            expect(getTabText(tab)).toContain('NEW-CASE');
+            expect(getTabText(tab)).not.toContain('OLD-CASE');
+        }
+    );
 
     it.each([0, 1])('does not replace a newer related-list error with pending cards in tab %s', async (tabIndex) => {
         const element = createComponent();
         getRecord.emit(createCaseRecord());
         await flushPromises();
         let finishOldRequest;
-        mockGenerateUrl.mockReturnValue(new Promise((resolve) => {
-            finishOldRequest = resolve;
-        }));
+        mockGenerateUrl.mockReturnValue(
+            new Promise((resolve) => {
+                finishOldRequest = resolve;
+            })
+        );
         emitRelatedCases(CONTACT_RECORD_ID, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
         emitRelatedCases(ACCOUNT_RECORD_ID, [createRelatedCase({ id: '500000000000002AAA', caseNumber: 'OLD-CASE' })]);
         await flushPromises();
@@ -362,9 +367,7 @@ describe('c-case-related-case-list', () => {
         const element = createComponent();
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('lightning-spinner')
-        ).not.toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
         expect(element.shadowRoot.querySelector('lightning-tabset')).toBeNull();
 
         getRecord.emit(createCaseRecord());
@@ -419,28 +422,19 @@ describe('c-case-related-case-list', () => {
 
         expect(tabset.variant).toBe('standard');
         expect([...tabs].map((tab) => tab.label)).toEqual(['顧客', '会社']);
-        expect([...tiles].map(getTileCaseNumber)).toEqual([
-            '00001000',
-            '00001001',
-            '00001002',
-            '00001000',
-            '00002001'
-        ]);
+        expect([...tiles].map(getTileCaseNumber)).toEqual(['00001000', '00001001', '00001002', '00001000', '00002001']);
         expect(getTileCaseLink(contactTiles[0])).toBeNull();
         expect(getTileCaseLink(accountTiles[0])).toBeNull();
         expect(
-            [...contactTiles.slice(1), ...accountTiles.slice(1)].every(
-                (tile) => {
-                    const link = getTileCaseLink(tile);
+            [...contactTiles.slice(1), ...accountTiles.slice(1)].every((tile) => {
+                const link = getTileCaseLink(tile);
 
-                    return (
-                        link?.getAttribute('href') ===
-                            'https://www.example.com' &&
-                        link.target === '_blank' &&
-                        link.rel === 'noopener'
-                    );
-                }
-            )
+                return (
+                    link?.getAttribute('href') === 'https://www.example.com' &&
+                    link.target === '_blank' &&
+                    link.rel === 'noopener'
+                );
+            })
         ).toBe(true);
         expect(getTabText(tabs[1])).toContain('契約内容を確認したい');
         const expectedDetails = {
@@ -462,26 +456,17 @@ describe('c-case-related-case-list', () => {
             const dateTime = field.querySelector('lightning-formatted-date-time');
             expect(dateTime ? dateTime.value : field.textContent.trim()).toBe(expectedDetails[label.textContent]);
         }
-        expect(
-            getTileDetailLink(accountTiles[1], '関連取引先')
-        ).toEqual(
+        expect(getTileDetailLink(accountTiles[1], '関連取引先')).toEqual(
             expect.objectContaining({ target: '_blank', rel: 'noopener' })
         );
-        expect(
-            getTileDetailLink(accountTiles[1], '佐藤 花子')
-        ).toEqual(
+        expect(getTileDetailLink(accountTiles[1], '佐藤 花子')).toEqual(
             expect.objectContaining({ target: '_blank', rel: 'noopener' })
         );
-        expect(
-            [...element.shadowRoot.querySelectorAll('h3 + lightning-badge')].map(
-                (badge) => badge.label
-            )
-        ).toEqual(['現在のケース', '現在のケース']);
-        expect(
-            tiles.flatMap((tile) => [
-                ...tile.querySelectorAll('lightning-formatted-date-time')
-            ])
-        ).toHaveLength(8);
+        expect([...element.shadowRoot.querySelectorAll('h3 + lightning-badge')].map((badge) => badge.label)).toEqual([
+            '現在のケース',
+            '現在のケース'
+        ]);
+        expect(tiles.flatMap((tile) => [...tile.querySelectorAll('lightning-formatted-date-time')])).toHaveLength(8);
         await expect(element).toBeAccessible();
     });
 
@@ -491,7 +476,11 @@ describe('c-case-related-case-list', () => {
         await flushPromises();
         emitRelatedCases(CONTACT_RECORD_ID, []);
         await flushPromises();
-        expect(getLayout.getLastConfig()).toMatchObject({ recordTypeId: '012000000000000AAA', mode: 'View', layoutType: 'Full' });
+        expect(getLayout.getLastConfig()).toMatchObject({
+            recordTypeId: '012000000000000AAA',
+            mode: 'View',
+            layoutType: 'Full'
+        });
         getRecord.emit({ ...createCaseRecord(), recordTypeId: '012000000000001AAA' });
         await flushPromises();
         expect(getLayout.getLastConfig().recordTypeId).toBe('012000000000001AAA');
@@ -503,7 +492,9 @@ describe('c-case-related-case-list', () => {
         expect(card.querySelector('dd').textContent.trim()).toBe('現在の問い合わせ');
         getLayout.error();
         await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('項目情報を読み込めませんでした');
+        expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain(
+            '項目情報を読み込めませんでした'
+        );
     });
 
     it.each([
@@ -531,12 +522,8 @@ describe('c-case-related-case-list', () => {
         expect(tiles).toHaveLength(1);
         expect(getTileCaseNumber(tiles[0])).toBe('00001000');
         expect(getTileCaseLink(tiles[0])).toBeNull();
-        expect(tiles[0].querySelector('lightning-badge').label).toBe(
-            '現在のケース'
-        );
-        expect(getTabText(contactTab)).not.toContain(
-            'この顧客の問い合わせはありません。'
-        );
+        expect(tiles[0].querySelector('lightning-badge').label).toBe('現在のケース');
+        expect(getTabText(contactTab)).not.toContain('この顧客の問い合わせはありません。');
         await expect(element).toBeAccessible();
     });
 
@@ -550,9 +537,7 @@ describe('c-case-related-case-list', () => {
             })
         );
 
-        getRecord.emit(
-            createCaseRecord({ createdDate: '2026-06-01T01:30:00.000Z' })
-        );
+        getRecord.emit(createCaseRecord({ createdDate: '2026-06-01T01:30:00.000Z' }));
         await flushPromises();
         emitRelatedCases(CONTACT_RECORD_ID, relatedCases);
         await flushPromises();
@@ -590,15 +575,9 @@ describe('c-case-related-case-list', () => {
         getRecord.emit(createCaseRecord({ contactId: null, accountId: null }));
         await flushPromises();
 
-        expect(element.shadowRoot.textContent).toContain(
-            'このケースには取引先責任者が設定されていません。'
-        );
-        expect(element.shadowRoot.textContent).toContain(
-            'このケースには取引先が設定されていません。'
-        );
-        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(
-            0
-        );
+        expect(element.shadowRoot.textContent).toContain('このケースには取引先責任者が設定されていません。');
+        expect(element.shadowRoot.textContent).toContain('このケースには取引先が設定されていません。');
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
         await expect(element).toBeAccessible();
     });
 
@@ -621,12 +600,8 @@ describe('c-case-related-case-list', () => {
         expect(element.shadowRoot.textContent).not.toContain('会社の問い合わせを読み込めませんでした。');
         element.shadowRoot.querySelectorAll('lightning-tab')[1].dispatchEvent(new CustomEvent('active'));
         await flushPromises();
-        expect(element.shadowRoot.textContent).toContain(
-            '会社の問い合わせを読み込めませんでした。'
-        );
-        expect(
-            element.shadowRoot.querySelectorAll('[role="alert"]:not([data-client-error])')
-        ).toHaveLength(1);
+        expect(element.shadowRoot.textContent).toContain('会社の問い合わせを読み込めませんでした。');
+        expect(element.shadowRoot.querySelectorAll('[role="alert"]:not([data-client-error])')).toHaveLength(1);
         await expect(element).toBeAccessible();
     });
 
@@ -645,10 +620,10 @@ describe('c-case-related-case-list', () => {
         const tab = element.shadowRoot.querySelectorAll('lightning-tab')[tabIndex];
         const tiles = getTabTiles(tab);
         expect(getTabText(tab)).toContain('移動後の最新件名');
-        const current = tiles.find(tile => tile.querySelector('lightning-badge'));
+        const current = tiles.find((tile) => tile.querySelector('lightning-badge'));
         expect(getTileCaseNumber(current)).toBe('NEXT');
         expect(getTileCaseLink(current)).toBeNull();
-        expect(getTileCaseLink(tiles.find(tile => getTileCaseNumber(tile) === '00001000'))).not.toBeNull();
+        expect(getTileCaseLink(tiles.find((tile) => getTileCaseNumber(tile) === '00001000'))).not.toBeNull();
     });
 
     it('関連先を変更しない件名更新でも保持した一覧の現在ケースを更新する', async () => {
@@ -664,14 +639,16 @@ describe('c-case-related-case-list', () => {
         expect(getTabText(tab)).not.toContain('現在の問い合わせ');
     });
 
-
     it.each(['Account', 'Contact'])('関連する%sのURL生成失敗を表示し、復旧時に解除する', async (type) => {
         const element = createComponent();
         getRecord.emit(createCaseRecord());
         await flushPromises();
         const row = createRelatedCase({ id: '500000000000002AAA', caseNumber: 'CASE-URL' });
-        mockGenerateUrl.mockImplementation(page => (page.attributes.objectApiName === type
-            ? Promise.reject(new Error('offline')) : Promise.resolve('/record')));
+        mockGenerateUrl.mockImplementation((page) => {
+            return page.attributes.objectApiName === type
+                ? Promise.reject(new Error('offline'))
+                : Promise.resolve('/record');
+        });
         emitRelatedCases(CONTACT_RECORD_ID, [row]);
         await flushPromises();
         expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
@@ -688,9 +665,12 @@ describe('c-case-related-case-list', () => {
         await flushPromises();
         const row = createRelatedCase({ id: '500000000000002AAA', caseNumber: 'CASE-URL' });
         let fail;
-        const pending = new Promise((resolve, reject) => { fail = reject; });
-        mockGenerateUrl.mockImplementation(page => (page.attributes.objectApiName === 'Case'
-            ? pending : Promise.resolve('/record')));
+        const pending = new Promise((resolve, reject) => {
+            fail = reject;
+        });
+        mockGenerateUrl.mockImplementation((page) => {
+            return page.attributes.objectApiName === 'Case' ? pending : Promise.resolve('/record');
+        });
         emitRelatedCases(CONTACT_RECORD_ID, [row]);
         await flushPromises();
         mockGenerateUrl.mockResolvedValue('/record');

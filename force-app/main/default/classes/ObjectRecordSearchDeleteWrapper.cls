@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchDeleteWrapper {
-
     // LWC から削除要求された ID 件数
     @AuraEnabled
     public Integer requestedCount { get; private set; }

@@ -2,9 +2,9 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchService {
-
     private static final Integer PAGE_FETCH_SIZE = ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE;
-    private static final String DELETE_ROW_ERROR_MESSAGE = '削除できないレコードがありました。権限や関連データを確認してください。';
+    private static final String DELETE_ROW_ERROR_MESSAGE =
+        '削除できないレコードがありました。権限や関連データを確認してください。';
 
     /**
      * 検索準備の判定結果
@@ -23,7 +23,6 @@ public with sharing class ObjectRecordSearchService {
      * 汎用レコード検索画面
      */
     public class SearchContextResult {
-
         // 正常時に後続処理へ渡す検索状態
         public ObjectRecordSearchContext context;
         // 画面側で案内を選ぶための失敗理由
@@ -35,8 +34,7 @@ public with sharing class ObjectRecordSearchService {
          * @return 正常な検索状態を保持する場合 true
          */
         public Boolean isSuccess() {
-            return this.errorCode == ObjectRecordSearchService.ErrorCode.NONE &&
-                this.context != null;
+            return this.errorCode == ObjectRecordSearchService.ErrorCode.NONE && this.context != null;
         }
     }
 
@@ -44,7 +42,6 @@ public with sharing class ObjectRecordSearchService {
      * 汎用レコード検索画面
      */
     public class SearchQueryRequestResult {
-
         // 正常時に Selector と結果変換で共有する検索条件
         public ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest;
         // 画面側で案内を選ぶための失敗理由
@@ -56,8 +53,7 @@ public with sharing class ObjectRecordSearchService {
          * @return 正常な検索条件を保持する場合 true
          */
         public Boolean isSuccess() {
-            return this.errorCode == ObjectRecordSearchService.ErrorCode.NONE &&
-                this.searchQueryRequest != null;
+            return this.errorCode == ObjectRecordSearchService.ErrorCode.NONE && this.searchQueryRequest != null;
         }
     }
 
@@ -77,11 +73,14 @@ public with sharing class ObjectRecordSearchService {
         // 定義が存在する場合だけDescribeする
         metadata.objectDescribe = objectType?.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 許可リストとメタデータの両方で対象を確認
-        metadata.objectAvailable = definition != null && ObjectMetricCatalog.hasObjectApiName(definition.objectApiName) && objectType != null;
+        metadata.objectAvailable =
+            definition != null && ObjectMetricCatalog.hasObjectApiName(definition.objectApiName) && objectType != null;
         // 実行ユーザーの参照・検索権限を取得
-        metadata.objectAccessible = metadata.objectDescribe?.isAccessible() == true && metadata.objectDescribe.isQueryable();
+        metadata.objectAccessible =
+            metadata.objectDescribe?.isAccessible() == true && metadata.objectDescribe.isQueryable();
         // 未有効のオブジェクトには空の項目一覧を使用
-        Map<String, Schema.SObjectField> fields = metadata.objectDescribe?.fields.getMap() ?? new Map<String, Schema.SObjectField>();
+        Map<String, Schema.SObjectField> fields =
+            metadata.objectDescribe?.fields.getMap() ?? new Map<String, Schema.SObjectField>();
         // 名前項目を特定できない場合は Name を候補にする
         metadata.nameField = findNameFieldDescribe(fields.values()) ?? fields.get('Name')?.getDescribe();
         // 項目の可視性も実際のDescribeから取得
@@ -108,7 +107,10 @@ public with sharing class ObjectRecordSearchService {
      * @return 検索状態または利用できない理由
      */
     @TestVisible
-    private SearchContextResult resolveContextFromMetadata(ObjectMetricCatalog.MetricDefinition definition, ContextMetadata metadata) {
+    private SearchContextResult resolveContextFromMetadata(
+        ObjectMetricCatalog.MetricDefinition definition,
+        ContextMetadata metadata
+    ) {
         // 呼び出し元の状態を変更せず判定結果を生成
         SearchContextResult result = new SearchContextResult();
         // カタログにない要求を最初に拒否
@@ -149,11 +151,7 @@ public with sharing class ObjectRecordSearchService {
             metadata.objectDescribe
         );
         config = config.withDisplayFields(displayFields);
-        result.context = createSearchContext(
-            config,
-            metadata.nameField,
-            metadata.objectDescribe
-        );
+        result.context = createSearchContext(config, metadata.nameField, metadata.objectDescribe);
         result.errorCode = ErrorCode.NONE;
         return result;
     }
@@ -166,12 +164,12 @@ public with sharing class ObjectRecordSearchService {
      * @param objectDescribe 対象オブジェクトの describe 結果
      * @return 検索画面設定
      */
-    public ObjectRecordSearchConfigWrapper createObjectConfig(ObjectMetricCatalog.MetricDefinition definition, Schema.DescribeFieldResult nameFieldDescribe, Schema.DescribeSObjectResult objectDescribe) {
-        return new ObjectRecordSearchConfigWrapper(
-            definition,
-            nameFieldDescribe,
-            objectDescribe
-        );
+    public ObjectRecordSearchConfigWrapper createObjectConfig(
+        ObjectMetricCatalog.MetricDefinition definition,
+        Schema.DescribeFieldResult nameFieldDescribe,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
+        return new ObjectRecordSearchConfigWrapper(definition, nameFieldDescribe, objectDescribe);
     }
 
     /**
@@ -182,12 +180,12 @@ public with sharing class ObjectRecordSearchService {
      * @param objectDescribe 対象オブジェクトの describe 結果
      * @return 検索画面の内部処理状態
      */
-    public ObjectRecordSearchContext createSearchContext(ObjectRecordSearchConfigWrapper config, Schema.DescribeFieldResult nameFieldDescribe, Schema.DescribeSObjectResult objectDescribe) {
-        return new ObjectRecordSearchContext(
-            config,
-            nameFieldDescribe,
-            objectDescribe
-        );
+    public ObjectRecordSearchContext createSearchContext(
+        ObjectRecordSearchConfigWrapper config,
+        Schema.DescribeFieldResult nameFieldDescribe,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
+        return new ObjectRecordSearchContext(config, nameFieldDescribe, objectDescribe);
     }
 
     /**
@@ -198,7 +196,11 @@ public with sharing class ObjectRecordSearchService {
      * @param sortSpec 正規化済みソート条件
      * @return 検索クエリと結果整形で共有する検索条件
      */
-    public SearchQueryRequestResult createSearchQueryRequest(ObjectRecordSearchContext context, ObjectRecordSearchRequestWrapper request, ObjectRecordSearchSortSupport.SortSpec sortSpec) {
+    public SearchQueryRequestResult createSearchQueryRequest(
+        ObjectRecordSearchContext context,
+        ObjectRecordSearchRequestWrapper request,
+        ObjectRecordSearchSortSupport.SortSpec sortSpec
+    ) {
         SearchQueryRequestResult result = new SearchQueryRequestResult();
         // 標準カーソルがない場合は先頭からのみ取得可能
         Integer startIndex = request?.startIndex ?? 0;
@@ -208,7 +210,8 @@ public with sharing class ObjectRecordSearchService {
         }
 
         // Selector と結果整形で共有する検索条件を作成
-        ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = new ObjectRecordSearchQueryPlan.SearchQueryRequest();
+        ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest =
+            new ObjectRecordSearchQueryPlan.SearchQueryRequest();
         searchQueryRequest.context = context;
         searchQueryRequest.searchRequest = request;
         // 任意の名称フィルターを問い合わせ処理で共有する値へ正規化
@@ -230,7 +233,10 @@ public with sharing class ObjectRecordSearchService {
      * @param fetched 標準カーソルの取得結果
      * @return 1 ページ最大 50 件の検索結果
      */
-    public ObjectRecordSearchResultWrapper createSearchResult(ObjectRecordSearchQueryPlan.SearchQueryRequest request, Database.CursorFetchResult fetched) {
+    public ObjectRecordSearchResultWrapper createSearchResult(
+        ObjectRecordSearchQueryPlan.SearchQueryRequest request,
+        Database.CursorFetchResult fetched
+    ) {
         // SOQL 結果を LWC が扱う行 Wrapper へ変換
         List<ObjectRecordSearchRowWrapper> rows = new List<ObjectRecordSearchRowWrapper>();
         // 0件時も非nullの一覧へ正規化
@@ -244,14 +250,9 @@ public with sharing class ObjectRecordSearchService {
             rows.add(row);
         }
         // 表示設定、行、ページ状態を 1 つの返却 Wrapper に集約
-        ObjectRecordSearchResultWrapper result = new ObjectRecordSearchResultWrapper(
-            request.context.config,
-            rows
-        );
+        ObjectRecordSearchResultWrapper result = new ObjectRecordSearchResultWrapper(request.context.config, rows);
         // 不正なページ番号は最初のページとして扱う
-        Integer pageNumber = normalizePageNumber(
-            request.searchRequest?.pageNumber
-        );
+        Integer pageNumber = normalizePageNumber(request.searchRequest?.pageNumber);
         result = result.withPageState(
             pageNumber,
             request.paginationCursor,
@@ -282,7 +283,10 @@ public with sharing class ObjectRecordSearchService {
      * @param deleteResults 削除を実行した各レコードの DML 結果。未実行なら null または空
      * @return 削除要求件数、削除成功件数、失敗した要求のエラーメッセージ
      */
-    public ObjectRecordSearchDeleteWrapper createDeleteResult(List<Id> recordIds, List<Database.DeleteResult> deleteResults) {
+    public ObjectRecordSearchDeleteWrapper createDeleteResult(
+        List<Id> recordIds,
+        List<Database.DeleteResult> deleteResults
+    ) {
         // リクエスト件数は DML 実行有無に関係なく画面へ返す
         List<Id> safeRecordIds = recordIds ?? new List<Id>();
         Integer requestedCount = safeRecordIds.size();
@@ -292,10 +296,7 @@ public with sharing class ObjectRecordSearchService {
         // DML 未実行時の null を空の結果として扱えるよう正規化
         List<Database.DeleteResult> safeDeleteResults = deleteResults ?? new List<Database.DeleteResult>();
         // 重複、対象外、取得不能により DML へ到達しなかった要求件数を算出
-        Integer unprocessedCount = Math.max(
-            requestedCount - safeDeleteResults.size(),
-            0
-        );
+        Integer unprocessedCount = Math.max(requestedCount - safeDeleteResults.size(), 0);
         // 未処理の要求も削除失敗として利用者へ通知
         for (Integer index = 0; index < unprocessedCount; index++) {
             // DML結果がない要求ごとに画面表示用エラーを追加
@@ -311,11 +312,7 @@ public with sharing class ObjectRecordSearchService {
             errors.add(describeDelete(deleteResult.getErrors()));
         }
 
-        return new ObjectRecordSearchDeleteWrapper(
-            requestedCount,
-            deletedCount,
-            errors
-        );
+        return new ObjectRecordSearchDeleteWrapper(requestedCount, deletedCount, errors);
     }
 
     /**

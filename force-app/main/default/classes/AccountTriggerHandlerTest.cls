@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountTriggerHandlerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -12,10 +11,7 @@ private with sharing class AccountTriggerHandlerTest {
     @IsTest
     static void testNormalizeAccountNamesForInsert() {
         // 準備
-        List<Account> accounts = new List<Account>{
-            new Account(Name = '㈱テスト'),
-            new Account(Name = '㈲テスト')
-        };
+        List<Account> accounts = new List<Account>{ new Account(Name = '㈱テスト'), new Account(Name = '㈲テスト') };
 
         // 実行
         System.runAs(testAdminUser) {
@@ -62,8 +58,7 @@ private with sharing class AccountTriggerHandlerTest {
      * @return テスト対象の取引先の再取得
      */
     private static Account getAccount(Account accountRecord) {
-        return getAccountsById(new List<Account>{ accountRecord })
-            .get(accountRecord.Id);
+        return getAccountsById(new List<Account>{ accountRecord }).get(accountRecord.Id);
     }
 
     /**
@@ -84,12 +79,9 @@ private with sharing class AccountTriggerHandlerTest {
     private static List<Account> getAccounts(List<Account> accounts) {
         Set<Id> accountIds = getAccountIds(accounts);
         return [
-            SELECT
-                 Name
-            FROM
-                Account
-            WHERE
-                Id IN: accountIds
+            SELECT Name
+            FROM Account
+            WHERE Id IN :accountIds
         ];
     }
 

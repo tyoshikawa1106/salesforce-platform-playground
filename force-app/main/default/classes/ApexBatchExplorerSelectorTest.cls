@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ApexBatchExplorerSelectorTest {
-
     private static ApexBatchExplorerSelector selector = new ApexBatchExplorerSelector();
     private static ApexBatchExplorerService service = new ApexBatchExplorerService();
 
@@ -19,9 +18,11 @@ private with sharing class ApexBatchExplorerSelectorTest {
             Integer before = Limits.getQueries();
             Assert.isTrue(selector.getLinks(null).isEmpty());
             Assert.isTrue(selector.getLinks(new Set<Id>()).isEmpty());
-            Assert.areEqual(before,Limits.getQueries());
-            Id missingId = Id.valueOf(CronTrigger.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000');
-            Assert.isTrue(selector.getLinks(new Set<Id>{missingId}).isEmpty());
+            Assert.areEqual(before, Limits.getQueries());
+            Id missingId = Id.valueOf(
+                CronTrigger.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000'
+            );
+            Assert.isTrue(selector.getLinks(new Set<Id>{ missingId }).isEmpty());
             Assert.areEqual(before + 1, Limits.getQueries());
             Test.stopTest();
         }
@@ -37,11 +38,11 @@ private with sharing class ApexBatchExplorerSelectorTest {
             ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
             filters.tab = 'batch';
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
-            List<ApexTypeImplementor> rows = selector.getDefinitions(criteria,1);
+            List<ApexTypeImplementor> rows = selector.getDefinitions(criteria, 1);
             Assert.isTrue(rows.size() <= 1);
             if (!rows.isEmpty()) {
                 criteria.boundary = rows[0].DurableId;
-                List<ApexTypeImplementor> following = selector.getDefinitions(criteria,1);
+                List<ApexTypeImplementor> following = selector.getDefinitions(criteria, 1);
                 if (!following.isEmpty()) {
                     Assert.areNotEqual(criteria.boundary, following[0].DurableId);
                 }
@@ -61,7 +62,7 @@ private with sharing class ApexBatchExplorerSelectorTest {
             Assert.isTrue(selector.selectOwners(null).isEmpty());
             Assert.isTrue(selector.selectOwners(new Set<Id>()).isEmpty());
             Assert.areEqual(before, Limits.getQueries());
-            List<User> owners = selector.selectOwners(new Set<Id>{testAdminUser.Id});
+            List<User> owners = selector.selectOwners(new Set<Id>{ testAdminUser.Id });
             Test.stopTest();
             Assert.areEqual(1, owners.size());
             Assert.areEqual(testAdminUser.Id, owners[0].Id);
@@ -81,8 +82,11 @@ private with sharing class ApexBatchExplorerSelectorTest {
             Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>()).isEmpty());
             Assert.areEqual(before, Limits.getQueries());
             // 存在しないクラスを指定しても他クラスの実装情報を混ぜない
-            ApexTypeImplementor missing = (ApexTypeImplementor)JSON.deserialize('{"ClassName":"Missing.ExampleBatchForTest"}', ApexTypeImplementor.class);
-            Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>{missing}).isEmpty());
+            ApexTypeImplementor missing = (ApexTypeImplementor) JSON.deserialize(
+                '{"ClassName":"Missing.ExampleBatchForTest"}',
+                ApexTypeImplementor.class
+            );
+            Assert.isTrue(selector.getBatchInterfaces(new List<ApexTypeImplementor>{ missing }).isEmpty());
             Test.stopTest();
         }
     }
@@ -119,7 +123,10 @@ private with sharing class ApexBatchExplorerSelectorTest {
             criteria.cutoff = Datetime.newInstanceGMT(1900, 1, 1, 0, 0, 0);
             Test.startTest();
             Assert.isTrue(selector.getJobs(criteria, 1).isEmpty());
-            criteria.beforeId = Id.valueOf(AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '1'.leftPad(12, '0'));
+            criteria.beforeId = Id.valueOf(
+                AsyncApexJob.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '1'.leftPad(12, '0')
+            );
             criteria.beforeTime = criteria.cutoff;
             Assert.isTrue(selector.getJobs(criteria, 1).isEmpty());
             Test.stopTest();

@@ -2,9 +2,9 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerController {
-
     private static ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
-    private static ObjectExplorerAuthenticationService authenticationService = new ObjectExplorerAuthenticationService();
+    private static ObjectExplorerAuthenticationService authenticationService =
+        new ObjectExplorerAuthenticationService();
     private static ObjectExplorerService structureService = new ObjectExplorerService();
     private static ObjectExplorerClassifyService classifyService = new ObjectExplorerClassifyService();
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
@@ -13,9 +13,12 @@ public with sharing class ObjectExplorerController {
     private static SalesforceApiClient apiClient = new SalesforceApiClient();
     private static ObjectExplorerOwnerService.CsvOwners csvOwners = new ObjectExplorerOwnerService.CsvOwners();
     private static ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
-    private static ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
-    private static ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
-    private static ObjectExplorerClassifyService.SaveResults saveResults = new ObjectExplorerClassifyService.SaveResults();
+    private static ObjectExplorerAccessPolicy.RequestValidator requests =
+        new ObjectExplorerAccessPolicy.RequestValidator();
+    private static ObjectExplorerClassifyService.Preparation preparation =
+        new ObjectExplorerClassifyService.Preparation();
+    private static ObjectExplorerClassifyService.SaveResults saveResults =
+        new ObjectExplorerClassifyService.SaveResults();
 
     /**
      * 実行ユーザーの API 認証状態
@@ -92,7 +95,7 @@ public with sharing class ObjectExplorerController {
         // 選択肢の値とラベルは組織定義を使用
         Map<String, Object> options = access.getOptions();
         // 画面に必要な一覧と候補だけを公開
-        return new Map<String, Object>{'rows' => rows, 'options' => options};
+        return new Map<String, Object>{ 'rows' => rows, 'options' => options };
     }
 
     /**
@@ -129,7 +132,11 @@ public with sharing class ObjectExplorerController {
             return results;
         } catch (Exception e) {
             // 安全な業務理由だけを公開例外へ変換
-            throw SalesforceApiProtocol.createPublicException(e, '保存要求の検証', ObjectExplorerAccessPolicy.getErrorPublication(e));
+            throw SalesforceApiProtocol.createPublicException(
+                e,
+                '保存要求の検証',
+                ObjectExplorerAccessPolicy.getErrorPublication(e)
+            );
         }
     }
 
@@ -225,7 +232,11 @@ public with sharing class ObjectExplorerController {
             targets = fieldService.createAuditTargets(info, definitions);
         } catch (Exception e) {
             // 対象確認の失敗は通信開始前の段階として公開する
-            throw SalesforceApiProtocol.createPublicException(e, '対象オブジェクト・項目の確認', ObjectExplorerAccessPolicy.getErrorPublication(e));
+            throw SalesforceApiProtocol.createPublicException(
+                e,
+                '対象オブジェクト・項目の確認',
+                ObjectExplorerAccessPolicy.getErrorPublication(e)
+            );
         }
         return readFieldAudit(targets);
     }
@@ -261,7 +272,11 @@ public with sharing class ObjectExplorerController {
             return result;
         } catch (Exception e) {
             // 取得段階と安全な理由だけをLWCへ返す
-            throw SalesforceApiProtocol.createPublicException(e, stage, ObjectExplorerAccessPolicy.getErrorPublication(e));
+            throw SalesforceApiProtocol.createPublicException(
+                e,
+                stage,
+                ObjectExplorerAccessPolicy.getErrorPublication(e)
+            );
         }
     }
 
@@ -278,7 +293,7 @@ public with sharing class ObjectExplorerController {
         // オブジェクトと項目の参照可否をDescribeで検証
         Map<String, Object> data = structureService.getObjectInfo(objectName, mode);
         // 項目ごとの通信を避けて型表記を一括取得
-        List<EntityParticle> types = selector.selectFieldTypes((String)data.get('apiName'));
+        List<EntityParticle> types = selector.selectFieldTypes((String) data.get('apiName'));
         // API用の型と表示用の表記を分離
         Map<String, Object> result = fieldService.createFieldTypeView(data, types);
         // 表示モデルだけを画面へ返却
@@ -307,16 +322,22 @@ public with sharing class ObjectExplorerController {
          * @param definitions 最新の項目定義
          * @return 入力と同じ順番の保存結果
          */
-        public List<Object> saveDefinedFields(List<Object> changes,
-                List<ObjectExplorerClassifyService.FieldContext> inputContexts, List<FieldDefinition> definitions) {
+        public List<Object> saveDefinedFields(
+            List<Object> changes,
+            List<ObjectExplorerClassifyService.FieldContext> inputContexts,
+            List<FieldDefinition> definitions
+        ) {
             // 取得した項目 ID と API 名を照合
-            List<ObjectExplorerClassifyService.FieldContext> contexts = ObjectExplorerController.requests.bindDefinitions(inputContexts, definitions);
+            List<ObjectExplorerClassifyService.FieldContext> contexts =
+                ObjectExplorerController.requests.bindDefinitions(inputContexts, definitions);
             // 項目別失敗にもAPI要求の段階を残す
             String stage = '保存前の分類取得';
             try {
                 // 保存開始時の接続確認後、各バッチでは取得済みの分類を照合
                 // 同じ項目定義を分類照合へ渡し重複したAPI照会を省略
-                Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(definitions);
+                Map<String, Map<String, Object>> rows = new ObjectExplorerApiProtocol.RecordReader().createFieldRows(
+                    definitions
+                );
                 // 所有者は現在値と選択値をまとめて取得
                 stage = '所有者の参照';
                 // 同じ要求の所有者を実行ユーザーの権限で取得
@@ -376,7 +397,9 @@ public with sharing class ObjectExplorerController {
          * @param source 入力と競合を確認済みの状態
          * @return 個別の読取・照合結果を反映した状態
          */
-        private List<ObjectExplorerClassifyService.FieldContext> prepareCustomFields(List<ObjectExplorerClassifyService.FieldContext> source) {
+        private List<ObjectExplorerClassifyService.FieldContext> prepareCustomFields(
+            List<ObjectExplorerClassifyService.FieldContext> source
+        ) {
             // 項目ごとの結果を置換しても入力順と呼び出し元の一覧を維持
             List<ObjectExplorerClassifyService.FieldContext> contexts = source.clone();
             Map<String, Integer> indexes = ObjectExplorerController.saveResults.getCustomReadIndexes(contexts);
@@ -386,8 +409,7 @@ public with sharing class ObjectExplorerController {
             Map<String, Map<String, Object>> records;
             try {
                 records = this.client.readCustomFields(indexes.keySet());
-            }
-            catch (Exception e) {
+            } catch (Exception e) {
                 for (Integer index : indexes.values()) {
                     contexts[index] = ObjectExplorerController.saveResults.failField(contexts[index], e);
                 }
@@ -396,7 +418,10 @@ public with sharing class ObjectExplorerController {
             for (Integer index : indexes.values()) {
                 ObjectExplorerClassifyService.FieldContext context = contexts[index];
                 try {
-                    contexts[index] = ObjectExplorerController.preparation.prepareCustomField(context, records.get(context.objectName + '.' + context.fieldName));
+                    contexts[index] = ObjectExplorerController.preparation.prepareCustomField(
+                        context,
+                        records.get(context.objectName + '.' + context.fieldName)
+                    );
                 } catch (Exception e) {
                     contexts[index] = ObjectExplorerController.saveResults.failField(context, e);
                 }
@@ -409,9 +434,12 @@ public with sharing class ObjectExplorerController {
          * @param contexts 事前確認結果
          * @return 送信状態と個別拒否を反映した結果
          */
-        private List<ObjectExplorerClassifyService.FieldContext> updateFields(List<ObjectExplorerClassifyService.FieldContext> contexts) {
+        private List<ObjectExplorerClassifyService.FieldContext> updateFields(
+            List<ObjectExplorerClassifyService.FieldContext> contexts
+        ) {
             // 送信対象と結果の照合順を確定
-            ObjectExplorerClassifyService.UpdateRequest request = ObjectExplorerController.saveResults.selectUpdates(contexts);
+            ObjectExplorerClassifyService.UpdateRequest request =
+                ObjectExplorerController.saveResults.selectUpdates(contexts);
             // 送信できる変更がない場合は通信を省略
             if (request.fields.isEmpty()) {
                 return contexts;
@@ -433,7 +461,10 @@ public with sharing class ObjectExplorerController {
          * @param source 保存対象
          * @return 保存後の確認結果
          */
-        private List<ObjectExplorerClassifyService.FieldContext> verifyFields(String objectName, List<ObjectExplorerClassifyService.FieldContext> source) {
+        private List<ObjectExplorerClassifyService.FieldContext> verifyFields(
+            String objectName,
+            List<ObjectExplorerClassifyService.FieldContext> source
+        ) {
             // 項目ごとの結果を置換しても入力順と呼び出し元の一覧を維持
             List<ObjectExplorerClassifyService.FieldContext> contexts = source.clone();
             // 個別拒否済みの対象を成功へ戻さない
@@ -456,7 +487,11 @@ public with sharing class ObjectExplorerController {
                 }
                 try {
                     // 値と所有者IDの両方が一致する場合だけ成功
-                    contexts[index] = ObjectExplorerController.preparation.verifyField(context, rows.get(context.fieldName), owners);
+                    contexts[index] = ObjectExplorerController.preparation.verifyField(
+                        context,
+                        rows.get(context.fieldName),
+                        owners
+                    );
                 } catch (Exception e) {
                     // 更新後の不一致を同じ項目の確認不能として保持
                     contexts[index] = ObjectExplorerController.saveResults.failField(context, e);
@@ -473,15 +508,23 @@ public with sharing class ObjectExplorerController {
          * @param owners 参照できる所有者
          * @return 保存準備または拒否理由が確定した一覧
          */
-        private List<ObjectExplorerClassifyService.FieldContext> prepareFields(List<ObjectExplorerClassifyService.FieldContext> contexts,
-                Map<String, Map<String, Object>> rows, Map<Id, SObject> owners) {
+        private List<ObjectExplorerClassifyService.FieldContext> prepareFields(
+            List<ObjectExplorerClassifyService.FieldContext> contexts,
+            Map<String, Map<String, Object>> rows,
+            Map<Id, SObject> owners
+        ) {
             // 入力を上書きせず項目別の状態を保持
-            List<ObjectExplorerClassifyService.FieldContext> prepared = new List<ObjectExplorerClassifyService.FieldContext>();
+            List<ObjectExplorerClassifyService.FieldContext> prepared =
+                new List<ObjectExplorerClassifyService.FieldContext>();
             for (ObjectExplorerClassifyService.FieldContext context : contexts) {
                 ObjectExplorerClassifyService.FieldContext item;
                 try {
                     // 最新の分類と編集基準を照合
-                    item = ObjectExplorerController.preparation.prepareField(context, rows.get(context.fieldName), owners);
+                    item = ObjectExplorerController.preparation.prepareField(
+                        context,
+                        rows.get(context.fieldName),
+                        owners
+                    );
                 } catch (Exception e) {
                     // 競合した項目だけを除外して他の更新を継続
                     item = ObjectExplorerController.saveResults.failField(context, e);

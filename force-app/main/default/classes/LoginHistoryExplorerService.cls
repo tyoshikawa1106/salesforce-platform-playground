@@ -2,18 +2,31 @@
  * ログイン履歴エクスプローラー画面
  */
 public with sharing class LoginHistoryExplorerService {
-
     private static final List<String> MATCH_COLUMNS = new List<String>{
-        'Application', 'Browser', 'Platform', 'LoginUrl', 'LoginSubType', 'TlsProtocol',
-        'ForwardedForIp', 'CountryIso', 'AuthMethodReference', 'AuthContextClassRef', 'CipherSuite',
-        'ApiType', 'ApiVersion', 'ClientVersion', 'OptionsIsGet', 'OptionsIsPost', 'AuthenticationServiceId', 'LoginGeoId'
+        'Application',
+        'Browser',
+        'Platform',
+        'LoginUrl',
+        'LoginSubType',
+        'TlsProtocol',
+        'ForwardedForIp',
+        'CountryIso',
+        'AuthMethodReference',
+        'AuthContextClassRef',
+        'CipherSuite',
+        'ApiType',
+        'ApiVersion',
+        'ClientVersion',
+        'OptionsIsGet',
+        'OptionsIsPost',
+        'AuthenticationServiceId',
+        'LoginGeoId'
     };
 
     /**
      * ログイン履歴エクスプローラー画面
      */
     public class Criteria {
-
         public Date monthStart;
         public Date day;
         public Map<String, String> historyFilter;
@@ -106,7 +119,10 @@ public with sharing class LoginHistoryExplorerService {
      * @return ログイン履歴の監視権限またはユーザー管理権限がある場合は true
      */
     public Boolean canMonitor(List<UserPermissionAccess> permissions) {
-        return !permissions.isEmpty() && (permissions[0].PermissionsMonitorLoginHistory || permissions[0].PermissionsManageUsers);
+        return (
+            !permissions.isEmpty() &&
+            (permissions[0].PermissionsMonitorLoginHistory || permissions[0].PermissionsManageUsers)
+        );
     }
 
     /**
@@ -196,7 +212,11 @@ public with sharing class LoginHistoryExplorerService {
         // 画面の列と照会項目を同じ定義から決定
         Map<String, String> labels = new Map<String, String>();
         // 組織で使用できるログイン履歴項目を走査
-        for (Schema.SObjectField field : LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().values()) {
+        for (
+            Schema.SObjectField field : LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                .fields.getMap()
+                .values()
+        ) {
             // 実行者の言語と参照権限を取得
             Schema.DescribeFieldResult definition = field.getDescribe();
             // 参照権限のない項目を照会対象から除外
@@ -213,7 +233,6 @@ public with sharing class LoginHistoryExplorerService {
      * 参照可能なユーザーのログイン名と氏名
      */
     public class UserLabels {
-
         public Map<Id, String> usernames = new Map<Id, String>();
         public Map<Id, String> displayNames = new Map<Id, String>();
     }

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchServiceTest {
-
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
     private static ObjectRecordSearchSelector selector = new ObjectRecordSearchSelector();
 
@@ -18,10 +17,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             new Account(Name = 'Service Alpha', Industry = 'Technology'),
             new Account(Name = 'Service Beta', Industry = 'Finance')
         };
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            'Service'
-        );
+        ObjectRecordSearchRequestWrapper request = createSearchRequest('accounts', 'Service');
         ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = createQueryRequest(request);
 
         ObjectRecordSearchResultWrapper result;
@@ -46,10 +42,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 検索語を問い合わせ条件へ設定する前に正規化
-            ObjectRecordSearchRequestWrapper validRequest = createSearchRequest(
-                'accounts',
-                '  Service Alpha  '
-            );
+            ObjectRecordSearchRequestWrapper validRequest = createSearchRequest('accounts', '  Service Alpha  ');
             ObjectRecordSearchContext validContext = createAccountContext(service);
             ObjectRecordSearchSortSupport.SortSpec validSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
                 validContext,
@@ -57,21 +50,14 @@ private with sharing class ObjectRecordSearchServiceTest {
             );
             ObjectRecordSearchService.SearchQueryRequestResult requestResult;
 
-            requestResult = service.createSearchQueryRequest(
-                validContext,
-                validRequest,
-                validSortSpec
-            );
+            requestResult = service.createSearchQueryRequest(validContext, validRequest, validSortSpec);
 
             Assert.areEqual('Service Alpha', requestResult.searchQueryRequest.normalizedSearchTerm);
             Assert.areEqual('  Service Alpha  ', requestResult.searchQueryRequest.searchRequest.searchTerm);
             Assert.isTrue(requestResult.isSuccess());
 
             // 不正なページ取得位置は原因コードで通知
-            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest(
-                'accounts',
-                null
-            );
+            ObjectRecordSearchRequestWrapper invalidRequest = createSearchRequest('accounts', null);
             invalidRequest.startIndex = -1;
             ObjectRecordSearchContext invalidContext = createAccountContext(service);
             ObjectRecordSearchSortSupport.SortSpec invalidSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
@@ -80,11 +66,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             );
             ObjectRecordSearchService.SearchQueryRequestResult result;
 
-            result = service.createSearchQueryRequest(
-                invalidContext,
-                invalidRequest,
-                invalidSortSpec
-            );
+            result = service.createSearchQueryRequest(invalidContext, invalidRequest, invalidSortSpec);
 
             Assert.isFalse(result.isSuccess());
             Assert.areEqual(ObjectRecordSearchService.ErrorCode.INVALID_PAGE_POSITION, result.errorCode);
@@ -98,14 +80,9 @@ private with sharing class ObjectRecordSearchServiceTest {
      */
     @IsTest
     static void testCreateSearchResult2() {
-        List<Account> accounts = new List<Account>{
-            new Account(Name = 'Paged A'), new Account(Name = 'Paged B')
-        };
+        List<Account> accounts = new List<Account>{ new Account(Name = 'Paged A'), new Account(Name = 'Paged B') };
         insert accounts;
-        ObjectRecordSearchRequestWrapper request = createSearchRequest(
-            'accounts',
-            'Paged'
-        );
+        ObjectRecordSearchRequestWrapper request = createSearchRequest('accounts', 'Paged');
         request.pageNumber = 0;
         ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest = createQueryRequest(request);
 
@@ -114,7 +91,10 @@ private with sharing class ObjectRecordSearchServiceTest {
             Test.startTest();
 
             searchQueryRequest.paginationCursor = selector.createPaginationCursor(searchQueryRequest);
-            result = service.createSearchResult(searchQueryRequest, searchQueryRequest.paginationCursor.fetchPage(0, 1));
+            result = service.createSearchResult(
+                searchQueryRequest,
+                searchQueryRequest.paginationCursor.fetchPage(0, 1)
+            );
 
             Test.stopTest();
         }
@@ -156,15 +136,16 @@ private with sharing class ObjectRecordSearchServiceTest {
      */
     @IsTest
     static void testCreateDeleteResult2() {
-        Account target = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'));
+        Account target = new Account(
+            Id = Id.valueOf(
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            )
+        );
         ObjectRecordSearchDeleteWrapper result;
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            result = service.createDeleteResult(
-                new List<Id>{ target.Id },
-                new List<Database.DeleteResult>()
-            );
+            result = service.createDeleteResult(new List<Id>{ target.Id }, new List<Database.DeleteResult>());
 
             Test.stopTest();
         }
@@ -208,10 +189,7 @@ private with sharing class ObjectRecordSearchServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 削除リクエストが空の場合は削除不可を返却
-            ObjectRecordSearchConfigWrapper config = createAccountContext(
-                    service
-                )
-                .config;
+            ObjectRecordSearchConfigWrapper config = createAccountContext(service).config;
             Boolean emptyCanDelete;
 
             emptyCanDelete = service.canDeleteRecords(config, new List<Id>());
@@ -221,10 +199,7 @@ private with sharing class ObjectRecordSearchServiceTest {
             // 削除設定がない場合は削除不可を返却
             Boolean disabledCanDelete;
 
-            disabledCanDelete = service.canDeleteRecords(
-                null,
-                new List<Id>{ UserInfo.getUserId() }
-            );
+            disabledCanDelete = service.canDeleteRecords(null, new List<Id>{ UserInfo.getUserId() });
 
             Assert.isFalse(disabledCanDelete);
             Test.stopTest();
@@ -243,11 +218,12 @@ private with sharing class ObjectRecordSearchServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            List<Database.DeleteResult> deleteResults = Database.delete(new List<SObject>{ target }, false, AccessLevel.USER_MODE);
-            result = service.createDeleteResult(
-                new List<Id>{ target.Id },
-                deleteResults
+            List<Database.DeleteResult> deleteResults = Database.delete(
+                new List<SObject>{ target },
+                false,
+                AccessLevel.USER_MODE
             );
+            result = service.createDeleteResult(new List<Id>{ target.Id }, deleteResults);
 
             Assert.isTrue(result.errors[0].contains(deleteResults[0].getErrors()[0].getMessage()));
             Test.stopTest();
@@ -265,13 +241,25 @@ private with sharing class ObjectRecordSearchServiceTest {
             ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
             ObjectRecordSearchService.ContextMetadata metadata = new ObjectRecordSearchService.ContextMetadata();
             Test.startTest();
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            Assert.areEqual(
+                ObjectRecordSearchService.ErrorCode.OBJECT_UNAVAILABLE,
+                service.resolveContextFromMetadata(definition, metadata).errorCode
+            );
             metadata.objectAvailable = true;
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            Assert.areEqual(
+                ObjectRecordSearchService.ErrorCode.OBJECT_ACCESS_DENIED,
+                service.resolveContextFromMetadata(definition, metadata).errorCode
+            );
             metadata.objectAccessible = true;
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            Assert.areEqual(
+                ObjectRecordSearchService.ErrorCode.NAME_FIELD_UNAVAILABLE,
+                service.resolveContextFromMetadata(definition, metadata).errorCode
+            );
             metadata.nameField = Account.Name.getDescribe();
-            Assert.areEqual(ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED, service.resolveContextFromMetadata(definition, metadata).errorCode);
+            Assert.areEqual(
+                ObjectRecordSearchService.ErrorCode.NAME_FIELD_ACCESS_DENIED,
+                service.resolveContextFromMetadata(definition, metadata).errorCode
+            );
             Test.stopTest();
         }
     }
@@ -281,10 +269,19 @@ private with sharing class ObjectRecordSearchServiceTest {
      * @param request 操作要求と対象条件
      * @return 照会要求のテスト入力
      */
-    private static ObjectRecordSearchQueryPlan.SearchQueryRequest createQueryRequest(ObjectRecordSearchRequestWrapper request) {
+    private static ObjectRecordSearchQueryPlan.SearchQueryRequest createQueryRequest(
+        ObjectRecordSearchRequestWrapper request
+    ) {
         ObjectRecordSearchContext context = createAccountContext(service);
-        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(context, request);
-        ObjectRecordSearchService.SearchQueryRequestResult result = service.createSearchQueryRequest(context, request, sortSpec);
+        ObjectRecordSearchSortSupport.SortSpec sortSpec = ObjectRecordSearchSortSupport.createSortSpec(
+            context,
+            request
+        );
+        ObjectRecordSearchService.SearchQueryRequestResult result = service.createSearchQueryRequest(
+            context,
+            request,
+            sortSpec
+        );
         Assert.isTrue(result.isSuccess());
         return result.searchQueryRequest;
     }
@@ -295,12 +292,8 @@ private with sharing class ObjectRecordSearchServiceTest {
      * @return 取引先を対象とする検索条件
      */
     private static ObjectRecordSearchContext createAccountContext(ObjectRecordSearchService service) {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
+        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         Schema.DescribeFieldResult nameFieldDescribe = Account.Name.getDescribe();
         List<ObjectRecordSearchFieldWrapper> displayFields = new List<ObjectRecordSearchFieldWrapper>{
             new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text')
@@ -309,13 +302,8 @@ private with sharing class ObjectRecordSearchServiceTest {
             definition,
             nameFieldDescribe,
             objectDescribe
-        )
-            .withDisplayFields(displayFields);
-        return service.createSearchContext(
-            config,
-            nameFieldDescribe,
-            objectDescribe
-        );
+        ).withDisplayFields(displayFields);
+        return service.createSearchContext(config, nameFieldDescribe, objectDescribe);
     }
 
     /**

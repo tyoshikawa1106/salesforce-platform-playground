@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerRequestService {
-
     /**
      * 入力サイズと要求キーの検証
      * @param request 型付きの公開要求
@@ -46,8 +45,7 @@ public with sharing class OrgExplorerRequestService {
         // API名の完全一致は初期選択に限定
         if (String.isNotEmpty(developerName)) {
             // 識別子以外を受け付けず、広い検索へ切り替えない
-            return String.isEmpty(term) &&
-                Pattern.matches('[A-Za-z][A-Za-z0-9_]{0,79}', developerName)
+            return String.isEmpty(term) && Pattern.matches('[A-Za-z][A-Za-z0-9_]{0,79}', developerName)
                 ? ''
                 : 'INVALID_REQUEST';
         }
@@ -171,7 +169,11 @@ public with sharing class OrgExplorerRequestService {
             'MANAGER_MEMBERS' => 'MANAGER'
         };
         // 未知の範囲・異なるモード・過大な継続値を拒否
-        if (!modes.containsKey(request.scope) || request.mode != modes.get(request.scope) || (request.cursor?.length() ?? 0) > 4096) {
+        if (
+            !modes.containsKey(request.scope) ||
+            request.mode != modes.get(request.scope) ||
+            (request.cursor?.length() ?? 0) > 4096
+        ) {
             return 'INVALID_REQUEST';
         }
         // 親の型は検証済みモードの固定対応から決定
@@ -180,7 +182,11 @@ public with sharing class OrgExplorerRequestService {
             'MANAGER' => User.SObjectType
         }.get(request.mode);
         // 構造だけ親の未指定を許可し、指定時はオブジェクト型を確認
-        if (request.parentId == null ? request.scope.endsWith('_MEMBERS') : request.parentId.getSObjectType() != parentType) {
+        if (
+            request.parentId == null
+                ? request.scope.endsWith('_MEMBERS')
+                : request.parentId.getSObjectType() != parentType
+        ) {
             return 'INVALID_REQUEST';
         }
         // 範囲ごとの必要権限を固定対応で評価

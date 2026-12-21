@@ -5,18 +5,39 @@ import initialize from '@salesforce/apex/LoginHistoryExplorerController.initiali
 import load from '@salesforce/apex/LoginHistoryExplorerController.load';
 import countMatches from '@salesforce/apex/LoginHistoryExplorerController.countMatches';
 
-jest.mock('@salesforce/apex/LoginHistoryExplorerController.initialize', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.initialize', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 jest.mock('@salesforce/apex/LoginHistoryExplorerController.load', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/LoginHistoryExplorerController.countMatches', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 const cutoff = '2026-11-01T12:00:00Z';
-const labels = Object.fromEntries(['Id', 'UserId', 'LoginTime', 'Status', 'LoginType', 'Browser', 'Platform', 'SourceIp', 'Application', 'LoginUrl', 'LoginSubType', 'TlsProtocol', 'CountryIso', 'OptionsIsPost'].map(field => [field, field]));
+const labels = Object.fromEntries(
+    [
+        'Id',
+        'UserId',
+        'LoginTime',
+        'Status',
+        'LoginType',
+        'Browser',
+        'Platform',
+        'SourceIp',
+        'Application',
+        'LoginUrl',
+        'LoginSubType',
+        'TlsProtocol',
+        'CountryIso',
+        'OptionsIsPost'
+    ].map((field) => [field, field])
+);
 const row = { Id: 'first', UserId: 'user', LoginTime: cutoff, Status: 'Success' };
 const page = { cutoff, records: [row], usernames: { user: 'sample' }, displayNames: { user: '山田 太郎' } };
 /**
  * 非同期処理と画面の更新を待つ
  */
-const flush = () => new Promise(resolve => require('timers').setImmediate(resolve));
+const flush = () => new Promise((resolve) => require('timers').setImmediate(resolve));
 /**
  * コンポーネントを画面に追加して初期表示を待つ
  */
@@ -24,7 +45,8 @@ const mount = () => document.body.appendChild(createElement('c-login-history-exp
 /**
  * ラベルに対応するボタンを取得する
  */
-const button = (root, label) => [...root.querySelectorAll('lightning-button')].find(element => element.label === label);
+const button = (root, label) =>
+    [...root.querySelectorAll('lightning-button')].find((element) => element.label === label);
 
 beforeEach(() => {
     initialize.mockReset().mockResolvedValue({ cutoff, labels });
@@ -40,7 +62,12 @@ it('keeps month controls and filters visible without data or exports during acce
     const root = mount().shadowRoot;
     await flush();
     let finish;
-    initialize.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    initialize.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+    );
     button(root, '前月').click();
     await flush();
     expect(button(root, '前月')).toBeDefined();
@@ -56,7 +83,9 @@ it('keeps month controls and filters visible without data or exports during acce
 });
 
 it('keeps history and exports closed until access is confirmed and allows retry', async () => {
-    initialize.mockRejectedValueOnce({ body: { message: 'ログイン履歴の監視権限が必要です。システム管理者にお問い合わせください。' } });
+    initialize.mockRejectedValueOnce({
+        body: { message: 'ログイン履歴の監視権限が必要です。システム管理者にお問い合わせください。' }
+    });
     const root = mount().shadowRoot;
     await flush();
     expect(root.querySelector('[role="alert"]').textContent).toContain('監視権限');
@@ -65,7 +94,7 @@ it('keeps history and exports closed until access is confirmed and allows retry'
     button(root, '再読み込み').click();
     await flush();
     const table = root.querySelector('lightning-datatable');
-    const column = table.columns.find(item => item.label === 'ユーザー氏名');
+    const column = table.columns.find((item) => item.label === 'ユーザー氏名');
     expect(table.data[0][column.fieldName]).toBe('山田 太郎');
     expect(table.data[0].UserId).toBe('user');
     await expect(root.host).toBeAccessible();
@@ -83,9 +112,12 @@ it('pages by time and id, and ignores a late response from another month', async
     const root = mount().shadowRoot;
     await flush();
     let finish;
-    load.mockImplementationOnce(() => new Promise(resolve => {
-        finish = resolve;
-    }));
+    load.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+    );
     button(root, '次へ').click();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ cutoff, nextTime: cutoff, nextId: 'first' });
     button(root, '前月').click();
@@ -96,11 +128,14 @@ it('pages by time and id, and ignores a late response from another month', async
     expect(button(root, '前へ')).toBeUndefined();
 });
 
-it.each([['Success', 'status'], ['192.0.2.8', 'sourceIp']])('opens the selected chart value %s as a history search', async (value, field) => {
+it.each([
+    ['Success', 'status'],
+    ['192.0.2.8', 'sourceIp']
+])('opens the selected chart value %s as a history search', async (value, field) => {
     load.mockResolvedValue({ ...page, records: [{ ...row, SourceIp: '192.0.2.8' }] });
     const root = mount().shadowRoot;
     await flush();
-    const analysis = [...root.querySelectorAll('lightning-tab')].find(tab => tab.value === 'analysis');
+    const analysis = [...root.querySelectorAll('lightning-tab')].find((tab) => tab.value === 'analysis');
     analysis.dispatchEvent(new CustomEvent('active'));
     await flush();
     const chart = root.querySelector('c-login-history-chart');
@@ -110,13 +145,17 @@ it.each([['Success', 'status'], ['192.0.2.8', 'sourceIp']])('opens the selected 
 });
 
 it.each([
-    ['application', 'Application'], ['browser', 'Browser'], ['platform', 'Platform'],
-    ['loginUrl', 'LoginUrl'], ['loginSubType', 'LoginSubType'], ['tlsProtocol', 'TlsProtocol']
+    ['application', 'Application'],
+    ['browser', 'Browser'],
+    ['platform', 'Platform'],
+    ['loginUrl', 'LoginUrl'],
+    ['loginSubType', 'LoginSubType'],
+    ['tlsProtocol', 'TlsProtocol']
 ])('keeps the %s chart selection visible and filters history with it', async (field, column) => {
     load.mockResolvedValue({ ...page, records: [{ ...row, [column]: 'example' }] });
     const root = mount().shadowRoot;
     await flush();
-    const tab = [...root.querySelectorAll('lightning-tab')].find(item => item.value === 'analysis');
+    const tab = [...root.querySelectorAll('lightning-tab')].find((item) => item.value === 'analysis');
     tab.dispatchEvent(new CustomEvent('active'));
     await flush();
     const chart = root.querySelector('c-login-history-chart');
@@ -127,18 +166,27 @@ it.each([
 });
 
 it('日付・国・履歴ID・falseを含む全項目を初期検索と分析に表示する', async () => {
-    const fields = 'LoginTime UserId LoginType Status SourceIp Application Browser Platform ForwardedForIp CountryIso LoginUrl LoginSubType AuthMethodReference AuthContextClassRef TlsProtocol CipherSuite ApiType ApiVersion ClientVersion OptionsIsGet OptionsIsPost AuthenticationServiceId LoginGeoId Id'.split(' ');
-    initialize.mockResolvedValue({ cutoff, labels: Object.fromEntries(fields.map(key => [key, key])) });
-    load.mockResolvedValue({ ...page, records: [{ ...row, OptionsIsPost: false }, { ...row, Id: 'second', OptionsIsPost: true }] });
+    const fields =
+        'LoginTime UserId LoginType Status SourceIp Application Browser Platform ForwardedForIp CountryIso LoginUrl LoginSubType AuthMethodReference AuthContextClassRef TlsProtocol CipherSuite ApiType ApiVersion ClientVersion OptionsIsGet OptionsIsPost AuthenticationServiceId LoginGeoId Id'.split(
+            ' '
+        );
+    initialize.mockResolvedValue({ cutoff, labels: Object.fromEntries(fields.map((key) => [key, key])) });
+    load.mockResolvedValue({
+        ...page,
+        records: [
+            { ...row, OptionsIsPost: false },
+            { ...row, Id: 'second', OptionsIsPost: true }
+        ]
+    });
     const root = mount().shadowRoot;
     await flush();
     expect(root.querySelectorAll('section[aria-label="検索条件"] [data-field]')).toHaveLength(24);
     const tabs = [...root.querySelectorAll('lightning-tab')];
-    tabs.find(tab => tab.value === 'analysis').dispatchEvent(new CustomEvent('active'));
+    tabs.find((tab) => tab.value === 'analysis').dispatchEvent(new CustomEvent('active'));
     await flush();
     const chart = root.querySelector('c-login-history-chart');
     expect(chart.groups).toHaveLength(24);
-    expect(chart.groups.every(group => group.rows.reduce((count, item) => count + item.count, 0) === 2)).toBe(true);
+    expect(chart.groups.every((group) => group.rows.reduce((count, item) => count + item.count, 0) === 2)).toBe(true);
     chart.shadowRoot.querySelector('button[aria-label="false 1件"]').click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request).historyFilter).toEqual({ optionsIsPost: 'false' });
@@ -184,9 +232,12 @@ it('uses applied filters and checks the confirmed count before saving a results 
 
 it('drops responses received after disconnect and recovers from temporary list failures', async () => {
     let reject;
-    load.mockImplementationOnce(() => new Promise((resolve, fail) => {
-        reject = fail;
-    }));
+    load.mockImplementationOnce(
+        () =>
+            new Promise((resolve, fail) => {
+                reject = fail;
+            })
+    );
     const element = mount();
     await flush();
     element.remove();
@@ -226,13 +277,18 @@ it('skips empty status batches and counts matching pages before exporting', asyn
     expect(progress).toHaveBeenLastCalledWith(1);
 });
 
-it.each([['month', 'CSV出力'], ['all', 'CSV出力 (全期間)']])('uses the login history subject for %s and stops a canceled export', async (period, label) => {
+it.each([
+    ['month', 'CSV出力'],
+    ['all', 'CSV出力 (全期間)']
+])('uses the login history subject for %s and stops a canceled export', async (period, label) => {
     const root = mount().shadowRoot;
     await flush();
     const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
     expect(button(root, 'CSV出力 (全期間)')).toBeUndefined();
     if (period === 'all') {
-        root.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+        root.querySelector('lightning-button-menu').dispatchEvent(
+            new CustomEvent('select', { detail: { value: 'all' } })
+        );
     } else {
         button(root, label).click();
     }
@@ -270,14 +326,14 @@ it('ページ取得の複数理由をヘッダー直下の1枠にまとめ、同
     const root = mount().shadowRoot;
     await flush();
     const reasons = ['理由1', '理由2', '理由3', '理由4', '理由5', '理由6', '理由1'];
-    load.mockRejectedValueOnce({ body: reasons.map(message => ({ message })) });
+    load.mockRejectedValueOnce({ body: reasons.map((message) => ({ message })) });
     button(root, '次へ').click();
     await flush();
     expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
     const alert = root.querySelector('header').nextElementSibling;
     expect(alert.getAttribute('role')).toBe('alert');
     expect(alert.classList.contains('slds-scoped-notification')).toBe(true);
-    expect([...alert.querySelectorAll('li')].map(line => line.textContent)).toEqual(reasons.slice(0, 5));
+    expect([...alert.querySelectorAll('li')].map((line) => line.textContent)).toEqual(reasons.slice(0, 5));
     expect(alert.textContent).toContain('全6件');
     const failed = load.mock.lastCall[0];
     button(alert, '再試行').click();
@@ -300,12 +356,13 @@ it('分析の内部例外は操作別の案内に変換し、履歴タブでは�
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });
 
-
 it('0件の場合は条件変更を案内しページ操作を隠す', async () => {
     load.mockResolvedValueOnce({ ...page, records: [] });
     const root = mount().shadowRoot;
     await flush();
-    expect(root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent).toContain('対象月または検索条件を変更');
+    expect(
+        root.querySelector('header + .slds-scoped-notification.slds-theme_info[role="status"]').textContent
+    ).toContain('対象月または検索条件を変更');
     expect(button(root, '次へ')).toBeUndefined();
     expect(root.querySelector('[role="alert"]')).toBeNull();
 });
@@ -324,7 +381,10 @@ it('日付指定の再検索で月間件数を一覧と同じ基準時刻に更�
     expect(request.day).toBe(day.options[1].value);
     expect(root.querySelector('lightning-datatable').data).toHaveLength(2);
     expect(root.querySelector('h2').textContent).toContain('月（3件）');
-    expect(JSON.parse(countMatches.mock.lastCall[0].request)).toEqual({ monthStart: request.monthStart, cutoff: later });
+    expect(JSON.parse(countMatches.mock.lastCall[0].request)).toEqual({
+        monthStart: request.monthStart,
+        cutoff: later
+    });
 });
 
 it('再検索前の月間件数が遅れて届いても最新の見出しを維持する', async () => {
@@ -333,9 +393,18 @@ it('再検索前の月間件数が遅れて届いても最新の見出しを維�
     const day = root.querySelector('[data-field="day"]');
     day.dispatchEvent(new CustomEvent('change', { detail: { value: day.options[1].value } }));
     let finish;
-    countMatches.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(4);
-    load.mockResolvedValueOnce({ ...page, cutoff: '2026-11-01T13:00:00Z' })
-        .mockResolvedValueOnce({ ...page, cutoff: '2026-11-01T14:00:00Z' });
+    countMatches
+        .mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        )
+        .mockResolvedValueOnce(4);
+    load.mockResolvedValueOnce({ ...page, cutoff: '2026-11-01T13:00:00Z' }).mockResolvedValueOnce({
+        ...page,
+        cutoff: '2026-11-01T14:00:00Z'
+    });
     button(root, '検索').click();
     await flush();
     expect(root.querySelector('h2').textContent).not.toContain('1件');
@@ -355,21 +424,27 @@ it('ログイン履歴と分析の2タブで月の件数・連番・日付を表
     expect(root.querySelector('[data-field="day"]').options[0].label).toBe('すべて');
     const table = root.querySelector('lightning-datatable');
     expect(table.showRowNumberColumn).toBe(true);
-    expect([...root.querySelectorAll('lightning-tab')].map(tab => tab.label)).toEqual(['ログイン履歴', '分析']);
-    expect(table.columns.some(column => column.type === 'action')).toBe(false);
-
+    expect([...root.querySelectorAll('lightning-tab')].map((tab) => tab.label)).toEqual(['ログイン履歴', '分析']);
+    expect(table.columns.some((column) => column.type === 'action')).toBe(false);
 });
 
-it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保存リンクを起動する', async period => {
-    initialize.mockResolvedValueOnce({ cutoff, labels: { ...labels, Id: 'ログイン履歴 ID', UserId: 'ユーザー ID', LoginGeoId: 'ログイン位置情報ID' } });
+it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保存リンクを起動する', async (period) => {
+    initialize.mockResolvedValueOnce({
+        cutoff,
+        labels: { ...labels, Id: 'ログイン履歴 ID', UserId: 'ユーザー ID', LoginGeoId: 'ログイン位置情報ID' }
+    });
     const root = mount().shadowRoot;
     await flush();
-    expect(root.querySelector('lightning-datatable').columns.map(col => col.label)).toEqual(expect.arrayContaining(['ログイン履歴', 'ユーザー氏名', 'ログイン位置情報']));
+    expect(root.querySelector('lightning-datatable').columns.map((col) => col.label)).toEqual(
+        expect.arrayContaining(['ログイン履歴', 'ユーザー氏名', 'ログイン位置情報'])
+    );
     countMatches.mockResolvedValue(2);
-    load.mockResolvedValueOnce({ ...page, nextId: row.Id, nextTime: cutoff })
-        .mockResolvedValueOnce({ ...page, records: [{ ...row, UserId: '次のユーザー', Status: '改行\n"引用"' }] });
+    load.mockResolvedValueOnce({ ...page, nextId: row.Id, nextTime: cutoff }).mockResolvedValueOnce({
+        ...page,
+        records: [{ ...row, UserId: '次のユーザー', Status: '改行\n"引用"' }]
+    });
     const progress = jest.fn();
-    jest.spyOn(ExportModal, 'open').mockImplementation(async options => {
+    jest.spyOn(ExportModal, 'open').mockImplementation(async (options) => {
         expect(options.label).toBe('CSV出力');
         const selection = period === 'results' ? await options.prepareSelection(() => true) : undefined;
         await options.buildFile(selection, () => true, progress);
@@ -382,14 +457,16 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: makeUrl });
     try {
         if (period === 'all') {
-            root.querySelector('lightning-button-menu').dispatchEvent(new CustomEvent('select', { detail: { value: 'all' } }));
+            root.querySelector('lightning-button-menu').dispatchEvent(
+                new CustomEvent('select', { detail: { value: 'all' } })
+            );
         } else {
             root.querySelector('[data-period="' + period + '"]').click();
         }
         await flush();
         expect(save).toHaveBeenCalledTimes(1);
         expect(link.download).toMatch(/^LoginHistory.*[.]csv$/);
-        const bytes = await new Promise(resolve => {
+        const bytes = await new Promise((resolve) => {
             const reader = new FileReader();
             reader.onload = () => resolve(new Uint8Array(reader.result));
             reader.readAsArrayBuffer(makeUrl.mock.calls[0][0]);
@@ -403,15 +480,13 @@ it.each(['month', 'all', 'results'])('確認後に %s の範囲と内容で保�
         expect(csv).toContain('"改行\n""引用"""');
         expect(progress.mock.calls).toEqual([[1], [2]]);
     } finally {
-        if (previous)
-            Object.defineProperty(URL, 'createObjectURL', previous);
+        if (previous) Object.defineProperty(URL, 'createObjectURL', previous);
         else delete URL.createObjectURL;
         // 切断時に呼ばれる Blob URL の解放を jsdom で模擬
         const revoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
         Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
         root.host.remove();
-        if (revoke)
-            Object.defineProperty(URL, 'revokeObjectURL', revoke);
+        if (revoke) Object.defineProperty(URL, 'revokeObjectURL', revoke);
         else delete URL.revokeObjectURL;
     }
 });
@@ -420,9 +495,12 @@ it('月の移動でその履歴のCSV確認だけを閉じ、次の月から再�
     const root = mount().shadowRoot;
     await flush();
     let finish;
-    const modal = jest.spyOn(ExportModal, 'open').mockImplementation(() => new Promise(resolve => {
-        finish = resolve;
-    }));
+    const modal = jest.spyOn(ExportModal, 'open').mockImplementation(
+        () =>
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+    );
     button(root, 'CSV出力').click();
     const signal = modal.mock.lastCall[0].ownerSignal;
     const close = jest.fn(() => finish());
@@ -445,7 +523,7 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     status.click();
     await flush();
     expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'first', cutoff });
-    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Later', 'Success']);
+    expect([...root.querySelectorAll('[role="option"]')].map((e) => e.dataset.value)).toEqual(['Later', 'Success']);
     status.value = 'Unrecorded';
     status.dispatchEvent(new CustomEvent('input'));
     await flush();
@@ -463,7 +541,7 @@ it('月内の全ページから選んだ候補だけを適用し、別の月の�
     await flush();
     root.querySelector('input[data-field="status"]').click();
     await flush();
-    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Success']);
+    expect([...root.querySelectorAll('[role="option"]')].map((e) => e.dataset.value)).toEqual(['Success']);
 });
 
 it('日付検索が0件でも案内を残し、同じ基準時刻で月間件数だけを再取得する', async () => {
@@ -484,7 +562,8 @@ it('日付検索が0件でも案内を残し、同じ基準時刻で月間件数
     expect(countMatches).toHaveBeenCalledTimes(2);
     expect(countMatches.mock.calls[1]).toEqual(countMatches.mock.calls[0]);
     expect(JSON.parse(countMatches.mock.lastCall[0].request)).toEqual({
-        monthStart: JSON.parse(load.mock.lastCall[0].request).monthStart, cutoff: later
+        monthStart: JSON.parse(load.mock.lastCall[0].request).monthStart,
+        cutoff: later
     });
     expect(load).toHaveBeenCalledTimes(2);
     expect(root.querySelector('h2').textContent).toContain('月（3件）');
@@ -518,8 +597,11 @@ it('月別CSVは最初の出力時刻で再試行し、続きが消えたとき�
     const later = '2026-11-01T13:00:00Z';
     initialize.mockResolvedValueOnce({ labels, cutoff: later });
     const build = modal.mock.lastCall[0].buildFile;
-    load.mockResolvedValueOnce({ ...page, cutoff: later, nextId: 'cursor', nextTime: cutoff })
-        .mockResolvedValueOnce({ ...page, cutoff: later, records: [] });
+    load.mockResolvedValueOnce({ ...page, cutoff: later, nextId: 'cursor', nextTime: cutoff }).mockResolvedValueOnce({
+        ...page,
+        cutoff: later,
+        records: []
+    });
     await expect(build(undefined, () => true, jest.fn())).rejects.toThrow('続きのログイン履歴');
     await build(undefined, () => true, jest.fn());
     expect(JSON.parse(load.mock.lastCall[0].request).cutoff).toBe(later);
@@ -531,9 +613,12 @@ it('別の月に移ってから到着した候補の続きは一覧へ反映し�
     const root = mount().shadowRoot;
     await flush();
     let previousMonthResponse;
-    load.mockImplementationOnce(() => new Promise(resolve => {
-        previousMonthResponse = resolve;
-    }));
+    load.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                previousMonthResponse = resolve;
+            })
+    );
     root.querySelector('input[data-field="status"]').click();
     button(root, '前月').click();
     await flush();
@@ -541,7 +626,7 @@ it('別の月に移ってから到着した候補の続きは一覧へ反映し�
     await flush();
     root.querySelector('input[data-field="status"]').click();
     await flush();
-    expect([...root.querySelectorAll('[role="option"]')].map(e => e.dataset.value)).toEqual(['Success']);
+    expect([...root.querySelectorAll('[role="option"]')].map((e) => e.dataset.value)).toEqual(['Success']);
 });
 
 it('長い月別候補は末尾までキーボードで選択でき、個別に解除できる', async () => {
@@ -575,7 +660,7 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     /**
      * 指定した候補を選択する
      */
-    const choose = async key => {
+    const choose = async (key) => {
         const field = root.querySelector('input[data-field="' + key + '"]');
         field.click();
         await flush();
@@ -583,7 +668,9 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
         await flush();
     };
     expect(root.querySelector('[data-field="instant"]')).toBeNull();
-    root.querySelector('[data-field="day"]').dispatchEvent(new CustomEvent('change', { detail: { value: '2026-11-01' } }));
+    root.querySelector('[data-field="day"]').dispatchEvent(
+        new CustomEvent('change', { detail: { value: '2026-11-01' } })
+    );
     await choose('application');
     await choose('browser');
     await choose('platform');
@@ -591,13 +678,21 @@ it('履歴の追加表示列と日付を組み合わせ、空の照合ページ�
     button(root, '検索').click();
     await flush();
     const historyFilter = { application: 'Browser', browser: 'Chrome', platform: 'Linux' };
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ nextId: 'more', day: '2026-11-01', historyFilter });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({
+        nextId: 'more',
+        day: '2026-11-01',
+        historyFilter
+    });
     expect(root.querySelector('lightning-datatable').data).toHaveLength(1);
     const modal = jest.spyOn(ExportModal, 'open').mockResolvedValue(undefined);
     button(root, '検索結果をCSV出力').click();
     const config = modal.mock.lastCall[0];
     expect(await config.prepareSelection(() => true)).toEqual({ count: 1 });
-    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({ day: '2026-11-01', historyFilter, includeUserLabels: false });
+    expect(JSON.parse(load.mock.lastCall[0].request)).toMatchObject({
+        day: '2026-11-01',
+        historyFilter,
+        includeUserLabels: false
+    });
     expect(config.filters).toContain('Platform：Linux');
 });
 

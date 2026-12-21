@@ -1,68 +1,219 @@
-:host { display: block; color: var(--slds-g-color-on-surface-1, #181818); }
-.c-heading, .c-toolbar, .c-pagination,
-.c-csv-tools, .c-authentication, .c-page-header-row { gap: var(--slds-g-spacing-3, .75rem); }
-h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font-weight-7, 700); }
-.c-filters { gap: var(--slds-g-spacing-3, 0.75rem); }
-.c-lookup { width: min(100%, 38rem); }
-.c-hint, .c-api { color: var(--slds-g-color-on-surface-2, #444); }
-.c-node.c-selected { background: var(--slds-g-color-info-container-1, #d8e6fe); color: var(--slds-g-color-on-info-1, #0b5cab); }
-.c-node:focus-visible { outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); outline-offset: -2px; }
+:host {
+    display: block;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+.c-heading,
+.c-toolbar,
+.c-pagination,
+.c-csv-tools,
+.c-authentication,
+.c-page-header-row {
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+h2 {
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+}
+.c-filters {
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.c-lookup {
+    width: min(100%, 38rem);
+}
+.c-hint,
+.c-api {
+    color: var(--slds-g-color-on-surface-2, #444);
+}
+.c-node.c-selected {
+    background: var(--slds-g-color-info-container-1, #d8e6fe);
+    color: var(--slds-g-color-on-info-1, #0b5cab);
+}
+.c-node:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: -2px;
+}
 /* 列の境界を動かしても、ほかの列の幅を維持する。 */
-.c-table-scroll table { table-layout: fixed; min-inline-size: stretch; }
-.c-table-scroll tbody :is(th, td) { overflow-wrap: anywhere; }
-.c-column-resizer { position: absolute; inset-block: 0; right: 0; width: var(--slds-g-spacing-3, .75rem); cursor: col-resize; touch-action: none; user-select: none; border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9); }
-.c-column-resizer:hover, .c-column-resizer:focus-visible { border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9); }
-.c-table-scroll { height: max(18.75rem, calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem)); isolation: isolate; }
+.c-table-scroll table {
+    table-layout: fixed;
+    min-inline-size: stretch;
+}
+.c-table-scroll tbody :is(th, td) {
+    overflow-wrap: anywhere;
+}
+.c-column-resizer {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: var(--slds-g-spacing-3, 0.75rem);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+}
+.c-column-resizer:hover,
+.c-column-resizer:focus-visible {
+    border-right: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9);
+}
+.c-table-scroll {
+    height: max(18.75rem, calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem));
+    isolation: isolate;
+}
 /* 文字列の切り詰めは指定した列だけに適用 */
-.c-table-scroll tbody [data-text]:not([data-wrap="true"]),
-.c-table-scroll [data-text]:not([data-wrap="true"]) .c-field-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-table-scroll tbody [data-text]:not([data-wrap='true']),
+.c-table-scroll [data-text]:not([data-wrap='true']) .c-field-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 /* 説明やエラーは列が切り詰め表示でも全文を読めるようにする。 */
-.c-table-scroll tbody th p { white-space: normal; }
+.c-table-scroll tbody th p {
+    white-space: normal;
+}
 /* 縦横スクロール中も列見出しを一覧の上端へ固定 */
-.c-table-scroll tbody { position: relative; z-index: 0; }
-.c-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--slds-g-color-surface-2, #f3f3f3); color: var(--slds-g-color-on-surface-2, #444); }
-.c-selected-relation { overflow-wrap: anywhere; }
-.c-selected-relation h3 { font-weight: var(--slds-g-font-weight-7, 700); }
+.c-table-scroll tbody {
+    position: relative;
+    z-index: 0;
+}
+.c-table-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--slds-g-color-surface-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #444);
+}
+.c-selected-relation {
+    overflow-wrap: anywhere;
+}
+.c-selected-relation h3 {
+    font-weight: var(--slds-g-font-weight-7, 700);
+}
 
-.c-detail-title { scroll-margin-top: 10rem; }
+.c-detail-title {
+    scroll-margin-top: 10rem;
+}
 
 /* 選択中のカードでは API 名もカードの文字色を使用 */
-.c-node.c-selected .c-api { color: inherit; }
+.c-node.c-selected .c-api {
+    color: inherit;
+}
 
 /* 起点カードを中央、参照元・参照先を両側に配置 */
-.c-viewport { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, .5fr) minmax(0, 1fr); gap: var(--slds-g-spacing-5, 1.5rem); min-height: var(--slds-g-sizing-16, 30rem); border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9); background: var(--slds-g-color-surface-2, #f3f3f3); }
+.c-viewport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.5fr) minmax(0, 1fr);
+    gap: var(--slds-g-spacing-5, 1.5rem);
+    min-height: var(--slds-g-sizing-16, 30rem);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
+    background: var(--slds-g-color-surface-2, #f3f3f3);
+}
 /* 関連図の全列を使ってスピナーを中央に配置 */
-.c-relation-loading { grid-column: 1 / -1; }
-.c-column-heading { min-height: var(--slds-g-sizing-8, 1.75rem); gap: var(--slds-g-spacing-2, .5rem); font-weight: var(--slds-g-font-weight-7, 700); }
-.c-card-scroll { height: min(55vh, 36rem); overflow-y: auto; scrollbar-gutter: stable; }
-.c-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--slds-g-spacing-2, .5rem); align-items: start; }
-.c-node { min-height: calc(var(--slds-g-spacing-4, 1rem) * 6 + 1lh); padding-block-end: calc(var(--slds-g-spacing-2, .5rem) + 1lh); line-height: var(--slds-g-font-lineheight-2, 1.25); background: var(--slds-g-color-surface-1, #fff); color: var(--slds-g-color-on-surface-2, #181818); border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9); border-radius: var(--slds-g-radius-border-2, .25rem); gap: var(--slds-g-spacing-1, .25rem); overflow-wrap: anywhere; }
-.c-card-scroll:focus-visible { outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0176d3); }
-.c-card-grid-narrow { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 42rem) { .c-viewport { grid-template-columns: minmax(0, 1fr); } .c-origin-column { grid-row: 1; } }
+.c-relation-loading {
+    grid-column: 1 / -1;
+}
+.c-column-heading {
+    min-height: var(--slds-g-sizing-8, 1.75rem);
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+}
+.c-card-scroll {
+    height: min(55vh, 36rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.c-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    align-items: start;
+}
+.c-node {
+    min-height: calc(var(--slds-g-spacing-4, 1rem) * 6 + 1lh);
+    padding-block-end: calc(var(--slds-g-spacing-2, 0.5rem) + 1lh);
+    line-height: var(--slds-g-font-lineheight-2, 1.25);
+    background: var(--slds-g-color-surface-1, #fff);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-base-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    overflow-wrap: anywhere;
+}
+.c-card-scroll:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0176d3);
+}
+.c-card-grid-narrow {
+    grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 42rem) {
+    .c-viewport {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .c-origin-column {
+        grid-row: 1;
+    }
+}
 
 /* 未保存の行は背景色で区別 */
-.slds-table tr.c-row-changed > th, .slds-table tr.c-row-changed > td { background: var(--slds-g-color-warning-container-1, #fff7d6); }
+.slds-table tr.c-row-changed > th,
+.slds-table tr.c-row-changed > td {
+    background: var(--slds-g-color-warning-container-1, #fff7d6);
+}
 /* コンプライアンス分類の候補リストの位置と高さ */
-.c-compliance-options { inset-block-start: 100%; inset-inline-start: 0; max-height: var(--slds-g-sizing-14, 15rem); overflow-y: auto; white-space: normal; }
-.c-compliance-options-above { inset-block-start: auto; inset-block-end: 100%; }
+.c-compliance-options {
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    max-height: var(--slds-g-sizing-14, 15rem);
+    overflow-y: auto;
+    white-space: normal;
+}
+.c-compliance-options-above {
+    inset-block-start: auto;
+    inset-block-end: 100%;
+}
 
 /* 所有者候補リストのスクロール範囲 */
-.c-owner-options { max-height: var(--slds-g-sizing-14, 15rem); overflow-y: auto; }
-.c-owner-options [role="option"] { cursor: pointer; white-space: normal; }
+.c-owner-options {
+    max-height: var(--slds-g-sizing-14, 15rem);
+    overflow-y: auto;
+}
+.c-owner-options [role='option'] {
+    cursor: pointer;
+    white-space: normal;
+}
 
 /* 絞り込み欄と CSV 操作の配置 */
-.c-filter-toolbar { gap: var(--slds-g-spacing-3, 0.75rem); }
-.c-filters > * { flex: 1 1 12rem; min-width: 0; }
-.c-filter-toolbar .c-filters { flex: 0 1 32rem; min-width: 0; }
-.c-filter-toolbar .c-filters[data-mode="reference"] { flex-grow: 1; align-items: flex-start; }
-.c-filters[data-mode="reference"] > lightning-combobox { max-width: calc(var(--slds-g-sizing-15, 20rem) * 0.625); }
-.c-filters[data-mode="reference"] > .c-field-search { max-width: var(--slds-g-sizing-15, 20rem); }
-.c-filters > .c-field-filter { flex: 0 0 auto; }
-.c-csv-label { gap: var(--slds-g-spacing-1, .25rem); }
+.c-filter-toolbar {
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.c-filters > * {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+.c-filter-toolbar .c-filters {
+    flex: 0 1 32rem;
+    min-width: 0;
+}
+.c-filter-toolbar .c-filters[data-mode='reference'] {
+    flex-grow: 1;
+    align-items: flex-start;
+}
+.c-filters[data-mode='reference'] > lightning-combobox {
+    max-width: calc(var(--slds-g-sizing-15, 20rem) * 0.625);
+}
+.c-filters[data-mode='reference'] > .c-field-search {
+    max-width: var(--slds-g-sizing-15, 20rem);
+}
+.c-filters > .c-field-filter {
+    flex: 0 0 auto;
+}
+.c-csv-label {
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
 
 /* 作成者・最終更新者リンクは本文の文字色を継承 */
-.c-audit-value a { color: inherit; text-decoration: underline; }
+.c-audit-value a {
+    color: inherit;
+    text-decoration: underline;
+}
 
 /* 入力欄を基準に検索アイコンを右端へ固定する。 */
 .c-search-icon {
@@ -70,7 +221,7 @@ h2 { font-size: var(--slds-g-font-scale-2, 1rem); font-weight: var(--slds-g-font
     inset-block: 0;
     height: fit-content;
     margin-block: auto;
-    right: var(--slds-g-spacing-3, .75rem);
+    right: var(--slds-g-spacing-3, 0.75rem);
     left: auto;
     width: max-content;
     pointer-events: none;

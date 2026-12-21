@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerFieldServiceTest {
-
     private static ObjectExplorerFieldService service = new ObjectExplorerFieldService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -67,11 +66,9 @@ private with sharing class ObjectExplorerFieldServiceTest {
                     '"},{"QualifiedApiName":"AccountNumber"},{"QualifiedApiName":"NoSuchField"}]',
                 List<FieldDefinition>.class
             );
-            Map<String, Object> view = service.createRows(
-                records,
-                Account.SObjectType,
-                new Map<Id, String>{ testAdminUser.Id => '所有者' }
-            );
+            Map<String, Object> view = service.createRows(records, Account.SObjectType, new Map<Id, String>{
+                testAdminUser.Id => '所有者'
+            });
             Assert.areEqual(2, view.size());
             Assert.areEqual('所有者', ((Map<String, Object>) view.get('Name')).get('ownerLabel'));
             Assert.areEqual(true, ((Map<String, Object>) view.get('Name')).get('editable'));
@@ -107,9 +104,10 @@ private with sharing class ObjectExplorerFieldServiceTest {
             // 監査情報の作成者IDを表示名に変換
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
             Map<String, Object> record = createAuditRecord(fieldId);
-            List<Map<String, Object>> records = service.readAuditRecords(
-                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ record } }
-            );
+            List<Map<String, Object>> records = service.readAuditRecords(new Map<String, Object>{
+                'done' => true,
+                'records' => new List<Object>{ record }
+            });
             List<User> users = (List<User>) JSON.deserialize(
                 '[{"Id":"' + String.valueOf(testAdminUser.Id) + '","Name":"作成者"}]',
                 List<User>.class
@@ -145,9 +143,10 @@ private with sharing class ObjectExplorerFieldServiceTest {
             Test.startTest();
             Id fieldId = Id.valueOf('00N' + String.valueOf(1).leftPad(12, '0'));
             Map<String, Object> record = createAuditRecord(fieldId);
-            List<Map<String, Object>> records = service.readAuditRecords(
-                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ record } }
-            );
+            List<Map<String, Object>> records = service.readAuditRecords(new Map<String, Object>{
+                'done' => true,
+                'records' => new List<Object>{ record }
+            });
             Assert.areEqual(new Set<Id>{ testAdminUser.Id }, service.collectAuditUserIds(records));
             Test.stopTest();
         }
@@ -212,10 +211,16 @@ private with sharing class ObjectExplorerFieldServiceTest {
             }
 
             // 日時応答のnull・null要素・必須ID欠落を拒否
-            for (Map<String, Object> response : new List<Map<String, Object>>{
-                null, new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } },
-                new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ new Map<String, Object>{ 'Id' => '   ' } } }
-            }) {
+            for (
+                Map<String, Object> response : new List<Map<String, Object>>{
+                    null,
+                    new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ null } },
+                    new Map<String, Object>{
+                        'done' => true,
+                        'records' => new List<Object>{ new Map<String, Object>{ 'Id' => '   ' } }
+                    }
+                }
+            ) {
                 try {
                     service.readAuditRecords(response);
                     Assert.fail();
@@ -223,7 +228,12 @@ private with sharing class ObjectExplorerFieldServiceTest {
                     Assert.isTrue(e.getMessage().contains('情報'));
                 }
             }
-            Assert.isTrue(service.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty());
+            Assert.isTrue(
+                service.readAuditRecords(new Map<String, Object>{
+                    'done' => true,
+                    'records' => new List<Object>()
+                }).isEmpty()
+            );
             Test.stopTest();
         }
     }
@@ -241,17 +251,15 @@ private with sharing class ObjectExplorerFieldServiceTest {
             );
             Assert.isTrue(
                 service.createAuditTargets(
-                        Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
-                        definitions
-                    )
-                    .isEmpty()
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                    definitions
+                ).isEmpty()
             );
             Assert.isTrue(
                 service.createAuditTargets(
-                        Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
-                        new List<FieldDefinition>()
-                    )
-                    .isEmpty()
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                    new List<FieldDefinition>()
+                ).isEmpty()
             );
             Test.stopTest();
         }

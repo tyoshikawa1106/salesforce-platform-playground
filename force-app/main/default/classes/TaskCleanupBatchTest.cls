@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TaskCleanupBatchTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -14,7 +13,7 @@ private with sharing class TaskCleanupBatchTest {
         System.runAs(testAdminUser) {
             Task target = new Task(Subject = '今回の処理対象', OwnerId = testAdminUser.Id);
             Task remaining = new Task(Subject = '次の処理対象', OwnerId = testAdminUser.Id);
-            insert new List<Task>{target, remaining};
+            insert new List<Task>{ target, remaining };
             Datetime expired = System.now().addYears(-4);
             Test.setCreatedDate(target.Id, expired);
             Test.setCreatedDate(remaining.Id, expired);
@@ -25,23 +24,21 @@ private with sharing class TaskCleanupBatchTest {
             Database.QueryLocatorIterator candidates = batch.start(null).iterator();
             Set<Id> selected = new Set<Id>();
             while (candidates.hasNext()) {
-                Task candidate = (Task)candidates.next();
+                Task candidate = (Task) candidates.next();
                 selected.add(candidate.Id);
             }
-            Assert.areEqual(new Set<Id>{target.Id, remaining.Id}, selected);
-            batch.execute(null, new List<Task>{target});
+            Assert.areEqual(new Set<Id>{ target.Id, remaining.Id }, selected);
+            batch.execute(null, new List<Task>{ target });
             Test.stopTest();
 
-            Map<Id, Task> results = new Map<Id, Task>([
-                SELECT
-                     Id
-                    ,IsDeleted
-                FROM
-                    Task
-                WHERE
-                    Id IN: selected
-                ALL ROWS
-            ]);
+            Map<Id, Task> results = new Map<Id, Task>(
+                [
+                    SELECT Id, IsDeleted
+                    FROM Task
+                    WHERE Id IN :selected
+                    ALL ROWS
+                ]
+            );
             Assert.isTrue(results.get(target.Id).IsDeleted);
             Assert.isFalse(results.get(remaining.Id).IsDeleted);
         }
@@ -54,7 +51,7 @@ private with sharing class TaskCleanupBatchTest {
     static void testExecute2() {
         Task expired = new Task(Subject = '削除対象');
         Task recent = new Task(Subject = '対象最終日の翌日');
-        insert new List<Task>{expired, recent};
+        insert new List<Task>{ expired, recent };
         Date lastEligibleDate = Date.today().addYears(-3);
         Datetime lastSecond = Datetime.newInstance(lastEligibleDate, Time.newInstance(23, 59, 59, 0));
         Test.setCreatedDate(expired.Id, lastSecond);
@@ -66,15 +63,11 @@ private with sharing class TaskCleanupBatchTest {
             Id jobId = Database.executeBatch(batch);
             Test.stopTest();
 
-            Set<Id> ids = new Set<Id>{expired.Id, recent.Id};
+            Set<Id> ids = new Set<Id>{ expired.Id, recent.Id };
             List<Task> tasks = [
-                SELECT
-                     Id
-                    ,IsDeleted
-                FROM
-                    Task
-                WHERE
-                    Id IN: ids
+                SELECT Id, IsDeleted
+                FROM Task
+                WHERE Id IN :ids
                 ALL ROWS
             ];
             Map<Id, Task> records = new Map<Id, Task>(tasks);
@@ -83,12 +76,9 @@ private with sharing class TaskCleanupBatchTest {
             Task recentResult = records.get(recent.Id);
             Assert.isFalse(recentResult.IsDeleted);
             List<AsyncApexJob> jobs = [
-                SELECT
-                     NumberOfErrors
-                FROM
-                    AsyncApexJob
-                WHERE
-                    Id =: jobId
+                SELECT NumberOfErrors
+                FROM AsyncApexJob
+                WHERE Id = :jobId
             ];
             Assert.areEqual(0, jobs[0].NumberOfErrors);
         }
@@ -101,21 +91,19 @@ private with sharing class TaskCleanupBatchTest {
     static void testExecute3() {
         Date firstDay = Date.today();
         Task series = new Task(
-            Subject = 'シリーズ内の削除', IsRecurrence = true, RecurrenceType = 'RecursDaily',
-            RecurrenceInterval = 1, RecurrenceStartDateOnly = firstDay,
-            RecurrenceEndDateOnly = firstDay.addDays(1), RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
+            Subject = 'シリーズ内の削除',
+            IsRecurrence = true,
+            RecurrenceType = 'RecursDaily',
+            RecurrenceInterval = 1,
+            RecurrenceStartDateOnly = firstDay,
+            RecurrenceEndDateOnly = firstDay.addDays(1),
+            RecurrenceTimeZoneSidKey = 'Asia/Tokyo'
         );
         insert series;
         List<Task> occurrences = [
-            SELECT
-                 Id
-                ,Status
-            FROM
-                Task
-            WHERE
-                RecurrenceActivityId =: series.Id
-            AND
-                IsRecurrence = false
+            SELECT Id, Status
+            FROM Task
+            WHERE RecurrenceActivityId = :series.Id AND IsRecurrence = FALSE
             ORDER BY ActivityDate
         ];
         Integer occurrenceCount = occurrences.size();
@@ -134,15 +122,11 @@ private with sharing class TaskCleanupBatchTest {
             Database.executeBatch(batch);
             Test.stopTest();
 
-            Set<Id> ids = new Set<Id>{series.Id, occurrences[0].Id, occurrences[1].Id};
+            Set<Id> ids = new Set<Id>{ series.Id, occurrences[0].Id, occurrences[1].Id };
             List<Task> tasks = [
-                SELECT
-                     Id
-                    ,IsDeleted
-                FROM
-                    Task
-                WHERE
-                    Id IN: ids
+                SELECT Id, IsDeleted
+                FROM Task
+                WHERE Id IN :ids
                 ALL ROWS
             ];
             Map<Id, Task> records = new Map<Id, Task>(tasks);
@@ -171,22 +155,17 @@ private with sharing class TaskCleanupBatchTest {
             OrgEnvironment.sandboxOverride = true;
             Database.QueryLocator locator = batch.start(null);
             Database.QueryLocatorIterator candidates = locator.iterator();
-            Task selected = (Task)candidates.next();
-            List<Task> scope = new List<Task>{selected};
+            Task selected = (Task) candidates.next();
+            List<Task> scope = new List<Task>{ selected };
             candidate.Status = 'Completed';
             update candidate;
             batch.execute(null, scope);
             Test.stopTest();
 
             Integer closedCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Task
-                WHERE
-                    Id =: candidate.Id
-                AND
-                    IsClosed = true
+                SELECT COUNT()
+                FROM Task
+                WHERE Id = :candidate.Id AND IsClosed = TRUE
             ];
             Assert.areEqual(1, closedCount);
         }

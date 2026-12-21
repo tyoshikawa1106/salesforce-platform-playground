@@ -5,9 +5,11 @@ public with sharing class CaseEmailMessageService {
     // 画面が 1 回に追加表示するメール件数
     private static final Integer PAGE_SIZE = 50;
     // Case 以外のレコードページからの呼び出しを LWC へ通知
-    private static final String INVALID_CASE_MESSAGE = 'ケースレコードを確認できませんでした。ページを再読み込みしてください。';
+    private static final String INVALID_CASE_MESSAGE =
+        'ケースレコードを確認できませんでした。ページを再読み込みしてください。';
     // 不正なページ取得位置を LWC へ通知
-    private static final String INVALID_START_INDEX_MESSAGE = '次のメールを読み込めませんでした。再読み込みしてください。';
+    private static final String INVALID_START_INDEX_MESSAGE =
+        '次のメールを読み込めませんでした。再読み込みしてください。';
 
     /**
      * ケース ID の検証

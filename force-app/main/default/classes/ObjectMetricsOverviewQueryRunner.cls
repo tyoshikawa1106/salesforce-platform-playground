@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewQueryRunner {
-
     // 検証済みの単一件数 SOQL 実行を Selector へ委譲
     private ObjectMetricsOverviewSelector selector;
 
@@ -37,11 +36,13 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
      * @return 計画と同じ順序の取得状態付き件数
      */
     @TestVisible
-    private List<ObjectMetricsOverviewService.ObjectMetricCount> executeWithBudget(List<ObjectMetricsOverviewService.CountQuery> countQueries, Integer remainingQueryCount) {
+    private List<ObjectMetricsOverviewService.ObjectMetricCount> executeWithBudget(
+        List<ObjectMetricsOverviewService.CountQuery> countQueries,
+        Integer remainingQueryCount
+    ) {
         // null の取得計画は空の一覧へ正規化
-        List<ObjectMetricsOverviewService.CountQuery> safeCountQueries = countQueries == null
-            ? new List<ObjectMetricsOverviewService.CountQuery>()
-            : countQueries;
+        List<ObjectMetricsOverviewService.CountQuery> safeCountQueries =
+            countQueries == null ? new List<ObjectMetricsOverviewService.CountQuery>() : countQueries;
         // 明示上限または残り SOQL 枠を超える取得計画は実行前に拒否
         Integer executableQueryCount = Math.min(
             ObjectMetricsOverviewService.MAX_COUNT_QUERY_COUNT,
@@ -52,18 +53,18 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
         // 計画数が現在実行できる SOQL 数を超える場合は処理を拒否
         if (plannedQueryCount > executableQueryCount) {
             // ガバナ制限到達前に利用者向け例外へ変換
-            throw new IllegalArgumentException(
-                'オブジェクト件数の取得に必要な SOQL 枠が不足しています。'
-            );
+            throw new IllegalArgumentException('オブジェクト件数の取得に必要な SOQL 枠が不足しています。');
         }
         // 取得計画と同じ順序の取得状態付き件数を保持
-        List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts = new List<ObjectMetricsOverviewService.ObjectMetricCount>();
+        List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts =
+            new List<ObjectMetricsOverviewService.ObjectMetricCount>();
         // 異なる SObject の COUNT は統合できないため専用境界で順次実行
         for (ObjectMetricsOverviewService.CountQuery countQuery : safeCountQueries) {
             // null の取得計画は SOQL を実行せず未取得として扱う
             String query = countQuery == null ? '' : countQuery.query;
             // 計画なしと取得失敗は正常なゼロ件から分離
-            ObjectMetricsOverviewService.ObjectMetricCount result = new ObjectMetricsOverviewService.ObjectMetricCount();
+            ObjectMetricsOverviewService.ObjectMetricCount result =
+                new ObjectMetricsOverviewService.ObjectMetricCount();
             // 権限や機能が利用可能な問い合わせだけを実行
             if (String.isNotBlank(query)) {
                 try {
@@ -82,5 +83,4 @@ public with sharing class ObjectMetricsOverviewQueryRunner {
         // 取得計画と位置対応する取得状態付き件数を返却
         return visibleRecordCounts;
     }
-
 }

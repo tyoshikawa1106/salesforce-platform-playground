@@ -44,21 +44,32 @@ it('ロール階層の選択候補には選択起点の直下だけを名称順�
      * ロールのテストデータを生成する
      */
     const role = (id, label, parentKey = '') => ({ key: `ROLE:${id}`, recordId: id, kind: 'ROLE', label, parentKey });
-    const nodes = Object.fromEntries([
-        { ...role('root', '本部'), memberCount: 5 }, { ...role('b', '営業', 'ROLE:root'), memberCount: 0 }, { ...role('a', '開発', 'ROLE:root'), memberCount: 2 },
-        role('grandchild', '孫ロール', 'ROLE:a'), role('other', '別の枝'),
-        { ...node('user'), parentKey: 'ROLE:root' }
-    ].map((item) => [item.key, item]));
+    const nodes = Object.fromEntries(
+        [
+            { ...role('root', '本部'), memberCount: 5 },
+            { ...role('b', '営業', 'ROLE:root'), memberCount: 0 },
+            { ...role('a', '開発', 'ROLE:root'), memberCount: 2 },
+            role('grandchild', '孫ロール', 'ROLE:a'),
+            role('other', '別の枝'),
+            { ...node('user'), parentKey: 'ROLE:root' }
+        ].map((item) => [item.key, item])
+    );
     const view = roleHierarchyView(nodes, 'root');
     expect(view.rootLabel).toBe('本部');
     expect(view.children.map((item) => item.key)).toEqual(['ROLE:b', 'ROLE:a']);
     expect(view.children[0].selectLabel).toBe('営業を選択');
     expect(view.hasChildren).toBe(true);
-    expect(view.children.map(item => item.summary)).toEqual(['メンバー 0人 ｜ 下位ロール 0件', 'メンバー 2人 ｜ 下位ロール 1件']);
+    expect(view.children.map((item) => item.summary)).toEqual([
+        'メンバー 0人 ｜ 下位ロール 0件',
+        'メンバー 2人 ｜ 下位ロール 1件'
+    ]);
     expect(roleHierarchyView(nodes, 'a').children[0].summary).toBe('メンバー — ｜ 下位ロール 0件');
     expect(roleHierarchyView(nodes, 'a', 'parent').children[0].summary).toBe('メンバー 5人 ｜ 下位ロール 2件');
     expect(roleHierarchyView(nodes, 'grandchild')).toMatchObject({ children: [], hasChildren: false });
-    expect(roleHierarchyView(nodes, 'a', 'parent')).toMatchObject({ listLabel: '上位ロール', children: [expect.objectContaining({ key: 'ROLE:root' })] });
+    expect(roleHierarchyView(nodes, 'a', 'parent')).toMatchObject({
+        listLabel: '上位ロール',
+        children: [expect.objectContaining({ key: 'ROLE:root' })]
+    });
     expect(roleHierarchyView(nodes, 'root', 'parent').hasChildren).toBe(false);
     expect(roleHierarchyView(nodes, 'missing')).toBeNull();
     expect(roleHierarchyView(nodes, 'user')).toBeNull();
@@ -94,13 +105,21 @@ it('循環入力でも有限回で配置し、同じ深さのカードを重ね�
 
 it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後に並べる', () => {
     const roles = [
-        ['sales'], ['admin'], ['west', 'sales'], ['east', 'sales'],
-        ['osaka', 'west'], ['kyoto', 'west'], ['tokyo', 'east'], ['corporate', 'tokyo'],
-        ['team', 'corporate'], ['hr', 'admin'], ['finance', 'admin']
+        ['sales'],
+        ['admin'],
+        ['west', 'sales'],
+        ['east', 'sales'],
+        ['osaka', 'west'],
+        ['kyoto', 'west'],
+        ['tokyo', 'east'],
+        ['corporate', 'tokyo'],
+        ['team', 'corporate'],
+        ['hr', 'admin'],
+        ['finance', 'admin']
     ].map(([key, parentKey]) => ({ key, parentKey, label: key, kind: 'ROLE' }));
-    const graph = createStructureGraph(Object.fromEntries(roles.map(role => [role.key, role])));
+    const graph = createStructureGraph(Object.fromEntries(roles.map((role) => [role.key, role])));
     const view = buildView(graph, 'ROLE');
-    const cards = Object.fromEntries(view.rows.map(row => [row.key, row.layout]));
+    const cards = Object.fromEntries(view.rows.map((row) => [row.key, row.layout]));
     expect(cards.sales.y).toBe(cards.admin.y);
     expect(cards.sales.y).toBe(cards.west.y);
     expect(cards.west.y).toBe(cards.osaka.y);
@@ -119,32 +138,38 @@ it('親の真右に最初の子を置き、各枝の兄弟は配下の行の後�
         const parent = cards[graph.nodes[edge.key].parentKey];
         const right = parent.x + parent.width;
         expect(child.x - right).toBe(80);
-        expect(edge.d).toBe(`M${right},${parent.y + parent.height / 2} H${right + 40} V${child.y + child.height / 2} H${child.x}`);
+        expect(edge.d).toBe(
+            `M${right},${parent.y + parent.height / 2} H${right + 40} V${child.y + child.height / 2} H${child.x}`
+        );
     }
 });
 
 it('最上位ロールと全配下を一つの枠で囲み、単独の最上位にも枠を表示する', () => {
     const parents = { A: '', admin: 'A', sales: 'A', hr: 'admin', east: 'sales', tokyo: 'east', west: 'sales', B: '' };
-    const nodes = Object.fromEntries(Object.entries(parents).map(([name, parent]) => {
-        const key = `ROLE:${name}`;
-        return [key, { key, label: name, kind: 'ROLE', parentKey: parent && `ROLE:${parent}` }];
-    }));
+    const nodes = Object.fromEntries(
+        Object.entries(parents).map(([name, parent]) => {
+            const key = `ROLE:${name}`;
+            return [key, { key, label: name, kind: 'ROLE', parentKey: parent && `ROLE:${parent}` }];
+        })
+    );
     const graph = createStructureGraph(nodes);
     const view = buildView(graph, 'ROLE');
     const groups = { A: ['A', 'admin', 'hr', 'sales', 'east', 'tokyo', 'west'], B: ['B'] };
-    expect(view.frames.map(frame => frame.key)).toEqual(['ROLE:A', 'ROLE:B']);
+    expect(view.frames.map((frame) => frame.key)).toEqual(['ROLE:A', 'ROLE:B']);
     for (const frame of view.frames) {
         const names = groups[frame.key.slice('ROLE:'.length)];
-        const cards = view.rows.filter(row => names.includes(row.label)).map(row => row.layout);
-        expect(frame.x).toBe(Math.min(...cards.map(card => card.x)) - 24);
-        expect(frame.y).toBe(Math.min(...cards.map(card => card.y)) - 24);
-        expect(frame.x + frame.width).toBe(Math.max(...cards.map(card => card.x + card.width)) + 24);
-        expect(frame.y + frame.height).toBe(Math.max(...cards.map(card => card.y + card.height)) + 24);
+        const cards = view.rows.filter((row) => names.includes(row.label)).map((row) => row.layout);
+        expect(frame.x).toBe(Math.min(...cards.map((card) => card.x)) - 24);
+        expect(frame.y).toBe(Math.min(...cards.map((card) => card.y)) - 24);
+        expect(frame.x + frame.width).toBe(Math.max(...cards.map((card) => card.x + card.width)) + 24);
+        expect(frame.y + frame.height).toBe(Math.max(...cards.map((card) => card.y + card.height)) + 24);
     }
     expect(view.frames[1].x - (view.frames[0].x + view.frames[0].width)).toBe(32);
     expect(view.width).toBeGreaterThanOrEqual(view.frames[1].x + view.frames[1].width + 16);
     expect(selectView(view, 'ROLE:admin').frames).toBe(view.frames);
-    expect(buildView(createStructureGraph(nodes, 'sales'), 'ROLE').frames.map(frame => frame.key)).toEqual(['ROLE:sales']);
+    expect(buildView(createStructureGraph(nodes, 'sales'), 'ROLE').frames.map((frame) => frame.key)).toEqual([
+        'ROLE:sales'
+    ]);
     expect(buildView(createStructureGraph(nodes, 'A'), 'ROLE').frames).toEqual([view.frames[0]]);
     expect(buildView(createStructureGraph(nodes, 'B'), 'ROLE').frames).toEqual([
         expect.objectContaining({ key: 'ROLE:B', width: 348, height: 152 })
@@ -192,7 +217,7 @@ it('上司を階層ごとの列にそろえ、次の兄弟は先の枝の配下�
     ];
     const graph = graphFor(nodes);
     const view = buildView(graph, 'MANAGER');
-    const cards = Object.fromEntries(view.rows.map(row => [row.key, row.layout]));
+    const cards = Object.fromEntries(view.rows.map((row) => [row.key, row.layout]));
     expect(cards['USER:1'].y).toBe(cards['USER:0'].y);
     expect(cards['USER:4'].y).toBe(cards['USER:2'].y);
     expect(cards['USER:3'].y).toBe(cards['USER:6'].y + 144 + 32);
@@ -260,7 +285,7 @@ describe('所属ユーザー一覧の表示契約', () => {
         const columns = memberColumns(['profileName', 'label', 'UnknownField', 'department'], memberLabels);
         expect(columns.map((column) => column.label)).toEqual(['氏名', '部署', 'プロファイル']);
         expect(columns.every((column) => !Object.hasOwn(column, 'editable'))).toBe(true);
-        expect(columns.every(column => !column.hideDefaultActions && !column.wrapText)).toBe(true);
+        expect(columns.every((column) => !column.hideDefaultActions && !column.wrapText)).toBe(true);
         expect(memberColumns()).toEqual([]);
     });
     it('氏名順で返されたユーザーの並びを保ちロールを一覧へ含めない', () => {
@@ -361,13 +386,11 @@ it('列見出しへ応答のラベルを使い、項目情報のない列や非�
         'Employee No.',
         'プロファイル'
     ]);
-    expect(
-        memberColumns(['label', 'email'], { label: '氏名の変更後ラベル' }).map((column) => column.label)
-    ).toEqual(['氏名の変更後ラベル']);
-    expect(memberColumns(['label'])).toEqual([]);
-    expect(memberColumns(['label'], { label: 'Name', email: 'Email' }).map((column) => column.label)).toEqual([
-        'Name'
+    expect(memberColumns(['label', 'email'], { label: '氏名の変更後ラベル' }).map((column) => column.label)).toEqual([
+        '氏名の変更後ラベル'
     ]);
+    expect(memberColumns(['label'])).toEqual([]);
+    expect(memberColumns(['label'], { label: 'Name', email: 'Email' }).map((column) => column.label)).toEqual(['Name']);
 });
 
 it('有効状態を読み取り専用のチェックボックス列へ渡し、許可されたときだけ表示する', () => {
@@ -377,7 +400,13 @@ it('有効状態を読み取り専用のチェックボックス列へ渡し、�
     ]);
     expect(rows.map((row) => row.isActive)).toEqual([true, false]);
     expect(memberColumns(['isActive'], { isActive: '有効' })).toMatchObject([
-        { fieldName: 'isActive', type: 'readOnlyCheckbox', hideDefaultActions: true, typeAttributes: { label: '有効' }, label: '有効' }
+        {
+            fieldName: 'isActive',
+            type: 'readOnlyCheckbox',
+            hideDefaultActions: true,
+            typeAttributes: { label: '有効' },
+            label: '有効'
+        }
     ]);
     expect(memberColumns([], { isActive: '有効' })).toEqual([]);
     expect(memberColumns(['managerName', 'profileName'])).toMatchObject([
@@ -502,9 +531,7 @@ it('上司候補の補足行は参照可能な部署と役職だけを結合す�
     expect(lookupCandidate(manager).description).toBe('営業部 • 部長');
     expect(lookupCandidate({ ...manager, departmentState: 'UNAVAILABLE' }).description).toBe('部長');
     expect(lookupCandidate({ ...manager, titleState: 'UNAVAILABLE' }).description).toBe('営業部');
-    expect(
-        lookupCandidate({ ...manager, titleState: 'EMPTY', departmentState: 'UNAVAILABLE' }).description
-    ).toBe('');
+    expect(lookupCandidate({ ...manager, titleState: 'EMPTY', departmentState: 'UNAVAILABLE' }).description).toBe('');
     expect(managerBrowseCandidates({ [manager.key]: manager }).results[0].description).toBe('営業部 • 部長');
 });
 
@@ -590,7 +617,9 @@ it('配置の数値と描画スタイルは同じ座標を使用する', () => {
 
 it('ロールの共通ノードをルックアップ候補へ変換し、親情報を含めない', () => {
     expect(lookupCandidate({ recordId: 'role', label: '営業部', kind: 'ROLE', parentKey: 'ROLE:company' })).toEqual({
-        targetId: 'role', label: '営業部', description: ''
+        targetId: 'role',
+        label: '営業部',
+        description: ''
     });
 });
 
@@ -599,6 +628,8 @@ it('参照可能なロール名をプロファイルの右側へリンクなし�
     const columns = memberColumns(['label', 'profileName', 'roleName', 'isActive'], labels);
     expect(columns.map((column) => column.fieldName)).toEqual(['userUrl', 'profileName', 'roleName', 'isActive']);
     expect(columns[2]).toMatchObject({ label: 'ロール', fieldName: 'roleName', type: 'text' });
-    expect(memberColumns(['label', 'profileName'], labels).some((column) => column.fieldName === 'roleName')).toBe(false);
+    expect(memberColumns(['label', 'profileName'], labels).some((column) => column.fieldName === 'roleName')).toBe(
+        false
+    );
     expect(memberColumns(['roleName'], {})).toMatchObject([{ label: 'ロール', fieldName: 'roleName', type: 'text' }]);
 });

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TestDataDeleteSelectorTest {
-
     private static TestDataDeleteSelector selector = new TestDataDeleteSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -77,5 +76,4 @@ private with sharing class TestDataDeleteSelectorTest {
             Test.stopTest();
         }
     }
-
 }

@@ -2,7 +2,6 @@
  * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatch implements Database.Batchable<SObject>, Database.Stateful {
-
     private AccountDeleteBatchService service = new AccountDeleteBatchService();
     private AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
     private AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper();

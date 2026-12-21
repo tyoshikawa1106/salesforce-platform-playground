@@ -2,21 +2,27 @@
  * OAuth トークン発行画面
  */
 public with sharing class OAuthTokenIssuanceResult {
-
     // API 呼び出しに使用するアクセストークン
-    @AuraEnabled public String accessToken { get; set; }
+    @AuraEnabled
+    public String accessToken { get; set; }
     // Salesforce が返した場合のリフレッシュトークン
-    @AuraEnabled public String refreshToken { get; set; }
+    @AuraEnabled
+    public String refreshToken { get; set; }
     // Salesforce が返した場合の OpenID Connect ID トークン
-    @AuraEnabled public String idToken { get; set; }
+    @AuraEnabled
+    public String idToken { get; set; }
     // API 呼び出し先となるインスタンス
-    @AuraEnabled public String instanceUrl { get; set; }
+    @AuraEnabled
+    public String instanceUrl { get; set; }
     // 発行したアクセストークンへ適用されたスコープ
-    @AuraEnabled public String scope { get; set; }
+    @AuraEnabled
+    public String scope { get; set; }
     // Salesforce によるトークンタイプ
-    @AuraEnabled public String tokenType { get; set; }
+    @AuraEnabled
+    public String tokenType { get; set; }
     // 秘密値や生の応答を含まない失敗理由
-    @AuraEnabled public String errorMessage { get; set; }
+    @AuraEnabled
+    public String errorMessage { get; set; }
 
     /**
      * トークン取得前の初期値

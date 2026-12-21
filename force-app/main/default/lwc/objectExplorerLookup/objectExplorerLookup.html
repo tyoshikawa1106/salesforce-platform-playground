@@ -41,7 +41,12 @@
                                 disabled={disabled}
                                 aria-label="対象オブジェクトの選択を解除"
                             >
-                                <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                <lightning-icon
+                                    icon-name="utility:close"
+                                    size="x-small"
+                                    alternative-text=""
+                                    aria-hidden="true"
+                                ></lightning-icon>
                             </button>
                         </div>
                     </template>
@@ -69,7 +74,12 @@
                                 onkeydown={handleSearchKey}
                                 disabled={disabled}
                             />
-                            <lightning-icon class="c-search-icon" icon-name="utility:search" size="x-small" alternative-text="オブジェクト検索"></lightning-icon>
+                            <lightning-icon
+                                class="c-search-icon"
+                                icon-name="utility:search"
+                                size="x-small"
+                                alternative-text="オブジェクト検索"
+                            ></lightning-icon>
                         </div>
                     </template>
                     <template lwc:if={candidatesOpen}>
@@ -97,7 +107,11 @@
                                             onclick={handleCandidate}
                                         >
                                             <span class="slds-media__figure">
-                                                <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
+                                                <c-lookup-object-icon
+                                                    object-api-name={option.value}
+                                                    size="small"
+                                                    alternative-text=""
+                                                ></c-lookup-object-icon>
                                             </span>
                                             <span class="slds-media__body slds-grid slds-grid_vertical">
                                                 <span

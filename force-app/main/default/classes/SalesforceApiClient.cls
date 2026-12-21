@@ -2,7 +2,6 @@
  * 共通クラス: Salesforce API 通信
  */
 public with sharing class SalesforceApiClient {
-
     private static final String NAMED_CREDENTIAL = 'SalesforceApi';
     private static final String API_VERSION = '68.0';
     private static final Integer REQUEST_TIMEOUT_MS = 30000;
@@ -16,7 +15,6 @@ public with sharing class SalesforceApiClient {
      * 共通クラス: Salesforce API 通信
      */
     public virtual class CredentialAccess {
-
         /**
          * 保存済みの認証状態
          * @return 標準APIの認証状態
@@ -24,7 +22,9 @@ public with sharing class SalesforceApiClient {
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
             // 本人用Principal以外の認証情報を取得しない
             return ConnectApi.NamedCredentials.getCredential(
-                NAMED_CREDENTIAL, 'SalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal
+                NAMED_CREDENTIAL,
+                'SalesforceApiUserPrincipal',
+                ConnectApi.CredentialPrincipalType.PerUserPrincipal
             )?.authenticationStatus;
         }
 
@@ -50,7 +50,11 @@ public with sharing class SalesforceApiClient {
          */
         public virtual void revoke() {
             // 設定本体や他ユーザーのPrincipalへ変更を加えない
-            ConnectApi.NamedCredentials.deleteCredential(NAMED_CREDENTIAL, 'SalesforceApiUserPrincipal', ConnectApi.CredentialPrincipalType.PerUserPrincipal);
+            ConnectApi.NamedCredentials.deleteCredential(
+                NAMED_CREDENTIAL,
+                'SalesforceApiUserPrincipal',
+                ConnectApi.CredentialPrincipalType.PerUserPrincipal
+            );
         }
     }
 
@@ -90,7 +94,9 @@ public with sharing class SalesforceApiClient {
             return authenticationUrl;
         } catch (Exception e) {
             // 接続設定や認証情報を含めない固定案内だけを返す
-            throw new IntegrationException('API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。');
+            throw new IntegrationException(
+                'API認証を開始できませんでした。接続設定と権限についてシステム管理者にお問い合わせください。'
+            );
         }
     }
 
@@ -104,7 +110,9 @@ public with sharing class SalesforceApiClient {
             credentialAccess.revoke();
         } catch (Exception e) {
             // 標準APIの例外本文やトークン情報を公開しない
-            throw new IntegrationException('API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。');
+            throw new IntegrationException(
+                'API認証の解除結果を確認できませんでした。画面を再読み込みして確認してください。'
+            );
         }
     }
 
@@ -124,7 +132,10 @@ public with sharing class SalesforceApiClient {
             // HTTP応答から公開可能な通信エラーを構成
             IntegrationException failure = new IntegrationException(SalesforceApiProtocol.getHttpMessage(response));
             // 更新要求の明示的な拒否だけを、結果不明と区別
-            if (method == 'PATCH' && new Set<Integer>{400, 401, 403, 404, 409, 422, 429}.contains(response.getStatusCode())) {
+            if (
+                method == 'PATCH' &&
+                new Set<Integer>{ 400, 401, 403, 404, 409, 422, 429 }.contains(response.getStatusCode())
+            ) {
                 throw new RejectedUpdateException(failure.getMessage());
             }
             throw failure;
@@ -141,10 +152,10 @@ public with sharing class SalesforceApiClient {
     private void requireRequest(String path, String method) {
         // 検索語をパスの禁止文字として扱わず、利用中の照会ルートと完全一致で照合
         String resourcePath = path?.substringBefore('?');
-        if (!new Set<String>{'query/', 'tooling/query/'}.contains(resourcePath)) {
+        if (!new Set<String>{ 'query/', 'tooling/query/' }.contains(resourcePath)) {
             throw new IntegrationException('Salesforce APIの要求形式が不正です。');
         }
-        if (!new Set<String>{'GET', 'PATCH'}.contains(method)) {
+        if (!new Set<String>{ 'GET', 'PATCH' }.contains(method)) {
             throw new IntegrationException('Salesforce APIの要求形式が不正です。');
         }
     }
@@ -168,14 +179,15 @@ public with sharing class SalesforceApiClient {
         }
         Long remaining = DEADLINE - DateTime.now().getTime();
         if (remaining <= 0) {
-            throw new IntegrationException('[OE-API-BUDGET] API待ち時間の上限に達しました。最新状態を再取得してください。');
+            throw new IntegrationException(
+                '[OE-API-BUDGET] API待ち時間の上限に達しました。最新状態を再取得してください。'
+            );
         }
         request.setTimeout(Math.min(REQUEST_TIMEOUT_MS, remaining.intValue()));
         request.setBody(body ?? '');
         try {
             return new Http().send(request);
-        }
-        catch (CalloutException e) {
+        } catch (CalloutException e) {
             // 本文の判定と公開可能な理由の作成を純粋な変換へ委譲する
             throw new IntegrationException(SalesforceApiProtocol.getConnectionMessage(e.getMessage()));
         }
@@ -200,15 +212,16 @@ public with sharing class SalesforceApiClient {
      * 本人確認専用の応答判定
      */
     private class IdentityResponse {
-
         /**
          * 本人確認の応答を検証し、認証情報は呼び出し元にも返さない
          * @param response 同じ指定ログイン情報で取得したUserInfo応答
          */
         public void requireIdentity(HttpResponse response) {
             // UserInfo固有の失効応答は標準の再認証へ案内
-            if (response.getStatusCode() == 403 &&
-                    new Set<String>{ 'Bad_OAuth_Token', 'Missing_OAuth_Token' }.contains(response.getBody()?.trim())) {
+            if (
+                response.getStatusCode() == 403 &&
+                new Set<String>{ 'Bad_OAuth_Token', 'Missing_OAuth_Token' }.contains(response.getBody()?.trim())
+            ) {
                 throw new IntegrationException('[OE-AUTH-401] APIが認証を拒否しました。');
             }
             if (response.getStatusCode() / 100 != 2) {
@@ -217,8 +230,10 @@ public with sharing class SalesforceApiClient {
             }
             // どちらかの識別子が欠けている場合も拒否
             Map<String, Object> identity = new SalesforceApiProtocol.RecordReader().readResponse(response.getBody());
-            if (!String.valueOf(UserInfo.getOrganizationId()).equals(identity.get('organization_id')) ||
-                    !String.valueOf(UserInfo.getUserId()).equals(identity.get('user_id'))) {
+            if (
+                !String.valueOf(UserInfo.getOrganizationId()).equals(identity.get('organization_id')) ||
+                !String.valueOf(UserInfo.getUserId()).equals(identity.get('user_id'))
+            ) {
                 throw new IntegrationException('[OE-IDENTITY-MISMATCH] API認証の組織またはユーザーが一致しません。');
             }
         }
@@ -233,6 +248,7 @@ public with sharing class SalesforceApiClient {
      * 共通クラス: Salesforce API 通信
      */
     public class RejectedUpdateException extends Exception {}
+
     /**
      * 同一組織への Metadata API 更新要求
      * @param body 認証値を含まないSOAP本文テンプレート

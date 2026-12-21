@@ -35,12 +35,9 @@ public with sharing class CaseEmailMessageSelector {
         }
 
         return [
-            SELECT
-                 COUNT()
-            FROM
-                EmailMessage
-            WHERE
-                ParentId =: caseId
+            SELECT COUNT()
+            FROM EmailMessage
+            WHERE ParentId = :caseId
             WITH USER_MODE
         ];
     }
@@ -94,5 +91,4 @@ public with sharing class CaseEmailMessageSelector {
         // 取得した未加工の Cursor ページを Controller へ返却
         return cursorFetchResult;
     }
-
 }

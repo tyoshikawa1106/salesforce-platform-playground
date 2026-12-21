@@ -31,17 +31,14 @@ describe('accountDataQualityScanLogic', () => {
         });
     });
 
-    it.each(['Pending', 'Running'])(
-        '%s状態では新しい開始を許可しない',
-        (status) => {
-            expect(
-                createScanViewModel({
-                    ...completedScan,
-                    status
-                }).canStart
-            ).toBe(false);
-        }
-    );
+    it.each(['Pending', 'Running'])('%s状態では新しい開始を許可しない', (status) => {
+        expect(
+            createScanViewModel({
+                ...completedScan,
+                status
+            }).canStart
+        ).toBe(false);
+    });
 
     it('進捗率と件数を画面で扱える範囲へ正規化する', () => {
         const result = createScanViewModel({

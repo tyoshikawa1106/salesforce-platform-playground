@@ -9,8 +9,28 @@ import loadFilterOptions from '@salesforce/apex/SetupAuditTrailExplorerControlle
 import exportAllHistory from '@salesforce/apex/SetupAuditTrailExplorerController.exportAllHistory';
 import load from '@salesforce/apex/SetupAuditTrailExplorerController.load';
 import {
-    auditExportSignal, historyColumnDefinitions, PAGE_SIZE, LOOKUP_WINDOW, matchingLookupValues, FILTER_OPTION_FIELDS, buildDateOptions, buildFilterFields, collectFilterOptions, currentMonth,
-    appliedFilterLabels, auditCsvFileName, historyRow, filterOptionGroups, formatCsvPage, mergeChartPage, offsetMonth, pageCursor, matchPageBoundary, remainingMatchRecords, sameRecordIds, sortFilterOptions
+    auditExportSignal,
+    historyColumnDefinitions,
+    PAGE_SIZE,
+    LOOKUP_WINDOW,
+    matchingLookupValues,
+    FILTER_OPTION_FIELDS,
+    buildDateOptions,
+    buildFilterFields,
+    collectFilterOptions,
+    currentMonth,
+    appliedFilterLabels,
+    auditCsvFileName,
+    historyRow,
+    filterOptionGroups,
+    formatCsvPage,
+    mergeChartPage,
+    offsetMonth,
+    pageCursor,
+    matchPageBoundary,
+    remainingMatchRecords,
+    sameRecordIds,
+    sortFilterOptions
 } from './setupAuditTrailExplorerLogic';
 
 // 取得済みの明細をスクロールに合わせて表へ追加する単位。
@@ -84,19 +104,21 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // 列定義の初回取得だけを開始
         if (!this.columnsRequest) {
             // 成功した列定義をページ移動や後続の出力でも使う。
-            this.columnsRequest = this.observeAccess(getColumnLabels()).then(labels => {
-                // 組織の見出しから一覧列とCSVヘッダーを生成
-                const { columns, csvHeader } = historyColumnDefinitions(labels);
-                // 一覧に表示列を適用
-                this.columns = columns;
-                // 出力用の見出しを保持
-                this.exportHeader = csvHeader;
-            }).catch(error => {
-                // 次の一覧取得またはCSV出力で項目定義を再取得できるようにする。
-                this.columnsRequest = undefined;
-                // 列の取得失敗を画面に通知
-                throw error;
-            });
+            this.columnsRequest = this.observeAccess(getColumnLabels())
+                .then((labels) => {
+                    // 組織の見出しから一覧列とCSVヘッダーを生成
+                    const { columns, csvHeader } = historyColumnDefinitions(labels);
+                    // 一覧に表示列を適用
+                    this.columns = columns;
+                    // 出力用の見出しを保持
+                    this.exportHeader = csvHeader;
+                })
+                .catch((error) => {
+                    // 次の一覧取得またはCSV出力で項目定義を再取得できるようにする。
+                    this.columnsRequest = undefined;
+                    // 列の取得失敗を画面に通知
+                    throw error;
+                });
         }
         // 進行中の列取得を共有
         return this.columnsRequest;
@@ -474,15 +496,25 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
      */
     get emptyMessage() {
         // 権限や取得エラーによる表示制限を確認
-        if (!this.accessGranted || this.accessError || this.downloadError || this.visibleListError || this.visibleAnalysisError)
+        if (
+            !this.accessGranted ||
+            this.accessError ||
+            this.downloadError ||
+            this.visibleListError ||
+            this.visibleAnalysisError
+        )
             // 初期化中や失敗時は空の案内を保留
             return '';
         // 分析タブの表示内容を選択
         if (this.tab === 'chart')
             // 月内に分析対象がなければ月変更を案内
-            return !this.analysisLoading && this.analysis && !this.showChart ? 'この月の設定変更履歴はありません。対象月を変更してください。' : '';
+            return !this.analysisLoading && this.analysis && !this.showChart
+                ? 'この月の設定変更履歴はありません。対象月を変更してください。'
+                : '';
         // 正常取得後の空結果だけを案内
-        return !this.loading && this.listReady && !this.records.length ? '条件に一致する設定変更履歴はありません。対象月または検索条件を変更してください。' : '';
+        return !this.loading && this.listReady && !this.records.length
+            ? '条件に一致する設定変更履歴はありません。対象月または検索条件を変更してください。'
+            : '';
     }
 
     /**
@@ -590,7 +622,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // 基準時刻が未取得か確認
         if (!context.cutoffRequest) {
             // 権限を確認しながら基準時刻を照会
-            const pending = this.observeAccess(startSearch()).catch(error => {
+            const pending = this.observeAccess(startSearch()).catch((error) => {
                 // 失敗した要求だけを再取得可能に変更
                 if (context.cutoffRequest === pending) {
                     // 完了済みの時刻照会を待機対象から解除
@@ -610,7 +642,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
     pendingCounts;
 
     // 同じ検索条件の件数照会をまとめる処理
-    fetchCount = criteria => {
+    fetchCount = (criteria) => {
         // 月、適用済み条件、検索基準時刻が一致する要求だけをまとめる。
         const criteriaJson = JSON.stringify(criteria);
         // 再検索後に旧照会が完了しても、新しい検索の要求には触れない。
@@ -618,7 +650,9 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // 同条件の件数照会を一本化
         if (!pendingCounts.has(criteriaJson)) {
             // 成功・失敗とも完了後に外し、後続の再取得を妨げない。
-            const pending = this.observeAccess(countMatches({ criteriaJson })).finally(() => pendingCounts.delete(criteriaJson));
+            const pending = this.observeAccess(countMatches({ criteriaJson })).finally(() =>
+                pendingCounts.delete(criteriaJson)
+            );
             // 条件ごとに進行中の件数要求を保持
             pendingCounts.set(criteriaJson, pending);
         }
@@ -711,8 +745,11 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             do {
                 // 次の候補ページには直前のカーソルが必要。
                 // eslint-disable-next-line no-await-in-loop
-                const result = await this.readPageWithRetry(loadFilterOptions,
-                    { criteriaJson: JSON.stringify({ monthStart, cutoff, ...cursor }) }, () => request === this.optionsRequest);
+                const result = await this.readPageWithRetry(
+                    loadFilterOptions,
+                    { criteriaJson: JSON.stringify({ monthStart, cutoff, ...cursor }) },
+                    () => request === this.optionsRequest
+                );
                 // 月切り替えや離脱後の応答を識別
                 if (request !== this.optionsRequest) {
                     // 無効になった候補の反映を止める。
@@ -721,7 +758,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
                 // 項目別に候補をまとめる。
                 for (const field of FILTER_OPTION_FIELDS) {
                     // このページが返した各値を取り込む。
-                    for (const value of (result.options[field] ?? [])) {
+                    for (const value of result.options[field] ?? []) {
                         // 複数ページに現れる候補を一つにまとめる。
                         groups[field].add(value);
                     }
@@ -796,7 +833,12 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
      */
     get lookupSources() {
         // 候補の検索用に識別子と名称をまとめる
-        return { userOptions: this.userOptions, userNames: this.userNames, delegateNames: this.delegateNames, filterOptions: this.filterOptions };
+        return {
+            userOptions: this.userOptions,
+            userNames: this.userNames,
+            delegateNames: this.delegateNames,
+            filterOptions: this.filterOptions
+        };
     }
 
     /**
@@ -824,9 +866,20 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
     get filterFields() {
         // 入力中の条件を、確定済みの検索条件とは独立して表示
         return buildFilterFields({
-            sources: this.lookupSources, matches: this.lookupMatches, start: this.lookupStart, rowHeight: this.lookupRowHeight,
-            selectedValues: { userId: this.userId, namespacePrefix: this.namespacePrefix, action: this.action, section: this.section, delegateUser: this.delegateUser },
-            lookupField: this.lookupField, lookupTerm: this.lookupTerm, lookupIndex: this.lookupIndex
+            sources: this.lookupSources,
+            matches: this.lookupMatches,
+            start: this.lookupStart,
+            rowHeight: this.lookupRowHeight,
+            selectedValues: {
+                userId: this.userId,
+                namespacePrefix: this.namespacePrefix,
+                action: this.action,
+                section: this.section,
+                delegateUser: this.delegateUser
+            },
+            lookupField: this.lookupField,
+            lookupTerm: this.lookupTerm,
+            lookupIndex: this.lookupIndex
         });
     }
 
@@ -946,7 +999,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             event.preventDefault();
             // 入力中の候補検索を終了
             this.closeLookup();
-        // 矢印の方向に候補を移動
+            // 矢印の方向に候補を移動
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             // 矢印キーによるページスクロールを抑える。
             event.preventDefault();
@@ -972,7 +1025,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             }
             // 描画後の選択位置への移動を予約
             this.revealLookupOption = true;
-        // 選択位置がある場合だけEnterで確定
+            // 選択位置がある場合だけEnterで確定
         } else if (event.key === 'Enter' && this.lookupField && this.lookupIndex >= 0) {
             // 候補確定にEnterを使う。
             event.preventDefault();
@@ -999,8 +1052,10 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             // 描画位置の計算用に行高を保持
             this.lookupRowHeight = height;
             // 表示範囲を候補数の範囲内に制限
-            this.lookupStart = Math.min(Math.max(0, this.lookupMatches.length - LOOKUP_WINDOW),
-                Math.max(0, Math.floor(list.scrollTop / height) - 3));
+            this.lookupStart = Math.min(
+                Math.max(0, this.lookupMatches.length - LOOKUP_WINDOW),
+                Math.max(0, Math.floor(list.scrollTop / height) - 3)
+            );
             // 描画範囲から外れた選択を判定
             if (this.lookupIndex < this.lookupStart || this.lookupIndex >= this.lookupStart + LOOKUP_WINDOW) {
                 // 見えなくなった候補の選択を解除
@@ -1027,7 +1082,9 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // キーボードで候補を移動した場合に位置を調整
         if (this.lookupField) {
             // SLDSの実測行高で非表示部分の余白を確保
-            const height = this.template.querySelector('ul[role="listbox"] [role="option"]')?.getBoundingClientRect().height;
+            const height = this.template
+                .querySelector('ul[role="listbox"] [role="option"]')
+                ?.getBoundingClientRect().height;
             // 表示変更後の行高を比較
             if (height && height !== this.lookupRowHeight) {
                 // 最新の行高を候補の位置計算に反映
@@ -1457,7 +1514,11 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         do {
             // 次のページは直前の応答の境界に依存する。
             // eslint-disable-next-line no-await-in-loop
-            const page = await this.readPageWithRetry(load, { criteriaJson: JSON.stringify({ ...query, ...cursor }) }, isCurrent);
+            const page = await this.readPageWithRetry(
+                load,
+                { criteriaJson: JSON.stringify({ ...query, ...cursor }) },
+                isCurrent
+            );
             // 照会中に条件が変わったか確認
             if (!isCurrent()) {
                 // 以前の照会結果を破棄
@@ -1521,7 +1582,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             // 取得済みの一致行を残して、表示に足りない件数だけ取り込む。
             const needed = PAGE_SIZE - ids.length;
             // 残りの表示枠に必要なIDだけを選択
-            ids.push(...records.slice(0, needed).map(row => row.Id));
+            ids.push(...records.slice(0, needed).map((row) => row.Id));
             // 一覧を確定できるまで複数の元ページから一致行を集める。
             const boundary = matchPageBoundary(records, needed, cursor);
             // 次の照会境界の有無を判定
@@ -1529,8 +1590,13 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
                 // 境界未確定なら次の候補からも一致行を収集
                 continue;
             // 表示するIDだけを同じ基準時刻の明細として取得
-            const details = ids.length ? await this.readPageWithRetry(load,
-                { criteriaJson: JSON.stringify({ ...query, recordIds: ids }) }, isCurrent) : { records: [] };
+            const details = ids.length
+                ? await this.readPageWithRetry(
+                      load,
+                      { criteriaJson: JSON.stringify({ ...query, recordIds: ids }) },
+                      isCurrent
+                  )
+                : { records: [] };
             // 明細取得中の検索変更を確認
             if (!isCurrent()) {
                 // 以前の明細を画面に反映しない
@@ -1689,7 +1755,7 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             // 一覧の照合と同じ判定を使う。
             for await (const batch of this.matchingBatches(query, {}, isCurrent)) {
                 // 明細の代わりに一致IDだけを保持
-                ids.push(...batch.records.map(row => row.Id));
+                ids.push(...batch.records.map((row) => row.Id));
             }
             // 件数と出力対象を同じ集合から返す。
             return { query, ids, count: ids.length };
@@ -1748,8 +1814,13 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         try {
             // 検索結果の確定とページ取得を、各モーダルの有効期間に限定する。
             const completed = await CsvExportModal.open({
-                size: 'small', label: 'CSV出力', period, month, filters, ownerSignal: signal,
-                prepareSelection: isCurrent => this.prepareResultExport(isCurrent),
+                size: 'small',
+                label: 'CSV出力',
+                period,
+                month,
+                filters,
+                ownerSignal: signal,
+                prepareSelection: (isCurrent) => this.prepareResultExport(isCurrent),
                 buildFile: async (selection, isCurrent, progress) => {
                     // 検索結果には一覧で適用した条件と基準時刻を使う。
                     Object.assign(query, selection?.query);
@@ -1777,7 +1848,11 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
                 // 次の出力を受け付ける。
                 this.exportSignal = undefined;
                 // メニュー項目から開いた場合も、元の起点にキーボード操作を戻す。
-                const launcher = { all: 'lightning-button-menu', month: '[data-monthly-export]', results: '[data-result-export]' }[period];
+                const launcher = {
+                    all: 'lightning-button-menu',
+                    month: '[data-monthly-export]',
+                    results: '[data-result-export]'
+                }[period];
                 // 起点が現在も表示されている場合だけフォーカスを戻す。
                 this.template.querySelector(launcher)?.focus();
             }
@@ -1793,7 +1868,9 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // 一度に照会する範囲ごとに出力対象を分割
         for (let group = 0; group < groups; group++) {
             // 今回の照会対象に履歴IDを限定
-            const criteria = ids ? { ...query, recordIds: ids.slice(group * PAGE_SIZE, (group + 1) * PAGE_SIZE) } : query;
+            const criteria = ids
+                ? { ...query, recordIds: ids.slice(group * PAGE_SIZE, (group + 1) * PAGE_SIZE) }
+                : query;
             // 対象ごとにページの先頭から出力
             let cursor = {};
             // 同じ範囲に続きがある間は次のページを取得
@@ -1813,7 +1890,9 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
                 // 月別・全期間で直前に存在を確認した続きが消えた場合は、部分CSVを保存しない。
                 if (period !== 'results' && cursor.nextId && result.records.length === 0) {
                     // 続きが取得できない場合は部分出力を拒否
-                    throw new ScreenInputError('続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。');
+                    throw new ScreenInputError(
+                        '続きの履歴を取得できなかったため、CSVを保存しませんでした。もう一度出力してください。'
+                    );
                 }
                 // 取得済みの履歴をCSVの変換処理に渡す
                 yield result;
@@ -1830,9 +1909,14 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         // ファイル名の対象年月は実際の取得条件から取り、全期間の出力には付けない。
         const monthPart = query.monthStart ? query.monthStart.slice(0, 7).replace('-', '') : '';
         // 出力範囲からファイル名の接頭辞を選択
-        const prefix = { month: 'SetupAuditTrailMonthly', all: 'SetupAuditTrailAll', results: 'SetupAuditTrailSearchResults' }[period];
+        const prefix = {
+            month: 'SetupAuditTrailMonthly',
+            all: 'SetupAuditTrailAll',
+            results: 'SetupAuditTrailSearchResults'
+        }[period];
         // 全期間だけ専用のApexメソッドから取得
-        const fetchPage = period === 'all' ? exportAllHistory : pageQuery => load({ criteriaJson: JSON.stringify(pageQuery) });
+        const fetchPage =
+            period === 'all' ? exportAllHistory : (pageQuery) => load({ criteriaJson: JSON.stringify(pageQuery) });
         // 一覧を開く前に出力した場合も、同じ項目定義を取得
         if (!this.columns)
             // 出力に必要な見出しと列順を確定
@@ -1860,7 +1944,10 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             throw new ScreenInputError('確認時と出力時の件数が異なります。履歴を再検索してください。');
         }
         // 中断されずに確認画面が閉じるまでBlobのまま保持
-        return { blob: new Blob(chunks, { type: 'application/octet-stream' }), fileName: auditCsvFileName(prefix + monthPart, new Date()) };
+        return {
+            blob: new Blob(chunks, { type: 'application/octet-stream' }),
+            fileName: auditCsvFileName(prefix + monthPart, new Date())
+        };
     }
 
     /**
@@ -1916,7 +2003,9 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
         this.loading = true;
         // 一覧だけにページ件数を指定
         const query = {
-            ...this.searchCriteria, chart: false, pageSize: PAGE_SIZE
+            ...this.searchCriteria,
+            chart: false,
+            pageSize: PAGE_SIZE
         };
         // 移動先の履歴ページの境界から取得
         const cursor = this.pageStarts[this.page - 1];
@@ -1944,7 +2033,11 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
                 await this.readIndexedPage(query, cursor, isCurrent);
             } else {
                 // 一時的な障害に備えて同じページを再取得
-                const result = await this.readPageWithRetry(load, { criteriaJson: JSON.stringify({ ...query, ...cursor }) }, isCurrent);
+                const result = await this.readPageWithRetry(
+                    load,
+                    { criteriaJson: JSON.stringify({ ...query, ...cursor }) },
+                    isCurrent
+                );
                 // 現在の検索条件にだけ結果を反映
                 if (isCurrent()) {
                     // 取得した明細と末尾位置を一覧に反映
@@ -2046,7 +2139,10 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
             // 現在の要求に対する画面更新か確認
             if (isCurrent()) {
                 // 取得失敗は分析タブだけに表示し、部分集計は公開しない。
-                this.analysisError = getApexMessage(error, '月全体の分析を取得できませんでした。もう一度お試しください。');
+                this.analysisError = getApexMessage(
+                    error,
+                    '月全体の分析を取得できませんでした。もう一度お試しください。'
+                );
             }
         } finally {
             // 古い要求による操作制限の解除を防止
@@ -2095,7 +2191,15 @@ export default class SetupAuditTrailExplorer extends DatatablePreferences(Lightn
     /** 画面内の処理中表示 */
     get showSpinner() {
         // 同時に動いている処理がすべて終了したら非表示にする。
-        return !this.accessError && (!this.accessGranted || this.loading || this.monthTotalLoading ||
-            this.matchLoading || this.optionsLoading || this.analysisLoading || this.probingNextPage);
+        return (
+            !this.accessError &&
+            (!this.accessGranted ||
+                this.loading ||
+                this.monthTotalLoading ||
+                this.matchLoading ||
+                this.optionsLoading ||
+                this.analysisLoading ||
+                this.probingNextPage)
+        );
     }
 }

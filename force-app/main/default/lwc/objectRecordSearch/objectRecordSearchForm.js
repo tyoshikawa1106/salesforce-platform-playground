@@ -21,10 +21,7 @@ export function getCurrentLayout({ formLayoutData, objectApiName, layoutMode }) 
     }
 
     // getLayout応答構造を優先し、直接渡されたレイアウトにも対応
-    return (
-        formLayoutData.layouts?.[objectApiName]?.Full?.[layoutMode] ??
-        formLayoutData
-    );
+    return formLayoutData.layouts?.[objectApiName]?.Full?.[layoutMode] ?? formLayoutData;
 }
 
 /**
@@ -84,11 +81,7 @@ export function createLayoutFormSections({
         if (fields.length > 0) {
             // 見出しと項目をテンプレート用セクションへ変換
             sections.push(
-                createFormSection(
-                    section.heading || section.label || DEFAULT_FORM_SECTION_LABEL,
-                    fields,
-                    index
-                )
+                createFormSection(section.heading || section.label || DEFAULT_FORM_SECTION_LABEL, fields, index)
             );
         }
     });
@@ -116,11 +109,7 @@ export function applyFormFieldOverrides({
     }
 
     // 全セクションの既存項目API名を重複判定用に収集
-    const existingFieldApiNames = new Set(
-        sections.flatMap((section) =>
-            section.fields.map((field) => field.apiName)
-        )
-    );
+    const existingFieldApiNames = new Set(sections.flatMap((section) => section.fields.map((field) => field.apiName)));
     // 呼び出し元の配列を変更しないようセクションと項目配列を複製
     const nextSections = sections.map((section) => ({
         ...section,
@@ -133,10 +122,7 @@ export function applyFormFieldOverrides({
         // 補完候補のUI API項目情報を取得
         const fieldInfo = fieldInfoByApiName[field.apiName];
         // レイアウトにない利用可能項目は先頭セクションへ追加
-        if (
-            !existingFieldApiNames.has(field.apiName) &&
-            isSupportedStandardField(fieldInfo, layoutMode)
-        ) {
+        if (!existingFieldApiNames.has(field.apiName) && isSupportedStandardField(fieldInfo, layoutMode)) {
             // 基本入力として先頭セクションの末尾へ追加
             nextSections[0].fields.push(field);
             // 同じ補完処理内の重複追加を防止
@@ -181,17 +167,13 @@ export function createFallbackFormSections({
     // 個別の定義がない場合だけ名前項目を候補にする
     const configuredFields = getConfiguredFormFields(objectApiName);
     // 既定項目が利用できない場合に別の項目へ置き換えない
-    const candidates = configuredFields.length > 0
-        ? configuredFields
-        : [{ apiName: nameFieldApiName, required: true }];
+    const candidates = configuredFields.length > 0 ? configuredFields : [{ apiName: nameFieldApiName, required: true }];
     // 作成と編集それぞれで利用できる標準項目だけを表示
     const fields = candidates.filter((field) =>
         isSupportedStandardField(fieldInfoByApiName[field.apiName], layoutMode)
     );
     // 空のフォームで操作を有効にしない
-    return fields.length > 0
-        ? [createFormSection(DEFAULT_FORM_SECTION_LABEL, fields, 0)]
-        : [];
+    return fields.length > 0 ? [createFormSection(DEFAULT_FORM_SECTION_LABEL, fields, 0)] : [];
 }
 
 /**

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SandboxMaskingSelectorTest {
-
     private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -32,13 +31,18 @@ private with sharing class SandboxMaskingSelectorTest {
     static void testSelectWritableFields() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            List<EntityParticle> fields = selector.selectWritableFields(new Set<String>{'ContentVersion'}, new Set<String>{'Title', 'FileExtension', 'Unknown__c'});
+            List<EntityParticle> fields = selector.selectWritableFields(
+                new Set<String>{ 'ContentVersion' },
+                new Set<String>{ 'Title', 'FileExtension', 'Unknown__c' }
+            );
             Assert.areEqual(1, fields.size());
             Assert.areEqual('Title', fields[0].QualifiedApiName);
             Assert.areEqual('ContentVersion', fields[0].EntityDefinition.QualifiedApiName);
             Integer before = Limits.getQueries();
-            Assert.isTrue(selector.selectWritableFields(new Set<String>{'ContentVersion'}, new Set<String>()).isEmpty());
-            Assert.isTrue(selector.selectWritableFields(new Set<String>(), new Set<String>{'Name'}).isEmpty());
+            Assert.isTrue(
+                selector.selectWritableFields(new Set<String>{ 'ContentVersion' }, new Set<String>()).isEmpty()
+            );
+            Assert.isTrue(selector.selectWritableFields(new Set<String>(), new Set<String>{ 'Name' }).isEmpty());
             Assert.areEqual(before, Limits.getQueries());
             Test.stopTest();
         }

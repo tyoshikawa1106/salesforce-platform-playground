@@ -2,7 +2,6 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingManualFieldService {
-
     private SandboxMaskingObjectService objects;
     private SandboxMaskingStandardRules standard;
 
@@ -47,8 +46,10 @@ public with sharing class SandboxMaskingManualFieldService {
             }
             // 自動項目は受付可否の確認だけに使い、ジョブには手動項目だけを渡す
             selection.put(name, new List<String>(checked.names));
-            candidates.put(info.getSObjectType(), checked.names.isEmpty()
-                ? this.standard.getCandidateRules(info).keySet() : checked.names);
+            candidates.put(
+                info.getSObjectType(),
+                checked.names.isEmpty() ? this.standard.getCandidateRules(info).keySet() : checked.names
+            );
         }
         // 対象が増えても更新可否のメタデータ照会は最大一回
         Map<String, Set<String>> writable = this.objects.getWritableFieldsByObject(candidates);
@@ -138,8 +139,12 @@ public with sharing class SandboxMaskingManualFieldService {
      */
     private Boolean isManualText(Schema.DescribeFieldResult field) {
         Schema.DisplayType type = field.getType();
-        return (type == Schema.DisplayType.String || type == Schema.DisplayType.TextArea)
-            && !field.isHtmlFormatted() && !field.isAutoNumber() && !field.isCalculated();
+        return (
+            (type == Schema.DisplayType.String || type == Schema.DisplayType.TextArea) &&
+            !field.isHtmlFormatted() &&
+            !field.isAutoNumber() &&
+            !field.isCalculated()
+        );
     }
 
     /**
@@ -151,7 +156,10 @@ public with sharing class SandboxMaskingManualFieldService {
      */
     private List<String> getSelectionErrors(String objectName, List<String> manual, Set<String> writable) {
         if (manual.isEmpty() && writable.isEmpty()) {
-            return new List<String>{objectName + '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。'};
+            return new List<String>{
+                objectName +
+                    '：マスキング対象がありません。更新可能なテキスト項目を指定するか、オブジェクトを取り除いてください。'
+            };
         }
         List<String> errors = new List<String>();
         for (String name : manual) {

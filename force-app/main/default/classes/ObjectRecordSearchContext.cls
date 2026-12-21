@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchContext {
-
     /**
      * 検索画面の設定
      */
@@ -18,7 +17,11 @@ public with sharing class ObjectRecordSearchContext {
      * @param nameFieldDescribe Name 相当項目の describe 結果
      * @param objectDescribe 対象オブジェクトの describe 結果
      */
-    public ObjectRecordSearchContext(ObjectRecordSearchConfigWrapper config, Schema.DescribeFieldResult nameFieldDescribe, Schema.DescribeSObjectResult objectDescribe) {
+    public ObjectRecordSearchContext(
+        ObjectRecordSearchConfigWrapper config,
+        Schema.DescribeFieldResult nameFieldDescribe,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
         this.config = config;
         // 編集対象のレコードタイプを権限がある場合だけ取得
         Schema.SObjectField recordTypeField = objectDescribe.fields.getMap().get('RecordTypeId');
@@ -70,24 +73,20 @@ public with sharing class ObjectRecordSearchContext {
      * @param displayFields 表示対象の項目
      * @param objectDescribe 対象オブジェクトのメタデータ
      */
-    private void addDisplayFieldDescribes(List<ObjectRecordSearchFieldWrapper> displayFields, Schema.DescribeSObjectResult objectDescribe) {
+    private void addDisplayFieldDescribes(
+        List<ObjectRecordSearchFieldWrapper> displayFields,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
         // 表示設定に残った項目だけを検索・ソート許可 Map に追加
         Map<String, Schema.SObjectField> fieldsByApiName = objectDescribe.fields.getMap();
         for (ObjectRecordSearchFieldWrapper displayField : displayFields) {
-            Boolean hasDisplayField = fieldsByApiName.containsKey(
-                displayField.apiName
-            );
+            Boolean hasDisplayField = fieldsByApiName.containsKey(displayField.apiName);
             if (!hasDisplayField) {
                 continue;
             }
-            Schema.SObjectField fieldToken = fieldsByApiName.get(
-                displayField.apiName
-            );
+            Schema.SObjectField fieldToken = fieldsByApiName.get(displayField.apiName);
             Schema.DescribeFieldResult fieldDescribe = fieldToken.getDescribe();
-            allowedFieldDescribesByApiName.put(
-                displayField.apiName,
-                fieldDescribe
-            );
+            allowedFieldDescribesByApiName.put(displayField.apiName, fieldDescribe);
         }
     }
 }

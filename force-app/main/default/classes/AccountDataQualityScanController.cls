@@ -2,9 +2,7 @@
  * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanController {
-
-    private static final String ACTIVE_SCAN_MESSAGE =
-        '実行中のスキャンがあります。完了後にもう一度お試しください。';
+    private static final String ACTIVE_SCAN_MESSAGE = '実行中のスキャンがあります。完了後にもう一度お試しください。';
 
     // 参照権限不足では結果や履歴なし表示に進めず権限確認を案内
     private static final String READ_ACCESS_MESSAGE =
@@ -82,7 +80,10 @@ public with sharing class AccountDataQualityScanController {
             // 利用者が参照できる取引先を固定する Cursor を作成
             Database.Cursor accountCursor = selector.createAccountCursor();
             // Cursor 件数を初期値にした待機中スキャンを作成
-            DataQualityScan__c scanRecord = service.createPendingScan(accountCursor.getNumRecords(), UserInfo.getUserId());
+            DataQualityScan__c scanRecord = service.createPendingScan(
+                accountCursor.getNumRecords(),
+                UserInfo.getUserId()
+            );
             // 待機中スキャンを利用者権限で保存
             insertScanRecord(scanRecord);
             // Cursor 分割処理を非同期キューへ登録

@@ -26,7 +26,8 @@ describe('objectRecordSearchLogic', () => {
         ).toEqual({
             metricKey: 'accounts',
             searchTerm: 'Acme',
-            paginationCursor: 'standard-cursor', startIndex: 50,
+            paginationCursor: 'standard-cursor',
+            startIndex: 50,
             sortBy: 'Industry',
             sortDirection: 'desc',
             pageNumber: 2
@@ -54,7 +55,8 @@ describe('objectRecordSearchLogic', () => {
                 ],
                 pageNumber: 2,
                 pageSize: 25,
-                paginationCursor: 'standard-cursor', nextIndex: 50,
+                paginationCursor: 'standard-cursor',
+                nextIndex: 50,
                 hasNextPage: true
             },
             50

@@ -3,7 +3,6 @@
  */
 @IsTest
 public with sharing class SandboxMaskingServiceTest {
-
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingService service = new SandboxMaskingService(objects);
     private static SandboxMaskingService.PreviewBuilder builder = new SandboxMaskingService.PreviewBuilder(service);
@@ -14,7 +13,6 @@ public with sharing class SandboxMaskingServiceTest {
      * Sandboxマスキング画面
      */
     private class MaskingEnvironment extends SandboxMaskingService.OrganizationContext {
-
         private Boolean sandbox;
 
         /**
@@ -42,7 +40,7 @@ public with sharing class SandboxMaskingServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             service.checkAccess(true, true);
-            for (Boolean allowed : new List<Boolean>{false, null}) {
+            for (Boolean allowed : new List<Boolean>{ false, null }) {
                 try {
                     service.checkAccess(allowed, true);
                     Assert.fail();
@@ -93,19 +91,28 @@ public with sharing class SandboxMaskingServiceTest {
                 }
             }
             try {
-                service.resolveManualFields(new Map<String, String>{'Account' => 'Description', 'account' => 'Description'});
+                service.resolveManualFields(new Map<String, String>{
+                    'Account' => 'Description',
+                    'account' => 'Description'
+                });
                 Assert.fail();
             } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isTrue(e.getMessage().contains('同じオブジェクト'));
             }
 
             // 自動対象の電話とメールを手動入力から除外
-            Assert.isTrue(service.resolveManualFields(new Map<String, String>{'Event' => ' , \n '}).isEmpty());
-            Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, \r\nPhone', 'Task' => 'Description'};
+            Assert.isTrue(service.resolveManualFields(new Map<String, String>{ 'Event' => ' , \n ' }).isEmpty());
+            Map<String, String> inputs = new Map<String, String>{
+                'Contact' => 'Email, \r\nPhone',
+                'Task' => 'Description'
+            };
             Map<String, List<String>> selected = service.resolveManualFields(inputs);
             Assert.isFalse(selected.containsKey('Contact'));
-            Assert.areEqual(new List<String>{'Description'}, selected.get('Task'));
-            Map<String, String> rules = service.getRulesFor(objects.describeTarget('Contact'), new List<String>{'LastName', 'Description'});
+            Assert.areEqual(new List<String>{ 'Description' }, selected.get('Task'));
+            Map<String, String> rules = service.getRulesFor(objects.describeTarget('Contact'), new List<String>{
+                'LastName',
+                'Description'
+            });
             Assert.areEqual('RECORD_ID', rules.get('LastName'));
             Assert.areEqual('MANUAL', rules.get('Description'));
             Test.stopTest();
@@ -119,8 +126,10 @@ public with sharing class SandboxMaskingServiceTest {
     static void testGetRunOrder() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Assert.areEqual(new List<String>{'Account','Contact','Lead','Task','Event','Case','Opportunity'},
-                SandboxMaskingService.getRunOrder(new Set<String>{'Account','Opportunity','Case'}));
+            Assert.areEqual(
+                new List<String>{ 'Account', 'Contact', 'Lead', 'Task', 'Event', 'Case', 'Opportunity' },
+                SandboxMaskingService.getRunOrder(new Set<String>{ 'Account', 'Opportunity', 'Case' })
+            );
             Test.stopTest();
         }
     }
@@ -132,7 +141,9 @@ public with sharing class SandboxMaskingServiceTest {
     static void testGetFields() {
         System.runAs(testAdminUser) {
             ExpectedFields expectedFields = new ExpectedFields();
-            Map<String, Map<String, String>> rules = expectedFields.getFixedRules(SandboxMaskingStandardRules.usesPersonAccounts());
+            Map<String, Map<String, String>> rules = expectedFields.getFixedRules(
+                SandboxMaskingStandardRules.usesPersonAccounts()
+            );
             Test.startTest();
             for (String objectName : rules.keySet()) {
                 Map<String, String> fixed = rules.get(objectName);
@@ -143,7 +154,7 @@ public with sharing class SandboxMaskingServiceTest {
                 for (SandboxMaskingWrapper item : service.getFields(info)) {
                     actual.add(item.value);
                     if (expected.contains(item.value)) {
-                        Assert.areEqual(new List<String>{fixed.get(item.value)}, item.methods);
+                        Assert.areEqual(new List<String>{ fixed.get(item.value) }, item.methods);
                     } else {
                         Schema.DisplayType kind = fields.get(item.value).getDescribe().getType();
                         Assert.isTrue(kind == Schema.DisplayType.Email || kind == Schema.DisplayType.Phone);
@@ -165,13 +176,13 @@ public with sharing class SandboxMaskingServiceTest {
             Assert.areEqual(200, service.calculateScopeSize('Account', null));
             Assert.areEqual(50, service.calculateScopeSize('Task', new List<String>()));
             Integer length = Account.Description.getDescribe().getLength();
-            Integer size = service.calculateScopeSize('Account', new List<String>{'Description'});
+            Integer size = service.calculateScopeSize('Account', new List<String>{ 'Description' });
             // 長文を含む場合に文字数上限内で最大件数を取得し、短い項目では通常の上限を維持
             Assert.isTrue(size > 0 && size <= 200);
             Assert.isTrue(size * length <= 500000);
             Assert.isTrue(size == 200 || (size + 1) * length > 500000);
-            Assert.areEqual(200, service.calculateScopeSize('Account', new List<String>{'Phone'}));
-            Assert.areEqual(50, service.calculateScopeSize('Event', new List<String>{'Subject'}));
+            Assert.areEqual(200, service.calculateScopeSize('Account', new List<String>{ 'Phone' }));
+            Assert.areEqual(50, service.calculateScopeSize('Event', new List<String>{ 'Subject' }));
             Test.stopTest();
         }
     }
@@ -180,7 +191,6 @@ public with sharing class SandboxMaskingServiceTest {
      * Sandboxマスキング画面
      */
     private class ExpectedFields {
-
         /**
          * オブジェクトごとに定めた固定の置換ルール
          * @param personAccounts 個人取引先が有効な場合は true
@@ -188,17 +198,30 @@ public with sharing class SandboxMaskingServiceTest {
          */
         private Map<String, Map<String, String>> getFixedRules(Boolean personAccounts) {
             Map<String, String> account = new Map<String, String>{
-                'Name'=>'TEXT', 'Phone'=>'PHONE', 'Fax'=>'PHONE', 'BillingStreet'=>'STREET', 'ShippingStreet'=>'STREET'
+                'Name' => 'TEXT',
+                'Phone' => 'PHONE',
+                'Fax' => 'PHONE',
+                'BillingStreet' => 'STREET',
+                'ShippingStreet' => 'STREET'
             };
             if (personAccounts) {
-                account.putAll(new Map<String, String>{'LastName'=>'RECORD_ID', 'FirstName'=>'FIRST_NAME',
-                    'PersonEmail'=>'EMAIL', 'PersonMailingStreet'=>'STREET', 'PersonOtherStreet'=>'STREET'});
+                account.putAll(new Map<String, String>{
+                    'LastName' => 'RECORD_ID',
+                    'FirstName' => 'FIRST_NAME',
+                    'PersonEmail' => 'EMAIL',
+                    'PersonMailingStreet' => 'STREET',
+                    'PersonOtherStreet' => 'STREET'
+                });
             }
             return new Map<String, Map<String, String>>{
                 'Account' => account,
                 'Contact' => new Map<String, String>{
-                    'FirstName'=>'FIRST_NAME', 'LastName'=>'RECORD_ID', 'MailingStreet'=>'STREET', 'OtherStreet'=>'STREET',
-                    'Phone'=>'PHONE', 'Email'=>'EMAIL'
+                    'FirstName' => 'FIRST_NAME',
+                    'LastName' => 'RECORD_ID',
+                    'MailingStreet' => 'STREET',
+                    'OtherStreet' => 'STREET',
+                    'Phone' => 'PHONE',
+                    'Email' => 'EMAIL'
                 }
             };
         }
@@ -238,7 +261,7 @@ public with sharing class SandboxMaskingServiceTest {
     private static void assertAutomaticSelection(String name, String input) {
         Map<String, String> automatic = service.getRulesFor(objects.describeTarget(name), null);
         try {
-            Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{name => input});
+            Map<String, List<String>> selection = service.resolveManualFields(new Map<String, String>{ name => input });
             Assert.isFalse(automatic.isEmpty());
             Assert.areEqual(new List<String>(), selection.get(name));
         } catch (SandboxMaskingService.MaskingException e) {
@@ -257,7 +280,12 @@ public with sharing class SandboxMaskingServiceTest {
             useSandbox();
             SandboxMaskingService target = new SandboxMaskingService(objects);
             Test.startTest();
-            for (List<UserPermissionAccess> missing : new List<List<UserPermissionAccess>>{null, new List<UserPermissionAccess>()}) {
+            for (
+                List<UserPermissionAccess> missing : new List<List<UserPermissionAccess>>{
+                    null,
+                    new List<UserPermissionAccess>()
+                }
+            ) {
                 try {
                     target.requireAccess(missing);
                     Assert.fail();
@@ -307,7 +335,7 @@ public with sharing class SandboxMaskingServiceTest {
                 Assert.isTrue(e.getMessage().contains('20件'));
             }
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'Case'}, accepted);
+            Assert.areEqual(new Set<String>{ 'Case' }, accepted);
         }
     }
 
@@ -320,10 +348,20 @@ public with sharing class SandboxMaskingServiceTest {
             List<SandboxMaskingService.TargetCount> rows = new List<SandboxMaskingService.TargetCount>{
                 new SandboxMaskingService.TargetCount(objects.describeTarget('Account'), 0)
             };
-            Map<String, List<String>> initial = new Map<String, List<String>>{'Account' => new List<String>{'Description'}};
+            Map<String, List<String>> initial = new Map<String, List<String>>{
+                'Account' => new List<String>{ 'Description' }
+            };
             Test.startTest();
-            Map<String, SandboxMaskingPreviewWrapper> configured = builder.buildPreview(rows, initial, SandboxMaskingService.PreviewMode.CONFIGURED);
-            Map<String, SandboxMaskingPreviewWrapper> automatic = builder.buildPreview(rows, initial, SandboxMaskingService.PreviewMode.AUTOMATIC_ONLY);
+            Map<String, SandboxMaskingPreviewWrapper> configured = builder.buildPreview(
+                rows,
+                initial,
+                SandboxMaskingService.PreviewMode.CONFIGURED
+            );
+            Map<String, SandboxMaskingPreviewWrapper> automatic = builder.buildPreview(
+                rows,
+                initial,
+                SandboxMaskingService.PreviewMode.AUTOMATIC_ONLY
+            );
             Test.stopTest();
             Assert.areEqual(initial.get('Account'), configured.get('Account').initialFieldNames);
             Assert.isTrue(automatic.isEmpty());
@@ -334,7 +372,9 @@ public with sharing class SandboxMaskingServiceTest {
     @IsTest
     static void testGetRecordFilter() {
         System.runAs(testAdminUser) {
-            Boolean personAccounts = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
+            Boolean personAccounts = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                .fields.getMap()
+                .containsKey('IsPersonAccount');
             Test.startTest();
             Assert.areEqual('', service.getRecordFilter('Account'));
             Assert.areEqual(personAccounts ? ' WHERE IsPersonAccount = false' : '', service.getRecordFilter('Contact'));

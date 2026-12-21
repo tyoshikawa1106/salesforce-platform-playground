@@ -2,7 +2,6 @@
  * 取引先一括削除画面
  */
 public with sharing class AccountDeleteService {
-
     /**
      * 削除を開始できない理由
      * @param permissions 実行者の実効権限
@@ -16,7 +15,11 @@ public with sharing class AccountDeleteService {
         // 実効権限が取得できない場合も許可しない
         UserPermissionAccess access = permissions == null || permissions.isEmpty() ? null : permissions[0];
         // 許可された環境で全データ編集と取引先の参照・削除が可能か判定
-        return getBlockMessageForConditions(sandbox, access?.PermissionsModifyAllData, info.isAccessible() && info.isDeletable());
+        return getBlockMessageForConditions(
+            sandbox,
+            access?.PermissionsModifyAllData,
+            info.isAccessible() && info.isDeletable()
+        );
     }
 
     /**

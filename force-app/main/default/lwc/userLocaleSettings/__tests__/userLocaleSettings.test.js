@@ -3,11 +3,18 @@ import UserLocaleSettings from 'c/userLocaleSettings';
 import getSettings from '@salesforce/apex/UserLocaleSettingsController.getSettings';
 import saveSettings from '@salesforce/apex/UserLocaleSettingsController.saveSettings';
 
-jest.mock('@salesforce/apex/UserLocaleSettingsController.getSettings', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/UserLocaleSettingsController.saveSettings', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/UserLocaleSettingsController.getSettings', () => ({ default: jest.fn() }), {
+    virtual: true
+});
+jest.mock('@salesforce/apex/UserLocaleSettingsController.saveSettings', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 const response = {
-    language: 'ja', locale: 'en_GB', canEdit: true, errorMessage: '',
+    language: 'ja',
+    locale: 'en_GB',
+    canEdit: true,
+    errorMessage: '',
     languages: { fr: 'フランス語', ja: '日本語', en_US: '英語' },
     locales: { ja_JP: '日本', en_US: '米国', en_GB: '英国', fr_FR: 'フランス' }
 };
@@ -22,11 +29,13 @@ const flush = async () => {
 /**
  * ラベルに対応するボタンを取得する
  */
-const button = (element, label) => [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
+const button = (element, label) =>
+    [...element.shadowRoot.querySelectorAll('lightning-button')].find((item) => item.label === label);
 /**
  * 名前に対応する選択欄を取得する
  */
-const combo = (element, name) => [...element.shadowRoot.querySelectorAll('lightning-combobox')].find((item) => item.name === name) ?? null;
+const combo = (element, name) =>
+    [...element.shadowRoot.querySelectorAll('lightning-combobox')].find((item) => item.name === name) ?? null;
 /**
  * 指定した項目の値を変更する
  */
@@ -110,9 +119,11 @@ describe('c-user-locale-settings', () => {
 
     it('saves both values once, freezes controls, and reloads on success', async () => {
         let resolveSave;
-        saveSettings.mockReturnValue(new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
+        saveSettings.mockReturnValue(
+            new Promise((resolve) => {
+                resolveSave = resolve;
+            })
+        );
         const element = await edit();
         change(element, 'language', 'en_US');
         button(element, '保存').click();
@@ -138,7 +149,9 @@ describe('c-user-locale-settings', () => {
         await flush();
         expect(element.shadowRoot.querySelector('dl').textContent).toContain('日本語');
         getSettings.mockResolvedValueOnce({
-            ...response, language: 'en_US', locale: 'en_US',
+            ...response,
+            language: 'en_US',
+            locale: 'en_US',
             languages: { ja: 'Japanese', en_US: 'English' },
             locales: { ja_JP: 'Japan', en_US: 'United States' }
         });
@@ -204,9 +217,9 @@ describe('c-user-locale-settings', () => {
     });
 
     it.each(['transport', 'business'])('allows retry after a %s load failure', async (failure) => {
-        if (failure === 'transport')
-            getSettings.mockRejectedValueOnce(new Error('private'));
-        else getSettings.mockResolvedValueOnce({ errorMessage: '設定を取得できませんでした。もう一度お試しください。' });
+        if (failure === 'transport') getSettings.mockRejectedValueOnce(new Error('private'));
+        else
+            getSettings.mockResolvedValueOnce({ errorMessage: '設定を取得できませんでした。もう一度お試しください。' });
         const element = mount();
         await flush();
         expect(button(element, '編集').disabled).toBe(true);
@@ -218,9 +231,11 @@ describe('c-user-locale-settings', () => {
 
     it('discards a stale load response after reconnecting', async () => {
         let resolveLoad;
-        getSettings.mockReturnValueOnce(new Promise((resolve) => {
-            resolveLoad = resolve;
-        }));
+        getSettings.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveLoad = resolve;
+            })
+        );
         const element = mount();
         element.remove();
         document.body.appendChild(element);
@@ -233,9 +248,11 @@ describe('c-user-locale-settings', () => {
 
     it('does not reload the page when a detached save finishes', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
+        saveSettings.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveSave = resolve;
+            })
+        );
         const element = await edit();
         button(element, '保存').click();
         element.remove();
@@ -244,47 +261,54 @@ describe('c-user-locale-settings', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it.each(['success', 'validation', 'transport'])('waits for a pending %s save before loading after reconnect', async (outcome) => {
-        let resolveSave;
-        let rejectSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve, reject) => {
-            resolveSave = resolve;
-            rejectSave = reject;
-        }));
-        const element = await edit();
-        change(element, 'language', 'en_US');
-        button(element, '保存').click();
-        element.remove();
-        document.body.appendChild(element);
-        await flush();
-        expect(getSettings).toHaveBeenCalledTimes(1);
-        expect(button(element, '編集').disabled).toBe(true);
-        if (outcome === 'success') {
-            getSettings.mockResolvedValueOnce({ ...response, language: 'en_US', locale: 'en_US' });
-            resolveSave({ language: 'en_US', locale: 'en_US', errorMessage: '' });
-        } else if (outcome === 'validation') {
-            resolveSave({ errorMessage: '保存拒否' });
-        } else {
-            rejectSave(new Error('private'));
+    it.each(['success', 'validation', 'transport'])(
+        'waits for a pending %s save before loading after reconnect',
+        async (outcome) => {
+            let resolveSave;
+            let rejectSave;
+            saveSettings.mockReturnValueOnce(
+                new Promise((resolve, reject) => {
+                    resolveSave = resolve;
+                    rejectSave = reject;
+                })
+            );
+            const element = await edit();
+            change(element, 'language', 'en_US');
+            button(element, '保存').click();
+            element.remove();
+            document.body.appendChild(element);
+            await flush();
+            expect(getSettings).toHaveBeenCalledTimes(1);
+            expect(button(element, '編集').disabled).toBe(true);
+            if (outcome === 'success') {
+                getSettings.mockResolvedValueOnce({ ...response, language: 'en_US', locale: 'en_US' });
+                resolveSave({ language: 'en_US', locale: 'en_US', errorMessage: '' });
+            } else if (outcome === 'validation') {
+                resolveSave({ errorMessage: '保存拒否' });
+            } else {
+                rejectSave(new Error('private'));
+            }
+            await flush();
+            await flush();
+            expect(getSettings).toHaveBeenCalledTimes(2);
+            expect(element.shadowRoot.textContent).toContain(outcome === 'success' ? '英語' : '日本語');
+            expect(button(element, '編集').disabled).toBe(false);
+            expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
+            expect(reload).not.toHaveBeenCalled();
+            button(element, '編集').click();
+            await flush();
+            expect(combo(element, 'language').value).toBe(outcome === 'success' ? 'en_US' : 'ja');
+            expect(combo(element, 'locale').value).toBe(outcome === 'success' ? 'en_US' : 'en_GB');
         }
-        await flush();
-        await flush();
-        expect(getSettings).toHaveBeenCalledTimes(2);
-        expect(element.shadowRoot.textContent).toContain(outcome === 'success' ? '英語' : '日本語');
-        expect(button(element, '編集').disabled).toBe(false);
-        expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
-        expect(reload).not.toHaveBeenCalled();
-        button(element, '編集').click();
-        await flush();
-        expect(combo(element, 'language').value).toBe(outcome === 'success' ? 'en_US' : 'ja');
-        expect(combo(element, 'locale').value).toBe(outcome === 'success' ? 'en_US' : 'en_GB');
-    });
+    );
 
     it('only loads for the latest connection when reconnecting repeatedly during a save', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
+        saveSettings.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveSave = resolve;
+            })
+        );
         const element = await edit();
         button(element, '保存').click();
         element.remove();
@@ -303,9 +327,11 @@ describe('c-user-locale-settings', () => {
 
     it('does not fetch while detached when a save awaited by a reconnect finishes', async () => {
         let resolveSave;
-        saveSettings.mockReturnValueOnce(new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
+        saveSettings.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveSave = resolve;
+            })
+        );
         const element = await edit();
         button(element, '保存').click();
         element.remove();

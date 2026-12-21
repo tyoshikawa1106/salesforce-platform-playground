@@ -18,7 +18,8 @@ import {
 } from './externalClientAppManagerLogic';
 
 // 認証開始先を取得できない場合に確認する設定を案内
-const AUTH_URL_ERROR = '外部ログイン情報 ExternalClientAppManager の認証開始URLを取得できませんでした。接続設定とプリンシパルへのアクセス権を確認し、このページを再読み込みしてください。';
+const AUTH_URL_ERROR =
+    '外部ログイン情報 ExternalClientAppManager の認証開始URLを取得できませんでした。接続設定とプリンシパルへのアクセス権を確認し、このページを再読み込みしてください。';
 
 /**
  * 外部クライアントアプリ管理
@@ -30,13 +31,20 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
 
     /** 表示列と列ごとの設定 */
     get table() {
-        return this.tableView([['ステージID', 240, 'id'], ['状態', 160, 'state'], ['有効期限', 200, 'expiration'], ['操作', 104]]);
+        return this.tableView([
+            ['ステージID', 240, 'id'],
+            ['状態', 160, 'state'],
+            ['有効期限', 200, 'expiration'],
+            ['操作', 104]
+        ]);
     }
 
     /** 選択済みルックアップの表示 */
     get selectedLookupClass() {
         // 操作できない間はSLDSの非活性表示を適用する。
-        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.busy ? ' slds-is-disabled' : '');
+        return (
+            'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.busy ? ' slds-is-disabled' : '')
+        );
     }
 
     /** 選択済みルックアップのフォーカス可否 */
@@ -236,13 +244,17 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
                 }
                 // 接続確認失敗を認証成功や明示的な失効と混同しない
                 this.error = this.authenticationUrl
-                    ? (this.authenticationStatus === 'REQUIRED' ? '' : '認証状態を確認できません。認証をやり直すか、接続設定と権限を確認してください。')
+                    ? this.authenticationStatus === 'REQUIRED'
+                        ? ''
+                        : '認証状態を確認できません。認証をやり直すか、接続設定と権限を確認してください。'
                     : AUTH_URL_ERROR;
                 // 認証を開始できるまでアプリの取得を保留
                 return;
             }
             // 選択済みならIDで照合し、未選択なら保持中の検索語で候補を再取得
-            const response = await execute({ input: { action: 'list', ...(this.appId ? { appId: this.appId } : { term: this.appTerm }) } });
+            const response = await execute({
+                input: { action: 'list', ...(this.appId ? { appId: this.appId } : { term: this.appTerm }) }
+            });
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 // 離脱前の操作による表示変更を防止
@@ -477,7 +489,9 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
         // キーボードで移動した候補をスクロール領域内に表示
         if (this.candidatesOpen && this.activeCandidateIndex >= 0) {
             // 入力のフォーカスは動かさず候補だけを可視化する
-            this.template.querySelector('[role="option"][aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+            this.template
+                .querySelector('[role="option"][aria-selected="true"]')
+                ?.scrollIntoView?.({ block: 'nearest' });
         }
     }
 
@@ -668,7 +682,9 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
         // Enterは強調候補か唯一の候補を確定
         if (event.key === 'Enter') {
             // 複数の候補から自動で先頭を選ばない
-            const option = this.appOptions[this.activeCandidateIndex] || (this.appOptions.length === 1 ? this.appOptions[0] : null);
+            const option =
+                this.appOptions[this.activeCandidateIndex] ||
+                (this.appOptions.length === 1 ? this.appOptions[0] : null);
             // クリックと同じ選択処理へ渡す
             if (option)
                 // 確定した候補をクリック時と同じ選択処理へ渡す
@@ -679,9 +695,12 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
         // 上下キーで候補の範囲を循環する
         const step = event.key === 'ArrowDown' ? 1 : -1;
         // 初回は下キーで先頭、上キーで末尾へ移動
-        this.activeCandidateIndex = this.activeCandidateIndex < 0
-            ? (step > 0 ? 0 : this.appOptions.length - 1)
-            : (this.activeCandidateIndex + step + this.appOptions.length) % this.appOptions.length;
+        this.activeCandidateIndex =
+            this.activeCandidateIndex < 0
+                ? step > 0
+                    ? 0
+                    : this.appOptions.length - 1
+                : (this.activeCandidateIndex + step + this.appOptions.length) % this.appOptions.length;
         // 強調表示と読み上げ対象を同時に更新
         this.appOptions = applicationOptions(this.applications, this.activeCandidateIndex);
     }
@@ -913,9 +932,11 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
                 // 削除失敗を生成失敗と区別
                 phase = '未適用のOAuthログイン情報の削除';
                 // サーバーでIDと状態を再照合してから削除する
-                const deleted = await this.trackChange(execute({
-                    input: stageOperation('deleteStage', app, row, confirmationId.trim()).input
-                }));
+                const deleted = await this.trackChange(
+                    execute({
+                        input: stageOperation('deleteStage', app, row, confirmationId.trim()).input
+                    })
+                );
                 // 離脱または再接続後は後続のAPI送信と画面更新を行わない
                 if (!this.pageConnected || operationVersion !== this.operationVersion)
                     // 離脱前の操作による表示変更を防止
@@ -945,16 +966,20 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
             // 削除中に現れた旧コンシューマ鍵と秘密も残したまま生成しない
             if (rows.length) {
                 // 状態変更後は本人が一覧を確認して整理する
-                this.error = stageBlockingMessage(rows) || '未適用のOAuthログイン情報が残っています。アプリを選択し直して現在の状態を確認してください。';
+                this.error =
+                    stageBlockingMessage(rows) ||
+                    '未適用のOAuthログイン情報が残っています。アプリを選択し直して現在の状態を確認してください。';
                 // 未適用のOAuthログイン情報を残したまま生成しない
                 return;
             }
             // 生成に失敗した場合は適用へ進めない
             phase = '生成';
             // ステージが残っていないことをサーバー側でも再検証
-            const generated = await this.trackChange(execute({
-                input: stageOperation('generate', app, undefined, confirmationId.trim()).input
-            }));
+            const generated = await this.trackChange(
+                execute({
+                    input: stageOperation('generate', app, undefined, confirmationId.trim()).input
+                })
+            );
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 // 離脱前の操作による表示変更を防止
@@ -981,9 +1006,11 @@ export default class ExternalClientAppManager extends TableColumnsMixin(Lightnin
             // 適用の失敗を生成の失敗と区別
             phase = '適用';
             // 今回生成した同じIDだけを適用
-            const applied = await this.trackChange(execute({
-                input: stageOperation('apply', app, stage, confirmationId.trim()).input
-            }));
+            const applied = await this.trackChange(
+                execute({
+                    input: stageOperation('apply', app, stage, confirmationId.trim()).input
+                })
+            );
             // 離脱または再接続後は後続のAPI送信と画面更新を行わない
             if (!this.pageConnected || operationVersion !== this.operationVersion)
                 // 離脱前の操作による表示変更を防止

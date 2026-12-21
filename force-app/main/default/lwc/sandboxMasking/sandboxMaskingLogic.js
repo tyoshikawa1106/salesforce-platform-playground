@@ -19,8 +19,15 @@ export function createInitialTargets(preview) {
     // 初期値が既定対象と重複しないよう照合
     const fixedNames = new Set(standardTargets.map((target) => target.name));
     // 追加対象をAPI名順で既定対象の後ろへ配置
-    const additions = Object.keys(preview).filter((name) => !fixedNames.has(name)).sort()
-        .map((name) => ({ name, label: preview[name].objectLabel, additional: true, removeLabel: `${preview[name].objectLabel}を取り除く` }));
+    const additions = Object.keys(preview)
+        .filter((name) => !fixedNames.has(name))
+        .sort()
+        .map((name) => ({
+            name,
+            label: preview[name].objectLabel,
+            additional: true,
+            removeLabel: `${preview[name].objectLabel}を取り除く`
+        }));
     // 初期応答を編集可能な表示モデルへ変換
     return [...standardTargets, ...additions].map((target) => {
         // 対象に対応するサーバーの件数・項目を取得
@@ -64,29 +71,38 @@ export function createSectionGroups(fields, objectLabel) {
     // 対象の各表に読みやすいラベル順で配置
     const rows = [...fields].sort((first, second) => first.label.localeCompare(second.label, 'ja'));
     // 対象項目があるグループと表だけを返す
-    return groups.map((group) => ({
-        key: group.key,
-        sections: Object.entries(group.labels).map(([key, label]) => {
-            // 項目型と置換方法から表示先を決定
-            const sectionRows = rows.filter((field) => (field.methods[0] === 'DESCRIPTION' ? 'DESCRIPTION' : field.dataType) === key).map((field) => ({
-                value: field.value,
-                label: field.label,
-                method: labels[field.methods[0]]
-            }));
-            // 連絡先が5行を超える場合は表内でスクロール
-            const scrollable = group.key === 'communication' && sectionRows.length > VISIBLE_FIELD_ROWS;
-            // 項目の表示情報をまとめる
-            return {
-                key, label, rows: sectionRows,
-                tableClass: scrollable ? 'c-table c-table-scroll slds-scrollable' : 'c-table',
-                tableRole: scrollable ? 'region' : null,
-                regionLabel: scrollable ? label : null,
-                tabIndex: scrollable ? 0 : null
-            };
-        }).filter((section) => section.rows.length)
-    })).filter((group) => group.sections.length);
+    return groups
+        .map((group) => ({
+            key: group.key,
+            sections: Object.entries(group.labels)
+                .map(([key, label]) => {
+                    // 項目型と置換方法から表示先を決定
+                    const sectionRows = rows
+                        .filter(
+                            (field) => (field.methods[0] === 'DESCRIPTION' ? 'DESCRIPTION' : field.dataType) === key
+                        )
+                        .map((field) => ({
+                            value: field.value,
+                            label: field.label,
+                            method: labels[field.methods[0]]
+                        }));
+                    // 連絡先が5行を超える場合は表内でスクロール
+                    const scrollable = group.key === 'communication' && sectionRows.length > VISIBLE_FIELD_ROWS;
+                    // 項目の表示情報をまとめる
+                    return {
+                        key,
+                        label,
+                        rows: sectionRows,
+                        tableClass: scrollable ? 'c-table c-table-scroll slds-scrollable' : 'c-table',
+                        tableRole: scrollable ? 'region' : null,
+                        regionLabel: scrollable ? label : null,
+                        tabIndex: scrollable ? 0 : null
+                    };
+                })
+                .filter((section) => section.rows.length)
+        }))
+        .filter((group) => group.sections.length);
 }
-
 
 /**
  * 選択済みを除いたラベル・API名の部分一致候補
@@ -98,11 +114,18 @@ export function createSectionGroups(fields, objectLabel) {
  */
 export function additionalOptions(choices, targets, search, pending) {
     // 既定対象と選択中のピルを除き、ピルを外した対象は再選択できる
-    const selected = new Set([...targets.filter(target => !target.additional), ...pending].map(target => target.name));
+    const selected = new Set(
+        [...targets.filter((target) => !target.additional), ...pending].map((target) => target.name)
+    );
     // 入力の大文字・小文字と前後の余白を正規化
     const term = search.trim().toLowerCase();
     // Userと選択済みを除き、API名とラベルで候補を絞り込む
-    return choices.filter(({ label, value }) =>
-        value.toLowerCase() !== 'user' && !selected.has(value) && (label.toLowerCase().includes(term) || value.toLowerCase().includes(term))
-    ).sort((a, b) => a.value.localeCompare(b.value));
+    return choices
+        .filter(
+            ({ label, value }) =>
+                value.toLowerCase() !== 'user' &&
+                !selected.has(value) &&
+                (label.toLowerCase().includes(term) || value.toLowerCase().includes(term))
+        )
+        .sort((a, b) => a.value.localeCompare(b.value));
 }

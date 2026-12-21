@@ -8,7 +8,12 @@ import getPopulatedPreview from '@salesforce/apex/SandboxMaskingController.getPo
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRunWithFields from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
-import { createInitialTargets, createSectionGroups, additionalOptions, VISIBLE_FIELD_ROWS } from './sandboxMaskingLogic';
+import {
+    createInitialTargets,
+    createSectionGroups,
+    additionalOptions,
+    VISIBLE_FIELD_ROWS
+} from './sandboxMaskingLogic';
 
 /**
  * Sandbox マスキング
@@ -20,12 +25,16 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
 
     /** 対象オブジェクトと置換区分ごとに列操作を分離する。 */
     get tableTargets() {
-        const definitions = [['項目名', 160, 'label'], ['API参照名', 180, 'value'], ['置換方法', 280, 'method']];
-        return this.targets.map(target => ({
+        const definitions = [
+            ['項目名', 160, 'label'],
+            ['API参照名', 180, 'value'],
+            ['置換方法', 280, 'method']
+        ];
+        return this.targets.map((target) => ({
             ...target,
-            groups: target.groups.map(group => ({
+            groups: target.groups.map((group) => ({
                 ...group,
-                sections: group.sections.map(section => ({
+                sections: group.sections.map((section) => ({
                     ...section,
                     ...this.tableView(definitions, `${target.name}:${section.key}:`)
                 }))
@@ -164,14 +173,17 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // 候補リストを閉じる
         this.pickerOpen = false;
         // 対象件数・適用項目と手動欄の初期値を取得
-        await this.request(() => this.loadInitialPreview(), ({ preview, choices }) => {
-            // 更新後の項目表の高さを再計測
-            this.observeTablesAfterPreview = true;
-            // 組織定義を表示用のボックスに変換
-            this.targets = createInitialTargets(preview);
-            // 取得した追加候補を検索欄に反映
-            this.choices = choices;
-        });
+        await this.request(
+            () => this.loadInitialPreview(),
+            ({ preview, choices }) => {
+                // 更新後の項目表の高さを再計測
+                this.observeTablesAfterPreview = true;
+                // 組織定義を表示用のボックスに変換
+                this.targets = createInitialTargets(preview);
+                // 取得した追加候補を検索欄に反映
+                this.choices = choices;
+            }
+        );
     }
 
     /** 既定・明示設定のフォームとデータがある追加対象をまとめて初期表示する */
@@ -183,7 +195,7 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // 自動追加分を反映するため設定済みの対象を複製
         const preview = { ...configured };
         // 既に取得した明示設定の対象は再照会しない
-        const names = options.map(option => option.value).filter(name => !Object.hasOwn(preview, name));
+        const names = options.map((option) => option.value).filter((name) => !Object.hasOwn(preview, name));
         // 対象の先頭から入力済み項目のプレビューを取得
         await this.loadPopulatedPages(names, 0, preview, version);
         // 同じ候補を以降のラベル・API名検索にも使用
@@ -260,7 +272,14 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     /** 実行中または初期表示前の編集ロック */
     get editingDisabled() {
         // 確認・送信・受付完了時の入力を抑止
-        return !this.targets.length || this.busy || this.confirming || this.submitting || this.acceptanceUnknown || Boolean(this.message);
+        return (
+            !this.targets.length ||
+            this.busy ||
+            this.confirming ||
+            this.submitting ||
+            this.acceptanceUnknown ||
+            Boolean(this.message)
+        );
     }
 
     /** 絞り込み済みの選択肢にキーボード選択状態を反映する */
@@ -269,15 +288,21 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         if (!this.pickerOpen) return [];
         // 追加済みの対象を候補から外し、API名順に表示する。
         return this.matches.map((item, index) => ({
-            ...item, id: 'mask-option-' + item.value, active: index === this.activeIndex,
-            className: 'slds-media slds-listbox__option slds-listbox__option_entity' + (index === this.activeIndex ? ' slds-has-focus' : '')
+            ...item,
+            id: 'mask-option-' + item.value,
+            active: index === this.activeIndex,
+            className:
+                'slds-media slds-listbox__option slds-listbox__option_entity' +
+                (index === this.activeIndex ? ' slds-has-focus' : '')
         }));
     }
 
     /** 候補の展開状態 */
     get pickerClass() {
         // SLDSの候補表示を展開状態と同期
-        return 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (this.pickerOpen ? ' slds-is-open' : '');
+        return (
+            'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (this.pickerOpen ? ' slds-is-open' : '')
+        );
     }
 
     /** 入力欄に対応するリスト */
@@ -372,8 +397,11 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // モーダルの表示状態を切り替える
         this.showObjectSearch = !this.showObjectSearch;
         // 画面にある追加対象をフォームの表示順に編集する
-        this.pending = this.showObjectSearch ? this.targets.filter(target => target.additional)
-            .map(({ name, label }) => ({ name, label, displayLabel: `${label}（${name}）` })) : [];
+        this.pending = this.showObjectSearch
+            ? this.targets
+                  .filter((target) => target.additional)
+                  .map(({ name, label }) => ({ name, label, displayLabel: `${label}（${name}）` }))
+            : [];
         // 再度開いたときは検索語を空にする。
         this.search = '';
         // 前回の選択位置と候補リストを閉じる。
@@ -479,10 +507,16 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // 表示候補の末尾を取得
         const last = options.length - 1;
         // 移動先をリストの範囲に収める
-        this.activeIndex = event.key === 'ArrowDown' ? Math.min(last, this.activeIndex + 1)
-            : (this.activeIndex < 0 ? last : Math.max(0, this.activeIndex - 1));
+        this.activeIndex =
+            event.key === 'ArrowDown'
+                ? Math.min(last, this.activeIndex + 1)
+                : this.activeIndex < 0
+                  ? last
+                  : Math.max(0, this.activeIndex - 1);
         // 強調した候補をリストの表示範囲内に収める
-        this.template.querySelector(`[data-name="${options[this.activeIndex].value}"][role="option"]`)?.scrollIntoView?.({ block: 'nearest' });
+        this.template
+            .querySelector(`[data-name="${options[this.activeIndex].value}"][role="option"]`)
+            ?.scrollIntoView?.({ block: 'nearest' });
     }
 
     /** 候補を選択し、次の検索に進む */
@@ -514,10 +548,13 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     /** 選択または並び順に変更があるときに確定できる */
     get addDisabled() {
         // 現在追加されている対象だけを抽出
-        const current = this.targets.filter(target => target.additional);
+        const current = this.targets.filter((target) => target.additional);
         // 編集可否と変更の有無から反映可否を判定
-        return this.editingDisabled || (current.length === this.pending.length &&
-                current.every((target, index) => target.name === this.pending[index].name));
+        return (
+            this.editingDisabled ||
+            (current.length === this.pending.length &&
+                current.every((target, index) => target.name === this.pending[index].name))
+        );
     }
 
     /** 新規対象の件数・自動項目を取得し、追加対象をピル順に反映 */
@@ -527,26 +564,43 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // フォームの読込中は候補一覧を閉じる
         this.closePicker();
         // 対象名から現在の選択内容を参照できるように整理
-        const existing = new Map(this.targets.map(target => [target.name, target]));
+        const existing = new Map(this.targets.map((target) => [target.name, target]));
         // 全対象の読込に成功したときだけフォームを更新
-        await this.request(() => Promise.all(this.pending.map(async ({ name, label }) => {
-            // 選択を維持した対象は編集済みの手動入力も引き継ぐ
-            if (existing.has(name)) return existing.get(name);
-            // 既存のプレビューと同じ権限・条件で対象ごとの情報を取得
-            const [count, fields] = await Promise.all([getAdditionalCount({ objectName: name }), getFields({ objectName: name })]);
-            // 自動項目がない場合だけ手動設定を必須にする
-            return { name, label, count, groups: createSectionGroups(fields, label),
-                additional: true, removeLabel: `${label}を取り除く`, manualRequired: !fields.length, manualInput: '' };
-        })), (targets) => {
-            // 更新後の項目表の高さを再計測
-            this.observeTablesAfterPreview = true;
-            // 既定対象の後ろに確定したピルと同じ順番で並べる
-            this.targets = [...this.targets.filter(target => !target.additional), ...targets];
-            // 反映済みの選択を消去
-            this.pending = [];
-            // 確定した検索欄を閉じる
-            this.showObjectSearch = false;
-        });
+        await this.request(
+            () =>
+                Promise.all(
+                    this.pending.map(async ({ name, label }) => {
+                        // 選択を維持した対象は編集済みの手動入力も引き継ぐ
+                        if (existing.has(name)) return existing.get(name);
+                        // 既存のプレビューと同じ権限・条件で対象ごとの情報を取得
+                        const [count, fields] = await Promise.all([
+                            getAdditionalCount({ objectName: name }),
+                            getFields({ objectName: name })
+                        ]);
+                        // 自動項目がない場合だけ手動設定を必須にする
+                        return {
+                            name,
+                            label,
+                            count,
+                            groups: createSectionGroups(fields, label),
+                            additional: true,
+                            removeLabel: `${label}を取り除く`,
+                            manualRequired: !fields.length,
+                            manualInput: ''
+                        };
+                    })
+                ),
+            (targets) => {
+                // 更新後の項目表の高さを再計測
+                this.observeTablesAfterPreview = true;
+                // 既定対象の後ろに確定したピルと同じ順番で並べる
+                this.targets = [...this.targets.filter((target) => !target.additional), ...targets];
+                // 反映済みの選択を消去
+                this.pending = [];
+                // 確定した検索欄を閉じる
+                this.showObjectSearch = false;
+            }
+        );
         // 再試行時は選択を維持し、成功時はヘッダーボタンへ戻る
         if (this.isConnected && !this.editingDisabled) (this.refs.objectSearch ?? this.refs.addButton)?.focus();
     }
@@ -556,7 +610,9 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // 対象の追加・変更を許可する状態か確認
         if (this.editingDisabled) return;
         // 既定対象を保持して該当する追加ボックスだけ削除
-        this.targets = this.targets.filter((target) => !target.additional || target.name !== event.currentTarget.dataset.name);
+        this.targets = this.targets.filter(
+            (target) => !target.additional || target.name !== event.currentTarget.dataset.name
+        );
         // 前の操作のエラーを消去
         this.error = '';
     }
@@ -651,12 +707,16 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
         // 送信後の失敗を含めて受付状態を管理
         try {
             // 検証済みの手動入力と追加対象をApexに送信
-            await this.request(() => startRunWithFields({ fieldsByObject }), () => {
-                // 今回の操作を対象別の入力状態へ反映
-                this.targets = this.targets.map((target) => ({ ...target, manualInput: '' }));
-                // 受付完了と結果通知の方法を表示
-                this.message = '実行を受け付けました。全対象の処理後に実行ユーザーのChatterフィードに結果を投稿します。';
-            });
+            await this.request(
+                () => startRunWithFields({ fieldsByObject }),
+                () => {
+                    // 今回の操作を対象別の入力状態へ反映
+                    this.targets = this.targets.map((target) => ({ ...target, manualInput: '' }));
+                    // 受付完了と結果通知の方法を表示
+                    this.message =
+                        '実行を受け付けました。全対象の処理後に実行ユーザーのChatterフィードに結果を投稿します。';
+                }
+            );
         } finally {
             // ジョブ受付の待機状態を解除
             this.submitting = false;

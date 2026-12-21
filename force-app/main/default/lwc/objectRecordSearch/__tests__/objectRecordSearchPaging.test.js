@@ -24,9 +24,11 @@ describe('c-object-record-search paging and sorting', () => {
         element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]').click();
         await flushPromises();
 
-        expect(refreshApex).toHaveBeenCalledWith(expect.objectContaining({
-            error: expect.objectContaining({ body: { message: '新しい条件の検索に失敗' } })
-        }));
+        expect(refreshApex).toHaveBeenCalledWith(
+            expect.objectContaining({
+                error: expect.objectContaining({ body: { message: '新しい条件の検索に失敗' } })
+            })
+        );
         expect(searchRecords.getLastConfig().request.searchTerm).toBe('Other');
     });
 
@@ -43,7 +45,9 @@ describe('c-object-record-search paging and sorting', () => {
         button.click();
         await flushPromises();
 
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得エラー');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '再取得エラー'
+        );
         expect(button.disabled).toBe(false);
         expect(findButton(element, '検索').disabled).toBe(false);
         await expect(element).toBeAccessible();
@@ -54,15 +58,20 @@ describe('c-object-record-search paging and sorting', () => {
 
     it.each(['search', 'sort'])('preserves the next page after unchanged %s criteria', async (action) => {
         const element = createComponent();
-        searchRecords.emit({ ...searchResponse, hasNextPage: true, paginationCursor: 'standard-cursor', nextIndex: 50 });
+        searchRecords.emit({
+            ...searchResponse,
+            hasNextPage: true,
+            paginationCursor: 'standard-cursor',
+            nextIndex: 50
+        });
         await flushPromises();
 
         if (action === 'search') {
             findButton(element, '検索').click();
         } else {
-            element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
-                new CustomEvent('sort', { detail: { fieldName: 'recordUrl', sortDirection: 'asc' } })
-            );
+            element.shadowRoot
+                .querySelector('lightning-datatable')
+                .dispatchEvent(new CustomEvent('sort', { detail: { fieldName: 'recordUrl', sortDirection: 'asc' } }));
         }
         await flushPromises();
 
@@ -70,12 +79,21 @@ describe('c-object-record-search paging and sorting', () => {
         expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
         findButton(element, '次へ').click();
         await flushPromises();
-        expect(searchRecords.getLastConfig().request).toMatchObject({ pageNumber: 2, paginationCursor: 'standard-cursor', startIndex: 50 });
+        expect(searchRecords.getLastConfig().request).toMatchObject({
+            pageNumber: 2,
+            paginationCursor: 'standard-cursor',
+            startIndex: 50
+        });
     });
 
     it('blocks repeated page actions until the response arrives', async () => {
         const element = createComponent();
-        searchRecords.emit({ ...searchResponse, hasNextPage: true, paginationCursor: 'standard-cursor', nextIndex: 50 });
+        searchRecords.emit({
+            ...searchResponse,
+            hasNextPage: true,
+            paginationCursor: 'standard-cursor',
+            nextIndex: 50
+        });
         await flushPromises();
 
         const nextButton = findButton(element, '次へ');
@@ -83,16 +101,30 @@ describe('c-object-record-search paging and sorting', () => {
         nextButton.click();
         await flushPromises();
 
-        expect(searchRecords.getLastConfig().request).toMatchObject({ pageNumber: 2, paginationCursor: 'standard-cursor', startIndex: 50 });
+        expect(searchRecords.getLastConfig().request).toMatchObject({
+            pageNumber: 2,
+            paginationCursor: 'standard-cursor',
+            startIndex: 50
+        });
         expect(findButton(element, '次へ').disabled).toBe(true);
         expect(findButton(element, '前へ').disabled).toBe(true);
 
-        searchRecords.emit({ ...searchResponse, pageNumber: 2, hasNextPage: true, paginationCursor: 'standard-cursor', nextIndex: 100 });
+        searchRecords.emit({
+            ...searchResponse,
+            pageNumber: 2,
+            hasNextPage: true,
+            paginationCursor: 'standard-cursor',
+            nextIndex: 100
+        });
         await flushPromises();
         expect(findButton(element, '次へ').disabled).toBe(false);
         findButton(element, '次へ').click();
         await flushPromises();
-        expect(searchRecords.getLastConfig().request).toMatchObject({ pageNumber: 3, paginationCursor: 'standard-cursor', startIndex: 100 });
+        expect(searchRecords.getLastConfig().request).toMatchObject({
+            pageNumber: 3,
+            paginationCursor: 'standard-cursor',
+            startIndex: 100
+        });
     });
 
     it('allows retry after a failed search without waiting on unchanged criteria', async () => {
@@ -145,7 +177,8 @@ describe('c-object-record-search paging and sorting', () => {
             request: {
                 metricKey: 'accounts',
                 searchTerm: 'Acme',
-                paginationCursor: null, startIndex: 0,
+                paginationCursor: null,
+                startIndex: 0,
                 sortBy: 'Name',
                 sortDirection: 'asc',
                 pageNumber: 1
@@ -159,9 +192,7 @@ describe('c-object-record-search paging and sorting', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        const datatable = element.shadowRoot.querySelector(
-            'lightning-datatable'
-        );
+        const datatable = element.shadowRoot.querySelector('lightning-datatable');
         datatable.dispatchEvent(
             new CustomEvent('sort', {
                 detail: {
@@ -178,7 +209,8 @@ describe('c-object-record-search paging and sorting', () => {
             request: {
                 metricKey: 'accounts',
                 searchTerm: '',
-                paginationCursor: null, startIndex: 0,
+                paginationCursor: null,
+                startIndex: 0,
                 sortBy: 'Industry',
                 sortDirection: 'desc',
                 pageNumber: 1
@@ -188,15 +220,30 @@ describe('c-object-record-search paging and sorting', () => {
 
     it('discards the old cursor when refreshing a later page', async () => {
         const element = createComponent();
-        searchRecords.emit({ ...searchResponse, hasNextPage: true, paginationCursor: 'standard-cursor', nextIndex: 50 });
+        searchRecords.emit({
+            ...searchResponse,
+            hasNextPage: true,
+            paginationCursor: 'standard-cursor',
+            nextIndex: 50
+        });
         await flushPromises();
         findButton(element, '次へ').click();
         await flushPromises();
-        searchRecords.emit({ ...searchResponse, pageNumber: 2, hasNextPage: false, paginationCursor: 'standard-cursor', nextIndex: 100 });
+        searchRecords.emit({
+            ...searchResponse,
+            pageNumber: 2,
+            hasNextPage: false,
+            paginationCursor: 'standard-cursor',
+            nextIndex: 100
+        });
         await flushPromises();
         element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]').click();
         await flushPromises();
-        expect(searchRecords.getLastConfig().request).toMatchObject({ paginationCursor: null, startIndex: 0, pageNumber: 1 });
+        expect(searchRecords.getLastConfig().request).toMatchObject({
+            paginationCursor: null,
+            startIndex: 0,
+            pageNumber: 1
+        });
     });
 
     it('shows an explicit notice when the result reaches the display limit', async () => {
@@ -215,7 +262,8 @@ describe('c-object-record-search paging and sorting', () => {
         searchRecords.emit({
             ...searchResponse,
             hasNextPage: true,
-            paginationCursor: 'standard-cursor', nextIndex: 50
+            paginationCursor: 'standard-cursor',
+            nextIndex: 50
         });
         await flushPromises();
 
@@ -229,7 +277,8 @@ describe('c-object-record-search paging and sorting', () => {
             request: {
                 metricKey: 'accounts',
                 searchTerm: '',
-                paginationCursor: 'standard-cursor', startIndex: 50,
+                paginationCursor: 'standard-cursor',
+                startIndex: 50,
                 sortBy: 'Name',
                 sortDirection: 'asc',
                 pageNumber: 2
@@ -241,7 +290,8 @@ describe('c-object-record-search paging and sorting', () => {
             records: [],
             pageNumber: 2,
             hasNextPage: false,
-            paginationCursor: 'standard-cursor', nextIndex: 0
+            paginationCursor: 'standard-cursor',
+            nextIndex: 0
         });
         await flushPromises();
 
@@ -254,7 +304,8 @@ describe('c-object-record-search paging and sorting', () => {
             request: {
                 metricKey: 'accounts',
                 searchTerm: '',
-                paginationCursor: null, startIndex: 0,
+                paginationCursor: null,
+                startIndex: 0,
                 sortBy: 'Name',
                 sortDirection: 'asc',
                 pageNumber: 1
@@ -269,7 +320,14 @@ it('空の後続ページから前へ戻れる', async () => {
     await flushPromises();
     findButton(element, '次へ').click();
     await flushPromises();
-    searchRecords.emit({ ...searchResponse, pageNumber: 2, records: [], hasNextPage: false, paginationCursor: 'cursor', nextIndex: 0 });
+    searchRecords.emit({
+        ...searchResponse,
+        pageNumber: 2,
+        records: [],
+        hasNextPage: false,
+        paginationCursor: 'cursor',
+        nextIndex: 0
+    });
     await flushPromises();
     expect(element.shadowRoot.textContent).toContain('このページに表示できるレコードはありません。');
     expect(findButton(element, '前へ').disabled).toBe(false);

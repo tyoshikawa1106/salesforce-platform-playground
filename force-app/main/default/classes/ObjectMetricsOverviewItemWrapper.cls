@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewItemWrapper {
-
     // LWC 側のカード設定と突き合わせるための安定したキー
     @AuraEnabled
     public String key { get; private set; }
@@ -33,7 +32,10 @@ public with sharing class ObjectMetricsOverviewItemWrapper {
      * @param definition LWC 側のカード設定と対応するオブジェクト定義
      * @param metricCount 表示上限情報を含む件数結果
      */
-    public ObjectMetricsOverviewItemWrapper(ObjectMetricCatalog.MetricDefinition definition, ObjectMetricsOverviewService.ObjectMetricCount metricCount) {
+    public ObjectMetricsOverviewItemWrapper(
+        ObjectMetricCatalog.MetricDefinition definition,
+        ObjectMetricsOverviewService.ObjectMetricCount metricCount
+    ) {
         // LWC 側のカード設定と突き合わせるキーを返す
         this.key = definition.key;
         // カードの見出しへ表示するラベルを返す

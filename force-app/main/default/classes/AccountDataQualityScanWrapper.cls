@@ -2,7 +2,6 @@
  * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanWrapper {
-
     // オブジェクト参照権限不足の案内。通常応答では空文字列
     @AuraEnabled
     public String accessErrorMessage { get; private set; }
@@ -98,7 +97,9 @@ public with sharing class AccountDataQualityScanWrapper {
     private static String describeScanSaveReason(List<String> names, String message, StatusCode code) {
         List<String> labels = new List<String>();
         if (names != null) {
-            Map<String, Schema.SObjectField> fields = DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+            Map<String, Schema.SObjectField> fields = DataQualityScan__c.SObjectType.getDescribe(
+                SObjectDescribeOptions.DEFERRED
+            ).fields.getMap();
             for (String name : names) {
                 Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
                 if (field?.isAccessible() == true) {
@@ -124,7 +125,9 @@ public with sharing class AccountDataQualityScanWrapper {
                 reasons.add(reason);
             }
         }
-        return reasons.isEmpty() ? 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。' : String.join(reasons, '\n');
+        return reasons.isEmpty()
+            ? 'スキャンの受付情報を保存できませんでした。スキャン結果の作成権限と入力規則を確認してください。'
+            : String.join(reasons, '\n');
     }
 
     /**

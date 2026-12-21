@@ -2,19 +2,27 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingService {
-
     private SandboxMaskingObjectService objects;
     private SandboxMaskingManualFieldService manual;
     private SandboxMaskingStandardRules standard;
 
-    private static final List<String> STANDARD_ORDER = new List<String>{'Account', 'Contact', 'Lead', 'Task', 'Event'};
+    private static final List<String> STANDARD_ORDER = new List<String>{
+        'Account',
+        'Contact',
+        'Lead',
+        'Task',
+        'Event'
+    };
     @TestVisible
     private static OrganizationContext currentOrganization = new OrganizationContext();
     // 画面は現在の判定元を使い、バッチは受付時の判定元を次のトランザクションへ渡す
     private OrganizationContext organization;
 
     /** 組織判定の有効期間を決める実行経路 */
-    public enum Execution { SCREEN, BATCH }
+    public enum Execution {
+        SCREEN,
+        BATCH
+    }
 
     /**
      * マスキング対象の判定処理を設定
@@ -76,7 +84,8 @@ public with sharing class SandboxMaskingService {
         // 画面と判定元を保持していない旧ジョブでは実行時点の判定元を使う
         OrganizationContext context = this.organization ?? currentOrganization;
         // 権限を一意に確認できる場合にだけ全件更新を許可
-        Boolean allowed = permissions != null && permissions.size() == 1 && permissions[0]?.PermissionsModifyAllData == true;
+        Boolean allowed =
+            permissions != null && permissions.size() == 1 && permissions[0]?.PermissionsModifyAllData == true;
         // 実行先と更新権限の両方を検証
         checkAccess(context.isSandbox(), allowed);
     }
@@ -86,7 +95,6 @@ public with sharing class SandboxMaskingService {
      */
     @TestVisible
     private virtual class OrganizationContext {
-
         /**
          * 実行時点の組織区分の取得
          * @return 実行トランザクションの組織が Sandbox の場合 true
@@ -107,7 +115,9 @@ public with sharing class SandboxMaskingService {
             throw new MaskingException('スクラッチ組織または Sandbox でのみ実行できます。');
         }
         if (canModifyAllData != true) {
-            throw new MaskingException('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。');
+            throw new MaskingException(
+                '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。'
+            );
         }
     }
 
@@ -179,7 +189,9 @@ public with sharing class SandboxMaskingService {
         List<SandboxMaskingWrapper> fields = new List<SandboxMaskingWrapper>();
         for (String name : rules.keySet()) {
             Schema.DescribeFieldResult field = available.get(name).getDescribe();
-            SandboxMaskingWrapper option = new SandboxMaskingWrapper(field.getLabel(), name, new List<String>{rules.get(name)});
+            SandboxMaskingWrapper option = new SandboxMaskingWrapper(field.getLabel(), name, new List<String>{
+                rules.get(name)
+            });
             option.dataType = String.valueOf(field.getType()).toUpperCase();
             fields.add(option);
         }
@@ -192,8 +204,9 @@ public with sharing class SandboxMaskingService {
      * @return 個人取引先に対応する Contact を除く条件
      */
     public String getRecordFilter(String objectName) {
-        return objectName == 'Contact' && SandboxMaskingStandardRules.usesPersonAccounts() ? ' WHERE' +
-            ' IsPersonAccount = false' : '';
+        return objectName == 'Contact' && SandboxMaskingStandardRules.usesPersonAccounts()
+            ? ' WHERE' + ' IsPersonAccount = false'
+            : '';
     }
 
     /**
@@ -219,7 +232,6 @@ public with sharing class SandboxMaskingService {
      * 検証済みの対象と実行条件に一致する件数
      */
     public class TargetCount {
-
         public Schema.DescribeSObjectResult info;
         public Integer recordCount;
 
@@ -237,13 +249,15 @@ public with sharing class SandboxMaskingService {
     }
 
     /** 既定の表示対象と、自動マスキングできる追加候補の区分 */
-    public enum PreviewMode { CONFIGURED, AUTOMATIC_ONLY }
+    public enum PreviewMode {
+        CONFIGURED,
+        AUTOMATIC_ONLY
+    }
 
     /**
      * マスキング確認画面の入力検証と表示内容の組み立て
      */
     public class PreviewBuilder {
-
         private SandboxMaskingService service;
 
         /**
@@ -278,7 +292,9 @@ public with sharing class SandboxMaskingService {
          * @return 正規API名別のプレビュー
          */
         public Map<String, SandboxMaskingPreviewWrapper> buildPreview(
-            List<TargetCount> rows, Map<String, List<String>> initialFields, PreviewMode mode
+            List<TargetCount> rows,
+            Map<String, List<String>> initialFields,
+            PreviewMode mode
         ) {
             // 自動選択のみを表示するか判定
             Boolean automaticOnly = mode == PreviewMode.AUTOMATIC_ONLY;

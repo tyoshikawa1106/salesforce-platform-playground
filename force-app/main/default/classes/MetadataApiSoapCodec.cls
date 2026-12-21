@@ -2,7 +2,6 @@
  * 共通クラス: Metadata API SOAP メッセージ変換
  */
 public with sharing class MetadataApiSoapCodec {
-
     private static final String SOAP_NS = 'http://schemas.xmlsoap.org/soap/envelope/';
     private static final String METADATA_NS = 'http://soap.sforce.com/2006/04/metadata';
     private static final String XSI_NS = 'http://www.w3.org/2001/XMLSchema-instance';
@@ -30,7 +29,10 @@ public with sharing class MetadataApiSoapCodec {
      */
     public String serializeRequest(Dom.Document doc) {
         String xml = doc.toXmlString().replace('{', '&#123;');
-        return xml.replace('<met:sessionId>&#123;!$Credential.OAuthToken}</met:sessionId>', '<met:sessionId>{!$Credential.OAuthToken}</met:sessionId>');
+        return xml.replace(
+            '<met:sessionId>&#123;!$Credential.OAuthToken}</met:sessionId>',
+            '<met:sessionId>{!$Credential.OAuthToken}</met:sessionId>'
+        );
     }
 
     /**
@@ -64,9 +66,17 @@ public with sharing class MetadataApiSoapCodec {
         // 対象の完全名を同じ要素に保持
         field.addChildElement('fullName', METADATA_NS, 'met').addTextNode(fullName);
         // 分類以外の標準項目定義を送信しない
-        for (String key : new List<String>{'businessOwnerGroup', 'businessOwnerUser', 'businessStatus', 'complianceGroup', 'securityClassification'}) {
+        for (
+            String key : new List<String>{
+                'businessOwnerGroup',
+                'businessOwnerUser',
+                'businessStatus',
+                'complianceGroup',
+                'securityClassification'
+            }
+        ) {
             // 明示解除は空のXML要素として送信
-            field.addChildElement(key, METADATA_NS, 'met').addTextNode((String)metadata.get(key) ?? '');
+            field.addChildElement(key, METADATA_NS, 'met').addTextNode((String) metadata.get(key) ?? '');
         }
     }
 
@@ -77,7 +87,11 @@ public with sharing class MetadataApiSoapCodec {
      * @return 項目の完全名ごとの更新結果。成功は空文字、失敗はその理由
      */
     public Map<String, String> readUpdateResults(HttpResponse response, Set<String> expectedNames) {
-        Dom.XmlNode operation = readOperation(response, 'updateMetadataResponse', '[OE-SAVE-UNCONFIRMED] Metadata APIの更新結果を確認できませんでした。最新状態を再取得してください。');
+        Dom.XmlNode operation = readOperation(
+            response,
+            'updateMetadataResponse',
+            '[OE-SAVE-UNCONFIRMED] Metadata APIの更新結果を確認できませんでした。最新状態を再取得してください。'
+        );
         Map<String, String> results = new Map<String, String>();
         for (Dom.XmlNode result : operation.getChildElements()) {
             String fullName = result.getChildElement('fullName', METADATA_NS)?.getText();
@@ -87,7 +101,9 @@ public with sharing class MetadataApiSoapCodec {
             results.put(fullName, readUpdateStatus(result));
         }
         if (results.keySet() != expectedNames) {
-            throw new SalesforceApiClient.IntegrationException('Metadata APIの更新結果に不足があります。最新状態を再取得してください。');
+            throw new SalesforceApiClient.IntegrationException(
+                'Metadata APIの更新結果に不足があります。最新状態を再取得してください。'
+            );
         }
         return results;
     }
@@ -151,14 +167,18 @@ public with sharing class MetadataApiSoapCodec {
      */
     private Dom.XmlNode readBody(HttpResponse response) {
         if (String.isBlank(response?.getBody())) {
-            throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。');
+            throw new SalesforceApiClient.IntegrationException(
+                'Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。'
+            );
         }
         try {
             Dom.Document doc = new Dom.Document();
             doc.load(response.getBody());
             return doc.getRootElement().getChildElement('Body', SOAP_NS);
         } catch (Exception e) {
-            throw new SalesforceApiClient.IntegrationException('Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。');
+            throw new SalesforceApiClient.IntegrationException(
+                'Metadata APIの応答形式を確認できませんでした。最新状態を再取得してください。'
+            );
         }
     }
 
@@ -188,5 +208,4 @@ public with sharing class MetadataApiSoapCodec {
             copyDefinitionElement(child, target);
         }
     }
-
 }

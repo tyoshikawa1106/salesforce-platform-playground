@@ -9,13 +9,21 @@ import getPopulatedPreview from '@salesforce/apex/SandboxMaskingController.getPo
 import getPreview from '@salesforce/apex/SandboxMaskingController.getPreview';
 import startRun from '@salesforce/apex/SandboxMaskingController.startRunWithFields';
 
-jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalObjects', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalCount', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalObjects', () => ({ default: jest.fn() }), {
+    virtual: true
+});
+jest.mock('@salesforce/apex/SandboxMaskingController.getAdditionalCount', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 jest.mock('@salesforce/apex/SandboxMaskingController.getFields', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('lightning/confirm', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
-jest.mock('@salesforce/apex/SandboxMaskingController.getPopulatedPreview', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.getPopulatedPreview', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 jest.mock('@salesforce/apex/SandboxMaskingController.getPreview', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/SandboxMaskingController.startRunWithFields', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/SandboxMaskingController.startRunWithFields', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 /**
  * 非同期処理と画面の更新を待つ
@@ -32,7 +40,7 @@ async function flush() {
 async function mount() {
     const element = createElement('c-sandbox-masking', { is: SandboxMasking });
     document.body.appendChild(element);
-    await new Promise(resolve => require('timers').setImmediate(resolve));
+    await new Promise((resolve) => require('timers').setImmediate(resolve));
     return element;
 }
 
@@ -51,7 +59,7 @@ async function searchFor(root, term) {
 }
 
 function buttonByLabel(root, label) {
-    return [...root.querySelectorAll('lightning-button')].find(button => button.label === label);
+    return [...root.querySelectorAll('lightning-button')].find((button) => button.label === label);
 }
 
 describe('Sandboxマスキング', () => {
@@ -59,7 +67,9 @@ describe('Sandboxマスキング', () => {
         getAdditionalObjects.mockResolvedValue([]);
         getPopulatedPreview.mockResolvedValue({});
         const customerFields = [{ label: 'メール', value: 'Email', dataType: 'EMAIL', methods: ['EMAIL'] }];
-        const activityFields = [{ label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }];
+        const activityFields = [
+            { label: '説明', value: 'Description', dataType: 'TEXTAREA', methods: ['DESCRIPTION'] }
+        ];
         getPreview.mockResolvedValue({
             Account: { recordCount: 4, fields: customerFields },
             Contact: { recordCount: 6, fields: customerFields },
@@ -95,7 +105,11 @@ describe('Sandboxマスキング', () => {
         const element = await mount();
         const root = element.shadowRoot;
         expect([...root.querySelectorAll('main section h2')].map((h) => h.textContent)).toEqual([
-            '取引先 - Account（4件）', '取引先責任者 - Contact（6件）', 'リード - Lead（1件）', 'ToDo - Task（2件）', '行動 - Event（3件）'
+            '取引先 - Account（4件）',
+            '取引先責任者 - Contact（6件）',
+            'リード - Lead（1件）',
+            'ToDo - Task（2件）',
+            '行動 - Event（3件）'
         ]);
         const boxes = root.querySelectorAll('section.slds-box');
         expect(boxes).toHaveLength(5);
@@ -104,7 +118,9 @@ describe('Sandboxマスキング', () => {
             expect(box.querySelector('table').parentElement.hasAttribute('tabindex')).toBe(false);
             expect(box.querySelector('[data-group="activity"] h3').textContent).toBe('活動情報');
             expect([...box.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
-                '説明', 'Description', '********'
+                '説明',
+                'Description',
+                '********'
             ]);
         }
         expect(root.querySelector('header').nextElementSibling.contains(boxes[0])).toBe(true);
@@ -112,18 +128,29 @@ describe('Sandboxマスキング', () => {
             const table = box.querySelector('table');
             expect(table.parentElement.hasAttribute('tabindex')).toBe(false);
             expect(box.querySelector('h3').textContent).toBe('メール型項目');
-            expect([...table.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['項目名', 'API参照名', '置換方法']);
+            expect([...table.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual([
+                '項目名',
+                'API参照名',
+                '置換方法'
+            ]);
             expect([...table.querySelector('tbody tr').children].map((cell) => cell.textContent)).toEqual([
-                'メール', 'Email', '架空メール（レコード ID@example.com）'
+                'メール',
+                'Email',
+                '架空メール（レコード ID@example.com）'
             ]);
         }
-        expect([...root.querySelectorAll('header lightning-button')].map(button => button.label)).toEqual(['オブジェクトを追加', 'マスキングを実行']);
+        expect([...root.querySelectorAll('header lightning-button')].map((button) => button.label)).toEqual([
+            'オブジェクトを追加',
+            'マスキングを実行'
+        ]);
         const run = buttonByLabel(root, 'マスキングを実行');
         expect(getPreview).toHaveBeenCalledTimes(1);
         run.click();
         run.click();
         expect(LightningConfirm.open).toHaveBeenCalledTimes(1);
-        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('16件') }));
+        expect(LightningConfirm.open).toHaveBeenCalledWith(
+            expect.objectContaining({ message: expect.stringContaining('16件') })
+        );
         expect(startRun).not.toHaveBeenCalled();
         await flush();
         expect(startRun).toHaveBeenCalledTimes(1);
@@ -135,7 +162,10 @@ describe('Sandboxマスキング', () => {
 
     it.each(['EMAIL', 'PHONE'])('%sの表は6行目からスクロールする', (type) => {
         const fields = Array.from({ length: 6 }, (_, index) => ({
-            label: String(index), value: String(index), dataType: type, methods: [type]
+            label: String(index),
+            value: String(index),
+            dataType: type,
+            methods: [type]
         }));
         for (const count of [5, 6]) {
             const [group] = createSectionGroups(fields.slice(0, count), '取引先');
@@ -146,12 +176,15 @@ describe('Sandboxマスキング', () => {
 
     it('手動設定の編集中は表の高さ監視を張り直さず、離脱時に解除する', async () => {
         const preview = await getPreview();
-        preview.Account.fields = Array.from({length:6}, (_, index) => ({
-            label: String(index), value: 'Phone' + index, dataType:'PHONE', methods:['PHONE']
+        preview.Account.fields = Array.from({ length: 6 }, (_, index) => ({
+            label: String(index),
+            value: 'Phone' + index,
+            dataType: 'PHONE',
+            methods: ['PHONE']
         }));
         getPreview.mockResolvedValue(preview);
         const previous = global.ResizeObserver;
-        const observer = {observe:jest.fn(), disconnect:jest.fn()};
+        const observer = { observe: jest.fn(), disconnect: jest.fn() };
         global.ResizeObserver = jest.fn(() => observer);
         try {
             const element = await mount();
@@ -172,29 +205,42 @@ describe('Sandboxマスキング', () => {
         const inputs = element.shadowRoot.querySelectorAll('lightning-textarea');
         expect(inputs[0].label).toBe('項目のAPI名（カンマまたは改行区切り）');
         expect(inputs[0].fieldLevelHelp).toBe('テキスト、テキストエリア、ロングテキストエリア');
-        expect([...inputs].map((input) => input.dataset.object)).toEqual(['Account', 'Contact', 'Lead', 'Task', 'Event']);
+        expect([...inputs].map((input) => input.dataset.object)).toEqual([
+            'Account',
+            'Contact',
+            'Lead',
+            'Task',
+            'Event'
+        ]);
         edit(inputs[0], 'Memo__c,Code__c');
         edit(inputs[4], 'MissingField__c');
-        startRun.mockRejectedValueOnce({body:{message:'Event.MissingField__c：項目が存在しません。'}});
+        startRun.mockRejectedValueOnce({ body: { message: 'Event.MissingField__c：項目が存在しません。' } });
         const run = buttonByLabel(element.shadowRoot, 'マスキングを実行');
         run.click();
         await flush();
-        expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Account:'Memo__c,Code__c', Event:'MissingField__c'}});
+        expect(startRun).toHaveBeenCalledWith({
+            fieldsByObject: { Account: 'Memo__c,Code__c', Event: 'MissingField__c' }
+        });
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('Event.MissingField__c');
         const restored = element.shadowRoot.querySelectorAll('lightning-textarea');
         expect(restored[0].value).toBe('Memo__c,Code__c');
         edit(restored[4], 'Note__c\nMemo__c');
         run.click();
         await flush();
-        expect(startRun).toHaveBeenLastCalledWith({fieldsByObject:{Account:'Memo__c,Code__c', Event:'Note__c\nMemo__c'}});
+        expect(startRun).toHaveBeenLastCalledWith({
+            fieldsByObject: { Account: 'Memo__c,Code__c', Event: 'Note__c\nMemo__c' }
+        });
         expect(element.shadowRoot.querySelector('lightning-textarea')).toBeNull();
         const locked = element.shadowRoot.querySelectorAll('.c-locked-control textarea');
         expect(locked).toHaveLength(5);
-        expect([...locked].every(field => field.disabled && field.value === '')).toBe(true);
+        expect([...locked].every((field) => field.disabled && field.value === '')).toBe(true);
     });
 
     it('商談とカスタムオブジェクトを追加し、空欄・重複を防いで削除後の対象だけを送る', async () => {
-        getAdditionalObjects.mockResolvedValue([{value:'Opportunity', label:'商談'}, {value:'Survey__c', label:'調査'}]);
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'Opportunity', label: '商談' },
+            { value: 'Survey__c', label: '調査' }
+        ]);
         getAdditionalCount.mockResolvedValue(3);
         getFields.mockResolvedValue([]);
         const element = await mount();
@@ -228,7 +274,10 @@ describe('Sandboxマスキング', () => {
         search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
         expect(getAdditionalCount).not.toHaveBeenCalled();
-        expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(['Opportunity', 'Survey__c']);
+        expect([...root.querySelectorAll('lightning-pill')].map((item) => item.name)).toEqual([
+            'Opportunity',
+            'Survey__c'
+        ]);
         clickLabel('OK');
         await flush();
         await flush();
@@ -241,26 +290,36 @@ describe('Sandboxマスキング', () => {
         edit(opportunity, 'Memo__c');
         clickLabel('オブジェクトを追加');
         await flush();
-        expect([...root.querySelectorAll('lightning-pill')].map(item => item.name)).toEqual(['Opportunity', 'Survey__c']);
+        expect([...root.querySelectorAll('lightning-pill')].map((item) => item.name)).toEqual([
+            'Opportunity',
+            'Survey__c'
+        ]);
         await searchFor(root, '商談');
         expect(root.querySelectorAll('[role="option"]')).toHaveLength(0);
-        expect(root.querySelector('[role="dialog"] [role="status"]').textContent).toContain('該当するオブジェクトがありません');
+        expect(root.querySelector('[role="dialog"] [role="status"]').textContent).toContain(
+            '該当するオブジェクトがありません'
+        );
         clickLabel('キャンセル');
         await flush();
         root.querySelector('lightning-button-icon[data-name="Survey__c"]').click();
         await flush();
         clickLabel('マスキングを実行');
         await flush();
-        expect(LightningConfirm.open).toHaveBeenCalledWith(expect.objectContaining({message:expect.stringContaining('6オブジェクト')}));
-        expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Opportunity:'Memo__c'}});
+        expect(LightningConfirm.open).toHaveBeenCalledWith(
+            expect.objectContaining({ message: expect.stringContaining('6オブジェクト') })
+        );
+        expect(startRun).toHaveBeenCalledWith({ fieldsByObject: { Opportunity: 'Memo__c' } });
     });
 
     it('選択解除・キャンセルはフォームに反映せず、読込失敗後は同じ選択を再試行できる', async () => {
-        getAdditionalObjects.mockResolvedValue([{ value: 'Case', label: 'ケース' }, { value: 'Asset', label: '納入商品' }]);
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'Case', label: 'ケース' },
+            { value: 'Asset', label: '納入商品' }
+        ]);
         getAdditionalCount.mockResolvedValue(0);
         getFields.mockResolvedValue([]);
         const root = (await mount()).shadowRoot;
-        const click = label => buttonByLabel(root, label).click();
+        const click = (label) => buttonByLabel(root, label).click();
         click('オブジェクトを追加');
         await flush();
         expect(buttonByLabel(root, 'OK').disabled).toBe(true);
@@ -273,7 +332,9 @@ describe('Sandboxマスキング', () => {
         await searchFor(root, 'Case');
         root.querySelector('[data-name="Case"]').click();
         await flush();
-        root.querySelector('[role="dialog"]').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+        root.querySelector('[role="dialog"]').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+        );
         await flush();
         expect(root.querySelector('[role="dialog"]')).toBeNull();
         expect(getAdditionalCount).not.toHaveBeenCalled();
@@ -286,7 +347,7 @@ describe('Sandboxマスキング', () => {
         await searchFor(root, 'Asset');
         root.querySelector('[role="option"][data-name="Asset"]').click();
         await flush();
-        getFields.mockRejectedValueOnce({body: {message: '項目取得失敗'}});
+        getFields.mockRejectedValueOnce({ body: { message: '項目取得失敗' } });
         click('OK');
         await flush();
         await flush();
@@ -296,11 +357,16 @@ describe('Sandboxマスキング', () => {
         click('OK');
         await flush();
         await flush();
-        expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map(field => field.dataset.object)).toEqual(['Case', 'Asset']);
+        expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map((field) => field.dataset.object)).toEqual(
+            ['Case', 'Asset']
+        );
     });
 
     it('カンマを含む入力も一つの検索語として扱い、選んだ候補だけを確定する', async () => {
-        getAdditionalObjects.mockResolvedValue([{value:'Case', label:'ケース'}, {value:'Opportunity', label:'商談'}]);
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'Case', label: 'ケース' },
+            { value: 'Opportunity', label: '商談' }
+        ]);
         getAdditionalCount.mockResolvedValue(1);
         getFields.mockResolvedValue([]);
         const root = (await mount()).shadowRoot;
@@ -308,7 +374,7 @@ describe('Sandboxマスキング', () => {
         await flush();
         await searchFor(root, 'Case, Opportunity');
         expect(root.querySelectorAll('[role="option"]')).toHaveLength(0);
-        root.querySelector('[role="combobox"]').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'}));
+        root.querySelector('[role="combobox"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await flush();
         expect(root.querySelector('lightning-pill')).toBeNull();
         expect(buttonByLabel(root, 'OK').disabled).toBe(true);
@@ -319,7 +385,7 @@ describe('Sandboxマスキング', () => {
         buttonByLabel(root, 'OK').click();
         await flush();
         await flush();
-        expect(getAdditionalCount.mock.calls).toEqual([[{objectName:'Case'}]]);
+        expect(getAdditionalCount.mock.calls).toEqual([[{ objectName: 'Case' }]]);
     });
 
     it('活動と追加対象の電話・メールを表示し、Userを除いた候補から手動指定なしで受付する', async () => {
@@ -330,12 +396,17 @@ describe('Sandboxマスキング', () => {
         const preview = await getPreview();
         for (const name of ['Task', 'Event']) preview[name].fields = [...preview[name].fields, ...contacts];
         getPreview.mockResolvedValue(preview);
-        getAdditionalObjects.mockResolvedValue([{ value: 'User', label: 'ユーザー' }, { value: 'Inquiry__c', label: '問合せ' }]);
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'User', label: 'ユーザー' },
+            { value: 'Inquiry__c', label: '問合せ' }
+        ]);
         getAdditionalCount.mockResolvedValue(1);
         getFields.mockResolvedValue(contacts);
         const element = await mount();
         const root = element.shadowRoot;
-        const button = [...root.querySelectorAll('lightning-button')].find(item => item.label === 'オブジェクトを追加');
+        const button = [...root.querySelectorAll('lightning-button')].find(
+            (item) => item.label === 'オブジェクトを追加'
+        );
         const card = button.closest('header');
         expect(card.querySelector('[role="combobox"]')).toBeNull();
         expect(getAdditionalObjects).toHaveBeenCalledTimes(1);
@@ -359,7 +430,9 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelector('[role="listbox"]')).toBeNull();
         input.click();
         await flush();
-        expect([...root.querySelectorAll('[role="option"]')].map(option => option.dataset.name)).toEqual(['Inquiry__c']);
+        expect([...root.querySelectorAll('[role="option"]')].map((option) => option.dataset.name)).toEqual([
+            'Inquiry__c'
+        ]);
         await searchFor(root, '');
         expect(root.querySelector('[role="listbox"]')).toBeNull();
         await searchFor(root, 'inQui');
@@ -371,7 +444,10 @@ describe('Sandboxマスキング', () => {
         for (const name of ['Task', 'Event', 'Inquiry__c']) {
             const manual = root.querySelector(`lightning-textarea[data-object="${name}"]`);
             const group = manual.closest('section').querySelector('[data-group="communication"]');
-            expect([...group.querySelectorAll('td:first-of-type')].map(cell => cell.textContent)).toEqual(['ReplyTo__c', 'Callback__c']);
+            expect([...group.querySelectorAll('td:first-of-type')].map((cell) => cell.textContent)).toEqual([
+                'ReplyTo__c',
+                'Callback__c'
+            ]);
             expect(group.textContent).toContain('0005111222～0009999999');
             expect(manual.required).toBe(false);
         }
@@ -381,63 +457,70 @@ describe('Sandboxマスキング', () => {
     });
 
     it('データのある追加対象を全ページから初期選択し、解除しても再追加しない', async () => {
-        const options = Array.from({length:21}, (_, i) => ({value:'Form' + i + '__c', label:'対象' + i}));
+        const options = Array.from({ length: 21 }, (_, i) => ({ value: 'Form' + i + '__c', label: '対象' + i }));
         getAdditionalObjects.mockResolvedValue(options);
-        const email = { label:'メール', value:'Email__c', dataType:'EMAIL', methods:['EMAIL'] };
-        const phone = { label:'電話', value:'Phone__c', dataType:'PHONE', methods:['PHONE'] };
-        getPopulatedPreview.mockResolvedValueOnce({Form0__c:{objectLabel:'対象0',recordCount:3,fields:[email]}})
-            .mockResolvedValueOnce({Form20__c:{objectLabel:'対象20',recordCount:1,fields:[phone]}});
+        const email = { label: 'メール', value: 'Email__c', dataType: 'EMAIL', methods: ['EMAIL'] };
+        const phone = { label: '電話', value: 'Phone__c', dataType: 'PHONE', methods: ['PHONE'] };
+        getPopulatedPreview
+            .mockResolvedValueOnce({ Form0__c: { objectLabel: '対象0', recordCount: 3, fields: [email] } })
+            .mockResolvedValueOnce({ Form20__c: { objectLabel: '対象20', recordCount: 1, fields: [phone] } });
         const root = (await mount()).shadowRoot;
         expect(getPopulatedPreview.mock.calls.map(([page]) => page.objectNames)).toEqual([
-            options.slice(0, 20).map(item => item.value), ['Form20__c']
+            options.slice(0, 20).map((item) => item.value),
+            ['Form20__c']
         ]);
         expect(root.querySelectorAll('main section h2')).toHaveLength(7);
         buttonByLabel(root, 'オブジェクトを追加').click();
         await flush();
         const pills = [...root.querySelectorAll('lightning-pill')];
-        expect(pills.map(p => p.name)).toEqual(['Form0__c', 'Form20__c']);
+        expect(pills.map((p) => p.name)).toEqual(['Form0__c', 'Form20__c']);
         pills[0].dispatchEvent(new CustomEvent('remove'));
         await flush();
         buttonByLabel(root, 'OK').click();
         await flush();
         await flush();
-        expect([...root.querySelectorAll('lightning-button-icon[data-name]')].map(b => b.dataset.name)).toEqual(['Form20__c']);
+        expect([...root.querySelectorAll('lightning-button-icon[data-name]')].map((b) => b.dataset.name)).toEqual([
+            'Form20__c'
+        ]);
         expect(getPopulatedPreview).toHaveBeenCalledTimes(2);
     });
 
     it('初期表示の追加対象とピルを同期し、順番の変更・全解除・フォームの×を反映する', async () => {
         const preview = await getPreview();
-        preview.Product2 = {objectLabel:'商品', recordCount:2, fields:[]};
-        preview.Case = {objectLabel:'ケース', recordCount:1, fields:[]};
+        preview.Product2 = { objectLabel: '商品', recordCount: 2, fields: [] };
+        preview.Case = { objectLabel: 'ケース', recordCount: 1, fields: [] };
         getPreview.mockResolvedValue(preview);
-        getAdditionalObjects.mockResolvedValue([{value:'Case', label:'ケース'}, {value:'Product2', label:'商品'}]);
+        getAdditionalObjects.mockResolvedValue([
+            { value: 'Case', label: 'ケース' },
+            { value: 'Product2', label: '商品' }
+        ]);
         const root = (await mount()).shadowRoot;
-        const click = label => buttonByLabel(root, label).click();
+        const click = (label) => buttonByLabel(root, label).click();
         const pills = () => [...root.querySelectorAll('lightning-pill')];
         const forms = () => [...root.querySelectorAll('lightning-button-icon[data-name]')];
         const input = () => root.querySelector('lightning-textarea[data-object="Case"]');
         edit(input(), 'Description');
         click('オブジェクトを追加');
         await flush();
-        expect(pills().map(p => p.label)).toEqual(['ケース（Case）', '商品（Product2）']);
+        expect(pills().map((p) => p.label)).toEqual(['ケース（Case）', '商品（Product2）']);
         pills()[0].dispatchEvent(new CustomEvent('remove'));
         await flush();
         click('キャンセル');
         await flush();
         click('オブジェクトを追加');
         await flush();
-        expect(pills().map(p => p.name)).toEqual(['Case', 'Product2']);
+        expect(pills().map((p) => p.name)).toEqual(['Case', 'Product2']);
         pills()[0].dispatchEvent(new CustomEvent('remove'));
         await flush();
         await searchFor(root, 'Case');
         root.querySelector('[role="option"][data-name="Case"]').click();
         await flush();
-        expect(pills().map(p => p.name)).toEqual(['Product2', 'Case']);
-        expect(forms().map(f => f.dataset.name)).toEqual(['Case', 'Product2']);
+        expect(pills().map((p) => p.name)).toEqual(['Product2', 'Case']);
+        expect(forms().map((f) => f.dataset.name)).toEqual(['Case', 'Product2']);
         click('OK');
         await flush();
         await flush();
-        expect(forms().map(f => f.dataset.name)).toEqual(['Product2', 'Case']);
+        expect(forms().map((f) => f.dataset.name)).toEqual(['Product2', 'Case']);
         expect(input().value).toBe('Description');
         expect(getAdditionalCount).not.toHaveBeenCalled();
         expect(getFields).not.toHaveBeenCalled();
@@ -447,7 +530,7 @@ describe('Sandboxマスキング', () => {
         await flush();
         click('オブジェクトを追加');
         await flush();
-        expect(pills().map(p => p.name)).toEqual(['Case']);
+        expect(pills().map((p) => p.name)).toEqual(['Case']);
         pills()[0].dispatchEvent(new CustomEvent('remove'));
         await flush();
         expect(buttonByLabel(root, 'OK').disabled).toBe(false);
@@ -461,8 +544,8 @@ describe('Sandboxマスキング', () => {
     it('初期値から編集・削除した今回の画面内容を送信する', async () => {
         const preview = await getPreview();
         preview.Account.initialFieldNames = ['Description', 'Site'];
-        preview.Product2 = {objectLabel:'商品', recordCount:2, fields:[], initialFieldNames:['Name']};
-        preview.Survey__c = {objectLabel:'調査', recordCount:1, fields:[], initialFieldNames:[]};
+        preview.Product2 = { objectLabel: '商品', recordCount: 2, fields: [], initialFieldNames: ['Name'] };
+        preview.Survey__c = { objectLabel: '調査', recordCount: 1, fields: [], initialFieldNames: [] };
         getPreview.mockResolvedValue(preview);
         const element = await mount();
         const root = element.shadowRoot;
@@ -478,9 +561,9 @@ describe('Sandboxマスキング', () => {
         await flush();
         buttonByLabel(root, 'マスキングを実行').click();
         await flush();
-        expect(startRun).toHaveBeenCalledWith({fieldsByObject:{Survey__c:'Notes__c'}});
+        expect(startRun).toHaveBeenCalledWith({ fieldsByObject: { Survey__c: 'Notes__c' } });
         expect(root.querySelector('textarea[data-object="Survey__c"]').value).toBe('');
-        expect(preview.Account.initialFieldNames).toEqual(['Description','Site']);
+        expect(preview.Account.initialFieldNames).toEqual(['Description', 'Site']);
     });
 
     it('キャンセルすると送信せず、再確認してOKを押した場合だけ開始する', async () => {
@@ -496,11 +579,14 @@ describe('Sandboxマスキング', () => {
         expect(startRun).toHaveBeenCalledTimes(1);
     });
 
-    it.each([true, false])('受付中に再接続しても同じ要求の結果を確認する 成功=%s', async success => {
+    it.each([true, false])('受付中に再接続しても同じ要求の結果を確認する 成功=%s', async (success) => {
         let finish;
-        startRun.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            finish = () => (success ? resolve('job') : reject({ body: { message: '受付拒否' } }));
-        }));
+        startRun.mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    finish = () => (success ? resolve('job') : reject({ body: { message: '受付拒否' } }));
+                })
+        );
         const element = await mount();
         const root = element.shadowRoot;
         buttonByLabel(root, 'マスキングを実行').click();
@@ -518,7 +604,12 @@ describe('Sandboxマスキング', () => {
 
     it('離脱前のOK応答は再接続後の受付を開始しない', async () => {
         let resolveOld;
-        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));
+        LightningConfirm.open.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveOld = resolve;
+                })
+        );
         const element = await mount();
         buttonByLabel(element.shadowRoot, 'マスキングを実行').click();
         element.remove();
@@ -542,11 +633,14 @@ describe('Sandboxマスキング', () => {
     });
 
     it('空の型を除外し固定ルールを表示する', () => {
-        const groups = createSectionGroups([
-            { label: '取引先名', value: 'Name', dataType: 'STRING', methods: ['TEXT'] },
-            { label: '名', value: 'FirstName', dataType: 'STRING', methods: ['FIRST_NAME'] },
-            { label: '郵送先の町名・番地', value: 'PersonMailingStreet', dataType: 'TEXTAREA', methods: ['STREET'] }
-        ], '取引先');
+        const groups = createSectionGroups(
+            [
+                { label: '取引先名', value: 'Name', dataType: 'STRING', methods: ['TEXT'] },
+                { label: '名', value: 'FirstName', dataType: 'STRING', methods: ['FIRST_NAME'] },
+                { label: '郵送先の町名・番地', value: 'PersonMailingStreet', dataType: 'TEXTAREA', methods: ['STREET'] }
+            ],
+            '取引先'
+        );
         expect(groups).toHaveLength(1);
         const sections = groups[0].sections;
         expect(sections.map((section) => section.label)).toEqual(['取引先名', '住所']);
@@ -555,7 +649,9 @@ describe('Sandboxマスキング', () => {
     });
 
     it('一方の対象が取得できなければ実行しない', async () => {
-        getPreview.mockRejectedValue({body:{message:'参照・更新権限が必要です。システム管理者にお問い合わせください。'}});
+        getPreview.mockRejectedValue({
+            body: { message: '参照・更新権限が必要です。システム管理者にお問い合わせください。' }
+        });
         const element = await mount();
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('権限');
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
@@ -563,9 +659,12 @@ describe('Sandboxマスキング', () => {
 
     it('再接続前の件数照会の応答を破棄する', async () => {
         let resolveOld;
-        getPreview.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveOld = resolve;
-        }));
+        getPreview.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveOld = resolve;
+                })
+        );
         const element = await mount();
         const root = element.shadowRoot;
         expect(root.querySelector('header h1').textContent).toBe('Sandboxマスキング');
@@ -575,7 +674,7 @@ describe('Sandboxマスキング', () => {
         expect(root.querySelector('section')).toBeNull();
         element.remove();
         document.body.appendChild(element);
-        resolveOld({Account:99, Contact:99});
+        resolveOld({ Account: 99, Contact: 99 });
         await flush();
         expect(element.shadowRoot.textContent).not.toContain('99件');
     });

@@ -23,10 +23,7 @@ import CASE_SUPPLIED_NAME_FIELD from '@salesforce/schema/Case.SuppliedName';
 import CASE_SUPPLIED_EMAIL_FIELD from '@salesforce/schema/Case.SuppliedEmail';
 import CASE_SUPPLIED_PHONE_FIELD from '@salesforce/schema/Case.SuppliedPhone';
 import CASE_SUPPLIED_COMPANY_FIELD from '@salesforce/schema/Case.SuppliedCompany';
-import {
-    createProfile,
-    formatCaseCount
-} from './caseContactProfileLogic';
+import { createProfile, formatCaseCount } from './caseContactProfileLogic';
 
 // Case取得に必須なContact参照だけを指定
 const REQUIRED_FIELDS = [CASE_CONTACT_ID_FIELD];
@@ -62,9 +59,7 @@ const RELATED_LIST_MAX_COUNT = 1999;
 /**
  * ケースの取引先責任者プロフィール
  */
-export default class CaseContactProfile extends NavigationMixin(
-    LightningElement
-) {
+export default class CaseContactProfile extends NavigationMixin(LightningElement) {
     /**
      * プロフィール取得エラーの要約
      */
@@ -181,13 +176,10 @@ export default class CaseContactProfile extends NavigationMixin(
                 // 再取得成功時は以前のエラー表示を解除
                 this.errorMessage = undefined;
                 // 親レコードが変わった件数とリンクを未取得状態へ戻す
-                this.resetRelatedStateWhenParentChanges(
-                    previousContactId,
-                    previousAccountId
-                );
+                this.resetRelatedStateWhenParentChanges(previousContactId, previousAccountId);
                 // 最新のContactとAccountに対応するURLを非同期生成
                 this.updateRecordUrls();
-            // 取得失敗時はプロフィール全体をエラー状態へ移行
+                // 取得失敗時はプロフィール全体をエラー状態へ移行
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredCase', 'wire');
@@ -234,7 +226,7 @@ export default class CaseContactProfile extends NavigationMixin(
                 this.contactCaseCount = data.count;
                 // 上限より多い場合のプラス表示を制御
                 this.contactCaseCountHasMore = data.hasMore === true;
-            // 取得失敗時はプロフィールを残し件数だけ未取得へ戻す
+                // 取得失敗時はプロフィールを残し件数だけ未取得へ戻す
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredContactCaseCount', 'wire');
@@ -268,7 +260,7 @@ export default class CaseContactProfile extends NavigationMixin(
                 this.accountCaseCount = data.count;
                 // 上限より多い場合のプラス表示を制御
                 this.accountCaseCountHasMore = data.hasMore === true;
-            // 取得失敗時はプロフィールを残し件数だけ未取得へ戻す
+                // 取得失敗時はプロフィールを残し件数だけ未取得へ戻す
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredAccountCaseCount', 'wire');
@@ -348,10 +340,7 @@ export default class CaseContactProfile extends NavigationMixin(
             // Caseへ直接設定されたAccount IDを取得
             caseAccountId: getFieldValue(record, CASE_ACCOUNT_ID_FIELD),
             // Contact所属先のAccount IDを取得
-            contactAccountId: getFieldValue(
-                record,
-                CASE_CONTACT_ACCOUNT_ID_FIELD
-            ),
+            contactAccountId: getFieldValue(record, CASE_CONTACT_ACCOUNT_ID_FIELD),
             // Contactの氏名を取得
             contactName: getFieldValue(record, CASE_CONTACT_NAME_FIELD),
             // Web入力の氏名を取得
@@ -365,39 +354,21 @@ export default class CaseContactProfile extends NavigationMixin(
             // Web入力の電話番号を取得
             suppliedPhone: getFieldValue(record, CASE_SUPPLIED_PHONE_FIELD),
             // Contactの携帯電話番号を取得
-            contactMobilePhone: getFieldValue(
-                record,
-                CASE_CONTACT_MOBILE_PHONE_FIELD
-            ),
+            contactMobilePhone: getFieldValue(record, CASE_CONTACT_MOBILE_PHONE_FIELD),
             // ContactのFAX番号を取得
             contactFax: getFieldValue(record, CASE_CONTACT_FAX_FIELD),
             // Case経由のAccount名を取得
             caseAccountName: getFieldValue(record, CASE_ACCOUNT_NAME_FIELD),
             // Contact経由のAccount名を取得
-            contactAccountName: getFieldValue(
-                record,
-                CASE_CONTACT_ACCOUNT_NAME_FIELD
-            ),
+            contactAccountName: getFieldValue(record, CASE_CONTACT_ACCOUNT_NAME_FIELD),
             // Web入力の会社名を取得
-            suppliedCompany: getFieldValue(
-                record,
-                CASE_SUPPLIED_COMPANY_FIELD
-            ),
+            suppliedCompany: getFieldValue(record, CASE_SUPPLIED_COMPANY_FIELD),
             // Case経由のAccount Webサイトを取得
-            caseAccountWebsite: getFieldValue(
-                record,
-                CASE_ACCOUNT_WEBSITE_FIELD
-            ),
+            caseAccountWebsite: getFieldValue(record, CASE_ACCOUNT_WEBSITE_FIELD),
             // Contact経由のAccount Webサイトを取得
-            contactAccountWebsite: getFieldValue(
-                record,
-                CASE_CONTACT_ACCOUNT_WEBSITE_FIELD
-            ),
+            contactAccountWebsite: getFieldValue(record, CASE_CONTACT_ACCOUNT_WEBSITE_FIELD),
             // Contactの部署を取得
-            contactDepartment: getFieldValue(
-                record,
-                CASE_CONTACT_DEPARTMENT_FIELD
-            ),
+            contactDepartment: getFieldValue(record, CASE_CONTACT_DEPARTMENT_FIELD),
             // Contactの役職を取得
             contactTitle: getFieldValue(record, CASE_CONTACT_TITLE_FIELD)
         });
@@ -406,10 +377,7 @@ export default class CaseContactProfile extends NavigationMixin(
     /**
      * 参照先変更時の関連情報の初期化
      */
-    resetRelatedStateWhenParentChanges(
-        previousContactId,
-        previousAccountId
-    ) {
+    resetRelatedStateWhenParentChanges(previousContactId, previousAccountId) {
         // Contactが変わった場合は以前の問い合わせ件数を破棄
         if (previousContactId !== this.contactId) {
             // 変更された関連先の診断だけを破棄
@@ -485,7 +453,7 @@ export default class CaseContactProfile extends NavigationMixin(
         // 取引先リンクも同じ要求の結果から反映
         this.accountRecordUrl = account.value;
         // URL生成の失敗と復旧を他の診断から区別
-        const failure = [contact, account].find(result => result.status === 'rejected');
+        const failure = [contact, account].find((result) => result.status === 'rejected');
         // 他の操作の診断を復旧時に消さない
         if (failure) {
             // 新しい要求の失敗だけを記録

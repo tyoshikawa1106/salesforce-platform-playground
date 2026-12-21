@@ -1,5 +1,5 @@
 /* 読み込み中は一覧内にスピナーの表示領域を確保する */
-[aria-busy="true"] {
+[aria-busy='true'] {
     min-height: var(--slds-g-sizing-10, 3rem);
 }
 
@@ -9,12 +9,7 @@
 }
 
 .c-timeline-item::before {
-    left: calc(
-        (
-                var(--timeline-icon-size) -
-                    var(--timeline-line-width)
-            ) / 2
-    );
+    left: calc((var(--timeline-icon-size) - var(--timeline-line-width)) / 2);
     width: var(--timeline-line-width);
 }
 

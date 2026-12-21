@@ -9,10 +9,8 @@ public with sharing class TestDataDeleteSelector {
     public List<UserPermissionAccess> getPermissions() {
         // 合成済み権限を使い期限切れやミュートされた割当を数えない
         return [
-            SELECT
-                 PermissionsModifyAllData
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsModifyAllData
+            FROM UserPermissionAccess
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -25,16 +23,12 @@ public with sharing class TestDataDeleteSelector {
     public List<AsyncApexJob> getActiveJobs() {
         // 他ユーザーのジョブの詳細は応答へ含めない
         return [
-            SELECT
-                 Id
-            FROM
-                AsyncApexJob
+            SELECT Id
+            FROM AsyncApexJob
             WHERE
                 ApexClass.Name = 'TestDataDeleteBatch'
-            AND
-                JobType = 'BatchApex'
-            AND
-                Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+                AND JobType = 'BatchApex'
+                AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -51,22 +45,13 @@ public with sharing class TestDataDeleteSelector {
             return new List<AsyncApexJob>();
         }
         return [
-            SELECT
-                 Id
-                ,Status
-                ,JobItemsProcessed
-                ,TotalJobItems
-                ,NumberOfErrors
-            FROM
-                AsyncApexJob
+            SELECT Id, Status, JobItemsProcessed, TotalJobItems, NumberOfErrors
+            FROM AsyncApexJob
             WHERE
-                Id =: jobId
-            AND
-                CreatedById =: UserInfo.getUserId()
-            AND
-                ApexClass.Name = 'TestDataDeleteBatch'
-            AND
-                JobType = 'BatchApex'
+                Id = :jobId
+                AND CreatedById = :UserInfo.getUserId()
+                AND ApexClass.Name = 'TestDataDeleteBatch'
+                AND JobType = 'BatchApex'
             WITH SYSTEM_MODE
         ];
     }
@@ -78,13 +63,7 @@ public with sharing class TestDataDeleteSelector {
      */
     public Integer getRemaining(String objectName) {
         // 履歴を保存せず画面の再確認時点の残存を返却
-        String query = 'SELECT' +
-            ' COUNT() ' +
-            'FROM ' +
-            objectName +
-            ' WHERE' +
-            ' IsDeleted = false ' +
-            'ALL ROWS';
+        String query = 'SELECT' + ' COUNT() ' + 'FROM ' + objectName + ' WHERE' + ' IsDeleted = false ' + 'ALL ROWS';
         return Database.countQueryWithBinds(query, new Map<String, Object>(), AccessLevel.USER_MODE);
     }
 }

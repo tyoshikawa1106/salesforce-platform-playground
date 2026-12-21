@@ -1,11 +1,30 @@
 <template>
     <lightning-card title="最近の問い合わせ" icon-name="standard:case">
-        <div lwc:if={showSpinner} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium">
-            <lightning-spinner alternative-text="関連する問い合わせを読み込み中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        <div
+            lwc:if={showSpinner}
+            slot="actions"
+            class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium"
+        >
+            <lightning-spinner
+                alternative-text="関連する問い合わせを読み込み中"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -22,7 +41,13 @@
                 class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                 role="alert"
             >
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={caseErrorMessagePreview}>
                         <p lwc:if={caseErrorMessagePreview.summary}>{caseErrorMessagePreview.summary}</p>
@@ -38,20 +63,37 @@
         </template>
 
         <template lwc:elseif={hasLayoutError}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">ケースの項目情報を読み込めませんでした。</div>
             </div>
         </template>
 
         <template lwc:else>
-            <div lwc:if={activeTabError} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                lwc:if={activeTabError}
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">{activeTabError}</div>
             </div>
-            <div
-                class="c-related-case-tabs slds-p-horizontal_medium slds-p-bottom_medium"
-            >
+            <div class="c-related-case-tabs slds-p-horizontal_medium slds-p-bottom_medium">
                 <lightning-tabset
                     variant="standard"
                     active-tab-value={activeTab}
@@ -64,37 +106,22 @@
                         </template>
                         <template lwc:elseif={hasContactCases}>
                             <ul class="slds-p-vertical_small">
-                                <template
-                                    for:each={contactCases}
-                                    for:item="relatedCase"
-                                >
-                                    <li
-                                        key={relatedCase.id}
-                                        class="slds-box slds-box_small slds-m-bottom_small"
-                                    >
+                                <template for:each={contactCases} for:item="relatedCase">
+                                    <li key={relatedCase.id} class="slds-box slds-box_small slds-m-bottom_small">
                                         <div class="c-case-tile slds-tile">
                                             <div class="slds-grid slds-grid_vertical-align-center">
                                                 <h3
                                                     class="slds-text-heading_small slds-truncate"
                                                     title={relatedCase.caseNumber}
                                                 >
-                                                    <template
-                                                        lwc:if={relatedCase.hasUrl}
-                                                    >
-                                                        <a
-                                                            href={relatedCase.url}
-                                                            target="_blank"
-                                                            rel="noopener"
+                                                    <template lwc:if={relatedCase.hasUrl}>
+                                                        <a href={relatedCase.url} target="_blank" rel="noopener"
                                                             >{relatedCase.caseNumber}</a
                                                         >
                                                     </template>
-                                                    <template lwc:else>
-                                                        {relatedCase.caseNumber}
-                                                    </template>
+                                                    <template lwc:else>{relatedCase.caseNumber}</template>
                                                 </h3>
-                                                <template
-                                                    lwc:if={relatedCase.isCurrentCase}
-                                                >
+                                                <template lwc:if={relatedCase.isCurrentCase}>
                                                     <lightning-badge
                                                         class="slds-m-left_small slds-shrink-none"
                                                         label="現在のケース"
@@ -102,26 +129,34 @@
                                                 </template>
                                             </div>
                                             <div class="slds-tile__detail">
-                                                <dl class="slds-grid slds-wrap slds-border_top slds-m-top_small slds-hyphenate">
-                                                    <div lwc:if={caseFields.Subject} class="slds-size_1-of-1 slds-p-top_small">
+                                                <dl
+                                                    class="slds-grid slds-wrap slds-border_top slds-m-top_small slds-hyphenate"
+                                                >
+                                                    <div
+                                                        lwc:if={caseFields.Subject}
+                                                        class="slds-size_1-of-1 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Subject.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.subject}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.subject}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.Status} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.Status}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Status.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.status}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.status}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.Type} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.Type}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Type.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.caseType}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.caseType}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.CreatedDate} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.CreatedDate}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.CreatedDate.label}</dt>
                                                         <dd class="slds-m-top_x-small">
                                                             <lightning-formatted-date-time
@@ -134,12 +169,13 @@
                                                             ></lightning-formatted-date-time>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.ClosedDate} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.ClosedDate}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.ClosedDate.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasClosedDate}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasClosedDate}>
                                                                 <lightning-formatted-date-time
                                                                     value={relatedCase.closedDate}
                                                                     year="numeric"
@@ -149,17 +185,16 @@
                                                                     minute="2-digit"
                                                                 ></lightning-formatted-date-time>
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.closedDateText}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.closedDateText}</template>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.AccountId} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.AccountId}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.AccountId.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasAccountUrl}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasAccountUrl}>
                                                                 <a
                                                                     href={relatedCase.accountUrl}
                                                                     target="_blank"
@@ -167,17 +202,16 @@
                                                                     >{relatedCase.accountName}</a
                                                                 >
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.accountName}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.accountName}</template>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.ContactId} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.ContactId}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.ContactId.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasContactUrl}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasContactUrl}>
                                                                 <a
                                                                     href={relatedCase.contactUrl}
                                                                     target="_blank"
@@ -185,9 +219,7 @@
                                                                     >{relatedCase.contactName}</a
                                                                 >
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.contactName}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.contactName}</template>
                                                         </dd>
                                                     </div>
                                                 </dl>
@@ -198,11 +230,7 @@
                             </ul>
                         </template>
                         <template lwc:elseif={showContactEmpty}>
-                            <p
-                                class="slds-p-vertical_small slds-text-color_weak"
-                            >
-                                {contactEmptyMessage}
-                            </p>
+                            <p class="slds-p-vertical_small slds-text-color_weak">{contactEmptyMessage}</p>
                         </template>
                     </lightning-tab>
 
@@ -212,37 +240,22 @@
                         </template>
                         <template lwc:elseif={hasAccountCases}>
                             <ul class="slds-p-vertical_small">
-                                <template
-                                    for:each={accountCases}
-                                    for:item="relatedCase"
-                                >
-                                    <li
-                                        key={relatedCase.id}
-                                        class="slds-box slds-box_small slds-m-bottom_small"
-                                    >
+                                <template for:each={accountCases} for:item="relatedCase">
+                                    <li key={relatedCase.id} class="slds-box slds-box_small slds-m-bottom_small">
                                         <div class="c-case-tile slds-tile">
                                             <div class="slds-grid slds-grid_vertical-align-center">
                                                 <h3
                                                     class="slds-text-heading_small slds-truncate"
                                                     title={relatedCase.caseNumber}
                                                 >
-                                                    <template
-                                                        lwc:if={relatedCase.hasUrl}
-                                                    >
-                                                        <a
-                                                            href={relatedCase.url}
-                                                            target="_blank"
-                                                            rel="noopener"
+                                                    <template lwc:if={relatedCase.hasUrl}>
+                                                        <a href={relatedCase.url} target="_blank" rel="noopener"
                                                             >{relatedCase.caseNumber}</a
                                                         >
                                                     </template>
-                                                    <template lwc:else>
-                                                        {relatedCase.caseNumber}
-                                                    </template>
+                                                    <template lwc:else>{relatedCase.caseNumber}</template>
                                                 </h3>
-                                                <template
-                                                    lwc:if={relatedCase.isCurrentCase}
-                                                >
+                                                <template lwc:if={relatedCase.isCurrentCase}>
                                                     <lightning-badge
                                                         class="slds-m-left_small slds-shrink-none"
                                                         label="現在のケース"
@@ -250,26 +263,34 @@
                                                 </template>
                                             </div>
                                             <div class="slds-tile__detail">
-                                                <dl class="slds-grid slds-wrap slds-border_top slds-m-top_small slds-hyphenate">
-                                                    <div lwc:if={caseFields.Subject} class="slds-size_1-of-1 slds-p-top_small">
+                                                <dl
+                                                    class="slds-grid slds-wrap slds-border_top slds-m-top_small slds-hyphenate"
+                                                >
+                                                    <div
+                                                        lwc:if={caseFields.Subject}
+                                                        class="slds-size_1-of-1 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Subject.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.subject}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.subject}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.Status} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.Status}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Status.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.status}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.status}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.Type} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.Type}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.Type.label}</dt>
-                                                        <dd class="slds-m-top_x-small">
-                                                            {relatedCase.caseType}
-                                                        </dd>
+                                                        <dd class="slds-m-top_x-small">{relatedCase.caseType}</dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.CreatedDate} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.CreatedDate}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.CreatedDate.label}</dt>
                                                         <dd class="slds-m-top_x-small">
                                                             <lightning-formatted-date-time
@@ -282,12 +303,13 @@
                                                             ></lightning-formatted-date-time>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.ClosedDate} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.ClosedDate}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.ClosedDate.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasClosedDate}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasClosedDate}>
                                                                 <lightning-formatted-date-time
                                                                     value={relatedCase.closedDate}
                                                                     year="numeric"
@@ -297,17 +319,16 @@
                                                                     minute="2-digit"
                                                                 ></lightning-formatted-date-time>
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.closedDateText}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.closedDateText}</template>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.AccountId} class="slds-size_1-of-2 slds-p-top_small slds-p-right_small">
+                                                    <div
+                                                        lwc:if={caseFields.AccountId}
+                                                        class="slds-size_1-of-2 slds-p-top_small slds-p-right_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.AccountId.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasAccountUrl}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasAccountUrl}>
                                                                 <a
                                                                     href={relatedCase.accountUrl}
                                                                     target="_blank"
@@ -315,17 +336,16 @@
                                                                     >{relatedCase.accountName}</a
                                                                 >
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.accountName}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.accountName}</template>
                                                         </dd>
                                                     </div>
-                                                    <div lwc:if={caseFields.ContactId} class="slds-size_1-of-2 slds-p-top_small">
+                                                    <div
+                                                        lwc:if={caseFields.ContactId}
+                                                        class="slds-size_1-of-2 slds-p-top_small"
+                                                    >
                                                         <dt class="slds-text-title">{caseFields.ContactId.label}</dt>
                                                         <dd class="slds-m-top_x-small">
-                                                            <template
-                                                                lwc:if={relatedCase.hasContactUrl}
-                                                            >
+                                                            <template lwc:if={relatedCase.hasContactUrl}>
                                                                 <a
                                                                     href={relatedCase.contactUrl}
                                                                     target="_blank"
@@ -333,9 +353,7 @@
                                                                     >{relatedCase.contactName}</a
                                                                 >
                                                             </template>
-                                                            <template lwc:else>
-                                                                {relatedCase.contactName}
-                                                            </template>
+                                                            <template lwc:else>{relatedCase.contactName}</template>
                                                         </dd>
                                                     </div>
                                                 </dl>
@@ -346,11 +364,7 @@
                             </ul>
                         </template>
                         <template lwc:elseif={showAccountEmpty}>
-                            <p
-                                class="slds-p-vertical_small slds-text-color_weak"
-                            >
-                                {accountEmptyMessage}
-                            </p>
+                            <p class="slds-p-vertical_small slds-text-color_weak">{accountEmptyMessage}</p>
                         </template>
                     </lightning-tab>
                 </lightning-tabset>

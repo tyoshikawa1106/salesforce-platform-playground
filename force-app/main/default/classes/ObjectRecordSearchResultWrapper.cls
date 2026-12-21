@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchResultWrapper {
-
     // 検索画面設定
     @AuraEnabled
     public ObjectRecordSearchConfigWrapper config { get; private set; }
@@ -41,7 +40,10 @@ public with sharing class ObjectRecordSearchResultWrapper {
      * @param config 検索画面設定
      * @param records 一覧に表示するレコード行
      */
-    public ObjectRecordSearchResultWrapper(ObjectRecordSearchConfigWrapper config, List<ObjectRecordSearchRowWrapper> records) {
+    public ObjectRecordSearchResultWrapper(
+        ObjectRecordSearchConfigWrapper config,
+        List<ObjectRecordSearchRowWrapper> records
+    ) {
         // 検索画面設定と検索結果を同じレスポンスで返す
         this.config = config;
         // datatable に表示する行を返す
@@ -62,7 +64,11 @@ public with sharing class ObjectRecordSearchResultWrapper {
      * @param nextIndex 標準APIの次ページ位置
      * @return ページング状態を反映した検索結果
      */
-    public ObjectRecordSearchResultWrapper withPageState(Integer pageNumber, Database.PaginationCursor paginationCursor, Integer nextIndex) {
+    public ObjectRecordSearchResultWrapper withPageState(
+        Integer pageNumber,
+        Database.PaginationCursor paginationCursor,
+        Integer nextIndex
+    ) {
         // 画面側の件数表示と次ページ判定に使う
         this.pageSize = ObjectRecordSearchQueryPlan.SEARCH_FETCH_SIZE;
         // 画面側の現在ページ表示に使う
@@ -74,7 +80,8 @@ public with sharing class ObjectRecordSearchResultWrapper {
         // 上限到達時には全件表示と誤解させない案内を返す
         this.isResultLimitReached = paginationCursor != null && paginationCursor.getNumRecords() >= 100000;
         // 標準カーソルの件数と取得位置から次ページ表示状態を確定
-        this.hasNextPage = paginationCursor != null && this.nextIndex > 0 && this.nextIndex < paginationCursor.getNumRecords();
+        this.hasNextPage =
+            paginationCursor != null && this.nextIndex > 0 && this.nextIndex < paginationCursor.getNumRecords();
         return this;
     }
 }

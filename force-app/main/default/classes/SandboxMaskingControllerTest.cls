@@ -3,9 +3,11 @@
  */
 @IsTest
 private with sharing class SandboxMaskingControllerTest {
-
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
-    private static SandboxMaskingService service = new SandboxMaskingService(objects, SandboxMaskingService.Execution.SCREEN);
+    private static SandboxMaskingService service = new SandboxMaskingService(
+        objects,
+        SandboxMaskingService.Execution.SCREEN
+    );
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -86,21 +88,25 @@ private with sharing class SandboxMaskingControllerTest {
     static void testGetPreview2() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
-            insert as user new Contact(LastName='確認対象');
-            insert as user new Event(Subject='確認対象', StartDateTime=System.now(), EndDateTime=System.now().addHours(1));
+            insert as user new Contact(LastName = '確認対象');
+            insert as user new Event(
+                Subject = '確認対象',
+                StartDateTime = System.now(),
+                EndDateTime = System.now().addHours(1)
+            );
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
             Test.startTest();
             Map<String, SandboxMaskingPreviewWrapper> initial = SandboxMaskingController.getPreview();
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'Account','Contact','Lead','Task','Event'}, initial.keySet());
+            Assert.areEqual(new Set<String>{ 'Account', 'Contact', 'Lead', 'Task', 'Event' }, initial.keySet());
             Assert.areEqual(1, initial.get('Contact').recordCount);
             Assert.areEqual(1, initial.get('Event').recordCount);
-            for (String activity : new List<String>{'Task', 'Event'}) {
+            for (String activity : new List<String>{ 'Task', 'Event' }) {
                 Map<String, List<String>> methodsByField = new Map<String, List<String>>();
                 for (SandboxMaskingWrapper field : initial.get(activity).fields) {
                     methodsByField.put(field.value, field.methods);
                 }
-                Assert.areEqual(new List<String>{'DESCRIPTION'}, methodsByField.get('Description'));
+                Assert.areEqual(new List<String>{ 'DESCRIPTION' }, methodsByField.get('Description'));
             }
         }
     }
@@ -113,12 +119,15 @@ private with sharing class SandboxMaskingControllerTest {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
             SandboxMaskingController.INITIAL_MANUAL_FIELDS.clear();
-            SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{'Description'});
+            SandboxMaskingController.INITIAL_MANUAL_FIELDS.put('Account', new List<String>{ 'Description' });
             String extra = 'Account';
             for (SandboxMaskingWrapper option : objects.listAdditional()) {
                 if (option.value == 'Product2') {
                     extra = option.value;
-                    SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{'Name', 'Description'});
+                    SandboxMaskingController.INITIAL_MANUAL_FIELDS.put(extra, new List<String>{
+                        'Name',
+                        'Description'
+                    });
                     break;
                 }
             }
@@ -128,11 +137,17 @@ private with sharing class SandboxMaskingControllerTest {
             Set<String> expectedTargets = new Set<String>(SandboxMaskingService.getRunOrder());
             expectedTargets.add(extra);
             Assert.areEqual(expectedTargets, initial.keySet());
-            Assert.areEqual(new List<String>{'Description'}, initial.get('Account').initialFieldNames);
+            Assert.areEqual(new List<String>{ 'Description' }, initial.get('Account').initialFieldNames);
             Assert.isTrue(initial.get('Event').initialFieldNames.isEmpty());
-            Assert.areEqual(SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra), initial.get(extra).initialFieldNames);
+            Assert.areEqual(
+                SandboxMaskingController.INITIAL_MANUAL_FIELDS.get(extra),
+                initial.get(extra).initialFieldNames
+            );
             Assert.isTrue(String.isNotBlank(initial.get(extra).objectLabel));
-            Assert.areEqual(service.getRulesFor(objects.describeTarget(extra), null).size(), initial.get(extra).fields.size());
+            Assert.areEqual(
+                service.getRulesFor(objects.describeTarget(extra), null).size(),
+                initial.get(extra).fields.size()
+            );
         }
     }
 
@@ -144,10 +159,10 @@ private with sharing class SandboxMaskingControllerTest {
             insert as user new Case(Subject = '初期表示の検証', Status = 'New', Origin = 'Phone');
             Test.startTest();
             Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(
-                new List<String>{'Case', 'Opportunity', 'Case'}
+                new List<String>{ 'Case', 'Opportunity', 'Case' }
             );
             Test.stopTest();
-            Assert.areEqual(new Set<String>{'Case'}, result.keySet());
+            Assert.areEqual(new Set<String>{ 'Case' }, result.keySet());
             Assert.areEqual(1, result.get('Case').recordCount);
             Assert.isTrue(String.isNotBlank(result.get('Case').objectLabel));
             Assert.isFalse(result.get('Case').fields.isEmpty());
@@ -162,7 +177,9 @@ private with sharing class SandboxMaskingControllerTest {
             insert as user new Pricebook2(Name = '初期選択の検証');
             Boolean hasAutomaticFields = !SandboxMaskingController.getFields('Pricebook2').isEmpty();
             Test.startTest();
-            Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(new List<String>{'Pricebook2'});
+            Map<String, SandboxMaskingPreviewWrapper> result = SandboxMaskingController.getPopulatedPreview(
+                new List<String>{ 'Pricebook2' }
+            );
             Test.stopTest();
             Assert.areEqual(hasAutomaticFields, result.containsKey('Pricebook2'));
             Assert.isTrue(SandboxMaskingController.getAdditionalCount('Pricebook2') > 0);
@@ -176,7 +193,7 @@ private with sharing class SandboxMaskingControllerTest {
             SandboxMaskingServiceTest.useSandbox();
             Test.startTest();
             try {
-                SandboxMaskingController.getPopulatedPreview(new List<String>{'User'});
+                SandboxMaskingController.getPopulatedPreview(new List<String>{ 'User' });
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('選択したオブジェクトを更新できません'));
@@ -192,7 +209,7 @@ private with sharing class SandboxMaskingControllerTest {
     static void testStartRunWithFields1() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
-            Map<String, String> inputs = new Map<String, String>{'Contact' => 'Email, Phone'};
+            Map<String, String> inputs = new Map<String, String>{ 'Contact' => 'Email, Phone' };
             inputs.put('Task', 'MissingFieldForMasking__c');
             Test.startTest();
             try {
@@ -202,7 +219,12 @@ private with sharing class SandboxMaskingControllerTest {
                 Assert.isTrue(e.getMessage().contains('Task.MissingFieldForMasking__c'));
             }
             Test.stopTest();
-            Integer jobs = [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch' WITH USER_MODE];
+            Integer jobs = [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch'
+                WITH USER_MODE
+            ];
             Assert.areEqual(0, jobs);
         }
     }
@@ -212,11 +234,14 @@ private with sharing class SandboxMaskingControllerTest {
      */
     @IsTest
     static void testStartRunWithFields2() {
-
         SandboxMaskingServiceTest.useSandbox();
         System.runAs(testAdminUser) {
             SObject product = products.newEditableProduct();
-            Account accountRecord = new Account(Name = '手動設定の確認', Description = '会社説明', NumberOfEmployees = 12);
+            Account accountRecord = new Account(
+                Name = '手動設定の確認',
+                Description = '会社説明',
+                NumberOfEmployees = 12
+            );
             insert as user accountRecord;
             Map<String, String> inputs = new Map<String, String>{ 'Account' => 'Description, NumberOfEmployees' };
             products.insertForMasking(product, inputs);
@@ -244,15 +269,19 @@ private with sharing class SandboxMaskingControllerTest {
     static void testStartRunWithFields4() {
         System.runAs(testAdminUser) {
             SandboxMaskingServiceTest.useSandbox();
-            Account company = new Account(Name='一括実行テスト');
+            Account company = new Account(Name = '一括実行テスト');
             insert as user company;
-            Contact contact = new Contact(LastName='担当者', AccountId=company.Id);
-            Lead lead = new Lead(LastName='リード', Company='一括実行テスト');
+            Contact contact = new Contact(LastName = '担当者', AccountId = company.Id);
+            Lead lead = new Lead(LastName = 'リード', Company = '一括実行テスト');
             insert as user contact;
             insert as user lead;
-            Task todo = new Task(Subject='確認する', Description='ToDoの記録');
-            Event meeting = new Event(Subject='打ち合わせ', Description='行動の記録',
-                StartDateTime=System.now(), EndDateTime=System.now().addHours(1));
+            Task todo = new Task(Subject = '確認する', Description = 'ToDoの記録');
+            Event meeting = new Event(
+                Subject = '打ち合わせ',
+                Description = '行動の記録',
+                StartDateTime = System.now(),
+                EndDateTime = System.now().addHours(1)
+            );
             insert as user todo;
             insert as user meeting;
             Test.startTest();
@@ -265,17 +294,18 @@ private with sharing class SandboxMaskingControllerTest {
                 SandboxMaskingController.startRunWithFields(new Map<String, String>());
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.areEqual(1, [SELECT COUNT() FROM AsyncApexJob
-                    WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE]);
+                Assert.areEqual(1, [
+                    SELECT COUNT()
+                    FROM AsyncApexJob
+                    WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex'
+                    WITH SYSTEM_MODE
+                ]);
             }
             Test.stopTest();
             List<Account> savedCompanyRows = [
-                SELECT
-                     Name
-                FROM
-                    Account
-                WHERE
-                    Id =: company.Id
+                SELECT Name
+                FROM Account
+                WHERE Id = :company.Id
                 WITH USER_MODE
             ];
             Assert.areEqual(1, savedCompanyRows.size());
@@ -310,7 +340,7 @@ private with sharing class SandboxMaskingControllerTest {
                 Assert.isFalse(labelsByName.containsKey(option.value));
                 labelsByName.put(option.value, option.label);
             }
-            for (String excluded : new List<String>{'User', 'Account', 'Contact', 'Lead', 'Task', 'Event'}) {
+            for (String excluded : new List<String>{ 'User', 'Account', 'Contact', 'Lead', 'Task', 'Event' }) {
                 Assert.isFalse(labelsByName.containsKey(excluded));
             }
             SObject product = products.newEditableProduct();
@@ -372,9 +402,7 @@ private with sharing class SandboxMaskingControllerTest {
         Integer jobCount = [
             SELECT COUNT()
             FROM AsyncApexJob
-            WHERE ApexClass.Name = 'SandboxMaskingBatch'
-            AND JobType = 'BatchApex'
-            AND Id != :firstJob
+            WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' AND Id != :firstJob
             WITH USER_MODE
         ];
         Assert.areEqual(4, jobCount);
@@ -400,7 +428,6 @@ private with sharing class SandboxMaskingControllerTest {
      * Sandboxマスキング画面
      */
     private class ProductData {
-
         /**
          * 利用可能な場合に商品を登録してマスキング対象に追加
          * @param product 未保存の商品。利用できない場合は null
@@ -422,8 +449,11 @@ private with sharing class SandboxMaskingControllerTest {
          */
         private void assertMasked(SObject product) {
             if (product != null) {
-                SObject saved = Database.queryWithBinds('SELECT Name, Description, IsActive FROM Product2 WHERE Id = :productId',
-                    new Map<String, Object>{'productId' => product.Id}, AccessLevel.USER_MODE)[0];
+                SObject saved = Database.queryWithBinds(
+                    'SELECT Name, Description, IsActive FROM Product2 WHERE Id = :productId',
+                    new Map<String, Object>{ 'productId' => product.Id },
+                    AccessLevel.USER_MODE
+                )[0];
                 Assert.areEqual('********', saved.get('Name'));
                 Assert.areEqual('********', saved.get('Description'));
                 Assert.areEqual(true, saved.get('IsActive'));
@@ -437,7 +467,7 @@ private with sharing class SandboxMaskingControllerTest {
          */
         private Boolean canUseProductFields(Schema.DescribeSObjectResult info) {
             Map<String, Schema.SObjectField> fields = info.fields.getMap();
-            for (String name : new List<String>{'Name', 'Description', 'IsActive'}) {
+            for (String name : new List<String>{ 'Name', 'Description', 'IsActive' }) {
                 Schema.SObjectField token = fields.get(name);
                 if (token == null) {
                     return false;

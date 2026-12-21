@@ -3,7 +3,6 @@
  */
 @IsTest
 public with sharing class TestDataFactory {
-
     /**
      * テストレコードの保存方法
      */
@@ -116,7 +115,11 @@ public with sharing class TestDataFactory {
      * @param saveOption INSERT_RECORD は保存して返す。DO_NOT_INSERT は未保存で返す
      * @return 作成した商談商品レコード
      */
-    public static OpportunityLineItem createOpportunityLineItem(Opportunity opportunityRecord, PricebookEntry pricebookEntryRecord, SaveMode saveOption) {
+    public static OpportunityLineItem createOpportunityLineItem(
+        Opportunity opportunityRecord,
+        PricebookEntry pricebookEntryRecord,
+        SaveMode saveOption
+    ) {
         OpportunityLineItem lineItemRecord = new OpportunityLineItem();
         lineItemRecord.OpportunityId = opportunityRecord.Id;
         lineItemRecord.PricebookEntryId = pricebookEntryRecord.Id;
@@ -159,5 +162,4 @@ public with sharing class TestDataFactory {
         }
         return caseRecord;
     }
-
 }

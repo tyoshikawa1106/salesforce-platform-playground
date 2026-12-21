@@ -3,13 +3,18 @@
  */
 @IsTest
 private with sharing class ExternalClientAppManagerApiClientTest {
-
     private static ExternalClientAppManagerApiClient client = new ExternalClientAppManagerApiClient();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
-    private static final String STAGE_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID
-        + '/888' + '0'.repeat(11) + '1/staged/0ug' + '0'.repeat(11) + '1';
+    private static final String STAGE_PATH =
+        '/services/data/v68.0/apps/oauth/credentials/' +
+        APP_ID +
+        '/888' +
+        '0'.repeat(11) +
+        '1/staged/0ug' +
+        '0'.repeat(11) +
+        '1';
 
     /**
      * 引用符・ワイルドカードを含む検索語の照合
@@ -18,23 +23,22 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     static void testListApplications1() {
         System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[],"done":true}');
-            mock.expectedQuery = 'SELECT' +
+            mock.expectedQuery =
+                'SELECT' +
                 ' Id' +
                 ',DeveloperName' +
                 ',MasterLabel' +
                 ',DistributionState ' +
                 'FROM' +
-                ' ExternalClientApplication'
-                +
-                    ' WHERE' +
-                    ' DistributionState = \'Local\' ' +
-                    'AND' +
-                    ' DeveloperName != \'ExternalClientAppManager\''
-                + ' AND' +
-                    ' (MasterLabel LIKE \'%O\\\'Brien\\%\\_\\\\Name%\' OR DeveloperName LIKE \'%O\\\'Brien\\%\\_\\\\Name%\')'
-                +
-                    ' ORDER BY DeveloperName ' +
-                    'LIMIT 200';
+                ' ExternalClientApplication' +
+                ' WHERE' +
+                ' DistributionState = \'Local\' ' +
+                'AND' +
+                ' DeveloperName != \'ExternalClientAppManager\'' +
+                ' AND' +
+                ' (MasterLabel LIKE \'%O\\\'Brien\\%\\_\\\\Name%\' OR DeveloperName LIKE \'%O\\\'Brien\\%\\_\\\\Name%\')' +
+                ' ORDER BY DeveloperName ' +
+                'LIMIT 200';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             client.listApplications(' O\'Brien%_\\Name ', null);
@@ -50,25 +54,24 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     static void testListApplications2() {
         System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[]}');
-            mock.expectedQuery = 'SELECT' +
+            mock.expectedQuery =
+                'SELECT' +
                 ' Id' +
                 ',DeveloperName' +
                 ',MasterLabel' +
                 ',DistributionState ' +
                 'FROM' +
-                ' ExternalClientApplication'
-                +
-                    ' WHERE' +
-                    ' DistributionState = \'Local\' ' +
-                    'AND' +
-                    ' DeveloperName != \'ExternalClientAppManager\''
-                + ' AND' +
-                    ' (MasterLabel LIKE \'%..%\' ' +
-                    'OR' +
-                    ' DeveloperName LIKE \'%..%\')'
-                +
-                    ' ORDER BY DeveloperName ' +
-                    'LIMIT 200';
+                ' ExternalClientApplication' +
+                ' WHERE' +
+                ' DistributionState = \'Local\' ' +
+                'AND' +
+                ' DeveloperName != \'ExternalClientAppManager\'' +
+                ' AND' +
+                ' (MasterLabel LIKE \'%..%\' ' +
+                'OR' +
+                ' DeveloperName LIKE \'%..%\')' +
+                ' ORDER BY DeveloperName ' +
+                'LIMIT 200';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Assert.isNotNull(client.listApplications('..', null).get('records'));
@@ -85,11 +88,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new ResponseMock(201, '{"stagedCredentials":[]}'));
-            Map<String, Object> result = client.request(
-                STAGE_PATH.substringBeforeLast('/'),
-                'POST',
-                '{}'
-            );
+            Map<String, Object> result = client.request(STAGE_PATH.substringBeforeLast('/'), 'POST', '{}');
             Test.stopTest();
             Assert.isTrue(result.containsKey('stagedCredentials'));
         }
@@ -134,12 +133,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 HttpCalloutMock.class,
                 new ResponseMock(
                     200,
-                    JSON.serialize(
-                        new Map<String, Object>{
-                            'organization_id' => UserInfo.getOrganizationId(),
-                            'user_id' => UserInfo.getUserId()
-                        }
-                    )
+                    JSON.serialize(new Map<String, Object>{
+                        'organization_id' => UserInfo.getOrganizationId(),
+                        'user_id' => UserInfo.getUserId()
+                    })
                 )
             );
             client.verifyIdentity();
@@ -228,12 +225,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 HttpCalloutMock.class,
                 new ResponseMock(
                     200,
-                    JSON.serialize(
-                        new Map<String, Object>{
-                            'organization_id' => UserInfo.getOrganizationId(),
-                            'user_id' => UserInfo.getUserId()
-                        }
-                    )
+                    JSON.serialize(new Map<String, Object>{
+                        'organization_id' => UserInfo.getOrganizationId(),
+                        'user_id' => UserInfo.getUserId()
+                    })
                 )
             );
             Test.startTest();
@@ -266,8 +261,9 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.isTrue(
-                ExternalClientAppManagerApiClient.getAccessFailureMessage(new CalloutException('HTTP 403'))
-                    .contains('コンシューマーの秘密へのアクセスを許可')
+                ExternalClientAppManagerApiClient.getAccessFailureMessage(new CalloutException('HTTP 403')).contains(
+                    'コンシューマーの秘密へのアクセスを許可'
+                )
             );
             Test.stopTest();
         }
@@ -314,8 +310,7 @@ private with sharing class ExternalClientAppManagerApiClientTest {
                 try {
                     client.getAuthenticationUrl();
                     Assert.fail();
-                }
-                catch (CalloutException e) {
+                } catch (CalloutException e) {
                     Assert.isTrue(e.getMessage().contains('開始URL'));
                 }
             }
@@ -336,7 +331,9 @@ private with sharing class ExternalClientAppManagerApiClientTest {
             Assert.isTrue(message.contains('管理用API認証'));
             Test.setMock(HttpCalloutMock.class, new TransportFailure());
             CalloutException transportError = requestFailure(STAGE_PATH.substringBeforeLast('/'), 'POST', '{}');
-            Assert.isFalse(ExternalClientAppManagerApiClient.getAccessFailureMessage(transportError).contains('PRIVATE'));
+            Assert.isFalse(
+                ExternalClientAppManagerApiClient.getAccessFailureMessage(transportError).contains('PRIVATE')
+            );
             Test.stopTest();
         }
     }
@@ -453,9 +450,13 @@ private with sharing class ExternalClientAppManagerApiClientTest {
         System.runAs(testAdminUser) {
             CredentialMock credentials = new CredentialMock('unknown');
             ExternalClientAppManagerApiClient.credentialAccess = credentials;
-            IdentityResponseMock mock = new IdentityResponseMock(200, JSON.serialize(new Map<String, Object>{
-                'organization_id' => UserInfo.getOrganizationId(), 'user_id' => UserInfo.getUserId()
-            }));
+            IdentityResponseMock mock = new IdentityResponseMock(
+                200,
+                JSON.serialize(new Map<String, Object>{
+                    'organization_id' => UserInfo.getOrganizationId(),
+                    'user_id' => UserInfo.getUserId()
+                })
+            );
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Assert.areEqual('AUTHENTICATED', client.getAuthenticationStatus());
@@ -469,10 +470,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class IdentityResponseMock implements HttpCalloutMock {
-
         private Integer statusCode;
         private String body;
         private Integer calls = 0;
+
         /**
          * 本人確認の応答を指定
          * @param statusCode 本人確認APIのHTTP番号
@@ -505,7 +506,6 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class TransportFailure implements HttpCalloutMock {
-
         /**
          * 通信例外の模擬応答
          * @param request 模擬要求
@@ -520,11 +520,11 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
-
         private String mode;
         private Integer statusCalls = 0;
         private Boolean revoked = false;
         private String authenticationUrl = Url.getOrgDomainUrl().toExternalForm() + '/auth';
+
         /**
          * 認証状態を指定
          * @param mode 保存状態または外部URLシナリオ
@@ -568,10 +568,10 @@ private with sharing class ExternalClientAppManagerApiClientTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class ResponseMock implements HttpCalloutMock {
-
         private Integer statusCode;
         private String body;
         private String expectedQuery;
+
         /**
          * 固定応答を準備
          * @param statusCode HTTP番号
@@ -611,22 +611,22 @@ private with sharing class ExternalClientAppManagerApiClientTest {
     static void testListApplications3() {
         System.runAs(testAdminUser) {
             ResponseMock mock = new ResponseMock(200, '{"records":[],"done":true}');
-            mock.expectedQuery = 'SELECT' +
+            mock.expectedQuery =
+                'SELECT' +
                 ' Id' +
                 ',DeveloperName' +
                 ',MasterLabel' +
                 ',DistributionState ' +
                 'FROM' +
-                ' ExternalClientApplication'
-                +
-                    ' WHERE' +
-                    ' DistributionState = \'Local\' ' +
-                    'AND' +
-                    ' DeveloperName != \'ExternalClientAppManager\''
-                + ' AND' +
-                    ' Id = \'' +
-                    APP_ID +
-                    '\' ORDER BY DeveloperName LIMIT 200';
+                ' ExternalClientApplication' +
+                ' WHERE' +
+                ' DistributionState = \'Local\' ' +
+                'AND' +
+                ' DeveloperName != \'ExternalClientAppManager\'' +
+                ' AND' +
+                ' Id = \'' +
+                APP_ID +
+                '\' ORDER BY DeveloperName LIMIT 200';
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
             Map<String, Object> response = client.listApplications('無視する検索語', APP_ID);

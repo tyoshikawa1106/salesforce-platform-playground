@@ -10,70 +10,151 @@
                         <h1 class="slds-page-header__title">Sandboxマスキング</h1>
                     </div>
                     <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text={spinnerLabel} size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text={spinnerLabel}
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space slds-m-left_small">
                     <lightning-button-group>
-                        <lightning-button lwc:ref="addButton" label="オブジェクトを追加"
-                            aria-haspopup="dialog" aria-expanded={showObjectSearch} onclick={toggleObjectSearch} disabled={editingDisabled}></lightning-button>
-                        <lightning-button label="マスキングを実行" onclick={handleRun} disabled={runDisabled}></lightning-button>
+                        <lightning-button
+                            lwc:ref="addButton"
+                            label="オブジェクトを追加"
+                            aria-haspopup="dialog"
+                            aria-expanded={showObjectSearch}
+                            onclick={toggleObjectSearch}
+                            disabled={editingDisabled}
+                        ></lightning-button>
+                        <lightning-button
+                            label="マスキングを実行"
+                            onclick={handleRun}
+                            disabled={runDisabled}
+                        ></lightning-button>
                     </lightning-button-group>
                 </div>
             </div>
         </header>
 
         <template lwc:if={pageError}>
-            <div class="slds-scoped-notification slds-theme_error slds-m-vertical_medium" role="alert"><div>
-                <template lwc:if={errorPreview}>
-                    <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
-                    <ul class="slds-list_dotted">
-                        <template for:each={errorPreview.reasons} for:item="reason">
-                            <li key={reason}>{reason}</li>
-                        </template>
-                    </ul>
-                </template>
-                <template lwc:else>{error}</template>
-            </div></div>
+            <div class="slds-scoped-notification slds-theme_error slds-m-vertical_medium" role="alert">
+                <div>
+                    <template lwc:if={errorPreview}>
+                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorPreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{error}</template>
+                </div>
+            </div>
         </template>
         <template lwc:if={message}>
-            <div role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <div
+                role="status"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:success"
+                    size="small"
+                    variant="inverse"
+                    alternative-text=""
+                ></lightning-icon>
                 <p class="slds-media__body slds-hyphenate">{message}</p>
             </div>
         </template>
         <div class="c-targets">
             <template for:each={tableTargets} for:item="target">
-                <section key={target.name} class="slds-box slds-theme_default slds-var-m-top_medium" aria-label={target.label}>
-                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_medium">
+                <section
+                    key={target.name}
+                    class="slds-box slds-theme_default slds-var-m-top_medium"
+                    aria-label={target.label}
+                >
+                    <div
+                        class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_medium"
+                    >
                         <h2 class="slds-text-heading_medium">{target.label} - {target.name}（{target.count}件）</h2>
-                        <lightning-button-icon lwc:if={target.additional} icon-name="utility:close" alternative-text={target.removeLabel}
-                            title={target.removeLabel} data-name={target.name} onclick={removeObject} disabled={editingDisabled}></lightning-button-icon>
+                        <lightning-button-icon
+                            lwc:if={target.additional}
+                            icon-name="utility:close"
+                            alternative-text={target.removeLabel}
+                            title={target.removeLabel}
+                            data-name={target.name}
+                            onclick={removeObject}
+                            disabled={editingDisabled}
+                        ></lightning-button-icon>
                     </div>
                     <template for:each={target.groups} for:item="group">
                         <div key={group.key} class="c-section-grid" data-group={group.key}>
                             <template for:each={group.sections} for:item="section">
                                 <div key={section.key}>
                                     <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">{section.label}</h3>
-                                    <div class={section.tableClass} role={section.tableRole} aria-label={section.regionLabel} tabindex={section.tabIndex}>
-                                        <table style={section.style} class="slds-table slds-table_bordered slds-text-body_small" aria-label={section.label}>
+                                    <div
+                                        class={section.tableClass}
+                                        role={section.tableRole}
+                                        aria-label={section.regionLabel}
+                                        tabindex={section.tabIndex}
+                                    >
+                                        <table
+                                            style={section.style}
+                                            class="slds-table slds-table_bordered slds-text-body_small"
+                                            aria-label={section.label}
+                                        >
                                             <thead>
                                                 <tr>
                                                     <template for:each={section.columns} for:item="column">
-                                                        <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
+                                                        <th
+                                                            key={column.label}
+                                                            scope="col"
+                                                            style={column.style}
+                                                            class="slds-cell-wrap"
+                                                        >
                                                             <div class="slds-grid slds-grid_vertical-align-center">
-                                                                <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
-                                                                <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
-                                                                    data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
-                                                                    <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
-                                                                    <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
+                                                                <span
+                                                                    class="slds-truncate slds-grow"
+                                                                    title={column.label}
+                                                                    >{column.label}</span
+                                                                >
+                                                                <lightning-button-menu
+                                                                    lwc:if={column.key}
+                                                                    alternative-text={column.menuLabel}
+                                                                    data-key={column.key}
+                                                                    onselect={handleWrapSelect}
+                                                                    variant="bare"
+                                                                    icon-name="utility:chevrondown"
+                                                                    icon-size="x-small"
+                                                                    menu-alignment="auto"
+                                                                >
+                                                                    <lightning-menu-item
+                                                                        label="テキストを折り返し"
+                                                                        value="wrap"
+                                                                        checked={column.wrapped}
+                                                                    ></lightning-menu-item>
+                                                                    <lightning-menu-item
+                                                                        label="テキストを切り詰め"
+                                                                        value="clip"
+                                                                        checked={column.clipped}
+                                                                    ></lightning-menu-item>
                                                                 </lightning-button-menu>
                                                             </div>
-                                                            <span class="c-column-resizer" role="separator" tabindex="0"
-                                                                aria-orientation="vertical" aria-label={column.resizeLabel}
-                                                                aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
-                                                                data-column={column.id} onkeydown={handleColumnKeydown}
-                                                                onpointerdown={handleColumnPointerDown}></span>
+                                                            <span
+                                                                class="c-column-resizer"
+                                                                role="separator"
+                                                                tabindex="0"
+                                                                aria-orientation="vertical"
+                                                                aria-label={column.resizeLabel}
+                                                                aria-valuemin={column.min}
+                                                                aria-valuemax={column.max}
+                                                                aria-valuenow={column.width}
+                                                                data-column={column.id}
+                                                                onkeydown={handleColumnKeydown}
+                                                                onpointerdown={handleColumnPointerDown}
+                                                            ></span>
                                                         </th>
                                                     </template>
                                                 </tr>
@@ -81,9 +162,28 @@
                                             <tbody>
                                                 <template for:each={section.rows} for:item="row">
                                                     <tr key={row.value}>
-                                                        <th data-text="label" data-wrap={section.wrapped.label} scope="row" class="slds-cell-wrap">{row.label}</th>
-                                                        <td data-text="value" data-wrap={section.wrapped.value} class="slds-cell-wrap">{row.value}</td>
-                                                        <td data-text="method" data-wrap={section.wrapped.method} class="slds-cell-wrap">{row.method}</td>
+                                                        <th
+                                                            data-text="label"
+                                                            data-wrap={section.wrapped.label}
+                                                            scope="row"
+                                                            class="slds-cell-wrap"
+                                                        >
+                                                            {row.label}
+                                                        </th>
+                                                        <td
+                                                            data-text="value"
+                                                            data-wrap={section.wrapped.value}
+                                                            class="slds-cell-wrap"
+                                                        >
+                                                            {row.value}
+                                                        </td>
+                                                        <td
+                                                            data-text="method"
+                                                            data-wrap={section.wrapped.method}
+                                                            class="slds-cell-wrap"
+                                                        >
+                                                            {row.method}
+                                                        </td>
                                                     </tr>
                                                 </template>
                                             </tbody>
@@ -100,12 +200,16 @@
                                 <abbr lwc:if={target.manualRequired} class="slds-required" title="必須">*</abbr>
                                 項目のAPI名（カンマまたは改行区切り）
                             </label>
-                            <lightning-helptext content="テキスト、テキストエリア、ロングテキストエリア"></lightning-helptext>
+                            <lightning-helptext
+                                content="テキスト、テキストエリア、ロングテキストエリア"
+                            ></lightning-helptext>
                             <div class="slds-form-element__control c-locked-control">
-                                <textarea id={target.name} data-object={target.name} class="slds-textarea" disabled>{target.manualInput}</textarea>
+                                <textarea id={target.name} data-object={target.name} class="slds-textarea" disabled>
+{target.manualInput}</textarea>
                             </div>
                         </div>
-                        <lightning-textarea lwc:else
+                        <lightning-textarea
+                            lwc:else
                             data-object={target.name}
                             label="項目のAPI名（カンマまたは改行区切り）"
                             field-level-help="テキスト、テキストエリア、ロングテキストエリア"
@@ -119,58 +223,142 @@
         </div>
     </main>
     <template lwc:if={showObjectSearch}>
-        <section role="dialog" aria-modal="true" aria-labelledby="object-dialog-title" class="slds-modal slds-fade-in-open" onkeydown={handleDialogKey}>
+        <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="object-dialog-title"
+            class="slds-modal slds-fade-in-open"
+            onkeydown={handleDialogKey}
+        >
             <div class="slds-modal__container">
                 <header class="slds-modal__header">
                     <h2 id="object-dialog-title" class="slds-text-heading_medium">オブジェクトを追加</h2>
-                    <div lwc:if={busy} class="slds-is-absolute slds-p-around_medium" style="right: 1rem; top: 50%; transform: translateY(-50%);">
-                        <lightning-spinner alternative-text="追加中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                    <div
+                        lwc:if={busy}
+                        class="slds-is-absolute slds-p-around_medium"
+                        style="right: 1rem; top: 50%; transform: translateY(-50%)"
+                    >
+                        <lightning-spinner
+                            alternative-text="追加中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </header>
                 <div class="c-picker-body slds-modal__content slds-p-around_medium">
-                    <p lwc:if={error} class="slds-scoped-notification slds-theme_error slds-m-bottom_small" role="alert">{error}</p>
+                    <p
+                        lwc:if={error}
+                        class="slds-scoped-notification slds-theme_error slds-m-bottom_small"
+                        role="alert"
+                    >
+                        {error}
+                    </p>
                     <div class="slds-form-element" onfocusout={leavePicker}>
                         <label class="slds-form-element__label" for="object-search">オブジェクトを検索</label>
                         <div class="slds-combobox_container">
                             <div class={pickerClass}>
                                 <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-                                    <input lwc:ref="objectSearch" id="object-search" type="text" class="slds-input slds-combobox__input" role="combobox"
-                                        placeholder="ラベルまたは API 名で検索" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"
-                                        aria-expanded={pickerOpen} aria-controls={listboxId} aria-activedescendant={activeOptionId}
-                                        value={search} onfocus={openPicker} onclick={openPicker} oninput={searchObjects}
-                                        onkeydown={handlePickerKey} disabled={editingDisabled} />
-                                    <span class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center" style="pointer-events: none;">
-                                        <lightning-icon aria-hidden="true" alternative-text="" icon-name="utility:search" size="x-small"></lightning-icon>
+                                    <input
+                                        lwc:ref="objectSearch"
+                                        id="object-search"
+                                        type="text"
+                                        class="slds-input slds-combobox__input"
+                                        role="combobox"
+                                        placeholder="ラベルまたは API 名で検索"
+                                        autocomplete="off"
+                                        aria-autocomplete="list"
+                                        aria-haspopup="listbox"
+                                        aria-expanded={pickerOpen}
+                                        aria-controls={listboxId}
+                                        aria-activedescendant={activeOptionId}
+                                        value={search}
+                                        onfocus={openPicker}
+                                        onclick={openPicker}
+                                        oninput={searchObjects}
+                                        onkeydown={handlePickerKey}
+                                        disabled={editingDisabled}
+                                    />
+                                    <span
+                                        class="slds-input__icon slds-input__icon_right slds-grid slds-grid_vertical-align-center"
+                                        style="pointer-events: none"
+                                    >
+                                        <lightning-icon
+                                            aria-hidden="true"
+                                            alternative-text=""
+                                            icon-name="utility:search"
+                                            size="x-small"
+                                        ></lightning-icon>
                                     </span>
                                 </div>
                                 <div lwc:if={pickerOpen} class="slds-dropdown slds-dropdown_fluid">
-                                    <ul class="c-object-options slds-listbox slds-listbox_vertical" role="listbox" id="object-options" aria-label="追加できるオブジェクト">
+                                    <ul
+                                        class="c-object-options slds-listbox slds-listbox_vertical"
+                                        role="listbox"
+                                        id="object-options"
+                                        aria-label="追加できるオブジェクト"
+                                    >
                                         <template for:each={options} for:item="option">
                                             <li key={option.value} role="presentation">
-                                                <div id={option.id} class={option.className} role="option" aria-selected={option.active}
-                                                    data-name={option.value} onmousedown={keepPickerFocus} onclick={pickOption}>
+                                                <div
+                                                    id={option.id}
+                                                    class={option.className}
+                                                    role="option"
+                                                    aria-selected={option.active}
+                                                    data-name={option.value}
+                                                    onmousedown={keepPickerFocus}
+                                                    onclick={pickOption}
+                                                >
                                                     <span class="slds-media__figure">
-                                                        <c-lookup-object-icon object-api-name={option.value} size="small" alternative-text=""></c-lookup-object-icon>
+                                                        <c-lookup-object-icon
+                                                            object-api-name={option.value}
+                                                            size="small"
+                                                            alternative-text=""
+                                                        ></c-lookup-object-icon>
                                                     </span>
                                                     <span class="slds-media__body">{option.displayLabel}</span>
                                                 </div>
                                             </li>
                                         </template>
                                     </ul>
-                                    <p lwc:if={pickerNotice} class="slds-p-around_x-small" role="status">{pickerNotice}</p>
+                                    <p lwc:if={pickerNotice} class="slds-p-around_x-small" role="status">
+                                        {pickerNotice}
+                                    </p>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div lwc:if={pending.length} class="c-selected-objects slds-grid slds-wrap slds-m-top_medium slds-m-bottom_x-small" role="group" aria-label="選択中のオブジェクト">
+                    <div
+                        lwc:if={pending.length}
+                        class="c-selected-objects slds-grid slds-wrap slds-m-top_medium slds-m-bottom_x-small"
+                        role="group"
+                        aria-label="選択中のオブジェクト"
+                    >
                         <template for:each={pending} for:item="item">
-                            <lightning-pill key={item.name} name={item.name} label={item.displayLabel} onremove={removePending}></lightning-pill>
+                            <lightning-pill
+                                key={item.name}
+                                name={item.name}
+                                label={item.displayLabel}
+                                onremove={removePending}
+                            ></lightning-pill>
                         </template>
                     </div>
                 </div>
                 <footer class="slds-modal__footer">
-                    <lightning-button lwc:ref="cancelButton" label="キャンセル" onclick={toggleObjectSearch} disabled={editingDisabled}></lightning-button>
-                    <lightning-button class="slds-m-left_small" lwc:ref="confirmButton" label="OK" variant="brand" onclick={applyObjectSelection} disabled={addDisabled}></lightning-button>
+                    <lightning-button
+                        lwc:ref="cancelButton"
+                        label="キャンセル"
+                        onclick={toggleObjectSearch}
+                        disabled={editingDisabled}
+                    ></lightning-button>
+                    <lightning-button
+                        class="slds-m-left_small"
+                        lwc:ref="confirmButton"
+                        label="OK"
+                        variant="brand"
+                        onclick={applyObjectSelection}
+                        disabled={addDisabled}
+                    ></lightning-button>
                 </footer>
             </div>
         </section>

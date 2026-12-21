@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class MetadataApiSoapCodecTest {
-
     private static MetadataApiSoapCodec codec = new MetadataApiSoapCodec();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -15,15 +14,13 @@ private with sharing class MetadataApiSoapCodecTest {
     static void testSerializeRequest() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            String xml = createStandardRequest(
-                new Map<String, Map<String, Object>>{
-                    'Account.Name' => new Map<String, Object>{
-                        'fullName' => 'Account.Name',
-                        'businessStatus' => '{!value}&<',
-                        'label' => '変更禁止'
-                    }
+            String xml = createStandardRequest(new Map<String, Map<String, Object>>{
+                'Account.Name' => new Map<String, Object>{
+                    'fullName' => 'Account.Name',
+                    'businessStatus' => '{!value}&<',
+                    'label' => '変更禁止'
                 }
-            );
+            });
             Assert.isTrue(xml.contains('<met:fullName>Account.Name</met:fullName>'));
             Assert.isTrue(xml.contains('&#123;!value}&amp;&lt;'));
             Assert.isTrue(xml.contains('<met:sessionId>{!$Credential.OAuthToken}</met:sessionId>'));
@@ -54,10 +51,12 @@ private with sharing class MetadataApiSoapCodecTest {
 
             // 項目の非対応と分類値エラーの区別
             results = codec.readUpdateResults(
-                response('<result><fullName>Account.Id</fullName><success>false</success><errors>' +
-                    '<fields>FieldOrColumn</fields><message>PRIVATE_VALUE</message>' +
-                    '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'),
-                new Set<String>{'Account.Id'}
+                response(
+                    '<result><fullName>Account.Id</fullName><success>false</success><errors>' +
+                        '<fields>FieldOrColumn</fields><message>PRIVATE_VALUE</message>' +
+                        '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'
+                ),
+                new Set<String>{ 'Account.Id' }
             );
 
             Assert.isTrue(results.get('Account.Id').contains('分類更新対象として拒否'));
@@ -65,10 +64,12 @@ private with sharing class MetadataApiSoapCodecTest {
             Assert.isFalse(results.get('Account.Id').contains('PRIVATE_VALUE'));
 
             results = codec.readUpdateResults(
-                response('<result><fullName>Account.Name</fullName><success>false</success><errors>' +
-                    '<fields>SecurityClassification</fields>' +
-                    '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'),
-                new Set<String>{'Account.Name'}
+                response(
+                    '<result><fullName>Account.Name</fullName><success>false</success><errors>' +
+                        '<fields>SecurityClassification</fields>' +
+                        '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode></errors></result>'
+                ),
+                new Set<String>{ 'Account.Name' }
             );
 
             Assert.isFalse(results.get('Account.Name').contains('分類更新対象として拒否'));
@@ -95,10 +96,9 @@ private with sharing class MetadataApiSoapCodecTest {
 
             // 未知の更新ステータスの拒否
             try {
-                codec.readUpdateResults(
-                    response('<result><fullName>Account.Name</fullName></result>'),
-                    new Set<String>{ 'Account.Name' }
-                );
+                codec.readUpdateResults(response('<result><fullName>Account.Name</fullName></result>'), new Set<String>{
+                    'Account.Name'
+                });
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException e) {
                 Assert.isTrue(e.getMessage().contains('成否'));
@@ -140,11 +140,9 @@ private with sharing class MetadataApiSoapCodecTest {
             Test.startTest();
             // 対象と異なる項目定義の拒否
             try {
-                createStandardRequest(
-                    new Map<String, Map<String, Object>>{
-                        'Account.Name' => new Map<String, Object>{ 'fullName' => 'Account.Phone' }
-                    }
-                );
+                createStandardRequest(new Map<String, Map<String, Object>>{
+                    'Account.Name' => new Map<String, Object>{ 'fullName' => 'Account.Phone' }
+                });
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException e) {
                 Assert.isTrue(e.getMessage().contains('一致'));
@@ -152,9 +150,9 @@ private with sharing class MetadataApiSoapCodecTest {
 
             // 不正な項目完全名の拒否
             try {
-                createStandardRequest(
-                    new Map<String, Map<String, Object>>{ 'Account.Name/' => new Map<String, Object>() }
-                );
+                createStandardRequest(new Map<String, Map<String, Object>>{
+                    'Account.Name/' => new Map<String, Object>()
+                });
                 Assert.fail();
             } catch (SalesforceApiClient.IntegrationException e) {
                 Assert.isTrue(e.getMessage().contains('不正'));
@@ -162,11 +160,11 @@ private with sharing class MetadataApiSoapCodecTest {
 
             // 識別名が必須の定義に値がない場合はXMLへの追加を拒否
             try {
-                    codec.appendMetadataField(null, 'Account.Name', null);
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('識別名'));
-                }
+                codec.appendMetadataField(null, 'Account.Name', null);
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('識別名'));
+            }
             Test.stopTest();
         }
     }
@@ -189,12 +187,12 @@ private with sharing class MetadataApiSoapCodecTest {
                 }
             }
             response.setBody('   ');
-                try {
-                    codec.readOperation(response, 'updateMetadataResponse', '更新結果不明');
-                    Assert.fail();
-                } catch (SalesforceApiClient.IntegrationException e) {
-                    Assert.isTrue(e.getMessage().contains('応答形式'));
-                }
+            try {
+                codec.readOperation(response, 'updateMetadataResponse', '更新結果不明');
+                Assert.fail();
+            } catch (SalesforceApiClient.IntegrationException e) {
+                Assert.isTrue(e.getMessage().contains('応答形式'));
+            }
             Test.stopTest();
         }
     }
@@ -265,7 +263,9 @@ private with sharing class MetadataApiSoapCodecTest {
      */
     private static String createStandardRequest(Map<String, Map<String, Object>> fields) {
         Dom.Document doc = codec.createRequestDocument('updateMetadata');
-        Dom.XmlNode operation = doc.getRootElement().getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/').getChildElement('updateMetadata', 'http://soap.sforce.com/2006/04/metadata');
+        Dom.XmlNode operation = doc.getRootElement()
+            .getChildElement('Body', 'http://schemas.xmlsoap.org/soap/envelope/')
+            .getChildElement('updateMetadata', 'http://soap.sforce.com/2006/04/metadata');
         for (String fullName : fields.keySet()) {
             codec.appendMetadataField(operation, fullName, fields.get(fullName));
         }

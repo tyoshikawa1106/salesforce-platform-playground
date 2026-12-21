@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerSelectorTest {
-
     private static OrgExplorerSelector selector = new OrgExplorerSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -79,7 +78,11 @@ private with sharing class OrgExplorerSelectorTest {
             UserRole role = new UserRole(Name = '参照確認ロール');
             insert role;
             Test.startTest();
-            List<User> parents = selector.selectManagers(new Set<Id>{ testAdminUser.Id }, new List<String>{ 'Id' }, 'ALL');
+            List<User> parents = selector.selectManagers(
+                new Set<Id>{ testAdminUser.Id },
+                new List<String>{ 'Id' },
+                'ALL'
+            );
             Test.stopTest();
             Assert.areEqual(new Set<String>{ 'Id' }, parents[0].getPopulatedFieldsAsMap().keySet());
         }
@@ -204,12 +207,9 @@ private with sharing class OrgExplorerSelectorTest {
             insert inactive;
             // 実際のテストロールの直前から取得し、組織全体の先頭ページに依存しない。
             List<UserRole> previous = [
-                SELECT
-                     Id
-                FROM
-                    UserRole
-                WHERE
-                    Id <: root.Id
+                SELECT Id
+                FROM UserRole
+                WHERE Id < :root.Id
                 ORDER BY Id DESC
                 LIMIT 1
             ];
@@ -365,7 +365,12 @@ private with sharing class OrgExplorerSelectorTest {
             request.parentId = role.Id;
             request.includeInactive = true;
             Test.startTest();
-            Assert.isFalse(selector.selectManagerGroups(request, (Id) (User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000')).isEmpty());
+            Assert.isFalse(
+                selector.selectManagerGroups(
+                    request,
+                    (Id) (User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000')
+                ).isEmpty()
+            );
             request.includeInactive = false;
             selector.selectManagerGroups(request, null);
             Test.stopTest();

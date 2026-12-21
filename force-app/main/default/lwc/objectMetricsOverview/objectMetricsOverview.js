@@ -4,10 +4,7 @@ import { clientErrorDetails } from './objectMetricsOverviewLogic';
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
 import getObjectMetrics from '@salesforce/apex/ObjectMetricsOverviewController.getObjectMetrics';
-import {
-    createCountCards,
-    normalizeMetricItems
-} from './objectMetricsOverviewLogic';
+import { createCountCards, normalizeMetricItems } from './objectMetricsOverviewLogic';
 
 /**
  * オブジェクト別レコード件数
@@ -88,17 +85,14 @@ export default class ObjectMetricsOverview extends LightningElement {
                 this.metricItems = normalizeMetricItems(data.metrics);
                 // 再取得成功時は以前のエラー表示を解除
                 this.errorMessage = undefined;
-            // 取得失敗時は古い件数を残さずエラー表示
+                // 取得失敗時は古い件数を残さずエラー表示
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredObjectMetrics', 'wire');
                 // 以前取得したカードをエラー時に破棄
                 this.metricItems = [];
                 // Salesforceエラーを利用者向け文言へ変換
-                this.errorMessage = reduceErrors(
-                    error,
-                    'データボードを読み込めませんでした。'
-                );
+                this.errorMessage = reduceErrors(error, 'データボードを読み込めませんでした。');
             }
         } catch (boundaryError) {
             // オブジェクト別件数の取得で発生したエラーを記録
@@ -135,11 +129,7 @@ export default class ObjectMetricsOverview extends LightningElement {
      */
     get isLoading() {
         // データ、エラー、明示エラーのいずれもない間だけ読込中とする
-        return (
-            !this.errorMessage &&
-            !this.wiredObjectMetricsResult?.data &&
-            !this.wiredObjectMetricsResult?.error
-        );
+        return !this.errorMessage && !this.wiredObjectMetricsResult?.data && !this.wiredObjectMetricsResult?.error;
     }
 
     /**
@@ -165,16 +155,13 @@ export default class ObjectMetricsOverview extends LightningElement {
                 await refreshApex(this.wiredObjectMetricsResult);
                 // 再取得成功後は以前のエラーを解除
                 this.errorMessage = undefined;
-            // 再読み込み失敗時は画面上のエラーへ移行
+                // 再読み込み失敗時は画面上のエラーへ移行
             } catch (error) {
                 // 件数の再読み込みで発生したエラーを記録
                 this.reportClientError(error, 'handleRefresh', 'processing');
                 // 再読み込み失敗を画面上のエラーへ反映
-                this.errorMessage = reduceErrors(
-                    error,
-                    'データボードを読み込めませんでした。'
-                );
-            // 成否にかかわらず操作抑止を解除
+                this.errorMessage = reduceErrors(error, 'データボードを読み込めませんでした。');
+                // 成否にかかわらず操作抑止を解除
             } finally {
                 // 成否にかかわらず再読み込み状態を解除
                 this.isRefreshing = false;
@@ -222,13 +209,14 @@ export default class ObjectMetricsOverview extends LightningElement {
      */
     scrollToTop() {
         // DOM更新後のマイクロタスクでスクロールを実行
-        Promise.resolve().then(() => {
-            // 水平位置も含めてページ先頭へ戻す
-            window.scrollTo({ left: 0, top: 0 });
-        }).catch((error) => {
-            // 描画後の非同期処理も画面外へ例外を伝播させない
-            this.reportClientError(error, 'scrollToTop', 'layout');
-        });
+        Promise.resolve()
+            .then(() => {
+                // 水平位置も含めてページ先頭へ戻す
+                window.scrollTo({ left: 0, top: 0 });
+            })
+            .catch((error) => {
+                // 描画後の非同期処理も画面外へ例外を伝播させない
+                this.reportClientError(error, 'scrollToTop', 'layout');
+            });
     }
-
 }

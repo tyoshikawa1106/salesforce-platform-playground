@@ -3,26 +3,19 @@ import { clientErrorDetails } from './accountPdfExportLogic';
 import { LightningElement, api } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import {
-    createPdfPageReference,
-    isAccountRecordId
-} from './accountPdfExportLogic';
+import { createPdfPageReference, isAccountRecordId } from './accountPdfExportLogic';
 
 // PDF出力の失敗を通知する見出し
 const ERROR_TITLE = 'PDFを出力できません';
 // 対象レコードを確認できない場合の案内
-const INVALID_ACCOUNT_MESSAGE =
-    '取引先レコードを確認できませんでした。ページを再読み込みしてください。';
+const INVALID_ACCOUNT_MESSAGE = '取引先レコードを確認できませんでした。ページを再読み込みしてください。';
 // URL生成または別タブの起動に失敗した場合の案内
-const OPEN_ERROR_MESSAGE =
-    'PDFを開けませんでした。時間をおいてもう一度お試しください。';
+const OPEN_ERROR_MESSAGE = 'PDFを開けませんでした。時間をおいてもう一度お試しください。';
 
 /**
  * 取引先 PDF 出力
  */
-export default class AccountPdfExport extends NavigationMixin(
-    LightningElement
-) {
+export default class AccountPdfExport extends NavigationMixin(LightningElement) {
     // 直近の画面エラー
     clientError;
 
@@ -84,9 +77,7 @@ export default class AccountPdfExport extends NavigationMixin(
                 // 取引先 ID から PDF ページの参照を作成
                 const pageReference = createPdfPageReference(this.recordId);
                 // ページ参照から遷移先 URL を取得
-                const pdfUrl = await this[NavigationMixin.GenerateUrl](
-                    pageReference
-                );
+                const pdfUrl = await this[NavigationMixin.GenerateUrl](pageReference);
                 // PDF ページの URL を別タブで開く
                 window.open(pdfUrl, '_blank', 'noopener,noreferrer');
             } catch (caughtError) {
@@ -114,7 +105,9 @@ export default class AccountPdfExport extends NavigationMixin(
         this.dispatchEvent(
             new ShowToastEvent({
                 title: ERROR_TITLE,
-                message: this.clientError ? `${message} 処理場所：${this.clientError.location}（${this.clientError.errorType}）` : message,
+                message: this.clientError
+                    ? `${message} 処理場所：${this.clientError.location}（${this.clientError.errorType}）`
+                    : message,
                 variant: 'error'
             })
         );

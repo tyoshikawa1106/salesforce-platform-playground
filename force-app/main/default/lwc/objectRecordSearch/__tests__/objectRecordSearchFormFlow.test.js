@@ -1,5 +1,9 @@
 import { createElement } from 'lwc';
-import { getModal, getModalRoot, mockModalOpen } from '../../../../../test/jest-utils/objectRecordSearch/objectRecordFormModalMock';
+import {
+    getModal,
+    getModalRoot,
+    mockModalOpen
+} from '../../../../../test/jest-utils/objectRecordSearch/objectRecordFormModalMock';
 import '../../../../../test/jest-utils/objectRecordSearch/objectRecordSearchApexMocks';
 import ObjectRecordSearch from 'c/objectRecordSearch';
 import { refreshApex } from '@salesforce/apex';
@@ -25,7 +29,10 @@ describe('c-object-record-search form flows', () => {
         jest.restoreAllMocks();
     });
 
-    it.each([['Create', 'Edit'], ['Edit', 'Create']])('%sレイアウトの診断を同じモードの復旧時だけ解除する', async (mode, otherMode) => {
+    it.each([
+        ['Create', 'Edit'],
+        ['Edit', 'Create']
+    ])('%sレイアウトの診断を同じモードの復旧時だけ解除する', async (mode, otherMode) => {
         const element = createComponent();
         searchRecords.emit(searchResponse);
         await flushPromises();
@@ -84,12 +91,13 @@ describe('c-object-record-search form flows', () => {
         await flushPromises();
         table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.columns.some((column) => column.type === 'action')).toBe(true);
-        table.dispatchEvent(new CustomEvent('rowaction', {
-            detail: { action: { name: 'edit' }, row: searchResponse.records[0] }
-        }));
+        table.dispatchEvent(
+            new CustomEvent('rowaction', {
+                detail: { action: { name: 'edit' }, row: searchResponse.records[0] }
+            })
+        );
         await flushPromises();
-        expect(getModalRoot().querySelector('lightning-record-edit-form').recordId)
-            .toBe(searchResponse.records[0].id);
+        expect(getModalRoot().querySelector('lightning-record-edit-form').recordId).toBe(searchResponse.records[0].id);
         expect(getInputFieldNames()).toContain('Name');
         await expect(element).toBeAccessible();
     });
@@ -134,18 +142,22 @@ describe('c-object-record-search form flows', () => {
         element.addEventListener('lightning__showtoast', toast);
         searchRecords.emit({ ...searchResponse, records: [record] });
         await flushPromises();
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', {
-            detail: { action: { name: 'edit' }, row: record }
-        }));
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+            new CustomEvent('rowaction', {
+                detail: { action: { name: 'edit' }, row: record }
+            })
+        );
         await flushPromises();
         emitLayout({ mode: 'Edit', recordTypeId: record.recordTypeId, fields: ['Custom_Text__c'] });
         await flushPromises();
         await flushPromises();
 
         expect(getModal()).toBeNull();
-        expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-            detail: expect.objectContaining({ title: 'このレコードを編集できません', variant: 'warning' })
-        }));
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                detail: expect.objectContaining({ title: 'このレコードを編集できません', variant: 'warning' })
+            })
+        );
         await openNewRecordForm(element);
         expect(getInputFieldNames()).toContain('Name');
     });
@@ -169,55 +181,64 @@ describe('c-object-record-search form flows', () => {
         expect(getModal().recordTypeId).toBe(record.recordTypeId);
     });
 
-    it.each([null, '012000000000000AAA'])('Master行(%s)の編集と既定カスタムタイプの新規作成を分離する', async (recordTypeId) => {
-        const masterTypeId = '012000000000000AAA';
-        const defaultTypeId = '012000000000001AAA';
-        const element = createComponent();
-        const record = { ...searchResponse.records[0], recordTypeId };
-        searchRecords.emit({ ...searchResponse, records: [record] });
-        await flushPromises();
-        emitObjectInfo({
-            Type: { custom: false, createable: true, updateable: true },
-            Rating: { custom: false, createable: true, updateable: true }
-        }, defaultTypeId);
-        await flushPromises();
-        emitLayout({ recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
-        await flushPromises();
+    it.each([null, '012000000000000AAA'])(
+        'Master行(%s)の編集と既定カスタムタイプの新規作成を分離する',
+        async (recordTypeId) => {
+            const masterTypeId = '012000000000000AAA';
+            const defaultTypeId = '012000000000001AAA';
+            const element = createComponent();
+            const record = { ...searchResponse.records[0], recordTypeId };
+            searchRecords.emit({ ...searchResponse, records: [record] });
+            await flushPromises();
+            emitObjectInfo(
+                {
+                    Type: { custom: false, createable: true, updateable: true },
+                    Rating: { custom: false, createable: true, updateable: true }
+                },
+                defaultTypeId
+            );
+            await flushPromises();
+            emitLayout({ recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
+            await flushPromises();
 
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', {
-            detail: { action: { name: 'edit' }, row: record }
-        }));
-        await flushPromises();
-        expect(getModal()).toBeNull();
-        emitLayout({ mode: 'Edit', recordTypeId: masterTypeId, fields: ['Name', 'Type'] });
-        await flushPromises();
-        await flushPromises();
-        expect(getModalRoot().querySelector('lightning-record-edit-form').recordTypeId).toBe(masterTypeId);
-        expect(getInputFieldNames()).toContain('Type');
-        expect(getInputFieldNames()).not.toContain('Rating');
-        expect(getInputFields().find((field) => field.fieldName === 'Type').required).toBe(true);
-        await expect(element).toBeAccessible();
+            element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
+                new CustomEvent('rowaction', {
+                    detail: { action: { name: 'edit' }, row: record }
+                })
+            );
+            await flushPromises();
+            expect(getModal()).toBeNull();
+            emitLayout({ mode: 'Edit', recordTypeId: masterTypeId, fields: ['Name', 'Type'] });
+            await flushPromises();
+            await flushPromises();
+            expect(getModalRoot().querySelector('lightning-record-edit-form').recordTypeId).toBe(masterTypeId);
+            expect(getInputFieldNames()).toContain('Type');
+            expect(getInputFieldNames()).not.toContain('Rating');
+            expect(getInputFields().find((field) => field.fieldName === 'Type').required).toBe(true);
+            await expect(element).toBeAccessible();
 
-        getModal().close();
-        await flushPromises();
-        await openNewRecordForm(element);
-        const createForm = getModalRoot().querySelector('lightning-record-edit-form');
-        expect(createForm.recordId).toBeUndefined();
-        expect(createForm.recordTypeId).toBe(defaultTypeId);
-        expect(getInputFieldNames()).toContain('Rating');
-        expect(getInputFieldNames()).not.toContain('Type');
-    });
+            getModal().close();
+            await flushPromises();
+            await openNewRecordForm(element);
+            const createForm = getModalRoot().querySelector('lightning-record-edit-form');
+            expect(createForm.recordId).toBeUndefined();
+            expect(createForm.recordTypeId).toBe(defaultTypeId);
+            expect(getInputFieldNames()).toContain('Rating');
+            expect(getInputFieldNames()).not.toContain('Type');
+        }
+    );
 
     it.each([false, true])('レイアウト待機中の離脱後は再接続=%sでも古いフォームを開かない', async (reconnect) => {
         const element = await createRecordFormReadyComponent();
         const record = { ...searchResponse.records[0], recordTypeId: '012000000000001AAA' };
         searchRecords.emit({ ...searchResponse, records: [record] });
         await flushPromises();
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
+        element.shadowRoot
+            .querySelector('lightning-datatable')
+            .dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row: record } }));
         await flushPromises();
         element.remove();
-        if (reconnect)
-            document.body.appendChild(element);
+        if (reconnect) document.body.appendChild(element);
         await flushPromises();
         expect(getModal()).toBeNull();
     });
@@ -227,9 +248,7 @@ describe('c-object-record-search form flows', () => {
 
         await openNewRecordForm(element);
 
-        const form = getModalRoot().querySelector(
-            'lightning-record-edit-form'
-        );
+        const form = getModalRoot().querySelector('lightning-record-edit-form');
         const modal = getModal();
         expect(getModal().label).toBe('取引先を作成');
         expect(modal.dataset.size).toBe('large');
@@ -254,15 +273,26 @@ describe('c-object-record-search form flows', () => {
         expect(getModal()).not.toBe(firstModal);
     });
 
-    it.each(['success', 'error'])('離脱前のフォームの%sで再接続先の一覧やフォームを変更しない', async outcome => {
+    it.each(['success', 'error'])('離脱前のフォームの%sで再接続先の一覧やフォームを変更しない', async (outcome) => {
         const element = await createRecordFormReadyComponent();
         let finishOld;
         let finishNew;
-        ObjectRecordFormModal.open.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            finishOld = outcome === 'success' ? () => resolve({ title: '作成しました' }) : () => reject(new Error('終了済み'));
-        })).mockImplementationOnce(() => new Promise(resolve => {
-            finishNew = resolve;
-        }));
+        ObjectRecordFormModal.open
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve, reject) => {
+                        finishOld =
+                            outcome === 'success'
+                                ? () => resolve({ title: '作成しました' })
+                                : () => reject(new Error('終了済み'));
+                    })
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishNew = resolve;
+                    })
+            );
         await openNewRecordForm(element);
         element.remove();
         document.body.appendChild(element);
@@ -289,9 +319,11 @@ describe('c-object-record-search form flows', () => {
         element.addEventListener('lightning__showtoast', toast);
         ObjectRecordFormModal.open.mockRejectedValueOnce(new Error('起動失敗'));
         await openNewRecordForm(element);
-        expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-            detail: expect.objectContaining({ title: 'フォームを開けませんでした', variant: 'error' })
-        }));
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                detail: expect.objectContaining({ title: 'フォームを開けませんでした', variant: 'error' })
+            })
+        );
         await openNewRecordForm(element);
         expect(getModal()).not.toBeNull();
     });
@@ -331,8 +363,9 @@ describe('c-object-record-search form flows', () => {
 
         expect(findButton(element, '新規').disabled).toBe(true);
         expect(element.shadowRoot.textContent).not.toContain('標準の入力項目で表示します');
-        expect(element.shadowRoot.querySelector('lightning-datatable').columns)
-            .toContainEqual(expect.objectContaining({ type: 'action' }));
+        expect(element.shadowRoot.querySelector('lightning-datatable').columns).toContainEqual(
+            expect.objectContaining({ type: 'action' })
+        );
     });
 
     it('groups record form fields by layout section', async () => {
@@ -356,12 +389,8 @@ describe('c-object-record-search form flows', () => {
         expect(sections).toHaveLength(2);
         expect(sections[0].textContent).toContain('基本情報');
         expect(sections[1].textContent).toContain('追加情報');
-        expect(
-            sections[0].querySelector('lightning-input-field').fieldName
-        ).toBe('Name');
-        expect(
-            sections[1].querySelector('lightning-input-field').fieldName
-        ).toBe('Industry');
+        expect(sections[0].querySelector('lightning-input-field').fieldName).toBe('Name');
+        expect(sections[1].querySelector('lightning-input-field').fieldName).toBe('Industry');
     });
 
     it('uses editable standard fields from the page layout and skips custom fields', async () => {
@@ -403,10 +432,7 @@ describe('c-object-record-search form flows', () => {
         await flushPromises();
 
         const fields = getInputFields();
-        expect(fields.map((field) => field.fieldName)).toEqual([
-            'FirstName',
-            'LastName'
-        ]);
+        expect(fields.map((field) => field.fieldName)).toEqual(['FirstName', 'LastName']);
         expect(fields.every((field) => field.required)).toBe(true);
     });
 
@@ -432,11 +458,7 @@ describe('c-object-record-search form flows', () => {
         await flushPromises();
 
         const fields = getInputFields();
-        expect(fields.map((field) => field.fieldName)).toEqual([
-            'FirstName',
-            'LastName',
-            'Company'
-        ]);
+        expect(fields.map((field) => field.fieldName)).toEqual(['FirstName', 'LastName', 'Company']);
         expect(fields.every((field) => field.required)).toBe(true);
     });
 
@@ -462,11 +484,7 @@ describe('c-object-record-search form flows', () => {
         await flushPromises();
 
         const fields = getInputFields();
-        expect(fields.map((field) => field.fieldName)).toEqual([
-            'Name',
-            'StageName',
-            'CloseDate'
-        ]);
+        expect(fields.map((field) => field.fieldName)).toEqual(['Name', 'StageName', 'CloseDate']);
         expect(fields.every((field) => field.required)).toBe(true);
     });
 
@@ -483,9 +501,7 @@ describe('c-object-record-search form flows', () => {
         );
         await flushPromises();
 
-        const form = getModalRoot().querySelector(
-            'lightning-record-edit-form'
-        );
+        const form = getModalRoot().querySelector('lightning-record-edit-form');
         expect(getModal().label).toBe('取引先を編集');
         expect(form.recordId).toBe('001xx000003DGbYAAW');
     });
@@ -511,16 +527,10 @@ describe('c-object-record-search form flows', () => {
         findButton(element, 'アップロード').click();
         await flushPromises();
 
-        const upload = getModalRoot().querySelector(
-            'lightning-file-upload'
-        );
+        const upload = getModalRoot().querySelector('lightning-file-upload');
         expect(upload).not.toBeNull();
-        expect(getModal().label).toBe(
-            'ファイルをアップロード'
-        );
-        expect(element.shadowRoot.textContent).toContain(
-            'ファイルはアップロードで新規登録します。'
-        );
+        expect(getModal().label).toBe('ファイルをアップロード');
+        expect(element.shadowRoot.textContent).toContain('ファイルはアップロードで新規登録します。');
         await expect(element).toBeAccessible();
 
         upload.dispatchEvent(
@@ -550,14 +560,10 @@ describe('c-object-record-search form flows', () => {
 
         await openNewRecordForm(element);
 
-        getModalRoot().querySelector(
-            'lightning-input-field'
-        ).reportValidity = jest.fn().mockReturnValue(false);
+        getModalRoot().querySelector('lightning-input-field').reportValidity = jest.fn().mockReturnValue(false);
         const submitEvent = new CustomEvent('submit', { cancelable: true });
         submitEvent.preventDefault = jest.fn();
-        getModalRoot()
-            .querySelector('lightning-record-edit-form')
-            .dispatchEvent(submitEvent);
+        getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(submitEvent);
 
         expect(submitEvent.preventDefault).toHaveBeenCalledTimes(1);
     });
@@ -572,9 +578,7 @@ describe('c-object-record-search form flows', () => {
             .forEach((field) => {
                 field.reportValidity = jest.fn().mockReturnValue(true);
             });
-        getModalRoot()
-            .querySelector('lightning-record-edit-form')
-            .dispatchEvent(new CustomEvent('submit'));
+        getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('submit'));
         await flushPromises();
 
         expect(findButton(getModal(), '保存').disabled).toBe(true);
@@ -590,15 +594,16 @@ describe('c-object-record-search form flows', () => {
         element.addEventListener('recordschanged', changed);
         await openNewRecordForm(element);
         const modal = getModal();
-        getModalRoot().querySelectorAll('lightning-input-field').forEach((field) => {
-            field.reportValidity = () => true;
-        });
+        getModalRoot()
+            .querySelectorAll('lightning-input-field')
+            .forEach((field) => {
+                field.reportValidity = () => true;
+            });
         getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('submit'));
         await flushPromises();
 
         expect(findButton(modal, '閉じる').disabled).toBeFalsy();
-        if (action === '閉じる')
-            findButton(modal, '閉じる').click();
+        if (action === '閉じる') findButton(modal, '閉じる').click();
         else modal.close();
         await flushPromises();
 
@@ -612,7 +617,9 @@ describe('c-object-record-search form flows', () => {
         await openNewRecordForm(element);
         getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('error'));
         await flushPromises();
-        expect(getModalRoot().querySelector('[role="alert"]:not([data-client-error])').textContent).toBe('取引先を保存できませんでした。');
+        expect(getModalRoot().querySelector('[role="alert"]:not([data-client-error])').textContent).toBe(
+            '取引先を保存できませんでした。'
+        );
         expect(getModal().disableClose).toBe(false);
     });
 
@@ -625,9 +632,7 @@ describe('c-object-record-search form flows', () => {
 
         await openNewRecordForm(element);
 
-        getModalRoot()
-            .querySelector('lightning-record-edit-form')
-            .dispatchEvent(new CustomEvent('success'));
+        getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('success'));
         await flushPromises();
 
         expect(refreshApex).toHaveBeenCalledTimes(1);
@@ -653,22 +658,25 @@ describe('c-object-record-search form flows', () => {
             await openNewRecordForm(element);
             getModalRoot().querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('success'));
         } else {
-            searchRecords.emit(createSearchResponse({ metricKey: 'files', objectApiName: 'ContentDocument', objectLabel: 'ファイル' }));
+            searchRecords.emit(
+                createSearchResponse({ metricKey: 'files', objectApiName: 'ContentDocument', objectLabel: 'ファイル' })
+            );
             await flushPromises();
             findButton(element, 'アップロード').click();
             await flushPromises();
-            getModalRoot().querySelector('lightning-file-upload').dispatchEvent(
-                new CustomEvent('uploadfinished', { detail: { files: [{ name: 'sample.pdf' }] } })
-            );
+            getModalRoot()
+                .querySelector('lightning-file-upload')
+                .dispatchEvent(new CustomEvent('uploadfinished', { detail: { files: [{ name: 'sample.pdf' }] } }));
         }
         await flushPromises();
         await flushPromises();
         expect(changed).toHaveBeenCalledTimes(1);
         expect(toast.mock.calls.map(([event]) => event.detail.variant)).toEqual(['success']);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '再取得'
+        );
         expect(getModal()).toBeNull();
     });
-
 });
 
 /** フォームで参照する項目権限と既定のレコードタイプを配信する */
@@ -690,13 +698,7 @@ function emitObjectInfo(fieldOverrides = {}, defaultRecordTypeId = '012000000000
 }
 
 /** 対象モードとレコードタイプが一致したフォームにレイアウトを配信する */
-function emitLayout({
-    objectApiName = 'Account',
-    mode,
-    recordTypeId,
-    fields = ['Name', 'Industry'],
-    sections
-} = {}) {
+function emitLayout({ objectApiName = 'Account', mode, recordTypeId, fields = ['Name', 'Industry'], sections } = {}) {
     const layoutSections = (sections ?? [{ heading: '基本情報', fields }]).map((section) => ({
         heading: section.heading,
         layoutRows: [
@@ -775,9 +777,7 @@ function getInputFieldNames() {
  * フォームの入力項目を取得する
  */
 function getInputFields() {
-    return Array.from(
-        getModalRoot().querySelectorAll('lightning-input-field')
-    );
+    return Array.from(getModalRoot().querySelectorAll('lightning-input-field'));
 }
 
 describe('レイアウト切替の連続編集', () => {
@@ -797,14 +797,23 @@ describe('レイアウト切替の連続編集', () => {
         const element = createComponent();
         searchRecords.emit({ ...searchResponse, records });
         await flushPromises();
-        emitObjectInfo({ Type: { custom: false, createable: true, updateable: true }, Rating: { custom: false, createable: true, updateable: true } }, defaultTypeId);
+        emitObjectInfo(
+            {
+                Type: { custom: false, createable: true, updateable: true },
+                Rating: { custom: false, createable: true, updateable: true }
+            },
+            defaultTypeId
+        );
         await flushPromises();
         emitLayout({ recordTypeId: defaultTypeId, fields: ['Name', 'Rating'] });
         await flushPromises();
         /**
          * 編集操作を行う
          */
-        const edit = row => element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row } }));
+        const edit = (row) =>
+            element.shadowRoot
+                .querySelector('lightning-datatable')
+                .dispatchEvent(new CustomEvent('rowaction', { detail: { action: { name: 'edit' }, row } }));
         edit(records[0]);
         await flushPromises();
         emitLayout({ mode: 'Edit', recordTypeId: masterTypeId, fields: ['Name', 'Type'] });

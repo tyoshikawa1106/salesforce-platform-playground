@@ -2,7 +2,15 @@ import { DatatablePreferences } from 'c/salesforceApiUtils';
 import { LightningElement } from 'lwc';
 import TIME_ZONE from '@salesforce/i18n/timeZone';
 import loadPage from '@salesforce/apex/ApexBatchExplorerController.loadPage';
-import { TABS, classFieldFor, columnsFor, localDateTime, displayRow, filterByClass, buildCsv } from './apexBatchExplorerLogic';
+import {
+    TABS,
+    classFieldFor,
+    columnsFor,
+    localDateTime,
+    displayRow,
+    filterByClass,
+    buildCsv
+} from './apexBatchExplorerLogic';
 
 /** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
 export default class ApexBatchExplorer extends DatatablePreferences(LightningElement) {
@@ -55,20 +63,28 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
     }
 
     // 選択中のタブだけを強調する表示定義
-    get tabs() { return TABS.map(tab => ({ ...tab, selected: tab.value === this.tab })); }
+    get tabs() {
+        return TABS.map((tab) => ({ ...tab, selected: tab.value === this.tab }));
+    }
     // 取得に成功して該当行がない場合の案内
-    get empty() { return !this.error && !this.loading && !this.hasRows; }
+    get empty() {
+        return !this.error && !this.loading && !this.hasRows;
+    }
     // 一覧を表示する行の有無
-    get hasRows() { return this.records.length > 0; }
+    get hasRows() {
+        return this.records.length > 0;
+    }
     // 取得中や失敗時と空一覧での出力制限
-    get exportDisabled() { return this.loading || Boolean(this.error) || !this.hasRows; }
+    get exportDisabled() {
+        return this.loading || Boolean(this.error) || !this.hasRows;
+    }
 
     /** 一覧と同じ列定義から検索対象の表示名を取得する。 */
     get searchLabel() {
         // 絞り込みと同じキーで列を特定
         const field = classFieldFor(this.tab);
         // 列定義の取得中は仮のラベルを表示しない
-        return this.columns.find(column => column.fieldName === field)?.label ?? '';
+        return this.columns.find((column) => column.fieldName === field)?.label ?? '';
     }
 
     /** 入力例にも現在の検索対象を反映する。 */
@@ -80,7 +96,9 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
     /** 一覧下部に表示する件数。 */
     get countLabel() {
         // 絞り込み中は取得総数と該当件数を併記
-        return this.classSearch.trim() ? `全${this.allRows.length}件中 ${this.records.length}件` : `${this.records.length}件`;
+        return this.classSearch.trim()
+            ? `全${this.allRows.length}件中 ${this.records.length}件`
+            : `${this.records.length}件`;
     }
 
     /** クラス名と一致条件の変更を一覧とCSVに反映する。 */
@@ -164,7 +182,7 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
                 // 次の取得位置がなければ巡回を終了
                 cursor = result.nextCursor || '';
                 // 取得順を保って日時などを画面表示用に変換
-                rows.push(...result.rows.map(row => displayRow(this.tab, row, this.zone)));
+                rows.push(...result.rows.map((row) => displayRow(this.tab, row, this.zone)));
             } while (cursor);
             // 全ページの取得後に一覧を更新
             this.allRows = rows;
@@ -174,7 +192,8 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
             this.loadedAt = localDateTime(cutoff, this.zone);
         } catch (error) {
             // 別条件の正常表示を古い取得失敗で消さない。
-            if (version === this.requestVersion) this.error = error?.body?.message || '一覧を取得できませんでした。もう一度お試しください。';
+            if (version === this.requestVersion)
+                this.error = error?.body?.message || '一覧を取得できませんでした。もう一度お試しください。';
         } finally {
             // 最新の要求だけが操作制限を解除
             if (version === this.requestVersion) this.loading = false;
@@ -186,7 +205,7 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
         // 出力可能な一覧がない場合は終了
         if (this.exportDisabled) return;
         // LWS が許可するバイナリ形式で UTF-8 BOM 付きファイルを作成する。
-        const blob = new Blob([buildCsv(this.csvColumns, this.records)], {type: 'application/octet-stream'});
+        const blob = new Blob([buildCsv(this.csvColumns, this.records)], { type: 'application/octet-stream' });
         // 前回のファイル参照を解放
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
         // 作成したCSVをダウンロード用URLに変換
@@ -196,7 +215,7 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
         // 生成したCSVをダウンロード先に設定
         link.href = this.downloadUrl;
         // タブ名と取得日で保存先のファイル名を識別
-        link.download = TABS.find(tab => tab.value === this.tab).label + '_' + this.loadedAt.slice(0, 10) + '.csv';
+        link.download = TABS.find((tab) => tab.value === this.tab).label + '_' + this.loadedAt.slice(0, 10) + '.csv';
         // 利用者のブラウザで保存を開始
         link.click();
     }

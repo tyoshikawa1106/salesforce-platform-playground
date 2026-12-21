@@ -3,13 +3,16 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanServiceTest {
-
     private static AccountDataQualityScanService service = new AccountDataQualityScanService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
     private static final DataQualityScan__c EMPTY_SCAN = new DataQualityScan__c(
-        TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-        MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+        TargetObject__c = 'Account',
+        ProcessedCount__c = 0,
+        MissingPhoneCount__c = 0,
+        MissingIndustryCount__c = 0,
+        MissingAddressCount__c = 0,
+        MissingWebsiteCount__c = 0,
         MissingAccountNumberCount__c = 0
     );
 
@@ -47,7 +50,9 @@ private with sharing class AccountDataQualityScanServiceTest {
             differentPosition.ProcessedCount__c = 0;
             Test.startTest();
             service.validateScanPosition(scan, 500, 501);
-            for (DataQualityScan__c invalid : new List<DataQualityScan__c>{noKey, differentTotal, differentPosition}) {
+            for (
+                DataQualityScan__c invalid : new List<DataQualityScan__c>{ noKey, differentTotal, differentPosition }
+            ) {
                 try {
                     service.validateScanPosition(invalid, 500, 501);
                     Assert.fail();
@@ -79,7 +84,11 @@ private with sharing class AccountDataQualityScanServiceTest {
             partialScanRecord.ActiveKey__c = AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY;
             DataQualityScan__c partialResult;
 
-            partialResult = service.applyChunk(partialScanRecord, new List<Account>{ new Account(Name = '途中取引先') }, 1);
+            partialResult = service.applyChunk(
+                partialScanRecord,
+                new List<Account>{ new Account(Name = '途中取引先') },
+                1
+            );
 
             Assert.areEqual(AccountDataQualityScanService.STATUS_RUNNING, partialResult.Status__c);
             Assert.areEqual(1, partialResult.ProcessedCount__c);
@@ -156,7 +165,10 @@ private with sharing class AccountDataQualityScanServiceTest {
 
             // スキャン一覧の先頭レコードを返す
             DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
-            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.Id = Id.valueOf(
+                DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '000000000001'
+            );
             scan.ProcessedCount__c = 1;
             Assert.areEqual(scan, service.getFirstScan(new List<DataQualityScan__c>{ scan }));
             Test.stopTest();
@@ -169,8 +181,7 @@ private with sharing class AccountDataQualityScanServiceTest {
     @IsTest
     static void testCanStartScan() {
         Id savedScanId = Id.valueOf(
-            DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
-            '000000000000'
+            DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000000'
         );
         DataQualityScan__c savedScan = new DataQualityScan__c(Id = savedScanId);
         Boolean canStartWithoutActiveScan;
@@ -195,7 +206,8 @@ private with sharing class AccountDataQualityScanServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.areEqual(
-                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() && DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible(),
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
+                    DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible(),
                 service.canReadScan()
             );
             Test.stopTest();
@@ -226,7 +238,10 @@ private with sharing class AccountDataQualityScanServiceTest {
             Test.startTest();
             DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
             Assert.isNull(service.createViewModel(scan));
-            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.Id = Id.valueOf(
+                DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '000000000001'
+            );
             scan.ProcessedCount__c = 1;
             AccountDataQualityScanWrapper halfway = service.createViewModel(scan);
             Assert.areEqual(50, halfway.progressPercent);
@@ -249,7 +264,10 @@ private with sharing class AccountDataQualityScanServiceTest {
             DataQualityScan__c scan = service.createPendingScan(2, testAdminUser.Id);
             Assert.isFalse(service.isCompleted(null));
             Assert.isFalse(service.isCompleted(scan));
-            scan.Id = Id.valueOf(DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            scan.Id = Id.valueOf(
+                DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '000000000001'
+            );
             scan.ProcessedCount__c = 1;
             scan.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
             Assert.isTrue(service.isCompleted(scan));

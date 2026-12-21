@@ -19,7 +19,10 @@ export default class ObjectExplorerLookup extends LightningElement {
     /** 選択済みルックアップの表示 */
     get selectedLookupClass() {
         // 操作できない間はSLDSの非活性表示を適用する。
-        return 'slds-input_faux slds-combobox__input slds-combobox__input-value' + (this.disabled ? ' slds-is-disabled' : '');
+        return (
+            'slds-input_faux slds-combobox__input slds-combobox__input-value' +
+            (this.disabled ? ' slds-is-disabled' : '')
+        );
     }
 
     /** 選択済みルックアップのフォーカス可否 */
@@ -46,7 +49,11 @@ export default class ObjectExplorerLookup extends LightningElement {
         // 初回と行高が変わった時だけ仮想余白を更新
         if (rowHeight && rowHeight !== this.candidateRowHeight) {
             // 計測後の余白で確定した位置は次の描画で反映
-            this.dispatchEvent(new CustomEvent('candidatescroll', { detail: { top: list.scrollTop, height: list.clientHeight, rowHeight } }));
+            this.dispatchEvent(
+                new CustomEvent('candidatescroll', {
+                    detail: { top: list.scrollTop, height: list.clientHeight, rowHeight }
+                })
+            );
             // 古い行高による位置を適用しない
             return;
         }
@@ -112,7 +119,11 @@ export default class ObjectExplorerLookup extends LightningElement {
         // 候補の現在の表示領域を取得
         const list = this.template.querySelector('.c-option-scroll');
         // DOMを親へ渡さず必要な座標だけを通知
-        this.dispatchEvent(new CustomEvent('searchkey', { detail: { key: event.key, scrollTop: list?.scrollTop, height: list?.clientHeight } }));
+        this.dispatchEvent(
+            new CustomEvent('searchkey', {
+                detail: { key: event.key, scrollTop: list?.scrollTop, height: list?.clientHeight }
+            })
+        );
     }
 
     /**
@@ -160,7 +171,11 @@ export default class ObjectExplorerLookup extends LightningElement {
      */
     handleCandidateScroll(event) {
         // DOM要素はコンポーネントの外へ渡さない
-        this.dispatchEvent(new CustomEvent('candidatescroll', { detail: { top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight } }));
+        this.dispatchEvent(
+            new CustomEvent('candidatescroll', {
+                detail: { top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight }
+            })
+        );
     }
 
     /**

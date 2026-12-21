@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDeleteBatchTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -29,20 +28,14 @@ private with sharing class AccountDeleteBatchTest {
             Id jobId = Database.executeBatch(batch, 2000);
             Test.stopTest();
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(sandbox ? 0 : 1, accountCount);
             AsyncApexJob job = [
-                SELECT
-                     Status
-                    ,NumberOfErrors
-                FROM
-                    AsyncApexJob
-                WHERE
-                    Id =: jobId
+                SELECT Status, NumberOfErrors
+                FROM AsyncApexJob
+                WHERE Id = :jobId
             ];
             Assert.areEqual('Completed', job.Status);
             Assert.areEqual(0, job.NumberOfErrors);
@@ -78,10 +71,8 @@ private with sharing class AccountDeleteBatchTest {
             String expectedCode = sandbox ? 'ENTITY_IS_DELETED' : 'EXECUTION_BLOCKED';
             Assert.areEqual(sandbox ? 1 : 3, (Integer) details.get(expectedCode));
             Integer accountCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Account
+                SELECT COUNT()
+                FROM Account
             ];
             Assert.areEqual(sandbox ? 0 : 2, accountCount);
         }
