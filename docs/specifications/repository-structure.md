@@ -2,41 +2,43 @@
 
 ## ルート
 
-| パス                  | 種別     | 用途                                                                    |
-| --------------------- | -------- | ----------------------------------------------------------------------- |
-| `.agents/`            | フォルダ | Git管理する外部AIエージェントSkillsを格納する。                         |
-| `.cline/`             | フォルダ | Cline向けのSalesforce skill routerを管理する。                          |
-| `.clinerules/`        | フォルダ | Cline固有のリポジトリ指示を管理する。                                   |
-| `.gemini/`            | フォルダ | Gemini CLIの設定を管理する。                                            |
-| `.github/`            | フォルダ | GitHub Actions、Issue、PR、Dependabot、Releaseの設定を管理する。        |
-| `.husky/`             | フォルダ | Git hookを管理する。                                                    |
-| `.vscode/`            | フォルダ | VS Codeの推奨拡張機能、debug、workspace設定を管理する。                 |
-| `config/`             | フォルダ | Scratch Org とCode Analyzerの補助設定を管理する。                       |
-| `docs/`               | フォルダ | セットアップ、開発ルール、組織操作、仕様、調査・検討記録を管理する。    |
-| `export-out/`         | フォルダ | Salesforce CLIのexport結果をローカルに出力する。                        |
-| `force-app/`          | フォルダ | Salesforce メタデータとLWCテスト支援コードを管理する。                  |
-| `logs/`               | フォルダ | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。               |
-| `manifest/`           | フォルダ | メタデータのretrieve、Scratch Org 再現、削除scopeを管理する。           |
-| `scripts/`            | フォルダ | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。         |
-| `.clineignore`        | ファイル | Clineの自動contextからローカル状態、credential、生成物を除外する。      |
-| `.forceignore`        | ファイル | Salesforce source操作で無視するファイルを定義する。                     |
-| `.gitattributes`      | ファイル | Gitで共有するテキストファイルの改行コードを定義する。                   |
-| `.gitignore`          | ファイル | Git管理から除外するローカル状態、生成物、秘密情報系ファイルを定義する。 |
-| `.node-version`       | ファイル | ローカル開発とCIで使用するNode.jsのmajor versionを固定する。            |
-| `.prettierignore`     | ファイル | Prettierの整形対象から生成物やretrieve後のメタデータを除外する。        |
-| `.prettierrc`         | ファイル | Prettierの整形ルールとpluginを定義する。                                |
-| `AGENTS.md`           | ファイル | AIエージェントが常に守るリポジトリ運用ルールを定義する。                |
-| `CLAUDE.md`           | ファイル | Claude Codeに`AGENTS.md`と関連ルールを案内する。                        |
-| `GEMINI.md`           | ファイル | Gemini CLIに`AGENTS.md`と関連ルールを案内する。                         |
-| `README.md`           | ファイル | プロジェクト概要、セットアップ、主要コマンドへの入口を示す。            |
-| `code-analyzer.yml`   | ファイル | Salesforce Code Analyzerのengineとruleを定義する。                      |
-| `eslint.config.js`    | ファイル | Aura、LWC、Jest、Node.jsスクリプト向けのESLint設定を定義する。          |
-| `jest-sa11y-setup.js` | ファイル | LWC Jestにアクセシビリティmatcherを登録する。                           |
-| `jest.config.js`      | ファイル | LWC Jestのmock、coverage、setup fileを定義する。                        |
-| `package-lock.json`   | ファイル | npm依存関係の解決結果を固定する。                                       |
-| `package.json`        | ファイル | npm script、依存関係、lint-stagedを定義する。                           |
-| `sfdx-project.json`   | ファイル | Salesforce DXのpackage directory、API version、login URLを定義する。    |
-| `skills-lock.json`    | ファイル | 外部AIエージェントSkillsの取得元と内容の識別情報を管理する。            |
+| パス                  | 種別     | 用途                                                                                     |
+| --------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `.agents/`            | フォルダ | Git管理する外部AIエージェントSkillsを格納する。                                          |
+| `.cline/`             | フォルダ | Cline向けのSalesforce skill routerを管理する。                                           |
+| `.clinerules/`        | フォルダ | Cline固有のリポジトリ指示を管理する。                                                    |
+| `.gemini/`            | フォルダ | Gemini CLIの設定を管理する。                                                             |
+| `.github/`            | フォルダ | GitHub Actions、Issue、PR、Dependabot、Releaseの設定を管理する。                         |
+| `.husky/`             | フォルダ | Git hookを管理する。                                                                     |
+| `.vscode/`            | フォルダ | VS Codeの推奨拡張機能、debug、workspace設定を管理する。                                  |
+| `config/`             | フォルダ | Scratch Org とCode Analyzerの補助設定を管理する。                                        |
+| `docs/`               | フォルダ | セットアップ、開発ルール、組織操作、仕様、調査・検討記録を管理する。                     |
+| `export-out/`         | フォルダ | Salesforce CLIのexport結果をローカルに出力する。                                         |
+| `force-app/`          | フォルダ | Salesforce メタデータとLWCテスト支援コードを管理する。                                   |
+| `logs/`               | フォルダ | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。                                |
+| `manifest/`           | フォルダ | メタデータのretrieve、Scratch Org 再現、削除scopeを管理する。                            |
+| `packages/`           | フォルダ | Admin Toolkit の配布用 ZIP を管理する。                                                  |
+| `patches/`            | フォルダ | npm 依存のインストール後に patch-package で適用する差分を管理する。                      |
+| `scripts/`            | フォルダ | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。                          |
+| `.clineignore`        | ファイル | Clineの自動contextからローカル状態、credential、生成物を除外する。                       |
+| `.forceignore`        | ファイル | Salesforce source操作で無視するファイルを定義する。                                      |
+| `.gitattributes`      | ファイル | Gitで共有するテキストファイルの改行コードを定義する。                                    |
+| `.gitignore`          | ファイル | Git管理から除外するローカル状態、生成物、秘密情報系ファイルを定義する。                  |
+| `.node-version`       | ファイル | ローカル開発用の Node.js のバージョンを指定する。CI は各 workflow で許容範囲を指定する。 |
+| `.prettierignore`     | ファイル | Prettierの整形対象から生成物やretrieve後のメタデータを除外する。                         |
+| `.prettierrc`         | ファイル | Prettierの整形ルールとpluginを定義する。                                                 |
+| `AGENTS.md`           | ファイル | AIエージェントが常に守るリポジトリ運用ルールを定義する。                                 |
+| `CLAUDE.md`           | ファイル | Claude Codeに`AGENTS.md`と関連ルールを案内する。                                         |
+| `GEMINI.md`           | ファイル | Gemini CLIに`AGENTS.md`と関連ルールを案内する。                                          |
+| `README.md`           | ファイル | プロジェクト概要、セットアップ、主要コマンドへの入口を示す。                             |
+| `code-analyzer.yml`   | ファイル | Salesforce Code Analyzerのengineとruleを定義する。                                       |
+| `eslint.config.js`    | ファイル | Aura、LWC、Jest、Node.jsスクリプト向けのESLint設定を定義する。                           |
+| `jest-sa11y-setup.js` | ファイル | LWC Jestにアクセシビリティmatcherを登録する。                                            |
+| `jest.config.js`      | ファイル | LWC Jestのmock、coverage、setup fileを定義する。                                         |
+| `package-lock.json`   | ファイル | npm依存関係の解決結果を固定する。                                                        |
+| `package.json`        | ファイル | npm script、依存関係、lint-stagedを定義する。                                            |
+| `sfdx-project.json`   | ファイル | Salesforce DXのpackage directory、API version、login URLを定義する。                     |
+| `skills-lock.json`    | ファイル | 外部AIエージェントSkillsの取得元と内容の識別情報を管理する。                             |
 
 ---
 
@@ -138,9 +140,11 @@
 | `force-app/main/default/cleanDataServices/`                | データクレンジングサービスの設定を管理する。           |
 | `force-app/main/default/communities/`                      | Experience CloudのCommunity設定を管理する。            |
 | `force-app/main/default/duplicateRules/`                   | 重複ルールを管理する。                                 |
+| `force-app/main/default/email/`                            | メールテンプレートを管理する。                         |
 | `force-app/main/default/entitlementProcesses/`             | Entitlement Processを管理する。                        |
 | `force-app/main/default/escalationRules/`                  | Caseのエスカレーションルールを管理する。               |
 | `force-app/main/default/externalClientApps/`               | External Client Appの定義を管理する。                  |
+| `force-app/main/default/externalCredentials/`              | 外部ログイン情報とプリンシパルを管理する。             |
 | `force-app/main/default/extlClntAppGlobalOauthSets/`       | External Client Appのglobal OAuth設定を管理する。      |
 | `force-app/main/default/extlClntAppOauthPolicies/`         | External Client AppのOAuth policyを管理する。          |
 | `force-app/main/default/extlClntAppOauthSecuritySettings/` | External Client AppのOAuth security設定を管理する。    |
@@ -172,6 +176,8 @@
 | `force-app/main/default/samlssoconfigs/`                   | SAML Single Sign-On設定を管理する。                    |
 | `force-app/main/default/settings/`                         | Salesforce組織機能の有効化設定を管理する。             |
 | `force-app/main/default/sharingRules/`                     | Owner-basedとcriteria-basedのsharing ruleを管理する。  |
+| `force-app/main/default/standardValueSets/`                | 標準選択リストの値セットを管理する。                   |
+| `force-app/main/default/tabs/`                             | カスタムタブを管理する。                               |
 | `force-app/main/default/topicsForObjects/`                 | Objectで利用できるTopic設定を管理する。                |
 | `force-app/main/default/transactionSecurityPolicies/`      | Transaction Security Policyを管理する。                |
 | `force-app/main/default/translations/`                     | Custom Labelやメタデータの翻訳を管理する。             |
@@ -193,13 +199,14 @@
 
 ## manifest
 
-| パス                               | 種別       | 用途                                                                            |
-| ---------------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| `manifest/destructiveChanges.xml`  | ファイル   | Salesforce組織から削除するメタデータを定義する。                                |
-| `manifest/destructivePackage.xml`  | ファイル   | destructive deployに必要な通常manifestを定義する。                              |
-| `manifest/package.xml`             | ファイル   | Apex、Aura、LWC、静的リソース、Flowを手動取得するscopeを定義する。              |
-| `manifest/rebuild-scratch-org.xml` | ファイル   | Scratch Org 作成後に初期反映するメタデータを定義する。                          |
-| `manifest/retrieve-*.xml`          | ファイル群 | 取得対象メタデータ型の全体catalogと、責務別に分割したretrieve scopeを定義する。 |
+| パス                                                    | 種別       | 用途                                                                                   |
+| ------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------- |
+| `manifest/destructiveChanges.xml`                       | ファイル   | Salesforce組織から削除するメタデータを定義する。                                       |
+| `manifest/destructivePackage.xml`                       | ファイル   | destructive deployに必要な通常manifestを定義する。                                     |
+| `manifest/package.xml`                                  | ファイル   | Apex、Aura、LWC、静的リソース、Flowを手動取得するscopeを定義する。                     |
+| `manifest/rebuild-scratch-org.xml`                      | ファイル   | Scratch Org 作成後に初期反映するメタデータを定義する。                                 |
+| `manifest/rebuild-scratch-org-external-client-apps.xml` | ファイル   | Scratch Org に外部クライアントアプリ、認証設定、指定ログイン情報、関連権限を反映する。 |
+| `manifest/retrieve-*.xml`                               | ファイル群 | 取得対象メタデータ型の全体catalogと、責務別に分割したretrieve scopeを定義する。        |
 
 ---
 
