@@ -31,6 +31,9 @@ h2 {
     min-inline-size: 0;
 }
 
+.c-canvas[data-highlight='true'] {
+    --c-member-background: var(--slds-g-color-palette-yellow-95, #fff7cc);
+}
 .c-canvas {
     min-block-size: 0;
 }

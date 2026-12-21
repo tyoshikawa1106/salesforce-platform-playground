@@ -7,6 +7,14 @@ export default class OrgExplorerCard extends LightningElement {
     @api node;
 
     /**
+     * カードのメンバー有無
+     */
+    get hasMembers() {
+        // 未集計とゼロ件のカードは通常の背景色を維持する。
+        return Number.isInteger(this.node.memberCount) && this.node.memberCount > 0;
+    }
+
+    /**
      * カード押下時のドラッグ制御
      */
     handlePointerDown(event) {
