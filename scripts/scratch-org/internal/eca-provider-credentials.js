@@ -1,5 +1,8 @@
 // 用途: Scratch Org内の外部クライアントアプリのOAuthログイン情報を、同じ組織内の対応する認証プロバイダーへ登録する。
 
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSfCommand, runSfWithOutput } = require('../../common/run-command');
 const { sourceApiVersion } = require('../../../sfdx-project.json');
@@ -70,19 +73,24 @@ function registerProviderCredentials(
     }
     // Git管理の対象名だけを使用し、組織側のアプリ名とIDを取得する。
     const names = appNames.map((name) => `'${name}'`).join(', ');
-    // 同じScratch Orgで作成されたLocalアプリだけを取得する。
-    const query = runSfQuery(
-        [
-            'data',
-            'query',
-            '--target-org',
-            username,
-            '--query',
+    // Windowsの引数制限を避け、アプリ名の照会だけを一時ファイルに書く。
+    const directory = mkdtempSync(path.join(tmpdir(), 'scratch-eca-query-'));
+    // 認証情報の取得前に一時ファイルを破棄する。
+    let query;
+    try {
+        // 秘密情報を含まないLocalアプリの照合条件を作成する。
+        const file = path.join(directory, 'apps.soql');
+        writeFileSync(
+            file,
             `SELECT Id, DeveloperName FROM ExternalClientApplication WHERE DistributionState = 'Local' AND DeveloperName IN (${names})`,
-            '--json'
-        ],
-        repoRoot
-    );
+            { mode: 0o600 }
+        );
+        // 登録先と同じ組織だけを照会する。
+        query = runSfQuery(['data', 'query', '--target-org', username, '--file', file, '--json'], repoRoot);
+    } finally {
+        // 照会失敗時も一時ディレクトリを残さない。
+        rmSync(directory, { recursive: true, force: true });
+    }
     // 想定するローカルアプリを一意に確認できない場合は登録前に停止する。
     if (query.status !== 0) throw new Error('Scratch OrgのローカルECAを照合できません。');
     // CLIのJSONエラーから生の応答が例外文へ混入しないようにする。

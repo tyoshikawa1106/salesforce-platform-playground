@@ -119,6 +119,8 @@ export default class CaseContactProfile extends NavigationMixin(
             return;
         // 次のCase応答まで前のケースを表示しない
         this._recordId = value;
+        // 以前のURL生成結果を破棄
+        this.urlSequence += 1;
         // 切り替え先のプロフィール取得を待つ
         this.hasLoaded = false;
         // 前のケースの診断を破棄
@@ -131,6 +133,8 @@ export default class CaseContactProfile extends NavigationMixin(
     errorMessage;
     // Caseの初回レスポンス受信状態を保持
     hasLoaded = false;
+    // 同じ親レコードでも再取得ごとにURL生成の世代を区別
+    urlSequence = 0;
     // Contact詳細ページへの遷移URLを保持
     contactRecordUrl;
     // Account詳細ページへの遷移URLを保持
@@ -191,6 +195,8 @@ export default class CaseContactProfile extends NavigationMixin(
                 this.hasLoaded = true;
                 // 以前取得したプロフィール値を空状態へ戻す
                 this.profile = createProfile();
+                // 以前のURL生成結果を破棄
+                this.urlSequence += 1;
                 // 古いContactへのリンクを破棄
                 this.contactRecordUrl = undefined;
                 // 古いAccountへのリンクを破棄
@@ -454,39 +460,42 @@ export default class CaseContactProfile extends NavigationMixin(
      * レコードリンクの更新
      */
     async updateRecordUrls() {
-        // 呼び出し元が待機しない非同期処理もこの画面で捕捉
-        try {
-            // 非同期処理開始時点のContact IDを保持
-            const contactId = this.contactId;
-            // 非同期処理開始時点のAccount IDを保持
-            const accountId = this.accountId;
-            // 両方のURLを並行して生成
-            const [contactRecordUrl, accountRecordUrl] = await Promise.all([
-                this.generateRecordUrl(contactId, CONTACT_OBJECT_API_NAME),
-                this.generateRecordUrl(accountId, ACCOUNT_OBJECT_API_NAME)
-            ]);
-
-            // URL生成中に親レコードが変わっていない場合だけ反映
-            if (contactId === this.contactId && accountId === this.accountId) {
-                // 最新Contactの詳細ページURLを保存
-                this.contactRecordUrl = contactRecordUrl;
-                // 最新Accountの詳細ページURLを保存
-                this.accountRecordUrl = accountRecordUrl;
-            }
-        } catch (error) {
-            // 未処理のPromise拒否を画面外へ伝播させない
-            this.reportClientError(error, 'updateRecordUrls', 'async-operation');
+        // 同じ親の再取得でも最後の要求だけを採用
+        const sequence = ++this.urlSequence;
+        // 片方が失敗してももう一方のリンクを維持
+        const [contact, account] = await Promise.allSettled([
+            this.generateRecordUrl(this.contactId, CONTACT_OBJECT_API_NAME),
+            this.generateRecordUrl(this.accountId, ACCOUNT_OBJECT_API_NAME)
+        ]);
+        // 以前のケースや再取得前の結果を除外
+        if (sequence !== this.urlSequence) {
+            // 現在のリンクと診断を維持
+            return;
+        }
+        // 失敗したリンクだけを非表示にする
+        this.contactRecordUrl = contact.value;
+        // 取引先リンクも同じ要求の結果から反映
+        this.accountRecordUrl = account.value;
+        // URL生成の失敗と復旧を他の診断から区別
+        const failure = [contact, account].find(result => result.status === 'rejected');
+        // 他の操作の診断を復旧時に消さない
+        if (failure) {
+            // 新しい要求の失敗だけを記録
+            this.reportClientError(failure.reason, 'generateRecordUrl', 'navigation');
+        } else if (this.clientError?.operation === 'generateRecordUrl') {
+            // 両方の生成が完了したので以前の診断を解除
+            this.clientError = undefined;
         }
     }
 
     /**
      * レコード URL の生成
      */
-    generateRecordUrl(recordId, objectApiName) {
+    async generateRecordUrl(recordId, objectApiName) {
         // 対象IDがない場合はリンクなしとして即時解決
         if (!recordId) {
-            // 呼び出し側の並行処理へundefinedをPromiseで返却
-            return Promise.resolve(undefined);
+            // リンクを表示しない
+            return undefined;
         }
         // NavigationMixinへ標準レコードページ遷移を要求
         return this[NavigationMixin.GenerateUrl]({
@@ -501,16 +510,6 @@ export default class CaseContactProfile extends NavigationMixin(
                 // 対象レコードの参照画面を開く
                 actionName: 'view'
             }
-        // URL生成失敗時もプロフィール表示を継続
-        }).catch((error) => {
-            // URLを作れない場合はリンクを表示せず、失敗箇所を通知
-            // 表示対象が変わった後の古いURL生成失敗は表示しない
-            if (recordId === this.contactId || recordId === this.accountId) {
-                // レコードへのリンク生成失敗を記録
-                this.reportClientError(error, 'generateRecordUrl', 'navigation');
-            }
-            // 遷移先が確定できない場合はリンクを省略
-            return undefined;
         });
     }
 }

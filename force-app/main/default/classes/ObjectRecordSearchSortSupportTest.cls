@@ -55,6 +55,12 @@ private with sharing class ObjectRecordSearchSortSupportTest {
 
             Assert.areEqual('Name', deniedSortSpec.fieldApiName);
 
+            // ソート不可の項目を既定列に替えても指定方向を維持
+            deniedRequest.sortDirection = 'DESC';
+            ObjectRecordSearchSortSupport.SortSpec fallback = ObjectRecordSearchSortSupport.createSortSpec(deniedContext, deniedRequest);
+            Assert.areEqual('Name', fallback.fieldApiName);
+            Assert.areEqual('desc', fallback.direction);
+
             // 内部状態のないソート要求は検索前に拒否
             try {
                 ObjectRecordSearchSortSupport.createSortSpec(null, null);

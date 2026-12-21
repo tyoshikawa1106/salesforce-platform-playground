@@ -571,3 +571,16 @@ test('すべての連番が使用済みの場合は取得先を返さず停止�
     );
     assert.equal(attempts, 10000);
 });
+
+test('文字列undefinedと説明の欠落を両方向で区別する', () => {
+    const present = { label: 'A', description: 'undefined' };
+    const absent = { label: 'A' };
+    assert.deepEqual(
+        comparePermissionSets(present, absent).map((item) => item.kind),
+        ['missingInOrg']
+    );
+    assert.deepEqual(
+        comparePermissionSets(absent, present).map((item) => item.kind),
+        ['unexpectedInOrg']
+    );
+});
