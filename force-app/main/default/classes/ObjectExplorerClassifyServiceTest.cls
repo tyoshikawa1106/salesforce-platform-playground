@@ -392,7 +392,13 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Test.startTest();
             ObjectExplorerClassifyService.UpdateRequest request = results.selectUpdates(contexts);
             List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(request, new SalesforceApiClient.IntegrationException('一括通信失敗'));
+            SalesforceApiClient.IntegrationException budget = new SalesforceApiClient.IntegrationException('[OE-API-BUDGET] API待ち時間の上限');
+            List<ObjectExplorerClassifyService.FieldContext> unsent = results.failUpdates(request, budget);
+            List<ObjectExplorerClassifyService.FieldContext> unverified = results.failPendingFields(request.contexts, budget);
             Test.stopTest();
+            Assert.isFalse(unsent[0].sent);
+            Assert.isTrue(String.valueOf(unsent[1].result.get('message')).contains('[OE-SAVE-PRECHECK]'));
+            Assert.isTrue(String.valueOf(unverified[1].result.get('message')).contains('[OE-SAVE-UNCONFIRMED]'));
             Assert.areEqual(contexts.size(), updated.size());
             Assert.areEqual(false, updated[0].result.get('success'));
             Assert.areEqual('Name', updated[1].fieldName);
