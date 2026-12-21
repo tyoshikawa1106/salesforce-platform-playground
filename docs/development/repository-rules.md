@@ -82,6 +82,21 @@
 
 ## 確認事項
 
+### Admin Toolkit の配布 ZIP
+
+[`packages/admin-toolkit.zip`](../../packages/admin-toolkit.zip) は、[配布資材の確認](agent-development-rules.md#配布資材の確認)に従って管理する。
+各構成の `package.xml` と実際の収録ファイルを確認する。同じ資材を複数の構成に収録している場合は、該当する構成をすべて同じ PR で更新する。
+
+| 構成                                    | 確認内容                                                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `admin-toolkit-all`                     | Sandbox マスキングを含む全機能と共通資材を確認する。                                                       |
+| `admin-toolkit-without-sandbox-masking` | Sandbox マスキングのタブと権限セットがアプリケーションと権限セットグループに混入していないことを確認する。 |
+| `admin-toolkit-sandbox-masking-only`    | 単体版の収録内容と、README に記載した導入先に必要な共通資材を照合する。                                    |
+
+Apex と LWC の収録ファイルは、末尾改行を含めて `force-app/main/default` の対応ファイルとバイト単位で照合する。
+LWC はバンドル内の補助モジュールも確認し、`__tests__` は収録しない。
+Metadata API 形式に変換する資材は、構成固有の差分を考慮して確認する。
+
 ### 静的解析
 
 | 項目          | 内容                                                                                                                                                                               |
