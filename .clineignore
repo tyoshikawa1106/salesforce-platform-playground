@@ -34,8 +34,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Local generated exports
-export-out/*
-!export-out/export-out-guide.md
+export-out/
 
 # Tool caches
 .pmdCache
