@@ -62,6 +62,8 @@ export default class CaseEmailMessageList extends LightningElement {
     _recordId;
     // ケース切り替えと初期ページ再取得を識別する世代
     paginationGeneration = 0;
+    // 同じケースへ戻った場合も以前の取得処理から操作状態を分離
+    caseVersion = 0;
 
     /**
      * 表示中のケース ID
@@ -85,6 +87,10 @@ export default class CaseEmailMessageList extends LightningElement {
             }
             // 以前のケース向け応答を無効化
             this.paginationGeneration++;
+            // 以前のケースの通信完了を待たず、次の件数応答から一覧取得を許可
+            this.caseVersion++;
+            this.isLoadingInitialPage = false;
+            this.isRefreshing = false;
             // 新しいケースをwireへ渡す
             this._recordId = value;
             // 切り替え先の件数を受け取る前に以前のwireを更新しない
@@ -198,14 +204,14 @@ export default class CaseEmailMessageList extends LightningElement {
      * 先頭ページの取得
      */
     async loadInitialPage() {
-        // 旧ケースの取得完了時も、現在の件数が確定した場合だけ初期取得へ進む
+        // 現在の件数が確定した場合だけ初期取得へ進む
         if (!this.recordId || this.isLoadingInitialPage || this.wiredEmailMessageCountResult?.data === undefined) {
             // 件数取得の復旧または現在の初期取得完了を待つ
             return;
         }
 
-        // 応答先を判定するため取得開始時のCase IDを保持
-        const targetRecordId = this.recordId;
+        // ケース変更と同じケースでの件数取得失敗を区別
+        const version = this.caseVersion;
         // 新しい初期一覧へ以前の追加ページを混在させない
         const generation = ++this.paginationGeneration;
         // 初期一覧の取得が追加取得に代わって操作を管理
@@ -217,26 +223,26 @@ export default class CaseEmailMessageList extends LightningElement {
         try {
             // 初回カーソル作成と先頭ページ取得を同じ要求で実行
             const page = await getEmailMessages({
-                caseId: targetRecordId,
+                caseId: this.recordId,
                 paginationCursor: null,
                 startIndex: 0
             });
             // 表示対象が変わった場合は古いCaseの応答を反映しない
-            if (targetRecordId !== this.recordId || generation !== this.paginationGeneration) {
-                // 新しいCaseの取得へ処理を引き継ぐ
+            if (generation !== this.paginationGeneration) {
+                // 無効になった応答を破棄
                 return;
             }
             // 行変換と次ページ状態更新をまとめて実行
             this.applyInitialPage(page, page.paginationCursor);
             // 初期ページを反映したCase IDを記録
-            this.loadedRecordId = targetRecordId;
+            this.loadedRecordId = this.recordId;
             // 再取得成功時は以前の全体エラーを解除
             this.errorMessage = undefined;
             // 取得失敗時は古い一覧を残さず全体エラーへ移行
         } catch (error) {
             // 表示対象が変わった場合は古いCaseのエラーを反映しない
-            if (targetRecordId !== this.recordId || generation !== this.paginationGeneration) {
-                // 新しいCaseの取得へ処理を引き継ぐ
+            if (generation !== this.paginationGeneration) {
+                // 無効になった応答を破棄
                 return;
             }
             // 先頭ページの取得で発生したエラーを記録
@@ -244,21 +250,20 @@ export default class CaseEmailMessageList extends LightningElement {
             // 以前の一覧とページング状態を共通処理で破棄
             Object.assign(this, createEmptyPaginationState());
             // 同じCaseで自動再試行し続けないよう取得済み対象を記録
-            this.loadedRecordId = targetRecordId;
+            this.loadedRecordId = this.recordId;
             // Salesforceエラーを利用者向け文言へ変換
             this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
             // 成否にかかわらず初期取得状態を確定
         } finally {
-            // 初期ページ取得中の操作抑止を解除
-            this.isLoadingInitialPage = false;
-            // 同じCaseの成功または失敗を取得完了として記録
-            if (targetRecordId === this.recordId && generation === this.paginationGeneration) {
-                // テンプレートの読込表示を終了
-                this.hasLoadedInitialPage = true;
-                // Case変更または件数復旧後の未取得ページへ処理を引き継ぐ
-            } else if (!this.isRefreshing && this.loadedRecordId !== this.recordId) {
-                // 件数取得の成否を再確認して現在のCaseの初期ページを取得
-                this.loadInitialPage();
+            // 別ケースで開始済みの初期取得ロックは解除しない
+            if (version === this.caseVersion) {
+                this.isLoadingInitialPage = false;
+                if (generation === this.paginationGeneration) {
+                    this.hasLoadedInitialPage = true;
+                } else if (!this.isRefreshing && this.loadedRecordId !== this.recordId) {
+                    // 同じケースで件数が復旧した場合だけ取得し直す
+                    this.loadInitialPage();
+                }
             }
         }
     }
@@ -338,7 +343,7 @@ export default class CaseEmailMessageList extends LightningElement {
             }
 
             // 件数再取得の応答先を表示ケースと世代で固定
-            const targetRecordId = this.recordId;
+            const version = this.caseVersion;
             // ケース変更後に件数取得のエラーを反映しないため世代を保持
             const generation = this.paginationGeneration;
             // 再取得完了まで操作を抑止
@@ -352,12 +357,16 @@ export default class CaseEmailMessageList extends LightningElement {
             try {
                 // 先に総件数を最新化
                 await refreshApex(this.wiredEmailMessageCountResult);
+                // 旧ケースの件数更新を契機に切替先を再取得しない
+                if (version !== this.caseVersion || generation !== this.paginationGeneration) {
+                    return;
+                }
                 // 続けて初期ページと新しいPaginationCursorを取得
                 await this.loadInitialPage();
                 // 再取得失敗時はカード全体をエラー状態へ移行
             } catch (error) {
                 // ケース変更後は以前の件数取得エラーを破棄
-                if (targetRecordId !== this.recordId || generation !== this.paginationGeneration) {
+                if (version !== this.caseVersion || generation !== this.paginationGeneration) {
                     // 現在ケースの取得状態を維持
                     return;
                 }
@@ -367,12 +376,13 @@ export default class CaseEmailMessageList extends LightningElement {
                 this.errorMessage = reduceErrors(error, LOAD_ERROR_MESSAGE);
                 // 成否にかかわらず操作抑止を解除
             } finally {
-                // 成否にかかわらず再読み込み状態を解除
-                this.isRefreshing = false;
-                // 再取得中に切り替わったケースの初期ページ取得を引き継ぐ
-                if (this.loadedRecordId !== this.recordId && !this.isLoadingInitialPage) {
-                    // 最新ケースの一覧が未取得なら初期ページを要求
-                    this.loadInitialPage();
+                // 切り替え先の再読み込みは、そのケースの処理だけが解除する
+                if (version === this.caseVersion) {
+                    this.isRefreshing = false;
+                    if (this.loadedRecordId !== this.recordId && !this.isLoadingInitialPage) {
+                        // 件数取得が同じケースで復旧した場合に未取得の一覧を要求
+                        this.loadInitialPage();
+                    }
                 }
             }
         } catch (boundaryError) {

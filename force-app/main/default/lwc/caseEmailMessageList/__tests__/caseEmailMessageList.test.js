@@ -249,6 +249,48 @@ describe('c-case-email-message-list', () => {
         expect(element.shadowRoot.textContent).toContain('このケースに紐づくメールメッセージはありません。');
     });
 
+    it.each(['初回一覧', '再読み込みの件数', '再読み込みの一覧'])('%sの応答を待たずに別ケースを表示し、古い応答で再取得しない', async (phase) => {
+        const element = createComponent();
+        let finish;
+        const pending = new Promise((resolve) => {
+            finish = resolve;
+        });
+        if (phase === '初回一覧') {
+            getEmailMessages.mockReturnValueOnce(pending);
+            getEmailMessageCount.emit(3);
+        } else {
+            await emitCountAndPage(3, initialPage);
+            if (phase === '再読み込みの件数') {
+                refreshApex.mockReturnValueOnce(pending);
+            } else {
+                refreshApex.mockResolvedValueOnce();
+                getEmailMessages.mockReturnValueOnce(pending);
+            }
+            element.shadowRoot.querySelector('lightning-button-icon').click();
+        }
+        await flushPromises();
+        await flushPromises();
+        const calls = getEmailMessages.mock.calls.length;
+        element.recordId = '500000000000002AAA';
+        await flushPromises();
+        getEmailMessages.mockResolvedValueOnce(emptyPage);
+        getEmailMessageCount.emit(0);
+        await flushPromises();
+        await flushPromises();
+        const dom = element.shadowRoot;
+        const title = dom.querySelector('lightning-card').title;
+        const spinner = dom.querySelector('lightning-spinner');
+        finish(initialPage);
+        await flushPromises();
+        await flushPromises();
+        await flushPromises();
+        expect(title).toBe('メールログ (0)');
+        expect(spinner).toBeNull();
+        expect(getEmailMessages).toHaveBeenLastCalledWith({ caseId: element.recordId, paginationCursor: null, startIndex: 0 });
+        expect(getEmailMessages).toHaveBeenCalledTimes(calls + 1);
+        expect(dom.querySelector('ul.slds-timeline')).toBeNull();
+    });
+
     it('loads the new case when navigation changes during refresh', async () => {
         const element = createComponent();
         await emitCountAndPage(100, initialPage);
