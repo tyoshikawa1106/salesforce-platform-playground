@@ -84,12 +84,6 @@
 | [Scratch Orgの再現マニフェスト](../../../../manifest/rebuild-scratch-org.xml)。本機能のクラス・LWC・タブを含める。   |
 | 既存アプリと既存権限セットを利用。組織再現・権限割り当ての手順は[組織操作](../../../deployment/index.md)を参照する。 |
 
-### 対応するApexテスト
-
-| テスト対象のApexクラス | テストクラス                                                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `TestDataFactory`      | [TestDataFactoryTest](../../../../force-app/main/default/classes/TestDataFactoryTest.cls) |
-
 ---
 
 ## アクセスするデータ・項目
@@ -106,12 +100,14 @@
 
 ### SOQLで参照するデータ
 
+メンバー一覧で参照できるプロファイルを最大1,000件取得する。ロール候補や上司候補の検索で使用する取得上限は51件。
+
 ```sql
 SELECT Id, Name
 FROM Profile
 WHERE Id IN :ids
 WITH USER_MODE
-LIMIT 51
+LIMIT 1000
 ```
 
 ```sql

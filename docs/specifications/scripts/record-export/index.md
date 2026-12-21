@@ -157,7 +157,7 @@ npm run sf:export:records -- --object Account --record-limit 2000
 # 指定レコードタイプだけから取得・補完（個人取引先のタイプを指定することも可能）
 npm run sf:export:record-fields-preview -- --target-org <alias> --object Account --record-type-id <ID>
 
-# 別のオブジェクト
+# 別のオブジェクト（事前に scripts/record-export/config/contact-fields.txt を UTF-8 で作成し、Id と LastName を1行ずつ記載する）
 npm run sf:export:records -- --object Contact --fields scripts/record-export/config/contact-fields.txt --record-limit 2000
 
 # 接続・対象オブジェクトの確認のみ

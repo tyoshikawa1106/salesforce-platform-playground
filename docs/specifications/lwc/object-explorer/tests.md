@@ -34,7 +34,6 @@
 | [MetadataApiSoapCodecTest.cls](../../../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)                               | 共通：分類属性の XML 生成と SOAP 更新結果の対応付け                                    |
 | [ObjectExplorerApiClientTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)                         | 監査対象 ID の検証と分割した取得要求                                                   |
 | [ObjectExplorerApiProtocolTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)                     | 分類応答の未完了、属性欠落、重複の検出                                                 |
-| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                         | 共通のデータ準備：ユーザー取得と取引先の保存有無                                       |
 
 ---
 

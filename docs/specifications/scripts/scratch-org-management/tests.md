@@ -10,14 +10,14 @@ Scratch Org の準備から各工程の実行まで、対象の取り違えや�
 
 ## テストコード一覧
 
-| テストコード                                                                                      | 確認内容                              |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| [command.node.js](../../../../scripts/scratch-org/test/command.node.js)                           | 起動引数と既定の組織別名              |
-| [context.node.js](../../../../scripts/scratch-org/test/context.node.js)                           | リポジトリと Scratch Org 設定の参照先 |
-| [external-client-apps.node.js](../../../../scripts/scratch-org/test/external-client-apps.node.js) | 対象外組織でのアプリ反映の拒否        |
-| [manifest.node.js](../../../../scripts/scratch-org/test/manifest.node.js)                         | 初期反映対象とローカル資材の照合      |
-| [setup.node.js](../../../../scripts/scratch-org/test/setup.node.js)                               | 作成した組織を使う後続工程の順序      |
-| [steps.node.js](../../../../scripts/scratch-org/test/steps.node.js)                               | 組織作成と各工程に渡す設定            |
+| テストコード                                                                                      | 確認内容                                        |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [command.node.js](../../../../scripts/scratch-org/test/command.node.js)                           | 起動引数と既定の組織別名                        |
+| [context.node.js](../../../../scripts/scratch-org/test/context.node.js)                           | リポジトリと Scratch Org 設定の参照先           |
+| [external-client-apps.node.js](../../../../scripts/scratch-org/test/external-client-apps.node.js) | 対象外組織でのアプリ反映の拒否                  |
+| [manifest.node.js](../../../../scripts/scratch-org/test/manifest.node.js)                         | 初期反映対象とローカル資材の照合                |
+| [setup.node.js](../../../../scripts/scratch-org/test/setup.node.js)                               | 作成した組織を使う後続工程の順序                |
+| [steps.node.js](../../../../scripts/scratch-org/test/steps.node.js)                               | 組織作成、各工程の設定、Apex テストの終了コード |
 
 ---
 
@@ -30,13 +30,14 @@ Scratch Org の準備から各工程の実行まで、対象の取り違えや�
 - Scratch Orgでない対象には変換・反映・OAuthログイン情報の登録を実行しない。
 - 管理者とローカル ECA の照会条件を一時ファイルから読み、Windows の引数検査に通ることを確認する。
 - 全Client Credentials Flowを管理者へ置換し、ファイル名やアプリ名を固定しない。
-- <br>事前承認は機能別の権限セットに置換し、複数指定と未定義時の停止を確認する。
+- 事前承認は機能別の権限セットに置換し、複数指定と未定義時の停止を確認する。
 - 再構築manifestの全metadata typeに検証方針がありmemberが固定されている。
 - CustomApplicationのユーザー作成sourceと、CustomLabelの全fullNameをそれぞれmanifestのmemberと双方向に照合する。
 - 作成結果のusernameで後続のScratch Org準備手順を順番に実行する。
 - 準備手順が失敗した場合は後続処理を実行しない。
 - Scratch Orgを設定ファイルの内容で作成する。
 - Scratch Orgの実行者に反映権限を用意してからmanifestをNoTestRunで反映する。
+- Scratch Org の実行ユーザーで Apex テストの完了を待ち、失敗時はその終了コードを返す。
 
 | 項目       | 内容                                                                 |
 | ---------- | -------------------------------------------------------------------- |

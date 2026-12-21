@@ -36,7 +36,6 @@
 | [OrgExplorerPageRequestTest.cls](../../../../force-app/main/default/classes/OrgExplorerPageRequestTest.cls)                                       | ページ要求の初期値                                                                     |
 | [OrgExplorerRequestServiceTest.cls](../../../../force-app/main/default/classes/OrgExplorerRequestServiceTest.cls)                                 | ロール検索語の正規化と要求 ID の長さ・文字種                                           |
 | [OrgExplorerSearchRequestTest.cls](../../../../force-app/main/default/classes/OrgExplorerSearchRequestTest.cls)                                   | 検索要求の初期値                                                                       |
-| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                                     | 共通のデータ準備：ユーザー取得と取引先の保存有無                                       |
 
 ---
 
