@@ -1304,7 +1304,7 @@
     </types>
     <types>
         <members>ApexDevNet</members>
-        <members>Heroku_Salesforce_API_Playground</members>
+        <members>HerokuPlayground</members>
         <name>RemoteSiteSetting</name>
     </types>
     <types>
