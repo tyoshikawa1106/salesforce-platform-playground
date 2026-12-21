@@ -369,6 +369,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         try {
             // 未保存入力がある場合は破棄されることを確認に含める
             const message = this.changeCount || this.hasInputErrors ? 'API認証を解除しますか？未保存のデータ分類の変更は失われます。' : 'この機能のAPI認証を解除しますか？';
+            // 再確認では前回の確認表示失敗を解除
+            this.clearOperationDiagnostic('handleApiAuthenticationRevoke');
             // 標準の確認ダイアログで本人の意思を確認
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
             // キャンセルや画面終了後は認証情報を変更しない
@@ -468,12 +470,23 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
     }
 
     /**
+     * 再試行した操作の診断だけを解除する
+     */
+    clearOperationDiagnostic(operation) {
+        // 待機中に別の操作が失敗していればその診断を維持
+        if (this.clientError?.operation === operation) {
+            // 復旧済みの失敗を非表示にする
+            this.clientError = undefined;
+        }
+    }
+
+    /**
      * 選択対象の取得に関する診断だけを解除する
      */
     clearDetailDiagnostic() {
         // CSVや認証など、選択操作と無関係な診断は残す
         const { operation, phase } = this.clientError || {};
-        if (operation === 'loadClassifyData' || operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
+        if (operation === 'loadRoot' || operation === 'loadClassifyData' || operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
             // 前の対象の診断を次の表示に持ち越さない
             this.clientError = undefined;
         }
@@ -2125,6 +2138,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         const version = this.connectionVersion;
         // 確認結果が戻った時に同じ画面か照合
         try {
+            // 前回の破棄確認の表示失敗を再試行時に解除
+            this.clearOperationDiagnostic('confirmDiscard');
             // 破棄を明示的に選んだ場合だけ移動
             const confirmed = await LightningConfirm.open({ message: '未保存のデータ分類があります。変更を破棄して移動しますか？', label: '未保存の変更', theme: 'warning' });
             // キャンセル時は入力を維持
@@ -2418,6 +2433,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             this.reportClientError(error, 'handleOwnerSearch', 'ui-event');
         }
     }
+    // 所有者候補の検索に失敗した項目
+    ownerErrorField;
     /**
      * データ所有者候補の検索
      */
@@ -2442,6 +2459,11 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             const owner = options.find((option) => option.value === state.owner.value) || state.owner;
             // 現在の選択値を検索結果と一緒に保持
             this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, owner, ownerLoading: false, ownerSearch: term, ownerOptions: createOwnerOptions(options, owner) } };
+            // 別の項目の候補取得で失敗した診断は消さない
+            if (this.ownerErrorField === apiName) {
+                // 同じ項目の候補検索が復旧
+                this.clearOperationDiagnostic('searchOwnerCandidates');
+            }
             // 検索が完了したことと該当件数を明示
             this.setClassifyNotice(`所有者候補を${options.length}件取得しました。`);
         } catch (error) {
@@ -2450,6 +2472,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 // 現在の編集と無関係な失敗を無視
                 return;
             }
+            // 再試行の成功を同じ項目で判定
+            this.ownerErrorField = apiName;
             // 保存処理以外の所有者検索エラーも処理名を表示
             this.reportClientError(error, 'searchOwnerCandidates', 'owner-search');
             // 同じ検索語のクリックを重複要求として拒否しない
@@ -2733,6 +2757,11 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     const groups = csvParts({ fields, reference, locale, timeZone, classification, edits, objectName: detail.apiName, objectLabel: detail.label });
                     // 全件が揃った場合だけモーダル終了後の保存対象にする。
                     file = await buildCsvBlob(groups, () => current() && isOpen(), progress);
+                    // 同じモーダルで再試行して作成できた場合だけ前回の出力診断を解除
+                    if (file && current() && isOpen()) {
+                        // 取消済みの要求では診断を更新しない
+                        this.clearOperationDiagnostic('handleExportCsv');
+                    }
                 }
             });
             // 閉じるアニメーション中に対象を離れた場合も保存しない。
@@ -2795,6 +2824,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             this.pendingInput = 'import';
             // 取込中の入力変更を止める。
             this.busy = true;
+            // 新しい取込では前回の読取や照合の例外を持ち越さない
+            this.clearOperationDiagnostic('handleImportCsv');
             // 前回のCSVエラーだけを解除
             this.csvErrors = [];
             // ファイルを読む段階も処理中と通知
