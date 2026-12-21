@@ -679,6 +679,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
     ) {
         // レコードページ内の画面遷移で古い関連ケースを残さないよう取得状態を初期化
         if (previousContactId !== this.contactId) {
+            // 変更された関連先の診断だけを破棄
+            if (['wiredContactCases', 'updateContactCases'].includes(this.clientError?.operation)) {
+                this.clientError = undefined;
+            }
             // 前の顧客向けに進行中のカード変換を無効化
             this.contactCasesRequestId++;
             // 変更前の関連先レコードを再生成へ使わない
@@ -693,6 +697,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
 
         // Accountが変わった場合だけ会社タブの状態を更新
         if (previousAccountId !== this.accountId) {
+            // 変更された関連先の診断だけを破棄
+            if (['wiredAccountCases', 'updateAccountCases'].includes(this.clientError?.operation)) {
+                this.clientError = undefined;
+            }
             // 前の会社向けに進行中のカード変換を無効化
             this.accountCasesRequestId++;
             // 変更前の関連先レコードを再生成へ使わない
