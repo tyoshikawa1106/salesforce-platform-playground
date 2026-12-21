@@ -170,7 +170,7 @@
 | `force-app/main/default/profileSessionSettings/`           | Profileごとのsession設定を管理する。                   |
 | `force-app/main/default/profiles/`                         | Profileと権限設定を管理する。                          |
 | `force-app/main/default/quickActions/`                     | Global ActionとObject Actionを管理する。               |
-| `force-app/main/default/remoteSiteSettings/`               | Apex calloutで許可するRemote Siteを管理する。          |
+| `force-app/main/default/remoteSiteSettings/`               | Apex用リモートサイト設定（Git管理外）。                |
 | `force-app/main/default/reportTypes/`                      | Custom Report Typeを管理する。                         |
 | `force-app/main/default/roles/`                            | Role hierarchyを管理する。                             |
 | `force-app/main/default/samlssoconfigs/`                   | SAML Single Sign-On設定を管理する。                    |
