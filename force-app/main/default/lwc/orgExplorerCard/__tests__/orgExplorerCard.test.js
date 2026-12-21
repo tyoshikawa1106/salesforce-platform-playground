@@ -10,6 +10,17 @@ const role = { key: 'ROLE:root', recordId: 'root', kind: 'ROLE', label: '営業�
 afterEach(() => {
     while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
 });
+it.each([
+    [undefined, false],
+    [0, false],
+    [1, true],
+    [12, true]
+])('メンバー数 %s のハイライト対象を判定する', (memberCount, expected) => {
+    const element = createElement('c-org-explorer-card', { is: OrgExplorerCard });
+    element.node = buildView(graphFor({ ...role, memberCount }), 'ROLE').rows[0];
+    document.body.appendChild(element);
+    expect(element.shadowRoot.querySelector('article').dataset.hasMembers).toBe(String(expected));
+});
 it('カードのポインタ選択はスクロールせずフォーカスし、クリックを一度だけ通知する', async () => {
     const element = createElement('c-org-explorer-card', { is: OrgExplorerCard });
     element.node = buildView(graphFor(role), 'ROLE').rows[0];

@@ -44,6 +44,15 @@
                             message-toggle-inactive=""
                             onchange={handleInactive}
                         ></lightning-input>
+                        <lightning-input
+                            type="toggle"
+                            data-highlight
+                            label="ハイライト"
+                            checked={highlight}
+                            message-toggle-active=""
+                            message-toggle-inactive=""
+                            onchange={handleHighlight}
+                        ></lightning-input>
                     </div>
                 </div>
             </div>
@@ -116,7 +125,7 @@
                         </div>
                     </section>
                 </div>
-                <div class="c-canvas slds-col slds-grid slds-grid_vertical" aria-busy={busy}>
+                <div data-highlight={highlight} class="c-canvas slds-col slds-grid slds-grid_vertical" aria-busy={busy}>
                     <c-org-explorer-canvas class="slds-col" model={model} onnodeselect={handleSelect} onclienterror={handleCanvasError}></c-org-explorer-canvas>
                 </div>
             </section>

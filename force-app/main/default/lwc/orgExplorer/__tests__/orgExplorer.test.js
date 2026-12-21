@@ -608,6 +608,27 @@ it('一文字目から前方一致で候補を取得する', async () => {
     expect(search.results[0].targetId).toBe('sales');
 });
 
+it('ハイライトは初期オフで、再取得せずにオンとオフを切り替える', async () => {
+    const element = createElement('c-org-explorer', { is: OrgExplorer });
+    document.body.appendChild(element);
+    await flush();
+    const toggle = element.shadowRoot.querySelector('[data-include-inactive]').nextElementSibling;
+    const canvas = element.shadowRoot.querySelector('.c-canvas');
+    expect(toggle.label).toBe('ハイライト');
+    expect(toggle.checked).toBe(false);
+    const calls = rolePages.mock.calls.length;
+    const changeHighlight = async (checked) => {
+        toggle.checked = checked;
+        toggle.dispatchEvent(new CustomEvent('change'));
+        await flush();
+        expect(canvas.dataset.highlight).toBe(String(checked));
+        expect(rolePages).toHaveBeenCalledTimes(calls);
+    };
+    await changeHighlight(true);
+    await changeHighlight(false);
+    await expect(element).toBeAccessible();
+});
+
 it('ロールの全階層を一回で取得してキャンバスへ渡す', async () => {
     const chain = Array.from({ length: 3 }, (_, i) => ({
         ...rootTarget,

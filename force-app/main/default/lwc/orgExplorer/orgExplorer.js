@@ -66,6 +66,7 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     @api defaultRootRoleApiName = 'SampleCompany';
     // [初期値設定] 無効ユーザー表示の初期状態。trueでON、falseでOFFにする。
     includeInactive = false;
+    highlight = false;
 
     // 検索を実行済みの起点を表示条件として保持
     rootTarget = null;
@@ -1232,6 +1233,13 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
     get managerDisabled() {
         // ロールの参照権限とは独立して評価する。
         return !this.capabilities?.managerModeEnabled;
+    }
+    /**
+     * メンバーのいるカードの背景色を切り替える。
+     */
+    handleHighlight(event) {
+        // 人数や選択状態は維持し、キャンバス内の配色だけを更新する。
+        this.highlight = event.target.checked;
     }
     /**
      * 無効ユーザーの表示切り替え
