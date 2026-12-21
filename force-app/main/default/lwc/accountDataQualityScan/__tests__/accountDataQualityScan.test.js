@@ -170,6 +170,22 @@ describe('c-account-data-quality-scan', () => {
         expect(toastHandler.mock.calls[0][0].detail.variant).toBe('error');
     });
 
+    it('手動更新失敗後の正常な再配信で状態取得の診断を解除する', async () => {
+        const element = createComponent();
+        getLatestScan.emit(runningScan);
+        await flushPromises();
+        refreshApex.mockRejectedValueOnce(new Error('再取得失敗'));
+        element.shadowRoot.querySelector('lightning-button-icon').click();
+        await flushPromises();
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+
+        getLatestScan.emit(null);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
+    });
+
     it('手動更新で最新スキャンを再取得する', async () => {
         const element = createComponent();
         refreshApex.mockResolvedValue();

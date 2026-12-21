@@ -49,7 +49,7 @@ const compareCreatedDateDescending = (left, right) =>
 export function selectRelatedCaseRecords(records = [], currentRecord) {
     // 関連リスト側の表示中Caseを除き、別Caseを作成日時の降順に並べる
     const otherRecords = records
-        .filter((record) => record.id !== currentRecord?.id)
+        .filter((record) => record.id.slice(0, 15) !== currentRecord?.id?.slice(0, 15))
         .sort(compareCreatedDateDescending);
 
     // 表示中Caseを必ず含めるため、別Caseに割り当てる最大件数を調整

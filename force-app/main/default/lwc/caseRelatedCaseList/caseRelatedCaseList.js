@@ -578,7 +578,8 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             // 各UI APIレコードを表示専用の値へ正規化
             relatedCases.map(async (record) => {
                 // 現在Caseは同じ画面への不要なリンクを表示しない
-                const isCurrentCase = record.id === this.recordId;
+                // ケース取得時と同じく15桁と18桁の表記差を吸収
+                const isCurrentCase = record.id.slice(0, 15) === this.recordId.slice(0, 15);
                 // 取引先リンク生成に使うAccount IDを取得
                 const accountId = getFieldValue(
                     record,

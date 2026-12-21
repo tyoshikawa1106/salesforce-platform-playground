@@ -127,6 +127,29 @@ describe('c-object-record-search form flows', () => {
         expect(table.columns.some((column) => column.type === 'action')).toBe(true);
     });
 
+    it('切替先のレコードタイプに編集可能な項目がなければ空の編集画面を開かない', async () => {
+        const element = await createRecordFormReadyComponent();
+        const record = { ...searchResponse.records[0], recordTypeId: '012000000000001AAA' };
+        const toast = jest.fn();
+        element.addEventListener('lightning__showtoast', toast);
+        searchRecords.emit({ ...searchResponse, records: [record] });
+        await flushPromises();
+        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(new CustomEvent('rowaction', {
+            detail: { action: { name: 'edit' }, row: record }
+        }));
+        await flushPromises();
+        emitLayout({ mode: 'Edit', recordTypeId: record.recordTypeId, fields: ['Custom_Text__c'] });
+        await flushPromises();
+        await flushPromises();
+
+        expect(getModal()).toBeNull();
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+            detail: expect.objectContaining({ title: 'このレコードを編集できません', variant: 'warning' })
+        }));
+        await openNewRecordForm(element);
+        expect(getInputFieldNames()).toContain('Name');
+    });
+
     it('編集対象のレコードタイプへ切り替え、対応レイアウトの確定後に開く', async () => {
         const element = await createRecordFormReadyComponent();
         const record = { ...searchResponse.records[0], recordTypeId: '012000000000001AAA' };

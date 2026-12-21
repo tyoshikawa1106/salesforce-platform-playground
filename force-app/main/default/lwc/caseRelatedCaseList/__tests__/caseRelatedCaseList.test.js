@@ -506,14 +506,19 @@ describe('c-case-related-case-list', () => {
         expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('項目情報を読み込めませんでした');
     });
 
-    it('renders the current case without a link when it is the only related case', async () => {
+    it.each([
+        [CASE_RECORD_ID, CASE_RECORD_ID],
+        [CASE_RECORD_ID.slice(0, 15), CASE_RECORD_ID],
+        [CASE_RECORD_ID, CASE_RECORD_ID.slice(0, 15)]
+    ])('表示中ケース %s と関連ケース %s が同一ならリンクなしで1件だけ表示する', async (recordId, relatedId) => {
         const element = createComponent();
+        element.recordId = recordId;
 
         getRecord.emit(createCaseRecord());
         await flushPromises();
         emitRelatedCases(CONTACT_RECORD_ID, [
             createRelatedCase({
-                id: CASE_RECORD_ID,
+                id: relatedId,
                 caseNumber: '00001000'
             })
         ]);
