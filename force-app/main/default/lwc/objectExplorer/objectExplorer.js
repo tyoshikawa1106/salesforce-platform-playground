@@ -21,7 +21,7 @@ import getObjectInfo from '@salesforce/apex/ObjectExplorerController.getObjectIn
 import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAudit';
 import { classifyInput, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { structureFieldView } from './objectExplorerFieldLogic';
-import { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
+import { CsvInputError, CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
 import { apiDiagnosticCode, classificationErrorGroups, clientErrorDetails, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
 // 構造と分類編集で共通のページ件数
@@ -311,8 +311,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 const reason = this.apiAuthenticationStatus === 'UNAVAILABLE' ? this.apiAuthenticationMessage : '';
                 // 期限超過による中断を識別
                 if (deadline?.aborted) {
-                    // 応答待ちの段階と時間切れを通知
-                    this.apiAuthenticationMessage = this.apiAuthenticationProgress + ' 30秒以内に応答がありませんでした。ページを再読み込みしてください。';
+                    // URL取得の時間切れでも先に判明した接続エラーを残す
+                    this.apiAuthenticationMessage = [reason, this.apiAuthenticationProgress + ' 30秒以内に応答がありませんでした。ページを再読み込みしてください。'].filter(Boolean).join(' ');
                     // 時間切れの接続を利用不可に変更
                     this.apiAuthenticationStatus = 'UNAVAILABLE';
                     // 未確認の接続で操作を開始しない
@@ -2806,7 +2806,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 // 過大なファイルをブラウザの状態へ展開しない
                 if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) {
                     // 読み込めるファイルの上限を案内
-                    throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`);
+                    throw new CsvInputError(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`);
                 }
                 // ファイル読取はLWCのControllerに残す
                 const text = await new Promise((resolve, reject) => {
@@ -2815,7 +2815,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     // ファイル内容はサーバーへアップロードしない
                     reader.onload = () => resolve(reader.result);
                     // 読取失敗を空のCSVとして扱わない
-                    reader.onerror = () => reject(new Error('CSVファイルを読み取れませんでした。'));
+                    reader.onerror = () => reject(new CsvInputError('CSVファイルを読み取れませんでした。'));
                     // Excelで保存する際もUTF-8を使用
                     reader.readAsText(file, 'UTF-8');
                 });
@@ -2898,10 +2898,14 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     // 失効した要求からの画面更新を抑止
                     return;
                 // 現在の取込の失敗だけを表示
-                this.reportClientError(error, 'handleImportCsv', 'csv-import');
-                // エラー本文へファイル全体や内部例外を含めない
-                this.csvErrors = [{ line: 1, message: reduceErrors(error, 'CSVを確認できませんでした。') }];
-                // 読取・照合失敗では元の入力をそのまま保持
+                if (error instanceof CsvInputError) {
+                    // 入力不備は元のレコード番号と固定の修正理由を表示
+                    this.csvErrors = [{ line: error.line, message: error.message }];
+                } else {
+                    // APIや予期しない例外は公開できる案内だけを表示
+                    this.reportClientError(error, 'handleImportCsv', 'csv-import');
+                    this.csvErrors = [{ message: reduceErrors(error, 'CSVを確認できませんでした。') }];
+                }
                 this.setClassifyNotice('CSVを取り込めませんでした。入力内容は変更していません。', true);
             } finally {
                 // 元の要求の対象だけ操作を再開
@@ -3035,12 +3039,15 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 return;
             }
             // 保存の準備・確認表示・API実行を識別して画面内へ表示
-            this.reportClientError(error, 'handleSaveClassifyData', phase);
-            // 保存後の例外では成功を確認できた件数を維持
             if (phase === 'saving') {
+                // 保存要求の公開メッセージから本人照合などの固定コードを識別する
+                const message = getApexMessage(error, '最新状態を確認してから再操作してください。');
+                this.reportClientError(error, 'handleSaveClassifyData', phase, message);
                 // 自動再実行せず最新状態の確認を案内
-                this.setClassifyNotice(`成功確認済み${this.saveSuccessCount}件。処理を中断しました。${getApexMessage(error, '最新状態を確認してから再操作してください。')}`, true);
+                this.setClassifyNotice(`成功確認済み${this.saveSuccessCount}件。処理を中断しました。${message}`, true);
             } else {
+                // 送信前の画面例外には固定の診断を使用
+                this.reportClientError(error, 'handleSaveClassifyData', phase);
                 // 準備失敗と確認画面の表示失敗を識別し、更新未実行を明示
                 this.setClassifyNotice(`${phase === 'confirmation' ? '保存確認画面の表示' : '保存内容の準備'}に失敗しました（${error?.name || 'Error'}）。保存は実行していません。`, true);
             }

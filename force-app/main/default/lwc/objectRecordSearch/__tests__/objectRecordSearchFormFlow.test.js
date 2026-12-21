@@ -295,6 +295,23 @@ describe('c-object-record-search form flows', () => {
         expect(getInputFieldNames()).toEqual(['Name', 'Industry']);
     });
 
+    it('レイアウト取得失敗時も更新専用の項目では新規作成を許可しない', async () => {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        emitObjectInfo({
+            Name: createFieldInfo({ createable: false }),
+            Industry: createFieldInfo({ createable: false })
+        });
+        getLayout.error({ status: 403 });
+        await flushPromises();
+
+        expect(findButton(element, '新規').disabled).toBe(true);
+        expect(element.shadowRoot.textContent).not.toContain('標準の入力項目で表示します');
+        expect(element.shadowRoot.querySelector('lightning-datatable').columns)
+            .toContainEqual(expect.objectContaining({ type: 'action' }));
+    });
+
     it('groups record form fields by layout section', async () => {
         const element = createComponent();
 

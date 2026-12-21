@@ -99,7 +99,7 @@ export function classificationErrorGroups(csvErrors, saveErrors) {
     // 原因別のエラーを格納
     const groups = [];
     // CSVの先頭のエラーを表示行に変換
-    const csvRows = csvErrors.slice(0, limit).map(error => ({ key: error.line, text: `${error.line}行目：${error.message}` }));
+    const csvRows = csvErrors.slice(0, limit).map(error => ({ key: error.line ?? 'file', text: error.line ? `${error.line}行目：${error.message}` : error.message }));
     // 取込エラーがある場合だけ見出しを追加
     if (csvRows.length) {
         // CSVの違反行を一つの案内に集約
@@ -489,7 +489,7 @@ export const clientErrorDetails = createDiagnosticDetails.bind(null, 'objectExpl
  */
 export function apiDiagnosticCode(message = '') {
     // 自由文やAPI応答本文を診断コードとして扱わない
-    return typeof message === 'string' ? (message.match(/\[(OE-(?:AUTH-401|API-HTTP-[1-5]\d{2}|API-(?:CONNECTION|TIMEOUT|BUDGET|RESPONSE|ID-MISMATCH)|ORG-(?:MISMATCH|RESPONSE)))\]/)?.[1] || '') : '';
+    return typeof message === 'string' ? (message.match(/\[(OE-(?:AUTH-401|IDENTITY-MISMATCH|API-HTTP-[1-5]\d{2}|API-(?:CONNECTION|TIMEOUT|BUDGET|RESPONSE|ID-MISMATCH)|ORG-(?:MISMATCH|RESPONSE)))\]/)?.[1] || '') : '';
 }
 
 /**
