@@ -2,7 +2,6 @@
  * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerService {
-
     private static final Integer CSV_TEXT_BUDGET = 500000;
 
     /**
@@ -85,10 +84,10 @@ public with sharing class SetupAuditTrailExplorerService {
      * CSVの件数と本文の合計文字数によるページ境界
      */
     public class CsvPage {
-
         public SetupAuditTrailExplorerWrapper wrapper { get; private set; }
         private Integer maximum;
-        @TestVisible private Integer textBudget = CSV_TEXT_BUDGET;
+        @TestVisible
+        private Integer textBudget = CSV_TEXT_BUDGET;
         private Integer textLength = 0;
 
         /**
@@ -108,11 +107,20 @@ public with sharing class SetupAuditTrailExplorerService {
         public void appendRows(List<SetupAuditTrail> rows) {
             for (SetupAuditTrail row : rows) {
                 // CSVに含める文字項目の合計長を加算
-                this.textLength += getTextLength(row.Action) + getTextLength(row.Display) + getTextLength(row.CreatedBy?.Username) +
-                    getTextLength(row.ResponsibleNamespacePrefix) + getTextLength(row.Section) + getTextLength(row.DelegateUser) +
-                    getTextLength(row.CreatedByContext) + getTextLength(row.CreatedByIssuer);
+                this.textLength +=
+                    getTextLength(row.Action) +
+                    getTextLength(row.Display) +
+                    getTextLength(row.CreatedBy?.Username) +
+                    getTextLength(row.ResponsibleNamespacePrefix) +
+                    getTextLength(row.Section) +
+                    getTextLength(row.DelegateUser) +
+                    getTextLength(row.CreatedByContext) +
+                    getTextLength(row.CreatedByIssuer);
                 // 最初の行を確保し、件数または文字数の上限でページを区切る
-                if (this.wrapper.records.size() == this.maximum || (this.textLength > this.textBudget && !this.wrapper.records.isEmpty())) {
+                if (
+                    this.wrapper.records.size() == this.maximum ||
+                    (this.textLength > this.textBudget && !this.wrapper.records.isEmpty())
+                ) {
                     // 未収録の行を次回取得できるように直前の履歴を基準に設定
                     SetupAuditTrail last = this.wrapper.records[this.wrapper.records.size() - 1];
                     // 同一時刻の履歴を区別する境界IDを保持
@@ -222,7 +230,11 @@ public with sharing class SetupAuditTrailExplorerService {
      * @param section 表示言語のセクション名。未指定なら全行を返す。
      * @return 一致行がなくても元ページの続きを取得できる応答。
      */
-    public SetupAuditTrailExplorerWrapper summarizeMatches(List<SetupAuditTrail> rows, Integer sizeLimit, String section) {
+    public SetupAuditTrailExplorerWrapper summarizeMatches(
+        List<SetupAuditTrail> rows,
+        Integer sizeLimit,
+        String section
+    ) {
         // 一致件数の集計を再開する境界を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
         // セクション未指定なら全履歴を採用
@@ -268,14 +280,20 @@ public with sharing class SetupAuditTrailExplorerService {
     public SetupAuditTrailExplorerWrapper summarizeChart(List<SetupAuditTrail> rows, Integer sizeLimit) {
         // グラフの集計対象と次回の取得位置を確定
         SetupAuditTrailExplorerWrapper wrapper = buildPageBoundary(rows, sizeLimit);
-        Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets = new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
+        Map<String, SetupAuditTrailExplorerWrapper.Bucket> buckets =
+            new Map<String, SetupAuditTrailExplorerWrapper.Bucket>();
         // 先読み行を集計対象から除外
         for (Integer index = 0; index < Math.min(rows.size(), sizeLimit); index++) {
             // 集計区分の判定に使う変更履歴を取得
             SetupAuditTrail row = rows[index];
             String day = String.valueOf(row.CreatedDate.date());
             String key = JSON.serialize(new List<String>{
-                day, row.CreatedById, row.Action, row.Section, row.ResponsibleNamespacePrefix, row.DelegateUser
+                day,
+                row.CreatedById,
+                row.Action,
+                row.Section,
+                row.ResponsibleNamespacePrefix,
+                row.DelegateUser
             });
             SetupAuditTrailExplorerWrapper.Bucket bucket = buckets.get(key);
             if (bucket == null) {
@@ -323,11 +341,22 @@ public with sharing class SetupAuditTrailExplorerService {
         // 履歴と関連ユーザーのラベルを同じ索引に保持
         Map<String, String> labels = new Map<String, String>();
         // 一覧とCSVの表示対象項目に限定
-        for (Schema.SObjectField field : new List<Schema.SObjectField>{
-            SetupAuditTrail.CreatedDate, User.Username, SetupAuditTrail.ResponsibleNamespacePrefix,
-            SetupAuditTrail.Action, SetupAuditTrail.Display, SetupAuditTrail.Section, SetupAuditTrail.DelegateUser,
-            SetupAuditTrail.Id, SetupAuditTrail.CreatedById, SetupAuditTrail.SystemModstamp, SetupAuditTrail.CreatedByContext, SetupAuditTrail.CreatedByIssuer
-        }) {
+        for (
+            Schema.SObjectField field : new List<Schema.SObjectField>{
+                SetupAuditTrail.CreatedDate,
+                User.Username,
+                SetupAuditTrail.ResponsibleNamespacePrefix,
+                SetupAuditTrail.Action,
+                SetupAuditTrail.Display,
+                SetupAuditTrail.Section,
+                SetupAuditTrail.DelegateUser,
+                SetupAuditTrail.Id,
+                SetupAuditTrail.CreatedById,
+                SetupAuditTrail.SystemModstamp,
+                SetupAuditTrail.CreatedByContext,
+                SetupAuditTrail.CreatedByIssuer
+            }
+        ) {
             // 実行者の言語で表示項目の定義を取得
             Schema.DescribeFieldResult definition = field.getDescribe();
             // 項目API名を画面の列名と対応付ける

@@ -2,15 +2,12 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerService {
-
     private static final String ROOT = '/services/data/v68.0/apps/oauth/credentials/';
 
     /**
      * 外部クライアントアプリ認証管理画面
      */
-    public class ValidationException extends Exception {
-
-    }
+    public class ValidationException extends Exception {}
 
     /**
      * 操作名と必須入力の検証
@@ -28,7 +25,7 @@ public with sharing class ExternalClientAppManagerService {
         if (
             new Set<String>{ 'apply', 'deleteStage' }.contains(input.get('action')) &&
             (String.isBlank(input.get('stageId')) ||
-            !new Set<String>{ 'active', 'rotated', 'expired' }.contains(input.get('stageState')))
+                !new Set<String>{ 'active', 'rotated', 'expired' }.contains(input.get('stageState')))
         ) {
             throw new ValidationException('操作対象を確認できません。一覧を再取得してください。');
         }
@@ -104,7 +101,7 @@ public with sharing class ExternalClientAppManagerService {
         if (!valid) {
             throw new ValidationException('API応答の行または必須項目を確認できません。一覧を再取得してください。');
         }
-        return (Map<String, Object>)item;
+        return (Map<String, Object>) item;
     }
 
     /**
@@ -123,7 +120,6 @@ public with sharing class ExternalClientAppManagerService {
      * 外部クライアントアプリ認証管理画面
      */
     public class Stages {
-
         /**
          * 操作結果とステージ一覧の照合
          * @param action 実行した変更操作
@@ -194,7 +190,7 @@ public with sharing class ExternalClientAppManagerService {
         public void requireRotated(Map<String, Object> response) {
             // 新しいOAuthログイン情報の適用が確認できた場合だけ次工程へ進む
             Boolean valid = SalesforceApiProtocol.hasRequiredText(response, new Set<String>{ 'state' });
-            if (!valid || ((String)response.get('state')).toLowerCase() != 'rotated') {
+            if (!valid || ((String) response.get('state')).toLowerCase() != 'rotated') {
                 throw new ValidationException('新しい鍵・秘密の適用を確認できません。');
             }
         }
@@ -280,7 +276,6 @@ public with sharing class ExternalClientAppManagerService {
      * 外部クライアントアプリ認証管理画面
      */
     public class View {
-
         /**
          * 管理対象アプリの選択候補
          * @param response Tooling APIの応答
@@ -292,16 +287,18 @@ public with sharing class ExternalClientAppManagerService {
             // 取得済みの候補から管理対象の公開属性だけを取り出す
             List<Object> result = new List<Object>();
             for (Object item : (List<Object>) response.get('records')) {
-                Map<String, Object> row = requireRow(item, new Set<String>{ 'Id', 'DeveloperName', 'DistributionState' });
+                Map<String, Object> row = requireRow(item, new Set<String>{
+                    'Id',
+                    'DeveloperName',
+                    'DistributionState'
+                });
                 // 認証元の自己失効とパッケージアプリへの操作を防止
                 if (row.get('DistributionState') == 'Local' && row.get('DeveloperName') != 'ExternalClientAppManager') {
-                    result.add(
-                        new Map<String, Object>{
-                            'id' => row.get('Id'),
-                            'name' => row.get('DeveloperName'),
-                            'label' => row.get('MasterLabel')
-                        }
-                    );
+                    result.add(new Map<String, Object>{
+                        'id' => row.get('Id'),
+                        'name' => row.get('DeveloperName'),
+                        'label' => row.get('MasterLabel')
+                    });
                 }
             }
             return result;
@@ -334,13 +331,11 @@ public with sharing class ExternalClientAppManagerService {
             requireRows(response, 'stagedCredentials');
             for (Object item : (List<Object>) response.get('stagedCredentials')) {
                 Map<String, Object> row = requireRow(item, new Set<String>{ 'id', 'state' });
-                result.add(
-                    new Map<String, Object>{
-                        'id' => row.get('id'),
-                        'state' => row.get('state'),
-                        'expirationDate' => row.get('expirationDate')
-                    }
-                );
+                result.add(new Map<String, Object>{
+                    'id' => row.get('id'),
+                    'state' => row.get('state'),
+                    'expirationDate' => row.get('expirationDate')
+                });
             }
             return result;
         }

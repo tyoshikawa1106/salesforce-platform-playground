@@ -2,7 +2,6 @@
  * 取引先トリガー
  */
 public with sharing class AccountTriggerHandler {
-
     private AccountTriggerService service = new AccountTriggerService();
 
     /**

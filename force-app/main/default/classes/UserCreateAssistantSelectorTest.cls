@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserCreateAssistantSelectorTest {
-
     private static UserCreateAssistantSelector selector = new UserCreateAssistantSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -34,13 +33,9 @@ private with sharing class UserCreateAssistantSelectorTest {
             Test.stopTest();
             Assert.isTrue(allowed.contains(UserInfo.getProfileId()));
             List<Profile> otherProfiles = [
-                SELECT
-                     Id
-                    ,UserLicense.LicenseDefinitionKey
-                FROM
-                    Profile
-                WHERE
-                    UserType != 'Standard'
+                SELECT Id, UserLicense.LicenseDefinitionKey
+                FROM Profile
+                WHERE UserType != 'Standard'
             ];
             for (Profile item : otherProfiles) {
                 Assert.areEqual(item.UserLicense.LicenseDefinitionKey == 'CSN_User', allowed.contains(item.Id));
@@ -108,10 +103,15 @@ private with sharing class UserCreateAssistantSelectorTest {
     static void testGetAssignments2() {
         System.runAs(testAdminUser) {
             User source = new User(
-                ProfileId = UserInfo.getProfileId(), Alias = 'ucatest', LastName = '割り当て照会元',
-                Email = 'owner@example.com', Username = EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
-                TimeZoneSidKey = 'Asia/Tokyo', LocaleSidKey = UserInfo.getLocale(),
-                LanguageLocaleKey = UserInfo.getLanguage(), EmailEncodingKey = 'UTF-8'
+                ProfileId = UserInfo.getProfileId(),
+                Alias = 'ucatest',
+                LastName = '割り当て照会元',
+                Email = 'owner@example.com',
+                Username = EncodingUtil.convertToHex(Crypto.generateAesKey(128)) + '@example.com',
+                TimeZoneSidKey = 'Asia/Tokyo',
+                LocaleSidKey = UserInfo.getLocale(),
+                LanguageLocaleKey = UserInfo.getLanguage(),
+                EmailEncodingKey = 'UTF-8'
             );
             insert source;
             PermissionSet direct = new PermissionSet(Name = 'UserCreateSelectorDirect', Label = '照会試験');

@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewController {
-
     private static ObjectMetricsOverviewService service = new ObjectMetricsOverviewService();
     private static ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
 
@@ -19,7 +18,8 @@ public with sharing class ObjectMetricsOverviewController {
             // 固定カタログから権限確認済みの件数取得計画を作成
             List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
             // 専用 Coordinator で異なる SObject の件数取得を実行
-            List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts = queryCoordinator.execute(countQueries);
+            List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts =
+                queryCoordinator.execute(countQueries);
             // 未加工の取得結果を表示上限付きのメトリクス値へ集計
             Map<String, ObjectMetricsOverviewService.ObjectMetricCount> metricValues = service.createMetricValues(
                 countQueries,

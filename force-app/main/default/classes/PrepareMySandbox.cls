@@ -2,7 +2,6 @@
  * Sandbox定期ジョブ一括登録
  */
 public with sharing class PrepareMySandbox implements SandboxPostCopy {
-
     /**
      * コピー完了後の定期ジョブ登録
      * @param context Salesforceから渡されるSandboxのコピー情報

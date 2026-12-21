@@ -2,7 +2,6 @@
  * 共通クラス: Salesforce API 応答解析
  */
 public with sharing class SalesforceApiProtocol {
-
     // エラーが発生した要求だけで構築し、項目別の拒否が続いても再利用
     private static Set<String> allowedCodes;
 
@@ -51,7 +50,10 @@ public with sharing class SalesforceApiProtocol {
             429 => 'APIの呼び出しが制限されました。時間をおいて最新状態を確認してください。'
         };
         // サーバー側の失敗を認証や権限不足と断定しない
-        String fallback = status >= 500 ? 'APIサーバーが要求を処理できませんでした。最新状態を確認してください。' : 'APIが要求を受け付けませんでした。対象・設定値・公開エラーコードを確認してください。';
+        String fallback =
+            status >= 500
+                ? 'APIサーバーが要求を処理できませんでした。最新状態を確認してください。'
+                : 'APIが要求を受け付けませんでした。対象・設定値・公開エラーコードを確認してください。';
         String reason = reasons.get(status) ?? fallback;
         return '[' + code + '] ' + reason + '（HTTP ' + status + '）';
     }
@@ -65,7 +67,26 @@ public with sharing class SalesforceApiProtocol {
         // 公式コードの列挙を同じApex要求で繰り返さない
         if (allowedCodes == null) {
             // REST固有コードを含む従来の公開範囲を維持
-            allowedCodes = new Set<String>{'INVALID_SESSION_ID', 'API_DISABLED_FOR_ORG', 'INSUFFICIENT_ACCESS', 'INSUFFICIENT_ACCESS_OR_READONLY', 'INVALID_FIELD', 'INVALID_TYPE', 'MALFORMED_QUERY', 'INVALID_OPERATION', 'REQUEST_LIMIT_EXCEEDED', 'NOT_FOUND', 'FIELD_INTEGRITY_EXCEPTION', 'INVALID_CROSS_REFERENCE_KEY', 'DUPLICATE_VALUE', 'INVALID_TYPE_FOR_OPERATION', 'UNKNOWN_EXCEPTION', 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST', 'CANNOT_MODIFY_MANAGED_OBJECT', 'JSON_PARSER_ERROR'};
+            allowedCodes = new Set<String>{
+                'INVALID_SESSION_ID',
+                'API_DISABLED_FOR_ORG',
+                'INSUFFICIENT_ACCESS',
+                'INSUFFICIENT_ACCESS_OR_READONLY',
+                'INVALID_FIELD',
+                'INVALID_TYPE',
+                'MALFORMED_QUERY',
+                'INVALID_OPERATION',
+                'REQUEST_LIMIT_EXCEEDED',
+                'NOT_FOUND',
+                'FIELD_INTEGRITY_EXCEPTION',
+                'INVALID_CROSS_REFERENCE_KEY',
+                'DUPLICATE_VALUE',
+                'INVALID_TYPE_FOR_OPERATION',
+                'UNKNOWN_EXCEPTION',
+                'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST',
+                'CANNOT_MODIFY_MANAGED_OBJECT',
+                'JSON_PARSER_ERROR'
+            };
             // 手動一覧にない公式の業務・定義エラーも公開可能にする
             for (System.StatusCode code : System.StatusCode.values()) {
                 allowedCodes.add(String.valueOf(code));
@@ -90,14 +111,14 @@ public with sharing class SalesforceApiProtocol {
             if (!(decoded instanceof List<Object>)) {
                 return '';
             }
-            List<Object> records = (List<Object>)decoded;
+            List<Object> records = (List<Object>) decoded;
             if (records.isEmpty() || !(records[0] instanceof Map<String, Object>)) {
                 return '';
             }
-            Object value = ((Map<String, Object>)records[0]).get('errorCode');
+            Object value = ((Map<String, Object>) records[0]).get('errorCode');
             if (value instanceof String) {
                 // 外部の応答本文を含めずに診断用コードを表示
-                return ' Salesforceコード：' + getSafeCode((String)value);
+                return ' Salesforceコード：' + getSafeCode((String) value);
             }
         } catch (Exception e) {
             // 不正な本文でも元のHTTP番号による診断を維持
@@ -122,7 +143,10 @@ public with sharing class SalesforceApiProtocol {
     /**
      * エラーの公開区分
      */
-    public enum Publication { CONTROLLED, INTERNAL }
+    public enum Publication {
+        CONTROLLED,
+        INTERNAL
+    }
 
     /**
      * 公開用の画面例外
@@ -132,7 +156,10 @@ public with sharing class SalesforceApiProtocol {
      * @return 内部本文を含まない公開例外
      */
     public static AuraHandledException createPublicException(Exception error, String stage, Publication policy) {
-        String message = policy == Publication.CONTROLLED ? error.getMessage() : '処理に失敗しました。参照権限とAPI連携設定を確認してください。';
+        String message =
+            policy == Publication.CONTROLLED
+                ? error.getMessage()
+                : '処理に失敗しました。参照権限とAPI連携設定を確認してください。';
         return createPublicError(stage + '：' + message);
     }
 
@@ -160,8 +187,15 @@ public with sharing class SalesforceApiProtocol {
         // 通知に使用できる形式のコードだけを抽出
         String safeCode = SalesforceApiProtocol.getSafeCode(code);
         // 項目名に対する選択リスト拒否を分類値や権限の問題と案内しない
-        if (code == 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST' && error.getChildElement('fields', 'http://soap.sforce.com/2006/04/metadata')?.getText() == 'FieldOrColumn') {
-            return '対象項目がMetadata APIの分類更新対象として拒否されました（' + safeCode + ' / FieldOrColumn）。この結果は分類値や権限不足を示すものではありません。';
+        if (
+            code == 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST' &&
+            error.getChildElement('fields', 'http://soap.sforce.com/2006/04/metadata')?.getText() == 'FieldOrColumn'
+        ) {
+            return (
+                '対象項目がMetadata APIの分類更新対象として拒否されました（' +
+                safeCode +
+                ' / FieldOrColumn）。この結果は分類値や権限不足を示すものではありません。'
+            );
         }
         // 詳細を特定できない拒否は原因を推測せずコードを表示
         return 'Metadata APIが更新を拒否しました（' + safeCode + '）。対象項目・分類値・APIの制約を確認してください。';
@@ -178,11 +212,11 @@ public with sharing class SalesforceApiProtocol {
         if (!(value instanceof Map<String, Object>) || keys == null) {
             return false;
         }
-        Map<String, Object> row = (Map<String, Object>)value;
+        Map<String, Object> row = (Map<String, Object>) value;
         for (String key : keys) {
             // 必須属性だけに空白判定を適用
             Object item = row.get(key);
-            if (!(item instanceof String) || String.isBlank((String)item)) {
+            if (!(item instanceof String) || String.isBlank((String) item)) {
                 return false;
             }
         }
@@ -193,7 +227,6 @@ public with sharing class SalesforceApiProtocol {
      * 共通クラス: Salesforce API 応答解析
      */
     public class RecordReader {
-
         /**
          * 日時取得結果のレコード変換
          * @param response Tooling APIの応答
@@ -202,18 +235,22 @@ public with sharing class SalesforceApiProtocol {
         public List<Map<String, Object>> readAuditRecords(Map<String, Object> response) {
             // 未完了の一部応答を全件取得として扱わない
             if (response?.get('done') != true || !(response.get('records') instanceof List<Object>)) {
-                throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。');
+                throw SalesforceApiProtocol.createPublicError(
+                    '項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。'
+                );
             }
             // 後で要求ID・重複・欠落を確認できる形で保持
             List<Map<String, Object>> records = new List<Map<String, Object>>();
             // レコードの識別子を保ったまま型を統一
-            for (Object value : (List<Object>)response.get('records')) {
+            for (Object value : (List<Object>) response.get('records')) {
                 // 任意の日時・ユーザーIDは維持し、行と必須IDだけを検証
                 Boolean valid = SalesforceApiProtocol.hasRequiredText(value, new Set<String>{ 'Id' });
                 if (!valid) {
-                    throw SalesforceApiProtocol.createPublicError('項目の作成・更新情報の行または識別子を確認できませんでした。');
+                    throw SalesforceApiProtocol.createPublicError(
+                        '項目の作成・更新情報の行または識別子を確認できませんでした。'
+                    );
                 }
-                records.add((Map<String, Object>)value);
+                records.add((Map<String, Object>) value);
             }
             // 表示値への加工は全件照合の後に行う
             return records;
@@ -235,10 +272,12 @@ public with sharing class SalesforceApiProtocol {
                 if (!(decoded instanceof Map<String, Object>)) {
                     throw new SalesforceApiClient.IntegrationException('API応答の形式が不正です。');
                 }
-                return (Map<String, Object>)decoded;
+                return (Map<String, Object>) decoded;
             } catch (Exception e) {
                 // 応答本文は公開せず形式不正だけを通知
-                throw new SalesforceApiClient.IntegrationException('[OE-API-RESPONSE] API応答をオブジェクト形式で読み取れませんでした。');
+                throw new SalesforceApiClient.IntegrationException(
+                    '[OE-API-RESPONSE] API応答をオブジェクト形式で読み取れませんでした。'
+                );
             }
         }
 
@@ -259,14 +298,13 @@ public with sharing class SalesforceApiProtocol {
             Object parsed;
             try {
                 parsed = JSON.deserializeUntyped(inputJson);
-            }
-            catch (JSONException e) {
+            } catch (JSONException e) {
                 throw failure;
             }
             if (!(parsed instanceof List<Object>)) {
                 throw failure;
             }
-            return (List<Object>)parsed;
+            return (List<Object>) parsed;
         }
     }
 }

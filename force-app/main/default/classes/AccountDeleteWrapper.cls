@@ -2,7 +2,6 @@
  * 取引先一括削除画面
  */
 public with sharing class AccountDeleteWrapper {
-
     // 実行を拒否する理由
     @AuraEnabled
     public String blockMessage { get; set; }

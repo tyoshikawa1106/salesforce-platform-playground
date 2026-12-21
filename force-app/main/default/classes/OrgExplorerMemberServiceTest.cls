@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerMemberServiceTest {
-
     private static OrgExplorerMemberService service = new OrgExplorerMemberService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -15,7 +14,12 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void testCreateUserNode() {
         System.runAs(testAdminUser) {
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
-            User record = new User(Id = testAdminUser.Id, IsActive = true, Title = '非公開役職', Department = '非公開部署');
+            User record = new User(
+                Id = testAdminUser.Id,
+                IsActive = true,
+                Title = '非公開役職',
+                Department = '非公開部署'
+            );
             access.titleEnabled = false;
             access.departmentEnabled = false;
             access.emailEnabled = false;
@@ -129,13 +133,9 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void testCreateMemberPage3() {
         System.runAs(testAdminUser) {
             List<User> managers = [
-                SELECT
-                     Id
-                    ,Name
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT Id, Name
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             Assert.areEqual(1, managers.size());
             User manager = managers[0];
@@ -194,10 +194,16 @@ private with sharing class OrgExplorerMemberServiceTest {
             OrgExplorerPageRequest request = memberRequest();
             request.mode = 'ROLE';
             request.scope = 'ROLE_MEMBERS';
-            request.parentId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            request.parentId = (Id) (
+                UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             request.pageSize = 1;
             Test.startTest();
-            OrgExplorerPageResponse response = service.createMemberPage(wrapper, request, new OrgExplorerAccessPolicy());
+            OrgExplorerPageResponse response = service.createMemberPage(
+                wrapper,
+                request,
+                new OrgExplorerAccessPolicy()
+            );
             Test.stopTest();
             Assert.areEqual(1, response.nodes.size());
             Assert.areEqual(testAdminUser.Id, response.nodes[0].recordId);
@@ -211,12 +217,9 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void testGetManagerIds1() {
         System.runAs(testAdminUser) {
             List<User> records = [
-                SELECT
-                     Id
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT Id
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.managerEnabled = false;
@@ -236,12 +239,9 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void testGetRoleIds1() {
         System.runAs(testAdminUser) {
             List<User> records = [
-                SELECT
-                     Id
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT Id
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.managerEnabled = false;
@@ -261,12 +261,9 @@ private with sharing class OrgExplorerMemberServiceTest {
     static void testGetProfileIds1() {
         System.runAs(testAdminUser) {
             List<User> records = [
-                SELECT
-                     Id
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT Id
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             access.managerEnabled = false;
@@ -308,12 +305,9 @@ private with sharing class OrgExplorerMemberServiceTest {
             Test.startTest();
             // 取得結果がない場合は並べ替え後のメンバー一覧を空にする
             List<User> emptyRecords = [
-                SELECT
-                     Id
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT Id
+                FROM User
+                WHERE Id = :testAdminUser.Id
             ];
             List<User> emptyOrdered = service.orderMemberRecords(null, emptyRecords);
             Assert.isTrue(emptyOrdered.isEmpty());
@@ -336,10 +330,14 @@ private with sharing class OrgExplorerMemberServiceTest {
     @IsTest
     static void testCreateMemberPage5() {
         System.runAs(testAdminUser) {
-            Id targetId = Id.valueOf(UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            Id targetId = Id.valueOf(
+                UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             User member = new User(Id = testAdminUser.Id, UserRoleId = targetId);
             OrgExplorerMemberService.MemberPageData data = new OrgExplorerMemberService.MemberPageData(
-                new List<User>{ member }, new List<User>(), new List<Profile>()
+                new List<User>{ member },
+                new List<User>(),
+                new List<Profile>()
             );
             data.roles.put(targetId, new UserRole(Id = targetId, Name = '営業担当'));
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
@@ -407,20 +405,22 @@ private with sharing class OrgExplorerMemberServiceTest {
             List<User> records = getCurrentMemberRecords();
             User member = records[0];
             member.ManagerId = testAdminUser.Id;
-            member.UserRoleId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            member.UserRoleId = (Id) (
+                UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             List<Profile> profiles = [
-                SELECT
-                     Id
-                    ,Name
-                FROM
-                    Profile
-                WHERE
-                    Id =: member.ProfileId
+                SELECT Id, Name
+                FROM Profile
+                WHERE Id = :member.ProfileId
             ];
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             Database.PaginationCursor cursor = createMemberCursor();
             Database.CursorFetchResult fetched = cursor.fetchPage(0, 1);
-            OrgExplorerMemberService.MemberPageData data = new OrgExplorerMemberService.MemberPageData(records, records, profiles);
+            OrgExplorerMemberService.MemberPageData data = new OrgExplorerMemberService.MemberPageData(
+                records,
+                records,
+                profiles
+            );
             data.paginationCursor = cursor;
             data.fetched = fetched;
             Test.startTest();
@@ -455,7 +455,9 @@ private with sharing class OrgExplorerMemberServiceTest {
         System.runAs(testAdminUser) {
             List<User> records = getCurrentMemberRecords();
             User member = records[0];
-            member.UserRoleId = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            member.UserRoleId = (Id) (
+                UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
             Test.startTest();
             Set<Id> roles = service.getRoleIds(records, access, 'MANAGER_MEMBERS');
@@ -486,19 +488,9 @@ private with sharing class OrgExplorerMemberServiceTest {
      */
     private static List<User> getCurrentMemberRecords() {
         List<User> records = [
-            SELECT
-                 Id
-                ,Name
-                ,IsActive
-                ,Email
-                ,Title
-                ,Department
-                ,EmployeeNumber
-                ,ProfileId
-            FROM
-                User
-            WHERE
-                Id =: testAdminUser.Id
+            SELECT Id, Name, IsActive, Email, Title, Department, EmployeeNumber, ProfileId
+            FROM User
+            WHERE Id = :testAdminUser.Id
         ];
         return records;
     }
@@ -522,12 +514,9 @@ private with sharing class OrgExplorerMemberServiceTest {
      */
     private static Database.PaginationCursor createMemberCursor() {
         Database.PaginationCursor cursor = Database.getPaginationCursorWithBinds(
-            'SELECT' +
-            ' Id ' +
-            'FROM' +
-            ' User ' +
-            'WHERE' +
-            ' Id = :id', new Map<String, Object>{ 'id' => testAdminUser.Id }, AccessLevel.USER_MODE
+            'SELECT' + ' Id ' + 'FROM' + ' User ' + 'WHERE' + ' Id = :id',
+            new Map<String, Object>{ 'id' => testAdminUser.Id },
+            AccessLevel.USER_MODE
         );
         return cursor;
     }

@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerController {
-
     private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerMemberService memberService = new OrgExplorerMemberService();
     private static OrgExplorerRequestService requestService = new OrgExplorerRequestService();
@@ -84,7 +83,9 @@ public with sharing class OrgExplorerController {
     ) {
         // ユーザー一覧の標準カーソルを構造取得へ流用させない
         OrgExplorerAccessPolicy.requireValidRequest(
-            request.paginationCursor != null || (request.startIndex != null && request.startIndex != 0) ? 'INVALID_CURSOR' : null
+            request.paginationCursor != null || (request.startIndex != null && request.startIndex != 0)
+                ? 'INVALID_CURSOR'
+                : null
         );
         // 閲覧者と現在の表示条件へ継続境界を固定
         OrgExplorerCursorCodec.Cursor expected = service.createPageCursor(request);
@@ -345,5 +346,4 @@ public with sharing class OrgExplorerController {
         // 可視確認を反映した上司構造を返却
         return response;
     }
-
 }

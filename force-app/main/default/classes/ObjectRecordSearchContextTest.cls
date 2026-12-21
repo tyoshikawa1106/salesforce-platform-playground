@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchContextTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -64,23 +63,18 @@ private with sharing class ObjectRecordSearchContextTest {
      * @return テスト対象の検索コンテキスト
      */
     private static ObjectRecordSearchContext createContext() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
+        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         List<ObjectRecordSearchFieldWrapper> displayFields = new List<ObjectRecordSearchFieldWrapper>{
             new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text'),
             new ObjectRecordSearchFieldWrapper('MissingField__c', '存在しない項目', 'text')
         };
         return new ObjectRecordSearchContext(
             new ObjectRecordSearchConfigWrapper(
-                    definition,
-                    Account.Name.getDescribe(),
-                    objectDescribe
-                )
-                .withDisplayFields(displayFields),
+                definition,
+                Account.Name.getDescribe(),
+                objectDescribe
+            ).withDisplayFields(displayFields),
             Account.Name.getDescribe(),
             objectDescribe
         );

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ExternalClientAppManagerControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     private static final String APP_ID = '0xI' + '0'.repeat(11) + '1';
@@ -13,18 +12,18 @@ private with sharing class ExternalClientAppManagerControllerTest {
     private static final String OTHER_STAGE_ID = '0ug' + '0'.repeat(11) + '2';
     private static final String CONSUMER_PATH = '/services/data/v68.0/apps/oauth/credentials/' + APP_ID;
     private static final String STAGE_PATH = CONSUMER_PATH + '/' + CONSUMER_ID + '/staged';
-    private static final String APPLICATION_QUERY = 'SELECT' +
+    private static final String APPLICATION_QUERY =
+        'SELECT' +
         ' Id' +
         ',DeveloperName' +
         ',MasterLabel' +
         ',DistributionState ' +
         'FROM' +
-        ' ExternalClientApplication'
-        +
-            ' WHERE' +
-            ' DistributionState = \'Local\' ' +
-            'AND' +
-            ' DeveloperName != \'ExternalClientAppManager\'';
+        ' ExternalClientApplication' +
+        ' WHERE' +
+        ' DistributionState = \'Local\' ' +
+        'AND' +
+        ' DeveloperName != \'ExternalClientAppManager\'';
 
     /**
      * 読み取り時の応答項目
@@ -54,8 +53,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            RequestQueue differentIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
-                ' Id = \'' + APP_ID + '\'');
+            RequestQueue differentIdRequests = applicationQueue(
+                APPLICATION_QUERY + ' AND' + ' Id = \'' + APP_ID + '\''
+            );
             Map<String, String> differentIdInput = input('generate');
             differentIdInput.put('confirmationId', OTHER_APP_ID);
             Test.setMock(HttpCalloutMock.class, differentIdRequests);
@@ -64,8 +64,7 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Assert.areEqual('notStarted', differentIdResult.get('state'));
             Assert.isFalse(JSON.serialize(differentIdResult).contains('PRIVATE'));
 
-            RequestQueue missingIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
-                ' Id = \'' + APP_ID + '\'');
+            RequestQueue missingIdRequests = applicationQueue(APPLICATION_QUERY + ' AND' + ' Id = \'' + APP_ID + '\'');
             Map<String, String> missingIdInput = input('generate');
             missingIdInput.put('confirmationId', null);
             Test.setMock(HttpCalloutMock.class, missingIdRequests);
@@ -74,8 +73,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             Assert.areEqual('notStarted', missingIdResult.get('state'));
             Assert.isFalse(JSON.serialize(missingIdResult).contains('PRIVATE'));
 
-            RequestQueue differentNameRequests = applicationQueue(APPLICATION_QUERY + ' AND' +
-                ' Id = \'' + APP_ID + '\'');
+            RequestQueue differentNameRequests = applicationQueue(
+                APPLICATION_QUERY + ' AND' + ' Id = \'' + APP_ID + '\''
+            );
             Map<String, String> differentNameInput = input('generate');
             differentNameInput.put('confirmation', 'Other');
             Test.setMock(HttpCalloutMock.class, differentNameRequests);
@@ -296,8 +296,11 @@ private with sharing class ExternalClientAppManagerControllerTest {
                 response(200, '{"state":"rotated","secret":"PRIVATE"}')
             );
             Map<String, Object> applied = (Map<String, Object>) JSON.deserializeUntyped(stageBody('rotated'));
-            ((List<Object>) applied.get('stagedCredentials'))
-                .add(new Map<String, Object>{ 'id' => OTHER_STAGE_ID, 'state' => 'rotated', 'secret' => 'PRIVATE' });
+            ((List<Object>) applied.get('stagedCredentials')).add(new Map<String, Object>{
+                'id' => OTHER_STAGE_ID,
+                'state' => 'rotated',
+                'secret' => 'PRIVATE'
+            });
             applicationRequests.add('GET', STAGE_PATH, response(200, JSON.serialize(applied)));
             Test.setMock(HttpCalloutMock.class, applicationRequests);
             Map<String, Object> applicationResult = ExternalClientAppManagerController.execute(input('apply'));
@@ -329,9 +332,9 @@ private with sharing class ExternalClientAppManagerControllerTest {
             RequestQueue mock = applicationQueue(APPLICATION_QUERY);
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
-            Map<String, Object> result = ExternalClientAppManagerController.execute(
-                new Map<String, String>{ 'action' => 'list' }
-            );
+            Map<String, Object> result = ExternalClientAppManagerController.execute(new Map<String, String>{
+                'action' => 'list'
+            });
             Test.stopTest();
             mock.assertConsumed();
             Assert.areEqual(1, ((List<Object>) result.get('applications')).size());
@@ -346,16 +349,18 @@ private with sharing class ExternalClientAppManagerControllerTest {
     static void testExecute11() {
         System.runAs(testAdminUser) {
             RequestQueue mock = applicationQueue(
-                APPLICATION_QUERY + ' AND' +
+                APPLICATION_QUERY +
+                    ' AND' +
                     ' (MasterLabel LIKE \'%Target%\' ' +
                     'OR' +
                     ' DeveloperName LIKE \'%Target%\')'
             );
             Test.setMock(HttpCalloutMock.class, mock);
             Test.startTest();
-            Map<String, Object> result = ExternalClientAppManagerController.execute(
-                new Map<String, String>{ 'action' => 'list', 'term' => ' Target ' }
-            );
+            Map<String, Object> result = ExternalClientAppManagerController.execute(new Map<String, String>{
+                'action' => 'list',
+                'term' => ' Target '
+            });
             Test.stopTest();
             mock.assertConsumed();
             Assert.areEqual(1, ((List<Object>) result.get('applications')).size());
@@ -583,7 +588,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class CredentialMock extends ExternalClientAppManagerApiClient.CredentialAccess {
-
         private Boolean fail;
         private Boolean revoked = false;
         /**
@@ -631,7 +635,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class ExpectedRequest {
-
         private String method;
         private String path;
         private HttpResponse response;
@@ -652,7 +655,6 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class RequestQueue implements HttpCalloutMock {
-
         private List<ExpectedRequest> expected = new List<ExpectedRequest>();
         private Integer consumed = 0;
 
@@ -709,37 +711,29 @@ private with sharing class ExternalClientAppManagerControllerTest {
             '/services/oauth2/userinfo',
             response(
                 200,
-                JSON.serialize(
-                    new Map<String, Object>{
-                        'organization_id' => UserInfo.getOrganizationId(),
-                        'user_id' => UserInfo.getUserId()
-                    }
-                )
+                JSON.serialize(new Map<String, Object>{
+                    'organization_id' => UserInfo.getOrganizationId(),
+                    'user_id' => UserInfo.getUserId()
+                })
             )
         );
         mock.add(
             'GET',
-            '/services/data/v68.0/tooling/query/?q=' + EncodingUtil.urlEncode(
-                query +
-                    ' ORDER BY DeveloperName ' +
-                    'LIMIT 200',
-                'UTF-8'
-            ),
+            '/services/data/v68.0/tooling/query/?q=' +
+                EncodingUtil.urlEncode(query + ' ORDER BY DeveloperName ' + 'LIMIT 200', 'UTF-8'),
             response(
                 200,
-                JSON.serialize(
-                    new Map<String, Object>{
-                        'done' => true,
-                        'records' => new List<Object>{
-                            new Map<String, Object>{
-                                'Id' => APP_ID,
-                                'DeveloperName' => 'Target',
-                                'MasterLabel' => '対象',
-                                'DistributionState' => 'Local'
-                            }
+                JSON.serialize(new Map<String, Object>{
+                    'done' => true,
+                    'records' => new List<Object>{
+                        new Map<String, Object>{
+                            'Id' => APP_ID,
+                            'DeveloperName' => 'Target',
+                            'MasterLabel' => '対象',
+                            'DistributionState' => 'Local'
                         }
                     }
-                )
+                })
             )
         );
         return mock;
@@ -750,20 +744,17 @@ private with sharing class ExternalClientAppManagerControllerTest {
      * @return 認証情報用テスト応答
      */
     private static RequestQueue consumerQueue() {
-        RequestQueue mock = applicationQueue(APPLICATION_QUERY + ' AND' +
-            ' Id = \'' + APP_ID + '\'');
+        RequestQueue mock = applicationQueue(APPLICATION_QUERY + ' AND' + ' Id = \'' + APP_ID + '\'');
         mock.add(
             'GET',
             CONSUMER_PATH,
             response(
                 200,
-                JSON.serialize(
-                    new Map<String, Object>{
-                        'consumers' => new List<Object>{
-                            new Map<String, Object>{ 'id' => CONSUMER_ID, 'key' => 'PRIVATE' }
-                        }
+                JSON.serialize(new Map<String, Object>{
+                    'consumers' => new List<Object>{
+                        new Map<String, Object>{ 'id' => CONSUMER_ID, 'key' => 'PRIVATE' }
                     }
-                )
+                })
             )
         );
         return mock;
@@ -827,9 +818,12 @@ private with sharing class ExternalClientAppManagerControllerTest {
     private static String stageBody(String state) {
         List<Object> rows = new List<Object>();
         if (state != null) {
-            rows.add(
-                new Map<String, Object>{ 'id' => STAGE_ID, 'state' => state, 'key' => 'PRIVATE', 'secret' => 'PRIVATE' }
-            );
+            rows.add(new Map<String, Object>{
+                'id' => STAGE_ID,
+                'state' => state,
+                'key' => 'PRIVATE',
+                'secret' => 'PRIVATE'
+            });
         }
         return JSON.serialize(new Map<String, Object>{ 'stagedCredentials' => rows });
     }

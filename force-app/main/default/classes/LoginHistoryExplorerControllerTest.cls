@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class LoginHistoryExplorerControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -15,7 +14,10 @@ private with sharing class LoginHistoryExplorerControllerTest {
             Test.startTest();
             // ログイン履歴の再検索時に初期表示の基準時刻を引き継ぐ
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
-            String request = JSON.serialize(new Map<String, Object>{'monthStart' => '2000-01-01', 'cutoff' => initial.cutoff});
+            String request = JSON.serialize(new Map<String, Object>{
+                'monthStart' => '2000-01-01',
+                'cutoff' => initial.cutoff
+            });
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
             Assert.areEqual(initial.cutoff, page.cutoff);
 
@@ -52,7 +54,10 @@ private with sharing class LoginHistoryExplorerControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             LoginHistoryExplorerWrapper initial = LoginHistoryExplorerController.initialize();
-            String request = JSON.serialize(new Map<String, Object>{'monthStart' => '2000-01-01', 'cutoff' => initial.cutoff});
+            String request = JSON.serialize(new Map<String, Object>{
+                'monthStart' => '2000-01-01',
+                'cutoff' => initial.cutoff
+            });
             LoginHistoryExplorerWrapper page = LoginHistoryExplorerController.load(request);
             Integer count = LoginHistoryExplorerController.countMatches(request);
             Assert.areEqual(count, page.records.size());

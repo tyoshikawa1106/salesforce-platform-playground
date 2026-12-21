@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserCreateAssistantControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -68,27 +67,16 @@ private with sharing class UserCreateAssistantControllerTest {
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
             List<User> createdRows = [
-                SELECT
-                     IsActive
-                    ,LastName
-                    ,ProfileId
-                    ,UserRoleId
-                    ,Username
-                FROM
-                    User
-                WHERE
-                    Id =: createdId
+                SELECT IsActive, LastName, ProfileId, UserRoleId, Username
+                FROM User
+                WHERE Id = :createdId
             ];
             Assert.areEqual(1, createdRows.size());
             User created = createdRows[0];
             List<User> originalRows = [
-                SELECT
-                     IsActive
-                    ,LastName
-                FROM
-                    User
-                WHERE
-                    Id =: source.Id
+                SELECT IsActive, LastName
+                FROM User
+                WHERE Id = :source.Id
             ];
             Assert.areEqual(1, originalRows.size());
             User original = originalRows[0];
@@ -100,14 +88,9 @@ private with sharing class UserCreateAssistantControllerTest {
             Assert.isTrue(original.IsActive);
             Assert.areEqual(source.LastName, original.LastName);
             Integer assignmentCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    PermissionSetAssignment
-                WHERE
-                    AssigneeId =: createdId
-                AND
-                    PermissionSetId =: direct.Id
+                SELECT COUNT()
+                FROM PermissionSetAssignment
+                WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id
             ];
             Assert.areEqual(0, assignmentCount);
         }
@@ -137,23 +120,17 @@ private with sharing class UserCreateAssistantControllerTest {
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
             List<User> queriedUserRows = [
-                SELECT
-                     IsActive
-                FROM
-                    User
-                WHERE
-                    Id =: createdId
+                SELECT IsActive
+                FROM User
+                WHERE Id = :createdId
             ];
             Assert.areEqual(1, queriedUserRows.size());
             User queriedUser = queriedUserRows[0];
             Assert.isTrue(queriedUser.IsActive);
             List<User> sourceUserAfterSaveRows = [
-                SELECT
-                     IsActive
-                FROM
-                    User
-                WHERE
-                    Id =: source.Id
+                SELECT IsActive
+                FROM User
+                WHERE Id = :source.Id
             ];
             Assert.areEqual(1, sourceUserAfterSaveRows.size());
             User sourceUserAfterSave = sourceUserAfterSaveRows[0];
@@ -187,19 +164,19 @@ private with sharing class UserCreateAssistantControllerTest {
             Id createdId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
             List<User> originalRows = [
-                SELECT
-                     IsActive
-                    ,LastName
-                FROM
-                    User
-                WHERE
-                    Id =: source.Id
+                SELECT IsActive, LastName
+                FROM User
+                WHERE Id = :source.Id
             ];
             Assert.areEqual(1, originalRows.size());
             User original = originalRows[0];
             Assert.isFalse(original.IsActive);
             Assert.areEqual('退任済', original.LastName);
-            Integer directCount = [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id];
+            Integer directCount = [
+                SELECT COUNT()
+                FROM PermissionSetAssignment
+                WHERE AssigneeId = :createdId AND PermissionSetId = :direct.Id
+            ];
             Assert.areEqual(1, directCount);
             assertCopiedGroup(createdId, groupRecord.Id, member.Id);
         }
@@ -223,17 +200,16 @@ private with sharing class UserCreateAssistantControllerTest {
                 UserCreateAssistantController.saveUser(request);
                 Assert.fail();
             } catch (AuraHandledException e) {
-                Assert.isTrue((e.getMessage().contains('DUPLICATE_USERNAME') || e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」')));
+                Assert.isTrue(
+                    (e.getMessage().contains('DUPLICATE_USERNAME') ||
+                        e.getMessage().contains('同じ組織で「新規ユーザー」の「ユーザー名」'))
+                );
             }
             Test.stopTest();
             List<User> originalRows = [
-                SELECT
-                     IsActive
-                    ,LastName
-                FROM
-                    User
-                WHERE
-                    Id =: source.Id
+                SELECT IsActive, LastName
+                FROM User
+                WHERE Id = :source.Id
             ];
             Assert.areEqual(1, originalRows.size());
             User original = originalRows[0];
@@ -273,7 +249,7 @@ private with sharing class UserCreateAssistantControllerTest {
         System.runAs(testAdminUser) {
             insert source;
             // 組織の残り枠に依存せず、同じユーザーへの複数エラー応答を再現
-            Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
+            Database.SaveResult rejected = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[{"statusCode":"LICENSE_LIMIT_EXCEEDED",' +
                     '"message":"no licenses left"},{"statusCode":"STRING_TOO_LONG","message":"alias is too long",' +
                     '"fields":["Alias"]}]}',
@@ -301,7 +277,7 @@ private with sharing class UserCreateAssistantControllerTest {
     static void testSaveUser6() {
         User source = buildUser('再試行元');
         Map<String, Object> target = buildTarget('再試行先');
-        String targetUsername = (String)target.get('Username');
+        String targetUsername = (String) target.get('Username');
         System.runAs(testAdminUser) {
             insert source;
             PermissionSet initial = new PermissionSet(Name = 'UserCreateGroupInitial', Label = '変更前');
@@ -310,7 +286,10 @@ private with sharing class UserCreateAssistantControllerTest {
             PermissionSetGroup groupRecord = createAssignableGroup(initial.Id, 'UserCreateGroupRetry');
             insert new PermissionSetAssignment(AssigneeId = source.Id, PermissionSetGroupId = groupRecord.Id);
             // 構成変更で未再計算にし、新規割り当てを行えない状態を用意
-            insert new PermissionSetGroupComponent(PermissionSetId = additional.Id, PermissionSetGroupId = groupRecord.Id);
+            insert new PermissionSetGroupComponent(
+                PermissionSetId = additional.Id,
+                PermissionSetGroupId = groupRecord.Id
+            );
             UserCreateAssistantWrapper request = buildRequest(source, target);
             request.deactivateSource = true;
             request.copyPermissionSetGroups = true;
@@ -326,25 +305,17 @@ private with sharing class UserCreateAssistantControllerTest {
             Id targetId = UserCreateAssistantController.saveUser(request);
             Test.stopTest();
             List<User> queriedUserAfterRetryRows = [
-                SELECT
-                     Username
-                FROM
-                    User
-                WHERE
-                    Id =: targetId
+                SELECT Username
+                FROM User
+                WHERE Id = :targetId
             ];
             Assert.areEqual(1, queriedUserAfterRetryRows.size());
             User queriedUserAfterRetry = queriedUserAfterRetryRows[0];
             Assert.areEqual(targetUsername, queriedUserAfterRetry.Username);
             Integer assignmentCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    PermissionSetAssignment
-                WHERE
-                    AssigneeId =: targetId
-                AND
-                    PermissionSetGroupId =: groupRecord.Id
+                SELECT COUNT()
+                FROM PermissionSetAssignment
+                WHERE AssigneeId = :targetId AND PermissionSetGroupId = :groupRecord.Id
             ];
             Assert.areEqual(0, assignmentCount);
         }
@@ -357,13 +328,15 @@ private with sharing class UserCreateAssistantControllerTest {
      * @param memberId グループ内の権限セットID
      */
     private static void assertCopiedGroup(Id userId, Id groupId, Id memberId) {
-        Integer groupCount = [SELECT COUNT() FROM PermissionSetAssignment WHERE AssigneeId = :userId AND PermissionSetGroupId = :groupId];
+        Integer groupCount = [
+            SELECT COUNT()
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :userId AND PermissionSetGroupId = :groupId
+        ];
         Integer duplicateCount = [
             SELECT COUNT()
             FROM PermissionSetAssignment
-            WHERE AssigneeId = :userId
-            AND PermissionSetId = :memberId
-            AND PermissionSetGroupId = null
+            WHERE AssigneeId = :userId AND PermissionSetId = :memberId AND PermissionSetGroupId = NULL
         ];
         Assert.areEqual(1, groupCount);
         Assert.areEqual(0, duplicateCount);

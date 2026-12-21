@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerMemberService {
-
     /**
      * 参照可能なユーザーの組織図ノード
      * @param record 可視性確認済みのUser
@@ -76,7 +75,6 @@ public with sharing class OrgExplorerMemberService {
      * 組織エクスプローラー画面
      */
     public class MemberPageData {
-
         public List<User> records;
         public Map<Id, User> managers;
         public Map<Id, Profile> profiles;

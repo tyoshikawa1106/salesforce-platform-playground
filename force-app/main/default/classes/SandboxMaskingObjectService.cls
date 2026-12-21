@@ -2,21 +2,22 @@
  * Sandboxマスキング画面
  */
 public with sharing class SandboxMaskingObjectService {
-
     private MetadataProvider provider;
 
     private static Set<String> standardRecordNames;
     private static Map<String, Schema.SObjectType> schemaTypes;
     private static final Map<String, Schema.SObjectType> OBJECT_TYPES = new Map<String, Schema.SObjectType>{
-        'Account' => Account.SObjectType, 'Contact' => Contact.SObjectType, 'Lead' => Lead.SObjectType,
-        'Task' => Task.SObjectType, 'Event' => Event.SObjectType
+        'Account' => Account.SObjectType,
+        'Contact' => Contact.SObjectType,
+        'Lead' => Lead.SObjectType,
+        'Task' => Task.SObjectType,
+        'Event' => Event.SObjectType
     };
 
     /**
      * 対象判定に必要なメタデータの取得元
      */
     public interface MetadataProvider {
-
         /**
          * 対象オブジェクト定義の取得
          * @return レコードを保持するオブジェクト定義
@@ -124,7 +125,9 @@ public with sharing class SandboxMaskingObjectService {
      */
     public Set<String> getWritableFieldNames(Schema.DescribeSObjectResult info, Set<String> names) {
         // 単一対象の再検証にも受付と同じ判定を適用
-        Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{info.getSObjectType() => names};
+        Map<Schema.SObjectType, Set<String>> candidates = new Map<Schema.SObjectType, Set<String>>{
+            info.getSObjectType() => names
+        };
         return getWritableFieldsByObject(candidates).get(info.getName());
     }
 
@@ -152,7 +155,10 @@ public with sharing class SandboxMaskingObjectService {
             return writableByObject;
         }
         // Describeだけで決まらない候補を全対象分まとめて照合
-        List<EntityParticle> definitions = this.provider.selectWritableFields(unresolvedByObject.keySet(), unresolvedNames);
+        List<EntityParticle> definitions = this.provider.selectWritableFields(
+            unresolvedByObject.keySet(),
+            unresolvedNames
+        );
         for (EntityParticle definition : definitions) {
             String objectName = definition.EntityDefinition.QualifiedApiName;
             // 別の対象でのみ指定された同名項目を取り込まない

@@ -2,7 +2,6 @@
  * 取引先トリガー
  */
 public with sharing class AccountTriggerService {
-
     private static final String STOCK_COMPANY_SYMBOL = '㈱';
     private static final String STOCK_COMPANY_FULL_WIDTH = '（株）';
     private static final String STOCK_COMPANY_HALF_WIDTH = '(株)';
@@ -47,15 +46,13 @@ public with sharing class AccountTriggerService {
      * @return 取引先名の正規化要否の判定結果
      */
     private Boolean shouldNormalizeName(Account accountRecord, Map<Id, Account> oldAccountMap) {
-        Boolean hasAccountName = accountRecord != null &&
-            String.isNotBlank(accountRecord.Name);
+        Boolean hasAccountName = accountRecord != null && String.isNotBlank(accountRecord.Name);
         if (!hasAccountName) {
             return false;
         }
         // 更新時は旧値がある場合だけ名称差分を比較
-        Boolean hasOldAccount = oldAccountMap != null &&
-            accountRecord.Id != null &&
-            oldAccountMap.containsKey(accountRecord.Id);
+        Boolean hasOldAccount =
+            oldAccountMap != null && accountRecord.Id != null && oldAccountMap.containsKey(accountRecord.Id);
         if (!hasOldAccount) {
             return true;
         }

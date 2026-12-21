@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewQueryRunnerTest {
-
     private static ObjectMetricsOverviewQueryRunner queryCoordinator = new ObjectMetricsOverviewQueryRunner();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -17,19 +16,13 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
         insert accountRecord;
         insert new Contact(AccountId = accountRecord.Id, LastName = 'Coordinator 件数責任者');
         ObjectMetricsOverviewService service = new ObjectMetricsOverviewService();
-        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        ObjectMetricCatalog.MetricDefinition contactDefinition = ObjectMetricCatalog.getDefinition(
-            'contacts'
-        );
+        ObjectMetricCatalog.MetricDefinition accountDefinition = ObjectMetricCatalog.getDefinition('accounts');
+        ObjectMetricCatalog.MetricDefinition contactDefinition = ObjectMetricCatalog.getDefinition('contacts');
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
             accountDefinition,
             contactDefinition
         };
-        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(
-            definitions
-        );
+        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
         List<ObjectMetricsOverviewService.ObjectMetricCount> visibleRecordCounts;
         Integer executedQueryCount;
         System.runAs(testAdminUser) {
@@ -70,9 +63,9 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
             Integer executedQueryCount;
             Integer queryCountBeforeExecution = Limits.getQueries();
 
-            invalidVisibleRecordCounts = queryCoordinator.execute(
-                new List<ObjectMetricsOverviewService.CountQuery>{ null }
-            );
+            invalidVisibleRecordCounts = queryCoordinator.execute(new List<ObjectMetricsOverviewService.CountQuery>{
+                null
+            });
             executedQueryCount = Limits.getQueries() - queryCountBeforeExecution;
 
             Assert.isFalse(invalidVisibleRecordCounts[0].available);
@@ -87,11 +80,12 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
     @IsTest
     static void testExecute3() {
         // 本体の非公開コンストラクタを広げず取得失敗の入力だけを再現
-        List<ObjectMetricsOverviewService.CountQuery> plans = (List<ObjectMetricsOverviewService.CountQuery>) JSON.deserialize(
-            '[{"metricKey":"invalid","query":"SELECT COUNT() FROM MissingMetricObject__c WITH USER_MODE"},' +
-            '{"metricKey":"accounts","query":"SELECT COUNT() FROM Account WITH USER_MODE"}]',
-            List<ObjectMetricsOverviewService.CountQuery>.class
-        );
+        List<ObjectMetricsOverviewService.CountQuery> plans =
+            (List<ObjectMetricsOverviewService.CountQuery>) JSON.deserialize(
+                '[{"metricKey":"invalid","query":"SELECT COUNT() FROM MissingMetricObject__c WITH USER_MODE"},' +
+                    '{"metricKey":"accounts","query":"SELECT COUNT() FROM Account WITH USER_MODE"}]',
+                List<ObjectMetricsOverviewService.CountQuery>.class
+            );
         System.runAs(testAdminUser) {
             Test.startTest();
             List<ObjectMetricsOverviewService.ObjectMetricCount> counts = queryCoordinator.execute(plans);
@@ -109,7 +103,10 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
     @IsTest
     static void testExecuteWithBudget() {
         System.runAs(testAdminUser) {
-            List<ObjectMetricsOverviewService.CountQuery> plans = new List<ObjectMetricsOverviewService.CountQuery>{ null, null };
+            List<ObjectMetricsOverviewService.CountQuery> plans = new List<ObjectMetricsOverviewService.CountQuery>{
+                null,
+                null
+            };
             Test.startTest();
             try {
                 queryCoordinator.executeWithBudget(plans, 1);
@@ -121,5 +118,4 @@ private with sharing class ObjectMetricsOverviewQueryRunnerTest {
             Test.stopTest();
         }
     }
-
 }

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserLocaleSettingsSelectorTest {
-
     private static UserLocaleSettingsSelector selector = new UserLocaleSettingsSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());

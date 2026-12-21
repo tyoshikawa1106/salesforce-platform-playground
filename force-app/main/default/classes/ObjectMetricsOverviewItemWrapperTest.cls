@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewItemWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -14,9 +13,7 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 定義と件数から表示用メトリクス行を作成
-            ObjectMetricCatalog.MetricDefinition countedDefinition = ObjectMetricCatalog.getDefinition(
-                'accounts'
-            );
+            ObjectMetricCatalog.MetricDefinition countedDefinition = ObjectMetricCatalog.getDefinition('accounts');
             ObjectMetricsOverviewItemWrapper countedWrapper;
 
             countedWrapper = new ObjectMetricsOverviewItemWrapper(
@@ -31,9 +28,7 @@ private with sharing class ObjectMetricsOverviewItemWrapperTest {
             Assert.isTrue(countedWrapper.capped);
 
             // 件数が未取得のメトリクスは 0 件として表示
-            ObjectMetricCatalog.MetricDefinition missingDefinition = ObjectMetricCatalog.getDefinition(
-                'contacts'
-            );
+            ObjectMetricCatalog.MetricDefinition missingDefinition = ObjectMetricCatalog.getDefinition('contacts');
             ObjectMetricsOverviewItemWrapper missingWrapper;
 
             missingWrapper = new ObjectMetricsOverviewItemWrapper(missingDefinition, null);

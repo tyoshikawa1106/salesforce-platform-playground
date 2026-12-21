@@ -2,9 +2,8 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerService {
-
     private static final Integer CANDIDATE_LIMIT = 2000;
-    private static final Set<String> AUDIT_FIELDS = new Set<String>{'CreatedById', 'LastModifiedById'};
+    private static final Set<String> AUDIT_FIELDS = new Set<String>{ 'CreatedById', 'LastModifiedById' };
 
     /**
      * ラベル・API 名によるオブジェクト検索
@@ -24,7 +23,7 @@ public with sharing class ObjectExplorerService {
                 continue;
             }
             // 候補と詳細で同じオブジェクト名を表示
-            results.add(new Map<String, Object>{'apiName' => info.getName(), 'label' => getObjectLabel(info)});
+            results.add(new Map<String, Object>{ 'apiName' => info.getName(), 'label' => getObjectLabel(info) });
             if (results.size() >= CANDIDATE_LIMIT) {
                 break;
             }
@@ -70,7 +69,7 @@ public with sharing class ObjectExplorerService {
         // 項目だけの取得では子関係を遅延評価のままにする
         Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         // 省略を含む許可済みの取得範囲だけを受け付ける
-        if (!new Set<String>{null, 'reference', 'classify', 'fields'}.contains(mode)) {
+        if (!new Set<String>{ null, 'reference', 'classify', 'fields' }.contains(mode)) {
             throw ObjectExplorerAccessPolicy.createException('表示モードを選択してください。');
         }
         // 省略時は従来の構造表示を維持
@@ -83,8 +82,13 @@ public with sharing class ObjectExplorerService {
                 continue;
             }
             // 項目一覧で使用する属性だけを返す
-            fields.add(new Map<String, Object>{'apiName' => field.getName(), 'label' => field.getLabel(),
-                'type' => String.valueOf(field.getType()), 'custom' => field.isCustom(), 'help' => field.getInlineHelpText()});
+            fields.add(new Map<String, Object>{
+                'apiName' => field.getName(),
+                'label' => field.getLabel(),
+                'type' => String.valueOf(field.getType()),
+                'custom' => field.isCustom(),
+                'help' => field.getInlineHelpText()
+            });
             // 項目だけの取得では参照先のDescribeと関連モデル生成を省略
             if (withRelations) {
                 links.addAll(createOutgoingRelations(field));
@@ -96,8 +100,12 @@ public with sharing class ObjectExplorerService {
         }
         List<Map<String, Object>> relations = groupRelations(links);
         // 選択中の見出しにも候補と同じ名称を使用
-        return new Map<String, Object>{'apiName' => info.getName(), 'label' => getObjectLabel(info),
-            'fields' => fields, 'relations' => relations};
+        return new Map<String, Object>{
+            'apiName' => info.getName(),
+            'label' => getObjectLabel(info),
+            'fields' => fields,
+            'relations' => relations
+        };
     }
 
     /**
@@ -150,7 +158,10 @@ public with sharing class ObjectExplorerService {
      * @param origin 起点のオブジェクト型
      * @return 可視な直接関係、対象外は空リスト
      */
-    private List<Map<String, Object>> createIncomingRelation(Schema.ChildRelationship child, Schema.SObjectType origin) {
+    private List<Map<String, Object>> createIncomingRelation(
+        Schema.ChildRelationship child,
+        Schema.SObjectType origin
+    ) {
         // 項目が公開されていない関係を採用しない
         if (child.getField() == null) {
             return new List<Map<String, Object>>();
@@ -172,7 +183,7 @@ public with sharing class ObjectExplorerService {
             return new List<Map<String, Object>>();
         }
         // 確認済みの直接関係だけをカード用の行へ変換
-        return new List<Map<String, Object>>{createRelation(related, field, 'IN')};
+        return new List<Map<String, Object>>{ createRelation(related, field, 'IN') };
     }
 
     /**
@@ -182,13 +193,25 @@ public with sharing class ObjectExplorerService {
      * @param direction 起点に対する参照方向
      * @return 一項目から生成した関連情報
      */
-    private Map<String, Object> createRelation(Schema.DescribeSObjectResult related, Schema.DescribeFieldResult field, String direction) {
-        Map<String, Object> link = new Map<String, Object>{'field' => field.getName(), 'label' => field.getLabel(),
+    private Map<String, Object> createRelation(
+        Schema.DescribeSObjectResult related,
+        Schema.DescribeFieldResult field,
+        String direction
+    ) {
+        Map<String, Object> link = new Map<String, Object>{
+            'field' => field.getName(),
+            'label' => field.getLabel(),
             'polymorphic' => field.getReferenceTo().size() > 1,
-            'kind' => field.getRelationshipOrder() == null ? '参照関係' : '主従関係'};
+            'kind' => field.getRelationshipOrder() == null ? '参照関係' : '主従関係'
+        };
         // 関連カードも候補・見出しと同じ名称へ統一
-        return new Map<String, Object>{'key' => direction + ':' + related.getName(), 'apiName' => related.getName(),
-            'label' => getObjectLabel(related), 'direction' => direction, 'links' => new List<Object>{link}};
+        return new Map<String, Object>{
+            'key' => direction + ':' + related.getName(),
+            'apiName' => related.getName(),
+            'label' => getObjectLabel(related),
+            'direction' => direction,
+            'links' => new List<Object>{ link }
+        };
     }
 
     /**
@@ -200,22 +223,21 @@ public with sharing class ObjectExplorerService {
         Map<String, Map<String, Object>> grouped = new Map<String, Map<String, Object>>();
         Map<String, Set<String>> fields = new Map<String, Set<String>>();
         for (Map<String, Object> row : source) {
-            String key = (String)row.get('key');
+            String key = (String) row.get('key');
             if (!grouped.containsKey(key)) {
                 Map<String, Object> relation = new Map<String, Object>(row);
                 relation.put('links', new List<Object>());
                 grouped.put(key, relation);
                 fields.put(key, new Set<String>());
             }
-            Map<String, Object> link = (Map<String, Object>)((List<Object>)row.get('links'))[0];
-            String fieldName = (String)link.get('field');
+            Map<String, Object> link = (Map<String, Object>) ((List<Object>) row.get('links'))[0];
+            String fieldName = (String) link.get('field');
             if (fields.get(key).contains(fieldName)) {
                 continue;
             }
             fields.get(key).add(fieldName);
-            ((List<Object>)grouped.get(key).get('links')).add(link);
+            ((List<Object>) grouped.get(key).get('links')).add(link);
         }
         return grouped.values();
     }
-
 }

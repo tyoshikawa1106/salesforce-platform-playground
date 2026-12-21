@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class LoginHistoryExplorerSelectorTest {
-
     private static LoginHistoryExplorerSelector selector = new LoginHistoryExplorerSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -26,13 +25,15 @@ private with sharing class LoginHistoryExplorerSelectorTest {
             Assert.isTrue(selector.getRecords(criteria, 2, null).isEmpty());
             Assert.isTrue(selector.getRecords(criteria, 2, new Set<String>()).isEmpty());
             Assert.areEqual(before, Limits.getQueries());
-            List<LoginHistory> records = selector.getRecords(criteria, 2, new Set<String>{'Id', 'LoginTime'});
+            List<LoginHistory> records = selector.getRecords(criteria, 2, new Set<String>{ 'Id', 'LoginTime' });
             Assert.isTrue(records.isEmpty());
             // 履歴IDとページ境界を併用しても保持期間外の明細を返さない
-            criteria.recordId = Id.valueOf(LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            criteria.recordId = Id.valueOf(
+                LoginHistory.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             criteria.nextId = criteria.recordId;
             criteria.nextTime = criteria.startAt;
-            Assert.isTrue(selector.getRecords(criteria, 2, new Set<String>{'Id','LoginTime'}).isEmpty());
+            Assert.isTrue(selector.getRecords(criteria, 2, new Set<String>{ 'Id', 'LoginTime' }).isEmpty());
             Test.stopTest();
         }
     }
@@ -65,7 +66,7 @@ private with sharing class LoginHistoryExplorerSelectorTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Assert.isTrue(selector.getUsers(new Set<Id>()).isEmpty());
-            List<User> users = selector.getUsers(new Set<Id>{testAdminUser.Id});
+            List<User> users = selector.getUsers(new Set<Id>{ testAdminUser.Id });
             Test.stopTest();
             Assert.areEqual(1, users.size());
             Assert.areEqual(testAdminUser.Id, users[0].Id);

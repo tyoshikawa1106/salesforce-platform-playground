@@ -2,7 +2,6 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchSelector {
-
     /**
      * マスキング対象レコードのカーソル
      * @param objectName 対象オブジェクト API 名
@@ -12,7 +11,11 @@ public with sharing class SandboxMaskingBatchSelector {
      */
     public Database.QueryLocator selectRecords(String objectName, String recordFilter, String columns) {
         // 検証済みの対象と固定の抽出条件でバッチの処理範囲を確定
-        return Database.getQueryLocatorWithBinds('SELECT ' + columns + ' FROM ' + objectName + recordFilter, new Map<String, Object>(), AccessLevel.SYSTEM_MODE);
+        return Database.getQueryLocatorWithBinds(
+            'SELECT ' + columns + ' FROM ' + objectName + recordFilter,
+            new Map<String, Object>(),
+            AccessLevel.SYSTEM_MODE
+        );
     }
 
     /**
@@ -28,13 +31,9 @@ public with sharing class SandboxMaskingBatchSelector {
         }
         // 終了通知に必要な実行者とエラー件数を取得
         return [
-            SELECT
-                 NumberOfErrors
-                ,CreatedById
-            FROM
-                AsyncApexJob
-            WHERE
-                Id =: jobId
+            SELECT NumberOfErrors, CreatedById
+            FROM AsyncApexJob
+            WHERE Id = :jobId
             WITH USER_MODE
             LIMIT 1
         ];

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class PrepareMySandboxTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -28,16 +27,12 @@ private with sharing class PrepareMySandboxTest {
 
     private static Integer countCleanupSchedules() {
         return [
-            SELECT
-                 COUNT()
-            FROM
-                CronTrigger
+            SELECT COUNT()
+            FROM CronTrigger
             WHERE
                 CronJobDetail.Name IN ('TaskCleanupBatch - Daily 03', 'TaskCleanupBatch - Daily 03 JST')
-            AND
-                CronJobDetail.JobType = '7'
-            AND
-                State NOT IN ('DELETED', 'COMPLETE')
+                AND CronJobDetail.JobType = '7'
+                AND State NOT IN ('DELETED', 'COMPLETE')
             WITH SYSTEM_MODE
         ];
     }

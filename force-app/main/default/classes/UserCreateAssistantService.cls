@@ -2,9 +2,8 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantService {
-
-    private static final Set<String> CHOICE_INPUT_TYPES = new Set<String>{'picklist', 'multipicklist'};
-    private static final Set<String> TEMPORAL_TYPES = new Set<String>{'datetime','time','date'};
+    private static final Set<String> CHOICE_INPUT_TYPES = new Set<String>{ 'picklist', 'multipicklist' };
+    private static final Set<String> TEMPORAL_TYPES = new Set<String>{ 'datetime', 'time', 'date' };
 
     /**
      * ユーザー作成に必要な権限
@@ -12,14 +11,32 @@ public with sharing class UserCreateAssistantService {
      * @throws AuraHandledException 必要な権限が揃わない場合
      */
     public void requireAccess(List<UserPermissionAccess> permissions) {
-        requirePermission(!permissions.isEmpty(), '利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。');
+        requirePermission(
+            !permissions.isEmpty(),
+            '利用権限の確認：実行ユーザーのシステム権限を取得できませんでした。もう一度お試しください。'
+        );
         UserPermissionAccess current = permissions[0];
-        requirePermission(current.PermissionsViewSetup, '利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。');
-        requirePermission(current.PermissionsManageUsers, '利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。');
+        requirePermission(
+            current.PermissionsViewSetup,
+            '利用権限の確認：「設定・定義を参照」権限が必要です。システム管理者にお問い合わせください。'
+        );
+        requirePermission(
+            current.PermissionsManageUsers,
+            '利用権限の確認：「ユーザーの管理」権限が必要です。システム管理者にお問い合わせください。'
+        );
         Schema.DescribeSObjectResult users = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-        requirePermission(users.isAccessible(), '利用権限の確認：ユーザーオブジェクトの参照権限が必要です。システム管理者にお問い合わせください。');
-        requirePermission(users.isCreateable(), '利用権限の確認：ユーザーオブジェクトの作成権限が必要です。システム管理者にお問い合わせください。');
-        requirePermission(users.isUpdateable(), '利用権限の確認：ユーザーオブジェクトの編集権限が必要です。システム管理者にお問い合わせください。');
+        requirePermission(
+            users.isAccessible(),
+            '利用権限の確認：ユーザーオブジェクトの参照権限が必要です。システム管理者にお問い合わせください。'
+        );
+        requirePermission(
+            users.isCreateable(),
+            '利用権限の確認：ユーザーオブジェクトの作成権限が必要です。システム管理者にお問い合わせください。'
+        );
+        requirePermission(
+            users.isUpdateable(),
+            '利用権限の確認：ユーザーオブジェクトの編集権限が必要です。システム管理者にお問い合わせください。'
+        );
     }
 
     /**
@@ -42,10 +59,13 @@ public with sharing class UserCreateAssistantService {
      */
     public List<String> getQueryFields(List<String> orderedNames) {
         // 固定ライセンスの参照先を追加
-        List<String> columns = new List<String>{'Id', 'ContactId'};
+        List<String> columns = new List<String>{ 'Id', 'ContactId' };
         // 関連先の表示名を取得できない場合も基本フォームを使用可能にする
-        if (Profile.UserLicenseId.getDescribe().isAccessible() && UserLicense.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible()
-            && UserLicense.Name.getDescribe().isAccessible()) {
+        if (
+            Profile.UserLicenseId.getDescribe().isAccessible() &&
+            UserLicense.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
+            UserLicense.Name.getDescribe().isAccessible()
+        ) {
             columns.add('Profile.UserLicense.Name');
         }
         // プロファイルとそのライセンスの二段の参照を確保
@@ -80,7 +100,11 @@ public with sharing class UserCreateAssistantService {
      * @param sources 選択したコピー元の照会結果
      * @return 元の値と入出力条件を含む表示用データ
      */
-    public UserCreateAssistantWrapper createForm(Map<String,String> groups, List<String> orderedNames, List<User> sources) {
+    public UserCreateAssistantWrapper createForm(
+        Map<String, String> groups,
+        List<String> orderedNames,
+        List<User> sources
+    ) {
         // 未選択または不可視のユーザーを拒否
         User source = requireSource(sources);
         // 利用者に表示する行をまとめる
@@ -100,8 +124,7 @@ public with sharing class UserCreateAssistantService {
      * ユーザー作成アシスタント画面
      */
     private class FieldPresentation {
-
-        private final Map<String,Object> values;
+        private final Map<String, Object> values;
 
         /**
          * 表示行に共通のユーザー情報
@@ -118,9 +141,9 @@ public with sharing class UserCreateAssistantService {
          */
         private String getLicenseName() {
             // コピー元のライセンスを参照するプロファイルを取得
-            SObject profile = (SObject)this.values.get('Profile');
-            SObject license = (SObject)profile?.getPopulatedFieldsAsMap().get('UserLicense');
-            return (String)license?.get('Name');
+            SObject profile = (SObject) this.values.get('Profile');
+            SObject license = (SObject) profile?.getPopulatedFieldsAsMap().get('UserLicense');
+            return (String) license?.get('Name');
         }
 
         /**
@@ -129,14 +152,21 @@ public with sharing class UserCreateAssistantService {
          * @param groupLabel 選択項目グループの表示名
          * @return 選択一覧に表示する行を作成
          */
-        private Map<String,Object> createRow(String name, String groupLabel) {
+        private Map<String, Object> createRow(String name, String groupLabel) {
             // ユーザーライセンスは直接編集できない関連先の表示項目
             if (name == 'UserLicenseId') {
                 String license = getLicenseName();
-                return new Map<String,Object>{
-                    'apiName'=>name, 'groupLabel'=>groupLabel, 'label'=>'ユーザーライセンス',
-                    'type'=>'readonly', 'displayValue'=>license ?? '参照不可', 'value'=>license,
-                    'canCreate'=>false, 'canUpdate'=>false, 'required'=>false, 'custom'=>false
+                return new Map<String, Object>{
+                    'apiName' => name,
+                    'groupLabel' => groupLabel,
+                    'label' => 'ユーザーライセンス',
+                    'type' => 'readonly',
+                    'displayValue' => license ?? '参照不可',
+                    'value' => license,
+                    'canCreate' => false,
+                    'canUpdate' => false,
+                    'required' => false,
+                    'custom' => false
                 };
             }
             Schema.DescribeFieldResult field = UserCreateAssistantFieldCatalog.getUserField(name);
@@ -147,12 +177,12 @@ public with sharing class UserCreateAssistantService {
             // 取得できた関連先名を優先
             String display = raw;
             // 関連レコードを取得できた項目だけ、名称を表示できるか照合
-            SObject related = (SObject)this.values.get(field.getRelationshipName());
+            SObject related = (SObject) this.values.get(field.getRelationshipName());
             if (related != null && UserCreateAssistantFieldCatalog.getNamedRelation(field) != null) {
-                display = (String)related.get('Name');
+                display = (String) related.get('Name');
             }
             // 選択肢のラベルを入力と表示の双方で使用
-            List<Map<String,String>> options;
+            List<Map<String, String>> options;
             // 選択リストだけ候補を展開
             if (CHOICE_INPUT_TYPES.contains(inputType)) {
                 // 選択値を表示ラベルと候補の組に変換
@@ -163,24 +193,35 @@ public with sharing class UserCreateAssistantService {
                 options = choices.options;
             } else {
                 // 候補を持たない入力欄には空の一覧を設定
-                options = new List<Map<String,String>>();
+                options = new List<Map<String, String>>();
             }
             // サーバーとクライアントで同じ固定条件を使用
             Boolean editable = inputType != 'readonly';
             // 項目型と行の権限を明示
-            return new Map<String,Object>{
-                'apiName'=>name,'label'=>field.getLabel(),'groupLabel'=>groupLabel,'custom'=>field.isCustom(),
-                'type'=>field.getType() == Schema.DisplayType.Boolean ? 'checkbox' : inputType,
-                'value'=>raw,'displayValue'=>display,'required'=>UserCreateAssistantFieldCatalog.isRequired(field),
-                'nillable'=>field.isNillable(),
+            return new Map<String, Object>{
+                'apiName' => name,
+                'label' => field.getLabel(),
+                'groupLabel' => groupLabel,
+                'custom' => field.isCustom(),
+                'type' => field.getType() == Schema.DisplayType.Boolean ? 'checkbox' : inputType,
+                'value' => raw,
+                'displayValue' => display,
+                'required' => UserCreateAssistantFieldCatalog.isRequired(field),
+                'nillable' => field.isNillable(),
                 // ユーザー名とニックネームには項目定義の一意属性とは別に重複制約がある
-                'compareUnique'=>field.isUnique() || name == 'Username' || name == 'CommunityNickname',
-                'caseSensitive'=>field.isCaseSensitive(),
-                'canCreate'=>editable && field.isCreateable(),'canUpdate'=>editable && name != 'IsActive' && field.isUpdateable(),
-                'richText'=>field.getType() == Schema.DisplayType.TextArea && field.isHtmlFormatted(),
-                'controllerName'=>field.getController()?.getDescribe().getName(),
-                'options'=>options,'referenceTo'=>inputType == 'reference' ? field.getReferenceTo()[0].getDescribe(SObjectDescribeOptions.DEFERRED).getName() : null,
-                'maxLength'=>field.getLength(),'scale'=>field.getScale()
+                'compareUnique' => field.isUnique() || name == 'Username' || name == 'CommunityNickname',
+                'caseSensitive' => field.isCaseSensitive(),
+                'canCreate' => editable && field.isCreateable(),
+                'canUpdate' => editable && name != 'IsActive' && field.isUpdateable(),
+                'richText' => field.getType() == Schema.DisplayType.TextArea && field.isHtmlFormatted(),
+                'controllerName' => field.getController()?.getDescribe().getName(),
+                'options' => options,
+                'referenceTo' =>
+                    inputType == 'reference'
+                        ? field.getReferenceTo()[0].getDescribe(SObjectDescribeOptions.DEFERRED).getName()
+                        : null,
+                'maxLength' => field.getLength(),
+                'scale' => field.getScale()
             };
         }
 
@@ -195,7 +236,7 @@ public with sharing class UserCreateAssistantService {
             ChoicePresentation choices = new ChoicePresentation();
             // 保存済みの選択値だけをラベル変換の対象とし、複数選択の順序を保持
             List<String> selected = String.isBlank(raw) ? new List<String>() : raw.split(';');
-            Map<String,String> labels = new Map<String,String>();
+            Map<String, String> labels = new Map<String, String>();
             for (String value : selected) {
                 labels.put(value, value);
             }
@@ -204,7 +245,7 @@ public with sharing class UserCreateAssistantService {
                 String label = entry.getLabel();
                 if (entry.isActive()) {
                     // 保存値と表示ラベルを対にして候補に追加
-                    choices.options.add(new Map<String,String>{'value'=>value, 'label'=>label});
+                    choices.options.add(new Map<String, String>{ 'value' => value, 'label' => label });
                 }
                 // 無効化済みの選択値も元ユーザーの表示名に変換
                 if (labels.containsKey(value)) {
@@ -238,7 +279,6 @@ public with sharing class UserCreateAssistantService {
             // それ以外のスカラーは画面に渡せる文字列にそろえる
             return String.valueOf(value);
         }
-
     }
 
     /**
@@ -266,7 +306,10 @@ public with sharing class UserCreateAssistantService {
         // コピー元が存在することを保存直前に再確認
         User source = requireSource(sources);
         // 作成時のプロファイルは必ず元ユーザーから取得
-        User record = inputSide == UserCreateAssistantFieldInput.Side.SOURCE ? new User(Id=source.Id, IsActive=false) : new User(ProfileId=source.ProfileId);
+        User record =
+            inputSide == UserCreateAssistantFieldInput.Side.SOURCE
+                ? new User(Id = source.Id, IsActive = false)
+                : new User(ProfileId = source.ProfileId);
         // ロールなしのコピー元ではロールを未設定にする
         if (inputSide == UserCreateAssistantFieldInput.Side.TARGET && source.UserRoleId != null) {
             record.UserRoleId = source.UserRoleId;
@@ -288,8 +331,11 @@ public with sharing class UserCreateAssistantService {
      * @param existing 自動付与等により新規ユーザーに存在する割り当て
      * @return 期限を維持した新規割り当て
      */
-    public List<PermissionSetAssignment> createAssignments(UserCreateAssistantWrapper request, List<PermissionSetAssignment> assignments,
-        List<PermissionSetAssignment> existing) {
+    public List<PermissionSetAssignment> createAssignments(
+        UserCreateAssistantWrapper request,
+        List<PermissionSetAssignment> assignments,
+        List<PermissionSetAssignment> existing
+    ) {
         // グループ割り当てと個別の割り当てを別々に識別
         Set<Id> assigned = new Set<Id>();
         // 作成時の自動付与と二重登録しない
@@ -309,7 +355,7 @@ public with sharing class UserCreateAssistantService {
                 continue;
             }
             // 割り当て先に応じてグループまたは単独の権限セットを関連付け
-            PermissionSetAssignment record = new PermissionSetAssignment(AssigneeId=request.targetId);
+            PermissionSetAssignment record = new PermissionSetAssignment(AssigneeId = request.targetId);
             // 対象に対して有効な方の外部キーだけを設定
             record.put(isGroup ? 'PermissionSetGroupId' : 'PermissionSetId', key);
             // 期限のない割り当てに任意の期限を補完しない
@@ -337,7 +383,9 @@ public with sharing class UserCreateAssistantService {
             return false;
         }
         // グループ由来の割り当てと直接付与を区別
-        return (item.PermissionSetGroupId != null ? request.copyPermissionSetGroups : request.copyPermissionSets) == true;
+        return (
+            (item.PermissionSetGroupId != null ? request.copyPermissionSetGroups : request.copyPermissionSets) == true
+        );
     }
 
     /**
@@ -354,8 +402,7 @@ public with sharing class UserCreateAssistantService {
      * 現在の選択値の表示名と新規選択できる候補
      */
     private class ChoicePresentation {
-
         public String display;
-        public List<Map<String,String>> options = new List<Map<String,String>>();
+        public List<Map<String, String>> options = new List<Map<String, String>>();
     }
 }

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchConfigWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -11,12 +10,8 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
      */
     @IsTest
     static void testWithDisplayFields() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
+        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         Schema.DescribeFieldResult nameFieldDescribe = Account.Name.getDescribe();
         List<ObjectRecordSearchFieldWrapper> displayFields = new List<ObjectRecordSearchFieldWrapper>{
             new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text')
@@ -29,8 +24,7 @@ private with sharing class ObjectRecordSearchConfigWrapperTest {
                 definition,
                 nameFieldDescribe,
                 objectDescribe
-            )
-                .withDisplayFields(displayFields);
+            ).withDisplayFields(displayFields);
 
             Test.stopTest();
         }

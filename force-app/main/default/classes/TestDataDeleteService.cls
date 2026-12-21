@@ -2,7 +2,6 @@
  * テストデータ一括削除画面
  */
 public with sharing class TestDataDeleteService {
-
     /**
      * 一括削除の実行環境
      */
@@ -80,7 +79,9 @@ public with sharing class TestDataDeleteService {
         // 固定計画の各対象を一度だけDescribe
         for (String objectName : getObjectNames()) {
             // 未有効の機能は定義なしのまま渡す
-            Schema.DescribeSObjectResult info = objectTypes.get(objectName)?.getDescribe(SObjectDescribeOptions.DEFERRED);
+            Schema.DescribeSObjectResult info = objectTypes.get(objectName)?.getDescribe(
+                SObjectDescribeOptions.DEFERRED
+            );
             // メタデータと権限を同じ対象名で対応付ける
             descriptions.put(objectName, info);
             // 削除可否は実際のユーザー権限から取得
@@ -99,7 +100,10 @@ public with sharing class TestDataDeleteService {
      * @return 固定対象とその実行可否
      */
     @TestVisible
-    private TestDataDeleteWrapper createTargets(Map<String, Schema.DescribeSObjectResult> descriptions, Set<String> allowedObjects) {
+    private TestDataDeleteWrapper createTargets(
+        Map<String, Schema.DescribeSObjectResult> descriptions,
+        Set<String> allowedObjects
+    ) {
         // 画面へ返すデータはこの処理で新しく生成
         TestDataDeleteWrapper wrapper = new TestDataDeleteWrapper();
         // バッチと画面で同じ固定の削除計画を使用
@@ -115,7 +119,8 @@ public with sharing class TestDataDeleteService {
             // 一つでも権限不足なら削除開始前に拒否
             wrapper.labels.put(objectName, description.getLabel());
             if (!allowedObjects.contains(objectName)) {
-                wrapper.errorMessage = objectName + 'の参照・削除権限が必要です。システム管理者にお問い合わせください。';
+                wrapper.errorMessage =
+                    objectName + 'の参照・削除権限が必要です。システム管理者にお問い合わせください。';
             }
         }
         return wrapper;

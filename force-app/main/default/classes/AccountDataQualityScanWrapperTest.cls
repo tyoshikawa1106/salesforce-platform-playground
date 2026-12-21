@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -42,15 +41,19 @@ private with sharing class AccountDataQualityScanWrapperTest {
         System.runAs(testAdminUser) {
             Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["Status__c","UnknownField"]},' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["Status__c"]},' +
-                '{"statusCode":"STRING_TOO_LONG","message":"長さ超過","fields":[]}]}', Database.SaveResult.class
+                    '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["Status__c","UnknownField"]},' +
+                    '{"statusCode":"REQUIRED_FIELD_MISSING","message":"入力必須","fields":["Status__c"]},' +
+                    '{"statusCode":"STRING_TOO_LONG","message":"長さ超過","fields":[]}]}',
+                Database.SaveResult.class
             );
             Test.startTest();
             String reasons = AccountDataQualityScanWrapper.describeScanSave(result.getErrors());
             Test.stopTest();
             String label = DataQualityScan__c.Status__c.getDescribe().getLabel();
-            Assert.areEqual('「' + label + '」：入力必須（REQUIRED_FIELD_MISSING）\n長さ超過（STRING_TOO_LONG）', reasons);
+            Assert.areEqual(
+                '「' + label + '」：入力必須（REQUIRED_FIELD_MISSING）\n長さ超過（STRING_TOO_LONG）',
+                reasons
+            );
         }
     }
 

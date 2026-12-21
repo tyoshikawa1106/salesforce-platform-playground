@@ -71,7 +71,11 @@ public with sharing class TestDataDeleteController {
      * @return 削除の実行状態・追跡中のジョブ、または参照できない理由
      */
     @TestVisible
-    private static TestDataDeleteWrapper getViewForConditions(Id jobId, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
+    private static TestDataDeleteWrapper getViewForConditions(
+        Id jobId,
+        List<UserPermissionAccess> permissions,
+        TestDataDeleteService.Environment environment
+    ) {
         // 判定が拒否の場合は対象データへアクセスしない
         TestDataDeleteWrapper wrapper = service.createView(permissions, environment);
         if (String.isNotEmpty(wrapper.errorMessage)) {
@@ -92,7 +96,11 @@ public with sharing class TestDataDeleteController {
      * @return 対象の残件数、または照会できない理由
      */
     @TestVisible
-    private static TestDataDeleteWrapper getRemainingForConditions(String objectName, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
+    private static TestDataDeleteWrapper getRemainingForConditions(
+        String objectName,
+        List<UserPermissionAccess> permissions,
+        TestDataDeleteService.Environment environment
+    ) {
         // 判定が拒否の場合は対象データへアクセスしない
         TestDataDeleteWrapper wrapper = service.createView(permissions, environment);
         if (String.isNotEmpty(wrapper.errorMessage)) {
@@ -115,7 +123,11 @@ public with sharing class TestDataDeleteController {
      * @return 受け付けたジョブの ID、または開始できない理由
      */
     @TestVisible
-    private static TestDataDeleteWrapper startRunForConditions(String confirmation, List<UserPermissionAccess> permissions, TestDataDeleteService.Environment environment) {
+    private static TestDataDeleteWrapper startRunForConditions(
+        String confirmation,
+        List<UserPermissionAccess> permissions,
+        TestDataDeleteService.Environment environment
+    ) {
         // 判定が拒否の場合は対象データへアクセスしない
         TestDataDeleteWrapper wrapper = service.createView(permissions, environment);
         if (String.isNotEmpty(wrapper.errorMessage)) {

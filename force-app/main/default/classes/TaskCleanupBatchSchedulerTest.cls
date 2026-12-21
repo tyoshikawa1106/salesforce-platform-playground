@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TaskCleanupBatchSchedulerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -18,14 +17,9 @@ private with sharing class TaskCleanupBatchSchedulerTest {
             Test.stopTest();
 
             Integer jobCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'TaskCleanupBatch'
-                AND
-                    JobType = 'BatchApex'
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TaskCleanupBatch' AND JobType = 'BatchApex'
             ];
             Assert.areEqual(OrgEnvironment.isSandbox() ? 1 : 0, jobCount);
         }

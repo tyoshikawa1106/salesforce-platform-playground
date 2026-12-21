@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TestDataFactoryTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -29,17 +28,20 @@ private with sharing class TestDataFactoryTest {
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            Account unsavedAccount = TestDataFactory.createAccount('Factory Account Draft', TestDataFactory.SaveMode.DO_NOT_INSERT);
-            Account savedAccount = TestDataFactory.createAccount('Factory Account', TestDataFactory.SaveMode.INSERT_RECORD);
+            Account unsavedAccount = TestDataFactory.createAccount(
+                'Factory Account Draft',
+                TestDataFactory.SaveMode.DO_NOT_INSERT
+            );
+            Account savedAccount = TestDataFactory.createAccount(
+                'Factory Account',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
 
             Test.stopTest();
             Account queriedAccount = [
-                SELECT
-                     Name
-                FROM
-                    Account
-                WHERE
-                    Id =: savedAccount.Id
+                SELECT Name
+                FROM Account
+                WHERE Id = :savedAccount.Id
                 LIMIT 1
             ];
             Assert.isNull(unsavedAccount.Id);
@@ -55,14 +57,19 @@ private with sharing class TestDataFactoryTest {
     static void testCreateContact() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Account accountRecord = TestDataFactory.createAccount('Factory Parent Account', TestDataFactory.SaveMode.INSERT_RECORD);
+            Account accountRecord = TestDataFactory.createAccount(
+                'Factory Parent Account',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
             Contact unsavedContact = TestDataFactory.createContact(
                 accountRecord,
-                'Factory Contact', TestDataFactory.SaveMode.DO_NOT_INSERT
+                'Factory Contact',
+                TestDataFactory.SaveMode.DO_NOT_INSERT
             );
             Contact savedContact = TestDataFactory.createContact(
                 accountRecord,
-                'Factory Contact Saved', TestDataFactory.SaveMode.INSERT_RECORD
+                'Factory Contact Saved',
+                TestDataFactory.SaveMode.INSERT_RECORD
             );
             Test.stopTest();
             Assert.areEqual(accountRecord.Id, unsavedContact.AccountId);
@@ -78,14 +85,19 @@ private with sharing class TestDataFactoryTest {
     static void testCreateOpportunity() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Account accountRecord = TestDataFactory.createAccount('Factory Parent Account', TestDataFactory.SaveMode.INSERT_RECORD);
+            Account accountRecord = TestDataFactory.createAccount(
+                'Factory Parent Account',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
             Opportunity opportunityRecord = TestDataFactory.createOpportunity(
                 accountRecord,
-                'Factory Opportunity', TestDataFactory.SaveMode.INSERT_RECORD
+                'Factory Opportunity',
+                TestDataFactory.SaveMode.INSERT_RECORD
             );
             Opportunity unsavedOpportunity = TestDataFactory.createOpportunity(
                 accountRecord,
-                'Factory Opportunity', TestDataFactory.SaveMode.DO_NOT_INSERT
+                'Factory Opportunity',
+                TestDataFactory.SaveMode.DO_NOT_INSERT
             );
             Test.stopTest();
             Assert.areEqual(accountRecord.Id, unsavedOpportunity.AccountId);
@@ -101,9 +113,18 @@ private with sharing class TestDataFactoryTest {
     static void testCreatePricebookEntry() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Product2 productRecord = TestDataFactory.createProduct('Factory Product', TestDataFactory.SaveMode.INSERT_RECORD);
-            PricebookEntry pricebookEntryRecord = TestDataFactory.createPricebookEntry(productRecord, TestDataFactory.SaveMode.INSERT_RECORD);
-            PricebookEntry unsavedPricebookEntry = TestDataFactory.createPricebookEntry(productRecord, TestDataFactory.SaveMode.DO_NOT_INSERT);
+            Product2 productRecord = TestDataFactory.createProduct(
+                'Factory Product',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
+            PricebookEntry pricebookEntryRecord = TestDataFactory.createPricebookEntry(
+                productRecord,
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
+            PricebookEntry unsavedPricebookEntry = TestDataFactory.createPricebookEntry(
+                productRecord,
+                TestDataFactory.SaveMode.DO_NOT_INSERT
+            );
             Test.stopTest();
             Assert.areEqual(productRecord.Id, unsavedPricebookEntry.Product2Id);
             Assert.isNull(unsavedPricebookEntry.Id);
@@ -118,20 +139,32 @@ private with sharing class TestDataFactoryTest {
     static void testCreateOpportunityLineItem() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Account accountRecord = TestDataFactory.createAccount('Factory Parent Account', TestDataFactory.SaveMode.INSERT_RECORD);
-            Product2 productRecord = TestDataFactory.createProduct('Factory Product', TestDataFactory.SaveMode.INSERT_RECORD);
-            PricebookEntry pricebookEntryRecord = TestDataFactory.createPricebookEntry(productRecord, TestDataFactory.SaveMode.INSERT_RECORD);
+            Account accountRecord = TestDataFactory.createAccount(
+                'Factory Parent Account',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
+            Product2 productRecord = TestDataFactory.createProduct(
+                'Factory Product',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
+            PricebookEntry pricebookEntryRecord = TestDataFactory.createPricebookEntry(
+                productRecord,
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
             Opportunity opportunityRecord = TestDataFactory.createOpportunity(
                 accountRecord,
-                'Factory Opportunity', TestDataFactory.SaveMode.INSERT_RECORD
+                'Factory Opportunity',
+                TestDataFactory.SaveMode.INSERT_RECORD
             );
             OpportunityLineItem unsavedLineItem = TestDataFactory.createOpportunityLineItem(
                 opportunityRecord,
-                pricebookEntryRecord, TestDataFactory.SaveMode.DO_NOT_INSERT
+                pricebookEntryRecord,
+                TestDataFactory.SaveMode.DO_NOT_INSERT
             );
             OpportunityLineItem savedLineItem = TestDataFactory.createOpportunityLineItem(
                 opportunityRecord,
-                pricebookEntryRecord, TestDataFactory.SaveMode.INSERT_RECORD
+                pricebookEntryRecord,
+                TestDataFactory.SaveMode.INSERT_RECORD
             );
             Test.stopTest();
             Assert.areEqual(opportunityRecord.Id, unsavedLineItem.OpportunityId);
@@ -150,9 +183,14 @@ private with sharing class TestDataFactoryTest {
             Test.startTest();
             Lead unsavedLead = TestDataFactory.createLead(
                 'Factory Lead',
-                'Factory Company', TestDataFactory.SaveMode.DO_NOT_INSERT
+                'Factory Company',
+                TestDataFactory.SaveMode.DO_NOT_INSERT
             );
-            Lead savedLead = TestDataFactory.createLead('Factory Lead Saved', 'Factory Company', TestDataFactory.SaveMode.INSERT_RECORD);
+            Lead savedLead = TestDataFactory.createLead(
+                'Factory Lead Saved',
+                'Factory Company',
+                TestDataFactory.SaveMode.INSERT_RECORD
+            );
             Test.stopTest();
             Assert.areEqual('Factory Lead', unsavedLead.LastName);
             Assert.areEqual('Factory Company', unsavedLead.Company);
@@ -176,5 +214,4 @@ private with sharing class TestDataFactoryTest {
             Assert.isNotNull(savedCase.Id);
         }
     }
-
 }

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SandboxMaskingBatchTest {
-
     private static SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -22,8 +21,10 @@ private with sharing class SandboxMaskingBatchTest {
             }
             Test.stopTest();
             List<AsyncApexJob> jobs = [
-                SELECT Id FROM AsyncApexJob
-                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE
+                SELECT Id
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex'
+                WITH SYSTEM_MODE
             ];
             Assert.isTrue(jobs.isEmpty());
         }
@@ -46,8 +47,10 @@ private with sharing class SandboxMaskingBatchTest {
             System.abortJob(jobId);
             Test.stopTest();
             List<AsyncApexJob> jobs = [
-                SELECT Id, Status FROM AsyncApexJob
-                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' WITH SYSTEM_MODE
+                SELECT Id, Status
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex'
+                WITH SYSTEM_MODE
             ];
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(jobId, jobs[0].Id);
@@ -62,7 +65,12 @@ private with sharing class SandboxMaskingBatchTest {
     static void testExecute1() {
         System.runAs(testAdminUser) {
             SandboxMaskingBatch batch = createBatch('Contact', true);
-            Contact person = new Contact(LastName='テスト', FirstName='名前', Phone='03-5555-0001', Email='original@example.com');
+            Contact person = new Contact(
+                LastName = 'テスト',
+                FirstName = '名前',
+                Phone = '03-5555-0001',
+                Email = 'original@example.com'
+            );
             insert as user person;
             Test.startTest();
             Id jobId = Database.executeBatch(batch, 200);
@@ -71,15 +79,9 @@ private with sharing class SandboxMaskingBatchTest {
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(0, jobs[0].NumberOfErrors);
             List<Contact> savedRows = [
-                SELECT
-                     LastName
-                    ,FirstName
-                    ,Email
-                    ,Phone
-                FROM
-                    Contact
-                WHERE
-                    Id=: person.Id
+                SELECT LastName, FirstName, Email, Phone
+                FROM Contact
+                WHERE Id = :person.Id
                 WITH USER_MODE
             ];
             Assert.areEqual(1, savedRows.size());
@@ -109,16 +111,13 @@ private with sharing class SandboxMaskingBatchTest {
                 Assert.isTrue(e.getMessage().contains('Sandbox'));
             }
             try {
-                batch.execute(null, new List<SObject>{person});
+                batch.execute(null, new List<SObject>{ person });
                 Assert.fail();
             } catch (SandboxMaskingService.MaskingException e) {
                 List<Contact> queriedContactRows = [
-                    SELECT
-                         Email
-                    FROM
-                        Contact
-                    WHERE
-                        Id =: person.Id
+                    SELECT Email
+                    FROM Contact
+                    WHERE Id = :person.Id
                     WITH USER_MODE
                 ];
                 Assert.areEqual(1, queriedContactRows.size());
@@ -153,20 +152,18 @@ private with sharing class SandboxMaskingBatchTest {
             Test.stopTest();
             List<Account> savedRows = [
                 SELECT
-                     Name
-                    ,Phone
-                    ,Fax
-                    ,BillingStreet
-                    ,BillingState
-                    ,BillingCity
-                    ,BillingPostalCode
-                    ,ShippingStreet
-                    ,ShippingCity
-                    ,ShippingPostalCode
-                FROM
-                    Account
-                WHERE
-                    Id=: business.Id
+                    Name,
+                    Phone,
+                    Fax,
+                    BillingStreet,
+                    BillingState,
+                    BillingCity,
+                    BillingPostalCode,
+                    ShippingStreet,
+                    ShippingCity,
+                    ShippingPostalCode
+                FROM Account
+                WHERE Id = :business.Id
                 WITH USER_MODE
             ];
             Assert.areEqual(1, savedRows.size());
@@ -192,31 +189,33 @@ private with sharing class SandboxMaskingBatchTest {
     @IsTest
     static void testExecute4() {
         System.runAs(testAdminUser) {
-            Lead sample = new Lead(LastName='元の姓', FirstName='元の名', Company='テスト会社',
-                Street='丸の内1丁目', City='千代田区', PostalCode='1000005', Phone='03-5555-0001', Email='before@example.com');
+            Lead sample = new Lead(
+                LastName = '元の姓',
+                FirstName = '元の名',
+                Company = 'テスト会社',
+                Street = '丸の内1丁目',
+                City = '千代田区',
+                PostalCode = '1000005',
+                Phone = '03-5555-0001',
+                Email = 'before@example.com'
+            );
             insert as user sample;
             Task todo = new Task(Subject = '確認する', Description = '連絡内容');
-            Event meeting = new Event(Subject = '打ち合わせ', Description = '会議内容',
-                StartDateTime = System.now(), EndDateTime = System.now().addHours(1));
+            Event meeting = new Event(
+                Subject = '打ち合わせ',
+                Description = '会議内容',
+                StartDateTime = System.now(),
+                EndDateTime = System.now().addHours(1)
+            );
             insert as user todo;
             insert as user meeting;
             Test.startTest();
             Database.executeBatch(createBatch('Lead', true), 200);
             Test.stopTest();
             List<Lead> savedRows = [
-                SELECT
-                     LastName
-                    ,FirstName
-                    ,Email
-                    ,Phone
-                    ,Company
-                    ,Street
-                    ,City
-                    ,PostalCode
-                FROM
-                    Lead
-                WHERE
-                    Id=: sample.Id
+                SELECT LastName, FirstName, Email, Phone, Company, Street, City, PostalCode
+                FROM Lead
+                WHERE Id = :sample.Id
                 WITH USER_MODE
             ];
             Assert.areEqual(1, savedRows.size());
@@ -230,7 +229,10 @@ private with sharing class SandboxMaskingBatchTest {
             Assert.areEqual(sample.PostalCode, saved.PostalCode);
             Assert.areEqual('株式会社' + sample.Id, saved.Company);
             Assert.areEqual('********', [SELECT Description FROM Task WHERE Id = :todo.Id WITH USER_MODE].Description);
-            Assert.areEqual('********', [SELECT Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE].Description);
+            Assert.areEqual(
+                '********',
+                [SELECT Description FROM Event WHERE Id = :meeting.Id WITH USER_MODE].Description
+            );
             Id userId = UserInfo.getUserId();
             List<FeedItem> posts = [SELECT Body FROM FeedItem WHERE ParentId = :userId WITH USER_MODE];
             Assert.areEqual(1, posts.size());
@@ -247,17 +249,25 @@ private with sharing class SandboxMaskingBatchTest {
         System.runAs(testAdminUser) {
             Account company = new Account(Name = '確認用取引先', Description = '確認用の説明');
             insert as user company;
-            SandboxMaskingBatch batch = new SandboxMaskingBatch(new Map<String, List<String>>{'Account' => new List<String>{'Description'}});
+            SandboxMaskingBatch batch = new SandboxMaskingBatch(new Map<String, List<String>>{
+                'Account' => new List<String>{ 'Description' }
+            });
             Test.startTest();
             try {
                 Database.QueryLocatorIterator records = batch.start(null).iterator();
                 Assert.isTrue(OrgEnvironment.isSandbox());
-                batch.execute(null, new List<SObject>{records.next()});
-                Assert.areEqual('********', [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
+                batch.execute(null, new List<SObject>{ records.next() });
+                Assert.areEqual(
+                    '********',
+                    [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description
+                );
             } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isFalse(OrgEnvironment.isSandbox());
                 Assert.isTrue(e.getMessage().contains('Sandbox'));
-                Assert.areEqual(company.Description, [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description);
+                Assert.areEqual(
+                    company.Description,
+                    [SELECT Description FROM Account WHERE Id = :company.Id WITH USER_MODE].Description
+                );
             }
             Test.stopTest();
         }
@@ -275,7 +285,7 @@ private with sharing class SandboxMaskingBatchTest {
             insert as user company;
             insert as user contact;
             SandboxMaskingBatch batch = new SandboxMaskingBatch(new Map<String, List<String>>{
-                'Contact' => new List<String>{'RemovedAfterAcceptance__c'}
+                'Contact' => new List<String>{ 'RemovedAfterAcceptance__c' }
             });
             Test.startTest();
             Id jobId = Database.executeBatch(batch, 200);
@@ -283,14 +293,24 @@ private with sharing class SandboxMaskingBatchTest {
             List<AsyncApexJob> jobs = selector.selectJobs(jobId);
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(0, jobs[0].NumberOfErrors);
-            Assert.areEqual('テスト' + company.Id, [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE].Name);
-            Assert.areEqual(contact.LastName, [SELECT LastName FROM Contact WHERE Id = :contact.Id WITH USER_MODE].LastName);
+            Assert.areEqual(
+                'テスト' + company.Id,
+                [SELECT Name FROM Account WHERE Id = :company.Id WITH USER_MODE].Name
+            );
+            Assert.areEqual(
+                contact.LastName,
+                [SELECT LastName FROM Contact WHERE Id = :contact.Id WITH USER_MODE].LastName
+            );
             Id userId = UserInfo.getUserId();
             List<FeedItem> partial = [SELECT Body FROM FeedItem WHERE ParentId = :userId WITH USER_MODE];
             Assert.areEqual(1, partial.size());
             Assert.isTrue(partial[0].Body.contains('後続バッチを登録できませんでした。'));
-            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch'
-                AND JobType = 'BatchApex' AND Id != :jobId WITH USER_MODE]);
+            Assert.areEqual(0, [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex' AND Id != :jobId
+                WITH USER_MODE
+            ]);
         }
     }
 
@@ -322,7 +342,7 @@ private with sharing class SandboxMaskingBatchTest {
     @IsTest
     static void testExecute7() {
         System.runAs(testAdminUser) {
-            List<Contact> records = new List<Contact>{new Contact(LastName='削除'), new Contact(LastName='正常')};
+            List<Contact> records = new List<Contact>{ new Contact(LastName = '削除'), new Contact(LastName = '正常') };
             insert as user records;
             Contact removed = records[0];
             delete as user removed;
@@ -338,10 +358,14 @@ private with sharing class SandboxMaskingBatchTest {
     /** 個人取引先の判定・地域情報に必要な照会項目 */
     private static void assertPersonAccountColumns() {
         Map<String, Schema.SObjectField> personFields = new Map<String, Schema.SObjectField>{
-            'IsPersonAccount' => null, 'PersonMailingState' => null, 'BillingState' => Account.BillingState
+            'IsPersonAccount' => null,
+            'PersonMailingState' => null,
+            'BillingState' => Account.BillingState
         };
-        Assert.areEqual(new Set<String>{'Id','IsPersonAccount'},
-            SandboxMaskingBatch.getContextColumns(Account.SObjectType, personFields));
+        Assert.areEqual(
+            new Set<String>{ 'Id', 'IsPersonAccount' },
+            SandboxMaskingBatch.getContextColumns(Account.SObjectType, personFields)
+        );
     }
 
     /**
@@ -349,7 +373,7 @@ private with sharing class SandboxMaskingBatchTest {
      * @param saved 保存後の取引先
      */
     private static void assertBusinessPhones(Account saved) {
-        Assert.areEqual(new Set<String>{'0005111222', '0005111223'}, new Set<String>{saved.Phone, saved.Fax});
+        Assert.areEqual(new Set<String>{ '0005111222', '0005111223' }, new Set<String>{ saved.Phone, saved.Fax });
     }
 
     /**
@@ -362,7 +386,8 @@ private with sharing class SandboxMaskingBatchTest {
         }
         Schema.DescribeSObjectResult info = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         List<RecordType> types = Database.query(
-            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id');
+            'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true WITH USER_MODE ORDER BY Id'
+        );
         Map<Id, Schema.RecordTypeInfo> byId = info.getRecordTypeInfosById();
         for (RecordType candidate : types) {
             if (byId.get(candidate.Id)?.isAvailable() == true) {
@@ -379,18 +404,20 @@ private with sharing class SandboxMaskingBatchTest {
     private static void assertPersonResult(Id personId) {
         SObject savedPerson = Database.queryWithBinds(
             'SELECT' +
-            ' LastName' +
-            ', FirstName' +
-            ', PersonEmail' +
-            ', PersonMailingStreet' +
-            ', PersonMailingCity' +
-            ', PersonOtherStreet' +
-            ', PersonOtherPostalCode ' +
-            'FROM' +
-            ' Account ' +
-            'WHERE' +
-            ' Id=:personId',
-            new Map<String,Object>{'personId'=>personId}, AccessLevel.USER_MODE)[0];
+                ' LastName' +
+                ', FirstName' +
+                ', PersonEmail' +
+                ', PersonMailingStreet' +
+                ', PersonMailingCity' +
+                ', PersonOtherStreet' +
+                ', PersonOtherPostalCode ' +
+                'FROM' +
+                ' Account ' +
+                'WHERE' +
+                ' Id=:personId',
+            new Map<String, Object>{ 'personId' => personId },
+            AccessLevel.USER_MODE
+        )[0];
         Assert.areEqual(String.valueOf(personId), savedPerson.get('LastName'));
         Assert.areEqual('********', savedPerson.get('FirstName'));
         Assert.isNull(savedPerson.get('PersonEmail'));
@@ -432,7 +459,9 @@ private with sharing class SandboxMaskingBatchTest {
         business.ShippingCity = '中央区';
         business.ShippingPostalCode = '1030001';
         // コード選択リストを使用する組織では有効な地域コードを組織側で管理する
-        Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        Map<String, Schema.SObjectField> fields = Account.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         if (!fields.containsKey('BillingStateCode')) {
             business.BillingState = '大阪府';
         }
@@ -467,17 +496,17 @@ private with sharing class SandboxMaskingBatchTest {
     @IsTest
     static void testExecute8() {
         System.runAs(testAdminUser) {
-            Account first = new Account(Name='確認1', Phone='0005111222');
-            Account second = new Account(Name='確認2', Phone='元の番号');
-            insert as user new List<Account>{first, second};
-            Contact person = new Contact(LastName='確認', Fax='元の番号');
+            Account first = new Account(Name = '確認1', Phone = '0005111222');
+            Account second = new Account(Name = '確認2', Phone = '元の番号');
+            insert as user new List<Account>{ first, second };
+            Contact person = new Contact(LastName = '確認', Fax = '元の番号');
             insert as user person;
             Test.startTest();
             SandboxMaskingBatch batch = createBatch('Account', true);
-            batch.execute(null, new List<Account>{new Account(Id=first.Id, Phone=first.Phone)});
-            batch.execute(null, new List<Account>{new Account(Id=second.Id, Phone=second.Phone)});
+            batch.execute(null, new List<Account>{ new Account(Id = first.Id, Phone = first.Phone) });
+            batch.execute(null, new List<Account>{ new Account(Id = second.Id, Phone = second.Phone) });
             SandboxMaskingBatch nextBatch = new SandboxMaskingBatch('Contact', batch);
-            nextBatch.execute(null, new List<Contact>{new Contact(Id=person.Id, Fax=person.Fax)});
+            nextBatch.execute(null, new List<Contact>{ new Contact(Id = person.Id, Fax = person.Fax) });
             Test.stopTest();
             List<Account> accounts = [SELECT Phone FROM Account WHERE Id = :second.Id WITH USER_MODE];
             List<Contact> contacts = [SELECT Fax FROM Contact WHERE Id = :person.Id WITH USER_MODE];
@@ -501,7 +530,11 @@ private with sharing class SandboxMaskingBatchTest {
             }
             Assert.areEqual(before, Limits.getDmlStatements());
             Test.stopTest();
-            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex']);
+            Assert.areEqual(0, [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'SandboxMaskingBatch' AND JobType = 'BatchApex'
+            ]);
         }
     }
 }

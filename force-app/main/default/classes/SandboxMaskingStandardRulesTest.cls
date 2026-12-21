@@ -3,7 +3,6 @@
  */
 @IsTest
 public with sharing class SandboxMaskingStandardRulesTest {
-
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
     private static SandboxMaskingStandardRules service = new SandboxMaskingStandardRules(objects);
 
@@ -18,7 +17,12 @@ public with sharing class SandboxMaskingStandardRulesTest {
             Test.startTest();
             Boolean enabled = SandboxMaskingStandardRules.usesPersonAccounts();
             Test.stopTest();
-            Assert.areEqual(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('PersonEmail'), enabled);
+            Assert.areEqual(
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                    .fields.getMap()
+                    .containsKey('PersonEmail'),
+                enabled
+            );
         }
     }
 
@@ -47,13 +51,27 @@ public with sharing class SandboxMaskingStandardRulesTest {
     static void testGetFixedRules() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, String> accountRules = service.getFixedRules(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> leadRules = service.getFixedRules(Lead.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> contactRules = service.getFixedRules(Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> taskRules = service.getFixedRules(Task.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> eventRules = service.getFixedRules(Event.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> product2Rules = service.getFixedRules(Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
-            Map<String, String> caseRules = service.getFixedRules(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> accountRules = service.getFixedRules(
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> leadRules = service.getFixedRules(
+                Lead.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> contactRules = service.getFixedRules(
+                Contact.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> taskRules = service.getFixedRules(
+                Task.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> eventRules = service.getFixedRules(
+                Event.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> product2Rules = service.getFixedRules(
+                Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
+            Map<String, String> caseRules = service.getFixedRules(
+                Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
             Test.stopTest();
             Assert.areEqual('PHONE', accountRules.get('Phone'));
             Assert.areEqual('COMPANY', leadRules.get('Company'));
@@ -72,7 +90,9 @@ public with sharing class SandboxMaskingStandardRulesTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Integer before = Limits.getQueries();
-            Map<String, String> rules = service.getCandidateRules(Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED));
+            Map<String, String> rules = service.getCandidateRules(
+                Case.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            );
             Assert.areEqual(before, Limits.getQueries());
             Test.stopTest();
             Assert.areEqual('EMAIL', rules.get('SuppliedEmail'));

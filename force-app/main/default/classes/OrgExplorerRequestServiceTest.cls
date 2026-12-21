@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerRequestServiceTest {
-
     private static OrgExplorerRequestService requestService = new OrgExplorerRequestService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -203,12 +202,9 @@ private with sharing class OrgExplorerRequestServiceTest {
         System.runAs(testAdminUser) {
             OrgExplorerPageRequest request = memberRequest();
             request.paginationCursor = Database.getPaginationCursorWithBinds(
-                'SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' User ' +
-                'WHERE' +
-                ' Id = :id', new Map<String, Object>{ 'id' => testAdminUser.Id }, AccessLevel.USER_MODE
+                'SELECT' + ' Id ' + 'FROM' + ' User ' + 'WHERE' + ' Id = :id',
+                new Map<String, Object>{ 'id' => testAdminUser.Id },
+                AccessLevel.USER_MODE
             );
             Test.startTest();
             String first = requestService.validateMemberPosition(request);
@@ -228,12 +224,9 @@ private with sharing class OrgExplorerRequestServiceTest {
         System.runAs(testAdminUser) {
             OrgExplorerPageRequest request = memberRequest();
             request.paginationCursor = Database.getPaginationCursorWithBinds(
-                'SELECT' +
-                ' Id ' +
-                'FROM' +
-                ' User ' +
-                'WHERE' +
-                ' Id = :id', new Map<String, Object>{ 'id' => testAdminUser.Id }, AccessLevel.USER_MODE
+                'SELECT' + ' Id ' + 'FROM' + ' User ' + 'WHERE' + ' Id = :id',
+                new Map<String, Object>{ 'id' => testAdminUser.Id },
+                AccessLevel.USER_MODE
             );
             Test.startTest();
             Integer size = requestService.getMemberFetchSize(request.paginationCursor, 0, 1);
@@ -313,7 +306,11 @@ private with sharing class OrgExplorerRequestServiceTest {
             // 取得位置を省略した構造要求の受付
             for (String mode : new List<String>{ 'ROLE', 'MANAGER' }) {
                 OrgExplorerPageRequest defaultPageRequest = (OrgExplorerPageRequest) JSON.deserialize(
-                    '{"requestId":"structure-json","mode":"' + mode + '","scope":"' + mode + '_STRUCTURE","includeInactive":true}',
+                    '{"requestId":"structure-json","mode":"' +
+                        mode +
+                        '","scope":"' +
+                        mode +
+                        '_STRUCTURE","includeInactive":true}',
                     OrgExplorerPageRequest.class
                 );
                 Assert.areEqual('', requestService.validatePage(defaultPageRequest, new OrgExplorerAccessPolicy()));
@@ -353,7 +350,7 @@ private with sharing class OrgExplorerRequestServiceTest {
         request.scope = 'ROLE_MEMBERS';
         request.parentId = Id.valueOf(
             UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
-            String.valueOf(1).leftPad(12, '0')
+                String.valueOf(1).leftPad(12, '0')
         );
         OrgExplorerAccessPolicy access = new OrgExplorerAccessPolicy();
         access.rolesEnabled = true;

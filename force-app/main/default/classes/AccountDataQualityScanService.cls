@@ -2,7 +2,6 @@
  * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanService {
-
     // 新規スキャンが非同期実行を待つ状態
     public static final String STATUS_PENDING = 'Pending';
     // Cursorの分割処理が継続中の状態
@@ -25,8 +24,10 @@ public with sharing class AccountDataQualityScanService {
      */
     public Boolean canReadScan() {
         // 参照権限だけを確認し、関連定義の一括読み込みを避ける
-        return Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible()
-            && DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible();
+        return (
+            Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
+            DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible()
+        );
     }
 
     /**
@@ -90,8 +91,11 @@ public with sharing class AccountDataQualityScanService {
      */
     public void validateScanPosition(DataQualityScan__c scanRecord, Integer position, Integer totalCount) {
         // 実行中キーを失ったジョブや別の区間の集計を引き継がない
-        if (scanRecord?.ActiveKey__c != ACCOUNT_ACTIVE_KEY ||
-            scanRecord.TotalCount__c != totalCount || scanRecord.ProcessedCount__c != position) {
+        if (
+            scanRecord?.ActiveKey__c != ACCOUNT_ACTIVE_KEY ||
+            scanRecord.TotalCount__c != totalCount ||
+            scanRecord.ProcessedCount__c != position
+        ) {
             // 不一致のまま進捗を上書きせずジョブを中止
             throw new ScanException('スキャンの実行状態と保存された進捗が一致しません。');
         }
@@ -118,10 +122,14 @@ public with sharing class AccountDataQualityScanService {
         updatedScan.Status__c = STATUS_RUNNING;
         updatedScan.ProcessedCount__c = Math.min(safeNextPosition, totalCount);
         updatedScan.MissingPhoneCount__c = toInteger(scanRecord.MissingPhoneCount__c) + chunkCounts.missingPhoneCount;
-        updatedScan.MissingIndustryCount__c = toInteger(scanRecord.MissingIndustryCount__c) + chunkCounts.missingIndustryCount;
-        updatedScan.MissingAddressCount__c = toInteger(scanRecord.MissingAddressCount__c) + chunkCounts.missingAddressCount;
-        updatedScan.MissingWebsiteCount__c = toInteger(scanRecord.MissingWebsiteCount__c) + chunkCounts.missingWebsiteCount;
-        updatedScan.MissingAccountNumberCount__c = toInteger(scanRecord.MissingAccountNumberCount__c) + chunkCounts.missingAccountNumberCount;
+        updatedScan.MissingIndustryCount__c =
+            toInteger(scanRecord.MissingIndustryCount__c) + chunkCounts.missingIndustryCount;
+        updatedScan.MissingAddressCount__c =
+            toInteger(scanRecord.MissingAddressCount__c) + chunkCounts.missingAddressCount;
+        updatedScan.MissingWebsiteCount__c =
+            toInteger(scanRecord.MissingWebsiteCount__c) + chunkCounts.missingWebsiteCount;
+        updatedScan.MissingAccountNumberCount__c =
+            toInteger(scanRecord.MissingAccountNumberCount__c) + chunkCounts.missingAccountNumberCount;
 
         if (safeNextPosition >= totalCount) {
             // 最終区間の集計と同時に次回受付を可能にする
@@ -152,7 +160,9 @@ public with sharing class AccountDataQualityScanService {
         // 失敗を確定した時刻を記録
         failedScan.CompletedAt__c = System.now();
         // 複数行の拒否理由が保存先の文字数を超えても失敗状態を記録
-        failedScan.ErrorMessage__c = String.isBlank(errorMessage) ? SAFE_FAILURE_MESSAGE : errorMessage.left(DataQualityScan__c.ErrorMessage__c.getDescribe().getLength());
+        failedScan.ErrorMessage__c = String.isBlank(errorMessage)
+            ? SAFE_FAILURE_MESSAGE
+            : errorMessage.left(DataQualityScan__c.ErrorMessage__c.getDescribe().getLength());
         // 後続の再実行を許可するため重複防止キーを解放
         failedScan.ActiveKey__c = null;
         // 失敗状態を反映したスキャン管理レコードを返却
@@ -217,11 +227,13 @@ public with sharing class AccountDataQualityScanService {
      * @return 請求先住所の不足判定
      */
     private static Boolean isBillingAddressIncomplete(Account accountRecord) {
-        return String.isBlank(accountRecord.BillingStreet) ||
+        return (
+            String.isBlank(accountRecord.BillingStreet) ||
             String.isBlank(accountRecord.BillingCity) ||
             String.isBlank(accountRecord.BillingState) ||
             String.isBlank(accountRecord.BillingPostalCode) ||
-            String.isBlank(accountRecord.BillingCountry);
+            String.isBlank(accountRecord.BillingCountry)
+        );
     }
 
     /**
@@ -276,8 +288,7 @@ public with sharing class AccountDataQualityScanService {
     /**
      * 取引先データ品質スキャン画面
      */
-    public class ScanException extends Exception {
-    }
+    public class ScanException extends Exception {}
 
     /**
      * スキャンの失敗理由を標準ジョブに記録する例外の作成

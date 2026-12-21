@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerService {
-
     private OrgExplorerMemberService memberService = new OrgExplorerMemberService();
 
     private final Integer structurePageSize;
@@ -81,7 +80,6 @@ public with sharing class OrgExplorerService {
      * 組織エクスプローラー画面
      */
     public class ManagerPageData {
-
         public List<AggregateResult> groups;
         public List<User> records;
         public List<User> parents;
@@ -388,5 +386,4 @@ public with sharing class OrgExplorerService {
         // 選択前の候補を返却
         return response;
     }
-
 }

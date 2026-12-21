@@ -3,10 +3,11 @@
  */
 @IsTest
 private with sharing class TestDataDeleteControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static String environmentError = OrgEnvironment.isSandbox() ? '' : 'Scratch Org・Sandboxでのみ実行できます。';
+    private static String environmentError = OrgEnvironment.isSandbox()
+        ? ''
+        : 'Scratch Org・Sandboxでのみ実行できます。';
 
     /**
      * 一括削除の確認後に環境を判定し、受付後の重複起動を防止
@@ -25,12 +26,9 @@ private with sharing class TestDataDeleteControllerTest {
             } else {
                 Assert.areEqual('', accepted.jobId);
                 Integer batchJobCount = [
-                    SELECT
-                         COUNT()
-                    FROM
-                        AsyncApexJob
-                    WHERE
-                        ApexClass.Name = 'TestDataDeleteBatch'
+                    SELECT COUNT()
+                    FROM AsyncApexJob
+                    WHERE ApexClass.Name = 'TestDataDeleteBatch'
                 ];
                 Assert.areEqual(0, batchJobCount);
             }
@@ -87,7 +85,11 @@ private with sharing class TestDataDeleteControllerTest {
             TestDataDeleteWrapper response = TestDataDeleteController.startRun('');
             Test.stopTest();
             Assert.areEqual('', response.jobId);
-            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('確認') : response.errorMessage == environmentError);
+            Assert.isTrue(
+                String.isEmpty(environmentError)
+                    ? response.errorMessage.contains('確認')
+                    : response.errorMessage == environmentError
+            );
         }
     }
 
@@ -100,7 +102,11 @@ private with sharing class TestDataDeleteControllerTest {
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('User');
             Test.stopTest();
-            Assert.isTrue(String.isEmpty(environmentError) ? response.errorMessage.contains('対象では') : response.errorMessage == environmentError);
+            Assert.isTrue(
+                String.isEmpty(environmentError)
+                    ? response.errorMessage.contains('対象では')
+                    : response.errorMessage == environmentError
+            );
         }
     }
 
@@ -127,7 +133,12 @@ private with sharing class TestDataDeleteControllerTest {
             Product2 product = new Product2(Name = '通常の価格', IsActive = true);
             insert product;
             update new Pricebook2(Id = Test.getStandardPricebookId(), IsActive = true);
-            insert new PricebookEntry(Pricebook2Id = Test.getStandardPricebookId(), Product2Id = product.Id, UnitPrice = 1200, IsActive = true);
+            insert new PricebookEntry(
+                Pricebook2Id = Test.getStandardPricebookId(),
+                Product2Id = product.Id,
+                UnitPrice = 1200,
+                IsActive = true
+            );
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('PricebookEntry');
             Test.stopTest();
@@ -142,10 +153,20 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testGetViewForConditions() {
         System.runAs(testAdminUser) {
-            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
+            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize(
+                '{"PermissionsModifyAllData":false}',
+                UserPermissionAccess.class
+            );
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(null, new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
+            TestDataDeleteWrapper result = TestDataDeleteController.getViewForConditions(
+                null,
+                new List<UserPermissionAccess>{ denied },
+                TestDataDeleteService.Environment.SANDBOX
+            );
+            Assert.areEqual(
+                '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。',
+                result.errorMessage
+            );
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
@@ -159,10 +180,20 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testGetRemainingForConditions() {
         System.runAs(testAdminUser) {
-            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
+            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize(
+                '{"PermissionsModifyAllData":false}',
+                UserPermissionAccess.class
+            );
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions('Account', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
+            TestDataDeleteWrapper result = TestDataDeleteController.getRemainingForConditions(
+                'Account',
+                new List<UserPermissionAccess>{ denied },
+                TestDataDeleteService.Environment.SANDBOX
+            );
+            Assert.areEqual(
+                '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。',
+                result.errorMessage
+            );
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
@@ -176,10 +207,20 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testStartRunForConditions() {
         System.runAs(testAdminUser) {
-            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize('{"PermissionsModifyAllData":false}', UserPermissionAccess.class);
+            UserPermissionAccess denied = (UserPermissionAccess) JSON.deserialize(
+                '{"PermissionsModifyAllData":false}',
+                UserPermissionAccess.class
+            );
             Test.startTest();
-            TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions('DELETE_ALL', new List<UserPermissionAccess>{ denied }, TestDataDeleteService.Environment.SANDBOX);
-            Assert.areEqual('「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。', result.errorMessage);
+            TestDataDeleteWrapper result = TestDataDeleteController.startRunForConditions(
+                'DELETE_ALL',
+                new List<UserPermissionAccess>{ denied },
+                TestDataDeleteService.Environment.SANDBOX
+            );
+            Assert.areEqual(
+                '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。',
+                result.errorMessage
+            );
             Assert.areEqual('', result.jobId);
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
@@ -196,7 +237,11 @@ private with sharing class TestDataDeleteControllerTest {
             TestDataDeleteWrapper blocked = TestDataDeleteController.startRun('DELETE_ALL');
             Assert.isTrue(blocked.errorMessage.contains('Sandbox'));
             Assert.isTrue(String.isBlank(blocked.jobId));
-            Assert.areEqual(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex']);
+            Assert.areEqual(0, [
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex'
+            ]);
             OrgEnvironment.sandboxOverride = true;
             TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
             Assert.isTrue(String.isNotBlank(accepted.jobId));

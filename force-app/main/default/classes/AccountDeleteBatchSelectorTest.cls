@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDeleteBatchSelectorTest {
-
     private static AccountDeleteBatchSelector selector = new AccountDeleteBatchSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());

@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewSummaryWrapper {
-
     // LWC に表示する順序付きの件数項目
     @AuraEnabled
     public List<ObjectMetricsOverviewItemWrapper> metrics { get; private set; }

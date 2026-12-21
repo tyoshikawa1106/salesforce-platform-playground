@@ -2,7 +2,6 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerController {
-
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
 
     private static ExternalClientAppManagerService.Stages stages = new ExternalClientAppManagerService.Stages();

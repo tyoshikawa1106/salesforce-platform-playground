@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerOwnerServiceTest {
-
     private static ObjectExplorerOwnerService service = new ObjectExplorerOwnerService();
 
     private static ObjectExplorerOwnerService.CsvOwners csv = new ObjectExplorerOwnerService.CsvOwners();
@@ -38,10 +37,7 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             List<User> users = new List<User>{ owner };
             List<Group> groups = new List<Group>{ groupRecord };
             Map<Id, SObject> index = service.createOwnerIndex(users, groups);
-            Assert.areEqual(
-                testAdminUser.Id,
-                service.selectCachedOwner(String.valueOf(testAdminUser.Id), index)[0].Id
-            );
+            Assert.areEqual(testAdminUser.Id, service.selectCachedOwner(String.valueOf(testAdminUser.Id), index)[0].Id);
             Assert.isTrue(service.selectCachedOwner('', index).isEmpty());
             Test.stopTest();
         }
@@ -158,7 +154,10 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             // CSV照合の上限を確認
             ObjectExplorerOwnerService.CsvOwners limited = new ObjectExplorerOwnerService.CsvOwners(2);
             String ownerId = String.valueOf(testAdminUser.Id);
-            Assert.areEqual(new Set<Id>{ testAdminUser.Id }, limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId })));
+            Assert.areEqual(
+                new Set<Id>{ testAdminUser.Id },
+                limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId }))
+            );
             try {
                 limited.parseIds(JSON.serialize(new List<String>{ ownerId, ownerId, ownerId }));
                 Assert.fail();
@@ -230,18 +229,15 @@ private with sharing class ObjectExplorerOwnerServiceTest {
             Test.startTest();
             // 異なる所有者 ID の照合拒否
             try {
-                service.validateOwnerReference(
-                    String.valueOf(testAdminUser.Id),
-                    new List<SObject>{
-                        new User(
-                            Id = Id.valueOf(
-                                User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                service.validateOwnerReference(String.valueOf(testAdminUser.Id), new List<SObject>{
+                    new User(
+                        Id = Id.valueOf(
+                            User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
                                 '000000000001'
-                            ),
-                            Username = 'other@example.com'
-                        )
-                    }
-                );
+                        ),
+                        Username = 'other@example.com'
+                    )
+                });
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('特定'));
@@ -249,10 +245,9 @@ private with sharing class ObjectExplorerOwnerServiceTest {
 
             // 所有者の表示名と API 識別子の区別
             try {
-                service.validateOwnerReference(
-                    String.valueOf(testAdminUser.Id),
-                    new List<SObject>{ new User(Id = testAdminUser.Id) }
-                );
+                service.validateOwnerReference(String.valueOf(testAdminUser.Id), new List<SObject>{
+                    new User(Id = testAdminUser.Id)
+                });
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('識別子'));
@@ -309,8 +304,8 @@ private with sharing class ObjectExplorerOwnerServiceTest {
     private static Group createOwnerGroup() {
         Group groupRecord = new Group();
         groupRecord.Id = Id.valueOf(
-                Group.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
-            );
+            Group.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+        );
         groupRecord.Name = 'Owner Group';
         groupRecord.DeveloperName = 'OwnerGroup';
         return groupRecord;

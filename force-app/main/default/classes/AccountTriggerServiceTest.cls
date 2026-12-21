@@ -3,12 +3,13 @@
  */
 @IsTest
 private with sharing class AccountTriggerServiceTest {
-
     private static AccountTriggerService service = new AccountTriggerService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static final Id ACCOUNT_ID = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+    private static final Id ACCOUNT_ID = Id.valueOf(
+        Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+    );
 
     /**
      * 新規取引先の法人格略称を補正し、空欄は保持
@@ -134,42 +135,33 @@ private with sharing class AccountTriggerServiceTest {
             // 変更された取引先名の法人格略称だけを補正
             Account changedAccountRecord = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
             // 更新前後の名称差分を発生させる入力値
-            Account changedUpdatedAccount = new Account(
-                Id = changedAccountRecord.Id,
-                Name = 'テスト（株）'
-            );
+            Account changedUpdatedAccount = new Account(Id = changedAccountRecord.Id, Name = 'テスト（株）');
             // 更新前レコードを Id で引ける状態にして差分判定を成立
             Map<Id, Account> changedOldAccountMap = new Map<Id, Account>{
                 changedAccountRecord.Id => changedAccountRecord
             };
 
             // 変更された名称だけを補正対象にする更新処理を検証
-            Map<Integer, String> names = service.getNormalizedNames(new List<Account>{ changedUpdatedAccount }, changedOldAccountMap);
+            Map<Integer, String> names = service.getNormalizedNames(
+                new List<Account>{ changedUpdatedAccount },
+                changedOldAccountMap
+            );
 
             Assert.areEqual('テスト株式会社', names.get(0));
 
             // 大文字と小文字だけの変更でも既存の略称を補正
             Account caseChangedAccount = new Account(Id = ACCOUNT_ID, Name = '㈱abc');
-            names = service.getNormalizedNames(
-                new List<Account>{ caseChangedAccount },
-                new Map<Id, Account>{ ACCOUNT_ID => new Account(Id = ACCOUNT_ID, Name = '㈱ABC') }
-            );
+            names = service.getNormalizedNames(new List<Account>{ caseChangedAccount }, new Map<Id, Account>{
+                ACCOUNT_ID => new Account(Id = ACCOUNT_ID, Name = '㈱ABC')
+            });
             Assert.areEqual('㈱abc', caseChangedAccount.Name);
             Assert.areEqual('株式会社abc', names.get(0));
 
             // 未変更の取引先名は補正処理を行わず保持
             Account unchangedSavedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
-            Account unchangedAccountRecord = new Account(
-                Id = unchangedSavedAccount.Id,
-                Name = '㈱テスト'
-            );
-            Account oldAccount = new Account(
-                Id = unchangedSavedAccount.Id,
-                Name = '㈱テスト'
-            );
-            Map<Id, Account> unchangedOldAccountMap = new Map<Id, Account>{
-                unchangedAccountRecord.Id => oldAccount
-            };
+            Account unchangedAccountRecord = new Account(Id = unchangedSavedAccount.Id, Name = '㈱テスト');
+            Account oldAccount = new Account(Id = unchangedSavedAccount.Id, Name = '㈱テスト');
+            Map<Id, Account> unchangedOldAccountMap = new Map<Id, Account>{ unchangedAccountRecord.Id => oldAccount };
 
             names = service.getNormalizedNames(new List<Account>{ unchangedAccountRecord }, unchangedOldAccountMap);
 
@@ -178,10 +170,7 @@ private with sharing class AccountTriggerServiceTest {
 
             // 更新前レコードが見つからない場合も新名称を補正
             Account absentSavedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
-            Account absentUpdatedAccount = new Account(
-                Id = absentSavedAccount.Id,
-                Name = '㈱テスト'
-            );
+            Account absentUpdatedAccount = new Account(Id = absentSavedAccount.Id, Name = '㈱テスト');
 
             names = service.getNormalizedNames(new List<Account>{ absentUpdatedAccount }, new Map<Id, Account>());
 
@@ -189,12 +178,11 @@ private with sharing class AccountTriggerServiceTest {
 
             // 更新前レコードが null の場合も新名称を補正
             Account missingSavedAccount = new Account(Id = ACCOUNT_ID, Name = 'テスト取引先');
-            Account missingUpdatedAccount = new Account(
-                Id = missingSavedAccount.Id,
-                Name = '㈲テスト'
-            );
+            Account missingUpdatedAccount = new Account(Id = missingSavedAccount.Id, Name = '㈲テスト');
 
-            names = service.getNormalizedNames(new List<Account>{ missingUpdatedAccount }, new Map<Id, Account>{ missingSavedAccount.Id => null });
+            names = service.getNormalizedNames(new List<Account>{ missingUpdatedAccount }, new Map<Id, Account>{
+                missingSavedAccount.Id => null
+            });
 
             Assert.areEqual('有限会社テスト', names.get(0));
             Test.stopTest();

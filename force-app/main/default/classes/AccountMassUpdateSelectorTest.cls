@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountMassUpdateSelectorTest {
-
     private static AccountMassUpdateSelector selector = new AccountMassUpdateSelector();
     private static AccountMassUpdateService service = new AccountMassUpdateService();
 
@@ -16,7 +15,8 @@ private with sharing class AccountMassUpdateSelectorTest {
     static void testSearchAccounts1() {
         System.runAs(testAdminUser) {
             List<Account> records = new List<Account>{
-                new Account(Name = '境界検索A'), new Account(Name = '境界検索B'),
+                new Account(Name = '境界検索A'),
+                new Account(Name = '境界検索B'),
                 new Account(Name = '境界検索C')
             };
             insert records;
@@ -197,7 +197,9 @@ private with sharing class AccountMassUpdateSelectorTest {
         }
         List<RecordType> types = Database.queryWithBinds(
             'SELECT Id FROM RecordType WHERE Id IN :ids AND SObjectType = \'Account\' AND IsPersonType = true ORDER BY Id LIMIT 1',
-            new Map<String, Object>{ 'ids' => availableIds }, AccessLevel.USER_MODE);
+            new Map<String, Object>{ 'ids' => availableIds },
+            AccessLevel.USER_MODE
+        );
         return types.isEmpty() ? null : types[0].Id;
     }
 

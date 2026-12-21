@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchQueryPlan {
-
     // 1 ページの最大表示件数
     public static final Integer SEARCH_FETCH_SIZE = 50;
     // 動的 ORDER BY に使用できる昇順値
@@ -25,18 +24,11 @@ public with sharing class ObjectRecordSearchQueryPlan {
             throw new IllegalArgumentException('検索条件の必須値が不足しています。');
         }
         // 動的 SOQL の FROM 句に使える固定カタログのオブジェクトかを判定
-        Boolean isSupportedObject = ObjectMetricCatalog.hasObjectApiName(
-            request.context.config.objectApiName
-        );
+        Boolean isSupportedObject = ObjectMetricCatalog.hasObjectApiName(request.context.config.objectApiName);
         // 許可済み項目以外で ORDER BY しないよう検証
-        Boolean isAllowedSortField = isAllowedSortField(
-            request.context,
-            request.sortSpec
-        );
+        Boolean isAllowedSortField = isAllowedSortField(request.context, request.sortSpec);
         // ORDER BY に埋め込む方向を asc または desc に限定
-        Boolean isAllowedSortDirection = isAllowedSortDirection(
-            request.sortSpec
-        );
+        Boolean isAllowedSortDirection = isAllowedSortDirection(request.sortSpec);
         // 許可リスト外の識別子を含む問い合わせを拒否
         if (!isSupportedObject || !isAllowedSortField || !isAllowedSortDirection) {
             throw new IllegalArgumentException('検索条件に許可されていない値が含まれています。');
@@ -51,11 +43,15 @@ public with sharing class ObjectRecordSearchQueryPlan {
      * @return 検索に必要な条件の有無
      */
     private static Boolean hasRequiredSearchQueryParts(SearchQueryRequest request) {
-        return request != null &&
+        return (
+            request != null &&
             request.context != null &&
             request.context.config != null &&
             request.sortSpec != null &&
-            request.fetchSize != null && request.fetchSize > 0 && request.fetchSize <= SEARCH_FETCH_SIZE;
+            request.fetchSize != null &&
+            request.fetchSize > 0 &&
+            request.fetchSize <= SEARCH_FETCH_SIZE
+        );
     }
 
     /**
@@ -64,11 +60,12 @@ public with sharing class ObjectRecordSearchQueryPlan {
      * @param sortSpec 並べ替え条件
      * @return 並べ替え可能な項目の判定結果
      */
-    private static Boolean isAllowedSortField(ObjectRecordSearchContext context, ObjectRecordSearchSortSupport.SortSpec sortSpec) {
+    private static Boolean isAllowedSortField(
+        ObjectRecordSearchContext context,
+        ObjectRecordSearchSortSupport.SortSpec sortSpec
+    ) {
         Set<String> allowedFieldApiNames = context.getAllowedFieldApiNames();
-        Boolean hasAllowedField = allowedFieldApiNames.contains(
-            sortSpec.fieldApiName
-        );
+        Boolean hasAllowedField = allowedFieldApiNames.contains(sortSpec.fieldApiName);
         return hasAllowedField;
     }
 
@@ -79,8 +76,7 @@ public with sharing class ObjectRecordSearchQueryPlan {
      */
     private static Boolean isAllowedSortDirection(ObjectRecordSearchSortSupport.SortSpec sortSpec) {
         // 正規化済みの昇順または降順だけを動的 SOQL へ許可
-        Boolean hasAllowedDirection = sortSpec.direction == SORT_ASCENDING ||
-            sortSpec.direction == SORT_DESCENDING;
+        Boolean hasAllowedDirection = sortSpec.direction == SORT_ASCENDING || sortSpec.direction == SORT_DESCENDING;
         return hasAllowedDirection;
     }
 
@@ -88,7 +84,6 @@ public with sharing class ObjectRecordSearchQueryPlan {
      * 汎用レコード検索画面
      */
     public class SearchQueryRequest {
-
         // 許可済みオブジェクトと表示項目を持つ検索状態
         public ObjectRecordSearchContext context;
         // 検索語と画面表示用ページ番号を持つリクエスト

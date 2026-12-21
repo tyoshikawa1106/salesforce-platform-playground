@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerServiceTest {
-
     private static OrgExplorerService singleNodeService = new OrgExplorerService(1, 50);
     private static OrgExplorerService service = new OrgExplorerService();
     private static OrgExplorerService limitedService = new OrgExplorerService(3, 50);
@@ -75,8 +74,11 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(1);
             OrgExplorerPageRequest request = managerRequest('MANAGER_STRUCTURE', null);
 
-            OrgExplorerPageResponse response = singleNodeService
-                .createManagerStructure(wrapper, request, new OrgExplorerAccessPolicy());
+            OrgExplorerPageResponse response = singleNodeService.createManagerStructure(
+                wrapper,
+                request,
+                new OrgExplorerAccessPolicy()
+            );
             OrgExplorerCursorCodec.Cursor cursor = cursorCodec.decode(response.nextCursor);
 
             Assert.isTrue(response.hasMore);
@@ -90,12 +92,11 @@ private with sharing class OrgExplorerServiceTest {
             // 取得上限ちょうどのページでの継続値の省略
             wrapper = createManagerPage(2);
 
-            response = new OrgExplorerService(2, 50)
-                .createManagerStructure(
-                    wrapper,
-                    managerRequest('MANAGER_STRUCTURE', null),
-                    new OrgExplorerAccessPolicy()
-                );
+            response = new OrgExplorerService(2, 50).createManagerStructure(
+                wrapper,
+                managerRequest('MANAGER_STRUCTURE', null),
+                new OrgExplorerAccessPolicy()
+            );
 
             Assert.areEqual(2, response.nodes.size());
             Assert.isFalse(response.hasMore);
@@ -113,12 +114,11 @@ private with sharing class OrgExplorerServiceTest {
             OrgExplorerService.ManagerPageData wrapper = createManagerPage(0);
             Test.startTest();
             try {
-                singleNodeService
-                    .createManagerStructure(
-                        wrapper,
-                        managerRequest('MANAGER_STRUCTURE', null),
-                        new OrgExplorerAccessPolicy()
-                    );
+                singleNodeService.createManagerStructure(
+                    wrapper,
+                    managerRequest('MANAGER_STRUCTURE', null),
+                    new OrgExplorerAccessPolicy()
+                );
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.areEqual('参照権限が必要です。システム管理者にお問い合わせください。', e.getMessage());
@@ -133,7 +133,12 @@ private with sharing class OrgExplorerServiceTest {
     @IsTest
     static void testCreateRoleNode() {
         System.runAs(testAdminUser) {
-            UserRole role = new UserRole(Id = (Id) (UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = '試験部門');
+            UserRole role = new UserRole(
+                Id = (Id) (
+                    UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                ),
+                Name = '試験部門'
+            );
             Test.startTest();
             OrgExplorerPageResponse.Node node = service.createRoleNode(role);
             Test.stopTest();
@@ -150,7 +155,9 @@ private with sharing class OrgExplorerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             OrgExplorerPageResponse result = service.createManagerSearchResults(
-                new OrgExplorerService.ManagerPageData(new List<AggregateResult>(), new List<User>{ new User(Id = testAdminUser.Id, LastName = '候補') }),
+                new OrgExplorerService.ManagerPageData(new List<AggregateResult>(), new List<User>{
+                    new User(Id = testAdminUser.Id, LastName = '候補')
+                }),
                 new OrgExplorerAccessPolicy()
             );
             Test.stopTest();
@@ -189,7 +196,11 @@ private with sharing class OrgExplorerServiceTest {
             parentRecords[0].ParentRoleId = outsideId;
             parentRecords[1].ParentRoleId = parentRecords[0].Id;
             OrgExplorerPageRequest request = structureRequest(outsideId);
-            OrgExplorerPageResponse parentResponse = limitedService.createRolePage(parentRecords, new List<UserRole>(), request);
+            OrgExplorerPageResponse parentResponse = limitedService.createRolePage(
+                parentRecords,
+                new List<UserRole>(),
+                request
+            );
             OrgExplorerPageResponse visible = limitedService.createRolePage(
                 parentRecords,
                 new List<UserRole>{ new UserRole(Id = outsideId) },
@@ -283,13 +294,9 @@ private with sharing class OrgExplorerServiceTest {
             testAdminUser.UserRoleId = role.Id;
             update testAdminUser;
             List<AggregateResult> groups = [
-                SELECT
-                     UserRoleId targetId
-                    ,COUNT(Id) memberCount
-                FROM
-                    User
-                WHERE
-                    Id =: testAdminUser.Id
+                SELECT UserRoleId targetId, COUNT(Id) memberCount
+                FROM User
+                WHERE Id = :testAdminUser.Id
                 GROUP BY UserRoleId
             ];
             Test.startTest();
@@ -371,30 +378,17 @@ private with sharing class OrgExplorerServiceTest {
         insert member;
         Set<Id> reportIds = new Set<Id>{ manager.Id, member.Id };
         List<AggregateResult> groups = [
-            SELECT
-                 ManagerId managerId
-                ,COUNT(Id) memberCount
-            FROM
-                User
-            WHERE
-                Id IN: reportIds
+            SELECT ManagerId managerId, COUNT(Id) memberCount
+            FROM User
+            WHERE Id IN :reportIds
             GROUP BY ManagerId
             ORDER BY ManagerId
         ];
         Set<Id> visibleIds = service.getManagerGroupIds(groups, visibleCount);
         List<User> records = [
-            SELECT
-                 Id
-                ,Name
-                ,IsActive
-                ,ManagerId
-                ,UserRoleId
-                ,Title
-                ,Department
-            FROM
-                User
-            WHERE
-                Id IN: visibleIds
+            SELECT Id, Name, IsActive, ManagerId, UserRoleId, Title, Department
+            FROM User
+            WHERE Id IN :visibleIds
             ORDER BY Id
         ];
         Assert.areEqual(2, groups.size());

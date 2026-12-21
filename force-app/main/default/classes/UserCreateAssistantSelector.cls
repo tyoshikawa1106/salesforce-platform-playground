@@ -2,18 +2,14 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantSelector {
-
     /**
      * 設定参照・ユーザー管理の実効権限
      * @return 設定の参照権限とユーザー管理権限
      */
     public List<UserPermissionAccess> getPermissions() {
         return [
-            SELECT
-                 PermissionsViewSetup
-                ,PermissionsManageUsers
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsViewSetup, PermissionsManageUsers
+            FROM UserPermissionAccess
             WITH USER_MODE
             LIMIT 1
         ];
@@ -28,8 +24,7 @@ public with sharing class UserCreateAssistantSelector {
         return [
             SELECT Id
             FROM Profile
-            WHERE UserType = 'Standard'
-                OR (UserType = 'CsnOnly' AND UserLicense.LicenseDefinitionKey = 'CSN_User')
+            WHERE UserType = 'Standard' OR (UserType = 'CsnOnly' AND UserLicense.LicenseDefinitionKey = 'CSN_User')
             WITH USER_MODE
         ];
     }
@@ -46,7 +41,8 @@ public with sharing class UserCreateAssistantSelector {
             return new List<User>();
         }
         // 項目はサーバーで決定し、レコードIDをバインド
-        String query = 'SELECT ' +
+        String query =
+            'SELECT ' +
             String.join(queryFields, ',') +
             ' FROM' +
             ' User ' +
@@ -65,7 +61,11 @@ public with sharing class UserCreateAssistantSelector {
             return new List<User>();
         }
         // 利用者の参照可能範囲に絞って取得
-        return Database.queryWithBinds(query, new Map<String, Object>{ 'sourceId' => sourceId, 'profiles' => profiles }, AccessLevel.USER_MODE);
+        return Database.queryWithBinds(
+            query,
+            new Map<String, Object>{ 'sourceId' => sourceId, 'profiles' => profiles },
+            AccessLevel.USER_MODE
+        );
     }
 
     /**
@@ -91,12 +91,9 @@ public with sharing class UserCreateAssistantSelector {
         }
         // 無効なユーザーの名前も再利用できないため、有効状態では絞らない
         List<User> matches = [
-            SELECT
-                 Id
-            FROM
-                User
-            WHERE
-                Username =: username
+            SELECT Id
+            FROM User
+            WHERE Username = :username
             WITH USER_MODE
             LIMIT 1
         ];
@@ -115,22 +112,13 @@ public with sharing class UserCreateAssistantSelector {
         }
         // 失効済みの権限とプロファイル割り当ては引き継がない
         return [
-            SELECT
-                 PermissionSetId
-                ,PermissionSetGroupId
-                ,ExpirationDate
-            FROM
-                PermissionSetAssignment
+            SELECT PermissionSetId, PermissionSetGroupId, ExpirationDate
+            FROM PermissionSetAssignment
             WHERE
-                AssigneeId =: userId
-            AND
-                IsActive = TRUE
-            AND
-                IsRevoked = FALSE
-            AND
-                (PermissionSetGroupId != NULL
-            OR
-                PermissionSet.IsOwnedByProfile = FALSE)
+                AssigneeId = :userId
+                AND IsActive = TRUE
+                AND IsRevoked = FALSE
+                AND (PermissionSetGroupId != NULL OR PermissionSet.IsOwnedByProfile = FALSE)
             WITH USER_MODE
         ];
     }

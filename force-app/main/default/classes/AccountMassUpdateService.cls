@@ -2,7 +2,6 @@
  * 取引先一括更新画面
  */
 public with sharing class AccountMassUpdateService {
-
     // 保存要求とページ表示で共用する不変の件数上限
     private final Integer recordLimit;
 
@@ -62,13 +61,11 @@ public with sharing class AccountMassUpdateService {
         // 空白だけの入力を検索なしに正規化
         wrapper.searchTerm = input.searchTerm?.trim() ?? '';
         // 利用者のタイムゾーンで日付境界を生成
-        wrapper.startAt = input.startDate == null
-            ? null
-            : Datetime.newInstance(input.startDate, Time.newInstance(0, 0, 0, 0));
+        wrapper.startAt =
+            input.startDate == null ? null : Datetime.newInstance(input.startDate, Time.newInstance(0, 0, 0, 0));
         // 翌日未満で終了日全体を含める
-        wrapper.endBefore = input.endDate == null
-            ? null
-            : Datetime.newInstance(input.endDate.addDays(1), Time.newInstance(0, 0, 0, 0));
+        wrapper.endBefore =
+            input.endDate == null ? null : Datetime.newInstance(input.endDate.addDays(1), Time.newInstance(0, 0, 0, 0));
         // ページ境界を検索条件に保持
         wrapper.afterCreated = input.afterCreated;
         // 同一日時の境界を識別するIDを保持
@@ -120,7 +117,11 @@ public with sharing class AccountMassUpdateService {
      * @return 更新対象の ID、または保存できない理由
      */
     @TestVisible
-    private AccountMassUpdateWrapper prepareSaveWithAccess(List<Account> changes, Map<Id, Datetime> versions, Boolean canRead) {
+    private AccountMassUpdateWrapper prepareSaveWithAccess(
+        List<Account> changes,
+        Map<Id, Datetime> versions,
+        Boolean canRead
+    ) {
         // 引数を変更せず新しい応答に権限情報を設定
         AccountMassUpdateWrapper wrapper = createAccess(canRead);
         // 権限不足ではレコード取得も行わない
@@ -261,8 +262,9 @@ public with sharing class AccountMassUpdateService {
         // 画面に必要なすべての項目を参照できる場合だけ検索
         AccountMassUpdateWrapper wrapper = new AccountMassUpdateWrapper();
         // 個人取引先未有効組織でも動作するよう項目の存在を確認
-        Map<String, Schema.SObjectField> fieldMap = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
-            .fields.getMap();
+        Map<String, Schema.SObjectField> fieldMap = Account.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         // 個人取引先の除外条件を生成できるか保持
         wrapper.personAccountsEnabled = fieldMap.containsKey('IsPersonAccount');
         // レコードタイプ機能がない組織でも検索できるようにする

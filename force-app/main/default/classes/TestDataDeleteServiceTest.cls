@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TestDataDeleteServiceTest {
-
     private static TestDataDeleteService service = new TestDataDeleteService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -147,13 +146,18 @@ private with sharing class TestDataDeleteServiceTest {
     @IsTest
     static void testCreateTargets() {
         System.runAs(testAdminUser) {
-            Map<String, Schema.DescribeSObjectResult> descriptions = new Map<String, Schema.DescribeSObjectResult>{ 'Account' => Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED) };
+            Map<String, Schema.DescribeSObjectResult> descriptions = new Map<String, Schema.DescribeSObjectResult>{
+                'Account' => Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+            };
             Test.startTest();
             TestDataDeleteWrapper wrapper = service.createTargets(descriptions, new Set<String>());
             Test.stopTest();
             Assert.isTrue(wrapper.unavailableObjects.contains('Contact'));
             Assert.isFalse(wrapper.unavailableObjects.contains('Account'));
-            Assert.areEqual('Accountの参照・削除権限が必要です。システム管理者にお問い合わせください。', wrapper.errorMessage);
+            Assert.areEqual(
+                'Accountの参照・削除権限が必要です。システム管理者にお問い合わせください。',
+                wrapper.errorMessage
+            );
         }
     }
 }

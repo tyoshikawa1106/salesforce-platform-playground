@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -37,15 +36,9 @@ private with sharing class AccountDataQualityScanControllerTest {
 
             Test.stopTest();
             savedScan = [
-                SELECT
-                     Status__c
-                    ,TotalCount__c
-                    ,ProcessedCount__c
-                    ,RequestedBy__c
-                FROM
-                    DataQualityScan__c
-                WHERE
-                    Id =: startResult.scanId
+                SELECT Status__c, TotalCount__c, ProcessedCount__c, RequestedBy__c
+                FROM DataQualityScan__c
+                WHERE Id = :startResult.scanId
             ];
         }
         Assert.areEqual(AccountDataQualityScanService.STATUS_PENDING, startResult.status);
@@ -117,8 +110,12 @@ private with sharing class AccountDataQualityScanControllerTest {
         AccountDataQualityScanWrapper result;
         System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
-                TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-                MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+                TargetObject__c = 'Account',
+                ProcessedCount__c = 0,
+                MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0,
+                MissingAddressCount__c = 0,
+                MissingWebsiteCount__c = 0,
                 MissingAccountNumberCount__c = 0
             );
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_COMPLETED;
@@ -148,7 +145,10 @@ private with sharing class AccountDataQualityScanControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.getLatestScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。', result.accessErrorMessage);
+            Assert.areEqual(
+                '取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。',
+                result.accessErrorMessage
+            );
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
             Assert.areEqual(0, Limits.getQueueableJobs());
@@ -164,12 +164,14 @@ private with sharing class AccountDataQualityScanControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false);
-            Assert.areEqual('取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。', result.accessErrorMessage);
+            Assert.areEqual(
+                '取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。',
+                result.accessErrorMessage
+            );
             Assert.areEqual(0, Limits.getQueries());
             Assert.areEqual(0, Limits.getDmlStatements());
             Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
     }
-
 }

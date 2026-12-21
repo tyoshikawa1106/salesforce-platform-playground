@@ -2,7 +2,6 @@
  * ユーザー作成アシスタント画面
  */
 public with sharing class UserCreateAssistantWrapper {
-
     // 参照権限のある標準・カスタム項目の値と入力条件
     @AuraEnabled
     public List<Map<String, Object>> fields { get; set; }
@@ -59,7 +58,6 @@ public with sharing class UserCreateAssistantWrapper {
      * ユーザーの保存段階ごとに重複確認と割り当て結果を管理
      */
     public class SaveContext {
-
         private final String stage;
         private final Schema.SObjectType fieldType;
         private final Set<String> codes = new Set<String>();
@@ -84,7 +82,9 @@ public with sharing class UserCreateAssistantWrapper {
             // ユーザー名の追加照合要否を判定するエラーコードを保持
             this.codes.add(String.valueOf(failure.getStatusCode()));
             // 保存操作と項目別の理由をまとめて通知対象に追加
-            addMessage(getUserContext() + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
+            addMessage(
+                getUserContext() + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode())
+            );
         }
 
         /**
@@ -101,7 +101,11 @@ public with sharing class UserCreateAssistantWrapper {
          */
         public void addGrantError(PermissionSetAssignment grant, Database.Error failure) {
             // 引き継ぎに失敗した権限の種類と原因を対応付ける
-            addMessage(getGrantKind(grant) + '：' + formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode()));
+            addMessage(
+                getGrantKind(grant) +
+                    '：' +
+                    formatSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode())
+            );
         }
 
         /**
@@ -139,7 +143,9 @@ public with sharing class UserCreateAssistantWrapper {
                     Integer row = e.getDmlIndex(i);
                     PermissionSetAssignment grant = row != null && row >= 0 && row < grants.size() ? grants[row] : null;
                     // 割り当ての種類と項目別の失敗理由を記録
-                    addMessage(getGrantKind(grant) + '：' + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
+                    addMessage(
+                        getGrantKind(grant) + '：' + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i))
+                    );
                 } else {
                     // ユーザーの保存段階に合わせて失敗理由を記録
                     addMessage(getUserContext() + formatSaveReason(e.getDmlFieldNames(i), reason, e.getDmlType(i)));
@@ -176,7 +182,11 @@ public with sharing class UserCreateAssistantWrapper {
          */
         public Boolean needsUsernameCheck() {
             // 新規作成時のライセンス不足でユーザー名重複が未確認の場合だけ照合
-            return this.stage == 'target' && this.codes.contains('LICENSE_LIMIT_EXCEEDED') && !this.codes.contains('DUPLICATE_USERNAME');
+            return (
+                this.stage == 'target' &&
+                this.codes.contains('LICENSE_LIMIT_EXCEEDED') &&
+                !this.codes.contains('DUPLICATE_USERNAME')
+            );
         }
 
         /**
@@ -199,7 +209,9 @@ public with sharing class UserCreateAssistantWrapper {
             List<String> labels = new List<String>();
             if (names?.isEmpty() == false) {
                 // エラー項目を表示名に変換するため対象の項目定義を取得
-                Map<String, Schema.SObjectField> fields = this.fieldType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+                Map<String, Schema.SObjectField> fields = this.fieldType.getDescribe(
+                    SObjectDescribeOptions.DEFERRED
+                ).fields.getMap();
                 for (String name : names) {
                     Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
                     if (field?.isAccessible() == true) {
@@ -219,7 +231,10 @@ public with sharing class UserCreateAssistantWrapper {
      */
     public static String getGrantMessage(PermissionSetAssignment grant) {
         // 引き継ぎに必要な権限とライセンスの確認を案内
-        return getGrantKind(grant) + ' の引き継ぎに失敗しました。必要なライセンスと割り当て権限を確認するか、該当する引き継ぎをオフにしてください。';
+        return (
+            getGrantKind(grant) +
+            ' の引き継ぎに失敗しました。必要なライセンスと割り当て権限を確認するか、該当する引き継ぎをオフにしてください。'
+        );
     }
 
     /**

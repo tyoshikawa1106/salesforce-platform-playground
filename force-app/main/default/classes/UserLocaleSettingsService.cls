@@ -2,7 +2,6 @@
  * 言語・地域設定画面
  */
 public with sharing class UserLocaleSettingsService {
-
     /**
      * 現在値と選択肢の表示データ
      * @param records 本人の設定、nullと空を許容
@@ -57,8 +56,10 @@ public with sharing class UserLocaleSettingsService {
         // 地域項目の定義を取得
         Schema.DescribeFieldResult localeField = User.LocaleSidKey.getDescribe();
         // 現在のユーザーが更新できるか評価
-        wrapper.canEdit = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isUpdateable()
-            && languageField.isUpdateable() && localeField.isUpdateable();
+        wrapper.canEdit =
+            User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isUpdateable() &&
+            languageField.isUpdateable() &&
+            localeField.isUpdateable();
         // 有効な言語だけを候補へ追加
         wrapper.languages = this.createChoices(languageField.getPicklistValues());
         // 有効な地域だけを候補へ追加
@@ -142,7 +143,9 @@ public with sharing class UserLocaleSettingsService {
         if (names == null || names.isEmpty()) {
             return detail;
         }
-        Map<String, Schema.SObjectField> fields = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        Map<String, Schema.SObjectField> fields = User.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         String prefix = '';
         for (String name : names) {
             Schema.DescribeFieldResult field = fields.get(name)?.getDescribe();
@@ -162,12 +165,18 @@ public with sharing class UserLocaleSettingsService {
         // Salesforce が返した順序で重複を除く。
         List<String> reasons = new List<String>();
         for (Database.Error failure : errors ?? new List<Database.Error>()) {
-            String reason = describeLocaleSaveReason(failure.getFields(), failure.getMessage(), failure.getStatusCode());
+            String reason = describeLocaleSaveReason(
+                failure.getFields(),
+                failure.getMessage(),
+                failure.getStatusCode()
+            );
             if (!reasons.contains(reason)) {
                 reasons.add(reason);
             }
         }
-        return reasons.isEmpty() ? '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。' : String.join(reasons, '\n');
+        return reasons.isEmpty()
+            ? '言語・地域を保存できませんでした。選択した値とユーザーの更新権限、組織の入力規則を確認してください。'
+            : String.join(reasons, '\n');
     }
 
     /**

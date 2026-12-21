@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerAccessPolicy {
-
     public Boolean usersEnabled;
     public Boolean managerEnabled;
     public Boolean rolesEnabled;
@@ -18,8 +17,9 @@ public with sharing class OrgExplorerAccessPolicy {
      */
     public OrgExplorerAccessPolicy() {
         // 標準Userの参照前提をまとめて評価
-        Map<String, Schema.SObjectField> userFields = User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
-            .fields.getMap();
+        Map<String, Schema.SObjectField> userFields = User.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         // 氏名と有効状態を読めなければユーザーを表示しない
         this.usersEnabled =
             User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
@@ -45,8 +45,9 @@ public with sharing class OrgExplorerAccessPolicy {
             Profile.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
             Profile.Name.getDescribe().isAccessible();
         // ロール構造の可視性はUserの共有から推定しない
-        Map<String, Schema.SObjectField> roleFields = UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
-            .fields.getMap();
+        Map<String, Schema.SObjectField> roleFields = UserRole.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         // 親項目を含む必須参照を確認
         this.rolesEnabled =
             UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible() &&
@@ -108,7 +109,11 @@ public with sharing class OrgExplorerAccessPolicy {
      */
     public Boolean canReadRole(String scope) {
         // 構造・一覧・関連ID抽出に同じ公開条件を適用
-        return new Set<String>{ 'MANAGER_STRUCTURE', 'MANAGER_MEMBERS' }.contains(scope) && this.membershipEnabled && this.rolesEnabled;
+        return (
+            new Set<String>{ 'MANAGER_STRUCTURE', 'MANAGER_MEMBERS' }.contains(scope) &&
+            this.membershipEnabled &&
+            this.rolesEnabled
+        );
     }
 
     /**

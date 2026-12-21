@@ -3,9 +3,9 @@
  */
 @IsTest
 private with sharing class ObjectExplorerAccessPolicyTest {
-
     private static ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
-    private static ObjectExplorerAccessPolicy.RequestValidator validator = new ObjectExplorerAccessPolicy.RequestValidator();
+    private static ObjectExplorerAccessPolicy.RequestValidator validator =
+        new ObjectExplorerAccessPolicy.RequestValidator();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -17,15 +17,22 @@ private with sharing class ObjectExplorerAccessPolicyTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 例外が未指定の場合も内部情報として扱う
-            Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, ObjectExplorerAccessPolicy.getErrorPublication(null));
+            Assert.areEqual(
+                SalesforceApiProtocol.Publication.INTERNAL,
+                ObjectExplorerAccessPolicy.getErrorPublication(null)
+            );
 
             // 想定外の例外本文の非公開
-            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.getErrorPublication(new QueryException('PRIVATE_VALUE'));
+            SalesforceApiProtocol.Publication result = ObjectExplorerAccessPolicy.getErrorPublication(
+                new QueryException('PRIVATE_VALUE')
+            );
 
             Assert.areEqual(SalesforceApiProtocol.Publication.INTERNAL, result);
 
             // 許可した API 診断のみの公開
-            result = ObjectExplorerAccessPolicy.getErrorPublication(new SalesforceApiClient.IntegrationException('HTTP 401'));
+            result = ObjectExplorerAccessPolicy.getErrorPublication(
+                new SalesforceApiClient.IntegrationException('HTTP 401')
+            );
 
             Assert.areEqual(SalesforceApiProtocol.Publication.CONTROLLED, result);
             Test.stopTest();
@@ -78,9 +85,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     static void testCreateValidationOptions() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            Map<String, Object> options = access.createValidationOptions(
-                new Map<String, Object>{ 'complianceGroup' => 'LegacyA;LegacyB' }
-            );
+            Map<String, Object> options = access.createValidationOptions(new Map<String, Object>{
+                'complianceGroup' => 'LegacyA;LegacyB'
+            });
             Set<String> values = new Set<String>();
             for (Map<String, String> choice : (List<Map<String, String>>) options.get('ComplianceGroup')) {
                 values.add(choice.get('value'));
@@ -139,8 +146,10 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             // 取引先名を有効な項目として受け付ける
             Assert.areEqual(
                 'Name',
-                access.validateField(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name)
-                    .getName()
+                access.validateField(
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                    Account.Name
+                ).getName()
             );
 
             // 未取得の項目を拒否
@@ -170,9 +179,24 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             );
 
             // 標準システム項目の分類非対応を表示と保存入口で共通判定
-            for (Schema.SObjectType objectType : new List<Schema.SObjectType>{Account.SObjectType, Contact.SObjectType, Lead.SObjectType}) {
+            for (
+                Schema.SObjectType objectType : new List<Schema.SObjectType>{
+                    Account.SObjectType,
+                    Contact.SObjectType,
+                    Lead.SObjectType
+                }
+            ) {
                 Schema.DescribeSObjectResult info = objectType.getDescribe(SObjectDescribeOptions.DEFERRED);
-                for (String name : new List<String>{'Id', 'IsDeleted', 'SystemModstamp', 'CreatedById', 'LastModifiedById', 'MasterRecordId'}) {
+                for (
+                    String name : new List<String>{
+                        'Id',
+                        'IsDeleted',
+                        'SystemModstamp',
+                        'CreatedById',
+                        'LastModifiedById',
+                        'MasterRecordId'
+                    }
+                ) {
                     Schema.SObjectField token = info.fields.getMap().get(name);
                     Assert.isFalse(ObjectExplorerAccessPolicy.isEditable(info, token.getDescribe()));
                     try {
@@ -182,10 +206,22 @@ private with sharing class ObjectExplorerAccessPolicyTest {
                         Assert.isTrue(e.getMessage().contains('対象外'));
                     }
                 }
-                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('CreatedDate').getDescribe()));
-                Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('LastModifiedDate').getDescribe()));
+                Assert.isTrue(
+                    ObjectExplorerAccessPolicy.isEditable(info, info.fields.getMap().get('CreatedDate').getDescribe())
+                );
+                Assert.isTrue(
+                    ObjectExplorerAccessPolicy.isEditable(
+                        info,
+                        info.fields.getMap().get('LastModifiedDate').getDescribe()
+                    )
+                );
             }
-            Assert.isTrue(ObjectExplorerAccessPolicy.isEditable(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED), Account.Name.getDescribe()));
+            Assert.isTrue(
+                ObjectExplorerAccessPolicy.isEditable(
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
+                    Account.Name.getDescribe()
+                )
+            );
             Test.stopTest();
         }
     }
@@ -238,11 +274,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             // 項目名と対応する定義を項目ごとの処理情報に格納
             Map<String, Object> values = draft();
             List<Object> changes = validator.parseChanges(
-                JSON.serialize(
-                    new List<Object>{
-                        new Map<String, Object>{ 'apiName' => 'name', 'original' => values, 'draft' => values }
-                    }
-                )
+                JSON.serialize(new List<Object>{
+                    new Map<String, Object>{ 'apiName' => 'name', 'original' => values, 'draft' => values }
+                })
             );
             List<ObjectExplorerClassifyService.FieldContext> contexts = validator.createFieldContexts(
                 Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
@@ -279,11 +313,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
             Test.startTest();
             Map<String, Object> values = draft();
             List<Object> changes = validator.parseChanges(
-                JSON.serialize(
-                    new List<Object>{
-                        new Map<String, Object>{ 'apiName' => 'name', 'original' => values, 'draft' => values }
-                    }
-                )
+                JSON.serialize(new List<Object>{
+                    new Map<String, Object>{ 'apiName' => 'name', 'original' => values, 'draft' => values }
+                })
             );
             List<ObjectExplorerClassifyService.FieldContext> contexts = validator.createFieldContexts(
                 Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED),
@@ -374,7 +406,9 @@ private with sharing class ObjectExplorerAccessPolicyTest {
     static void testRequireViewSetup() {
         System.runAs(testAdminUser) {
             List<UserPermissionAccess> denied = (List<UserPermissionAccess>) JSON.deserialize(
-                '[{"PermissionsViewSetup":false}]', List<UserPermissionAccess>.class);
+                '[{"PermissionsViewSetup":false}]',
+                List<UserPermissionAccess>.class
+            );
             Test.startTest();
             for (Integer i = 0; i < 2; i++) {
                 try {

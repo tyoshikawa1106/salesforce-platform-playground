@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchSelector {
-
     /**
      * 初回と継続ページの検索カーソル
      *
@@ -10,9 +9,12 @@ public with sharing class ObjectRecordSearchSelector {
      * @return 既存または利用者権限で新規作成したソート済み標準カーソル
      * @throws IllegalArgumentException 内部で組み立てた問い合わせ条件が契約を満たさない場合
      */
-    public Database.PaginationCursor createPaginationCursor(ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest) {
+    public Database.PaginationCursor createPaginationCursor(
+        ObjectRecordSearchQueryPlan.SearchQueryRequest searchQueryRequest
+    ) {
         // 許可された検索条件だけで結果集合を作成
-        ObjectRecordSearchQueryPlan.SearchQueryRequest request = ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(searchQueryRequest);
+        ObjectRecordSearchQueryPlan.SearchQueryRequest request =
+            ObjectRecordSearchQueryPlan.requireValidSearchQueryRequest(searchQueryRequest);
         // 継続取得では入力を書き換えず既存の結果集合を返却
         if (request.paginationCursor != null) {
             return request.paginationCursor;
@@ -20,7 +22,11 @@ public with sharing class ObjectRecordSearchSelector {
         // 検索語をバインドし、ページ位置はカーソルで指定
         Map<String, Object> bindValues = createSearchBindValues(request);
         // ソート済み結果集合の管理をSalesforceに委譲
-        return Database.getPaginationCursorWithBinds(buildSearchSoql(request, bindValues), bindValues, AccessLevel.USER_MODE);
+        return Database.getPaginationCursorWithBinds(
+            buildSearchSoql(request, bindValues),
+            bindValues,
+            AccessLevel.USER_MODE
+        );
     }
 
     /**
@@ -73,19 +79,10 @@ public with sharing class ObjectRecordSearchSelector {
         // ID 件数より広い行を取得しないよう上限を設定
         bindValues.put('recordLimit', recordIds.size());
         // 許可済みオブジェクトと bind 名で削除対象取得 SOQL を組み立て
-        String soql = 'SELECT' +
-            ' Id ' +
-            'FROM ' +
-            objectApiName +
-            ' WHERE' +
-            ' Id IN :recordIds ' +
-            'LIMIT :recordLimit';
+        String soql =
+            'SELECT' + ' Id ' + 'FROM ' + objectApiName + ' WHERE' + ' Id IN :recordIds ' + 'LIMIT :recordLimit';
         // 画面利用者の権限で削除対象レコードだけを取得
-        List<SObject> records = Database.queryWithBinds(
-            soql,
-            bindValues,
-            AccessLevel.USER_MODE
-        );
+        List<SObject> records = Database.queryWithBinds(soql, bindValues, AccessLevel.USER_MODE);
         // 取得した未加工レコードを Controller へ返却
         return records;
     }
@@ -99,17 +96,12 @@ public with sharing class ObjectRecordSearchSelector {
         // 検索条件に応じて値を追加できる空の bind Map を作成
         Map<String, Object> bindValues = new Map<String, Object>();
         // Service が正規化した任意フィルターと項目権限がそろっているかを判定
-        Boolean shouldUseNameSearch = String.isNotBlank(
-                request.normalizedSearchTerm
-            ) &&
-            request.context.config.searchable;
+        Boolean shouldUseNameSearch =
+            String.isNotBlank(request.normalizedSearchTerm) && request.context.config.searchable;
         // 検索語が有効な場合だけ部分一致用の bind 値を設定
         if (shouldUseNameSearch) {
             // 利用者の検索語を SOQL 文字列へ埋め込まない
-            bindValues.put(
-                'nameSearchTerm',
-                '%' + request.normalizedSearchTerm + '%'
-            );
+            bindValues.put('nameSearchTerm', '%' + request.normalizedSearchTerm + '%');
         }
         return bindValues;
     }
@@ -120,18 +112,16 @@ public with sharing class ObjectRecordSearchSelector {
      * @param bindValues クエリに渡すバインド値
      * @return レコード検索用SOQL
      */
-    private String buildSearchSoql(ObjectRecordSearchQueryPlan.SearchQueryRequest request, Map<String, Object> bindValues) {
+    private String buildSearchSoql(
+        ObjectRecordSearchQueryPlan.SearchQueryRequest request,
+        Map<String, Object> bindValues
+    ) {
         // Name 相当項目と固定表示項目を SELECT 対象として取得
         List<String> queryFields = request.context.getQueryFieldApiNames();
         // 検証済み項目を SELECT 句のカンマ区切り文字列へ変換
         String selectedFields = String.join(queryFields, ', ');
         // 固定カタログで許可されたオブジェクトの基本 SOQL を作成
-        String query = 'SELECT' +
-            ' Id' +
-            ', ' +
-            selectedFields +
-            ' FROM ' +
-            request.context.config.objectApiName;
+        String query = 'SELECT' + ' Id' + ', ' + selectedFields + ' FROM ' + request.context.config.objectApiName;
         // 検索語とカーソルの複数条件を保持
         List<String> whereClauses = new List<String>();
         // ユーザーカードの集計と同じ有効範囲でページを確定
@@ -151,13 +141,13 @@ public with sharing class ObjectRecordSearchSelector {
             // 各条件を単一の WHERE 句へまとめる
             String joinedWhereClauses = String.join(whereClauses, ' AND ');
             // 検索条件を基本 SOQL へ追加
-            query += ' WHERE ' +
-                joinedWhereClauses;
+            query += ' WHERE ' + joinedWhereClauses;
         }
         // 検証済みの asc、desc を SOQL の表記へ変換
         String sortDirection = request.sortSpec.direction.toUpperCase();
         // Id を第 2 ソートキーにしてページング境界を安定化
-        String soql = query +
+        String soql =
+            query +
             ' ORDER BY ' +
             request.sortSpec.fieldApiName +
             ' ' +
@@ -166,5 +156,4 @@ public with sharing class ObjectRecordSearchSelector {
         // 利用者値を含まない動的 SOQL を実行処理へ返却
         return soql;
     }
-
 }

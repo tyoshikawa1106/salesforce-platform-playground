@@ -2,7 +2,6 @@
  * 取引先データ品質スキャン画面
  */
 public with sharing class AccountDataQualityScanSelector {
-
     // 品質判定に必要な取引先項目だけを固定順で取得するSOQL
     private static final String ACCOUNT_CURSOR_QUERY =
         'SELECT' +
@@ -56,13 +55,9 @@ public with sharing class AccountDataQualityScanSelector {
     public List<DataQualityScan__c> getActiveScans() {
         // Account を対象にした実行中スキャンだけを取得
         return [
-            SELECT
-                 Id
-                ,Status__c
-            FROM
-                DataQualityScan__c
-            WHERE
-                ActiveKey__c =: AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
+            SELECT Id, Status__c
+            FROM DataQualityScan__c
+            WHERE ActiveKey__c = :AccountDataQualityScanService.ACCOUNT_ACTIVE_KEY
             WITH USER_MODE
             LIMIT 1
         ];
@@ -77,20 +72,19 @@ public with sharing class AccountDataQualityScanSelector {
         // 利用者が参照できる直近スキャンだけを取得
         return [
             SELECT
-                 Id
-                ,Status__c
-                ,TotalCount__c
-                ,ProcessedCount__c
-                ,MissingPhoneCount__c
-                ,MissingIndustryCount__c
-                ,MissingAddressCount__c
-                ,MissingWebsiteCount__c
-                ,MissingAccountNumberCount__c
-                ,StartedAt__c
-                ,CompletedAt__c
-                ,ErrorMessage__c
-            FROM
-                DataQualityScan__c
+                Id,
+                Status__c,
+                TotalCount__c,
+                ProcessedCount__c,
+                MissingPhoneCount__c,
+                MissingIndustryCount__c,
+                MissingAddressCount__c,
+                MissingWebsiteCount__c,
+                MissingAccountNumberCount__c,
+                StartedAt__c,
+                CompletedAt__c,
+                ErrorMessage__c
+            FROM DataQualityScan__c
             WITH USER_MODE
             ORDER BY CreatedDate DESC
             LIMIT 1
@@ -111,23 +105,21 @@ public with sharing class AccountDataQualityScanSelector {
         // 指定 ID のスキャン管理レコードだけを取得
         return [
             SELECT
-                 Id
-                ,Status__c
-                ,ActiveKey__c
-                ,TotalCount__c
-                ,ProcessedCount__c
-                ,MissingPhoneCount__c
-                ,MissingIndustryCount__c
-                ,MissingAddressCount__c
-                ,MissingWebsiteCount__c
-                ,MissingAccountNumberCount__c
-                ,StartedAt__c
-                ,CompletedAt__c
-                ,ErrorMessage__c
-            FROM
-                DataQualityScan__c
-            WHERE
-                Id =: scanId
+                Id,
+                Status__c,
+                ActiveKey__c,
+                TotalCount__c,
+                ProcessedCount__c,
+                MissingPhoneCount__c,
+                MissingIndustryCount__c,
+                MissingAddressCount__c,
+                MissingWebsiteCount__c,
+                MissingAccountNumberCount__c,
+                StartedAt__c,
+                CompletedAt__c,
+                ErrorMessage__c
+            FROM DataQualityScan__c
+            WHERE Id = :scanId
             WITH USER_MODE
             LIMIT 1
         ];

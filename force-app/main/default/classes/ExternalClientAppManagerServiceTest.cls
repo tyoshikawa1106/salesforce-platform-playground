@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ExternalClientAppManagerServiceTest {
-
     private static ExternalClientAppManagerService service = new ExternalClientAppManagerService();
 
     private static ValidationFailures failures = new ValidationFailures();
@@ -22,7 +21,11 @@ private with sharing class ExternalClientAppManagerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // アプリの候補と指定IDの照合に失敗した場合は操作を拒否
-            Assert.isTrue(failures.applicationError(new List<Object>(), new Map<String, String>{ 'appId' => '../secret' }).contains('形式'));
+            Assert.isTrue(
+                failures.applicationError(new List<Object>(), new Map<String, String>{
+                    'appId' => '../secret'
+                }).contains('形式')
+            );
 
             // 15桁と18桁の同一IDを許可し、不一致を拒否
             List<Object> apps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
@@ -37,15 +40,16 @@ private with sharing class ExternalClientAppManagerServiceTest {
             for (String invalidId : new List<String>{ '0xI' + '0'.repeat(11) + '2', '', '../secret' }) {
                 input.put('confirmationId', invalidId);
                 Assert.isTrue(
-                        new Set<String>{
-                                '識別子の形式が不正です。',
-                                '選択したアプリと入力したIDが一致しません。IDを確認してください。'
-                            }
-                            .contains(failures.applicationError(apps, input))
+                    new Set<String>{
+                        '識別子の形式が不正です。',
+                        '選択したアプリと入力したIDが一致しません。IDを確認してください。'
+                    }.contains(failures.applicationError(apps, input))
                 );
             }
 
-            List<Object> unmatchedApps = new List<Object>{ new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' } };
+            List<Object> unmatchedApps = new List<Object>{
+                new Map<String, Object>{ 'id' => APP_ID, 'name' => 'Target' }
+            };
             Map<String, String> unmatchedInput = new Map<String, String>{
                 'appId' => APP_ID,
                 'confirmationId' => APP_ID,
@@ -64,16 +68,22 @@ private with sharing class ExternalClientAppManagerServiceTest {
     static void testRequireRequest() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            service.requireRequest(new Map<String, String>{ 'action' => 'apply', 'stageId' => STAGE_ID, 'stageState' => 'active' });
-            for (Map<String, String> invalid : new List<Map<String, String>>{
-                null, new Map<String, String>{ 'action' => 'deleteStage', 'stageId' => STAGE_ID },
-                new Map<String, String>{ 'action' => 'apply', 'stageId' => STAGE_ID, 'stageState' => 'unknown' }
-            }) {
+            service.requireRequest(new Map<String, String>{
+                'action' => 'apply',
+                'stageId' => STAGE_ID,
+                'stageState' => 'active'
+            });
+            for (
+                Map<String, String> invalid : new List<Map<String, String>>{
+                    null,
+                    new Map<String, String>{ 'action' => 'deleteStage', 'stageId' => STAGE_ID },
+                    new Map<String, String>{ 'action' => 'apply', 'stageId' => STAGE_ID, 'stageState' => 'unknown' }
+                }
+            ) {
                 try {
                     service.requireRequest(invalid);
                     Assert.fail();
-                }
-                catch (ExternalClientAppManagerService.ValidationException e) {
+                } catch (ExternalClientAppManagerService.ValidationException e) {
                     Assert.isTrue(e.getMessage().contains('操作'));
                 }
             }
@@ -133,7 +143,14 @@ private with sharing class ExternalClientAppManagerServiceTest {
     static void testRequireRotated() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            for (Map<String, Object> response : new List<Map<String, Object>>{ null, new Map<String, Object>{ 'state' => 'active' }, new Map<String, Object>(), new Map<String, Object>{ 'state' => '   ' } }) {
+            for (
+                Map<String, Object> response : new List<Map<String, Object>>{
+                    null,
+                    new Map<String, Object>{ 'state' => 'active' },
+                    new Map<String, Object>(),
+                    new Map<String, Object>{ 'state' => '   ' }
+                }
+            ) {
                 try {
                     stages.requireRotated(response);
                     Assert.fail();
@@ -154,12 +171,12 @@ private with sharing class ExternalClientAppManagerServiceTest {
             Test.startTest();
             stages.requireEmptyStages(new List<Object>());
 
-                try {
-                    stages.requireEmptyStages(new List<Object>{ new Map<String, Object>{ 'state' => 'active' } });
-                    Assert.fail();
-                } catch (ExternalClientAppManagerService.ValidationException e) {
-                    Assert.isTrue(e.getMessage().contains('手動で削除'));
-                }
+            try {
+                stages.requireEmptyStages(new List<Object>{ new Map<String, Object>{ 'state' => 'active' } });
+                Assert.fail();
+            } catch (ExternalClientAppManagerService.ValidationException e) {
+                Assert.isTrue(e.getMessage().contains('手動で削除'));
+            }
             Test.stopTest();
         }
     }
@@ -195,19 +212,17 @@ private with sharing class ExternalClientAppManagerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 公開するステージの属性を限定し、有効期限の未設定を保持
-            List<Object> publishedStages = view.getStages(
-                new Map<String, Object>{
-                    'stagedCredentials' => new List<Object>{
-                        new Map<String, Object>{
-                            'id' => STAGE_ID,
-                            'state' => 'active',
-                            'key' => 'PRIVATE',
-                            'secret' => 'PRIVATE',
-                            'expirationDate' => '2026-12-01T00:00:00Z'
-                        }
+            List<Object> publishedStages = view.getStages(new Map<String, Object>{
+                'stagedCredentials' => new List<Object>{
+                    new Map<String, Object>{
+                        'id' => STAGE_ID,
+                        'state' => 'active',
+                        'key' => 'PRIVATE',
+                        'secret' => 'PRIVATE',
+                        'expirationDate' => '2026-12-01T00:00:00Z'
                     }
                 }
-            );
+            });
             Assert.areEqual(1, publishedStages.size());
             Assert.areEqual(
                 new Set<String>{ 'id', 'state', 'expirationDate' },
@@ -215,8 +230,12 @@ private with sharing class ExternalClientAppManagerServiceTest {
             );
             Assert.isFalse(JSON.serialize(publishedStages).contains('PRIVATE'));
 
-            List<Object> valid = view.getStages(new Map<String, Object>{ 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null } } });
-            Assert.isNull(((Map<String, Object>)valid[0]).get('expirationDate'));
+            List<Object> valid = view.getStages(new Map<String, Object>{
+                'stagedCredentials' => new List<Object>{
+                    new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active', 'expirationDate' => null }
+                }
+            });
+            Assert.isNull(((Map<String, Object>) valid[0]).get('expirationDate'));
 
             // 不正なステージ一覧の応答を拒否
             for (Map<String, Object> invalid : failures.invalidResponses()) {
@@ -239,30 +258,28 @@ private with sharing class ExternalClientAppManagerServiceTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // 操作対象のアプリだけを候補に含める
-            List<Object> eligibleApplications = view.getApplications(
-                new Map<String, Object>{
-                    'done' => false,
-                    'totalSize' => 201,
-                    'records' => new List<Object>{
-                        new Map<String, Object>{
-                            'Id' => APP_ID,
-                            'DeveloperName' => 'ExternalClientAppManager',
-                            'DistributionState' => 'Local'
-                        },
-                        new Map<String, Object>{
-                            'Id' => APP_ID,
-                            'DeveloperName' => 'Package',
-                            'DistributionState' => 'Packaged'
-                        },
-                        new Map<String, Object>{
-                            'Id' => APP_ID,
-                            'DeveloperName' => 'Target',
-                            'MasterLabel' => '対象',
-                            'DistributionState' => 'Local'
-                        }
+            List<Object> eligibleApplications = view.getApplications(new Map<String, Object>{
+                'done' => false,
+                'totalSize' => 201,
+                'records' => new List<Object>{
+                    new Map<String, Object>{
+                        'Id' => APP_ID,
+                        'DeveloperName' => 'ExternalClientAppManager',
+                        'DistributionState' => 'Local'
+                    },
+                    new Map<String, Object>{
+                        'Id' => APP_ID,
+                        'DeveloperName' => 'Package',
+                        'DistributionState' => 'Packaged'
+                    },
+                    new Map<String, Object>{
+                        'Id' => APP_ID,
+                        'DeveloperName' => 'Target',
+                        'MasterLabel' => '対象',
+                        'DistributionState' => 'Local'
                     }
                 }
-            );
+            });
             Assert.areEqual(1, eligibleApplications.size());
             Assert.areEqual('Target', ((Map<String, Object>) eligibleApplications[0]).get('name'));
 
@@ -288,13 +305,11 @@ private with sharing class ExternalClientAppManagerServiceTest {
             Test.startTest();
             String path = service.buildStagePath(
                 APP_ID,
-                view.getConsumers(
-                    new Map<String, Object>{
-                        'consumers' => new List<Object>{
-                            new Map<String, Object>{ 'id' => CONSUMER_ID, 'key' => 'PRIVATE' }
-                        }
+                view.getConsumers(new Map<String, Object>{
+                    'consumers' => new List<Object>{
+                        new Map<String, Object>{ 'id' => CONSUMER_ID, 'key' => 'PRIVATE' }
                     }
-                )
+                })
             );
             Assert.areEqual(
                 '/services/data/v68.0/apps/oauth/credentials/' + APP_ID + '/' + CONSUMER_ID + '/staged',
@@ -303,13 +318,12 @@ private with sharing class ExternalClientAppManagerServiceTest {
 
             Assert.isTrue(failures.stagePathError(APP_ID, new List<Object>()).contains('一意'));
 
-            Assert.isTrue(failures.stagePathError(
-                    APP_ID,
-                    new List<Object>{
-                        new Map<String, Object>{ 'id' => CONSUMER_ID },
-                        new Map<String, Object>{ 'id' => CONSUMER_ID }
-                    }
-                ).contains('一意'));
+            Assert.isTrue(
+                failures.stagePathError(APP_ID, new List<Object>{
+                    new Map<String, Object>{ 'id' => CONSUMER_ID },
+                    new Map<String, Object>{ 'id' => CONSUMER_ID }
+                }).contains('一意')
+            );
             Test.stopTest();
         }
     }
@@ -345,7 +359,11 @@ private with sharing class ExternalClientAppManagerServiceTest {
         System.runAs(testAdminUser) {
             Map<String, Object> row = new Map<String, Object>{ 'id' => STAGE_ID, 'state' => 'active' };
             List<Object> rows = new List<Object>{ row };
-            Map<String, String> input = new Map<String, String>{ 'action' => 'apply', 'stageId' => STAGE_ID, 'stageState' => 'active' };
+            Map<String, String> input = new Map<String, String>{
+                'action' => 'apply',
+                'stageId' => STAGE_ID,
+                'stageState' => 'active'
+            };
             Test.startTest();
             stages.requireStage(rows, input);
             row.put('state', 'rotated');
@@ -400,7 +418,6 @@ private with sharing class ExternalClientAppManagerServiceTest {
      * 外部クライアントアプリ認証管理画面
      */
     private class ValidationFailures {
-
         /**
          * 一覧の応答形式を検証する入力
          * @return 一覧の欠落、型の不一致、要素の欠落を表す応答
@@ -408,9 +425,23 @@ private with sharing class ExternalClientAppManagerServiceTest {
         private List<Map<String, Object>> invalidResponses() {
             return new List<Map<String, Object>>{
                 null,
-                new Map<String, Object>{ 'records' => 'invalid', 'consumers' => 'invalid', 'stagedCredentials' => 'invalid' },
-                new Map<String, Object>{ 'records' => new List<Object>{ null }, 'consumers' => new List<Object>{ null }, 'stagedCredentials' => new List<Object>{ null } },
-                new Map<String, Object>{ 'records' => new List<Object>{ new Map<String, Object>() }, 'consumers' => new List<Object>{ new Map<String, Object>() }, 'stagedCredentials' => new List<Object>{ new Map<String, Object>{ 'id' => STAGE_ID, 'state' => '   ' } } }
+                new Map<String, Object>{
+                    'records' => 'invalid',
+                    'consumers' => 'invalid',
+                    'stagedCredentials' => 'invalid'
+                },
+                new Map<String, Object>{
+                    'records' => new List<Object>{ null },
+                    'consumers' => new List<Object>{ null },
+                    'stagedCredentials' => new List<Object>{ null }
+                },
+                new Map<String, Object>{
+                    'records' => new List<Object>{ new Map<String, Object>() },
+                    'consumers' => new List<Object>{ new Map<String, Object>() },
+                    'stagedCredentials' => new List<Object>{
+                        new Map<String, Object>{ 'id' => STAGE_ID, 'state' => '   ' }
+                    }
+                }
             };
         }
 

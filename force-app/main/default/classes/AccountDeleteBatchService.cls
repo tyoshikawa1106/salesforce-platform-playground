@@ -2,7 +2,6 @@
  * 取引先一括削除バッチ
  */
 public with sharing class AccountDeleteBatchService {
-
     /**
      * 削除を開始できない理由
      * @param permissions 実行者の実効権限
@@ -54,7 +53,11 @@ public with sharing class AccountDeleteBatchService {
      * @param permissions この処理単位での実効権限
      * @return 開始可否と拒否理由を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkStartConditions(AccountDeleteBatchWrapper current, List<AsyncApexJob> others, List<UserPermissionAccess> permissions) {
+    public AccountDeleteBatchWrapper checkStartConditions(
+        AccountDeleteBatchWrapper current,
+        List<AsyncApexJob> others,
+        List<UserPermissionAccess> permissions
+    ) {
         // 開始時の実環境と権限による判定結果を反映
         String reason = getBlockMessage(permissions);
         // 環境・権限が許可されていても他の削除が進行中なら対象を取得しない
@@ -91,7 +94,11 @@ public with sharing class AccountDeleteBatchService {
      * @param permissions この処理単位での実効権限
      * @return 実行可否と集計結果を設定した新しいWrapper
      */
-    public AccountDeleteBatchWrapper checkExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts, List<UserPermissionAccess> permissions) {
+    public AccountDeleteBatchWrapper checkExecutionConditions(
+        AccountDeleteBatchWrapper current,
+        List<Account> accounts,
+        List<UserPermissionAccess> permissions
+    ) {
         // 削除直前に実環境と権限を再確認して反映
         String blockMessage = getBlockMessage(permissions);
         // 拒否理由と今回の対象をもとに累計を反映した結果を返す
@@ -106,7 +113,11 @@ public with sharing class AccountDeleteBatchService {
      * @return 実行可否と集計結果を設定した新しいWrapper
      */
     @TestVisible
-    private AccountDeleteBatchWrapper applyExecutionConditions(AccountDeleteBatchWrapper current, List<Account> accounts, String blockMessage) {
+    private AccountDeleteBatchWrapper applyExecutionConditions(
+        AccountDeleteBatchWrapper current,
+        List<Account> accounts,
+        String blockMessage
+    ) {
         // 入力の状態を変更せず実行可否を反映
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
         // 前のスコープの判定に依存せず今回の判定結果で置き換える
@@ -114,7 +125,10 @@ public with sharing class AccountDeleteBatchService {
         if (String.isNotEmpty(wrapper.errorMessage)) {
             // 今回の対象を削除できないため全件を失敗に加算
             wrapper.failureCount += accounts.size();
-            wrapper.errorCounts.put('EXECUTION_BLOCKED', (wrapper.errorCounts.get('EXECUTION_BLOCKED') ?? 0) + accounts.size());
+            wrapper.errorCounts.put(
+                'EXECUTION_BLOCKED',
+                (wrapper.errorCounts.get('EXECUTION_BLOCKED') ?? 0) + accounts.size()
+            );
         }
         // メインクラスへ実行可否と集計値を返す
         return wrapper;
@@ -126,7 +140,10 @@ public with sharing class AccountDeleteBatchService {
      * @param current これまでの集計結果
      * @return 今回の結果を加算した新しい集計結果
      */
-    public AccountDeleteBatchWrapper aggregateDeleteResults(List<Database.DeleteResult> results, AccountDeleteBatchWrapper current) {
+    public AccountDeleteBatchWrapper aggregateDeleteResults(
+        List<Database.DeleteResult> results,
+        AccountDeleteBatchWrapper current
+    ) {
         AccountDeleteBatchWrapper wrapper = new AccountDeleteBatchWrapper(current);
         // 削除結果ごとに成否を判定し、失敗した取引先の情報は保持しない
         for (Database.DeleteResult result : results) {
@@ -189,9 +206,13 @@ public with sharing class AccountDeleteBatchService {
             details.add(count > 0 ? code + ': ' + count + '件' : code);
         }
         String errorText = details.isEmpty() ? 'なし' : String.join(details, '\n');
-        return '【集計結果】\n削除成功件数（確定済み）: ' + wrapper.successCount +
-            '\n削除失敗件数（確定済み）: ' + wrapper.failureCount +
-            '\nジョブID: ' + job.Id +
+        return (
+            '【集計結果】\n削除成功件数（確定済み）: ' +
+            wrapper.successCount +
+            '\n削除失敗件数（確定済み）: ' +
+            wrapper.failureCount +
+            '\nジョブID: ' +
+            job.Id +
             '\n件数は個人取引先を含むAccount単位です。連動削除された関連レコードは含みません。' +
             '\n\n【実行条件】' +
             '\n・実行可能な環境: Scratch Org・Sandbox' +
@@ -199,7 +220,9 @@ public with sharing class AccountDeleteBatchService {
             '\n・削除対象: バッチ開始時に実行ユーザーが参照できる取引先全件（法人・個人取引先を含む）' +
             '\n・削除時の権限: 実行ユーザーのレコード削除権限を適用' +
             '\n・削除方式: 通常削除（ごみ箱の完全削除は行わない）' +
-            '\n\n【エラーコード別の件数】\n' + errorText;
+            '\n\n【エラーコード別の件数】\n' +
+            errorText
+        );
     }
 
     /**

@@ -3,8 +3,8 @@
  */
 @IsTest
 private with sharing class AccountMassUpdateWrapperTest {
-
-    private static AccountMassUpdateWrapper.AccountSaveResult saveResult = new AccountMassUpdateWrapper.AccountSaveResult();
+    private static AccountMassUpdateWrapper.AccountSaveResult saveResult =
+        new AccountMassUpdateWrapper.AccountSaveResult();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -39,9 +39,10 @@ private with sharing class AccountMassUpdateWrapperTest {
         System.runAs(testAdminUser) {
             Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
-                '{"statusCode":"REQUIRED_FIELD_MISSING","message":"A different reason for the same code","fields":[]}]}', Database.SaveResult.class
+                    '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
+                    '{"statusCode":"REQUIRED_FIELD_MISSING","message":"Name is required","fields":["Name"]},' +
+                    '{"statusCode":"REQUIRED_FIELD_MISSING","message":"A different reason for the same code","fields":[]}]}',
+                Database.SaveResult.class
             );
             Test.startTest();
             List<String> reasons = saveResult.describeAccountSave(result.getErrors()).split('\n');

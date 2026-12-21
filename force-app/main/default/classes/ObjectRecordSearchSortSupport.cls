@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchSortSupport {
-
     private static final String SORT_ASCENDING = 'asc';
     private static final String SORT_DESCENDING = 'desc';
 
@@ -20,9 +19,7 @@ public with sharing class ObjectRecordSearchSortSupport {
         }
         // 許可済み項目だけをソート対象に採用
         String fieldApiName = getSortFieldApiName(context, request);
-        Schema.DescribeFieldResult fieldDescribe = context.getAllowedFieldDescribe(
-            fieldApiName
-        );
+        Schema.DescribeFieldResult fieldDescribe = context.getAllowedFieldDescribe(fieldApiName);
         // ソート不可項目は Name 相当項目へフォールバック
         Boolean isFieldSortable = fieldDescribe.isSortable();
         if (!isFieldSortable) {
@@ -40,12 +37,13 @@ public with sharing class ObjectRecordSearchSortSupport {
      * @param request 操作要求と対象条件
      * @return 並べ替えに使用する項目API名
      */
-    private static String getSortFieldApiName(ObjectRecordSearchContext context, ObjectRecordSearchRequestWrapper request) {
+    private static String getSortFieldApiName(
+        ObjectRecordSearchContext context,
+        ObjectRecordSearchRequestWrapper request
+    ) {
         // リクエスト指定が許可済みでない場合は Name 相当項目で並べる
         Set<String> allowedFieldApiNames = context.getAllowedFieldApiNames();
-        Boolean hasAllowedSortField = allowedFieldApiNames.contains(
-            request?.sortBy
-        );
+        Boolean hasAllowedSortField = allowedFieldApiNames.contains(request?.sortBy);
         return hasAllowedSortField ? request.sortBy : context.config.nameFieldApiName;
     }
 
@@ -64,9 +62,7 @@ public with sharing class ObjectRecordSearchSortSupport {
      * 汎用レコード検索画面
      */
     public class SortSpec {
-
         public String fieldApiName = '';
         public String direction = '';
     }
-
 }

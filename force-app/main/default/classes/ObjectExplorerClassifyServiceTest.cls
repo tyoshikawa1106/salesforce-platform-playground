@@ -3,10 +3,10 @@
  */
 @IsTest
 private with sharing class ObjectExplorerClassifyServiceTest {
-
     private static ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
 
-    private static ObjectExplorerClassifyService.Preparation preparation = new ObjectExplorerClassifyService.Preparation();
+    private static ObjectExplorerClassifyService.Preparation preparation =
+        new ObjectExplorerClassifyService.Preparation();
     private static ObjectExplorerClassifyService.SaveResults results = new ObjectExplorerClassifyService.SaveResults();
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
@@ -31,7 +31,8 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             ObjectExplorerClassifyService.FieldContext pending = context(false);
             pending.sent = true;
             List<ObjectExplorerClassifyService.FieldContext> rejected = results.applyUpdateResults(
-                new List<ObjectExplorerClassifyService.FieldContext>{pending}, new Map<String, String>{'Account.Name' => '拒否'}
+                new List<ObjectExplorerClassifyService.FieldContext>{ pending },
+                new Map<String, String>{ 'Account.Name' => '拒否' }
             );
             Assert.areEqual('[OE-SAVE-REJECTED] APIによる更新拒否：拒否', rejected[0].result.get('message'));
             Assert.isFalse(pending.completed);
@@ -87,9 +88,11 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Assert.areEqual('維持', current.get('label'));
 
             // 分類の未設定値の正規化と保存済み空白値の保持
-            Map<String, Object> missing = service.createSnapshot(new Map<String, Object>{'complianceGroup' => null});
-            Map<String, Object> empty = service.createSnapshot(new Map<String, Object>{'complianceGroup' => ''});
-            Map<String, Object> whitespace = service.createSnapshot(new Map<String, Object>{'complianceGroup' => '  '});
+            Map<String, Object> missing = service.createSnapshot(new Map<String, Object>{ 'complianceGroup' => null });
+            Map<String, Object> empty = service.createSnapshot(new Map<String, Object>{ 'complianceGroup' => '' });
+            Map<String, Object> whitespace = service.createSnapshot(new Map<String, Object>{
+                'complianceGroup' => '  '
+            });
 
             Assert.areEqual('', missing.get('complianceGroup'));
             Assert.areEqual(missing, empty);
@@ -122,7 +125,11 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             // 編集中の分類変更を拒否
             Map<String, Object> conflictOriginal = service.createSnapshot(new Map<String, Object>());
             try {
-                service.prepareUpdate(new Map<String, Object>{ 'complianceGroup' => 'PII' }, conflictOriginal, conflictOriginal);
+                service.prepareUpdate(
+                    new Map<String, Object>{ 'complianceGroup' => 'PII' },
+                    conflictOriginal,
+                    conflictOriginal
+                );
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('変更'));
@@ -192,7 +199,10 @@ private with sharing class ObjectExplorerClassifyServiceTest {
 
             // 所有者の競合を拒否
             ObjectExplorerClassifyService.FieldContext conflictSource = context(false);
-            ((Map<String, Object>) conflictSource.change.get('original')).put('ownerId', String.valueOf(testAdminUser.Id));
+            ((Map<String, Object>) conflictSource.change.get('original')).put(
+                'ownerId',
+                String.valueOf(testAdminUser.Id)
+            );
             try {
                 preparation.prepareField(conflictSource, nativeRow(), new Map<Id, SObject>());
                 Assert.fail();
@@ -298,7 +308,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             ObjectExplorerClassifyService.UpdateRequest request = results.selectUpdates(
                 new List<ObjectExplorerClassifyService.FieldContext>{ pending }
             );
-            Assert.areEqual(new Set<String>{'Account.Name'}, request.fields.keySet());
+            Assert.areEqual(new Set<String>{ 'Account.Name' }, request.fields.keySet());
             Assert.areEqual(pending.metadata, request.fields.get('Account.Name'));
             Assert.isTrue(request.contexts[0].sent);
             Assert.isFalse(pending.sent);
@@ -381,20 +391,29 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         ObjectExplorerClassifyService.FieldContext completed = new ObjectExplorerClassifyService.FieldContext(pending);
         completed.fieldName = 'Phone';
         completed.completed = true;
-        completed.result = new Map<String, Object>{'apiName' => 'Phone', 'success' => true};
+        completed.result = new Map<String, Object>{ 'apiName' => 'Phone', 'success' => true };
         ObjectExplorerClassifyService.FieldContext unchanged = context(false);
         unchanged.fieldName = 'Description';
         ObjectExplorerClassifyService.FieldContext custom = new ObjectExplorerClassifyService.FieldContext(pending);
         custom.fieldName = 'Custom__c';
         custom.customField = true;
-        List<ObjectExplorerClassifyService.FieldContext> contexts = new List<ObjectExplorerClassifyService.FieldContext>{custom, pending, completed, unchanged};
+        List<ObjectExplorerClassifyService.FieldContext> contexts =
+            new List<ObjectExplorerClassifyService.FieldContext>{ custom, pending, completed, unchanged };
         System.runAs(testAdminUser) {
             Test.startTest();
             ObjectExplorerClassifyService.UpdateRequest request = results.selectUpdates(contexts);
-            List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(request, new SalesforceApiClient.IntegrationException('一括通信失敗'));
-            SalesforceApiClient.IntegrationException budget = new SalesforceApiClient.IntegrationException('[OE-API-BUDGET] API待ち時間の上限');
+            List<ObjectExplorerClassifyService.FieldContext> updated = results.failUpdates(
+                request,
+                new SalesforceApiClient.IntegrationException('一括通信失敗')
+            );
+            SalesforceApiClient.IntegrationException budget = new SalesforceApiClient.IntegrationException(
+                '[OE-API-BUDGET] API待ち時間の上限'
+            );
             List<ObjectExplorerClassifyService.FieldContext> unsent = results.failUpdates(request, budget);
-            List<ObjectExplorerClassifyService.FieldContext> unverified = results.failPendingFields(request.contexts, budget);
+            List<ObjectExplorerClassifyService.FieldContext> unverified = results.failPendingFields(
+                request.contexts,
+                budget
+            );
             Test.stopTest();
             Assert.isFalse(unsent[0].sent);
             Assert.isTrue(String.valueOf(unsent[1].result.get('message')).contains('[OE-SAVE-PRECHECK]'));
@@ -424,9 +443,14 @@ private with sharing class ObjectExplorerClassifyServiceTest {
         unchanged.expected = unchanged.original;
         ObjectExplorerClassifyService.FieldContext standard = new ObjectExplorerClassifyService.FieldContext(changed);
         standard.customField = false;
-        List<ObjectExplorerClassifyService.FieldContext> contexts = new List<ObjectExplorerClassifyService.FieldContext>{
-            changed, completed, unchanged, standard, new ObjectExplorerClassifyService.FieldContext(changed)
-        };
+        List<ObjectExplorerClassifyService.FieldContext> contexts =
+            new List<ObjectExplorerClassifyService.FieldContext>{
+                changed,
+                completed,
+                unchanged,
+                standard,
+                new ObjectExplorerClassifyService.FieldContext(changed)
+            };
 
         contexts[0].fieldName = 'First__c';
         contexts[4].fieldName = 'Second__c';
@@ -434,7 +458,7 @@ private with sharing class ObjectExplorerClassifyServiceTest {
             Test.startTest();
             Map<String, Integer> indexes = results.getCustomReadIndexes(contexts);
             Test.stopTest();
-            Assert.areEqual(new Map<String,Integer>{'Account.First__c'=>0,'Account.Second__c'=>4}, indexes);
+            Assert.areEqual(new Map<String, Integer>{ 'Account.First__c' => 0, 'Account.Second__c' => 4 }, indexes);
             Assert.isFalse(changed.sent);
             Assert.areEqual(5, contexts.size());
         }

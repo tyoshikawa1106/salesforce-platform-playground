@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SalesforceApiProtocolTest {
-
     private static SalesforceApiProtocol.RecordReader reader = new SalesforceApiProtocol.RecordReader();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -20,8 +19,15 @@ private with sharing class SalesforceApiProtocolTest {
             String escaped = url.replace('&next=', '&amp;next=');
             Assert.areEqual(url, SalesforceApiProtocol.getOrganizationAuthenticationUrl(url));
             Assert.areEqual(url, SalesforceApiProtocol.getOrganizationAuthenticationUrl(escaped));
-            Assert.areEqual(url, SalesforceApiProtocol.getOrganizationAuthenticationUrl(EncodingUtil.urlEncode(escaped, 'UTF-8')));
-            Assert.isNull(SalesforceApiProtocol.getOrganizationAuthenticationUrl(EncodingUtil.urlEncode(origin + '.invalid/auth', 'UTF-8')));
+            Assert.areEqual(
+                url,
+                SalesforceApiProtocol.getOrganizationAuthenticationUrl(EncodingUtil.urlEncode(escaped, 'UTF-8'))
+            );
+            Assert.isNull(
+                SalesforceApiProtocol.getOrganizationAuthenticationUrl(
+                    EncodingUtil.urlEncode(origin + '.invalid/auth', 'UTF-8')
+                )
+            );
             Test.stopTest();
         }
     }
@@ -36,21 +42,36 @@ private with sharing class SalesforceApiProtocolTest {
             // 業務エラーの公開メッセージ
             AuraHandledException businessOriginal = new AuraHandledException('入力が不正です。');
             businessOriginal.setMessage('入力が不正です。');
-            AuraHandledException businessResult = SalesforceApiProtocol.createPublicException(businessOriginal, '接続確認', SalesforceApiProtocol.Publication.CONTROLLED);
+            AuraHandledException businessResult = SalesforceApiProtocol.createPublicException(
+                businessOriginal,
+                '接続確認',
+                SalesforceApiProtocol.Publication.CONTROLLED
+            );
             Assert.areEqual('接続確認：入力が不正です。', businessResult.getMessage());
 
             // 処理段階と公開可能な原因だけを例外に含める
             // 連携エラーの公開メッセージ
             Exception integrationOriginal = new SalesforceApiClient.IntegrationException('HTTP 401');
-            AuraHandledException integrationResult = SalesforceApiProtocol.createPublicException(integrationOriginal, '接続確認', SalesforceApiProtocol.Publication.CONTROLLED);
+            AuraHandledException integrationResult = SalesforceApiProtocol.createPublicException(
+                integrationOriginal,
+                '接続確認',
+                SalesforceApiProtocol.Publication.CONTROLLED
+            );
 
             Assert.areEqual('接続確認：HTTP 401', integrationResult.getMessage());
 
             // 想定外の例外メッセージの非公開
             integrationOriginal = new QueryException('PRIVATE_QUERY');
-            integrationResult = SalesforceApiProtocol.createPublicException(integrationOriginal, '接続確認', SalesforceApiProtocol.Publication.INTERNAL);
+            integrationResult = SalesforceApiProtocol.createPublicException(
+                integrationOriginal,
+                '接続確認',
+                SalesforceApiProtocol.Publication.INTERNAL
+            );
 
-            Assert.areEqual('接続確認：処理に失敗しました。参照権限とAPI連携設定を確認してください。', integrationResult.getMessage());
+            Assert.areEqual(
+                '接続確認：処理に失敗しました。参照権限とAPI連携設定を確認してください。',
+                integrationResult.getMessage()
+            );
             Test.stopTest();
         }
     }
@@ -113,13 +134,21 @@ private with sharing class SalesforceApiProtocolTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             Dom.Document soap = new Dom.Document();
-            soap.load('<result xmlns="http://soap.sforce.com/2006/04/metadata"><errors>' +
-                '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode><fields>FieldOrColumn</fields>' +
-                '</errors></result>');
-            Assert.isTrue(SalesforceApiProtocol.getMetadataUpdateError(soap.getRootElement()).contains('FieldOrColumn'));
+            soap.load(
+                '<result xmlns="http://soap.sforce.com/2006/04/metadata"><errors>' +
+                    '<statusCode>INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST</statusCode><fields>FieldOrColumn</fields>' +
+                    '</errors></result>'
+            );
+            Assert.isTrue(
+                SalesforceApiProtocol.getMetadataUpdateError(soap.getRootElement()).contains('FieldOrColumn')
+            );
             soap = new Dom.Document();
             soap.load('<result xmlns="http://soap.sforce.com/2006/04/metadata"/>');
-            Assert.isTrue(SalesforceApiProtocol.getMetadataUpdateError(soap.getRootElement()).contains('UNRECOGNIZED_API_ERROR_CODE'));
+            Assert.isTrue(
+                SalesforceApiProtocol.getMetadataUpdateError(soap.getRootElement()).contains(
+                    'UNRECOGNIZED_API_ERROR_CODE'
+                )
+            );
             Test.stopTest();
         }
     }
@@ -172,8 +201,7 @@ private with sharing class SalesforceApiProtocolTest {
                 try {
                     reader.readResponse(value);
                     Assert.fail();
-                }
-                catch (SalesforceApiClient.IntegrationException e) {
+                } catch (SalesforceApiClient.IntegrationException e) {
                     Assert.isTrue(e.getMessage().contains('OE-API-RESPONSE'));
                 }
             }
@@ -188,16 +216,32 @@ private with sharing class SalesforceApiProtocolTest {
     static void testReadAuditRecords() {
         System.runAs(testAdminUser) {
             Map<String, Object> row = new Map<String, Object>{ 'Id' => 'field', 'CreatedById' => null };
-            Map<String, Object> response = new Map<String, Object>{ 'done' => true, 'records' => new List<Object>{ row } };
+            Map<String, Object> response = new Map<String, Object>{
+                'done' => true,
+                'records' => new List<Object>{ row }
+            };
             Test.startTest();
-            Assert.isTrue(reader.readAuditRecords(new Map<String, Object>{ 'done' => true, 'records' => new List<Object>() }).isEmpty());
+            Assert.isTrue(
+                reader.readAuditRecords(new Map<String, Object>{
+                    'done' => true,
+                    'records' => new List<Object>()
+                }).isEmpty()
+            );
             Assert.areEqual(row, reader.readAuditRecords(response)[0]);
-            for (Map<String, Object> invalid : new List<Map<String, Object>>{ null, new Map<String, Object>{ 'done' => false } }) {
+            for (
+                Map<String, Object> invalid : new List<Map<String, Object>>{
+                    null,
+                    new Map<String, Object>{ 'done' => false }
+                }
+            ) {
                 try {
                     reader.readAuditRecords(invalid);
                     Assert.fail();
                 } catch (AuraHandledException e) {
-                    Assert.areEqual('項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。', e.getMessage());
+                    Assert.areEqual(
+                        '項目の作成・更新情報をすべて取得できませんでした。もう一度お試しください。',
+                        e.getMessage()
+                    );
                 }
             }
             for (Object invalidRow : new List<Object>{ null, new Map<String, Object>{ 'Id' => '' } }) {
@@ -225,8 +269,7 @@ private with sharing class SalesforceApiProtocolTest {
                 try {
                     reader.parseArray(value, 20, '入力不正');
                     Assert.fail();
-                }
-                catch (AuraHandledException e) {
+                } catch (AuraHandledException e) {
                     Assert.areEqual('入力不正', e.getMessage());
                 }
             }
@@ -243,8 +286,15 @@ private with sharing class SalesforceApiProtocolTest {
             Test.startTest();
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(null, new Set<String>{ 'id' }));
             Assert.isFalse(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>(), null));
-            Assert.isFalse(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>{ 'id' => '  ' }, new Set<String>{ 'id' }));
-            Assert.isTrue(SalesforceApiProtocol.hasRequiredText(new Map<String, Object>{ 'id' => 'value', 'optional' => null }, new Set<String>{ 'id' }));
+            Assert.isFalse(
+                SalesforceApiProtocol.hasRequiredText(new Map<String, Object>{ 'id' => '  ' }, new Set<String>{ 'id' })
+            );
+            Assert.isTrue(
+                SalesforceApiProtocol.hasRequiredText(
+                    new Map<String, Object>{ 'id' => 'value', 'optional' => null },
+                    new Set<String>{ 'id' }
+                )
+            );
             Test.stopTest();
         }
     }

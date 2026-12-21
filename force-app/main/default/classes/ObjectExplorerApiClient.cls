@@ -2,7 +2,6 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerApiClient {
-
     private ObjectExplorerFieldService fieldService = new ObjectExplorerFieldService();
 
     private SalesforceApiClient client = new SalesforceApiClient();
@@ -60,10 +59,23 @@ public with sharing class ObjectExplorerApiClient {
         Map<String, Map<String, Object>> records = new Map<String, Map<String, Object>>();
         for (String fullName : this.customDefinitions.keySet()) {
             Map<String, Object> metadata = new Map<String, Object>();
-            for (String key : new List<String>{'businessOwnerUser', 'businessOwnerGroup', 'businessStatus', 'complianceGroup', 'securityClassification'}) {
-                metadata.put(key, this.customDefinitions.get(fullName).getChildElement(key, 'http://soap.sforce.com/2006/04/metadata')?.getText());
+            for (
+                String key : new List<String>{
+                    'businessOwnerUser',
+                    'businessOwnerGroup',
+                    'businessStatus',
+                    'complianceGroup',
+                    'securityClassification'
+                }
+            ) {
+                metadata.put(
+                    key,
+                    this.customDefinitions.get(fullName)
+                        .getChildElement(key, 'http://soap.sforce.com/2006/04/metadata')
+                        ?.getText()
+                );
             }
-            records.put(fullName, new Map<String, Object>{'FullName' => fullName, 'Metadata' => metadata});
+            records.put(fullName, new Map<String, Object>{ 'FullName' => fullName, 'Metadata' => metadata });
         }
         return records;
     }
@@ -87,7 +99,8 @@ public with sharing class ObjectExplorerApiClient {
             requireFullName(objectName + '.' + name);
             names.add('\'' + name + '\'');
         }
-        String query = 'SELECT' +
+        String query =
+            'SELECT' +
             ' DurableId' +
             ', QualifiedApiName' +
             ', ComplianceGroup' +
@@ -97,9 +110,16 @@ public with sharing class ObjectExplorerApiClient {
             'FROM' +
             ' FieldDefinition ' +
             'WHERE' +
-            ' EntityDefinition.QualifiedApiName = \''
-            + String.escapeSingleQuotes(objectName) + '\' AND QualifiedApiName IN (' + String.join(names, ',') + ')';
-        Map<String, Object> response = this.client.request('query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'), 'GET', null);
+            ' EntityDefinition.QualifiedApiName = \'' +
+            String.escapeSingleQuotes(objectName) +
+            '\' AND QualifiedApiName IN (' +
+            String.join(names, ',') +
+            ')';
+        Map<String, Object> response = this.client.request(
+            'query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'),
+            'GET',
+            null
+        );
         // 件数・属性・項目名の照合を通信処理から分離
         return new ObjectExplorerApiProtocol.RecordReader().readClassifyData(response, fieldNames);
     }
@@ -132,7 +152,7 @@ public with sharing class ObjectExplorerApiClient {
         MetadataApiSoapCodec codec = new MetadataApiSoapCodec();
         String body = new ObjectExplorerApiProtocol.CustomFieldCodec().createUpdateRequest(fields, definitions);
         HttpResponse response = this.client.sendMetadataUpdate(body);
-        if (new Set<Integer>{401, 403, 429}.contains(response.getStatusCode())) {
+        if (new Set<Integer>{ 401, 403, 429 }.contains(response.getStatusCode())) {
             // 更新が拒否されたことを送信結果不明のエラーと区別
             throw new SalesforceApiClient.RejectedUpdateException(SalesforceApiProtocol.getHttpMessage(response));
         }

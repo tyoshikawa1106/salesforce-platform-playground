@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SandboxApexSchedulerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -16,14 +15,9 @@ private with sharing class SandboxApexSchedulerTest {
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox daily cleanup test');
             List<CronTrigger> jobs = [
-                SELECT
-                     Id
-                    ,CronExpression
-                    ,TimeZoneSidKey
-                FROM
-                    CronTrigger
-                WHERE
-                    CronJobDetail.Name = 'Sandbox daily cleanup test'
+                SELECT Id, CronExpression, TimeZoneSidKey
+                FROM CronTrigger
+                WHERE CronJobDetail.Name = 'Sandbox daily cleanup test'
             ];
             Assert.areEqual(1, jobs.size());
             Assert.areEqual('0 0 3 * * ?', jobs[0].CronExpression);
@@ -31,14 +25,9 @@ private with sharing class SandboxApexSchedulerTest {
             Test.stopTest();
 
             Integer batchCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'TaskCleanupBatch'
-                AND
-                    JobType = 'BatchApex'
+                SELECT COUNT()
+                FROM AsyncApexJob
+                WHERE ApexClass.Name = 'TaskCleanupBatch' AND JobType = 'BatchApex'
             ];
             // 登録条件を模擬しても発火時には実際の組織区分で制限される
             Assert.areEqual(OrgEnvironment.isSandbox() ? 1 : 0, batchCount);
@@ -51,18 +40,19 @@ private with sharing class SandboxApexSchedulerTest {
     @IsTest
     static void testScheduleForSandbox2() {
         System.runAs(testAdminUser) {
-            Id existingId = System.schedule('Sandbox existing cleanup test JST', '0 0 3 * * ?', new TaskCleanupBatchScheduler());
+            Id existingId = System.schedule(
+                'Sandbox existing cleanup test JST',
+                '0 0 3 * * ?',
+                new TaskCleanupBatchScheduler()
+            );
             Test.startTest();
             SandboxApexScheduler.scheduleForSandbox(true, 'Sandbox existing cleanup test');
             List<CronTrigger> jobs = [
-                SELECT
-                     Id
-                FROM
-                    CronTrigger
+                SELECT Id
+                FROM CronTrigger
                 WHERE
                     CronJobDetail.Name IN ('Sandbox existing cleanup test', 'Sandbox existing cleanup test JST')
-                AND
-                    State = 'WAITING'
+                    AND State = 'WAITING'
             ];
             Test.stopTest();
 
@@ -94,16 +84,12 @@ private with sharing class SandboxApexSchedulerTest {
 
     private static Integer countActiveJobs(Set<String> jobNames) {
         return [
-            SELECT
-                 COUNT()
-            FROM
-                CronTrigger
+            SELECT COUNT()
+            FROM CronTrigger
             WHERE
                 CronJobDetail.Name IN :jobNames
-            AND
-                CronJobDetail.JobType = '7'
-            AND
-                State NOT IN ('DELETED', 'COMPLETE')
+                AND CronJobDetail.JobType = '7'
+                AND State NOT IN ('DELETED', 'COMPLETE')
         ];
     }
 }

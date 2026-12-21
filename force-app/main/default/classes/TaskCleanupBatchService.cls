@@ -2,7 +2,6 @@
  * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatchService {
-
     /**
      * 削除対象となる最終日の翌日0時
      * @param startDate 実行ユーザーのタイムゾーンでのバッチ開始日

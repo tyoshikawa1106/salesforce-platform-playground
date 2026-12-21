@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OAuthTokenIssuanceControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -58,15 +57,20 @@ private with sharing class OAuthTokenIssuanceControllerTest {
         System.runAs(testAdminUser) {
             Test.setMock(HttpCalloutMock.class, new FailedExchange());
             Map<String, String> input = new Map<String, String>{
-                'clientId' => 'client', 'redirectUri' => 'https://example.invalid/callback',
-                'code' => 'unreachable', 'codeVerifier' => 'a'.repeat(43)
+                'clientId' => 'client',
+                'redirectUri' => 'https://example.invalid/callback',
+                'code' => 'unreachable',
+                'codeVerifier' => 'a'.repeat(43)
             };
             Test.startTest();
             OAuthTokenIssuanceResult failure = OAuthTokenIssuanceController.exchangeCode(input);
             input.put('code', 'unreadable');
             OAuthTokenIssuanceResult malformed = OAuthTokenIssuanceController.exchangeCode(input);
             Test.stopTest();
-            Assert.areEqual('トークン交換先に接続できませんでした。組織の通信許可を確認してください。', failure.errorMessage);
+            Assert.areEqual(
+                'トークン交換先に接続できませんでした。組織の通信許可を確認してください。',
+                failure.errorMessage
+            );
             Assert.areEqual('トークン交換で有効な応答を受け取れませんでした。', malformed.errorMessage);
             Assert.isNull(malformed.accessToken);
         }

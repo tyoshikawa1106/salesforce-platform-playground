@@ -2,7 +2,6 @@
  * 未完了ToDo削除バッチ
  */
 public with sharing class TaskCleanupBatchScheduler implements Schedulable {
-
     // 予約時の判定を持ち越さず、発火時の組織区分で起動を制限
     // 組織の設定変更なしで許可と拒否の両方を検証するために公開
     @TestVisible

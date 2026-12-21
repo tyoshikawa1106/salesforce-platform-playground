@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchRowWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -14,7 +13,12 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
         System.runAs(testAdminUser) {
             Test.startTest();
             // レコード行の表示値を公開
-            Account populatedAccountRecord = new Account(Id = Id.valueOf(Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'), Name = 'Wrapper Row Account');
+            Account populatedAccountRecord = new Account(
+                Id = Id.valueOf(
+                    Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+                ),
+                Name = 'Wrapper Row Account'
+            );
             populatedAccountRecord.Industry = 'Technology';
             ObjectRecordSearchRowWrapper populatedWrapper;
 
@@ -22,11 +26,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
                 populatedAccountRecord,
                 'Name',
                 new List<ObjectRecordSearchFieldWrapper>{
-                    new ObjectRecordSearchFieldWrapper(
-                        'Industry',
-                        'Industry',
-                        'text'
-                    )
+                    new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text')
                 }
             );
 
@@ -39,11 +39,7 @@ private with sharing class ObjectRecordSearchRowWrapperTest {
             Account emptyAccountRecord = new Account(Name = 'Wrapper Empty Field Account');
             ObjectRecordSearchRowWrapper emptyWrapper;
 
-            emptyWrapper = new ObjectRecordSearchRowWrapper(
-                emptyAccountRecord,
-                'Name',
-                null
-            );
+            emptyWrapper = new ObjectRecordSearchRowWrapper(emptyAccountRecord, 'Name', null);
 
             Assert.isTrue(emptyWrapper.fieldValues.isEmpty());
             Test.stopTest();

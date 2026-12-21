@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerSearchRequest {
-
     // 要求との対応キー
     @AuraEnabled
     public String requestId { get; set; }

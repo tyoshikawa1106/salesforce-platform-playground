@@ -2,12 +2,11 @@
  * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerSelector {
-
-    private static final String DETAIL_FIELDS = 'Id, CreatedDate, CreatedBy.Username, ResponsibleNamespacePrefix, Action, Display, Section, DelegateUser, CreatedById, SystemModstamp, CreatedByContext, CreatedByIssuer';
+    private static final String DETAIL_FIELDS =
+        'Id, CreatedDate, CreatedBy.Username, ResponsibleNamespacePrefix, Action, Display, Section, DelegateUser, CreatedById, SystemModstamp, CreatedByContext, CreatedByIssuer';
     private static final String OPTION_FIELDS = 'Id, CreatedDate, Action, ResponsibleNamespacePrefix, DelegateUser';
-    private static final String LOOKUP_FIELDS = OPTION_FIELDS + ', CreatedById' +
-        ', CreatedBy.Name' +
-        ', CreatedBy.Username';
+    private static final String LOOKUP_FIELDS =
+        OPTION_FIELDS + ', CreatedById' + ', CreatedBy.Name' + ', CreatedBy.Username';
 
     /**
      * 実行ユーザーの履歴参照権限
@@ -16,10 +15,8 @@ public with sharing class SetupAuditTrailExplorerSelector {
     public List<UserPermissionAccess> getPermissions() {
         // 権限の付与元を問わず、現在のユーザーに対する実効値を取得
         return [
-            SELECT
-                 PermissionsViewSetupAuditTrail
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsViewSetupAuditTrail
+            FROM UserPermissionAccess
             WITH USER_MODE
             LIMIT 1
         ];
@@ -29,7 +26,6 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * 設定変更履歴エクスプローラー画面
      */
     public virtual class Criteria {
-
         public Id userId;
         public List<Id> recordIds;
         public String action;
@@ -59,7 +55,12 @@ public with sharing class SetupAuditTrailExplorerSelector {
     /**
      * 監査履歴の取得項目の用途
      */
-    public enum Projection { DETAIL, CHART, OPTIONS, MATCH_INDEX }
+    public enum Projection {
+        DETAIL,
+        CHART,
+        OPTIONS,
+        MATCH_INDEX
+    }
 
     /**
      * 検索条件に一致する件数
@@ -70,10 +71,11 @@ public with sharing class SetupAuditTrailExplorerSelector {
         Map<String, Object> binds = buildFilterBinds(criteria);
         // 選択された絞り込み条件とバインド値を対応付ける
         String whereClause = buildFilters(criteria);
-        return Database.countQueryWithBinds('SELECT' +
-            ' COUNT() ' +
-            'FROM' +
-            ' SetupAuditTrail' + whereClause, binds, AccessLevel.USER_MODE);
+        return Database.countQueryWithBinds(
+            'SELECT' + ' COUNT() ' + 'FROM' + ' SetupAuditTrail' + whereClause,
+            binds,
+            AccessLevel.USER_MODE
+        );
     }
 
     /**
@@ -141,23 +143,13 @@ public with sharing class SetupAuditTrailExplorerSelector {
         if (fieldSet == Projection.MATCH_INDEX) {
             fields = 'Id, CreatedDate, Section';
         }
-        String query = 'SELECT ' +
-            fields +
-            ' FROM' +
-            ' SetupAuditTrail' + buildFilters(criteria);
+        String query = 'SELECT ' + fields + ' FROM' + ' SetupAuditTrail' + buildFilters(criteria);
         if (criteria.nextId != null && criteria.nextTime != null) {
-            query += ' AND' +
-                ' (CreatedDate < :nextTime ' +
-                'OR' +
-                ' (CreatedDate = :nextTime ' +
-                'AND' +
-                ' Id < :nextId))';
+            query +=
+                ' AND' + ' (CreatedDate < :nextTime ' + 'OR' + ' (CreatedDate = :nextTime ' + 'AND' + ' Id < :nextId))';
         }
         // 同一日時の履歴も一意に並べて境界の直後から継続
-        return query +
-            ' ORDER BY CreatedDate DESC' +
-            ', Id DESC ' +
-            'LIMIT :sizeLimit';
+        return query + ' ORDER BY CreatedDate DESC' + ', Id DESC ' + 'LIMIT :sizeLimit';
     }
 
     /**
@@ -166,30 +158,23 @@ public with sharing class SetupAuditTrailExplorerSelector {
      * @return 監査履歴の検索条件
      */
     private static String buildFilters(Criteria criteria) {
-        String query = ' WHERE' +
-            ' CreatedDate < :endAt';
+        String query = ' WHERE' + ' CreatedDate < :endAt';
         if (criteria.startAt != null) {
-            query += ' AND' +
-                ' CreatedDate >= :startAt';
+            query += ' AND' + ' CreatedDate >= :startAt';
         }
         if (criteria.recordIds != null) {
-            query += ' AND' +
-                ' Id IN :recordIds';
+            query += ' AND' + ' Id IN :recordIds';
         } else if (criteria.userId != null) {
-            query += ' AND' +
-                ' CreatedById = :userId';
+            query += ' AND' + ' CreatedById = :userId';
         }
         if (String.isNotBlank(criteria.action)) {
-            query += ' AND' +
-                ' Action = :action';
+            query += ' AND' + ' Action = :action';
         }
         if (String.isNotBlank(criteria.namespacePrefix)) {
-            query += ' AND' +
-                ' ResponsibleNamespacePrefix = :namespacePrefix';
+            query += ' AND' + ' ResponsibleNamespacePrefix = :namespacePrefix';
         }
         if (String.isNotBlank(criteria.delegateUser)) {
-            query += ' AND' +
-                ' DelegateUser = :delegateUser';
+            query += ' AND' + ' DelegateUser = :delegateUser';
         }
         return query;
     }
@@ -202,9 +187,12 @@ public with sharing class SetupAuditTrailExplorerSelector {
     private static Map<String, Object> buildFilterBinds(Criteria criteria) {
         // 照会に使う条件名と値を対応付け
         return new Map<String, Object>{
-            'endAt' => criteria.endAt, 'startAt' => criteria.startAt,
-            'recordIds' => criteria.recordIds, 'userId' => criteria.userId,
-            'action' => criteria.action, 'namespacePrefix' => criteria.namespacePrefix,
+            'endAt' => criteria.endAt,
+            'startAt' => criteria.startAt,
+            'recordIds' => criteria.recordIds,
+            'userId' => criteria.userId,
+            'action' => criteria.action,
+            'namespacePrefix' => criteria.namespacePrefix,
             'delegateUser' => criteria.delegateUser
         };
     }

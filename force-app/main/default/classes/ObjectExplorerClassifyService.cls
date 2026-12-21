@@ -2,7 +2,6 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerClassifyService {
-
     private ObjectExplorerAccessPolicy access = new ObjectExplorerAccessPolicy();
 
     /**
@@ -14,12 +13,20 @@ public with sharing class ObjectExplorerClassifyService {
         // 元の項目定義を変更せずに比較用の値を保持
         Map<String, Object> result = new Map<String, Object>();
         // 比較対象を編集可能な分類属性に限定
-        for (String key : new List<String>{'complianceGroup', 'securityClassification', 'businessStatus', 'businessOwnerUser', 'businessOwnerGroup'}) {
+        for (
+            String key : new List<String>{
+                'complianceGroup',
+                'securityClassification',
+                'businessStatus',
+                'businessOwnerUser',
+                'businessOwnerGroup'
+            }
+        ) {
             // 未設定だけを空文字へ揃え、取得済みの値は保持
             result.put(key, metadata.get(key) ?? '');
         }
         // 複数選択の区分を比較用に分解
-        String compliance = (String)result.get('complianceGroup');
+        String compliance = (String) result.get('complianceGroup');
         // 重複した区分を一つに集約
         List<String> values = new List<String>(new Set<String>(compliance.split(';')));
         // 選択順の違いによる変更判定を防止
@@ -50,24 +57,35 @@ public with sharing class ObjectExplorerClassifyService {
      * @param draft 編集した5属性
      * @return 分類以外を変更しない更新定義
      */
-    public Map<String, Object> prepareUpdate(Map<String, Object> current, Map<String, Object> original, Map<String, Object> draft) {
+    public Map<String, Object> prepareUpdate(
+        Map<String, Object> current,
+        Map<String, Object> original,
+        Map<String, Object> draft
+    ) {
         Map<String, Object> baseline = createSnapshot(current);
         validateEditValues(original, draft, baseline.keySet());
         if (baseline != original) {
-            throw ObjectExplorerAccessPolicy.createException('編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。');
+            throw ObjectExplorerAccessPolicy.createException(
+                '編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。'
+            );
         }
         Map<String, Object> options = this.access.createValidationOptions(original);
         Map<String, Object> updated = new Map<String, Object>(current);
         for (String key : baseline.keySet()) {
-            String value = (String)draft.get(key);
+            String value = (String) draft.get(key);
             if (value == String.valueOf(original.get(key))) {
                 continue;
             }
             this.access.validateOption(key, value, options);
             updated.put(key, String.isBlank(value) ? null : value);
         }
-        if (String.isNotBlank((String)updated.get('businessOwnerUser')) && String.isNotBlank((String)updated.get('businessOwnerGroup'))) {
-            throw ObjectExplorerAccessPolicy.createException('データ所有者はユーザーまたはグループのどちらか一方を指定してください。');
+        if (
+            String.isNotBlank((String) updated.get('businessOwnerUser')) &&
+            String.isNotBlank((String) updated.get('businessOwnerGroup'))
+        ) {
+            throw ObjectExplorerAccessPolicy.createException(
+                'データ所有者はユーザーまたはグループのどちらか一方を指定してください。'
+            );
         }
         return updated;
     }
@@ -76,7 +94,6 @@ public with sharing class ObjectExplorerClassifyService {
      * オブジェクトエクスプローラー画面
      */
     public class FieldContext {
-
         public String objectName;
         public String fieldName;
         public FieldDefinition definition;
@@ -164,10 +181,10 @@ public with sharing class ObjectExplorerClassifyService {
      * オブジェクトエクスプローラー画面
      */
     public class Preparation {
-
         private ObjectExplorerClassifyService service = new ObjectExplorerClassifyService();
         private ObjectExplorerOwnerService ownerService = new ObjectExplorerOwnerService();
-        private ObjectExplorerAccessPolicy.RequestValidator requests = new ObjectExplorerAccessPolicy.RequestValidator();
+        private ObjectExplorerAccessPolicy.RequestValidator requests =
+            new ObjectExplorerAccessPolicy.RequestValidator();
 
         /**
          * 最新分類と所有者の照合値
@@ -176,22 +193,33 @@ public with sharing class ObjectExplorerClassifyService {
          * @param ownerRecords IDで一括取得した所有者
          * @return 現在の所有者と分類を格納した新しい状態
          */
-        private FieldContext readNativeContext(FieldContext source, Map<String, Object> row, Map<Id, SObject> ownerRecords) {
+        private FieldContext readNativeContext(
+            FieldContext source,
+            Map<String, Object> row,
+            Map<Id, SObject> ownerRecords
+        ) {
             // API名だけではなく完全なIDまで一致させる
-            if (row?.get('DurableId') != source.definition.DurableId || row.get('QualifiedApiName') != source.fieldName) {
+            if (
+                row?.get('DurableId') != source.definition.DurableId ||
+                row.get('QualifiedApiName') != source.fieldName
+            ) {
                 throw ObjectExplorerAccessPolicy.createException('取得した項目定義が一致しません。');
             }
             // 元の状態に読み取り結果を混在させない
             FieldContext context = new FieldContext(source);
             // APIのネイティブ所有者IDを保持
-            context.ownerId = (String)row.get('BusinessOwnerId') ?? '';
+            context.ownerId = (String) row.get('BusinessOwnerId') ?? '';
             // 同じIDの所有者レコードだけを選択
             List<SObject> owners = this.ownerService.selectCachedOwner(context.ownerId, ownerRecords);
             // 不可視または不一致の所有者を拒否
             this.ownerService.validateOwnerReference(context.ownerId, owners);
             // nullだけを未設定値へ正規化
-            Map<String, Object> values = new Map<String, Object>{'complianceGroup' => row.get('ComplianceGroup') ?? '',
-                'securityClassification' => row.get('SecurityClassification') ?? '', 'businessStatus' => row.get('BusinessStatus') ?? '', 'ownerId' => context.ownerId};
+            Map<String, Object> values = new Map<String, Object>{
+                'complianceGroup' => row.get('ComplianceGroup') ?? '',
+                'securityClassification' => row.get('SecurityClassification') ?? '',
+                'businessStatus' => row.get('BusinessStatus') ?? '',
+                'ownerId' => context.ownerId
+            };
             // 応答の不正な型を空値へ補完しない
             this.requests.validateOwnerDraft(values);
             // 同じ所有者レコードからAPI参照値を確定
@@ -213,17 +241,19 @@ public with sharing class ObjectExplorerClassifyService {
             // 別項目の分類や所有者を編集基準へ使わない
             FieldContext context = readNativeContext(source, row, ownerRecords);
             // 形式確認済みの基準値と編集値だけを使用
-            Map<String, Object> original = (Map<String, Object>)context.change.get('original');
+            Map<String, Object> original = (Map<String, Object>) context.change.get('original');
             // 選択後の値を基準値と分離
-            Map<String, Object> values = (Map<String, Object>)context.change.get('draft');
+            Map<String, Object> values = (Map<String, Object>) context.change.get('draft');
             // 所有者はIDの表記だけを正規化して比較
-            String originalId = this.requests.normalizeOwnerId((String)original.get('ownerId'));
+            String originalId = this.requests.normalizeOwnerId((String) original.get('ownerId'));
             // 編集中に変わった所有者を上書きしない
             if (originalId != context.ownerId) {
-                throw ObjectExplorerAccessPolicy.createException('編集中に所有者が変更されました。最新状態を読み直してください。');
+                throw ObjectExplorerAccessPolicy.createException(
+                    '編集中に所有者が変更されました。最新状態を読み直してください。'
+                );
             }
             // 選択後のIDと同じレコードからAPI参照値を生成
-            context.expectedOwnerId = this.requests.normalizeOwnerId((String)values.get('ownerId'));
+            context.expectedOwnerId = this.requests.normalizeOwnerId((String) values.get('ownerId'));
             // 選択IDと同じ実レコードだけを参照
             List<SObject> owners = this.ownerService.selectCachedOwner(context.expectedOwnerId, ownerRecords);
             // 新規指定できない所有者を更新前に拒否
@@ -238,7 +268,9 @@ public with sharing class ObjectExplorerClassifyService {
             baseline = this.service.createSnapshot(baseline);
             // カスタム項目の追加通信より前に競合を拒否
             if (baseline != context.original) {
-                throw ObjectExplorerAccessPolicy.createException('編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。');
+                throw ObjectExplorerAccessPolicy.createException(
+                    '編集中に分類が変更されました。対象オブジェクトを選び直し、最新状態を確認してください。'
+                );
             }
             // 定義取得前に分類の変更要否と入力値を確定
             Map<String, Object> current = new Map<String, Object>(context.original);
@@ -258,7 +290,7 @@ public with sharing class ObjectExplorerClassifyService {
             // パスのIDと定義の完全名の両方を照合
             Map<String, Object> record = requireMetadataRecord(response, source.objectName + '.' + source.fieldName);
             // 分類以外の定義も保持して合成
-            Map<String, Object> current = (Map<String, Object>)record.get('Metadata');
+            Map<String, Object> current = (Map<String, Object>) record.get('Metadata');
             // prepareUpdateで現在の分類と編集基準を再照合
             // 確認済みの現在値から新しい更新状態を生成
             return prepareMetadata(source, current);
@@ -300,7 +332,13 @@ public with sharing class ObjectExplorerClassifyService {
             // 同じIDから作成した候補だけを結果へ保持
             Map<String, String> owner = this.ownerService.createOwnerChoice(owners);
             // 同じ項目の確定結果を生成
-            context.result = new Map<String, Object>{'apiName' => context.fieldName, 'success' => true, 'latest' => context.original, 'owner' => owner, 'message' => ''};
+            context.result = new Map<String, Object>{
+                'apiName' => context.fieldName,
+                'success' => true,
+                'latest' => context.original,
+                'owner' => owner,
+                'message' => ''
+            };
             // 後続で上書きしない確定状態へ変更
             context.completed = true;
             // 入力を変更せず新しい状態を返却
@@ -327,7 +365,6 @@ public with sharing class ObjectExplorerClassifyService {
      * 一括送信する項目定義と送信後の照合に使う入力順の状態
      */
     public class UpdateRequest {
-
         public Map<String, Map<String, Object>> fields = new Map<String, Map<String, Object>>();
         public List<FieldContext> contexts = new List<FieldContext>();
     }
@@ -336,7 +373,6 @@ public with sharing class ObjectExplorerClassifyService {
      * オブジェクトエクスプローラー画面
      */
     public class SaveResults {
-
         /**
          * 定義取得が必要なカスタム項目
          * @param contexts 事前検証済みの項目状態
@@ -395,7 +431,9 @@ public with sharing class ObjectExplorerClassifyService {
         public List<FieldContext> failUpdates(UpdateRequest request, Exception error) {
             List<FieldContext> updated = new List<FieldContext>();
             // 更新要求の予算切れはHTTP送信前に確定する。再取得時の予算切れは別経路で扱う
-            Boolean unsent = error instanceof SalesforceApiClient.IntegrationException && error.getMessage().startsWith('[OE-API-BUDGET]');
+            Boolean unsent =
+                error instanceof SalesforceApiClient.IntegrationException &&
+                error.getMessage().startsWith('[OE-API-BUDGET]');
             // 通信失敗後も入力順に結果を復元
             for (FieldContext context : request.contexts) {
                 // 送信対象だけを失敗へ変換し、確定済み・変更なしは保持
@@ -430,8 +468,7 @@ public with sharing class ObjectExplorerClassifyService {
                 // 明示的な拒否は保存後確認不能と区別
                 if (String.isNotBlank(message)) {
                     updated.add(failField(context, new SalesforceApiClient.RejectedUpdateException(message)));
-                }
-                else {
+                } else {
                     updated.add(context);
                 }
             }
@@ -450,8 +487,9 @@ public with sharing class ObjectExplorerClassifyService {
             // 同じ対象ごとの結果を入力順で処理
             for (FieldContext context : contexts) {
                 if (!context.completed) {
-                names.add(context.fieldName);
-            } }
+                    names.add(context.fieldName);
+                }
+            }
             // 照合済みの項目名集合を返却
             return names;
         }
@@ -466,7 +504,10 @@ public with sharing class ObjectExplorerClassifyService {
             // 元の照合値や編集値を変更しない
             FieldContext context = new FieldContext(source);
             // 拒否が明示されていない送信後の失敗は不明として案内
-            String prefix = context.sent && !(error instanceof SalesforceApiClient.RejectedUpdateException) ? '更新結果を確認できませんでした。最新状態を再取得してください。' : '';
+            String prefix =
+                context.sent && !(error instanceof SalesforceApiClient.RejectedUpdateException)
+                    ? '更新結果を確認できませんでした。最新状態を再取得してください。'
+                    : '';
             // 制御済み業務エラーだけを画面へ返す
             ObjectExplorerApiProtocol.SaveState state = new ObjectExplorerApiProtocol.SaveState();
             state.sent = context.sent;
@@ -476,7 +517,11 @@ public with sharing class ObjectExplorerClassifyService {
             // 制御済み理由と段階だけを公開する
             String message = stage + '：' + ObjectExplorerApiProtocol.getSafeSaveMessage(error);
             // 同じ項目の確定結果を生成
-            context.result = new Map<String, Object>{'apiName' => context.fieldName, 'success' => false, 'message' => prefix + message};
+            context.result = new Map<String, Object>{
+                'apiName' => context.fieldName,
+                'success' => false,
+                'message' => prefix + message
+            };
             // 後続で上書きしない確定状態へ変更
             context.completed = true;
             // 入力を変更せず新しい状態を返却
@@ -512,7 +557,9 @@ public with sharing class ObjectExplorerClassifyService {
             for (FieldContext context : contexts) {
                 // 保存結果が不明なまま一覧へ返却しない
                 if (!context.completed) {
-                    throw new SalesforceApiClient.IntegrationException('保存結果を確認できませんでした。最新状態を再取得してください。');
+                    throw new SalesforceApiClient.IntegrationException(
+                        '保存結果を確認できませんでした。最新状態を再取得してください。'
+                    );
                 }
                 // 同じ入力順で確定結果を追加
                 results.add(context.result);
@@ -520,7 +567,6 @@ public with sharing class ObjectExplorerClassifyService {
             // 全項目の確定結果を返却
             return results;
         }
-
     }
 
     /**
@@ -538,5 +584,4 @@ public with sharing class ObjectExplorerClassifyService {
         // 照合済みの項目名集合を返却
         return names;
     }
-
 }

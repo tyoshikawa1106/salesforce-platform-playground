@@ -2,7 +2,6 @@
  * オブジェクトエクスプローラー画面
  */
 public with sharing class ObjectExplorerSelector {
-
     /**
      * 日時取得対象の項目名と ID
      * @param objectName 選択中オブジェクトAPI名
@@ -15,13 +14,9 @@ public with sharing class ObjectExplorerSelector {
         }
         // ユーザー権限で対象オブジェクトの項目識別子だけを照会
         List<FieldDefinition> records = [
-            SELECT
-                 QualifiedApiName
-                ,DurableId
-            FROM
-                FieldDefinition
-            WHERE
-                EntityDefinition.QualifiedApiName =: objectName
+            SELECT QualifiedApiName, DurableId
+            FROM FieldDefinition
+            WHERE EntityDefinition.QualifiedApiName = :objectName
             WITH USER_MODE
         ];
         // 可視性判定や加工はServiceへ委ねる
@@ -39,14 +34,12 @@ public with sharing class ObjectExplorerSelector {
         }
         List<EntityParticle> records = [
             SELECT
-                 QualifiedApiName
-                ,FieldDefinition.DataType
-                ,FieldDefinition.Description
-                ,FieldDefinition.IsFieldHistoryTracked
-            FROM
-                EntityParticle
-            WHERE
-                EntityDefinition.QualifiedApiName =: objectName
+                QualifiedApiName,
+                FieldDefinition.DataType,
+                FieldDefinition.Description,
+                FieldDefinition.IsFieldHistoryTracked
+            FROM EntityParticle
+            WHERE EntityDefinition.QualifiedApiName = :objectName
             WITH USER_MODE
         ];
         return records;
@@ -62,17 +55,9 @@ public with sharing class ObjectExplorerSelector {
             return new List<FieldDefinition>();
         }
         List<FieldDefinition> records = [
-            SELECT
-                 QualifiedApiName
-                ,DurableId
-                ,ComplianceGroup
-                ,SecurityClassification
-                ,BusinessStatus
-                ,BusinessOwnerId
-            FROM
-                FieldDefinition
-            WHERE
-                EntityDefinition.QualifiedApiName =: objectName
+            SELECT QualifiedApiName, DurableId, ComplianceGroup, SecurityClassification, BusinessStatus, BusinessOwnerId
+            FROM FieldDefinition
+            WHERE EntityDefinition.QualifiedApiName = :objectName
             WITH USER_MODE
         ];
         return records;
@@ -90,13 +75,9 @@ public with sharing class ObjectExplorerSelector {
         }
         // 連携ユーザーの参照権限を画面の人物表示へ持ち込まない
         List<User> records = [
-            SELECT
-                 Id
-                ,Name
-            FROM
-                User
-            WHERE
-                Id IN: ids
+            SELECT Id, Name
+            FROM User
+            WHERE Id IN :ids
             WITH USER_MODE
         ];
         // 表示の対応付けはFieldServiceへ委ねる
@@ -113,15 +94,9 @@ public with sharing class ObjectExplorerSelector {
             return new List<User>();
         }
         List<User> records = [
-            SELECT
-                 Id
-                ,Name
-                ,Username
-                ,IsActive
-            FROM
-                User
-            WHERE
-                Id IN: ids
+            SELECT Id, Name, Username, IsActive
+            FROM User
+            WHERE Id IN :ids
             WITH USER_MODE
         ];
         return records;
@@ -137,16 +112,9 @@ public with sharing class ObjectExplorerSelector {
             return new List<Group>();
         }
         List<Group> records = [
-            SELECT
-                 Id
-                ,Name
-                ,DeveloperName
-            FROM
-                Group
-            WHERE
-                Id IN: ids
-            AND
-                Type = 'Regular'
+            SELECT Id, Name, DeveloperName
+            FROM Group
+            WHERE Id IN :ids AND Type = 'Regular'
             WITH USER_MODE
         ];
         return records;
@@ -165,18 +133,9 @@ public with sharing class ObjectExplorerSelector {
         // ワイルドカードを検索文字として扱い、前方一致に限定
         String pattern = term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
         List<User> records = [
-            SELECT
-                 Id
-                ,Name
-                ,Username
-            FROM
-                User
-            WHERE
-                IsActive = true
-            AND
-                (Name LIKE : pattern
-            OR
-                Email LIKE : pattern)
+            SELECT Id, Name, Username
+            FROM User
+            WHERE IsActive = TRUE AND (Name LIKE :pattern OR Email LIKE :pattern)
             WITH USER_MODE
             ORDER BY Name, Id
             LIMIT 20
@@ -197,16 +156,9 @@ public with sharing class ObjectExplorerSelector {
         // 公開グループ名も同じ前方一致で検索
         String pattern = term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%';
         List<Group> records = [
-            SELECT
-                 Id
-                ,Name
-                ,DeveloperName
-            FROM
-                Group
-            WHERE
-                Type = 'Regular'
-            AND
-                Name LIKE : pattern
+            SELECT Id, Name, DeveloperName
+            FROM Group
+            WHERE Type = 'Regular' AND Name LIKE :pattern
             WITH USER_MODE
             ORDER BY Name, Id
             LIMIT 20
@@ -227,19 +179,9 @@ public with sharing class ObjectExplorerSelector {
         }
         // 結果は加工せず定義レコードのまま引き渡す
         List<FieldDefinition> records = [
-            SELECT
-                 QualifiedApiName
-                ,DurableId
-                ,ComplianceGroup
-                ,SecurityClassification
-                ,BusinessStatus
-                ,BusinessOwnerId
-            FROM
-                FieldDefinition
-            WHERE
-                EntityDefinition.QualifiedApiName =: objectName
-            AND
-                QualifiedApiName IN: fieldNames
+            SELECT QualifiedApiName, DurableId, ComplianceGroup, SecurityClassification, BusinessStatus, BusinessOwnerId
+            FROM FieldDefinition
+            WHERE EntityDefinition.QualifiedApiName = :objectName AND QualifiedApiName IN :fieldNames
             WITH USER_MODE
         ];
         // 同じ定義の識別子をService側で照合
@@ -253,12 +195,8 @@ public with sharing class ObjectExplorerSelector {
     public List<UserPermissionAccess> selectCurrentPermissions() {
         // 実効権限はプラットフォームの現在ユーザー用オブジェクトから取得
         List<UserPermissionAccess> records = [
-            SELECT
-                 PermissionsViewSetup
-                ,PermissionsModifyDataClassification
-                ,PermissionsCustomizeApplication
-            FROM
-                UserPermissionAccess
+            SELECT PermissionsViewSetup, PermissionsModifyDataClassification, PermissionsCustomizeApplication
+            FROM UserPermissionAccess
             WITH USER_MODE
             LIMIT 1
         ];

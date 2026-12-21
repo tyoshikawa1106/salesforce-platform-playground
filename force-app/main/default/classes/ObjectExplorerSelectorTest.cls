@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectExplorerSelectorTest {
-
     private static ObjectExplorerSelector selector = new ObjectExplorerSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -92,10 +91,10 @@ private with sharing class ObjectExplorerSelectorTest {
             Assert.isTrue(selector.selectFieldsByNames(null, new Set<String>{ 'Name' }).isEmpty());
 
             // 対象定義とユーザーIDを限定して照会
-            List<FieldDefinition> records = selector.selectFieldsByNames(
-                'Account',
-                new Set<String>{ 'Name', 'AccountNumber' }
-            );
+            List<FieldDefinition> records = selector.selectFieldsByNames('Account', new Set<String>{
+                'Name',
+                'AccountNumber'
+            });
             Set<String> names = new Set<String>();
             for (FieldDefinition record : records) {
                 names.add(record.QualifiedApiName);
@@ -233,7 +232,12 @@ private with sharing class ObjectExplorerSelectorTest {
      */
     @IsTest
     static void testSelectUsers3() {
-        User owner = new User(Id = UserInfo.getUserId(), FirstName = null, LastName = 'ExplorerPrefixUser', Email = 'explorer.prefix@example.com');
+        User owner = new User(
+            Id = UserInfo.getUserId(),
+            FirstName = null,
+            LastName = 'ExplorerPrefixUser',
+            Email = 'explorer.prefix@example.com'
+        );
         update owner;
         System.runAs(testAdminUser) {
             Test.startTest();

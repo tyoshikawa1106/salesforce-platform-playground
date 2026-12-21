@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserCreateAssistantFieldInputTest {
-
     private static UserCreateAssistantFieldInput input = new UserCreateAssistantFieldInput();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -18,10 +17,16 @@ private with sharing class UserCreateAssistantFieldInputTest {
             // クライアントからの固定項目の書き換え要求を拒否
             User fixedSource = new User(Id = testAdminUser.Id, ProfileId = UserInfo.getProfileId());
             String fixedChanges = JSON.serialize(new Map<String, Object>{
-                'ProfileId' => UserInfo.getProfileId(), 'IsActive' => true, 'Alias' => 'ucatest',
-                'LastName' => '固定項目試験', 'Username' => 'draft@example.com', 'Email' => 'draft@example.com',
-                'TimeZoneSidKey' => 'Asia/Tokyo', 'LocaleSidKey' => UserInfo.getLocale(),
-                'LanguageLocaleKey' => UserInfo.getLanguage(), 'EmailEncodingKey' => 'UTF-8'
+                'ProfileId' => UserInfo.getProfileId(),
+                'IsActive' => true,
+                'Alias' => 'ucatest',
+                'LastName' => '固定項目試験',
+                'Username' => 'draft@example.com',
+                'Email' => 'draft@example.com',
+                'TimeZoneSidKey' => 'Asia/Tokyo',
+                'LocaleSidKey' => UserInfo.getLocale(),
+                'LanguageLocaleKey' => UserInfo.getLanguage(),
+                'EmailEncodingKey' => 'UTF-8'
             });
             try {
                 input.applyChanges(fixedSource, fixedChanges, UserCreateAssistantFieldInput.Side.TARGET);
@@ -34,7 +39,11 @@ private with sharing class UserCreateAssistantFieldInputTest {
             for (String name : new List<String>{ 'ContactId', 'UserLicenseId', 'lastname', 'UnknownUserField__c' }) {
                 User draft = new User();
                 try {
-                    input.applyChanges(draft, JSON.serialize(new Map<String,Object>{name => null}), UserCreateAssistantFieldInput.Side.SOURCE);
+                    input.applyChanges(
+                        draft,
+                        JSON.serialize(new Map<String, Object>{ name => null }),
+                        UserCreateAssistantFieldInput.Side.SOURCE
+                    );
                     Assert.fail();
                 } catch (AuraHandledException e) {
                     Assert.isTrue(draft.getPopulatedFieldsAsMap().isEmpty());
@@ -52,7 +61,11 @@ private with sharing class UserCreateAssistantFieldInputTest {
 
             // コピー元で編集した文字列・参照値・項目クリアを適用
             User record = new User(Department = '変更前', LastName = '元の姓');
-            String editedChanges = JSON.serialize(new Map<String, Object>{ 'Department' => '', 'LastName' => '変更後', 'ManagerId' => testAdminUser.Id });
+            String editedChanges = JSON.serialize(new Map<String, Object>{
+                'Department' => '',
+                'LastName' => '変更後',
+                'ManagerId' => testAdminUser.Id
+            });
             input.applyChanges(record, editedChanges, UserCreateAssistantFieldInput.Side.SOURCE);
             Assert.isNull(record.Department);
             Assert.areEqual('変更後', record.LastName);
@@ -120,7 +133,11 @@ private with sharing class UserCreateAssistantFieldInputTest {
     static void testApplyChanges2() {
         System.runAs(testAdminUser) {
             String excludedName = 'UnavailableUserField';
-            for (Schema.SObjectField token : User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().values()) {
+            for (
+                Schema.SObjectField token : User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                    .fields.getMap()
+                    .values()
+            ) {
                 Schema.DescribeFieldResult field = token.getDescribe();
                 if (field.isEncrypted() || field.getType() == Schema.DisplayType.EncryptedString) {
                     excludedName = field.getName();

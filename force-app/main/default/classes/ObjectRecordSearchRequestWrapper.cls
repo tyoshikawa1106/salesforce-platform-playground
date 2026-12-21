@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchRequestWrapper {
-
     // データボードカードの表示キー
     @AuraEnabled
     public String metricKey { get; set; }

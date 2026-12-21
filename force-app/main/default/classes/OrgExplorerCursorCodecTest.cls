@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class OrgExplorerCursorCodecTest {
-
     private static OrgExplorerService service = new OrgExplorerService();
 
     private static OrgExplorerCursorCodec codec = new OrgExplorerCursorCodec();
@@ -133,13 +132,19 @@ private with sharing class OrgExplorerCursorCodecTest {
                 User.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
             );
             mismatchRequest.cursor = codec.encode(mismatchCursor);
-            OrgExplorerCursorCodec.Cursor otherViewer = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
+            OrgExplorerCursorCodec.Cursor otherViewer = codec.decodeMatching(
+                mismatchRequest.cursor,
+                service.createPageCursor(mismatchRequest)
+            );
             mismatchCursor = service.createPageCursor(mismatchRequest);
             mismatchCursor.lastId = UserInfo.getUserId();
             mismatchCursor.issuedAt = System.now().addMinutes(-11);
             mismatchCursor.expiresAt = System.now().addMinutes(-1);
             mismatchRequest.cursor = codec.encode(mismatchCursor);
-            OrgExplorerCursorCodec.Cursor expired = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
+            OrgExplorerCursorCodec.Cursor expired = codec.decodeMatching(
+                mismatchRequest.cursor,
+                service.createPageCursor(mismatchRequest)
+            );
             mismatchCursor = service.createPageCursor(mismatchRequest);
             mismatchCursor.lastId = Id.valueOf(
                 UserRole.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
@@ -149,7 +154,10 @@ private with sharing class OrgExplorerCursorCodecTest {
             mismatchCursor.lastId = UserInfo.getUserId();
             mismatchCursor.scope = 'ROLE_STRUCTURE';
             mismatchRequest.cursor = codec.encode(mismatchCursor);
-            OrgExplorerCursorCodec.Cursor wrongScope = codec.decodeMatching(mismatchRequest.cursor, service.createPageCursor(mismatchRequest));
+            OrgExplorerCursorCodec.Cursor wrongScope = codec.decodeMatching(
+                mismatchRequest.cursor,
+                service.createPageCursor(mismatchRequest)
+            );
             Assert.isNull(otherViewer);
             Assert.isNull(expired);
             Assert.isNull(wrongScope);
@@ -163,7 +171,8 @@ private with sharing class OrgExplorerCursorCodecTest {
     @IsTest
     static void testEncode() {
         System.runAs(testAdminUser) {
-            String legacyJson = '{"v":1,"purpose":"PAGE","viewerId":null,"mode":"ROLE",' +
+            String legacyJson =
+                '{"v":1,"purpose":"PAGE","viewerId":null,"mode":"ROLE",' +
                 '"scope":"ROLE_STRUCTURE","parentId":null,"includeInactive":true,"lastId":null,' +
                 '"issuedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2026-01-01T00:10:00.000Z"}';
             Test.startTest();

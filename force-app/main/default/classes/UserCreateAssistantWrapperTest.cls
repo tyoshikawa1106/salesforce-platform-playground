@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class UserCreateAssistantWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -29,10 +28,11 @@ private with sharing class UserCreateAssistantWrapperTest {
     static void testNeedsUsernameCheck1() {
         System.runAs(testAdminUser) {
             UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
-            Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
+            Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
-                '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
-                '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}', Database.SaveResult.class
+                    '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
+                    '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}',
+                Database.SaveResult.class
             );
             Test.startTest();
             errors.addUserError(result.getErrors()[0]);
@@ -59,10 +59,11 @@ private with sharing class UserCreateAssistantWrapperTest {
 
             // ライセンス上限とユーザー名重複のエラーを改行して順番に通知
             UserCreateAssistantWrapper.SaveContext errors = new UserCreateAssistantWrapper.SaveContext('target');
-            Database.SaveResult result = (Database.SaveResult)JSON.deserialize(
+            Database.SaveResult result = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
-                '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
-                '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}', Database.SaveResult.class
+                    '{"statusCode":"LICENSE_LIMIT_EXCEEDED","message":"license limit reached"},' +
+                    '{"statusCode":"DUPLICATE_USERNAME","message":"username already in use"}]}',
+                Database.SaveResult.class
             );
             errors.addUserError(result.getErrors()[0]);
             errors.addUserError(result.getErrors()[1]);
@@ -73,10 +74,10 @@ private with sharing class UserCreateAssistantWrapperTest {
             Assert.isTrue(lines[1].contains('username already in use'));
 
             // Salesforce が項目一覧を返さず本文だけで重複項目を示した場合
-            Database.SaveResult rejected = (Database.SaveResult)JSON.deserialize(
+            Database.SaveResult rejected = (Database.SaveResult) JSON.deserialize(
                 '{"success":false,"errors":[' +
-                '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: FirstKey__c","fields":[]},' +
-                '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: SecondKey__c","fields":[]}]}',
+                    '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: FirstKey__c","fields":[]},' +
+                    '{"statusCode":"DUPLICATE_VALUE","message":"duplicate value found: SecondKey__c","fields":[]}]}',
                 Database.SaveResult.class
             );
             UserCreateAssistantWrapper.SaveContext userIssues = new UserCreateAssistantWrapper.SaveContext('target');
@@ -179,13 +180,18 @@ private with sharing class UserCreateAssistantWrapperTest {
     @IsTest
     static void testCheckGrantResults() {
         System.runAs(testAdminUser) {
-            Id groupId = Id.valueOf(PermissionSetGroup.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            Id groupId = Id.valueOf(
+                PermissionSetGroup.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() +
+                    '000000000001'
+            );
             List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>{
-                new PermissionSetAssignment(), new PermissionSetAssignment(PermissionSetGroupId = groupId)
+                new PermissionSetAssignment(),
+                new PermissionSetAssignment(PermissionSetGroupId = groupId)
             };
-            List<Database.SaveResult> results = (List<Database.SaveResult>)JSON.deserialize(
+            List<Database.SaveResult> results = (List<Database.SaveResult>) JSON.deserialize(
                 '[{"success":true,"errors":[]},{"success":false,"errors":[{"statusCode":"REQUIRED_FIELD_MISSING",' +
-                '"message":"missing assignee","fields":["AssigneeId"]}]}]', List<Database.SaveResult>.class
+                    '"message":"missing assignee","fields":["AssigneeId"]}]}]',
+                List<Database.SaveResult>.class
             );
             Test.startTest();
             try {
@@ -209,7 +215,10 @@ private with sharing class UserCreateAssistantWrapperTest {
             errors.addConfirmedUsernameConflict();
             errors.addConfirmedUsernameConflict();
             Test.stopTest();
-            Assert.areEqual('同じ組織で「新規ユーザー」の「ユーザー名」がすでに使われています。', errors.createException().getMessage());
+            Assert.areEqual(
+                '同じ組織で「新規ユーザー」の「ユーザー名」がすでに使われています。',
+                errors.createException().getMessage()
+            );
         }
     }
 }

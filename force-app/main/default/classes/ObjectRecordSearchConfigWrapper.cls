@@ -2,7 +2,6 @@
  * 汎用レコード検索画面
  */
 public with sharing class ObjectRecordSearchConfigWrapper {
-
     // データボードカードの表示キー
     @AuraEnabled
     public String metricKey { get; private set; }
@@ -41,10 +40,7 @@ public with sharing class ObjectRecordSearchConfigWrapper {
 
     // 一覧に追加表示する固定項目
     @AuraEnabled
-    public List<ObjectRecordSearchFieldWrapper> displayFields {
-        get;
-        private set;
-    }
+    public List<ObjectRecordSearchFieldWrapper> displayFields { get; private set; }
 
     /**
      * 検索画面設定の初期化
@@ -53,7 +49,11 @@ public with sharing class ObjectRecordSearchConfigWrapper {
      * @param nameFieldDescribe Name 相当項目の describe 結果
      * @param objectDescribe 対象オブジェクトの describe 結果
      */
-    public ObjectRecordSearchConfigWrapper(ObjectMetricCatalog.MetricDefinition definition, Schema.DescribeFieldResult nameFieldDescribe, Schema.DescribeSObjectResult objectDescribe) {
+    public ObjectRecordSearchConfigWrapper(
+        ObjectMetricCatalog.MetricDefinition definition,
+        Schema.DescribeFieldResult nameFieldDescribe,
+        Schema.DescribeSObjectResult objectDescribe
+    ) {
         // データボードカードと検索画面設定を対応させる
         this.metricKey = definition.key;
         // 検索対象オブジェクトを LWC 側で参照できるようにする

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class SetupAuditTrailExplorerSelectorTest {
-
     private static SetupAuditTrailExplorerSelector selector = new SetupAuditTrailExplorerSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -29,21 +28,18 @@ private with sharing class SetupAuditTrailExplorerSelectorTest {
     static void testSelectDelegates() {
         System.runAs(testAdminUser) {
             List<User> viewerRows = [
-                SELECT
-                     Name
-                    ,Username
-                FROM
-                    User
-                WHERE
-                    Id =: UserInfo.getUserId()
+                SELECT Name, Username
+                FROM User
+                WHERE Id = :UserInfo.getUserId()
                 WITH USER_MODE
             ];
             Assert.areEqual(1, viewerRows.size());
             User viewer = viewerRows[0];
             Test.startTest();
-            List<User> delegates = selector.selectDelegates(
-                new Set<String>{viewer.Username.toUpperCase(), 'unknown@example.com'}
-            );
+            List<User> delegates = selector.selectDelegates(new Set<String>{
+                viewer.Username.toUpperCase(),
+                'unknown@example.com'
+            });
             Integer queries = Limits.getQueries();
             Assert.isTrue(selector.selectDelegates(null).isEmpty());
             List<User> empty = selector.selectDelegates(new Set<String>());
@@ -69,7 +65,9 @@ private with sharing class SetupAuditTrailExplorerSelectorTest {
             criteria.recordIds = new List<Id>();
 
             List<SetupAuditTrail> rows = selector.selectPage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, 200
+                criteria,
+                SetupAuditTrailExplorerSelector.Projection.DETAIL,
+                200
             );
 
             Assert.isTrue(rows.isEmpty());
@@ -86,12 +84,14 @@ private with sharing class SetupAuditTrailExplorerSelectorTest {
             criteria.nextId = UserInfo.getUserId();
             criteria.nextTime = startAt;
 
-            rows = selector.selectPage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.CHART, 51
-            );
+            rows = selector.selectPage(criteria, SetupAuditTrailExplorerSelector.Projection.CHART, 51);
 
             Assert.areEqual(0, rows.size());
-            List<SetupAuditTrail> matches = selector.selectPage(criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, 2);
+            List<SetupAuditTrail> matches = selector.selectPage(
+                criteria,
+                SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX,
+                2
+            );
             Assert.isTrue(matches.isEmpty());
             Test.stopTest();
         }
@@ -121,7 +121,9 @@ private with sharing class SetupAuditTrailExplorerSelectorTest {
             SetupAuditTrailExplorerSelector.Criteria criteria = new SetupAuditTrailExplorerSelector.Criteria();
             criteria.endAt = System.now();
             criteria.recordIds = new List<Id>();
-            Id boundary = Id.valueOf(SetupAuditTrail.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001');
+            Id boundary = Id.valueOf(
+                SetupAuditTrail.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).getKeyPrefix() + '000000000001'
+            );
             criteria.nextId = boundary;
             criteria.nextTime = criteria.endAt.addMinutes(-1);
             Test.startTest();

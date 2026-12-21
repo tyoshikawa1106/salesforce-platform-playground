@@ -2,12 +2,10 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerCursorCodec {
-
     /**
      * 組織エクスプローラー画面
      */
     public class Cursor {
-
         // カーソル契約の版
         public Integer v;
         // ページ取得の用途
@@ -73,10 +71,7 @@ public with sharing class OrgExplorerCursorCodec {
      */
     public Cursor decode(String value) {
         // 復元後も利用者・用途・期限を別途照合
-        return (Cursor) JSON.deserializeStrict(
-            EncodingUtil.base64Decode(value).toString(),
-            Cursor.class
-        );
+        return (Cursor) JSON.deserializeStrict(EncodingUtil.base64Decode(value).toString(), Cursor.class);
     }
 
     /**
@@ -102,12 +97,14 @@ public with sharing class OrgExplorerCursorCodec {
             return false;
         }
         // 改変可能な継続値に権限判断を委譲しない
-        return actual.viewerId == UserInfo.getUserId() &&
+        return (
+            actual.viewerId == UserInfo.getUserId() &&
             actual.purpose == expected.purpose &&
             actual.mode == expected.mode &&
             actual.scope == expected.scope &&
             actual.parentId == expected.parentId &&
-            actual.includeInactive == expected.includeInactive;
+            actual.includeInactive == expected.includeInactive
+        );
     }
 
     /**

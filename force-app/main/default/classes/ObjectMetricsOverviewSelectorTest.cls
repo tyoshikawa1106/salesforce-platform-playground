@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectMetricsOverviewSelectorTest {
-
     private static ObjectMetricsOverviewSelector selector = new ObjectMetricsOverviewSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -19,9 +18,7 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
         List<ObjectMetricCatalog.MetricDefinition> definitions = new List<ObjectMetricCatalog.MetricDefinition>{
             definition
         };
-        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(
-            definitions
-        );
+        List<ObjectMetricsOverviewService.CountQuery> countQueries = service.createCountQueries(definitions);
         String query = countQueries[0].query;
         Integer result;
         System.runAs(testAdminUser) {
@@ -50,12 +47,9 @@ private with sharing class ObjectMetricsOverviewSelectorTest {
 
             // 組織で実行できない件数 SOQL は画面を止めず 0 件へ変換
             try {
-                selector.countVisibleRecords('SELECT' +
-                    ' COUNT() ' +
-                    'FROM' +
-                    ' UnknownObject__c ' +
-                    'WITH USER_MODE ' +
-                    'LIMIT 50000');
+                selector.countVisibleRecords(
+                    'SELECT' + ' COUNT() ' + 'FROM' + ' UnknownObject__c ' + 'WITH USER_MODE ' + 'LIMIT 50000'
+                );
                 Assert.fail();
             } catch (QueryException e) {
                 Assert.isNotNull(e);

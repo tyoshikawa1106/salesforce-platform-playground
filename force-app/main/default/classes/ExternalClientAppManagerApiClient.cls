@@ -2,7 +2,6 @@
  * 外部クライアントアプリ認証管理画面
  */
 public with sharing class ExternalClientAppManagerApiClient {
-
     @TestVisible
     private static CredentialAccess credentialAccess = new CredentialAccess();
 
@@ -10,18 +9,16 @@ public with sharing class ExternalClientAppManagerApiClient {
      * 外部クライアントアプリ認証管理画面
      */
     public virtual class CredentialAccess {
-
         /**
          * 本人の認証状態
          * @return 標準APIの認証状態
          */
         public virtual ConnectApi.CredentialAuthenticationStatus getStatus() {
             return ConnectApi.NamedCredentials.getCredential(
-                    'ExternalClientAppManager',
-                    'ExternalClientAppManagerUserPrincipal',
-                    ConnectApi.CredentialPrincipalType.PerUserPrincipal
-                )
-                ?.authenticationStatus;
+                'ExternalClientAppManager',
+                'ExternalClientAppManagerUserPrincipal',
+                ConnectApi.CredentialPrincipalType.PerUserPrincipal
+            )?.authenticationStatus;
         }
 
         /**
@@ -55,35 +52,28 @@ public with sharing class ExternalClientAppManagerApiClient {
      * @return 加工前のアプリ一覧
      */
     public Map<String, Object> listApplications(String term, String appId) {
-        String query = 'SELECT' +
+        String query =
+            'SELECT' +
             ' Id' +
             ',DeveloperName' +
             ',MasterLabel' +
             ',DistributionState ' +
             'FROM' +
-            ' ExternalClientApplication'
-            +
-                ' WHERE' +
-                ' DistributionState = \'Local\' ' +
-                'AND' +
-                ' DeveloperName != \'ExternalClientAppManager\'';
+            ' ExternalClientApplication' +
+            ' WHERE' +
+            ' DistributionState = \'Local\' ' +
+            'AND' +
+            ' DeveloperName != \'ExternalClientAppManager\'';
         // 更新時と再接続時は検索候補の表示範囲にかかわらず対象IDを照合
         if (String.isNotBlank(appId)) {
-            query += ' AND' +
-                ' Id = \'' + String.escapeSingleQuotes(appId) + '\'';
+            query += ' AND' + ' Id = \'' + String.escapeSingleQuotes(appId) + '\'';
         } else if (String.isNotBlank(term)) {
             // 検索語の記号をSOQL構文やワイルドカードとして扱わない
             String pattern = '%' + String.escapeSingleQuotes(term.trim()).replace('%', '\\%').replace('_', '\\_') + '%';
-            query += ' AND' +
-                ' (MasterLabel LIKE \'' + pattern + '\' OR DeveloperName LIKE \'' + pattern + '\')';
+            query += ' AND' + ' (MasterLabel LIKE \'' + pattern + '\' OR DeveloperName LIKE \'' + pattern + '\')';
         }
-        query += ' ORDER BY DeveloperName ' +
-            'LIMIT 200';
-        return request(
-            '/services/data/v68.0/tooling/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'),
-            'GET',
-            null
-        );
+        query += ' ORDER BY DeveloperName ' + 'LIMIT 200';
+        return request('/services/data/v68.0/tooling/query/?q=' + EncodingUtil.urlEncode(query, 'UTF-8'), 'GET', null);
     }
 
     /**
@@ -248,11 +238,13 @@ public with sharing class ExternalClientAppManagerApiClient {
             '/services/data/v68.0/tooling/query/'
         }.contains(resourcePath);
         // OAuthログイン情報APIは固定ルート内のSalesforce IDだけを可変部分として許可
-        Boolean credentialPath = resourcePath != null && Pattern.matches(
-            '/services/data/v68[.]0/apps/oauth/credentials/0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?'
-                + '(/888[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?/staged(/0ug[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?)?)?',
-            resourcePath
-        );
+        Boolean credentialPath =
+            resourcePath != null &&
+            Pattern.matches(
+                '/services/data/v68[.]0/apps/oauth/credentials/0xI[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?' +
+                    '(/888[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?/staged(/0ug[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?)?)?',
+                resourcePath
+            );
         if (!fixedPath && !credentialPath) {
             throw new CalloutException('APIパスが不正です。');
         }

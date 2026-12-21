@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchDeleteWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -16,17 +15,16 @@ private with sharing class ObjectRecordSearchDeleteWrapperTest {
             // コンストラクタで受け取った値を公開
             ObjectRecordSearchDeleteWrapper populatedWrapper;
 
-            populatedWrapper = new ObjectRecordSearchDeleteWrapper(
-                2,
-                1,
-                new List<String>{
-                    '削除できないレコードがありました。権限や関連データを確認してください。'
-                }
-            );
+            populatedWrapper = new ObjectRecordSearchDeleteWrapper(2, 1, new List<String>{
+                '削除できないレコードがありました。権限や関連データを確認してください。'
+            });
 
             Assert.areEqual(2, populatedWrapper.requestedCount);
             Assert.areEqual(1, populatedWrapper.deletedCount);
-            Assert.areEqual('削除できないレコードがありました。権限や関連データを確認してください。', populatedWrapper.errors[0]);
+            Assert.areEqual(
+                '削除できないレコードがありました。権限や関連データを確認してください。',
+                populatedWrapper.errors[0]
+            );
 
             // null の件数とエラー一覧を空値へ変換
             ObjectRecordSearchDeleteWrapper emptyWrapper;

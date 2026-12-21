@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TestDataDeleteBatchSelectorTest {
-
     private static TestDataDeleteBatchSelector selector = new TestDataDeleteBatchSelector();
     private static TestDataDeleteBatchService service = new TestDataDeleteBatchService();
 
@@ -117,23 +116,18 @@ private with sharing class TestDataDeleteBatchSelectorTest {
             String filter = service.getRecordFilter('PricebookEntry');
             Assert.areEqual(2, selector.getRemaining('PricebookEntry', filter));
             delete as user [SELECT Id FROM PricebookEntry WHERE Pricebook2Id = :custom.Id];
-            delete as user [SELECT Id FROM PricebookEntry WHERE Pricebook2.IsStandard = true];
+            delete as user [SELECT Id FROM PricebookEntry WHERE Pricebook2.IsStandard = TRUE];
             Test.stopTest();
             Assert.areEqual(0, selector.getRemaining('PricebookEntry', filter));
             Integer productCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Product2
+                SELECT COUNT()
+                FROM Product2
             ];
             Assert.areEqual(1, productCount);
             Integer pricebookCount = [
-                SELECT
-                     COUNT()
-                FROM
-                    Pricebook2
-                WHERE
-                    Id =: custom.Id
+                SELECT COUNT()
+                FROM Pricebook2
+                WHERE Id = :custom.Id
             ];
             Assert.areEqual(1, pricebookCount);
         }
@@ -146,7 +140,7 @@ private with sharing class TestDataDeleteBatchSelectorTest {
     static void testGetRecords2() {
         System.runAs(testAdminUser) {
             createPricebookEntries();
-                    TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
+            TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             plan.position = plan.objectNames.indexOf('PricebookEntry');
             Test.startTest();
             String customFilter = service.getStageRecordFilter(plan);

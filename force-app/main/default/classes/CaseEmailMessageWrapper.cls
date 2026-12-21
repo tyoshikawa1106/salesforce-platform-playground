@@ -45,8 +45,6 @@ public with sharing class CaseEmailMessageWrapper {
         this.paginationCursor = paginationCursor;
         this.nextIndex = nextIndex ?? 0;
         this.hasNextPage =
-            paginationCursor != null &&
-            this.nextIndex > 0 &&
-            this.nextIndex < paginationCursor.getNumRecords();
+            paginationCursor != null && this.nextIndex > 0 && this.nextIndex < paginationCursor.getNumRecords();
     }
 }

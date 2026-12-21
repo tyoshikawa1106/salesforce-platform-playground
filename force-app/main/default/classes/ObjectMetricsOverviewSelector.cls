@@ -2,7 +2,6 @@
  * データボード画面
  */
 public with sharing class ObjectMetricsOverviewSelector {
-
     /**
      * 利用者権限での件数照会
      *

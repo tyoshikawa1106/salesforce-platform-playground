@@ -2,7 +2,6 @@
  * 組織エクスプローラー画面
  */
 public with sharing class OrgExplorerPageResponse {
-
     // 表示可能なノード
     @AuraEnabled
     public List<Node> nodes { get; set; }
@@ -72,7 +71,6 @@ public with sharing class OrgExplorerPageResponse {
      * 組織エクスプローラー画面
      */
     public class Node {
-
         // 表示集合の一意キー
         @AuraEnabled
         public String key { get; set; }

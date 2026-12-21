@@ -3,7 +3,6 @@
  */
 @IsTest
 public with sharing class OAuthTokenIssuanceResultTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**

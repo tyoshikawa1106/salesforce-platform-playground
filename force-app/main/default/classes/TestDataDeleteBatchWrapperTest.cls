@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class TestDataDeleteBatchWrapperTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -39,5 +38,4 @@ private with sharing class TestDataDeleteBatchWrapperTest {
             Test.stopTest();
         }
     }
-
 }

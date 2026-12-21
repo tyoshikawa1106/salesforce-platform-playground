@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class CaseEmailMessageControllerTest {
-
     private static CaseEmailMessageSelector messageSelector = new CaseEmailMessageSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -137,9 +136,7 @@ private with sharing class CaseEmailMessageControllerTest {
         System.runAs(testAdminUser) {
             Test.startTest();
 
-            paginationCursor = messageSelector.getPaginationCursorByCaseId(
-                caseRecord.Id
-            );
+            paginationCursor = messageSelector.getPaginationCursorByCaseId(caseRecord.Id);
             result = CaseEmailMessageController.getEmailMessages(null, paginationCursor, 0);
 
             Test.stopTest();

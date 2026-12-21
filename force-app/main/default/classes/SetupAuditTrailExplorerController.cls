@@ -2,7 +2,6 @@
  * 設定変更履歴エクスプローラー画面
  */
 public with sharing class SetupAuditTrailExplorerController {
-
     private static SetupAuditTrailExplorerService service = new SetupAuditTrailExplorerService();
     private static SetupAuditTrailExplorerSelector selector = new SetupAuditTrailExplorerSelector();
 
@@ -15,7 +14,6 @@ public with sharing class SetupAuditTrailExplorerController {
      */
     @TestVisible
     private class MonthRequest extends SetupAuditTrailExplorerSelector.Criteria {
-
         public Date monthStart;
         public Date day;
         public Datetime cutoff;
@@ -70,7 +68,9 @@ public with sharing class SetupAuditTrailExplorerController {
     private static SetupAuditTrailExplorerWrapper loadFilterOptions(MonthRequest criteria) {
         service.checkCursor(criteria.nextId, criteria.nextTime);
         List<SetupAuditTrail> rows = readSourcePage(
-            criteria, SetupAuditTrailExplorerSelector.Projection.OPTIONS, CHART_PAGE_SIZE + 1
+            criteria,
+            SetupAuditTrailExplorerSelector.Projection.OPTIONS,
+            CHART_PAGE_SIZE + 1
         );
         SetupAuditTrailExplorerWrapper wrapper = service.summarizeOptions(rows, CHART_PAGE_SIZE);
         // 絞り込み候補に対応する代理ユーザーを照会
@@ -129,16 +129,24 @@ public with sharing class SetupAuditTrailExplorerController {
         }
         if (criteria.matchIndex == true) {
             List<SetupAuditTrail> matches = readSourcePage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX, CHART_PAGE_SIZE + 1
+                criteria,
+                SetupAuditTrailExplorerSelector.Projection.MATCH_INDEX,
+                CHART_PAGE_SIZE + 1
             );
             // 選択したセクションの履歴と次ページ境界を取得
-            SetupAuditTrailExplorerWrapper wrapper = service.summarizeMatches(matches, CHART_PAGE_SIZE, criteria.section);
+            SetupAuditTrailExplorerWrapper wrapper = service.summarizeMatches(
+                matches,
+                CHART_PAGE_SIZE,
+                criteria.section
+            );
             // 一致件数と次回の集計開始位置を返却
             return wrapper;
         }
         if (criteria.chart == true) {
             List<SetupAuditTrail> rows = readSourcePage(
-                criteria, SetupAuditTrailExplorerSelector.Projection.CHART, CHART_PAGE_SIZE + 1
+                criteria,
+                SetupAuditTrailExplorerSelector.Projection.CHART,
+                CHART_PAGE_SIZE + 1
             );
             // 取得した履歴をグラフ表示用に集計
             SetupAuditTrailExplorerWrapper wrapper = service.summarizeChart(rows, CHART_PAGE_SIZE);
@@ -152,7 +160,9 @@ public with sharing class SetupAuditTrailExplorerController {
         }
         Integer sizeLimit = Math.max(1, Math.min(2000, criteria.pageSize ?? 50));
         List<SetupAuditTrail> rows = selector.selectPage(
-            criteria, SetupAuditTrailExplorerSelector.Projection.DETAIL, sizeLimit + 1
+            criteria,
+            SetupAuditTrailExplorerSelector.Projection.DETAIL,
+            sizeLimit + 1
         );
         // 表示件数の範囲で履歴明細を構成
         SetupAuditTrailExplorerWrapper wrapper = service.summarizeDetails(rows, sizeLimit);
@@ -168,7 +178,9 @@ public with sharing class SetupAuditTrailExplorerController {
      * @return 設定変更履歴のページ取得
      */
     private static List<SetupAuditTrail> readSourcePage(
-        SetupAuditTrailExplorerSelector.Criteria criteria, SetupAuditTrailExplorerSelector.Projection projection, Integer sizeLimit
+        SetupAuditTrailExplorerSelector.Criteria criteria,
+        SetupAuditTrailExplorerSelector.Projection projection,
+        Integer sizeLimit
     ) {
         List<SetupAuditTrail> rows = selector.selectPage(criteria, projection, sizeLimit);
         // 先読み済みの続きが空なら、履歴の再取得を案内
@@ -200,7 +212,10 @@ public with sharing class SetupAuditTrailExplorerController {
      * @param exportCutoff エクスポート開始時の基準日時
      * @return 続きがある場合のみ最終収録行の日時とIDを含むCSVページ
      */
-    private static SetupAuditTrailExplorerWrapper loadCsvPage(SetupAuditTrailExplorerSelector.Criteria criteria, Datetime exportCutoff) {
+    private static SetupAuditTrailExplorerWrapper loadCsvPage(
+        SetupAuditTrailExplorerSelector.Criteria criteria,
+        Datetime exportCutoff
+    ) {
         // ちょうど上限で終わるページと続きがあるページを先読みで区別
         Database.QueryLocator source = selector.selectCsvRows(criteria, CSV_PAGE_SIZE + 1);
         // 取得済みの結果を一方向に読み、途中で検索条件を組み直さない
@@ -214,7 +229,7 @@ public with sharing class SetupAuditTrailExplorerController {
             // 照会済みの明細を表示順に小分けで渡す
             while (batch.size() < CSV_READ_SIZE && rows.hasNext()) {
                 // 先読み行も含めて収録の可否はServiceで判定
-                batch.add((SetupAuditTrail)rows.next());
+                batch.add((SetupAuditTrail) rows.next());
             }
             // 文字数を超えた行を次の応答に繰り越す
             page.appendRows(batch);
@@ -252,7 +267,9 @@ public with sharing class SetupAuditTrailExplorerController {
     private static MonthRequest readCriteria(String criteriaJson) {
         MonthRequest criteria;
         try {
-            criteria = String.isBlank(criteriaJson) ? null : (MonthRequest) JSON.deserialize(criteriaJson, MonthRequest.class);
+            criteria = String.isBlank(criteriaJson)
+                ? null
+                : (MonthRequest) JSON.deserialize(criteriaJson, MonthRequest.class);
         } catch (JSONException e) {
             throw new AuraHandledException('検索条件の形式を確認してください。');
         }

@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountDataQualityScanSelectorTest {
-
     private static AccountDataQualityScanSelector selector = new AccountDataQualityScanSelector();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -67,8 +66,12 @@ private with sharing class AccountDataQualityScanSelectorTest {
         DataQualityScan__c scanRecord;
         System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
-                TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-                MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+                TargetObject__c = 'Account',
+                ProcessedCount__c = 0,
+                MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0,
+                MissingAddressCount__c = 0,
+                MissingWebsiteCount__c = 0,
                 MissingAccountNumberCount__c = 0
             );
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
@@ -97,8 +100,12 @@ private with sharing class AccountDataQualityScanSelectorTest {
         List<DataQualityScan__c> activeScans;
         System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
-                TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-                MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+                TargetObject__c = 'Account',
+                ProcessedCount__c = 0,
+                MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0,
+                MissingAddressCount__c = 0,
+                MissingWebsiteCount__c = 0,
                 MissingAccountNumberCount__c = 0
             );
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
@@ -124,8 +131,12 @@ private with sharing class AccountDataQualityScanSelectorTest {
         List<DataQualityScan__c> latestScans;
         System.runAs(testAdminUser) {
             scanRecord = new DataQualityScan__c(
-                TargetObject__c = 'Account', ProcessedCount__c = 0, MissingPhoneCount__c = 0,
-                MissingIndustryCount__c = 0, MissingAddressCount__c = 0, MissingWebsiteCount__c = 0,
+                TargetObject__c = 'Account',
+                ProcessedCount__c = 0,
+                MissingPhoneCount__c = 0,
+                MissingIndustryCount__c = 0,
+                MissingAddressCount__c = 0,
+                MissingWebsiteCount__c = 0,
                 MissingAccountNumberCount__c = 0
             );
             scanRecord.Status__c = AccountDataQualityScanService.STATUS_PENDING;
@@ -141,5 +152,4 @@ private with sharing class AccountDataQualityScanSelectorTest {
         Assert.areEqual(1, latestScans.size());
         Assert.areEqual(scanRecord.Id, latestScans[0].Id);
     }
-
 }

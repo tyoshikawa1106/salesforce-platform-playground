@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class ObjectRecordSearchSortSupportTest {
-
     private static ObjectRecordSearchService service = new ObjectRecordSearchService();
 
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
@@ -34,10 +33,7 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             validRequest.sortDirection = 'desc';
             ObjectRecordSearchSortSupport.SortSpec validSortSpec;
 
-            validSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
-                validContext,
-                validRequest
-            );
+            validSortSpec = ObjectRecordSearchSortSupport.createSortSpec(validContext, validRequest);
 
             Assert.areEqual('Industry', validSortSpec.fieldApiName);
             Assert.areEqual('desc', validSortSpec.direction);
@@ -48,16 +44,16 @@ private with sharing class ObjectRecordSearchSortSupportTest {
             deniedRequest.sortBy = 'Description';
             ObjectRecordSearchSortSupport.SortSpec deniedSortSpec;
 
-            deniedSortSpec = ObjectRecordSearchSortSupport.createSortSpec(
-                deniedContext,
-                deniedRequest
-            );
+            deniedSortSpec = ObjectRecordSearchSortSupport.createSortSpec(deniedContext, deniedRequest);
 
             Assert.areEqual('Name', deniedSortSpec.fieldApiName);
 
             // ソート不可の項目を既定列に替えても指定方向を維持
             deniedRequest.sortDirection = 'DESC';
-            ObjectRecordSearchSortSupport.SortSpec fallback = ObjectRecordSearchSortSupport.createSortSpec(deniedContext, deniedRequest);
+            ObjectRecordSearchSortSupport.SortSpec fallback = ObjectRecordSearchSortSupport.createSortSpec(
+                deniedContext,
+                deniedRequest
+            );
             Assert.areEqual('Name', fallback.fieldApiName);
             Assert.areEqual('desc', fallback.direction);
 
@@ -77,24 +73,15 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * @return 取引先を対象とする検索条件
      */
     private static ObjectRecordSearchContext createAccountContext() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
+        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
         ObjectRecordSearchConfigWrapper config = service.createObjectConfig(
             definition,
             objectDescribe.fields.getMap().get('Name').getDescribe(),
             objectDescribe
-        )
-            .withDisplayFields(new List<ObjectRecordSearchFieldWrapper>{
-                new ObjectRecordSearchFieldWrapper(
-                    'Industry',
-                    'Industry',
-                    'text'
-                )
-            });
+        ).withDisplayFields(new List<ObjectRecordSearchFieldWrapper>{
+            new ObjectRecordSearchFieldWrapper('Industry', 'Industry', 'text')
+        });
         return service.createSearchContext(
             config,
             objectDescribe.fields.getMap().get('Name').getDescribe(),
@@ -107,32 +94,16 @@ private with sharing class ObjectRecordSearchSortSupportTest {
      * @return 説明項目を含む取引先の検索条件
      */
     private static ObjectRecordSearchContext createAccountContextWithDescription() {
-        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition(
-            'accounts'
-        );
-        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(
-            SObjectDescribeOptions.DEFERRED
-        );
-        Schema.DescribeFieldResult nameFieldDescribe = objectDescribe.fields
-            .getMap()
-            .get('Name')
-            .getDescribe();
+        ObjectMetricCatalog.MetricDefinition definition = ObjectMetricCatalog.getDefinition('accounts');
+        Schema.DescribeSObjectResult objectDescribe = Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED);
+        Schema.DescribeFieldResult nameFieldDescribe = objectDescribe.fields.getMap().get('Name').getDescribe();
         ObjectRecordSearchConfigWrapper config = service.createObjectConfig(
             definition,
             nameFieldDescribe,
             objectDescribe
-        )
-            .withDisplayFields(new List<ObjectRecordSearchFieldWrapper>{
-                new ObjectRecordSearchFieldWrapper(
-                    'Description',
-                    'Description',
-                    'text'
-                )
-            });
-        return service.createSearchContext(
-            config,
-            nameFieldDescribe,
-            objectDescribe
-        );
+        ).withDisplayFields(new List<ObjectRecordSearchFieldWrapper>{
+            new ObjectRecordSearchFieldWrapper('Description', 'Description', 'text')
+        });
+        return service.createSearchContext(config, nameFieldDescribe, objectDescribe);
     }
 }

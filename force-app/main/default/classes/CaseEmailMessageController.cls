@@ -3,7 +3,8 @@
  */
 public with sharing class CaseEmailMessageController {
     // 予期しない取得失敗時に LWC へ返す案内
-    private static final String LOAD_ERROR_MESSAGE = 'メールメッセージを読み込めませんでした。時間をおいてもう一度お試しください。';
+    private static final String LOAD_ERROR_MESSAGE =
+        'メールメッセージを読み込めませんでした。時間をおいてもう一度お試しください。';
 
     // 静的 Apex 入口から入力検証を委譲
     private static final CaseEmailMessageService SERVICE = new CaseEmailMessageService();
@@ -44,11 +45,7 @@ public with sharing class CaseEmailMessageController {
         Integer startIndex
     ) {
         Id validatedCaseId = getValidatedCaseId(caseId);
-        CaseEmailMessageService.PageQuery pageQuery = getPageQuery(
-            validatedCaseId,
-            paginationCursor,
-            startIndex
-        );
+        CaseEmailMessageService.PageQuery pageQuery = getPageQuery(validatedCaseId, paginationCursor, startIndex);
         try {
             // 初回ページだけ利用者権限で PaginationCursor を作成
             Database.PaginationCursor pageCursor = paginationCursor;

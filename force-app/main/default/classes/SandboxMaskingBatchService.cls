@@ -2,9 +2,8 @@
  * Sandboxマスキングバッチ
  */
 public with sharing class SandboxMaskingBatchService {
-
     private static final String FIXED_MASK = '********';
-    private static final Set<String> FIXED_METHODS = new Set<String>{'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL'};
+    private static final Set<String> FIXED_METHODS = new Set<String>{ 'FIRST_NAME', 'STREET', 'DESCRIPTION', 'MANUAL' };
 
     /**
      * 終了通知に使用する実行ジョブの確認
@@ -26,7 +25,6 @@ public with sharing class SandboxMaskingBatchService {
      * マスキング項目ごとの置換方式と固定値
      */
     private class FieldRule {
-
         String name;
         String method;
         String fixedValue;
@@ -63,10 +61,16 @@ public with sharing class SandboxMaskingBatchService {
      * @param objectType 検証済みの対象型
      * @return 更新対象レコードと次のスコープの開始番号
      */
-    public ScopeUpdates buildUpdates(SandboxMaskingBatchWrapper.ScopeInput scope, Map<String, String> rules, Schema.SObjectType objectType) {
+    public ScopeUpdates buildUpdates(
+        SandboxMaskingBatchWrapper.ScopeInput scope,
+        Map<String, String> rules,
+        Schema.SObjectType objectType
+    ) {
         // 開始番号を基準に今回の更新対象を初期化
         ScopeUpdates updates = new ScopeUpdates(scope.firstSequence);
-        Map<String, Schema.SObjectField> tokens = objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        Map<String, Schema.SObjectField> tokens = objectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        ).fields.getMap();
         List<FieldRule> fields = new List<FieldRule>();
         for (String name : rules.keySet()) {
             fields.add(new FieldRule(name, rules.get(name), tokens.get(name)));
@@ -87,7 +91,6 @@ public with sharing class SandboxMaskingBatchService {
      * 1スコープの更新内容と次の電話・FAX番号
      */
     public class ScopeUpdates {
-
         public List<SObject> records { get; private set; }
         public Integer nextSequence { get; private set; }
 
@@ -111,11 +114,11 @@ public with sharing class SandboxMaskingBatchService {
             SObject target;
             Map<String, Object> populated = source.getPopulatedFieldsAsMap();
             // 個人取引先で編集できない名称を識別
-            Boolean person = source instanceof Account && (Boolean)populated.get('IsPersonAccount') == true;
+            Boolean person = source instanceof Account && (Boolean) populated.get('IsPersonAccount') == true;
             // 対象項目ごとに置換規則を適用
             for (FieldRule field : fields) {
                 // 照会済みの項目から元の文字列を取得
-                String original = (String)populated.get(field.name);
+                String original = (String) populated.get(field.name);
                 // 空欄と個人取引先の自動生成名を除外
                 if (String.isBlank(original) || (person && field.name == 'Name')) {
                     continue;
@@ -231,7 +234,8 @@ public with sharing class SandboxMaskingBatchService {
     public String describeResult(String objectName, SandboxMaskingBatchWrapper wrapper) {
         List<String> lines = new List<String>{
             '対象オブジェクト: ' + objectName,
-            '成功: ' + wrapper.succeeded + '件', 'エラー件数（レコード）: ' + wrapper.failed + '件'
+            '成功: ' + wrapper.succeeded + '件',
+            'エラー件数（レコード）: ' + wrapper.failed + '件'
         };
         if (wrapper.scopeErrors > 0) {
             lines.add('未集計のバッチ処理エラー: ' + wrapper.scopeErrors + ' ブロック。上記の件数は確定分です。');

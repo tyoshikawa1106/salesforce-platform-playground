@@ -3,7 +3,6 @@
  */
 @IsTest
 private with sharing class AccountMassUpdateControllerTest {
-
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
@@ -13,15 +12,13 @@ private with sharing class AccountMassUpdateControllerTest {
     static void testSaveAccounts1() {
         System.runAs(testAdminUser) {
             List<Account> records = new List<Account>{
-                new Account(Name = '一括更新A'), new Account(Name = '一括更新B')
+                new Account(Name = '一括更新A'),
+                new Account(Name = '一括更新B')
             };
             insert records;
             List<Account> current = [
-                SELECT
-                     Id
-                    ,LastModifiedDate
-                FROM
-                    Account
+                SELECT Id, LastModifiedDate
+                FROM Account
             ];
             Map<Id, Datetime> versions = new Map<Id, Datetime>();
             List<Account> changes = new List<Account>();
@@ -38,11 +35,8 @@ private with sharing class AccountMassUpdateControllerTest {
             Assert.areEqual(2, result.successIds.size());
             Assert.areEqual(0, result.errors.size());
             List<Account> saved = [
-                SELECT
-                     Id
-                    ,Rating
-                FROM
-                    Account
+                SELECT Id, Rating
+                FROM Account
             ];
             Map<Id, Account> savedMap = new Map<Id, Account>(saved);
             for (Account change : changes) {
@@ -62,11 +56,8 @@ private with sharing class AccountMassUpdateControllerTest {
             Account second = new Account(Name = '失敗対象');
             insert new List<Account>{ first, second };
             List<Account> current = [
-                SELECT
-                     Id
-                    ,LastModifiedDate
-                FROM
-                    Account
+                SELECT Id, LastModifiedDate
+                FROM Account
             ];
             Map<Id, Datetime> versions = new Map<Id, Datetime>();
             for (Account record : current) {
@@ -84,12 +75,9 @@ private with sharing class AccountMassUpdateControllerTest {
             Assert.isTrue(result.successIds.contains(first.Id));
             Assert.isTrue(result.errors.containsKey(second.Id));
             List<Account> saved = [
-                SELECT
-                     Rating
-                FROM
-                    Account
-                WHERE
-                    Id =: first.Id
+                SELECT Rating
+                FROM Account
+                WHERE Id = :first.Id
             ];
             Assert.isNull(saved[0].Rating);
         }
@@ -117,13 +105,9 @@ private with sharing class AccountMassUpdateControllerTest {
             Assert.isNotNull(forbidden.errorMessage);
             Assert.areNotEqual('', forbidden.errorMessage);
             List<Account> saved = [
-                SELECT
-                     Name
-                    ,Rating
-                FROM
-                    Account
-                WHERE
-                    Id =: record.Id
+                SELECT Name, Rating
+                FROM Account
+                WHERE Id = :record.Id
             ];
             Assert.areEqual('変更禁止', saved[0].Name);
             Assert.isNull(saved[0].Rating);
@@ -179,17 +163,17 @@ private with sharing class AccountMassUpdateControllerTest {
                 Assert.isTrue(reason.contains(e.getDmlMessage(0)));
             }
             Account restored = [
-                SELECT
-                     Name
-                FROM
-                    Account
-                WHERE
-                    Id =: record.Id
+                SELECT Name
+                FROM Account
+                WHERE Id = :record.Id
                 WITH USER_MODE
             ];
             Assert.areEqual('更新前', restored.Name);
             Savepoint beforeRetry = Database.setSavepoint();
-            String unexpected = AccountMassUpdateController.rollbackSave(beforeRetry, new IllegalArgumentException('private')).getMessage();
+            String unexpected = AccountMassUpdateController.rollbackSave(
+                beforeRetry,
+                new IllegalArgumentException('private')
+            ).getMessage();
             Test.stopTest();
             Assert.areEqual('保存できませんでした。時間をおいて再実行してください。', unexpected);
         }
