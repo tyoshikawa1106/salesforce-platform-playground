@@ -87,6 +87,10 @@ npm ci
 | プロジェクト設定 | このプロジェクトの Prettier 設定は、Salesforce のサンプルギャラリーで使われている DreamHouse、E-Bikes、LWC Recipes、Apex Recipes の構成を参考にしている。 |
 | 適用範囲         | 参考元の設定そのものではなく、`.prettierrc` と `package.json` に採用した現在の設定をこのプロジェクトの基準とする。                                        |
 
+Apex クラス（`.cls`）とトリガー（`.trigger`）は、共通の `printWidth: 120` を折り返しの目安にする。
+この 2 種類に限り `apexInsertFinalNewline: false` を指定し、Salesforce から取得したソースに合わせて末尾改行なしで整形する。
+付随するメタデータ XML は引き続き整形対象外とする。
+
 #### Prettier 関連ファイル
 
 | ファイル                      | 目的                                                                                        |
@@ -219,7 +223,7 @@ npm list prettier prettier-plugin-apex --depth=0
 npm run prettier:verify
 ```
 
-`npm run prettier:verify` は `.prettierignore` で除外した Apex クラスとトリガーの整形結果を検証しない。
+コミット時はステージした Apex クラスとトリガーを自動整形する。定期品質チェックでは `npm run prettier:verify` でこれらを含む対象全体を検査する。
 
 ### 同期に失敗した場合
 

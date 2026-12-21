@@ -22,8 +22,6 @@ logs/**
 !logs/**/*.md
 
 # Keep Salesforce retrieve output stable.
-force-app/main/default/classes/**
-force-app/main/default/triggers/**
 force-app/main/default/lwc/**
 force-app/main/default/pages/**
 force-app/main/default/**/*.xml
