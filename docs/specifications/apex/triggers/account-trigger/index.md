@@ -102,11 +102,11 @@ Trigger 全体の独自例外処理はない。未処理の例外が発生した
 
 ### 大量データとGovernor Limits
 
-| 項目    | 内容                                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Trigger | Trigger、Handler、Serviceはリスト単位で処理し、レコードループ内でSOQLやDMLを実行しない。                                        |
-| 正規化  | 現行の名称正規化は追加のSOQL、DML、非同期処理を実行しない。                                                                     |
-| 取引先  | `AccountTriggerHandlerTest.shouldNormalizeCompanyAbbreviationsWhenBulkInserted` でTriggerの実行単位をまたぐ一括登録を検証する。 |
+| 項目    | 内容                                                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------------------------------- |
+| Trigger | Trigger、Handler、Serviceはリスト単位で処理し、レコードループ内でSOQLやDMLを実行しない。                             |
+| 正規化  | 現行の名称正規化は追加のSOQL、DML、非同期処理を実行しない。                                                          |
+| 取引先  | `AccountTriggerHandlerTest.testNormalizeAccountNamesForInsert` では2件を一括登録する。実行単位をまたぐ登録は未検証。 |
 
 ### 既知の差異・確認事項
 

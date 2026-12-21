@@ -224,6 +224,10 @@ describe('c-object-metrics-overview', () => {
 
         const alert = element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])');
         expect(alert.textContent).toContain('再読み込みに失敗しました。');
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+        getObjectMetrics.emit(countResponse);
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
         expect(
             element.shadowRoot.querySelectorAll('lightning-spinner')
         ).toHaveLength(0);

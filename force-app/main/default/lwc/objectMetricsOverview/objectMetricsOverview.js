@@ -39,6 +39,17 @@ export default class ObjectMetricsOverview extends LightningElement {
     }
 
     /**
+     * 件数取得の診断解除
+     */
+    clearMetricDiagnostic() {
+        // 初回配信と再読み込みは同じ件数を取得するため、どちらの失敗も解除
+        if (['wiredObjectMetrics', 'handleRefresh'].includes(this.clientError?.operation)) {
+            // 他の操作で発生した診断は保持
+            this.clientError = undefined;
+        }
+    }
+
+    /**
      * 子コンポーネントのエラー通知
      */
     errorCallback(error) {
@@ -71,10 +82,8 @@ export default class ObjectMetricsOverview extends LightningElement {
 
             // 取得成功時はカード項目を最新値へ置き換え
             if (data) {
-                // 他の処理の診断は残し、この取得処理の復旧時だけ解除
-                if (this.clientError?.operation === 'wiredObjectMetrics') {
-                    this.clientError = undefined;
-                }
+                // 更新失敗後の正常な再配信でも件数の診断を解除
+                this.clearMetricDiagnostic();
                 // Apex応答を画面表示用の安定した構造へ変換
                 this.metricItems = normalizeMetricItems(data.metrics);
                 // 再取得成功時は以前のエラー表示を解除
@@ -147,8 +156,8 @@ export default class ObjectMetricsOverview extends LightningElement {
 
             // 再読み込み完了まで操作を抑止
             this.isRefreshing = true;
-            // 前回の処理の診断を解除
-            this.clientError = undefined;
+            // 子画面など別の処理の診断を残して再試行
+            this.clearMetricDiagnostic();
             this.errorMessage = undefined;
             // 保存済みwireレスポンスの再取得を実行
             try {

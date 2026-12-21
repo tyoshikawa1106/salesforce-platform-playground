@@ -174,40 +174,24 @@ export function applyFormFieldOverrides({
  */
 export function createFallbackFormSections({
     objectApiName,
-    nameFieldApiName
+    nameFieldApiName,
+    fieldInfoByApiName = {},
+    layoutMode
 } = {}) {
-    // オブジェクト別の安全な入力項目定義を取得
+    // 個別の定義がない場合だけ名前項目を候補にする
     const configuredFields = getConfiguredFormFields(objectApiName);
-    // 定義済みオブジェクトはその項目を基本情報へ表示
-    if (configuredFields.length > 0) {
-        // 単一セクションとしてテンプレートへ返却
-        return [
-            createFormSection(DEFAULT_FORM_SECTION_LABEL, configuredFields, 0)
-        ];
-    }
-
-    // Name相当項目も不明な場合は入力フォームを構築しない
-    if (!nameFieldApiName) {
-        // 表示可能な項目がない状態を空配列で返却
-        return [];
-    }
-
-    // 未定義オブジェクトはName相当項目だけを必須表示
-    return [
-        createFormSection(
-            DEFAULT_FORM_SECTION_LABEL,
-            [
-                // 作成対象を識別するName相当項目を設定
-                {
-                    // Apexで解決したName相当項目API名を使用
-                    apiName: nameFieldApiName,
-                    // 最小フォームでは識別名を必須入力にする
-                    required: true
-                }
-            ],
-            0
-        )
-    ];
+    // 既定項目が利用できない場合に別の項目へ置き換えない
+    const candidates = configuredFields.length > 0
+        ? configuredFields
+        : [{ apiName: nameFieldApiName, required: true }];
+    // 作成と編集それぞれで利用できる標準項目だけを表示
+    const fields = candidates.filter((field) =>
+        isSupportedStandardField(fieldInfoByApiName[field.apiName], layoutMode)
+    );
+    // 空のフォームで操作を有効にしない
+    return fields.length > 0
+        ? [createFormSection(DEFAULT_FORM_SECTION_LABEL, fields, 0)]
+        : [];
 }
 
 /**

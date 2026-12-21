@@ -21,11 +21,12 @@
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js)  | API 応答や入力エラーを画面の通知用に整形                                |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)        | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
-| 対象資材                                                                                 |
-| ---------------------------------------------------------------------------------------- |
-| `Salesforce` と `Admin Toolkit` の `SandboxMasking` タブが `sandboxMasking` LWC を表示。 |
-| 画面の呼び出しには SandboxMaskingController の実行権限が必要。                           |
-| `OrgEnvironment.isSandbox()` は実行先組織を判定する。                                    |
+| 対象資材                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Salesforce` と `Admin Toolkit` の `SandboxMasking` タブが `sandboxMasking` LWC を表示。                                                                                                                                                                                                                                 |
+| [sandboxMasking.js](../../../../force-app/main/default/lwc/sandboxMasking/sandboxMasking.js) は実行確認後に `SandboxMaskingController.startRunWithFields` へ対象ごとの入力を渡す。<br>Controller は実行環境・権限・対象項目を検証し、取引先の処理単位を計算して `SandboxMaskingBatch.enqueue` で最初のジョブを登録する。 |
+| 画面の呼び出しには SandboxMaskingController の実行権限が必要。                                                                                                                                                                                                                                                           |
+| `OrgEnvironment.isSandbox()` は実行先組織を判定する。                                                                                                                                                                                                                                                                    |
 
 | Apex                               | テスト                                 |
 | ---------------------------------- | -------------------------------------- |

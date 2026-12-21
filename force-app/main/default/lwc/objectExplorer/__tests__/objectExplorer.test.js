@@ -273,6 +273,11 @@ it('取得失敗では前の対象を戻さずエラーを表示する', async (
     expect(element.shadowRoot.querySelector('[role="alert"]').textContent).toContain('参照できません');
     expect(element.shadowRoot.querySelector('.c-detail-title')).toBeNull();
     await expect(element).toBeAccessible();
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('loadRoot');
+    element.shadowRoot.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-mode').value).toBe('classify');
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
 });
 it('分類保存の確認中から操作を止め、確定した変更だけを送信する', async () => {
     const element = createComponent();
@@ -765,6 +770,7 @@ it('構造CSVの取得に失敗した場合は同じモーダルで再試行で�
     expect(progress.mock.calls).toEqual([[0], [1]]);
     finish(false);
     await flush();
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
 });
 
 it.each(['reference', 'classify'])('確認・進捗とCSVの明細数が一致し、離脱時にURLを解放する（%s）', async mode => {
@@ -899,6 +905,71 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
 });
 
 
+it.each(['監査', '分類'])('%sの取得失敗後に同じカードの再取得が成功したら診断を消す', async kind => {
+    getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
+    const request = kind === '監査' ? getFieldAudit : getClassifyData;
+    request.mockRejectedValueOnce(new Error('取得失敗'));
+    getFieldAudit.mockResolvedValueOnce({});
+    if (kind === '分類') getFieldAudit.mockResolvedValueOnce({});
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    expect(dom.querySelector('.c-client-error').textContent).toContain(kind === '監査' ? 'field-audit' : 'readStructureClassification');
+    dom.querySelector('.c-detail-title').scrollIntoView = jest.fn();
+    dom.querySelector('.c-origin-column button').click();
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
+it('データ分類設定で取得失敗後に対象を解除したら診断を消す', async () => {
+    const element = createComponent();
+    await flush();
+    const dom = element.shadowRoot;
+    dom.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+    await flush();
+    getClassifyData.mockRejectedValueOnce(new Error('取得失敗'));
+    await pickAccount(element);
+    expect(dom.querySelector('.c-client-error').textContent).toContain('loadClassifyData');
+    dom.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('clear'));
+    await flush();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
+it('関連カードの取得失敗後に参照元の種類を変更したら起点に戻して診断を消す', async () => {
+    getObjectInfo.mockResolvedValueOnce({
+        ...objectInfo,
+        relations: [{ apiName: 'Contact', label: '取引先責任者', direction: 'IN', key: 'IN:Contact', links: [{ field: 'AccountId', label: '取引先', polymorphic: false }] }]
+    });
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    getObjectInfo.mockRejectedValueOnce(new Error('取得失敗'));
+    dom.querySelector('[data-name="Contact"]').click();
+    await flush();
+    expect(dom.querySelector('.c-client-error').textContent).toContain('handleCard');
+    dom.querySelector('lightning-radio-group:not(.c-mode)').dispatchEvent(new CustomEvent('change', { detail: { value: 'polymorphic' } }));
+    await flush();
+    expect(dom.querySelector('[data-name="Contact"]')).toBeNull();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+    expect(dom.textContent).not.toContain('詳細を取得できませんでした');
+});
+
+it('分類の取得失敗後に対象を解除したら診断を消す', async () => {
+    getClassifyData.mockRejectedValueOnce(new Error('取得失敗'));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    expect(dom.querySelector('.c-client-error').textContent).toContain('readStructureClassification');
+    dom.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('clear'));
+    await flush();
+    expect(dom.querySelector('.c-origin-column button')).toBeNull();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
 it('監査情報の取得失敗は項目一覧を開く前から理由を表示して構造の閲覧を継続する', async () => {
     getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
     getFieldAudit.mockRejectedValueOnce({ body: { message: 'API接続・接続先組織の確認：HTTP 401' } });
@@ -944,14 +1015,14 @@ it('監査APIの成功後に表示データの加工が失敗した場合は認�
     expect(alert.textContent).not.toContain('API連携設定と権限を確認');
 });
 
-it('APIの固定コードは画面に表示し、公開メッセージ本文はログに含めない', async () => {
-    const message = 'API接続：[OE-AUTH-401] APIが認証を拒否しました。';
+it.each(['OE-AUTH-401', 'OE-IDENTITY-MISMATCH'])('APIの固定コード %s は画面に表示し、公開メッセージ本文はログに含めない', async code => {
+    const message = `API接続：[${code}] API接続を確認できませんでした。`;
     getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
     getFieldAudit.mockRejectedValueOnce({ body: { message } });
     const element = createComponent();
     await flush();
     await pickAccount(element);
-    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：OE-AUTH-401');
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：' + code);
     expect(console.error).not.toHaveBeenCalled();
 });
 
@@ -1021,7 +1092,7 @@ it('初回の認証確認中は検索条件を無効表示し、認証成功後�
     expect(screen.textContent).toContain('対象オブジェクトを選択してください');
 });
 
-it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
+it.each(['status', 'url', 'unavailable'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
     const clock = new AbortController();
     const original = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
     Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: () => clock.signal });
@@ -1032,7 +1103,7 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
     if (step === 'status')
         getApiAuthentication.mockReturnValueOnce(pending);
     else {
-        getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED' });
+        getApiAuthentication.mockResolvedValueOnce(step === 'unavailable' ? { status: 'UNAVAILABLE', message: 'HTTP 403' } : { status: 'REQUIRED' });
         getApiAuthenticationUrl.mockReturnValueOnce(pending);
     }
     try {
@@ -1042,6 +1113,7 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
         clock.abort();
         await flush();
         expect(element.shadowRoot.textContent).toContain('ページを再読み込み');
+        expect(element.shadowRoot.textContent.includes('HTTP 403')).toBe(step === 'unavailable');
         finish(step === 'status' ? { status: 'AUTHENTICATED' } : '/expired');
         await flush();
         expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
@@ -1105,6 +1177,20 @@ it('送信済みの認証解除は再接続後も完了を待ってから状態�
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
 });
 
+it('編集破棄の確認失敗後に再度確認して取り消すと、入力を維持して診断を消す', async () => {
+    const element = createComponent();
+    await editClassify(element);
+    const mode = element.shadowRoot.querySelector('.c-mode');
+    LightningConfirm.open.mockRejectedValueOnce(new Error('確認失敗')).mockResolvedValueOnce(false);
+    mode.dispatchEvent(new CustomEvent('change', { detail: { value: 'reference' } }));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('confirmDiscard');
+    mode.dispatchEvent(new CustomEvent('change', { detail: { value: 'reference' } }));
+    await flush();
+    expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
+});
+
 it('再接続前の破棄確認で分類入力やモードを変更しない', async () => {
     const element = createComponent();
     await editClassify(element);
@@ -1121,6 +1207,32 @@ it('再接続前の破棄確認で分類入力やモードを変更しない', a
     await flush();
     expect(element.shadowRoot.querySelector('.c-mode').value).toBe('classify');
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
+});
+
+it.each([
+    ['classify.csv', 'Account,Name,,,,\n"未閉鎖', '3行目：閉じていない引用符があります。'],
+    ['classify.csv', 'Account,Na"me,,,,', '2行目：引用符の位置が不正です。'],
+    ['classify.csv', '"Account"x,Name,,,,', '2行目：引用符の後に区切り以外の文字があります。'],
+    ['classify.txt', '', '5MiB以下のUTF-8 CSVファイルを選択してください。']
+])('分類CSVの形式エラーで入力を保持し、該当する行と理由を表示する（%s %s）', async (name, rows, reason) => {
+    const element = createComponent();
+    await editClassify(element);
+    const input = element.shadowRoot.querySelector('.c-csv-import lightning-input');
+    const csv = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\n' + rows;
+    Object.defineProperty(input, 'files', { value: [new File([csv], name)] });
+    input.dispatchEvent(new CustomEvent('change'));
+    await new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+            if (element.shadowRoot.querySelector('[aria-label="CSVの検証エラー"]')) {
+                observer.disconnect();
+                resolve();
+            }
+        });
+        observer.observe(element.shadowRoot, { childList: true, subtree: true });
+    });
+    expect(element.shadowRoot.querySelector('[aria-label="CSVの検証エラー"] li').textContent).toBe(reason);
+    expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
+    expect(saveClassifyData).not.toHaveBeenCalled();
 });
 
 it.each([5, 6])('分類CSVのエラー%d件でもヘッダー直下の通知は先頭5件まで表示する', async (count) => {
@@ -1150,6 +1262,24 @@ it.each([5, 6])('分類CSVのエラー%d件でもヘッダー直下の通知は�
     );
     expect(alerts[0].textContent.includes('全6件のうち先頭5件を表示しています。')).toBe(count === 6);
     await expect(element).toBeAccessible();
+});
+
+it('CSV再取込では前回の読取例外を解除し、今回の形式エラーだけを残す', async () => {
+    const element = createComponent();
+    await editClassify(element);
+    const input = element.shadowRoot.querySelector('.c-csv-import lightning-input');
+    jest.spyOn(FileReader.prototype, 'readAsText').mockImplementationOnce(() => {
+        throw new Error('読取失敗');
+    });
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File([], 'classify.csv')] });
+    input.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('handleImportCsv');
+    Object.defineProperty(input, 'files', { value: [new File([], 'classify.txt')] });
+    input.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect(element.shadowRoot.textContent).toContain('5MiB以下のUTF-8 CSVファイルを選択してください。');
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
 });
 
 it('画面離脱でCSVの取込確認を中断して未保存入力を維持する', async () => {
@@ -1242,6 +1372,12 @@ it('解除確認の表示に失敗した場合は認証と入力を維持する'
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]').disabled).toBe(false);
     expect(element.shadowRoot.textContent).not.toContain('解除結果を確認できません');
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('handleApiAuthenticationRevoke');
+    LightningConfirm.open.mockResolvedValueOnce(false);
+    element.shadowRoot.querySelector('[data-authentication-revoke]').click();
+    await flush();
+    expect(revokeApiAuthentication).not.toHaveBeenCalled();
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
 });
 
 it('確認後の保存中だけヘッダー直下の進捗通知を表示し、拒否後は解除して入力を保持する', async () => {
@@ -1388,11 +1524,12 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
 it('保存要求で本人確認が拒否されたら再送しない', async () => {
     const element = createComponent();
     await editClassify(element);
-    saveClassifyData.mockRejectedValueOnce({ body: { message: 'API認証の組織またはユーザーが一致しません。' } });
+    saveClassifyData.mockRejectedValueOnce({ body: { message: '保存要求の検証：[OE-IDENTITY-MISMATCH] API認証の組織またはユーザーが一致しません。' } });
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.textContent).toContain('処理を中断しました');
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：OE-IDENTITY-MISMATCH');
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
 });
 
@@ -1552,6 +1689,28 @@ it('手動スクロールで表示枠から離れた候補はEnterで確定し�
     expect(getObjectInfo).not.toHaveBeenCalled();
 });
 
+
+it('所有者候補の診断は別の項目で維持し、同じ項目で0件に復旧したときに解除する', async () => {
+    getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [...objectInfo.fields, { ...objectInfo.fields[0], apiName: 'Phone', label: '電話' }] });
+    getClassifyData.mockResolvedValueOnce({ ...classify, rows: { ...classify.rows, Phone: { ...classify.rows.Name } } });
+    const element = createComponent();
+    await editClassify(element);
+    const input = element.shadowRoot.querySelector('input[data-field="Name"]');
+    searchClassifyOwners.mockRejectedValueOnce(new Error('取得失敗')).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    input.value = '検索';
+    input.dispatchEvent(new CustomEvent('input'));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('searchOwnerCandidates');
+    const other = element.shadowRoot.querySelector('input[data-field="Phone"]');
+    other.value = '別の候補';
+    other.dispatchEvent(new CustomEvent('input'));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('searchOwnerCandidates');
+    input.dispatchEvent(new CustomEvent('click'));
+    await flush();
+    expect(element.shadowRoot.querySelector('.c-owner-options').textContent).toContain('候補がありません');
+    expect(element.shadowRoot.querySelector('.c-client-error')).toBeNull();
+});
 
 it('所有者検索中と結果なしを分け、古い応答で検索中表示を解除しない', async () => {
     const element = createComponent();

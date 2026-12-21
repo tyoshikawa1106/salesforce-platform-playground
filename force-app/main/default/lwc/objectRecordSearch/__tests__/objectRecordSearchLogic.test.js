@@ -167,7 +167,13 @@ describe('objectRecordSearchLogic', () => {
             deletable: true
         };
         const objectInfoResult = {
-            data: { defaultRecordTypeId: '012000000000001', fields: {} }
+            data: {
+                defaultRecordTypeId: '012000000000001',
+                fields: {
+                    Name: { createable: true, updateable: true },
+                    Industry: { createable: true, updateable: false }
+                }
+            }
         };
         const formWireState = createFormWireState({
             config,

@@ -412,6 +412,10 @@ export default class CaseContactProfile extends NavigationMixin(
     ) {
         // Contactが変わった場合は以前の問い合わせ件数を破棄
         if (previousContactId !== this.contactId) {
+            // 変更された関連先の診断だけを破棄
+            if (this.clientError?.operation === 'wiredContactCaseCount') {
+                this.clientError = undefined;
+            }
             // URL生成中に旧顧客へ遷移しないよう解除
             this.contactRecordUrl = undefined;
             // Contact件数を新しいwire応答待ちへ戻す
@@ -419,6 +423,10 @@ export default class CaseContactProfile extends NavigationMixin(
         }
         // Accountが変わった場合は以前の問い合わせ件数を破棄
         if (previousAccountId !== this.accountId) {
+            // 変更された関連先の診断だけを破棄
+            if (this.clientError?.operation === 'wiredAccountCaseCount') {
+                this.clientError = undefined;
+            }
             // URL生成中に旧会社へ遷移しないよう解除
             this.accountRecordUrl = undefined;
             // Account件数を新しいwire応答待ちへ戻す

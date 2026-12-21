@@ -388,18 +388,28 @@ public with sharing class ObjectExplorerClassifyService {
 
         /**
          * 一括更新失敗の対象項目への反映
-         * @param request 実際に送信した項目と入力順の状態
+         * @param request 送信対象の項目と入力順の状態
          * @param error Controllerで捕捉した一括通信の失敗
          * @return 確定済み・変更なしを保持した入力順の状態
          */
         public List<FieldContext> failUpdates(UpdateRequest request, Exception error) {
             List<FieldContext> updated = new List<FieldContext>();
+            // 更新要求の予算切れはHTTP送信前に確定する。再取得時の予算切れは別経路で扱う
+            Boolean unsent = error instanceof SalesforceApiClient.IntegrationException && error.getMessage().startsWith('[OE-API-BUDGET]');
             // 通信失敗後も入力順に結果を復元
             for (FieldContext context : request.contexts) {
                 // 送信対象だけを失敗へ変換し、確定済み・変更なしは保持
                 String name = context.objectName + '.' + context.fieldName;
-                // 今回送信した項目だけに更新失敗を反映
-                updated.add(request.fields.containsKey(name) ? failField(context, error) : context);
+                if (!request.fields.containsKey(name)) {
+                    // 他の項目の失敗で既存の結果を上書きしない
+                    updated.add(context);
+                    continue;
+                }
+                // 元の要求を変更せず、更新前に中止した項目の送信状態を訂正
+                FieldContext failed = new FieldContext(context);
+                failed.sent = context.sent && !unsent;
+                // 実際の送信段階に応じて失敗理由を付ける
+                updated.add(failField(failed, error));
             }
             return updated;
         }

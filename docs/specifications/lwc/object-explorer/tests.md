@@ -6,6 +6,8 @@
 
 組織とユーザーを確認し、対象が一致した場合だけ設定を保存する。
 
+起点取得失敗後のモード変更、同じ項目の所有者候補の再検索（0件）、同じモーダルでのCSV再出力、別ファイルの再取込で古い診断が消えることを確認する。編集破棄と認証解除の確認表示に失敗した後、再確認で取り消した場合も前回の診断が残らず、入力や認証が維持されることを確認する。
+
 ---
 
 ## テストコード一覧
@@ -32,12 +34,16 @@
 | [MetadataApiSoapCodecTest.cls](../../../../force-app/main/default/classes/MetadataApiSoapCodecTest.cls)                               | 共通：分類属性の XML 生成と SOAP 更新結果の対応付け                                    |
 | [ObjectExplorerApiClientTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiClientTest.cls)                         | 監査対象 ID の検証と分割した取得要求                                                   |
 | [ObjectExplorerApiProtocolTest.cls](../../../../force-app/main/default/classes/ObjectExplorerApiProtocolTest.cls)                     | 分類応答の未完了、属性欠落、重複の検出                                                 |
-| [TestDataFactoryTest.cls](../../../../force-app/main/default/classes/TestDataFactoryTest.cls)                                         | 共通のデータ準備：ユーザー取得と取引先の保存有無                                       |
 
 ---
 
 ## 主なテストケース
 
+- CSVの引用符不正では該当レコード番号と理由、拡張子不正では番号なしの理由を表示し、どちらも入力を保持する。
+- 項目監査と分類保存の本人照合で、Apexの不一致コードがエラーコード欄にも表示されることを確認する。
+- 認証開始URLの取得が時間切れになっても、先に判明したHTTP 403の案内が残ることを確認する。
+- APIの待ち時間上限に達した場合、更新要求の送信前と、送信後に結果を再取得する段階で表示が異なることを確認する。
+- データ分類設定での選択解除と、関連カードの取得失敗後の参照元の種類変更で、以前の診断が消えることを確認する。
 - 未選択の初期表示では照会せず、候補選択後に同じ対象を表示する。
 - 古い検索応答で最新の候補を上書きしない。
 - 構造と分類のCSV名に利用者のタイムゾーンで出力日時を付ける。

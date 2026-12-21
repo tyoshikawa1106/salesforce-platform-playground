@@ -1040,6 +1040,17 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     return;
                 }
 
+                // 既定タイプで編集可能でも、対象レコードのレイアウトには入力欄がない場合がある
+                if (recordId && this.formViewState.editUnavailable) {
+                    // 空のフォームを開かず、一覧で別の操作を選べるようにする
+                    this.showToast(
+                        'このレコードを編集できません',
+                        '対象のレコードタイプで編集できる標準項目がありません。',
+                        'warning'
+                    );
+                    return;
+                }
+
                 // フォーム表示時点の設定を独立したモーダルへ渡す
                 const result = await ObjectRecordFormModal.open({
                     size: 'large',

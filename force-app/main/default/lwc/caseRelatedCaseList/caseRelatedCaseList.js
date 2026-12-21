@@ -578,7 +578,8 @@ export default class CaseRelatedCaseList extends NavigationMixin(
             // 各UI APIレコードを表示専用の値へ正規化
             relatedCases.map(async (record) => {
                 // 現在Caseは同じ画面への不要なリンクを表示しない
-                const isCurrentCase = record.id === this.recordId;
+                // ケース取得時と同じく15桁と18桁の表記差を吸収
+                const isCurrentCase = record.id.slice(0, 15) === this.recordId.slice(0, 15);
                 // 取引先リンク生成に使うAccount IDを取得
                 const accountId = getFieldValue(
                     record,
@@ -679,6 +680,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
     ) {
         // レコードページ内の画面遷移で古い関連ケースを残さないよう取得状態を初期化
         if (previousContactId !== this.contactId) {
+            // 変更された関連先の診断だけを破棄
+            if (['wiredContactCases', 'updateContactCases'].includes(this.clientError?.operation)) {
+                this.clientError = undefined;
+            }
             // 前の顧客向けに進行中のカード変換を無効化
             this.contactCasesRequestId++;
             // 変更前の関連先レコードを再生成へ使わない
@@ -693,6 +698,10 @@ export default class CaseRelatedCaseList extends NavigationMixin(
 
         // Accountが変わった場合だけ会社タブの状態を更新
         if (previousAccountId !== this.accountId) {
+            // 変更された関連先の診断だけを破棄
+            if (['wiredAccountCases', 'updateAccountCases'].includes(this.clientError?.operation)) {
+                this.clientError = undefined;
+            }
             // 前の会社向けに進行中のカード変換を無効化
             this.accountCasesRequestId++;
             // 変更前の関連先レコードを再生成へ使わない

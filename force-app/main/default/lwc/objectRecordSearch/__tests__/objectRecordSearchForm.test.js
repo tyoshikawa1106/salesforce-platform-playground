@@ -170,7 +170,13 @@ describe('objectRecordSearchForm', () => {
         expect(
             createFallbackFormSections({
                 objectApiName: 'Lead',
-                nameFieldApiName: 'Name'
+                nameFieldApiName: 'Name',
+                layoutMode: 'Create',
+                fieldInfoByApiName: {
+                    FirstName: createFieldInfo(),
+                    LastName: createFieldInfo(),
+                    Company: createFieldInfo()
+                }
             })[0].fields
         ).toEqual([
             { apiName: 'FirstName', required: true },
@@ -181,8 +187,17 @@ describe('objectRecordSearchForm', () => {
         expect(
             createFallbackFormSections({
                 objectApiName: 'Case',
-                nameFieldApiName: 'Subject'
+                nameFieldApiName: 'Subject',
+                layoutMode: 'Edit',
+                fieldInfoByApiName: { Subject: createFieldInfo() }
             })[0].fields
         ).toEqual([{ apiName: 'Subject', required: true }]);
+
+        expect(createFallbackFormSections({
+            objectApiName: 'Case',
+            nameFieldApiName: 'CaseNumber',
+            layoutMode: 'Edit',
+            fieldInfoByApiName: { CaseNumber: createFieldInfo({ updateable: false }) }
+        })).toEqual([]);
     });
 });

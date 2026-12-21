@@ -21,7 +21,7 @@ import getObjectInfo from '@salesforce/apex/ObjectExplorerController.getObjectIn
 import getFieldAudit from '@salesforce/apex/ObjectExplorerController.getFieldAudit';
 import { classifyInput, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { structureFieldView } from './objectExplorerFieldLogic';
-import { CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
+import { CsvInputError, CLASSIFY_CSV_LIMITS, classifyOwnerBatches, mergeClassifyOwners, csvParts, csvFileName, readClassifyCsv, applyClassifyCsv } from './objectExplorerCsv';
 import { apiDiagnosticCode, classificationErrorGroups, clientErrorDetails, fieldListView, classifySummary, visibleRelations, buildRelationBoard, classifyBatches, applyClassifyBatch, classifyFieldView, createClassifyEdits, classifyChanges, objectOptionWindow, objectOptionScrollTop, objectOptionStart } from './objectExplorerLogic';
 
 // 構造と分類編集で共通のページ件数
@@ -311,8 +311,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 const reason = this.apiAuthenticationStatus === 'UNAVAILABLE' ? this.apiAuthenticationMessage : '';
                 // 期限超過による中断を識別
                 if (deadline?.aborted) {
-                    // 応答待ちの段階と時間切れを通知
-                    this.apiAuthenticationMessage = this.apiAuthenticationProgress + ' 30秒以内に応答がありませんでした。ページを再読み込みしてください。';
+                    // URL取得の時間切れでも先に判明した接続エラーを残す
+                    this.apiAuthenticationMessage = [reason, this.apiAuthenticationProgress + ' 30秒以内に応答がありませんでした。ページを再読み込みしてください。'].filter(Boolean).join(' ');
                     // 時間切れの接続を利用不可に変更
                     this.apiAuthenticationStatus = 'UNAVAILABLE';
                     // 未確認の接続で操作を開始しない
@@ -369,6 +369,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         try {
             // 未保存入力がある場合は破棄されることを確認に含める
             const message = this.changeCount || this.hasInputErrors ? 'API認証を解除しますか？未保存のデータ分類の変更は失われます。' : 'この機能のAPI認証を解除しますか？';
+            // 再確認では前回の確認表示失敗を解除
+            this.clearOperationDiagnostic('handleApiAuthenticationRevoke');
             // 標準の確認ダイアログで本人の意思を確認
             const confirmed = await LightningConfirm.open({ label: '認証解除', message, theme: 'warning' });
             // キャンセルや画面終了後は認証情報を変更しない
@@ -464,7 +466,30 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // 同じ診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation, phase };
+    }
+
+    /**
+     * 再試行した操作の診断だけを解除する
+     */
+    clearOperationDiagnostic(operation) {
+        // 待機中に別の操作が失敗していればその診断を維持
+        if (this.clientError?.operation === operation) {
+            // 復旧済みの失敗を非表示にする
+            this.clientError = undefined;
+        }
+    }
+
+    /**
+     * 選択対象の取得に関する診断だけを解除する
+     */
+    clearDetailDiagnostic() {
+        // CSVや認証など、選択操作と無関係な診断は残す
+        const { operation, phase } = this.clientError || {};
+        if (operation === 'loadRoot' || operation === 'loadClassifyData' || operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
+            // 前の対象の診断を次の表示に持ち越さない
+            this.clientError = undefined;
+        }
     }
     /**
      * 子コンポーネントのエラー通知
@@ -1491,6 +1516,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             }
             // 遅延した詳細・分類の応答を未選択状態へ反映しない
             this.detailSequence += 1;
+            // 選択解除が確定した対象の診断を消す
+            this.clearDetailDiagnostic();
             // 分類取得の対象世代も切り替える
             this.classifySequence += 1;
             // 検索候補の応答と開閉状態を破棄
@@ -1741,6 +1768,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             }
             // 遅延応答の採用可否を固定
             const sequence = ++this.detailSequence;
+            // 新しい要求で発生した診断を残すため取得前に解除
+            this.clearDetailDiagnostic();
             // 表示中の詳細を優先し、起点へ戻る場合も取得済みの情報を使用
             const current = name === this.detail?.apiName ? this.detail : name === root.apiName ? root : undefined;
             // 日時・分類の取得に失敗した情報は再クリックで取得し直せるようにする
@@ -1840,6 +1869,13 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // 変更前の詳細応答を破棄
             this.detailSequence += 1;
             // 選択した区分で参照元を再抽出
+            // 起点の取得状態を維持し、関連カードの失敗だけを解除
+            if (this.detail !== this.root || this.clientError?.operation === 'handleCard') {
+                this.clearDetailDiagnostic();
+            }
+            if (this.root) {
+                this.error = '';
+            }
             this.incomingKind = event.detail.value;
             // 関連図の選択位置を起点に戻す
             this.selectedKey = 'root';
@@ -2102,6 +2138,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         const version = this.connectionVersion;
         // 確認結果が戻った時に同じ画面か照合
         try {
+            // 前回の破棄確認の表示失敗を再試行時に解除
+            this.clearOperationDiagnostic('confirmDiscard');
             // 破棄を明示的に選んだ場合だけ移動
             const confirmed = await LightningConfirm.open({ message: '未保存のデータ分類があります。変更を破棄して移動しますか？', label: '未保存の変更', theme: 'warning' });
             // キャンセル時は入力を維持
@@ -2395,6 +2433,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             this.reportClientError(error, 'handleOwnerSearch', 'ui-event');
         }
     }
+    // 所有者候補の検索に失敗した項目
+    ownerErrorField;
     /**
      * データ所有者候補の検索
      */
@@ -2419,6 +2459,11 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             const owner = options.find((option) => option.value === state.owner.value) || state.owner;
             // 現在の選択値を検索結果と一緒に保持
             this.classifyEdits = { ...this.classifyEdits, [apiName]: { ...state, owner, ownerLoading: false, ownerSearch: term, ownerOptions: createOwnerOptions(options, owner) } };
+            // 別の項目の候補取得で失敗した診断は消さない
+            if (this.ownerErrorField === apiName) {
+                // 同じ項目の候補検索が復旧
+                this.clearOperationDiagnostic('searchOwnerCandidates');
+            }
             // 検索が完了したことと該当件数を明示
             this.setClassifyNotice(`所有者候補を${options.length}件取得しました。`);
         } catch (error) {
@@ -2427,6 +2472,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 // 現在の編集と無関係な失敗を無視
                 return;
             }
+            // 再試行の成功を同じ項目で判定
+            this.ownerErrorField = apiName;
             // 保存処理以外の所有者検索エラーも処理名を表示
             this.reportClientError(error, 'searchOwnerCandidates', 'owner-search');
             // 同じ検索語のクリックを重複要求として拒否しない
@@ -2710,6 +2757,11 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     const groups = csvParts({ fields, reference, locale, timeZone, classification, edits, objectName: detail.apiName, objectLabel: detail.label });
                     // 全件が揃った場合だけモーダル終了後の保存対象にする。
                     file = await buildCsvBlob(groups, () => current() && isOpen(), progress);
+                    // 同じモーダルで再試行して作成できた場合だけ前回の出力診断を解除
+                    if (file && current() && isOpen()) {
+                        // 取消済みの要求では診断を更新しない
+                        this.clearOperationDiagnostic('handleExportCsv');
+                    }
                 }
             });
             // 閉じるアニメーション中に対象を離れた場合も保存しない。
@@ -2772,6 +2824,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             this.pendingInput = 'import';
             // 取込中の入力変更を止める。
             this.busy = true;
+            // 新しい取込では前回の読取や照合の例外を持ち越さない
+            this.clearOperationDiagnostic('handleImportCsv');
             // 前回のCSVエラーだけを解除
             this.csvErrors = [];
             // ファイルを読む段階も処理中と通知
@@ -2783,7 +2837,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 // 過大なファイルをブラウザの状態へ展開しない
                 if (!/\.csv$/iu.test(file.name) || file.size > CLASSIFY_CSV_LIMITS.bytes) {
                     // 読み込めるファイルの上限を案内
-                    throw new Error(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`);
+                    throw new CsvInputError(`${CLASSIFY_CSV_LIMITS.bytes / (1024 * 1024)}MiB以下のUTF-8 CSVファイルを選択してください。`);
                 }
                 // ファイル読取はLWCのControllerに残す
                 const text = await new Promise((resolve, reject) => {
@@ -2792,7 +2846,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     // ファイル内容はサーバーへアップロードしない
                     reader.onload = () => resolve(reader.result);
                     // 読取失敗を空のCSVとして扱わない
-                    reader.onerror = () => reject(new Error('CSVファイルを読み取れませんでした。'));
+                    reader.onerror = () => reject(new CsvInputError('CSVファイルを読み取れませんでした。'));
                     // Excelで保存する際もUTF-8を使用
                     reader.readAsText(file, 'UTF-8');
                 });
@@ -2875,10 +2929,14 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                     // 失効した要求からの画面更新を抑止
                     return;
                 // 現在の取込の失敗だけを表示
-                this.reportClientError(error, 'handleImportCsv', 'csv-import');
-                // エラー本文へファイル全体や内部例外を含めない
-                this.csvErrors = [{ line: 1, message: reduceErrors(error, 'CSVを確認できませんでした。') }];
-                // 読取・照合失敗では元の入力をそのまま保持
+                if (error instanceof CsvInputError) {
+                    // 入力不備は元のレコード番号と固定の修正理由を表示
+                    this.csvErrors = [{ line: error.line, message: error.message }];
+                } else {
+                    // APIや予期しない例外は公開できる案内だけを表示
+                    this.reportClientError(error, 'handleImportCsv', 'csv-import');
+                    this.csvErrors = [{ message: reduceErrors(error, 'CSVを確認できませんでした。') }];
+                }
                 this.setClassifyNotice('CSVを取り込めませんでした。入力内容は変更していません。', true);
             } finally {
                 // 元の要求の対象だけ操作を再開
@@ -3012,12 +3070,15 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
                 return;
             }
             // 保存の準備・確認表示・API実行を識別して画面内へ表示
-            this.reportClientError(error, 'handleSaveClassifyData', phase);
-            // 保存後の例外では成功を確認できた件数を維持
             if (phase === 'saving') {
+                // 保存要求の公開メッセージから本人照合などの固定コードを識別する
+                const message = getApexMessage(error, '最新状態を確認してから再操作してください。');
+                this.reportClientError(error, 'handleSaveClassifyData', phase, message);
                 // 自動再実行せず最新状態の確認を案内
-                this.setClassifyNotice(`成功確認済み${this.saveSuccessCount}件。処理を中断しました。${getApexMessage(error, '最新状態を確認してから再操作してください。')}`, true);
+                this.setClassifyNotice(`成功確認済み${this.saveSuccessCount}件。処理を中断しました。${message}`, true);
             } else {
+                // 送信前の画面例外には固定の診断を使用
+                this.reportClientError(error, 'handleSaveClassifyData', phase);
                 // 準備失敗と確認画面の表示失敗を識別し、更新未実行を明示
                 this.setClassifyNotice(`${phase === 'confirmation' ? '保存確認画面の表示' : '保存内容の準備'}に失敗しました（${error?.name || 'Error'}）。保存は実行していません。`, true);
             }

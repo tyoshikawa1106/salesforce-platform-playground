@@ -20,10 +20,11 @@ Salesforceアプリの「Apexバッチエクスプローラー」で、予約、
 
 ## 対象メタデータ
 
-| 対象資材                                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------- |
-| カスタムタブ `ApexBatchExplorer` が `apexBatchExplorer` を開く。                                                        |
-| 画面操作とページ取得は `apexBatchExplorer.js`、日時、表示列、CRONの表記、CSVは `apexBatchExplorerLogic.js` が担当する。 |
+| 対象資材                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| カスタムタブ `ApexBatchExplorer` が `apexBatchExplorer` を開く。                                                                                                                                                   |
+| 画面操作とページ取得は `apexBatchExplorer.js`、日時、表示列、CRONの表記、CSVは `apexBatchExplorerLogic.js` が担当する。                                                                                            |
+| [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) の `DatatablePreferences` で、利用者が変更した列幅と折り返し設定をタブごとに保持し、表の再表示時に復元する。 |
 
 | 本体                        | 責務                                       | 対応するテスト                  |
 | --------------------------- | ------------------------------------------ | ------------------------------- |
@@ -57,7 +58,7 @@ WITH USER_MODE ORDER BY CronJobDetail.Name, Id
 ```
 
 ```sql
-SELECT CronTriggerId triggerKey, ApexClassId classKey, ApexClass.Name classLabel, ApexClass.NamespacePrefix ns
+SELECT CronTriggerId triggerKey, ApexClassId classKey, ApexClass.Name classLabel, ApexClass.NamespacePrefix namespacePrefix
 FROM AsyncApexJob
 WHERE JobType = 'ScheduledApex' AND CronTriggerId IN :triggerIds AND ApexClassId != null
 WITH USER_MODE GROUP BY CronTriggerId, ApexClassId, ApexClass.Name, ApexClass.NamespacePrefix
@@ -73,7 +74,7 @@ SELECT Id, Name FROM User WHERE Id IN :ownerIds WITH USER_MODE
 
 | 項目               | 内容                                                                                                                                    |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| バッチクラス       | バッチクラスは `iface` に `Batchable`、`ns` に `Database` を指定する。                                                                  |
+| バッチクラス       | バッチクラスは `interfaceName` に `Batchable`、`namespacePrefix` に `Database` を指定する。                                             |
 | スケジューラクラス | スケジューラクラスはそれぞれ `Schedulable`、`System` を指定し、末尾の `ApexClass.LengthWithoutComments` を `ApexClassId` に置き換える。 |
 | 先頭ページ         | 先頭ページでは `DurableId > :boundary` の条件を省く。                                                                                   |
 
@@ -82,7 +83,7 @@ SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion,
        ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name,
        ApexClass.LastModifiedBy.Name, ApexClass.LengthWithoutComments
 FROM ApexTypeImplementor
-WHERE InterfaceName = :iface AND InterfaceNamespacePrefix = :ns
+WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix
   AND InterfaceApexClassId = null AND IsConcrete = true AND DurableId > :boundary
 ORDER BY DurableId LIMIT :size
 ```
