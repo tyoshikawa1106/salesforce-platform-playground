@@ -89,6 +89,7 @@ npm ci
 
 Apex クラス（`.cls`）とトリガー（`.trigger`）は、共通の `printWidth: 120` を折り返しの目安にする。
 この 2 種類に限り `apexInsertFinalNewline: false` を指定し、Salesforce から取得したソースに合わせて末尾改行なしで整形する。
+匿名 Apex（`.apex`）は `apex-anonymous` パーサーで末尾改行ありで整形する。
 LWC の JavaScript（Jest を含む）・HTML・CSS と Visualforce ページ（`.page`）は末尾改行ありで整形する。
 LWC テンプレートには `lwc` パーサー、Visualforce ページには `html` パーサーを使う。
 タグと表示テキストの境界では、整形後も必要な空白が保たれているか確認する。
@@ -163,7 +164,7 @@ npm run prettier:verify
 次の拡張子の staged files がある場合、pre-commit hook で `prettier --write` が実行される。
 
 ```text
-cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
+apex, cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
 ```
 
 `lint-staged` は `--concurrent false` で並列実行を無効にし、`package.json` の設定順に処理する。
@@ -229,7 +230,7 @@ npm list prettier prettier-plugin-apex --depth=0
 npm run prettier:verify
 ```
 
-コミット時はステージした Apex クラス、トリガー、LWC、Visualforce ページを自動整形する。定期品質チェックでは `npm run prettier:verify` でこれらを含む対象全体を検査する。
+コミット時はステージした Apex クラス、トリガー、匿名 Apex、LWC、Visualforce ページを自動整形する。定期品質チェックでは `npm run prettier:verify` でこれらを含む対象全体を検査する。
 
 ### 同期に失敗した場合
 
