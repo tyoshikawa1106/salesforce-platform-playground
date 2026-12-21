@@ -17,9 +17,10 @@
 | Node.js script   | [delete.js](../../../../scripts/scratch-org/delete.js)                                          | 明示されたaliasの Scratch Org を削除する                           |
 | 設定             | `scripts/scratch-org/scratch-org.json`                                                          | 既定alias、期間、manifest、ECA、権限、待機時間を定義する           |
 | Node.js modules  | `scripts/scratch-org/internal/`                                                                 | alias引数、共通設定、終了状態を処理する                            |
-| 工程別スクリプト | `scripts/scratch-org/steps/`                                                                    | 作成、反映、ECA、権限、データ投入を個別実行する                    |
+| 工程別スクリプト | `scripts/scratch-org/steps/`                                                                    | 作成、反映、ECA、権限、Apex テスト、データ投入を個別実行する       |
 | 作成             | [create.js](../../../../scripts/scratch-org/steps/create.js)                                    | 設定に基づく組織作成と作成引数の組み立て                           |
 | 権限             | [assign-permission-set.js](../../../../scripts/scratch-org/steps/assign-permission-set.js)      | 作成した組織のユーザーに権限セットを割り当て                       |
+| Apex テスト      | [run-apex-tests.js](../../../../scripts/scratch-org/steps/run-apex-tests.js)                    | 作成した組織で `RunLocalTests` を実行し、完了まで監視する          |
 | 共通設定         | [context.js](../../../../scripts/scratch-org/internal/context.js)                               | 既定設定とリポジトリルートを共有                                   |
 | 認証             | [eca-rest-secret-access.js](../../../../scripts/scratch-org/internal/eca-rest-secret-access.js) | OAuthログイン情報の登録時の REST API 経由のシークレット取得を制御  |
 | 反映準備         | [rebuild-permissions.js](../../../../scripts/scratch-org/internal/rebuild-permissions.js)       | 組織の機能と外部認証の構築範囲に合わせて一時パッケージの権限を調整 |
@@ -51,7 +52,7 @@
 
 | ファイル・データ                                                                                                                                                                                         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 準備処理は Scratch Org を作成し、メタデータ、Permission Set、テストデータを反映する。                                                                                                                    |
+| 準備処理は Scratch Org を作成し、メタデータを反映し、Permission Set を割り当てて Apex テストを実行する。テスト成功後にテストデータの投入へ進む。                                                         |
 | 削除処理はSalesforce CLIで確認された Scratch Org を削除。                                                                                                                                                |
 | setup開始時に作成用のaliasを表示。標準データ投入の工程は単独実行でも Scratch Org 以外を承認前に拒否する。権限セットの割り当ては単独実行でも Scratch Org であることを確認し、そのユーザー名へ割り当てる。 |
 | 失敗時は停止した工程名と子プロセスの終了コードを返す。                                                                                                                                                   |
