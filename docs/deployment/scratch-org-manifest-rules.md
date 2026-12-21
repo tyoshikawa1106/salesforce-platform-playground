@@ -16,13 +16,13 @@ Salesforce DX で Scratch Org を使う場合、manifest は用途ごとに分�
 | 作業対象 manifest               | Scratch Org で作成、変更する metadata だけを retrieve / deploy する。 |
 | 広い調査用 manifest             | org の状態や取得可否を調べるために一時的に使う。                      |
 
-| 項目           | 内容                                                                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 対象の選定     | 作業開始前に対象を決め、Scratch Org からの取得、反映先での事前検証、deploy に同じ作業対象 manifest を使う。<br>初期反映用 manifest を別組織への反映に流用しない。                                                                    |
-| 初期反映と取得 | Scratch Org 初期反映用 manifestは、`scripts/scratch-org/test/manifest.node.js`でGit管理中のローカルsourceと照合する。                                                                                                                |
-| 初期反映と取得 | ファイル単位のmetadataと主要なCustomObject配下metadataについて、manifestへの追加漏れと削除済みmemberの残存を検出する。                                                                                                               |
-| 初期反映と取得 | 初期反映から意図的に除外するmetadataはテスト内で明示し、新しいsourceを暗黙に除外しない。                                                                                                                                             |
-| Git管理        | `.gitignore`でGit管理外にしている標準metadataは、ローカルretrieveの有無によってテスト結果を変えない。<br>これらはsourceとの照合対象にせず、metadata typeと個別memberがmanifestへ固定され、重複やワイルドカードがないことを検証する。 |
+| 項目           | 内容                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 対象の選定     | 作業開始前に対象を決め、Scratch Org からの取得、反映先での事前検証、deploy に同じ作業対象 manifest を使う。<br>初期反映用 manifest を別組織への反映に流用しない。                                                         |
+| 初期反映と取得 | Scratch Org 初期反映用 manifestは、`scripts/scratch-org/test/manifest.node.js`でGit管理中のローカルsourceと照合する。                                                                                                     |
+| 初期反映と取得 | ファイル単位のmetadataと主要なCustomObject配下metadataについて、manifestへの追加漏れと削除済みmemberの残存を検出する。                                                                                                    |
+| 初期反映と取得 | 初期反映から意図的に除外するmetadataはテスト内で明示し、新しいsourceを暗黙に除外しない。                                                                                                                                  |
+| Git管理        | `.gitignore`対象の標準metadataと `RemoteSiteSetting`は、取得の有無でテスト結果を変えない。<br>これらはsourceとの照合対象にせず、metadata typeと個別memberがmanifestへ固定され、重複やワイルドカードがないことを検証する。 |
 
 ---
 

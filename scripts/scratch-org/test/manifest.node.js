@@ -122,20 +122,20 @@ const fileMetadataTypes = [
     ['MilestoneType', 'milestoneTypes', '.milestoneType-meta.xml'],
     ['PermissionSet', 'permissionsets', '.permissionset-meta.xml'],
     ['QuickAction', 'quickActions', '.quickAction-meta.xml'],
-    ['RemoteSiteSetting', 'remoteSiteSettings', '.remoteSite-meta.xml'],
     ['ReportType', 'reportTypes', '.reportType-meta.xml'],
     ['TopicsForObjects', 'topicsForObjects', '.topicsForObjects-meta.xml'],
     ['TransactionSecurityPolicy', 'transactionSecurityPolicies', '.transactionSecurityPolicy-meta.xml'],
     ['Workflow', 'workflows', '.workflow-meta.xml']
 ];
 
-// Git管理外の標準metadataはsourceファイルではなく、manifestの固定scopeだけを検証する。
+// Git管理外のmetadataはsourceファイルではなく、manifestの固定scopeだけを検証する。
 const manifestOnlyTypes = [
     'ApexEmailNotifications',
     'AssignmentRules',
     'AutoResponseRules',
     'CleanDataService',
     'ListView',
+    'RemoteSiteSetting',
     'Role'
 ];
 
