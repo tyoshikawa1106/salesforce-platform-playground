@@ -307,8 +307,8 @@ export function createFormViewState({
         isRecordFormObject,
         // 入力可能項目不足の表示条件を渡す
         shouldShowFormFieldMessage,
-        // ページレイアウト取得失敗を真偽値へ変換して渡す
-        hasFormLayoutError: Boolean(formLayoutResult?.error)
+        // 代替の入力欄を実際に表示できる場合だけ切り替えを案内
+        hasFormLayoutError: Boolean(formLayoutResult?.error && formSections.length > 0)
     });
     // 設定取得前は汎用レコードラベルへフォールバック
     const objectLabel = config?.objectLabel ?? 'レコード';
@@ -408,7 +408,10 @@ function createFormSections({
             // オブジェクト別補完定義の解決に使用
             objectApiName: config.objectApiName,
             // 個別定義がない場合の最小項目に使用
-            nameFieldApiName: config.nameFieldApiName
+            nameFieldApiName: config.nameFieldApiName,
+            // レイアウトがなくても項目単位の作成・更新権限を適用
+            fieldInfoByApiName: objectInfoResult?.data?.fields,
+            layoutMode
         });
     }
 
