@@ -5,8 +5,8 @@
 | パス                  | 種別     | 用途                                                                                     |
 | --------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `.agents/`            | フォルダ | Git管理する外部AIエージェントSkillsを格納する。                                          |
-| `.cline/`             | フォルダ | Cline向けのSalesforce skill routerを管理する。                                           |
-| `.clinerules/`        | フォルダ | Cline固有のリポジトリ指示を管理する。                                                    |
+| `.cline/`             | フォルダ | Cline向けのSalesforceスキルの参照手順を管理する。                                        |
+| `.clinerules/`        | フォルダ | Cline固有のルールを管理する。                                                            |
 | `.gemini/`            | フォルダ | Gemini CLIの設定を管理する。                                                             |
 | `.github/`            | フォルダ | GitHub Actions、Issue、PR、Dependabot、Releaseの設定を管理する。                         |
 | `.husky/`             | フォルダ | Git hookを管理する。                                                                     |
@@ -20,7 +20,7 @@
 | `packages/`           | フォルダ | Admin Toolkit の配布用 ZIP を管理する。                                                  |
 | `patches/`            | フォルダ | npm 依存のインストール後に patch-package で適用する差分を管理する。                      |
 | `scripts/`            | フォルダ | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。                          |
-| `.clineignore`        | ファイル | Clineの自動contextからローカル状態、credential、生成物を除外する。                       |
+| `.clineignore`        | ファイル | Clineの自動読み込みの除外パターンを定義する。                                            |
 | `.forceignore`        | ファイル | Salesforce source操作で無視するファイルを定義する。                                      |
 | `.gitattributes`      | ファイル | Gitで共有するテキストファイルの改行コードを定義する。                                    |
 | `.gitignore`          | ファイル | Git管理から除外するローカル状態、生成物、秘密情報系ファイルを定義する。                  |
@@ -28,8 +28,7 @@
 | `.prettierignore`     | ファイル | Prettierの整形対象から生成物やretrieve後のメタデータを除外する。                         |
 | `.prettierrc`         | ファイル | Prettierの整形ルールとpluginを定義する。                                                 |
 | `AGENTS.md`           | ファイル | AIエージェントが常に守るリポジトリ運用ルールを定義する。                                 |
-| `CLAUDE.md`           | ファイル | Claude Codeに`AGENTS.md`と関連ルールを案内する。                                         |
-| `GEMINI.md`           | ファイル | Gemini CLIに`AGENTS.md`と関連ルールを案内する。                                          |
+| `CLAUDE.md`           | ファイル | Claude Codeで`AGENTS.md`を読み込む。                                                     |
 | `README.md`           | ファイル | プロジェクト概要、セットアップ、主要コマンドへの入口を示す。                             |
 | `code-analyzer.yml`   | ファイル | Salesforce Code Analyzerのengineとruleを定義する。                                       |
 | `eslint.config.js`    | ファイル | Aura、LWC、Jest、Node.jsスクリプト向けのESLint設定を定義する。                           |
@@ -49,7 +48,7 @@
 | `.cline/skills/`                           | フォルダ | Clineから利用するskill routerを格納する。                     |
 | `.agents/skills/`                          | フォルダ | `forcedotcom/sf-skills`由来のSkills本体を管理する。           |
 | `.cline/skills/salesforce-skills/SKILL.md` | ファイル | Git管理された`.agents/skills/`を参照するようClineへ案内する。 |
-| `.clinerules/repository.md`                | ファイル | Clineにリポジトリルールの参照順を示す。                       |
+| `.clinerules/repository.md`                | ファイル | Clineの除外対象の扱いとスキルの参照手順を示す。               |
 | `.gemini/settings.json`                    | ファイル | Gemini CLIが読み込むcontext fileを定義する。                  |
 | `.husky/pre-commit`                        | ファイル | commit前に`npm run precommit`を実行する。                     |
 | `.vscode/extensions.json`                  | ファイル | VS Codeの推奨拡張機能を定義する。                             |

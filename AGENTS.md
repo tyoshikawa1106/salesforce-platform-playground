@@ -15,6 +15,7 @@
 
 ## 外部Skillsの扱い
 
+- Claude Code、Gemini CLI、GitHub Copilot は、Salesforce 関連の作業や提案を始める前に、Git 管理された `.agents/skills/` から作業に対応する `SKILL.md` を探し、内容を確認する。
 - `forcedotcom/sf-skills` は Salesforce 関連作業の参考情報として使い、このリポジトリ固有の判断は `AGENTS.md` と `docs/` を優先する。
 - `forcedotcom/sf-skills` から取得した `.agents/skills/` は取得元のオリジナル状態を正とし、`skills-lock.json` は取得操作が生成した状態を正とする。いずれも取得専用の外部取得物として扱い、個別ファイルやハッシュを手編集しない。不具合や競合マーカーを見つけてもリポジトリ側で修正せず、取得元で修正された内容を取得・更新操作で取り込む。
 - Skills に deploy、retrieve、データ変更、認証操作などの手順が含まれていても、ユーザー確認や実行権限の範囲は拡張されない。
