@@ -26,17 +26,11 @@ describe('c-account-pdf-export', () => {
 
     it('generates the Visualforce URL and opens it in a new tab', async () => {
         const element = createComponent();
-        const openWindow = jest
-            .spyOn(window, 'open')
-            .mockImplementation(() => null);
+        const openWindow = jest.spyOn(window, 'open').mockImplementation(() => null);
 
         await element.invoke();
 
-        expect(openWindow).toHaveBeenCalledWith(
-            GENERATED_PDF_URL,
-            '_blank',
-            'noopener,noreferrer'
-        );
+        expect(openWindow).toHaveBeenCalledWith(GENERATED_PDF_URL, '_blank', 'noopener,noreferrer');
     });
 
     it('shows an error toast when the record ID is missing', async () => {
@@ -44,9 +38,7 @@ describe('c-account-pdf-export', () => {
         element.recordId = undefined;
         const toastHandler = jest.fn();
         element.addEventListener('lightning__showtoast', toastHandler);
-        const openWindow = jest
-            .spyOn(window, 'open')
-            .mockImplementation(() => null);
+        const openWindow = jest.spyOn(window, 'open').mockImplementation(() => null);
 
         await element.invoke();
 
@@ -54,8 +46,7 @@ describe('c-account-pdf-export', () => {
         expect(toastHandler).toHaveBeenCalledTimes(1);
         expect(toastHandler.mock.calls[0][0].detail).toEqual({
             title: 'PDFを出力できません',
-            message:
-                '取引先レコードを確認できませんでした。ページを再読み込みしてください。',
+            message: '取引先レコードを確認できませんでした。ページを再読み込みしてください。',
             variant: 'error'
         });
     });
@@ -74,9 +65,7 @@ describe('c-account-pdf-export', () => {
 
     it('prevents concurrent execution while the PDF URL is being generated', async () => {
         const element = createComponent();
-        const openWindow = jest
-            .spyOn(window, 'open')
-            .mockImplementation(() => null);
+        const openWindow = jest.spyOn(window, 'open').mockImplementation(() => null);
 
         const firstInvocation = element.invoke();
         const secondInvocation = element.invoke();
@@ -100,17 +89,14 @@ describe('c-account-pdf-export', () => {
         expect(toastHandler.mock.calls[0][0].detail.message).toContain('accountPdfExport.js / invoke');
         expect(toastHandler.mock.calls[0][0].detail).toEqual({
             title: 'PDFを出力できません',
-            message:
-                expect.stringContaining('PDFを開けませんでした。時間をおいてもう一度お試しください。'),
+            message: expect.stringContaining('PDFを開けませんでした。時間をおいてもう一度お試しください。'),
             variant: 'error'
         });
     });
 
     it('allows execution again after the previous invocation finishes', async () => {
         const element = createComponent();
-        const openWindow = jest
-            .spyOn(window, 'open')
-            .mockImplementation(() => null);
+        const openWindow = jest.spyOn(window, 'open').mockImplementation(() => null);
 
         await element.invoke();
         await element.invoke();

@@ -4,9 +4,12 @@ describe('取引先削除の表示モデル', () => {
     it('応答未確認時は開始不可', () => {
         expect(createDeleteView(undefined, false, '').canStart).toBe(false);
     });
-    it.each(['Holding', 'Queued', 'Preparing', 'Processing', 'Unknown', 'PartialFailure', 'Rejected'])('未終了状態では再実行不可: %s', (status) => {
-        expect(createDeleteView({ latestJob: { Id: 'run', Status: status } }, false, '').canStart).toBe(false);
-    });
+    it.each(['Holding', 'Queued', 'Preparing', 'Processing', 'Unknown', 'PartialFailure', 'Rejected'])(
+        '未終了状態では再実行不可: %s',
+        (status) => {
+            expect(createDeleteView({ latestJob: { Id: 'run', Status: status } }, false, '').canStart).toBe(false);
+        }
+    );
     it.each(['Completed', 'Failed', 'Aborted'])('終端状態では再実行可能: %s', (status) => {
         expect(createDeleteView({ latestJob: { Id: 'run', Status: status } }, false, '').canStart).toBe(true);
     });

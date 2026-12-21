@@ -10,19 +10,44 @@
                         <h1 class="slds-page-header__title">取引先一括更新</h1>
                     </div>
                     <div lwc:if={busy} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="処理中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
             </div>
         </header>
-        <div lwc:if={emptyResult} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+        <div
+            lwc:if={emptyResult}
+            role="status"
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium"
+        >
+            <lightning-icon
+                class="slds-media__figure"
+                icon-name="utility:info"
+                size="small"
+                variant="inverse"
+                alternative-text=""
+            ></lightning-icon>
             <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
         </div>
 
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -31,8 +56,17 @@
             </div>
         </template>
         <template lwc:if={errorMessage}>
-            <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={errorMessagePreview}>
                         <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
@@ -47,12 +81,32 @@
             </div>
         </template>
         <template lwc:if={message}>
-            <div lwc:if={hasSaveFailures} role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                lwc:if={hasSaveFailures}
+                role="alert"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <p class="slds-media__body slds-hyphenate">{message}</p>
             </div>
-            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <div
+                lwc:else
+                role="status"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:success"
+                    size="small"
+                    variant="inverse"
+                    alternative-text=""
+                ></lightning-icon>
                 <p class="slds-media__body slds-hyphenate">{message}</p>
             </div>
         </template>
@@ -99,11 +153,7 @@
                     onclick={handleSearch}
                     disabled={navigationDisabled}
                 ></lightning-button>
-                <lightning-button
-                    label="変更を保存"
-                    onclick={handleSave}
-                    disabled={saveDisabled}
-                ></lightning-button>
+                <lightning-button label="変更を保存" onclick={handleSave} disabled={saveDisabled}></lightning-button>
                 <lightning-button
                     label="変更を取り消す"
                     onclick={handleCancel}
@@ -112,7 +162,12 @@
             </div>
             <p lwc:if={records.length} class="slds-m-bottom_small" role="status">未保存の変更：{changeCount}件</p>
             <template lwc:if={records.length}>
-                <div class="c-table-scroll slds-scrollable" tabindex="0" role="region" aria-label="法人取引先の編集一覧">
+                <div
+                    class="c-table-scroll slds-scrollable"
+                    tabindex="0"
+                    role="region"
+                    aria-label="法人取引先の編集一覧"
+                >
                     <table style={table.style} class="slds-table slds-table_bordered slds-text-body_small">
                         <caption class="slds-assistive-text">
                             法人取引先の編集一覧。変更した行は保存するまで「変更あり」と表示されます。
@@ -122,18 +177,44 @@
                                 <template for:each={table.columns} for:item="column">
                                     <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
                                         <div class="slds-grid slds-grid_vertical-align-center">
-                                            <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
-                                            <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
-                                                data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
-                                                <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
-                                                <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
+                                            <span class="slds-truncate slds-grow" title={column.label}
+                                                >{column.label}</span
+                                            >
+                                            <lightning-button-menu
+                                                lwc:if={column.key}
+                                                alternative-text={column.menuLabel}
+                                                data-key={column.key}
+                                                onselect={handleWrapSelect}
+                                                variant="bare"
+                                                icon-name="utility:chevrondown"
+                                                icon-size="x-small"
+                                                menu-alignment="auto"
+                                            >
+                                                <lightning-menu-item
+                                                    label="テキストを折り返し"
+                                                    value="wrap"
+                                                    checked={column.wrapped}
+                                                ></lightning-menu-item>
+                                                <lightning-menu-item
+                                                    label="テキストを切り詰め"
+                                                    value="clip"
+                                                    checked={column.clipped}
+                                                ></lightning-menu-item>
                                             </lightning-button-menu>
                                         </div>
-                                        <span class="c-column-resizer" role="separator" tabindex="0"
-                                            aria-orientation="vertical" aria-label={column.resizeLabel}
-                                            aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
-                                            data-column={column.id} onkeydown={handleColumnKeydown}
-                                            onpointerdown={handleColumnPointerDown}></span>
+                                        <span
+                                            class="c-column-resizer"
+                                            role="separator"
+                                            tabindex="0"
+                                            aria-orientation="vertical"
+                                            aria-label={column.resizeLabel}
+                                            aria-valuemin={column.min}
+                                            aria-valuemax={column.max}
+                                            aria-valuenow={column.width}
+                                            data-column={column.id}
+                                            onkeydown={handleColumnKeydown}
+                                            onpointerdown={handleColumnPointerDown}
+                                        ></span>
                                     </th>
                                 </template>
                             </tr>
@@ -141,7 +222,14 @@
                         <tbody>
                             <template for:each={rows} for:item="row">
                                 <tr key={row.Id} class={row.rowClass}>
-                                    <th data-text="name" data-wrap={wrappedColumns.name} class="slds-cell-wrap slds-align-top" scope="row"><a href={row.url} target="_blank" rel="noopener">{row.Name}</a></th>
+                                    <th
+                                        data-text="name"
+                                        data-wrap={wrappedColumns.name}
+                                        class="slds-cell-wrap slds-align-top"
+                                        scope="row"
+                                    >
+                                        <a href={row.url} target="_blank" rel="noopener">{row.Name}</a>
+                                    </th>
                                     <td class="slds-cell-wrap slds-align-top">
                                         <lightning-record-picker
                                             data-id={row.Id}
@@ -195,7 +283,11 @@
                                             disabled={row.ratingDisabled}
                                         ></lightning-combobox>
                                     </td>
-                                    <td data-text="created" data-wrap={wrappedColumns.created} class="slds-cell-wrap slds-align-top">
+                                    <td
+                                        data-text="created"
+                                        data-wrap={wrappedColumns.created}
+                                        class="slds-cell-wrap slds-align-top"
+                                    >
                                         <lightning-formatted-date-time
                                             value={row.CreatedDate}
                                             time-zone={timeZone}
@@ -206,7 +298,11 @@
                                             minute="2-digit"
                                         ></lightning-formatted-date-time>
                                     </td>
-                                    <td data-text="modified" data-wrap={wrappedColumns.modified} class="slds-cell-wrap slds-align-top">
+                                    <td
+                                        data-text="modified"
+                                        data-wrap={wrappedColumns.modified}
+                                        class="slds-cell-wrap slds-align-top"
+                                    >
                                         <lightning-formatted-date-time
                                             value={row.LastModifiedDate}
                                             time-zone={timeZone}
@@ -220,17 +316,24 @@
                                     <td class="slds-cell-wrap slds-align-top">
                                         <div data-text="status" data-wrap={wrappedColumns.status}>{row.status}</div>
                                         <template lwc:if={row.error}
-                                            ><div class="slds-form-element__help slds-text-color_error" role="alert"><div>
-                                                <template lwc:if={row.errorPreview}>
-                                                    <p lwc:if={row.errorPreview.summary}>{row.errorPreview.summary}</p>
-                                                    <ul class="slds-list_dotted">
-                                                        <template for:each={row.errorPreview.reasons} for:item="reason">
-                                                            <li key={reason}>{reason}</li>
-                                                        </template>
-                                                    </ul>
-                                                </template>
-                                                <template lwc:else>{row.error}</template>
-                                            </div></div></template
+                                            ><div class="slds-form-element__help slds-text-color_error" role="alert">
+                                                <div>
+                                                    <template lwc:if={row.errorPreview}>
+                                                        <p lwc:if={row.errorPreview.summary}>
+                                                            {row.errorPreview.summary}
+                                                        </p>
+                                                        <ul class="slds-list_dotted">
+                                                            <template
+                                                                for:each={row.errorPreview.reasons}
+                                                                for:item="reason"
+                                                            >
+                                                                <li key={reason}>{reason}</li>
+                                                            </template>
+                                                        </ul>
+                                                    </template>
+                                                    <template lwc:else>{row.error}</template>
+                                                </div>
+                                            </div></template
                                         >
                                     </td>
                                 </tr>

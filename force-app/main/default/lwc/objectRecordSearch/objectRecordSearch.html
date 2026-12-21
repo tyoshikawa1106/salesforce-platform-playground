@@ -1,16 +1,45 @@
 <template>
     <lightning-card title={title} icon-name="utility:table">
-        <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
-            <lightning-spinner alternative-text="レコード一覧を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        <div
+            lwc:if={isBusy}
+            slot="actions"
+            class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small"
+        >
+            <lightning-spinner
+                alternative-text="レコード一覧を読み込んでいます"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
         <slot name="notifications"></slot>
-        <div lwc:if={showEmptyResult} role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium slds-m-horizontal_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
+        <div
+            lwc:if={showEmptyResult}
+            role="status"
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium slds-m-horizontal_medium"
+        >
+            <lightning-icon
+                class="slds-media__figure"
+                icon-name="utility:info"
+                size="small"
+                variant="inverse"
+                alternative-text=""
+            ></lightning-icon>
             <p class="slds-media__body slds-hyphenate">{emptyMessage}</p>
         </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -37,7 +66,10 @@
         </div>
 
         <template lwc:if={deleteNotice}>
-            <div class="slds-scoped-notification slds-media slds-theme_warning slds-m-horizontal_medium slds-m-vertical_medium" role="alert">
+            <div
+                class="slds-scoped-notification slds-media slds-theme_warning slds-m-horizontal_medium slds-m-vertical_medium"
+                role="alert"
+            >
                 <div class="slds-media__body slds-hyphenate">
                     <h2>{deleteNotice.title}</h2>
                     <div>
@@ -59,7 +91,13 @@
                 class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium"
                 role="alert"
             >
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <h2>{errorTitle}</h2>
                     <div>
@@ -77,9 +115,7 @@
             </div>
         </template>
 
-        <div
-            class="c-toolbar slds-grid slds-grid_vertical slds-p-horizontal_medium slds-p-bottom_small"
-        >
+        <div class="c-toolbar slds-grid slds-grid_vertical slds-p-horizontal_medium slds-p-bottom_small">
             <div class="slds-size_1-of-1">
                 <lightning-input
                     type="search"
@@ -91,9 +127,7 @@
                     disabled={isBusy}
                 ></lightning-input>
             </div>
-            <div
-                class="c-toolbar-actions slds-grid slds-wrap"
-            >
+            <div class="c-toolbar-actions slds-grid slds-wrap">
                 <lightning-button
                     label="検索"
                     variant="brand"
@@ -115,9 +149,7 @@
         </div>
 
         <template lwc:if={formViewState.hasAccessMessages}>
-            <div
-                class="slds-text-body_regular slds-box slds-theme_shade slds-m-horizontal_medium slds-m-bottom_small"
-            >
+            <div class="slds-text-body_regular slds-box slds-theme_shade slds-m-horizontal_medium slds-m-bottom_small">
                 <ul class="slds-list_dotted">
                     <template for:each={formViewState.accessMessages} for:item="notice">
                         <li key={notice.key}>{notice.message}</li>
@@ -138,7 +170,9 @@
                     wrap-text-max-lines="5"
                     key-field="id"
                     data={rows}
-                    columns={displayColumns} onheaderaction={handleTableAction} onresize={handleTableResize}
+                    columns={displayColumns}
+                    onheaderaction={handleTableAction}
+                    onresize={handleTableResize}
                     selected-rows={selectedRowIds}
                     onrowselection={handleRowSelection}
                     onrowaction={handleRowAction}
@@ -155,20 +189,9 @@
             class="c-pagination slds-grid slds-wrap slds-grid_align-end slds-grid_vertical-align-center slds-p-horizontal_medium slds-p-vertical_small"
             aria-live="polite"
         >
-            <span class="slds-text-body_small">
-                {pageLabel}
-            </span>
-            <lightning-button
-                label="前へ"
-                onclick={handlePreviousPage}
-                disabled={previousDisabled}
-            ></lightning-button>
-            <lightning-button
-                label="次へ"
-                onclick={handleNextPage}
-                disabled={nextDisabled}
-            ></lightning-button>
+            <span class="slds-text-body_small">{pageLabel}</span>
+            <lightning-button label="前へ" onclick={handlePreviousPage} disabled={previousDisabled}></lightning-button>
+            <lightning-button label="次へ" onclick={handleNextPage} disabled={nextDisabled}></lightning-button>
         </div>
     </lightning-card>
-
 </template>

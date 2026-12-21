@@ -39,16 +39,10 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        const datatable = element.shadowRoot.querySelector(
-            'lightning-datatable'
-        );
-        expect(element.shadowRoot.querySelector('lightning-card').title).toBe(
-            '取引先 一覧'
-        );
+        const datatable = element.shadowRoot.querySelector('lightning-datatable');
+        expect(element.shadowRoot.querySelector('lightning-card').title).toBe('取引先 一覧');
         expect(datatable.data).toHaveLength(1);
-        expect(datatable.data[0].recordUrl).toBe(
-            '/lightning/r/Account/001xx000003DGbYAAW/view'
-        );
+        expect(datatable.data[0].recordUrl).toBe('/lightning/r/Account/001xx000003DGbYAAW/view');
         expect(datatable.columns[0].sortable).toBe(true);
         expect(Number(datatable.wrapTextMaxLines)).toBe(5);
         expect(datatable.columns.map((column) => column.label)).toEqual([
@@ -75,9 +69,7 @@ describe('c-object-record-search', () => {
         });
         expect(datatable.data[0].displayField_Industry).toBe('Technology');
         expect(datatable.data[0].displayField_Type).toBe('Prospect');
-        expect(datatable.data[0].displayField_Website).toBe(
-            'https://example.com'
-        );
+        expect(datatable.data[0].displayField_Website).toBe('https://example.com');
         expect(datatable.data[0].displayField_Phone).toBe('03-5555-0001');
         expect(datatable.data[0].displayField_BillingState).toBe('東京都');
         expect(datatable.data[0].displayField_BillingCity).toBe('千代田区');
@@ -97,9 +89,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        const datatable = element.shadowRoot.querySelector(
-            'lightning-datatable'
-        );
+        const datatable = element.shadowRoot.querySelector('lightning-datatable');
         datatable.dispatchEvent(
             new CustomEvent('rowselection', {
                 detail: { selectedRows: [searchResponse.records[0]] }
@@ -149,8 +139,10 @@ describe('c-object-record-search', () => {
                 })
             })
         );
-        expect([...element.shadowRoot.querySelectorAll('[role="alert"] li')].map(item => item.textContent))
-            .toEqual(['削除条件を確認してください。', '操作権限を確認してください。']);
+        expect([...element.shadowRoot.querySelectorAll('[role="alert"] li')].map((item) => item.textContent)).toEqual([
+            '削除条件を確認してください。',
+            '操作権限を確認してください。'
+        ]);
     });
 
     it('does not show a success toast when no requested row was deleted', async () => {
@@ -204,9 +196,9 @@ describe('c-object-record-search', () => {
         findButton(element, '選択したレコードを削除').click();
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent
-        ).toContain('削除できませんでした。');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '削除できませんでした。'
+        );
         expect(toastHandler).toHaveBeenCalledWith(
             expect.objectContaining({
                 detail: expect.objectContaining({
@@ -233,9 +225,7 @@ describe('c-object-record-search', () => {
         );
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('lightning-record-edit-form')
-        ).toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-record-edit-form')).toBeNull();
     });
 
     it('explains when the record list cannot be loaded because of access', async () => {
@@ -248,9 +238,7 @@ describe('c-object-record-search', () => {
         await flushPromises();
 
         const alert = element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])');
-        expect(alert.textContent).toContain(
-            'アクセス権限を確認してください'
-        );
+        expect(alert.textContent).toContain('アクセス権限を確認してください');
         expect(alert.textContent).toContain('参照権限が必要です。システム管理者にお問い合わせください。');
         await expect(element).toBeAccessible();
     });
@@ -264,9 +252,9 @@ describe('c-object-record-search', () => {
         );
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent
-        ).toContain('アクセス権限を確認してください');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            'アクセス権限を確認してください'
+        );
     });
 
     it('shows unavailable actions when object permissions are missing', async () => {
@@ -283,15 +271,11 @@ describe('c-object-record-search', () => {
 
         const text = element.shadowRoot.textContent;
         expect(findButton(element, '新規').disabled).toBe(true);
-        expect(findButton(element, '選択したレコードを削除').disabled).toBe(
-            true
-        );
+        expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
         expect(text).toContain('取引先を作成する権限が必要です。システム管理者にお問い合わせください。');
         expect(text).toContain('取引先を編集する権限が必要です。システム管理者にお問い合わせください。');
         expect(text).toContain('取引先を削除する権限が必要です。システム管理者にお問い合わせください。');
-        expect(
-            element.shadowRoot.querySelector('lightning-datatable').columns
-        ).not.toEqual(
+        expect(element.shadowRoot.querySelector('lightning-datatable').columns).not.toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
                     type: 'action'
@@ -314,12 +298,8 @@ describe('c-object-record-search', () => {
         await flushPromises();
 
         expect(findButton(element, '新規').disabled).toBe(true);
-        expect(element.shadowRoot.textContent).toContain(
-            'メールメッセージは汎用フォームの対象外です。'
-        );
-        expect(
-            element.shadowRoot.querySelector('lightning-datatable').columns
-        ).not.toEqual(
+        expect(element.shadowRoot.textContent).toContain('メールメッセージは汎用フォームの対象外です。');
+        expect(element.shadowRoot.querySelector('lightning-datatable').columns).not.toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
                     type: 'action'
@@ -334,9 +314,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot
-            .querySelector('lightning-button-icon[title="再読み込み"]')
-            .click();
+        element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]').click();
         await flushPromises();
 
         expect(refreshApex).toHaveBeenCalledTimes(1);
@@ -349,7 +327,11 @@ describe('c-object-record-search', () => {
         searchRecords.error({ message: '検索失敗' });
         await flushPromises();
         let finish;
-        refreshApex.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+        refreshApex.mockReturnValueOnce(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
         findButton(element, '検索').click();
         await flushPromises();
         expect(refreshApex).toHaveBeenCalledTimes(1);
@@ -412,9 +394,7 @@ describe('c-object-record-search', () => {
         });
         await flushPromises();
 
-        expect(element.shadowRoot.textContent).toContain(
-            '検索条件に一致するレコードが見つかりません。'
-        );
+        expect(element.shadowRoot.textContent).toContain('検索条件に一致するレコードが見つかりません。');
     });
 
     it('削除中の復帰を止め、結果通知後はデータボードへ戻れる', async () => {
@@ -426,10 +406,15 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
         let finish;
-        deleteRecords.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
-            new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
+        deleteRecords.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
         );
+        element.shadowRoot
+            .querySelector('lightning-datatable')
+            .dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } }));
         await flushPromises();
 
         const button = element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]');
@@ -454,58 +439,69 @@ describe('c-object-record-search', () => {
         ['全件失敗', 0, ['旧結果'], false],
         ['通信失敗', null, [], false],
         ['切断中の完了', 1, [], false]
-    ])('削除要求の%s後、再接続先には古い通知を出さず一度だけ同期する', async (label, deletedCount, errors, reconnectFirst) => {
-        const element = createComponent();
-        const change = jest.fn();
-        const toast = jest.fn();
-        element.addEventListener('recordschanged', change);
-        element.addEventListener('lightning__showtoast', toast);
-        const records = [...searchResponse.records];
-        if (deletedCount && errors.length) {
-            records.push({ ...records[0], id: '001xx000003DGbZAAW', name: '追加の取引先' });
-        }
-        searchRecords.emit({ ...searchResponse, records });
-        await flushPromises();
-        let finish;
-        deleteRecords.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            finish = () => {
-                if (deletedCount === null) {
-                    reject(new Error('旧結果'));
-                } else {
-                    resolve({ requestedCount: records.length, deletedCount, errors });
-                }
-            };
-        }));
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
-            new CustomEvent('rowselection', { detail: { selectedRows: records } })
-        );
-        await flushPromises();
-        findButton(element, '選択したレコードを削除').click();
-        await flushPromises();
-        element.remove();
-        if (reconnectFirst) {
-            document.body.appendChild(element);
-            searchRecords.emit(searchResponse);
+    ])(
+        '削除要求の%s後、再接続先には古い通知を出さず一度だけ同期する',
+        async (label, deletedCount, errors, reconnectFirst) => {
+            const element = createComponent();
+            const change = jest.fn();
+            const toast = jest.fn();
+            element.addEventListener('recordschanged', change);
+            element.addEventListener('lightning__showtoast', toast);
+            const records = [...searchResponse.records];
+            if (deletedCount && errors.length) {
+                records.push({ ...records[0], id: '001xx000003DGbZAAW', name: '追加の取引先' });
+            }
+            searchRecords.emit({ ...searchResponse, records });
             await flushPromises();
+            let finish;
+            deleteRecords.mockImplementationOnce(
+                () =>
+                    new Promise((resolve, reject) => {
+                        finish = () => {
+                            if (deletedCount === null) {
+                                reject(new Error('旧結果'));
+                            } else {
+                                resolve({ requestedCount: records.length, deletedCount, errors });
+                            }
+                        };
+                    })
+            );
+            element.shadowRoot
+                .querySelector('lightning-datatable')
+                .dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: records } }));
+            await flushPromises();
+            findButton(element, '選択したレコードを削除').click();
+            await flushPromises();
+            element.remove();
+            if (reconnectFirst) {
+                document.body.appendChild(element);
+                searchRecords.emit(searchResponse);
+                await flushPromises();
+            }
+            expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
+            finish();
+            await flushPromises();
+            expect(change).toHaveBeenCalledTimes(reconnectFirst ? 1 : 0);
+            if (!reconnectFirst) {
+                document.body.appendChild(element);
+                searchRecords.emit(searchResponse);
+            }
+            await flushPromises();
+            await flushPromises();
+            expect(deleteRecords).toHaveBeenCalledTimes(1);
+            expect(deleteRecords).toHaveBeenCalledWith({
+                metricKey: 'accounts',
+                recordIds: records.map((row) => row.id)
+            });
+            expect(toast).not.toHaveBeenCalled();
+            expect(element.shadowRoot.textContent).not.toContain('旧結果');
+            expect(change).toHaveBeenCalledTimes(1);
+            expect(refreshApex).toHaveBeenCalledTimes(1);
+            expect(element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]').disabled).toBe(
+                false
+            );
         }
-        expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
-        finish();
-        await flushPromises();
-        expect(change).toHaveBeenCalledTimes(reconnectFirst ? 1 : 0);
-        if (!reconnectFirst) {
-            document.body.appendChild(element);
-            searchRecords.emit(searchResponse);
-        }
-        await flushPromises();
-        await flushPromises();
-        expect(deleteRecords).toHaveBeenCalledTimes(1);
-        expect(deleteRecords).toHaveBeenCalledWith({metricKey: 'accounts', recordIds: records.map(row => row.id)});
-        expect(toast).not.toHaveBeenCalled();
-        expect(element.shadowRoot.textContent).not.toContain('旧結果');
-        expect(change).toHaveBeenCalledTimes(1);
-        expect(refreshApex).toHaveBeenCalledTimes(1);
-        expect(element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]').disabled).toBe(false);
-    });
+    );
 
     it('dispatches back when the back action is clicked', async () => {
         const element = createComponent();
@@ -515,9 +511,7 @@ describe('c-object-record-search', () => {
         searchRecords.emit(searchResponse);
         await flushPromises();
 
-        element.shadowRoot
-            .querySelector('lightning-button-icon[title="データボードに戻る"]')
-            .click();
+        element.shadowRoot.querySelector('lightning-button-icon[title="データボードに戻る"]').click();
 
         expect(backHandler).toHaveBeenCalledTimes(1);
     });
@@ -532,15 +526,17 @@ describe('c-object-record-search', () => {
         refreshApex.mockRejectedValueOnce({ body: { message: '一覧の再取得に失敗' } });
         searchRecords.emit(searchResponse);
         await flushPromises();
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
-            new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
-        );
+        element.shadowRoot
+            .querySelector('lightning-datatable')
+            .dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } }));
         findButton(element, '選択したレコードを削除').click();
         await flushPromises();
         await flushPromises();
         expect(toast.mock.calls.map(([event]) => event.detail.title)).toEqual(['削除しました']);
         expect(changed).toHaveBeenCalledTimes(1);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '再取得'
+        );
         expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
         await expect(element).toBeAccessible();
     });
@@ -548,9 +544,12 @@ describe('c-object-record-search', () => {
     it('手動再取得中の重複操作を抑止し失敗後は再試行できる', async () => {
         const element = createComponent();
         let rejectRefresh;
-        refreshApex.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            rejectRefresh = reject;
-        }));
+        refreshApex.mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    rejectRefresh = reject;
+                })
+        );
         searchRecords.emit(searchResponse);
         await flushPromises();
         const button = element.shadowRoot.querySelector('lightning-button-icon[title="再読み込み"]');
@@ -561,7 +560,9 @@ describe('c-object-record-search', () => {
         expect(findButton(element, '検索').disabled).toBe(true);
         rejectRefresh({ body: { message: '再取得エラー' } });
         await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('再取得エラー');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '再取得エラー'
+        );
         expect(button.disabled).toBe(false);
         refreshApex.mockResolvedValueOnce();
         button.click();
@@ -570,7 +571,6 @@ describe('c-object-record-search', () => {
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     });
 
-
     it('削除応答が不明なら失敗と断定せず、同じ選択の再送を防ぐ', async () => {
         const element = createComponent();
         const toast = jest.fn();
@@ -578,9 +578,9 @@ describe('c-object-record-search', () => {
         deleteRecords.mockRejectedValueOnce({ status: 504 });
         searchRecords.emit(searchResponse);
         await flushPromises();
-        element.shadowRoot.querySelector('lightning-datatable').dispatchEvent(
-            new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } })
-        );
+        element.shadowRoot
+            .querySelector('lightning-datatable')
+            .dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: [searchResponse.records[0]] } }));
         const button = findButton(element, '選択したレコードを削除');
         button.click();
         await flushPromises();

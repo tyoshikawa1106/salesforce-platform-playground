@@ -1,8 +1,4 @@
-import {
-    createCaseCard,
-    getCaseLayoutFields,
-    selectRelatedCaseRecords
-} from '../caseRelatedCaseListLogic';
+import { createCaseCard, getCaseLayoutFields, selectRelatedCaseRecords } from '../caseRelatedCaseListLogic';
 
 describe('caseRelatedCaseListLogic', () => {
     it('単独の日付項目のラベルを使い、作成者の複合表示と空欄を除外する', () => {
@@ -34,10 +30,7 @@ describe('caseRelatedCaseListLogic', () => {
             }
         };
 
-        expect(selectRelatedCaseRecords(records, currentRecord)).toEqual([
-            ...records.slice(0, 19),
-            currentRecord
-        ]);
+        expect(selectRelatedCaseRecords(records, currentRecord)).toEqual([...records.slice(0, 19), currentRecord]);
     });
 
     it('参照できない値を代替表示へ変換してカードを生成する', () => {
@@ -78,5 +71,4 @@ describe('caseRelatedCaseListLogic', () => {
             url: undefined
         });
     });
-
 });

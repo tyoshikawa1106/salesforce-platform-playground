@@ -40,10 +40,12 @@ export function createPaginationStateFromResponse(data, currentPageSize) {
         // 応答、現在値、既定値の順で取得件数を決定
         pageSize: data.pageSize ?? currentPageSize ?? DEFAULT_PAGE_SIZE,
         // 次回検索に使うページ取得位置を保持
-        nextPagePosition: data.hasNextPage ? {
-            paginationCursor: data.paginationCursor,
-            startIndex: data.nextIndex
-        } : undefined,
+        nextPagePosition: data.hasNextPage
+            ? {
+                  paginationCursor: data.paginationCursor,
+                  startIndex: data.nextIndex
+              }
+            : undefined,
         // Apex応答を真偽値へ正規化
         hasNextPage: Boolean(data.hasNextPage)
     };
@@ -69,11 +71,7 @@ export function createPreviousPageState({ pageNumber, pagePositionHistory }) {
 /**
  * 次ページの位置
  */
-export function createNextPageState({
-    pageNumber,
-    pagePositionHistory,
-    nextPagePosition
-}) {
+export function createNextPageState({ pageNumber, pagePositionHistory, nextPagePosition }) {
     // 次ページ番号と新しい検索境界を返却
     return {
         // 表示ページを1つ進める
@@ -120,11 +118,7 @@ export function createAccessMessages({
     // Name相当項目を検索できない場合に制約を通知
     if (!config.searchable) {
         // 検索機能を使えない理由を追加
-        addMessage(
-            messages,
-            'searchable',
-            `${objectLabel}の検索対象項目を参照できないため、検索条件を使えません。`
-        );
+        addMessage(messages, 'searchable', `${objectLabel}の検索対象項目を参照できないため、検索条件を使えません。`);
     }
 
     // ファイルアップロード以外で作成権限がない場合に通知
@@ -160,21 +154,13 @@ export function createAccessMessages({
     // 作成と編集に使える項目がない場合に通知
     if (shouldShowFormFieldMessage) {
         // 入力フォームを表示できない理由を追加
-        addMessage(
-            messages,
-            'form-fields',
-            `${objectLabel}の作成・編集に使える標準項目がありません。`
-        );
+        addMessage(messages, 'form-fields', `${objectLabel}の作成・編集に使える標準項目がありません。`);
     }
 
     // レイアウト取得失敗時に代替フォーム使用を通知
     if (hasFormLayoutError && isRecordFormObject) {
         // 標準項目へ切り替わった状態を追加
-        addMessage(
-            messages,
-            'layout-fallback',
-            'ページレイアウトを取得できないため、標準の入力項目で表示します。'
-        );
+        addMessage(messages, 'layout-fallback', 'ページレイアウトを取得できないため、標準の入力項目で表示します。');
     }
 
     // 表示条件を満たした案内だけを返却

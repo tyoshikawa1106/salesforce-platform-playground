@@ -61,12 +61,15 @@ it('カード上のスクロールで図を動かし、リサイズ後の端で�
     const { element, viewport } = await createDraggableCanvas();
     element.model = {
         rows: [{ key: 'root', kind: 'ROLE', depth: 0, layout: { x: 24, y: 24, width: 220 } }],
-        edges: [], width: 1600, height: 1800
+        edges: [],
+        width: 1600,
+        height: 1800
     };
     await Promise.resolve();
     await Promise.resolve();
     const card = element.shadowRoot.querySelector('c-org-explorer-card');
-    const input = (deltaY) => card.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, composed: true, cancelable: true }));
+    const input = (deltaY) =>
+        card.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, composed: true, cancelable: true }));
     const before = readPosition(element);
     expect(input(80)).toBe(false);
     await Promise.resolve();
@@ -118,7 +121,16 @@ it('初期表示は100%で、全体表示は手動だけにしスクロールで
     document.body.appendChild(element);
     await Promise.resolve();
     element.model = {
-        rows: [{ key: 'ROLE:root', kind: 'ROLE', depth: 0, scopes: [], style: 'left:1000px;top:24px;', layout: { x: 1000, y: 24, width: 220 } }],
+        rows: [
+            {
+                key: 'ROLE:root',
+                kind: 'ROLE',
+                depth: 0,
+                scopes: [],
+                style: 'left:1000px;top:24px;',
+                layout: { x: 1000, y: 24, width: 220 }
+            }
+        ],
         edges: [],
         width: 2000,
         height: 800
@@ -143,8 +155,22 @@ it('子ロールの選択や表示の移動に関係なく等倍で最上位を�
     const element = createElement('c-org-explorer-canvas', { is: OrgExplorerCanvas });
     element.model = {
         rows: [
-            { key: 'ROLE:root', kind: 'ROLE', scopes: [], depth: 0, style: 'left:1000px;top:24px;', layout: { x: 1000, y: 24, width: 220 } },
-            { key: 'ROLE:child', kind: 'ROLE', scopes: [], depth: 1, style: 'left:1500px;top:192px;', layout: { x: 1500, y: 192, width: 220 } }
+            {
+                key: 'ROLE:root',
+                kind: 'ROLE',
+                scopes: [],
+                depth: 0,
+                style: 'left:1000px;top:24px;',
+                layout: { x: 1000, y: 24, width: 220 }
+            },
+            {
+                key: 'ROLE:child',
+                kind: 'ROLE',
+                scopes: [],
+                depth: 1,
+                style: 'left:1500px;top:192px;',
+                layout: { x: 1500, y: 192, width: 220 }
+            }
         ],
         edges: [],
         width: 2000,
@@ -204,7 +230,9 @@ it('広い図でも初期位置から小さく動かせて、25%で右下の末�
         const fitted = readPosition(element);
         expect(fitted.scale).toBeCloseTo(0.2125);
         viewport.dispatchEvent(pointerEvent('pointerdown', 0, 0));
-        viewport.dispatchEvent(pointerEvent('pointermove', 24 - edge.x * fitted.scale - fitted.x, 24 - edge.y * fitted.scale));
+        viewport.dispatchEvent(
+            pointerEvent('pointermove', 24 - edge.x * fitted.scale - fitted.x, 24 - edge.y * fitted.scale)
+        );
         viewport.dispatchEvent(pointerEvent('pointerup', 0, 0));
         await Promise.resolve();
         const after = readPosition(element);
@@ -264,12 +292,9 @@ it.each(['reset', 'fit', 'zoom', 'wheel'])('描画待ちのドラッグを終了
         viewport.dispatchEvent(pointerEvent('pointerdown', 110, 110));
         viewport.dispatchEvent(pointerEvent('pointermove', 210, 210));
         expect(scheduled.size).toBe(1);
-        if (action === 'reset')
-            element.resetZoom();
-        else if (action === 'fit')
-            element.fit();
-        else if (action === 'zoom')
-            element.adjustZoom(0.15);
+        if (action === 'reset') element.resetZoom();
+        else if (action === 'fit') element.fit();
+        else if (action === 'zoom') element.adjustZoom(0.15);
         else viewport.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: -1, cancelable: true }));
         expect(scheduled.size).toBe(0);
         await Promise.resolve();
@@ -290,28 +315,32 @@ it('非同期フレームの例外は本文なしの診断で親へ通知し、�
     const { element, viewport } = await createDraggableCanvas();
     const failure = jest.fn();
     element.addEventListener('clienterror', failure);
-    const position = new Proxy({}, {
-        /**
-         * プロパティ一覧を取得する際の動作を再現する
-         */
-        ownKeys() {
-            throw new TypeError('private-value');
+    const position = new Proxy(
+        {},
+        {
+            /**
+             * プロパティ一覧を取得する際の動作を再現する
+             */
+            ownKeys() {
+                throw new TypeError('private-value');
+            }
         }
-    });
+    );
     const pan = jest.spyOn(canvasLogic, 'panTo').mockReturnValue(position);
     try {
         viewport.dispatchEvent(pointerEvent('pointerdown', 10, 10));
         viewport.dispatchEvent(pointerEvent('pointermove', 20, 20));
         expect(() => [...frames.scheduled.values()][0]()).not.toThrow();
         expect(failure).toHaveBeenCalledTimes(1);
-        expect(failure.mock.calls[0][0].detail.location).toBe('orgExplorerCanvas.js / handlePointerMove / animation-frame');
+        expect(failure.mock.calls[0][0].detail.location).toBe(
+            'orgExplorerCanvas.js / handlePointerMove / animation-frame'
+        );
         expect(JSON.stringify(failure.mock.calls[0][0].detail)).not.toContain('private-value');
     } finally {
         pan.mockRestore();
         frames.restore();
     }
 });
-
 
 it('pointer捕捉とフレーム予約が使えなくてもドラッグを継続し、領域外で終了する', async () => {
     const frames = mockFrames();
@@ -372,7 +401,6 @@ it('フレーム取消が使えなくても古い予約でズーム後の位置�
     }
 });
 
-
 it('closestが公開されない背景でもドラッグを継続する', async () => {
     const { element, viewport } = await createDraggableCanvas();
     const listener = jest.fn();
@@ -390,7 +418,9 @@ it('カード内の文字を押しても図をドラッグせず、クリック�
     const { element, viewport } = await createDraggableCanvas();
     element.model = {
         rows: [{ key: 'ROLE:root', kind: 'ROLE', depth: 0, label: '試験ロール', layout: { x: 24, y: 24, width: 220 } }],
-        edges: [], width: 600, height: 420
+        edges: [],
+        width: 600,
+        height: 420
     };
     await Promise.resolve();
     await Promise.resolve();

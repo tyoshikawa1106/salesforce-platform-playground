@@ -5,8 +5,7 @@ const ACCOUNT_ID_PATTERN = /^001[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/;
 /**
  * 取引先 ID の形式判定
  */
-export const isAccountRecordId = (recordId) =>
-    ACCOUNT_ID_PATTERN.test(recordId || '');
+export const isAccountRecordId = (recordId) => ACCOUNT_ID_PATTERN.test(recordId || '');
 
 /**
  * 取引先 PDF のページ参照

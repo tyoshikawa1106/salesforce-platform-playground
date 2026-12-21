@@ -4,17 +4,30 @@
             <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col slds-no-space">
                     <div class="slds-media__figure">
-                        <lightning-icon icon-name="standard:hierarchy" alternative-text="組織エクスプローラー" size="medium"></lightning-icon>
+                        <lightning-icon
+                            icon-name="standard:hierarchy"
+                            alternative-text="組織エクスプローラー"
+                            size="medium"
+                        ></lightning-icon>
                     </div>
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">組織エクスプローラー</h1>
                     </div>
                     <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="読み込み中…" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="読み込み中…"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
-                    <div class="c-controls slds-grid slds-grid_vertical-align-center slds-wrap" role="group" aria-label="表示条件">
+                    <div
+                        class="c-controls slds-grid slds-grid_vertical-align-center slds-wrap"
+                        role="group"
+                        aria-label="表示条件"
+                    >
                         <button
                             type="button"
                             class={roleButtonClass}
@@ -58,8 +71,18 @@
             </div>
         </header>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <template lwc:if={clientError.code}>
@@ -73,27 +96,59 @@
                 </div>
             </div>
         </template>
-        <template lwc:if={error}><div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <template lwc:if={errorPreview}>
-                    <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
-                    <ul class="slds-list_dotted">
-                        <template for:each={errorPreview.reasons} for:item="reason">
-                            <li key={reason}>{reason}</li>
-                        </template>
-                    </ul>
-                </template>
-                <template lwc:else>{error}</template>
-            </div>
-        </div></template>
+        <template lwc:if={error}
+            ><div
+                role="alert"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template lwc:if={errorPreview}>
+                        <p lwc:if={errorPreview.summary}>{errorPreview.summary}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={errorPreview.reasons} for:item="reason">
+                                <li key={reason}>{reason}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>{error}</template>
+                </div>
+            </div></template
+        >
         <div class="c-layout">
-            <section class="c-panel slds-no-space slds-box slds-theme_default c-chart slds-is-relative slds-grid slds-grid_vertical" aria-label="組織図">
+            <section
+                class="c-panel slds-no-space slds-box slds-theme_default c-chart slds-is-relative slds-grid slds-grid_vertical"
+                aria-label="組織図"
+            >
                 <h2 class="slds-no-flex slds-m-bottom_small">組織図</h2>
-                <div class="c-toolbar slds-wrap slds-no-flex slds-m-bottom_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread">
-                    <div class="c-controls c-zoom slds-wrap slds-grid slds-grid_vertical-align-center" role="group" aria-label="組織図の表示操作">
-                        <lightning-button-icon data-action="out" icon-name="utility:zoomout" alternative-text="縮小" title="縮小" onclick={handleViewport}></lightning-button-icon>
-                        <lightning-button-icon data-action="in" icon-name="utility:zoomin" alternative-text="拡大" title="拡大" onclick={handleViewport}></lightning-button-icon>
+                <div
+                    class="c-toolbar slds-wrap slds-no-flex slds-m-bottom_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread"
+                >
+                    <div
+                        class="c-controls c-zoom slds-wrap slds-grid slds-grid_vertical-align-center"
+                        role="group"
+                        aria-label="組織図の表示操作"
+                    >
+                        <lightning-button-icon
+                            data-action="out"
+                            icon-name="utility:zoomout"
+                            alternative-text="縮小"
+                            title="縮小"
+                            onclick={handleViewport}
+                        ></lightning-button-icon>
+                        <lightning-button-icon
+                            data-action="in"
+                            icon-name="utility:zoomin"
+                            alternative-text="拡大"
+                            title="拡大"
+                            onclick={handleViewport}
+                        ></lightning-button-icon>
                         <lightning-button
                             type="button"
                             data-action="reset"
@@ -101,9 +156,17 @@
                             onclick={handleViewport}
                             label="100%"
                         ></lightning-button>
-                        <lightning-button type="button" data-action="fit" onclick={handleViewport} label="全体を表示"></lightning-button>
+                        <lightning-button
+                            type="button"
+                            data-action="fit"
+                            onclick={handleViewport}
+                            label="全体を表示"
+                        ></lightning-button>
                     </div>
-                    <section class="c-role-lookup slds-wrap slds-no-space slds-col_bump-left slds-grid slds-grid_vertical-align-end" aria-label={lookupSectionLabel}>
+                    <section
+                        class="c-role-lookup slds-wrap slds-no-space slds-col_bump-left slds-grid slds-grid_vertical-align-end"
+                        aria-label={lookupSectionLabel}
+                    >
                         <c-org-explorer-search
                             class="slds-grow slds-no-space"
                             mode={mode}
@@ -119,14 +182,35 @@
                         ></c-org-explorer-search>
                         <div class="c-hierarchy-actions slds-wrap slds-grid">
                             <template lwc:if={roleSelected}>
-                                <lightning-button type="button" data-role-hierarchy-toggle data-hierarchy-direction="parent" disabled={hierarchyDisabled} aria-haspopup="dialog" onclick={handleHierarchyToggle} label="上位ロール"></lightning-button>
-                                <lightning-button type="button" data-role-hierarchy-toggle data-hierarchy-direction="children" disabled={hierarchyDisabled} aria-haspopup="dialog" onclick={handleHierarchyToggle} label="下位ロール"></lightning-button>
+                                <lightning-button
+                                    type="button"
+                                    data-role-hierarchy-toggle
+                                    data-hierarchy-direction="parent"
+                                    disabled={hierarchyDisabled}
+                                    aria-haspopup="dialog"
+                                    onclick={handleHierarchyToggle}
+                                    label="上位ロール"
+                                ></lightning-button>
+                                <lightning-button
+                                    type="button"
+                                    data-role-hierarchy-toggle
+                                    data-hierarchy-direction="children"
+                                    disabled={hierarchyDisabled}
+                                    aria-haspopup="dialog"
+                                    onclick={handleHierarchyToggle}
+                                    label="下位ロール"
+                                ></lightning-button>
                             </template>
                         </div>
                     </section>
                 </div>
                 <div data-highlight={highlight} class="c-canvas slds-col slds-grid slds-grid_vertical" aria-busy={busy}>
-                    <c-org-explorer-canvas class="slds-col" model={model} onnodeselect={handleSelect} onclienterror={handleCanvasError}></c-org-explorer-canvas>
+                    <c-org-explorer-canvas
+                        class="slds-col"
+                        model={model}
+                        onnodeselect={handleSelect}
+                        onclienterror={handleCanvasError}
+                    ></c-org-explorer-canvas>
                 </div>
             </section>
             <section class="c-panel slds-no-space slds-box slds-theme_default" aria-label={memberListLabel}>
@@ -142,17 +226,28 @@
                     error={memberError}
                 >
                     <template lwc:if={canCenterMemberRole}>
-                        <lightning-button slot="actions" label="このロールを中心に表示" disabled={centerMemberRoleDisabled} onclick={handleCenterMemberRole}></lightning-button>
+                        <lightning-button
+                            slot="actions"
+                            label="このロールを中心に表示"
+                            disabled={centerMemberRoleDisabled}
+                            onclick={handleCenterMemberRole}
+                        ></lightning-button>
                     </template>
                 </c-org-explorer-details>
                 <template lwc:if={memberNotice}>
                     <p class="slds-text-body_small slds-text-color_weak" role="status">{memberNotice}</p>
                 </template>
                 <template lwc:if={showMemberPagination}>
-                    <div class="c-controls slds-m-top_small slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-wrap" data-member-pagination role="group" aria-label={memberPagingLabel}>
+                    <div
+                        class="c-controls slds-m-top_small slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-wrap"
+                        data-member-pagination
+                        role="group"
+                        aria-label={memberPagingLabel}
+                    >
                         <lightning-button
                             type="button"
-                            lwc:if={hasPreviousMembers} data-direction="previous"
+                            lwc:if={hasPreviousMembers}
+                            data-direction="previous"
                             disabled={memberPreviousDisabled}
                             onclick={handleMemberPage}
                             label="前へ"
@@ -160,7 +255,8 @@
                         <span aria-live="polite">{memberPageLabel}ページ</span>
                         <lightning-button
                             type="button"
-                            lwc:if={memberNextIndex} data-direction="next"
+                            lwc:if={memberNextIndex}
+                            data-direction="next"
                             disabled={memberNextDisabled}
                             onclick={handleMemberPage}
                             label="次へ"

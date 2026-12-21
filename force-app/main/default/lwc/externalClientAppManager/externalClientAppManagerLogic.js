@@ -37,9 +37,7 @@ export function stageRows(stages) {
         state,
         expirationDate,
         canDelete: ['active', 'rotated', 'expired'].includes(state?.toLowerCase()),
-        stateLabel:
-            { active: '未適用', rotated: '適用済み', expired: '期限切れ' }[state?.toLowerCase()] ||
-            '不明'
+        stateLabel: { active: '未適用', rotated: '適用済み', expired: '期限切れ' }[state?.toLowerCase()] || '不明'
     }));
 }
 
@@ -62,15 +60,17 @@ export function stageOperation(action, application, stage, confirmationId) {
     // 削除確認はOAuthログイン情報の状態に合わせて対象と確認事項を示す
     if (action === 'deleteStage') {
         // 未適用と期限切れを旧コンシューマ鍵と秘密の切り替え確認と混同しない
-        const credentialLabel = {
-            active: '未適用のコンシューマ鍵と秘密',
-            rotated: '旧コンシューマ鍵と秘密',
-            expired: '期限切れのコンシューマ鍵と秘密'
-        }[stage.state?.toLowerCase()] || 'コンシューマ鍵と秘密';
+        const credentialLabel =
+            {
+                active: '未適用のコンシューマ鍵と秘密',
+                rotated: '旧コンシューマ鍵と秘密',
+                expired: '期限切れのコンシューマ鍵と秘密'
+            }[stage.state?.toLowerCase()] || 'コンシューマ鍵と秘密';
         // 旧コンシューマ鍵と秘密を削除する前だけ連携先の切り替え確認を促す
-        const notice = stage.state?.toLowerCase() === 'rotated'
-            ? '連携先が新しい鍵と秘密に切り替わっていることを確認してください。'
-            : '削除した鍵と秘密は利用できなくなります。';
+        const notice =
+            stage.state?.toLowerCase() === 'rotated'
+                ? '連携先が新しい鍵と秘密に切り替わっていることを確認してください。'
+                : '削除した鍵と秘密は利用できなくなります。';
         // API名とステージIDの列挙を避け、削除対象を簡潔に伝える
         return {
             input,

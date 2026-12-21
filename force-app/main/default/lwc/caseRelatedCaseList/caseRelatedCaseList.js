@@ -19,11 +19,7 @@ import CASE_TYPE_FIELD from '@salesforce/schema/Case.Type';
 import CASE_SUBJECT_FIELD from '@salesforce/schema/Case.Subject';
 import CASE_ACCOUNT_NAME_FIELD from '@salesforce/schema/Case.Account.Name';
 import CASE_CONTACT_NAME_FIELD from '@salesforce/schema/Case.Contact.Name';
-import {
-    createCaseCard,
-    getCaseLayoutFields,
-    selectRelatedCaseRecords
-} from './caseRelatedCaseListLogic';
+import { createCaseCard, getCaseLayoutFields, selectRelatedCaseRecords } from './caseRelatedCaseListLogic';
 
 // Case本体と現在Caseカードの識別に必要な項目を指定
 const CASE_FIELDS = [CASE_ID_FIELD, CASE_NUMBER_FIELD, CASE_CREATED_DATE_FIELD];
@@ -61,9 +57,7 @@ const RELATED_CASE_SORT = ['-Case.CreatedDate'];
 /**
  * 関連ケース一覧
  */
-export default class CaseRelatedCaseList extends NavigationMixin(
-    LightningElement
-) {
+export default class CaseRelatedCaseList extends NavigationMixin(LightningElement) {
     // 最初に表示する顧客タブを見出しのエラーと同期
     activeTab = 'contact';
 
@@ -282,15 +276,12 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 // 再取得成功時は以前のエラー表示を解除
                 this.caseErrorMessage = undefined;
                 // 関連先が変わったタブだけ古い取得状態を破棄
-                this.resetRelatedCasesWhenParentChanges(
-                    previousContactId,
-                    previousAccountId
-                );
+                this.resetRelatedCasesWhenParentChanges(previousContactId, previousAccountId);
                 // 関連先が同じでも現在ケースの表示値とバッジを更新
                 this.updateContactCases();
                 // 会社タブも現在ケースの変更を反映
                 this.updateAccountCases();
-            // 取得失敗時は関連一覧を残さずコンポーネント全体をエラー表示
+                // 取得失敗時は関連一覧を残さずコンポーネント全体をエラー表示
             } else if (error) {
                 // Salesforceから返った失敗の取得元を診断表示
                 this.reportClientError(error, 'wiredCase', 'wire');
@@ -549,9 +540,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
      */
     get accountEmptyMessage() {
         // Account設定済みの場合は参照可能な問い合わせ0件として案内
-        return this.accountId
-            ? 'この会社の問い合わせはありません。'
-            : 'このケースには取引先が設定されていません。';
+        return this.accountId ? 'この会社の問い合わせはありません。' : 'このケースには取引先が設定されていません。';
     }
 
     /**
@@ -567,10 +556,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
      */
     async createCaseCards(records = []) {
         // 表示中Caseを含め、作成日時の降順で表示件数を制限
-        const relatedCases = selectRelatedCaseRecords(
-            records,
-            this.caseRecord
-        );
+        const relatedCases = selectRelatedCaseRecords(records, this.caseRecord);
 
         // 全ケースのURL生成完了後に同じ表示順でカード一覧を返却
         let failedLink;
@@ -581,20 +567,12 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                 // ケース取得時と同じく15桁と18桁の表記差を吸収
                 const isCurrentCase = record.id.slice(0, 15) === this.recordId.slice(0, 15);
                 // 取引先リンク生成に使うAccount IDを取得
-                const accountId = getFieldValue(
-                    record,
-                    CASE_ACCOUNT_ID_FIELD
-                );
+                const accountId = getFieldValue(record, CASE_ACCOUNT_ID_FIELD);
                 // 取引先責任者リンク生成に使うContact IDを取得
-                const contactId = getFieldValue(
-                    record,
-                    CASE_CONTACT_ID_FIELD
-                );
+                const contactId = getFieldValue(record, CASE_CONTACT_ID_FIELD);
                 // Case、Account、ContactのURLを並行生成
                 const links = await Promise.allSettled([
-                    isCurrentCase
-                        ? Promise.resolve(undefined)
-                        : this.generateRecordUrl(record.id, 'Case'),
+                    isCurrentCase ? Promise.resolve(undefined) : this.generateRecordUrl(record.id, 'Case'),
                     this.generateRecordUrl(accountId, 'Account'),
                     this.generateRecordUrl(contactId, 'Contact')
                 ]);
@@ -617,20 +595,11 @@ export default class CaseRelatedCaseList extends NavigationMixin(
                     // UI APIから取得したクローズ日時を渡す
                     closedDate: getFieldValue(record, CASE_CLOSED_DATE_FIELD),
                     // UI APIから取得した作成日時を渡す
-                    createdDate: getFieldValue(
-                        record,
-                        CASE_CREATED_DATE_FIELD
-                    ),
+                    createdDate: getFieldValue(record, CASE_CREATED_DATE_FIELD),
                     // UI APIから参照可能な取引先名を渡す
-                    accountName: getFieldValue(
-                        record,
-                        CASE_ACCOUNT_NAME_FIELD
-                    ),
+                    accountName: getFieldValue(record, CASE_ACCOUNT_NAME_FIELD),
                     // UI APIから参照可能な取引先責任者名を渡す
-                    contactName: getFieldValue(
-                        record,
-                        CASE_CONTACT_NAME_FIELD
-                    ),
+                    contactName: getFieldValue(record, CASE_CONTACT_NAME_FIELD),
                     // 現在Caseの識別表示へ使う状態を渡す
                     isCurrentCase,
                     // 現在Case以外だけ生成したCase URLを渡す
@@ -674,10 +643,7 @@ export default class CaseRelatedCaseList extends NavigationMixin(
     /**
      * 参照先変更時の関連ケースの初期化
      */
-    resetRelatedCasesWhenParentChanges(
-        previousContactId,
-        previousAccountId
-    ) {
+    resetRelatedCasesWhenParentChanges(previousContactId, previousAccountId) {
         // レコードページ内の画面遷移で古い関連ケースを残さないよう取得状態を初期化
         if (previousContactId !== this.contactId) {
             // 変更された関連先の診断だけを破棄

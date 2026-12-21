@@ -8,13 +8,19 @@ import saveClassifyData from '@salesforce/apex/ObjectExplorerController.saveClas
 
 jest.mock('@salesforce/apex/ObjectExplorerController.getObjectInfo', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/ObjectExplorerController.searchObjects', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/ObjectExplorerController.getClassifyData', () => ({ default: jest.fn() }), { virtual: true });
-jest.mock('@salesforce/apex/ObjectExplorerController.saveClassifyData', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/ObjectExplorerController.getClassifyData', () => ({ default: jest.fn() }), {
+    virtual: true
+});
+jest.mock('@salesforce/apex/ObjectExplorerController.saveClassifyData', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 jest.mock('@salesforce/userPermission/ViewSetup', () => ({ __esModule: true, default: true }), { virtual: true });
 jest.mock('@salesforce/userPermission/ModifyDataClassification', () => ({ default: undefined }), { virtual: true });
 jest.mock('@salesforce/userPermission/CustomizeApplication', () => ({ default: undefined }), { virtual: true });
 
-jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthentication', () => ({ default: jest.fn() }), { virtual: true });
+jest.mock('@salesforce/apex/ObjectExplorerController.getApiAuthentication', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 /**
  * 非同期処理と画面の更新を待つ
@@ -32,15 +38,35 @@ afterEach(() => {
 });
 it('分類編集権限がなければ構造モードだけを表示し、分類設定への切替を拒否', async () => {
     getClassifyData.mockResolvedValue({
-        rows: { Name: { editable: true, complianceGroup: 'PII', securityClassification: 'Restricted', businessStatus: 'Active', ownerId: '005000000000001AAA', ownerLabel: '分類所有者' } },
-        options: { ComplianceGroup: [{ label: '個人情報', value: 'PII' }], SecurityClassification: [{ label: '制限', value: 'Restricted' }], BusinessStatus: [{ label: '使用中', value: 'Active' }] }
+        rows: {
+            Name: {
+                editable: true,
+                complianceGroup: 'PII',
+                securityClassification: 'Restricted',
+                businessStatus: 'Active',
+                ownerId: '005000000000001AAA',
+                ownerLabel: '分類所有者'
+            }
+        },
+        options: {
+            ComplianceGroup: [{ label: '個人情報', value: 'PII' }],
+            SecurityClassification: [{ label: '制限', value: 'Restricted' }],
+            BusinessStatus: [{ label: '使用中', value: 'Active' }]
+        }
     });
-    getObjectInfo.mockResolvedValue({ apiName: 'Account', label: '取引先', fields: [{ apiName: 'Name', label: '名前', type: 'STRING', typeLabel: 'テキスト(255)', custom: false }], relations: [] });
+    getObjectInfo.mockResolvedValue({
+        apiName: 'Account',
+        label: '取引先',
+        fields: [{ apiName: 'Name', label: '名前', type: 'STRING', typeLabel: 'テキスト(255)', custom: false }],
+        relations: []
+    });
     const element = createElement('c-object-explorer', { is: ObjectExplorer });
     document.body.appendChild(element);
     await flush();
-    expect(element.shadowRoot.querySelector('.c-mode').options.map(option => option.value)).toEqual(['reference']);
-    element.shadowRoot.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+    expect(element.shadowRoot.querySelector('.c-mode').options.map((option) => option.value)).toEqual(['reference']);
+    element.shadowRoot
+        .querySelector('.c-mode')
+        .dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
     await flush();
     const lookup = element.shadowRoot.querySelector('c-object-explorer-lookup');
     lookup.dispatchEvent(new CustomEvent('lookupopen'));

@@ -1,11 +1,30 @@
 <template>
     <lightning-card title={cardTitle}>
-        <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
-            <lightning-spinner alternative-text="メールメッセージを読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        <div
+            lwc:if={isBusy}
+            slot="actions"
+            class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small"
+        >
+            <lightning-spinner
+                alternative-text="メールメッセージを読み込んでいます"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -22,17 +41,19 @@
             title="再読み込み"
         ></lightning-button-icon>
 
-        <div
-            class="slds-p-bottom_medium"
-            aria-busy={isBusy}
-        >
-
+        <div class="slds-p-bottom_medium" aria-busy={isBusy}>
             <template lwc:if={errorMessage}>
                 <div
                     class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                     role="alert"
                 >
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <template lwc:if={errorMessagePreview}>
                             <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
@@ -53,10 +74,18 @@
                         class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
                         role="alert"
                     >
-                        <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                        <lightning-icon
+                            class="slds-media__figure"
+                            icon-name="utility:error"
+                            size="x-small"
+                            variant="inverse"
+                            aria-hidden="true"
+                        ></lightning-icon>
                         <div class="slds-media__body slds-hyphenate">
                             <template lwc:if={loadMoreErrorMessagePreview}>
-                                <p lwc:if={loadMoreErrorMessagePreview.summary}>{loadMoreErrorMessagePreview.summary}</p>
+                                <p lwc:if={loadMoreErrorMessagePreview.summary}>
+                                    {loadMoreErrorMessagePreview.summary}
+                                </p>
                                 <ul class="slds-list_dotted">
                                     <template for:each={loadMoreErrorMessagePreview.reasons} for:item="reason">
                                         <li key={reason}>{reason}</li>
@@ -71,30 +100,16 @@
                 <p lwc:if={showCountMismatch} class="slds-p-bottom_small slds-text-color_weak" role="status">
                     件数と一覧が一致していません。「再読み込み」で最新のメールを確認してください。
                 </p>
-                <ul
-                    class="slds-timeline"
-                    aria-label="メールメッセージの活動履歴"
-                    role="list"
-                >
-                    <template
-                        for:each={emailMessages}
-                        for:item="emailMessage"
-                    >
+                <ul class="slds-timeline" aria-label="メールメッセージの活動履歴" role="list">
+                    <template for:each={emailMessages} for:item="emailMessage">
                         <template lwc:if={emailMessage.hasPageSeparator}>
-                            <li
-                                key={emailMessage.pageSeparatorId}
-                                class="slds-p-vertical_small"
-                                role="listitem"
-                            >
+                            <li key={emailMessage.pageSeparatorId} class="slds-p-vertical_small" role="listitem">
                                 <div
                                     class="slds-grid slds-grid_vertical-align-center"
                                     aria-label={emailMessage.pageSeparatorMessage}
                                     role="separator"
                                 >
-                                    <span
-                                        class="slds-border_top slds-col"
-                                        aria-hidden="true"
-                                    ></span>
+                                    <span class="slds-border_top slds-col" aria-hidden="true"></span>
                                     <span
                                         class="slds-m-horizontal_small slds-text-body_small slds-text-color_weak"
                                         aria-live="polite"
@@ -102,10 +117,7 @@
                                     >
                                         {emailMessage.pageSeparatorMessage}
                                     </span>
-                                    <span
-                                        class="slds-border_top slds-col"
-                                        aria-hidden="true"
-                                    ></span>
+                                    <span class="slds-border_top slds-col" aria-hidden="true"></span>
                                 </div>
                             </li>
                         </template>
@@ -118,9 +130,7 @@
                             <div
                                 class="c-timeline-item slds-timeline__item_expandable slds-timeline__item_email slds-is-open"
                             >
-                                <span class="slds-assistive-text">
-                                    {emailMessage.direction}メール
-                                </span>
+                                <span class="slds-assistive-text">{emailMessage.direction}メール</span>
                                 <div class="slds-media">
                                     <div class="slds-media__figure">
                                         <span
@@ -135,9 +145,7 @@
                                         </span>
                                     </div>
                                     <div class="slds-media__body">
-                                        <div
-                                            class="slds-grid slds-grid_align-spread slds-timeline__trigger"
-                                        >
+                                        <div class="slds-grid slds-grid_align-spread slds-timeline__trigger">
                                             <div
                                                 class="slds-grid slds-grid_vertical-align-center slds-truncate_container_75 slds-no-space"
                                             >
@@ -146,23 +154,13 @@
                                                     class="slds-truncate"
                                                     title={emailMessage.subject}
                                                 >
-                                                    <a
-                                                        href={emailMessage.recordUrl}
-                                                        rel="noopener"
-                                                        target="_blank"
-                                                    >
-                                                        <strong>
-                                                            {emailMessage.subject}
-                                                        </strong>
+                                                    <a href={emailMessage.recordUrl} rel="noopener" target="_blank">
+                                                        <strong>{emailMessage.subject}</strong>
                                                     </a>
                                                 </h3>
                                             </div>
-                                            <div
-                                                class="slds-timeline__actions slds-timeline__actions_inline"
-                                            >
-                                                <p
-                                                    class="slds-timeline__date"
-                                                >
+                                            <div class="slds-timeline__actions slds-timeline__actions_inline">
+                                                <p class="slds-timeline__date">
                                                     <lightning-formatted-date-time
                                                         value={emailMessage.messageDate}
                                                         year="numeric"
@@ -184,11 +182,7 @@
                                                 {emailMessage.fromAddress}
                                             </a>
                                             <span lwc:else>{emailMessage.fromAddress}</span>
-                                            <span
-                                                class="slds-m-horizontal_xx-small"
-                                            >
-                                                から
-                                            </span>
+                                            <span class="slds-m-horizontal_xx-small">から</span>
                                             <a lwc:if={emailMessage.toAddressUrl} href={emailMessage.toAddressUrl}>
                                                 {emailMessage.toAddress}
                                             </a>
@@ -201,9 +195,7 @@
                                             id={emailMessage.detailsId}
                                             class="slds-box slds-timeline__item_details slds-theme_shade slds-m-top_x-small"
                                         >
-                                            <p
-                                                class="c-email-body slds-scrollable_y slds-text-body_regular"
-                                            >
+                                            <p class="c-email-body slds-scrollable_y slds-text-body_regular">
                                                 {emailMessage.body}
                                             </p>
                                         </article>
@@ -215,9 +207,7 @@
                 </ul>
 
                 <template lwc:if={hasNextPage}>
-                    <div
-                        class="slds-p-top_small slds-text-align_center"
-                    >
+                    <div class="slds-p-top_small slds-text-align_center">
                         <lightning-button
                             disabled={isBusy}
                             label="次のメールを読み込む"
@@ -228,11 +218,7 @@
             </template>
 
             <template lwc:elseif={emptyListMessage}>
-                <p
-                    class="slds-p-vertical_large slds-text-align_center slds-text-color_weak"
-                >
-                    {emptyListMessage}
-                </p>
+                <p class="slds-p-vertical_large slds-text-align_center slds-text-color_weak">{emptyListMessage}</p>
             </template>
         </div>
     </lightning-card>

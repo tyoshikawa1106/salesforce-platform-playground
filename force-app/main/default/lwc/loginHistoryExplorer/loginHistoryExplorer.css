@@ -6,15 +6,21 @@
 }
 
 @media (max-width: 70rem) {
-    .c-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .c-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 48rem) {
-    .c-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .c-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 30rem) {
-    .c-filters { grid-template-columns: minmax(0, 1fr); }
+    .c-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .c-history-footer {
@@ -38,7 +44,8 @@
     .c-history-footer {
         grid-template-columns: minmax(0, 1fr);
     }
-    .c-pagination, .c-history-footer > lightning-button {
+    .c-pagination,
+    .c-history-footer > lightning-button {
         grid-column: 1;
     }
     .c-pagination {
@@ -59,7 +66,6 @@
     justify-self: end;
 }
 
-
 :host {
     --c-history-min-height: 18.75rem;
 }
@@ -71,7 +77,6 @@
 .c-table {
     height: max(var(--c-history-min-height), calc(100dvh - var(--c-table-page-inset, 0px) - 9.875rem));
 }
-
 
 .c-search-lookup input {
     text-overflow: ellipsis;

@@ -4,10 +4,19 @@ import TIME_ZONE from '@salesforce/i18n/timeZone';
 export const PAGE_SIZE = 1000;
 
 // 履歴の日時を一覧で統一する列書式
-const DATE_COLUMN = { type: 'date', initialWidth: 185, typeAttributes: {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-    timeZone: TIME_ZONE
-}};
+const DATE_COLUMN = {
+    type: 'date',
+    initialWidth: 185,
+    typeAttributes: {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        timeZone: TIME_ZONE
+    }
+};
 
 // 一覧とCSVの列順。
 const HISTORY_FIELDS = [
@@ -47,8 +56,14 @@ export function historyColumnDefinitions(labels) {
         // 区切り文字や数式として扱われる見出しを保護
         header.push(/[,"\r\n]/.test(label) || CSV_FORMULA.test(label) ? csvCell(label) : label);
         // 一覧にも実行ユーザーの項目ラベルを反映
-        columns.push({ fieldName: field, label, ...settings, wrapText: false, hideDefaultActions: false,
-            cellAttributes: { class: 'slds-text-body_small' } });
+        columns.push({
+            fieldName: field,
+            label,
+            ...settings,
+            wrapText: false,
+            hideDefaultActions: false,
+            cellAttributes: { class: 'slds-text-body_small' }
+        });
     }
     // 一覧の列とCSVの先頭行を返却
     return { columns, csvHeader: header.join(',') + '\n' };
@@ -56,7 +71,10 @@ export function historyColumnDefinitions(labels) {
 
 // 初期表示の対象月には実行ユーザーのタイムゾーンを使う。
 const DAY_FORMAT = new Intl.DateTimeFormat('en', {
-    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TIME_ZONE
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: TIME_ZONE
 });
 
 /**
@@ -66,7 +84,7 @@ function localDay(date) {
     // 表示用の並び順や区切り文字に依存せず、Apex の Date と同じキーにする。
     const parts = DAY_FORMAT.formatToParts(date);
     // 現地の日付を年月日順に組み立てる
-    return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
+    return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type).value).join('-');
 }
 
 /**
@@ -91,9 +109,16 @@ export function offsetMonth(month, offset) {
 
 // CSVの時刻を実行ユーザーのタイムゾーンで表し、時の先頭をゼロで埋めない。
 const CSV_DATE_FORMAT = new Intl.DateTimeFormat('ja-JP', {
-    calendar: 'gregory', timeZone: TIME_ZONE, timeZoneName: 'short',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric',
-    minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    calendar: 'gregory',
+    timeZone: TIME_ZONE,
+    timeZoneName: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
 });
 
 /**
@@ -101,7 +126,7 @@ const CSV_DATE_FORMAT = new Intl.DateTimeFormat('ja-JP', {
  */
 export function auditCsvFileName(base, date) {
     // 一覧と同じ利用者タイムゾーンで時刻の各部分を取り出す。
-    const values = Object.fromEntries(CSV_DATE_FORMAT.formatToParts(date).map(part => [part.type, part.value]));
+    const values = Object.fromEntries(CSV_DATE_FORMAT.formatToParts(date).map((part) => [part.type, part.value]));
     // 明細表示では1桁になる時も、ファイル名では2桁にそろえる。
     return `${base}_${values.year}${values.month}${values.day}${values.hour.padStart(2, '0')}${values.minute}${values.second}${String(date.getMilliseconds()).padStart(3, '0')}.csv`;
 }
@@ -162,7 +187,7 @@ export function remainingMatchRecords(batch, start) {
     // 途中から再開する履歴IDを確認
     if (start.nextId) {
         // 前回の取得行から再開位置を検索
-        const index = batch.records.findIndex(row => row.Id === start.nextId && row.CreatedDate === start.nextTime);
+        const index = batch.records.findIndex((row) => row.Id === start.nextId && row.CreatedDate === start.nextTime);
         // 指定した境界が明細に含まれるか判定
         if (index >= 0) {
             // 境界の次の履歴から返却
@@ -181,7 +206,7 @@ export const FILTER_OPTION_FIELDS = ['action', 'namespacePrefix', 'section', 'de
  */
 export function filterOptionGroups() {
     // ページ間で共有する集合を項目別に用意する。
-    return Object.fromEntries(FILTER_OPTION_FIELDS.map(field => [field, new Set()]));
+    return Object.fromEntries(FILTER_OPTION_FIELDS.map((field) => [field, new Set()]));
 }
 
 /**
@@ -224,9 +249,12 @@ export function collectFilterOptions(buckets) {
  */
 export function sortFilterOptions(groups) {
     // 項目ごとの集合を日本語の照合順に並べた配列へ変換
-    return Object.fromEntries(FILTER_OPTION_FIELDS.map(field => [
-        field, [...groups[field]].sort((left, right) => left.localeCompare(right, 'ja'))
-    ]));
+    return Object.fromEntries(
+        FILTER_OPTION_FIELDS.map((field) => [
+            field,
+            [...groups[field]].sort((left, right) => left.localeCompare(right, 'ja'))
+        ])
+    );
 }
 
 /**
@@ -293,7 +321,7 @@ export function auditExportSignal() {
             // 進行中の取得からの保存を禁止
             aborted = true;
             // 待機している操作に中断を伝達
-            listeners.forEach(listener => listener());
+            listeners.forEach((listener) => listener());
             // 通知後は終了したモーダルへの参照を破棄
             listeners.clear();
         }
@@ -309,26 +337,46 @@ export function formatCsvPage(records) {
     // 直前の履歴に対応する日時文字列を保持
     let formattedDate;
     // 取得順を維持して各履歴を一行にする。
-    return records.map(row => {
-        // 日時が変わったときだけ変換し直す。
-        if (row.CreatedDate !== lastDate) {
-            // 次の履歴との比較に使う元の日時を保持
-            lastDate = row.CreatedDate;
-            // 秒とタイムゾーンを含む日時に整える。
-            formattedDate = CSV_DATE_FORMAT.format(new Date(lastDate));
-        }
-        // タイムスタンプがない行は空欄を使用
-        let stamp = '';
-        // 更新日時がある場合だけ整形
-        if (row.SystemModstamp) {
-            // 作成日時と同じなら整形済みの日時を再利用
-            stamp = row.SystemModstamp === row.CreatedDate ? formattedDate : CSV_DATE_FORMAT.format(new Date(row.SystemModstamp));
-        }
-        // 既存の7列に続けて監査レコード自身のID・更新日時・認証情報を書く。
-        return [formattedDate, row.CreatedBy?.Username, row.ResponsibleNamespacePrefix,
-            row.Action, row.Display, row.Section, row.DelegateUser, row.Id, row.CreatedById,
-            stamp, row.CreatedByContext, row.CreatedByIssuer].map(csvCell).join(',') + '\n';
-    }).join('');
+    return records
+        .map((row) => {
+            // 日時が変わったときだけ変換し直す。
+            if (row.CreatedDate !== lastDate) {
+                // 次の履歴との比較に使う元の日時を保持
+                lastDate = row.CreatedDate;
+                // 秒とタイムゾーンを含む日時に整える。
+                formattedDate = CSV_DATE_FORMAT.format(new Date(lastDate));
+            }
+            // タイムスタンプがない行は空欄を使用
+            let stamp = '';
+            // 更新日時がある場合だけ整形
+            if (row.SystemModstamp) {
+                // 作成日時と同じなら整形済みの日時を再利用
+                stamp =
+                    row.SystemModstamp === row.CreatedDate
+                        ? formattedDate
+                        : CSV_DATE_FORMAT.format(new Date(row.SystemModstamp));
+            }
+            // 既存の7列に続けて監査レコード自身のID・更新日時・認証情報を書く。
+            return (
+                [
+                    formattedDate,
+                    row.CreatedBy?.Username,
+                    row.ResponsibleNamespacePrefix,
+                    row.Action,
+                    row.Display,
+                    row.Section,
+                    row.DelegateUser,
+                    row.Id,
+                    row.CreatedById,
+                    stamp,
+                    row.CreatedByContext,
+                    row.CreatedByIssuer
+                ]
+                    .map(csvCell)
+                    .join(',') + '\n'
+            );
+        })
+        .join('');
 }
 
 /**
@@ -340,11 +388,12 @@ export function buildDateOptions(monthDate) {
     // 翌月の直前の日から月の日数を求める。
     const days = new Date(Date.UTC(firstDay.getUTCFullYear(), firstDay.getUTCMonth() + 1, 0)).getUTCDate();
     // 直近の日から選べる順に日付を並べる。
-    const dates = Array.from({ length: days }, (_, index) =>
-        monthDate.slice(0, 8) + String(days - index).padStart(2, '0')
+    const dates = Array.from(
+        { length: days },
+        (_, index) => monthDate.slice(0, 8) + String(days - index).padStart(2, '0')
     );
     // 日付を限定しない選択肢を先頭に加える。
-    return [{ label: 'すべて', value: '' }, ...dates.map(value => ({ label: value, value }))];
+    return [{ label: 'すべて', value: '' }, ...dates.map((value) => ({ label: value, value }))];
 }
 
 // 5行ほどの可視範囲と、その前後のスクロール用の行だけを描画する。
@@ -368,7 +417,7 @@ function lookupLabel(field, value, { userNames, userOptions, delegateNames }) {
  */
 export function matchingLookupValues(field, input, sources) {
     // 検索項目に対応する候補を抽出
-    const candidates = field === 'userId' ? Object.keys(sources.userOptions) : sources.filterOptions?.[field] ?? [];
+    const candidates = field === 'userId' ? Object.keys(sources.userOptions) : (sources.filterOptions?.[field] ?? []);
     // 前後空白と大文字小文字の差を吸収
     const term = input.trim().toLocaleLowerCase();
     // 検索語が未指定か確認
@@ -377,9 +426,12 @@ export function matchingLookupValues(field, input, sources) {
         return candidates;
     }
     // 入力語に一致する候補だけを表示
-    return candidates.filter(value => value.toLocaleLowerCase().includes(term) ||
-        lookupLabel(field, value, sources).toLocaleLowerCase().includes(term) ||
-        (field === 'userId' && sources.userOptions[value]?.toLocaleLowerCase().includes(term)));
+    return candidates.filter(
+        (value) =>
+            value.toLocaleLowerCase().includes(term) ||
+            lookupLabel(field, value, sources).toLocaleLowerCase().includes(term) ||
+            (field === 'userId' && sources.userOptions[value]?.toLocaleLowerCase().includes(term))
+    );
 }
 
 // 名前検索できる条件と表示ラベルの組み合わせ
@@ -412,7 +464,16 @@ export function appliedFilterLabels(filters, sources) {
 /**
  * 絞り込み欄の表示データ
  */
-export function buildFilterFields({ sources, selectedValues, lookupField, lookupTerm, lookupIndex, matches, start, rowHeight }) {
+export function buildFilterFields({
+    sources,
+    selectedValues,
+    lookupField,
+    lookupTerm,
+    lookupIndex,
+    matches,
+    start,
+    rowHeight
+}) {
     // 候補を検索できる項目ごとに入力欄を構成
     return LOOKUP_FIELDS.map(({ key, label }) => {
         // 利用者の氏名を表示する欄かを判定
@@ -423,17 +484,24 @@ export function buildFilterFields({ sources, selectedValues, lookupField, lookup
         const open = lookupField === key && !selected;
         // 入力欄の表示状態と識別子をまとめる
         const field = {
-            key, label, open, selected: Boolean(selected), objectApiName: isUserLookup ? 'User' : undefined,
+            key,
+            label,
+            open,
+            selected: Boolean(selected),
+            objectApiName: isUserLookup ? 'User' : undefined,
             containerClass: 'slds-combobox_container' + (selected ? ' slds-has-selection' : ''),
-            comboboxClass: 'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
-            controlClass: 'slds-combobox__form-element slds-input-has-icon ' +
-                (selected ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right'),
+            comboboxClass:
+                'slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click' + (open ? ' slds-is-open' : ''),
+            controlClass:
+                'slds-combobox__form-element slds-input-has-icon ' +
+                (selected ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right')
         };
         // 候補を展開していない欄を判定
         if (!open) {
             // 選択した値と解除操作のラベルを組み立てる。
             return {
-                ...field, clearLabel: label + 'の選択を解除',
+                ...field,
+                clearLabel: label + 'の選択を解除',
                 inputValue: selected ? lookupLabel(key, selected, sources) : ''
             };
         }
@@ -442,7 +510,10 @@ export function buildFilterFields({ sources, selectedValues, lookupField, lookup
         const listId = key + '-options';
         // 開いた欄の表示とキーボードの選択状態を組み立てる。
         return {
-            ...field, listId, isUserLookup, total: matches.length,
+            ...field,
+            listId,
+            isUserLookup,
+            total: matches.length,
             topStyle: 'height:' + start * rowHeight + 'px',
             bottomStyle: 'height:' + Math.max(0, matches.length - start - LOOKUP_WINDOW) * rowHeight + 'px',
             inputValue: lookupTerm,
@@ -451,12 +522,17 @@ export function buildFilterFields({ sources, selectedValues, lookupField, lookup
             options: matches.slice(start, start + LOOKUP_WINDOW).map((value, index) => ({
                 position: start + index + 1,
                 label: lookupLabel(key, value, sources),
-                code: key === 'delegateUser' && sources.delegateNames?.[value.toLowerCase()] ? value :
-                    (key === 'userId' ? sources.userOptions[value] : ''),
+                code:
+                    key === 'delegateUser' && sources.delegateNames?.[value.toLowerCase()]
+                        ? value
+                        : key === 'userId'
+                          ? sources.userOptions[value]
+                          : '',
                 value,
                 id: listId + '-' + (start + index),
                 active: start + index === lookupIndex,
-                className: 'slds-listbox__option slds-listbox__option_entity slds-media slds-media_small' +
+                className:
+                    'slds-listbox__option slds-listbox__option_entity slds-media slds-media_small' +
                     (start + index === lookupIndex ? ' slds-has-focus' : '')
             }))
         };
@@ -475,7 +551,12 @@ export function mergeChartPage(totals, buckets) {
         count += bucket.count;
         // 日・ユーザー・操作・セクション・名前空間・代理ユーザーで集計を区別
         const key = JSON.stringify([
-            bucket.day, bucket.userId, bucket.action, bucket.section, bucket.namespacePrefix, bucket.delegateUser
+            bucket.day,
+            bucket.userId,
+            bucket.action,
+            bucket.section,
+            bucket.namespacePrefix,
+            bucket.delegateUser
         ]);
         // 同じ集計軸の取得済み結果を探す。
         const previous = totals.get(key);

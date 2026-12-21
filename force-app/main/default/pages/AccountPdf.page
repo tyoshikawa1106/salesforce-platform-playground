@@ -1,4 +1,5 @@
-<apex:page controller="AccountPdfController"
+<apex:page
+    controller="AccountPdfController"
     renderAs="pdf"
     showHeader="false"
     sidebar="false"

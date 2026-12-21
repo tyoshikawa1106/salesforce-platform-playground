@@ -5,403 +5,692 @@
             <div class="slds-page-header__row c-page-header-row slds-grid_vertical-align-center slds-wrap">
                 <div class="slds-media slds-media_center slds-col slds-no-space">
                     <div class="slds-media__figure">
-                        <lightning-icon icon-name="standard:custom_entity" alternative-text="オブジェクトエクスプローラー" size="medium"></lightning-icon>
+                        <lightning-icon
+                            icon-name="standard:custom_entity"
+                            alternative-text="オブジェクトエクスプローラー"
+                            size="medium"
+                        ></lightning-icon>
                     </div>
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">オブジェクトエクスプローラー</h1>
                     </div>
                     <div lwc:if={showSpinner} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="読み込み中…" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="読み込み中…"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
                 <div class="slds-page-header__controls slds-no-space">
                     <template lwc:if={apiAuthenticationReady}>
-                        <lightning-button data-authentication-revoke label="認証解除" disabled={apiAuthenticationDisabled} onclick={handleApiAuthenticationRevoke}></lightning-button>
+                        <lightning-button
+                            data-authentication-revoke
+                            label="認証解除"
+                            disabled={apiAuthenticationDisabled}
+                            onclick={handleApiAuthenticationRevoke}
+                        ></lightning-button>
                     </template>
                 </div>
             </div>
         </header>
-        <div lwc:if={setupAccessDenied} role="alert" class="slds-scoped-notification slds-theme_error">「設定・定義を参照」権限が必要です。</div>
+        <div lwc:if={setupAccessDenied} role="alert" class="slds-scoped-notification slds-theme_error">
+            「設定・定義を参照」権限が必要です。
+        </div>
         <div lwc:elseif={saveInProgress} role="status" data-save-progress class="slds-m-vertical_medium slds-hyphenate">
             <span>データ分類を保存しています…</span>
             <p>{classifyNotice}</p>
         </div>
         <template lwc:elseif={apiAuthenticationRequired}>
-            <div class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap" role="status">
+            <div
+                class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap"
+                role="status"
+            >
                 <span>{apiAuthenticationMessage}</span>
-                <a lwc:if={apiAuthenticationUrl} class="slds-button slds-button_brand" href={apiAuthenticationUrl} target="_self" onclick={handleApiAuthenticationStart}>認証</a>
+                <a
+                    lwc:if={apiAuthenticationUrl}
+                    class="slds-button slds-button_brand"
+                    href={apiAuthenticationUrl}
+                    target="_self"
+                    onclick={handleApiAuthenticationStart}
+                    >認証</a
+                >
             </div>
         </template>
         <div lwc:elseif={apiAuthenticationPending} role="status" class="slds-assistive-text">
             <span>{apiAuthenticationProgress}</span>
         </div>
         <template lwc:if={showExplorer}>
-        <div lwc:if={hasScreenErrors} class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-            <div class="slds-media__body slds-hyphenate">
-                <template for:each={screenErrorMessages} for:item="message">
-                    <div key={message.key}>
-                        <ul lwc:if={message.lines} class="slds-list_dotted">
-                            <template for:each={message.lines} for:item="reason">
-                                <li key={reason}>{reason}</li>
-                            </template>
-                        </ul>
-                        <p lwc:else>{message.text}</p>
-                    </div>
-                </template>
-                <template for:each={classificationErrorGroups} for:item="group">
-                    <section key={group.label} aria-label={group.label}>
-                        <p lwc:if={group.summary}>{group.summary}</p>
-                        <p lwc:if={group.title}>{group.title}</p>
-                        <ul class="slds-list_dotted">
-                            <template for:each={group.rows} for:item="row">
-                                <li key={row.key}>{row.text}</li>
-                            </template>
-                        </ul>
-                    </section>
-                </template>
-                <div lwc:if={clientError} class="c-client-error">
-                    <p>画面処理でエラーが発生しました。</p>
-                    <p>エラーコード：{clientError.code}</p>
-                    <p>処理場所：{clientError.location}</p>
-                    <p>エラー種別：{clientError.errorType}</p>
-                    <p lwc:if={clientError.message}>理由：{clientError.message}</p>
-                </div>
-            </div>
-        </div>
-        <template lwc:if={showClassifyNotice}>
-            <p lwc:if={checkingCsv} role="status" class="slds-m-vertical_medium slds-hyphenate">{classifyNotice}</p>
-            <div lwc:else role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:info" size="small" variant="inverse" alternative-text=""></lightning-icon>
-                <p class="slds-media__body slds-hyphenate">{classifyNotice}</p>
-            </div>
-        </template>
-        <div class="slds-box slds-theme_default slds-m-bottom_medium">
-            <lightning-radio-group
-                class="c-mode slds-show"
-                label="表示モード"
-                options={modeOptions}
-                value={displayMode}
-                type="button"
-                onchange={handleMode}
-                disabled={searchControlsDisabled}
-            ></lightning-radio-group>
-        </div>
-        <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label={modeLabel}>
-            <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
-                <h2>{modeLabel}</h2>
-            </div>
-            <div class="c-toolbar slds-m-vertical_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread slds-wrap">
-                <div class="c-lookup">
-                    <c-object-explorer-lookup
-                        lwc:if={apiAuthenticationReady}
-                        selected={root}
-                        selected-label={selectedObjectLabel}
-                        term={objectTerm}
-                        disabled={searchControlsDisabled}
-                        loading={candidatesBusy}
-                        candidates-open={candidatesOpen}
-                        active-object-option-id={activeObjectOptionId}
-                        candidate-view={candidateView}
-                        candidate-scroll-top={candidateScrollTop}
-                            candidate-row-height={candidateRowHeight}
-                        onsearchchange={handleSearch}
-                        onlookupopen={handleSearchClick}
-                        onsearchkey={handleSearchKey}
-                        oncandidatepick={handleCandidate}
-                        onclear={handleClearObject}
-                        onlookupclose={closeCandidates}
-                        oncandidatescroll={handleCandidateScroll}
-                    ></c-object-explorer-lookup>
-                    <c-object-explorer-lookup lwc:else disabled></c-object-explorer-lookup>
-                </div>
-                <div class="slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
-                    <template lwc:if={showReference}>
-                        <div class="slds-form-element">
-                            <span class="slds-form-element__label">参照元の種類</span>
-                            <lightning-helptext content="通常の参照は参照先が1種類の項目、多態参照は参照先が複数種類ある項目による関連を表示します。参照元だけに適用され、参照先は絞り込みません。"></lightning-helptext>
-                            <lightning-radio-group
-                                label="参照元の種類"
-                                variant="label-hidden"
-                                options={incomingKindOptions}
-                                value={incomingKind}
-                                type="button"
-                                onchange={handleIncomingKind}
-                                disabled={searchControlsDisabled}
-                            ></lightning-radio-group>
+            <div
+                lwc:if={hasScreenErrors}
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">
+                    <template for:each={screenErrorMessages} for:item="message">
+                        <div key={message.key}>
+                            <ul lwc:if={message.lines} class="slds-list_dotted">
+                                <template for:each={message.lines} for:item="reason">
+                                    <li key={reason}>{reason}</li>
+                                </template>
+                            </ul>
+                            <p lwc:else>{message.text}</p>
                         </div>
                     </template>
+                    <template for:each={classificationErrorGroups} for:item="group">
+                        <section key={group.label} aria-label={group.label}>
+                            <p lwc:if={group.summary}>{group.summary}</p>
+                            <p lwc:if={group.title}>{group.title}</p>
+                            <ul class="slds-list_dotted">
+                                <template for:each={group.rows} for:item="row">
+                                    <li key={row.key}>{row.text}</li>
+                                </template>
+                            </ul>
+                        </section>
+                    </template>
+                    <div lwc:if={clientError} class="c-client-error">
+                        <p>画面処理でエラーが発生しました。</p>
+                        <p>エラーコード：{clientError.code}</p>
+                        <p>処理場所：{clientError.location}</p>
+                        <p>エラー種別：{clientError.errorType}</p>
+                        <p lwc:if={clientError.message}>理由：{clientError.message}</p>
+                    </div>
                 </div>
             </div>
-            <template lwc:if={showReference}>
-                <div class="c-viewport slds-p-around_small" aria-label="オブジェクトの関連" aria-busy={loadingRelations}>
-                    <div lwc:if={loadingRelations} class="c-relation-loading slds-is-relative">
-                        <lightning-spinner alternative-text="参照元と参照先を読み込み中" size="medium" variant="brand"></lightning-spinner>
-                    </div>
-                    <template lwc:elseif={showRoot}>
-                        <section class="slds-no-space" aria-label="参照元">
-                            <div class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap">
-                                <h3>参照元</h3>
-                                <span class="c-hint slds-text-body_small">{incomingCount}</span>
-                            </div>
-                            <lightning-input
-                                type="search"
-                                name="incoming"
-                                label="参照元を検索"
-                                variant="label-hidden"
-                                placeholder="参照元を検索"
-                                value={incomingTerm}
-                                onchange={handleRelationFilter}
-                            ></lightning-input>
-                            <div class="c-card-scroll slds-m-top_small slds-p-around_x-small" role="region" aria-label="参照元のカード一覧" tabindex="0">
-                                <div class={cardGridClass}>
-                                    <template for:each={board.incoming} for:item="node">
-                                        <button
-                                            key={node.key}
-                                            type="button"
-                                            class={node.className}
-                                            data-name={node.apiName}
-                                            data-key={node.key}
-                                            onpointerdown={handleCardPointerDown}
-                                            onclick={handleCard}
-                                            disabled={busy}
-                                            aria-pressed={node.selected}
-                                        >
-                                            <strong title={node.label} class="slds-no-space slds-truncate slds-shrink-none">{node.label}</strong>
-                                            <span class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none" title={node.apiName}>{node.apiName}</span>
-                                            <small class="slds-no-space slds-truncate slds-shrink-none">{node.count}</small>
-                                            <template for:each={node.links} for:item="link">
-                                                <span key={link.key} class="slds-text-body_small slds-no-space slds-truncate slds-shrink-none" title={link.text}>
-                                                    {link.text}
-                                                </span>
-                                            </template>
-                                            <template lwc:if={node.more}><small class="slds-no-space slds-truncate slds-shrink-none">{node.more}</small></template>
-                                        </button>
-                                    </template>
-                                </div>
-                                <template lwc:if={noIncoming}>
-                                    <p class="c-hint slds-p-around_small slds-text-body_small">該当する参照元はありません。</p>
-                                </template>
-                            </div>
-                        </section>
-                        <section class="c-origin-column slds-no-space slds-grid slds-grid_vertical" aria-label="対象オブジェクト">
-                            <div class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap"><h3>対象オブジェクト</h3></div>
-                            <button
-                                type="button"
-                                class={board.root.className}
-                                data-name={board.root.apiName}
-                                data-key={board.root.key}
-                                onpointerdown={handleCardPointerDown}
-                                onclick={handleCard}
-                                disabled={busy}
-                                aria-pressed={board.root.selected}
-                            >
-                                <strong title={board.root.label} class="slds-no-space slds-truncate slds-shrink-none">{board.root.label}</strong>
-                                <span class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none" title={board.root.apiName}>{board.root.apiName}</span>
-                            </button>
-                        </section>
-                        <section class="slds-no-space" aria-label="参照先">
-                            <div class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap">
-                                <h3>参照先</h3>
-                                <span class="c-hint slds-text-body_small">{outgoingCount}</span>
-                            </div>
-                            <lightning-input
-                                type="search"
-                                name="outgoing"
-                                label="参照先を検索"
-                                variant="label-hidden"
-                                placeholder="参照先を検索"
-                                value={outgoingTerm}
-                                onchange={handleRelationFilter}
-                            ></lightning-input>
-                            <div class="c-card-scroll slds-m-top_small slds-p-around_x-small" role="region" aria-label="参照先のカード一覧" tabindex="0">
-                                <div class={cardGridClass}>
-                                    <template for:each={board.outgoing} for:item="node">
-                                        <button
-                                            key={node.key}
-                                            type="button"
-                                            class={node.className}
-                                            data-name={node.apiName}
-                                            data-key={node.key}
-                                            onpointerdown={handleCardPointerDown}
-                                            onclick={handleCard}
-                                            disabled={busy}
-                                            aria-pressed={node.selected}
-                                        >
-                                            <strong title={node.label} class="slds-no-space slds-truncate slds-shrink-none">{node.label}</strong>
-                                            <span class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none" title={node.apiName}>{node.apiName}</span>
-                                            <small class="slds-no-space slds-truncate slds-shrink-none">{node.count}</small>
-                                            <template for:each={node.links} for:item="link">
-                                                <span key={link.key} class="slds-text-body_small slds-no-space slds-truncate slds-shrink-none" title={link.text}>
-                                                    {link.text}
-                                                </span>
-                                            </template>
-                                            <template lwc:if={node.more}><small class="slds-no-space slds-truncate slds-shrink-none">{node.more}</small></template>
-                                        </button>
-                                    </template>
-                                </div>
-                                <template lwc:if={noOutgoing}>
-                                    <p class="c-hint slds-p-around_small slds-text-body_small">該当する参照先はありません。</p>
-                                </template>
-                            </div>
-                        </section>
-                    </template>
-                    <template lwc:elseif={apiAuthenticationReady}>
-                        <p class="slds-p-around_medium" role="status">対象オブジェクトを選択してください。</p>
-                    </template>
+            <template lwc:if={showClassifyNotice}>
+                <p lwc:if={checkingCsv} role="status" class="slds-m-vertical_medium slds-hyphenate">{classifyNotice}</p>
+                <div
+                    lwc:else
+                    role="status"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_info slds-m-vertical_medium"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:info"
+                        size="small"
+                        variant="inverse"
+                        alternative-text=""
+                    ></lightning-icon>
+                    <p class="slds-media__body slds-hyphenate">{classifyNotice}</p>
                 </div>
             </template>
-        </section>
-        <p lwc:if={loadingRootFields} class="slds-p-around_medium slds-text-align_center" role="status">項目の作成・更新情報とデータ分類を読み込み中…</p>
-        <template lwc:if={showDetail}>
-            <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label="オブジェクト詳細">
+            <div class="slds-box slds-theme_default slds-m-bottom_medium">
+                <lightning-radio-group
+                    class="c-mode slds-show"
+                    label="表示モード"
+                    options={modeOptions}
+                    value={displayMode}
+                    type="button"
+                    onchange={handleMode}
+                    disabled={searchControlsDisabled}
+                ></lightning-radio-group>
+            </div>
+            <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label={modeLabel}>
                 <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
-                    <div>
-                        <h2 class="c-detail-title slds-hyphenate slds-m-bottom_x-small" tabindex="-1">【{modeLabel}】{detail.label} ({detail.apiName})</h2>
-                    </div>
-                    <template lwc:if={isReference}>
-                        <lightning-button
-                            label="このオブジェクトを中心に表示"
-                            disabled={centerDisabled}
-                            onclick={handleCenter}
-                        ></lightning-button>
-                    </template>
+                    <h2>{modeLabel}</h2>
                 </div>
-                <template lwc:if={selectedRelation}>
-                    <div class="c-selected-relation slds-m-top_medium">
-                        <h3>関連項目：{selectedRelation.title}</h3>
-                        <ul class="slds-list_dotted">
-                            <template for:each={selectedRelation.links} for:item="link">
-                                <li key={link.field}>{link.text}</li>
-                            </template>
-                        </ul>
+                <div
+                    class="c-toolbar slds-m-vertical_small slds-grid slds-grid_vertical-align-end slds-grid_align-spread slds-wrap"
+                >
+                    <div class="c-lookup">
+                        <c-object-explorer-lookup
+                            lwc:if={apiAuthenticationReady}
+                            selected={root}
+                            selected-label={selectedObjectLabel}
+                            term={objectTerm}
+                            disabled={searchControlsDisabled}
+                            loading={candidatesBusy}
+                            candidates-open={candidatesOpen}
+                            active-object-option-id={activeObjectOptionId}
+                            candidate-view={candidateView}
+                            candidate-scroll-top={candidateScrollTop}
+                            candidate-row-height={candidateRowHeight}
+                            onsearchchange={handleSearch}
+                            onlookupopen={handleSearchClick}
+                            onsearchkey={handleSearchKey}
+                            oncandidatepick={handleCandidate}
+                            onclear={handleClearObject}
+                            onlookupclose={closeCandidates}
+                            oncandidatescroll={handleCandidateScroll}
+                        ></c-object-explorer-lookup>
+                        <c-object-explorer-lookup lwc:else disabled></c-object-explorer-lookup>
                     </div>
-                </template>
-                <div class="c-filter-toolbar slds-m-vertical_medium slds-grid slds-grid_vertical-align-end slds-wrap">
-                    <div data-mode={mode} class="c-filters slds-grid slds-grid_vertical-align-end slds-wrap">
-                        <lightning-combobox
-                            name="type"
-                            label="データ型"
-                            value={fieldType}
-                            options={typeOptions}
-                            onchange={handleFilter}
-                            disabled={busy}
-                        ></lightning-combobox>
-                        <lightning-input
-                            class="c-field-search"
-                            name="fieldSearch"
-                            type="search"
-                            label="項目名"
-                            placeholder="ラベルまたはAPI名で検索"
-                            value={fieldSearch}
-                            onchange={handleFilter}
-                            disabled={busy}
-                        ></lightning-input>
-                        <template lwc:if={isReference}>
-                            <template for:each={structureFilters} for:item="filter">
-                                <div key={filter.name} class="c-field-filter slds-form-element">
-                                    <span class="slds-form-element__label" aria-hidden="true">{filter.label}</span>
-                                    <div class="slds-form-element__control">
-                                        <lightning-input name={filter.name} type="checkbox" label={filter.label} variant="label-hidden"
-                                            checked={filter.checked} onchange={handleFilter} disabled={busy}></lightning-input>
-                                    </div>
-                                </div>
-                            </template>
+                    <div class="slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
+                        <template lwc:if={showReference}>
+                            <div class="slds-form-element">
+                                <span class="slds-form-element__label">参照元の種類</span>
+                                <lightning-helptext
+                                    content="通常の参照は参照先が1種類の項目、多態参照は参照先が複数種類ある項目による関連を表示します。参照元だけに適用され、参照先は絞り込みません。"
+                                ></lightning-helptext>
+                                <lightning-radio-group
+                                    label="参照元の種類"
+                                    variant="label-hidden"
+                                    options={incomingKindOptions}
+                                    value={incomingKind}
+                                    type="button"
+                                    onchange={handleIncomingKind}
+                                    disabled={searchControlsDisabled}
+                                ></lightning-radio-group>
+                            </div>
                         </template>
                     </div>
-                    <template lwc:if={isReference}>
-                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
-                            <lightning-button label="CSVダウンロード" onclick={handleExportCsv} disabled={csvExportDisabled}></lightning-button>
+                </div>
+                <template lwc:if={showReference}>
+                    <div
+                        class="c-viewport slds-p-around_small"
+                        aria-label="オブジェクトの関連"
+                        aria-busy={loadingRelations}
+                    >
+                        <div lwc:if={loadingRelations} class="c-relation-loading slds-is-relative">
+                            <lightning-spinner
+                                alternative-text="参照元と参照先を読み込み中"
+                                size="medium"
+                                variant="brand"
+                            ></lightning-spinner>
+                        </div>
+                        <template lwc:elseif={showRoot}>
+                            <section class="slds-no-space" aria-label="参照元">
+                                <div
+                                    class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap"
+                                >
+                                    <h3>参照元</h3>
+                                    <span class="c-hint slds-text-body_small">{incomingCount}</span>
+                                </div>
+                                <lightning-input
+                                    type="search"
+                                    name="incoming"
+                                    label="参照元を検索"
+                                    variant="label-hidden"
+                                    placeholder="参照元を検索"
+                                    value={incomingTerm}
+                                    onchange={handleRelationFilter}
+                                ></lightning-input>
+                                <div
+                                    class="c-card-scroll slds-m-top_small slds-p-around_x-small"
+                                    role="region"
+                                    aria-label="参照元のカード一覧"
+                                    tabindex="0"
+                                >
+                                    <div class={cardGridClass}>
+                                        <template for:each={board.incoming} for:item="node">
+                                            <button
+                                                key={node.key}
+                                                type="button"
+                                                class={node.className}
+                                                data-name={node.apiName}
+                                                data-key={node.key}
+                                                onpointerdown={handleCardPointerDown}
+                                                onclick={handleCard}
+                                                disabled={busy}
+                                                aria-pressed={node.selected}
+                                            >
+                                                <strong
+                                                    title={node.label}
+                                                    class="slds-no-space slds-truncate slds-shrink-none"
+                                                    >{node.label}</strong
+                                                >
+                                                <span
+                                                    class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none"
+                                                    title={node.apiName}
+                                                    >{node.apiName}</span
+                                                >
+                                                <small class="slds-no-space slds-truncate slds-shrink-none"
+                                                    >{node.count}</small
+                                                >
+                                                <template for:each={node.links} for:item="link">
+                                                    <span
+                                                        key={link.key}
+                                                        class="slds-text-body_small slds-no-space slds-truncate slds-shrink-none"
+                                                        title={link.text}
+                                                    >
+                                                        {link.text}
+                                                    </span>
+                                                </template>
+                                                <template lwc:if={node.more}
+                                                    ><small class="slds-no-space slds-truncate slds-shrink-none"
+                                                        >{node.more}</small
+                                                    ></template
+                                                >
+                                            </button>
+                                        </template>
+                                    </div>
+                                    <template lwc:if={noIncoming}>
+                                        <p class="c-hint slds-p-around_small slds-text-body_small">
+                                            該当する参照元はありません。
+                                        </p>
+                                    </template>
+                                </div>
+                            </section>
+                            <section
+                                class="c-origin-column slds-no-space slds-grid slds-grid_vertical"
+                                aria-label="対象オブジェクト"
+                            >
+                                <div
+                                    class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap"
+                                >
+                                    <h3>対象オブジェクト</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    class={board.root.className}
+                                    data-name={board.root.apiName}
+                                    data-key={board.root.key}
+                                    onpointerdown={handleCardPointerDown}
+                                    onclick={handleCard}
+                                    disabled={busy}
+                                    aria-pressed={board.root.selected}
+                                >
+                                    <strong
+                                        title={board.root.label}
+                                        class="slds-no-space slds-truncate slds-shrink-none"
+                                        >{board.root.label}</strong
+                                    >
+                                    <span
+                                        class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none"
+                                        title={board.root.apiName}
+                                        >{board.root.apiName}</span
+                                    >
+                                </button>
+                            </section>
+                            <section class="slds-no-space" aria-label="参照先">
+                                <div
+                                    class="c-column-heading slds-m-bottom_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap"
+                                >
+                                    <h3>参照先</h3>
+                                    <span class="c-hint slds-text-body_small">{outgoingCount}</span>
+                                </div>
+                                <lightning-input
+                                    type="search"
+                                    name="outgoing"
+                                    label="参照先を検索"
+                                    variant="label-hidden"
+                                    placeholder="参照先を検索"
+                                    value={outgoingTerm}
+                                    onchange={handleRelationFilter}
+                                ></lightning-input>
+                                <div
+                                    class="c-card-scroll slds-m-top_small slds-p-around_x-small"
+                                    role="region"
+                                    aria-label="参照先のカード一覧"
+                                    tabindex="0"
+                                >
+                                    <div class={cardGridClass}>
+                                        <template for:each={board.outgoing} for:item="node">
+                                            <button
+                                                key={node.key}
+                                                type="button"
+                                                class={node.className}
+                                                data-name={node.apiName}
+                                                data-key={node.key}
+                                                onpointerdown={handleCardPointerDown}
+                                                onclick={handleCard}
+                                                disabled={busy}
+                                                aria-pressed={node.selected}
+                                            >
+                                                <strong
+                                                    title={node.label}
+                                                    class="slds-no-space slds-truncate slds-shrink-none"
+                                                    >{node.label}</strong
+                                                >
+                                                <span
+                                                    class="c-api slds-text-body_small slds-no-space slds-truncate slds-shrink-none"
+                                                    title={node.apiName}
+                                                    >{node.apiName}</span
+                                                >
+                                                <small class="slds-no-space slds-truncate slds-shrink-none"
+                                                    >{node.count}</small
+                                                >
+                                                <template for:each={node.links} for:item="link">
+                                                    <span
+                                                        key={link.key}
+                                                        class="slds-text-body_small slds-no-space slds-truncate slds-shrink-none"
+                                                        title={link.text}
+                                                    >
+                                                        {link.text}
+                                                    </span>
+                                                </template>
+                                                <template lwc:if={node.more}
+                                                    ><small class="slds-no-space slds-truncate slds-shrink-none"
+                                                        >{node.more}</small
+                                                    ></template
+                                                >
+                                            </button>
+                                        </template>
+                                    </div>
+                                    <template lwc:if={noOutgoing}>
+                                        <p class="c-hint slds-p-around_small slds-text-body_small">
+                                            該当する参照先はありません。
+                                        </p>
+                                    </template>
+                                </div>
+                            </section>
+                        </template>
+                        <template lwc:elseif={apiAuthenticationReady}>
+                            <p class="slds-p-around_medium" role="status">対象オブジェクトを選択してください。</p>
+                        </template>
+                    </div>
+                </template>
+            </section>
+            <p lwc:if={loadingRootFields} class="slds-p-around_medium slds-text-align_center" role="status">
+                項目の作成・更新情報とデータ分類を読み込み中…
+            </p>
+            <template lwc:if={showDetail}>
+                <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label="オブジェクト詳細">
+                    <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
+                        <div>
+                            <h2 class="c-detail-title slds-hyphenate slds-m-bottom_x-small" tabindex="-1">
+                                【{modeLabel}】{detail.label} ({detail.apiName})
+                            </h2>
+                        </div>
+                        <template lwc:if={isReference}>
+                            <lightning-button
+                                label="このオブジェクトを中心に表示"
+                                disabled={centerDisabled}
+                                onclick={handleCenter}
+                            ></lightning-button>
+                        </template>
+                    </div>
+                    <template lwc:if={selectedRelation}>
+                        <div class="c-selected-relation slds-m-top_medium">
+                            <h3>関連項目：{selectedRelation.title}</h3>
+                            <ul class="slds-list_dotted">
+                                <template for:each={selectedRelation.links} for:item="link">
+                                    <li key={link.field}>{link.text}</li>
+                                </template>
+                            </ul>
                         </div>
                     </template>
-                    <template lwc:if={isClassify}>
-                        <div class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
-                            <lightning-button label="CSVダウンロード" onclick={handleExportCsv} disabled={csvExportDisabled}></lightning-button>
-                            <template lwc:if={canEditClassifyData}>
-                                <div class="c-csv-import slds-no-space">
-                                    <div class="c-csv-label slds-grid slds-grid_vertical-align-center">
-                                        <span class="slds-form-element__label">CSVインポート</span>
-                                        <lightning-helptext content={csvHelp}></lightning-helptext>
+                    <div
+                        class="c-filter-toolbar slds-m-vertical_medium slds-grid slds-grid_vertical-align-end slds-wrap"
+                    >
+                        <div data-mode={mode} class="c-filters slds-grid slds-grid_vertical-align-end slds-wrap">
+                            <lightning-combobox
+                                name="type"
+                                label="データ型"
+                                value={fieldType}
+                                options={typeOptions}
+                                onchange={handleFilter}
+                                disabled={busy}
+                            ></lightning-combobox>
+                            <lightning-input
+                                class="c-field-search"
+                                name="fieldSearch"
+                                type="search"
+                                label="項目名"
+                                placeholder="ラベルまたはAPI名で検索"
+                                value={fieldSearch}
+                                onchange={handleFilter}
+                                disabled={busy}
+                            ></lightning-input>
+                            <template lwc:if={isReference}>
+                                <template for:each={structureFilters} for:item="filter">
+                                    <div key={filter.name} class="c-field-filter slds-form-element">
+                                        <span class="slds-form-element__label" aria-hidden="true">{filter.label}</span>
+                                        <div class="slds-form-element__control">
+                                            <lightning-input
+                                                name={filter.name}
+                                                type="checkbox"
+                                                label={filter.label}
+                                                variant="label-hidden"
+                                                checked={filter.checked}
+                                                onchange={handleFilter}
+                                                disabled={busy}
+                                            ></lightning-input>
+                                        </div>
                                     </div>
-                                    <lightning-input type="file" variant="label-hidden" label="CSVインポート" accept=".csv" onchange={handleImportCsv} disabled={csvDisabled}></lightning-input>
-                                </div>
+                                </template>
                             </template>
                         </div>
-                    </template>
-                </div>
-                <div class="c-table-scroll slds-scrollable" onscroll={showMoreFields}>
-                    <table style={table.style} class="slds-table slds-table_bordered slds-text-body_small">
-                        <caption class="slds-assistive-text">選択したオブジェクトの項目一覧</caption>
-                        <thead>
-                            <tr>
-                                <template for:each={table.columns} for:item="column">
-                                    <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
-                                        <div class="slds-grid slds-grid_vertical-align-center">
-                                            <span class="slds-truncate slds-grow" title={column.label}>{column.label}</span>
-                                            <lightning-button-menu lwc:if={column.key} alternative-text={column.menuLabel}
-                                                data-key={column.key} onselect={handleWrapSelect} variant="bare" icon-name="utility:chevrondown" icon-size="x-small" menu-alignment="auto">
-                                                <lightning-menu-item label="テキストを折り返し" value="wrap" checked={column.wrapped}></lightning-menu-item>
-                                                <lightning-menu-item label="テキストを切り詰め" value="clip" checked={column.clipped}></lightning-menu-item>
-                                            </lightning-button-menu>
+                        <template lwc:if={isReference}>
+                            <div
+                                class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap"
+                            >
+                                <lightning-button
+                                    label="CSVダウンロード"
+                                    onclick={handleExportCsv}
+                                    disabled={csvExportDisabled}
+                                ></lightning-button>
+                            </div>
+                        </template>
+                        <template lwc:if={isClassify}>
+                            <div
+                                class="c-csv-tools slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap"
+                            >
+                                <lightning-button
+                                    label="CSVダウンロード"
+                                    onclick={handleExportCsv}
+                                    disabled={csvExportDisabled}
+                                ></lightning-button>
+                                <template lwc:if={canEditClassifyData}>
+                                    <div class="c-csv-import slds-no-space">
+                                        <div class="c-csv-label slds-grid slds-grid_vertical-align-center">
+                                            <span class="slds-form-element__label">CSVインポート</span>
+                                            <lightning-helptext content={csvHelp}></lightning-helptext>
                                         </div>
-                                        <span class="c-column-resizer" role="separator" tabindex="0"
-                                            aria-orientation="vertical" aria-label={column.resizeLabel}
-                                            aria-valuemin={column.min} aria-valuemax={column.max} aria-valuenow={column.width}
-                                            data-column={column.id} onkeydown={handleColumnKeydown}
-                                            onpointerdown={handleColumnPointerDown}></span>
-                                    </th>
+                                        <lightning-input
+                                            type="file"
+                                            variant="label-hidden"
+                                            label="CSVインポート"
+                                            accept=".csv"
+                                            onchange={handleImportCsv}
+                                            disabled={csvDisabled}
+                                        ></lightning-input>
+                                    </div>
                                 </template>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template for:each={fieldRows} for:item="field">
-                                <tr key={field.apiName} class={field.rowClass}>
-                                    <th data-text="label" data-wrap={wrappedColumns.label} scope="row" title={field.help} class="slds-cell-wrap">
-                                        {field.label}
-                                        <template lwc:if={isClassify}>
-                                            <template lwc:if={field.changed}>
-                                                <span class="slds-assistive-text">（変更あり）</span>
-                                            </template>
-                                            <p class="c-hint slds-text-body_small">{field.reason}</p>
-                                            <p lwc:if={field.error} class="slds-form-element__help slds-text-color_error">{field.error}</p>
-                                        </template>
-                                    </th>
-                                    <td data-text="apiName" data-wrap={wrappedColumns.apiName} class="slds-cell-wrap">{field.apiName}</td>
-                                    <td data-text="typeLabel" data-wrap={wrappedColumns.typeLabel} class="slds-cell-wrap">{field.typeLabel}</td>
-                                    <td class="slds-cell-wrap">
-                                        <template lwc:if={field.custom}>
-                                            <lightning-icon icon-name="utility:check" size="x-small" alternative-text="カスタム項目"></lightning-icon>
-                                        </template>
-                                        <template lwc:else><span class="slds-assistive-text">標準項目</span></template>
-                                    </td>
-                                    <template lwc:if={isReference}>
-                                        <td class="slds-cell-wrap">
-                                            <template lwc:if={field.historyTracked}>
-                                                <lightning-icon icon-name="utility:check" size="x-small" alternative-text="項目変更履歴の対象"></lightning-icon>
-                                            </template>
-                                            <template lwc:elseif={field.historyUntracked}><span class="slds-assistive-text">項目変更履歴の対象外</span></template>
-                                            <template lwc:else><span title="項目変更履歴の設定を取得できません">—</span></template>
-                                        </td>
-                                        <td data-text="description" data-wrap={wrappedColumns.description} class="slds-cell-wrap"><div class="c-field-text slds-scrollable_y" style={multilineCellStyle}>{field.descriptionDisplay}</div></td>
-                                        <td data-text="help" data-wrap={wrappedColumns.help} class="slds-cell-wrap"><div class="c-field-text slds-scrollable_y" style={multilineCellStyle}>{field.helpDisplay}</div></td>
-                                        <td data-text="compliance" data-wrap={wrappedColumns.compliance} class="slds-cell-wrap">{field.classification.complianceGroup}</td>
-                                        <td data-text="security" data-wrap={wrappedColumns.security} class="slds-cell-wrap">{field.classification.securityClassification}</td>
-                                        <td data-text="status" data-wrap={wrappedColumns.status} class="slds-cell-wrap">{field.classification.businessStatus}</td>
-                                        <td data-text="owner" data-wrap={wrappedColumns.owner} class="slds-cell-wrap">{field.classification.ownerId}</td>
-                                        <td data-text="createdDate" data-wrap={wrappedColumns.createdDate} class="slds-cell-wrap">{field.createdAudit.dateText}</td>
-                                        <td data-text="createdBy" data-wrap={wrappedColumns.createdBy} class="slds-cell-wrap c-audit-value">
-                                            <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}>{field.createdAudit.userName}</a>
-                                            <template lwc:else>{field.createdAudit.userName}</template>
-                                        </td>
-                                        <td data-text="modifiedDate" data-wrap={wrappedColumns.modifiedDate} class="slds-cell-wrap">{field.modifiedAudit.dateText}</td>
-                                        <td data-text="modifiedBy" data-wrap={wrappedColumns.modifiedBy} class="slds-cell-wrap c-audit-value">
-                                            <a lwc:if={field.modifiedAudit.url} href={field.modifiedAudit.url}>{field.modifiedAudit.userName}</a>
-                                            <template lwc:else>{field.modifiedAudit.userName}</template>
-                                        </td>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="c-table-scroll slds-scrollable" onscroll={showMoreFields}>
+                        <table style={table.style} class="slds-table slds-table_bordered slds-text-body_small">
+                            <caption class="slds-assistive-text">
+                                選択したオブジェクトの項目一覧
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <template for:each={table.columns} for:item="column">
+                                        <th key={column.label} scope="col" style={column.style} class="slds-cell-wrap">
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <span class="slds-truncate slds-grow" title={column.label}
+                                                    >{column.label}</span
+                                                >
+                                                <lightning-button-menu
+                                                    lwc:if={column.key}
+                                                    alternative-text={column.menuLabel}
+                                                    data-key={column.key}
+                                                    onselect={handleWrapSelect}
+                                                    variant="bare"
+                                                    icon-name="utility:chevrondown"
+                                                    icon-size="x-small"
+                                                    menu-alignment="auto"
+                                                >
+                                                    <lightning-menu-item
+                                                        label="テキストを折り返し"
+                                                        value="wrap"
+                                                        checked={column.wrapped}
+                                                    ></lightning-menu-item>
+                                                    <lightning-menu-item
+                                                        label="テキストを切り詰め"
+                                                        value="clip"
+                                                        checked={column.clipped}
+                                                    ></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                            <span
+                                                class="c-column-resizer"
+                                                role="separator"
+                                                tabindex="0"
+                                                aria-orientation="vertical"
+                                                aria-label={column.resizeLabel}
+                                                aria-valuemin={column.min}
+                                                aria-valuemax={column.max}
+                                                aria-valuenow={column.width}
+                                                data-column={column.id}
+                                                onkeydown={handleColumnKeydown}
+                                                onpointerdown={handleColumnPointerDown}
+                                            ></span>
+                                        </th>
                                     </template>
-                                    <template lwc:if={isClassify}>
-                                        <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
-                                            <template lwc:if={field.editing}>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={fieldRows} for:item="field">
+                                    <tr key={field.apiName} class={field.rowClass}>
+                                        <th
+                                            data-text="label"
+                                            data-wrap={wrappedColumns.label}
+                                            scope="row"
+                                            title={field.help}
+                                            class="slds-cell-wrap"
+                                        >
+                                            {field.label}
+                                            <template lwc:if={isClassify}>
+                                                <template lwc:if={field.changed}>
+                                                    <span class="slds-assistive-text">（変更あり）</span>
+                                                </template>
+                                                <p class="c-hint slds-text-body_small">{field.reason}</p>
+                                                <p
+                                                    lwc:if={field.error}
+                                                    class="slds-form-element__help slds-text-color_error"
+                                                >
+                                                    {field.error}
+                                                </p>
+                                            </template>
+                                        </th>
+                                        <td
+                                            data-text="apiName"
+                                            data-wrap={wrappedColumns.apiName}
+                                            class="slds-cell-wrap"
+                                        >
+                                            {field.apiName}
+                                        </td>
+                                        <td
+                                            data-text="typeLabel"
+                                            data-wrap={wrappedColumns.typeLabel}
+                                            class="slds-cell-wrap"
+                                        >
+                                            {field.typeLabel}
+                                        </td>
+                                        <td class="slds-cell-wrap">
+                                            <template lwc:if={field.custom}>
+                                                <lightning-icon
+                                                    icon-name="utility:check"
+                                                    size="x-small"
+                                                    alternative-text="カスタム項目"
+                                                ></lightning-icon>
+                                            </template>
+                                            <template lwc:else
+                                                ><span class="slds-assistive-text">標準項目</span></template
+                                            >
+                                        </td>
+                                        <template lwc:if={isReference}>
+                                            <td class="slds-cell-wrap">
+                                                <template lwc:if={field.historyTracked}>
+                                                    <lightning-icon
+                                                        icon-name="utility:check"
+                                                        size="x-small"
+                                                        alternative-text="項目変更履歴の対象"
+                                                    ></lightning-icon>
+                                                </template>
+                                                <template lwc:elseif={field.historyUntracked}
+                                                    ><span class="slds-assistive-text"
+                                                        >項目変更履歴の対象外</span
+                                                    ></template
+                                                >
+                                                <template lwc:else
+                                                    ><span title="項目変更履歴の設定を取得できません">—</span></template
+                                                >
+                                            </td>
+                                            <td
+                                                data-text="description"
+                                                data-wrap={wrappedColumns.description}
+                                                class="slds-cell-wrap"
+                                            >
+                                                <div class="c-field-text slds-scrollable_y" style={multilineCellStyle}>
+                                                    {field.descriptionDisplay}
+                                                </div>
+                                            </td>
+                                            <td data-text="help" data-wrap={wrappedColumns.help} class="slds-cell-wrap">
+                                                <div class="c-field-text slds-scrollable_y" style={multilineCellStyle}>
+                                                    {field.helpDisplay}
+                                                </div>
+                                            </td>
+                                            <td
+                                                data-text="compliance"
+                                                data-wrap={wrappedColumns.compliance}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.classification.complianceGroup}
+                                            </td>
+                                            <td
+                                                data-text="security"
+                                                data-wrap={wrappedColumns.security}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.classification.securityClassification}
+                                            </td>
+                                            <td
+                                                data-text="status"
+                                                data-wrap={wrappedColumns.status}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.classification.businessStatus}
+                                            </td>
+                                            <td
+                                                data-text="owner"
+                                                data-wrap={wrappedColumns.owner}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.classification.ownerId}
+                                            </td>
+                                            <td
+                                                data-text="createdDate"
+                                                data-wrap={wrappedColumns.createdDate}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.createdAudit.dateText}
+                                            </td>
+                                            <td
+                                                data-text="createdBy"
+                                                data-wrap={wrappedColumns.createdBy}
+                                                class="slds-cell-wrap c-audit-value"
+                                            >
+                                                <a lwc:if={field.createdAudit.url} href={field.createdAudit.url}
+                                                    >{field.createdAudit.userName}</a
+                                                >
+                                                <template lwc:else>{field.createdAudit.userName}</template>
+                                            </td>
+                                            <td
+                                                data-text="modifiedDate"
+                                                data-wrap={wrappedColumns.modifiedDate}
+                                                class="slds-cell-wrap"
+                                            >
+                                                {field.modifiedAudit.dateText}
+                                            </td>
+                                            <td
+                                                data-text="modifiedBy"
+                                                data-wrap={wrappedColumns.modifiedBy}
+                                                class="slds-cell-wrap c-audit-value"
+                                            >
+                                                <a lwc:if={field.modifiedAudit.url} href={field.modifiedAudit.url}
+                                                    >{field.modifiedAudit.userName}</a
+                                                >
+                                                <template lwc:else>{field.modifiedAudit.userName}</template>
+                                            </td>
+                                        </template>
+                                        <template lwc:if={isClassify}>
+                                            <td
+                                                class="slds-cell-wrap slds-align-middle"
+                                                aria-disabled={field.unavailable}
+                                            >
+                                                <template lwc:if={field.editing}>
                                                     <div
                                                         class={field.complianceComboboxClass}
                                                         data-field={field.apiName}
@@ -463,7 +752,10 @@
                                                 </template>
                                                 <template lwc:else>{field.complianceLabel}</template>
                                             </td>
-                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td
+                                                class="slds-cell-wrap slds-align-middle"
+                                                aria-disabled={field.unavailable}
+                                            >
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -480,7 +772,10 @@
                                                 </template>
                                                 <template lwc:else>{field.securityLabel}</template>
                                             </td>
-                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td
+                                                class="slds-cell-wrap slds-align-middle"
+                                                aria-disabled={field.unavailable}
+                                            >
                                                 <template lwc:if={field.editing}>
                                                     <lightning-combobox
                                                         variant="label-hidden"
@@ -497,7 +792,10 @@
                                                 </template>
                                                 <template lwc:else>{field.businessLabel}</template>
                                             </td>
-                                            <td class="slds-cell-wrap slds-align-middle" aria-disabled={field.unavailable}>
+                                            <td
+                                                class="slds-cell-wrap slds-align-middle"
+                                                aria-disabled={field.unavailable}
+                                            >
                                                 <template lwc:if={field.editing}>
                                                     <div
                                                         class="c-owner-lookup slds-is-relative"
@@ -529,7 +827,9 @@
                                                                             aria-expanded="false"
                                                                             aria-haspopup="listbox"
                                                                         >
-                                                                            <span class="slds-truncate">{field.ownerLabel}</span>
+                                                                            <span class="slds-truncate"
+                                                                                >{field.ownerLabel}</span
+                                                                            >
                                                                         </div>
                                                                         <button
                                                                             class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
@@ -540,7 +840,12 @@
                                                                             disabled={busy}
                                                                             aria-label="データ所有者の選択を解除"
                                                                         >
-                                                                            <lightning-icon icon-name="utility:close" size="x-small" alternative-text="" aria-hidden="true"></lightning-icon>
+                                                                            <lightning-icon
+                                                                                icon-name="utility:close"
+                                                                                size="x-small"
+                                                                                alternative-text=""
+                                                                                aria-hidden="true"
+                                                                            ></lightning-icon>
                                                                         </button>
                                                                     </template>
                                                                     <template lwc:else>
@@ -563,7 +868,12 @@
                                                                             onkeydown={handleOwnerKeydown}
                                                                             disabled={busy}
                                                                         />
-                                                                        <lightning-icon class="c-search-icon" icon-name="utility:search" size="x-small" alternative-text="検索"></lightning-icon>
+                                                                        <lightning-icon
+                                                                            class="c-search-icon"
+                                                                            icon-name="utility:search"
+                                                                            size="x-small"
+                                                                            alternative-text="検索"
+                                                                        ></lightning-icon>
                                                                     </template>
                                                                 </div>
                                                                 <template lwc:if={field.ownerOpen}>
@@ -595,8 +905,14 @@
                                                                                         onmousedown={handleOwnerPointerDown}
                                                                                         onclick={handleOwnerSelect}
                                                                                     >
-                                                                                        <span class="slds-media__figure">
-                                                                                            <c-lookup-object-icon object-api-name={owner.objectApiName} size="small" alternative-text=""></c-lookup-object-icon>
+                                                                                        <span
+                                                                                            class="slds-media__figure"
+                                                                                        >
+                                                                                            <c-lookup-object-icon
+                                                                                                object-api-name={owner.objectApiName}
+                                                                                                size="small"
+                                                                                                alternative-text=""
+                                                                                            ></c-lookup-object-icon>
                                                                                         </span>
                                                                                         <span
                                                                                             class="slds-media__body slds-grid slds-grid_vertical"
@@ -642,50 +958,56 @@
                                                     </div>
                                                 </template>
                                                 <template lwc:else>{field.ownerLabel}</template>
+                                            </td>
+                                        </template>
+                                    </tr>
+                                </template>
+                                <template lwc:if={noFields}>
+                                    <tr>
+                                        <td colspan={table.columns.length} class="slds-cell-wrap">
+                                            条件に一致する項目がありません。検索条件を変更してください。
                                         </td>
-                                    </template>
-                                </tr>
-                            </template>
-                            <template lwc:if={noFields}>
-                                <tr>
-                                    <td colspan={table.columns.length} class="slds-cell-wrap">
-                                        条件に一致する項目がありません。検索条件を変更してください。
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="c-pagination slds-grid slds-grid_vertical-align-center slds-grid_align-center slds-m-top_medium slds-wrap">
-                    <lightning-button
-                        label="前へ"
-                        lwc:if={hasPreviousPage} data-step="-1"
-                        disabled={previousDisabled}
-                        onclick={handlePage}
-                    ></lightning-button>
-                    <span aria-live="polite">{pageLabel}</span>
-                    <span>{filtered.length}項目</span>
-                    <lightning-button
-                        label="次へ"
-                        lwc:if={hasNextPage} data-step="1"
-                        disabled={nextDisabled}
-                        onclick={handlePage}
-                    ></lightning-button>
-                </div>
-                <template lwc:if={isClassify}>
-                    <template lwc:if={canEditClassifyData}>
-                        <div class="c-save-bar slds-m-vertical_medium slds-grid slds-grid_vertical-align-center slds-grid_align-end slds-wrap">
-                            <lightning-button
-                                variant="brand"
-                                label="保存"
-                                onclick={handleSaveClassifyData}
-                                disabled={saveDisabled}
-                            ></lightning-button>
-                        </div>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div
+                        class="c-pagination slds-grid slds-grid_vertical-align-center slds-grid_align-center slds-m-top_medium slds-wrap"
+                    >
+                        <lightning-button
+                            label="前へ"
+                            lwc:if={hasPreviousPage}
+                            data-step="-1"
+                            disabled={previousDisabled}
+                            onclick={handlePage}
+                        ></lightning-button>
+                        <span aria-live="polite">{pageLabel}</span>
+                        <span>{filtered.length}項目</span>
+                        <lightning-button
+                            label="次へ"
+                            lwc:if={hasNextPage}
+                            data-step="1"
+                            disabled={nextDisabled}
+                            onclick={handlePage}
+                        ></lightning-button>
+                    </div>
+                    <template lwc:if={isClassify}>
+                        <template lwc:if={canEditClassifyData}>
+                            <div
+                                class="c-save-bar slds-m-vertical_medium slds-grid slds-grid_vertical-align-center slds-grid_align-end slds-wrap"
+                            >
+                                <lightning-button
+                                    variant="brand"
+                                    label="保存"
+                                    onclick={handleSaveClassifyData}
+                                    disabled={saveDisabled}
+                                ></lightning-button>
+                            </div>
+                        </template>
                     </template>
-                </template>
-            </section>
-        </template>
+                </section>
+            </template>
         </template>
     </main>
 </template>

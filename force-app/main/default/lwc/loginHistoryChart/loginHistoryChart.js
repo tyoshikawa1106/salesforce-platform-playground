@@ -34,7 +34,7 @@ export default class LoginHistoryChart extends LightningElement {
         // 親画面で確定した分類順と行順を維持
         this.loginGroups = groups || [];
         // 各分類の先頭から表示
-        this.charts = this.loginGroups.map(group => {
+        this.charts = this.loginGroups.map((group) => {
             // スクロール中も軸を固定するため全行の最大値を使用
             const peak = group.rows.reduce((value, row) => Math.max(value, row.count), 0);
             // 最初の表示範囲を生成
@@ -63,7 +63,8 @@ export default class LoginHistoryChart extends LightningElement {
             // 描画範囲より前の高さを補う
             chart.before = 'height:calc(' + start + ' * var(--slds-g-sizing-9, 2rem))';
             // 残りの行の高さを補う
-            chart.after = 'height:calc(' + (group.rows.length - start - rows.length) + ' * var(--slds-g-sizing-9, 2rem))';
+            chart.after =
+                'height:calc(' + (group.rows.length - start - rows.length) + ' * var(--slds-g-sizing-9, 2rem))';
         }
         // 表示範囲の情報を含めて返す
         return chart;
@@ -92,7 +93,10 @@ export default class LoginHistoryChart extends LightningElement {
         // 切り出し前の全行を参照
         const group = this.loginGroups[index];
         // 上下端を超えない範囲で描画開始位置を決定
-        const start = Math.max(0, Math.min(group.rows.length - WINDOW_SIZE, Math.floor(area.scrollTop / height) - WINDOW_BUFFER));
+        const start = Math.max(
+            0,
+            Math.min(group.rows.length - WINDOW_SIZE, Math.floor(area.scrollTop / height) - WINDOW_BUFFER)
+        );
         // 同じ範囲の再描画を省略
         if (start === chart.start)
             // 表示範囲が同じなら再描画を省略
@@ -144,7 +148,7 @@ export default class LoginHistoryChart extends LightningElement {
                     id,
                     formattedCount,
                     buttonLabel: row.label + ' ' + formattedCount + '件',
-                    style: 'width:' + (100 * row.count / max) + '%',
+                    style: 'width:' + (100 * row.count) / max + '%',
                     disabled: !row.filter
                 };
             })

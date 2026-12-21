@@ -66,7 +66,8 @@ describe('削除の確認と受付', () => {
         await flush();
         const completed = { ...initial, jobs: [{ Id: 'new-job', Status: 'Completed' }] };
         getView.mockResolvedValueOnce({ ...completed, executionState: 'RUNNING' }).mockResolvedValue(completed);
-        getRemaining.mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
+        getRemaining
+            .mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
             .mockResolvedValueOnce({ objectName: 'Account', remaining: 1 })
             .mockImplementation(async ({ objectName }) => ({ objectName, remaining: 0 }));
         buttons(element)[1].click();
@@ -79,7 +80,8 @@ describe('削除の確認と受付', () => {
 
     it('終了後の残件数を取得できなければ処理中の件数で再実行を許可しない', async () => {
         getView.mockResolvedValueOnce({ ...initial, executionState: 'RUNNING' });
-        getRemaining.mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
+        getRemaining
+            .mockResolvedValueOnce({ objectName: 'Contact', remaining: 0 })
             .mockResolvedValueOnce({ objectName: 'Account', remaining: 1 })
             .mockRejectedValueOnce(new Error('再照会失敗'));
         const element = await mount();
@@ -91,12 +93,19 @@ describe('削除の確認と受付', () => {
     it('再接続前の確認が成立しても送信せず、新しい確認のロックを維持する', async () => {
         let finishOld;
         let finishNew;
-        LightningConfirm.open.mockImplementationOnce(() => new Promise(resolve => {
-            finishOld = resolve;
-        }))
-            .mockImplementationOnce(() => new Promise(resolve => {
-                finishNew = resolve;
-            }));
+        LightningConfirm.open
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishOld = resolve;
+                    })
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        finishNew = resolve;
+                    })
+            );
         const element = await mount();
         buttons(element)[0].click();
         element.remove();
@@ -115,9 +124,12 @@ describe('削除の確認と受付', () => {
     it('送信後の再接続では受付結果を待ち、削除を二重に開始しない', async () => {
         let finish;
         LightningConfirm.open.mockResolvedValueOnce(true);
-        startRun.mockImplementationOnce(() => new Promise(resolve => {
-            finish = resolve;
-        }));
+        startRun.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
         const element = await mount();
         buttons(element)[0].click();
         await flush();
@@ -136,18 +148,23 @@ describe('削除の確認と受付', () => {
         const element = await mount();
         const table = element.shadowRoot.querySelector('lightning-datatable');
         expect(table.data).toHaveLength(2);
-        expect(table.columns.map(column => column.fieldName)).toEqual(['order', 'label', 'name', 'remaining']);
-        expect(table.columns.every(column => !column.wrapText && !column.hideDefaultActions)).toBe(true);
+        expect(table.columns.map((column) => column.fieldName)).toEqual(['order', 'label', 'name', 'remaining']);
+        expect(table.columns.every((column) => !column.wrapText && !column.hideDefaultActions)).toBe(true);
         expect(buttons(element)[0].disabled).toBe(false);
         expect(startRun).not.toHaveBeenCalled();
         await expect(element).toBeAccessible();
     });
     it('権限がなければ件数を照会しない', async () => {
-        getView.mockResolvedValue({ ...initial, errorMessage: '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。' });
+        getView.mockResolvedValue({
+            ...initial,
+            errorMessage: '「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。'
+        });
         const element = await mount();
         expect(buttons(element)[0].disabled).toBe(true);
         expect(getRemaining).not.toHaveBeenCalled();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('権限');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '権限'
+        );
     });
     it('確認をキャンセルすると起動しない', async () => {
         LightningConfirm.open.mockResolvedValue(false);
@@ -207,7 +224,6 @@ describe('削除の確認と受付', () => {
         expect(element.shadowRoot.textContent).toContain('権限が変更されました');
     });
 });
-
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

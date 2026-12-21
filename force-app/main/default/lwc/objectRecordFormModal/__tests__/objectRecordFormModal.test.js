@@ -1,7 +1,6 @@
 import { createElement } from 'lwc';
 import ObjectRecordFormModal from 'c/objectRecordFormModal';
 
-
 describe('モーダル内の例外表示', () => {
     afterEach(() => {
         document.body.replaceChildren();
@@ -14,7 +13,9 @@ describe('モーダル内の例外表示', () => {
             throw new TypeError('private-value');
         };
         document.body.appendChild(modal);
-        const cancel = [...modal.shadowRoot.querySelectorAll('lightning-button')].find((button) => button.label === 'キャンセル');
+        const cancel = [...modal.shadowRoot.querySelectorAll('lightning-button')].find(
+            (button) => button.label === 'キャンセル'
+        );
         cancel.click();
         await Promise.resolve();
         const panel = modal.shadowRoot.querySelector('[data-client-error]');
@@ -27,7 +28,9 @@ describe('モーダル内の例外表示', () => {
 it('検証処理で例外になった場合はフォームの標準送信を止める', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const modal = createElement('c-object-record-form-modal', { is: ObjectRecordFormModal });
-    modal.formSections = [{ key: 'one', headingId: 'one-heading', label: '基本', fields: [{ apiName: 'Name', required: true }] }];
+    modal.formSections = [
+        { key: 'one', headingId: 'one-heading', label: '基本', fields: [{ apiName: 'Name', required: true }] }
+    ];
     document.body.appendChild(modal);
     const form = modal.shadowRoot.querySelector('lightning-record-edit-form');
     const field = modal.shadowRoot.querySelector('lightning-input-field');
@@ -49,12 +52,16 @@ it('レコード保存時の項目エラーをポップアップ内で先頭5件
     try {
         const reasons = Array.from({ length: 6 }, (_, i) => ({ message: `項目${i + 1}を確認してください。` }));
         const detail = { output: { fieldErrors: { Name: reasons } } };
-        modal.shadowRoot.querySelector('lightning-record-edit-form').dispatchEvent(new CustomEvent('error', { detail }));
+        modal.shadowRoot
+            .querySelector('lightning-record-edit-form')
+            .dispatchEvent(new CustomEvent('error', { detail }));
         await Promise.resolve();
         const alert = modal.shadowRoot.querySelector('[role="alert"]');
         expect(modal.shadowRoot.querySelector('lightning-messages')).toBeNull();
         expect(alert.textContent).toContain('全6件のうち先頭5件を表示しています。');
-        expect([...alert.querySelectorAll('li')].map(item => item.textContent)).toEqual(reasons.slice(0, 5).map(reason => reason.message));
+        expect([...alert.querySelectorAll('li')].map((item) => item.textContent)).toEqual(
+            reasons.slice(0, 5).map((reason) => reason.message)
+        );
     } finally {
         modal.remove();
     }

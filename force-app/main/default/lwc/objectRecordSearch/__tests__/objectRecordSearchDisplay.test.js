@@ -1,34 +1,34 @@
-import {
-    createColumns,
-    createDisplayRow,
-    getSortFieldApiName
-} from '../objectRecordSearchDisplay';
+import { createColumns, createDisplayRow, getSortFieldApiName } from '../objectRecordSearchDisplay';
 
 describe('objectRecordSearchDisplay', () => {
     it('データの取得前から説明とメール本文だけを折り返す', () => {
-        const displayFields = ['Description', 'TextBody', 'Subject'].map(apiName => ({ apiName, dataType: 'text' }));
+        const displayFields = ['Description', 'TextBody', 'Subject'].map((apiName) => ({ apiName, dataType: 'text' }));
         const columns = createColumns({ displayFields });
-        expect(columns.map(column => column.wrapText)).toEqual([false, true, true, false]);
+        expect(columns.map((column) => column.wrapText)).toEqual([false, true, true, false]);
         expect(columns[2].type).toBe('text');
         expect(columns[1].type).toBe('text');
-        expect(columns.every(column => !column.hideDefaultActions)).toBe(true);
+        expect(columns.every((column) => !column.hideDefaultActions)).toBe(true);
     });
 
     it('日時列に時分を表示し、日付列には時刻を加えない', () => {
-        const columns = createColumns({ displayFields: [
-            { apiName: 'StartDateTime', dataType: 'date' },
-            { apiName: 'CloseDate', dataType: 'date-local' }
-        ] });
-        expect(columns.every(column => !column.wrapText && !column.hideDefaultActions)).toBe(true);
+        const columns = createColumns({
+            displayFields: [
+                { apiName: 'StartDateTime', dataType: 'date' },
+                { apiName: 'CloseDate', dataType: 'date-local' }
+            ]
+        });
+        expect(columns.every((column) => !column.wrapText && !column.hideDefaultActions)).toBe(true);
         expect(columns[1].typeAttributes).toMatchObject({ hour: '2-digit', minute: '2-digit' });
         expect(columns[2].typeAttributes).toBeUndefined();
     });
     it('ソート可否が明示された列だけソート操作を表示する', () => {
-        const columns = createColumns({ displayFields: [
-            { apiName: 'Email', dataType: 'email', sortable: true },
-            { apiName: 'Description', dataType: 'text', sortable: false },
-            { apiName: 'Unknown', dataType: 'text' }
-        ] });
+        const columns = createColumns({
+            displayFields: [
+                { apiName: 'Email', dataType: 'email', sortable: true },
+                { apiName: 'Description', dataType: 'text', sortable: false },
+                { apiName: 'Unknown', dataType: 'text' }
+            ]
+        });
         expect(columns.map((column) => column.sortable)).toEqual([true, true, false, false]);
     });
 

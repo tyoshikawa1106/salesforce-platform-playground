@@ -28,10 +28,7 @@ export function createScanViewModel(scan, isBusy = false) {
     // 待機中または処理中か判定
     const isActive = ACTIVE_STATUSES.has(status);
     // 画面で扱う進捗率を0から100へ制限
-    const progressPercent = Math.min(
-        Math.max(Number(scan.progressPercent ?? 0), 0),
-        100
-    );
+    const progressPercent = Math.min(Math.max(Number(scan.progressPercent ?? 0), 0), 100);
 
     // テンプレートで直接参照できる表示モデルを返却
     return {
@@ -56,9 +53,7 @@ export function createScanViewModel(scan, isBusy = false) {
         // Webサイト不足件数を数値へ正規化
         missingWebsiteCount: Number(scan.missingWebsiteCount ?? 0),
         // 取引先番号不足件数を数値へ正規化
-        missingAccountNumberCount: Number(
-            scan.missingAccountNumberCount ?? 0
-        ),
+        missingAccountNumberCount: Number(scan.missingAccountNumberCount ?? 0),
         // 開始日時を表示用に保持
         startedAt: scan.startedAt,
         // 終了日時を表示用に保持

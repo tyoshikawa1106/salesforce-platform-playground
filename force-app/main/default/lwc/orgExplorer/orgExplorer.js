@@ -45,7 +45,10 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      */
     reportClientError(error, operation, phase, diagnosticCode) {
         // 例外から処理箇所とエラー種別を取得
-        const details = { ...clientErrorDetails(error, operation, phase), ...(diagnosticCode ? safeClientDiagnostic(diagnosticCode) : {}) };
+        const details = {
+            ...clientErrorDetails(error, operation, phase),
+            ...(diagnosticCode ? safeClientDiagnostic(diagnosticCode) : {})
+        };
         // 直前と同じ診断なら表示を維持
         if (!shouldUpdateDiagnostic(this.clientError, details))
             // 同一診断の再描画を省略
@@ -318,7 +321,9 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      */
     isCurrentRequest(task) {
         // 終了・世代変更・同じ用途の後続要求がない応答だけを採用する。
-        return !this._disposed && task.generation === this._generation && task.sequence === this._sequences.get(task.scope);
+        return (
+            !this._disposed && task.generation === this._generation && task.sequence === this._sequences.get(task.scope)
+        );
     }
     /**
      * 取得エラーの表示
@@ -534,7 +539,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             // 階層選択にも同じロール情報を使用
             this._roleHierarchyNodes = state.nodes;
         // 指定時は配下、未指定時は全ロールの親子を接続する。
-        const graph = createStructureGraph(state.nodes, this.rootTarget?.targetId, this.mode === 'ROLE' ? 'ROLE' : 'USER');
+        const graph = createStructureGraph(
+            state.nodes,
+            this.rootTarget?.targetId,
+            this.mode === 'ROLE' ? 'ROLE' : 'USER'
+        );
         // 起点の削除や可視性変更を空の階層と混同しない。
         if (!graph) {
             // 現在のモードに応じて対象の再選択を案内する。
@@ -572,11 +581,14 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
             this.resetMembers();
             // ユーザー一覧の起点を選択したロールへ切り替える。
             this.memberTarget =
-                this.graph.nodes[key].kind === 'ROLE' || (this.mode === 'MANAGER' && this.graph.nodes[key].kind === 'USER')
+                this.graph.nodes[key].kind === 'ROLE' ||
+                (this.mode === 'MANAGER' && this.graph.nodes[key].kind === 'USER')
                     ? this.graph.nodes[key]
                     : null;
             // 権限不足をユーザーなしと誤認させない。
-            this.memberError = this.membersEnabled ? '' : 'ユーザー一覧を参照する権限が必要です。システム管理者にお問い合わせください。';
+            this.memberError = this.membersEnabled
+                ? ''
+                : 'ユーザー一覧を参照する権限が必要です。システム管理者にお問い合わせください。';
             // ユーザー参照が可能な場合だけ所属一覧を照会する。
             if (this.memberTarget && this.membersEnabled)
                 // 選択中のロールのメンバーを先頭から取得
@@ -705,9 +717,12 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // メンバー一覧のページ取得で発生したエラーを記録
                 this.reportClientError(error, 'loadMemberPage', 'processing');
                 // 生のナビゲーションエラーを公開しない。
-                this.memberError = getApexMessage(error, response
-                    ? 'メンバーのリンクを生成できませんでした。対象を選択し直してください。'
-                    : '所属ユーザーを取得できませんでした。通信状態を確認してから、もう一度お試しください。');
+                this.memberError = getApexMessage(
+                    error,
+                    response
+                        ? 'メンバーのリンクを生成できませんでした。対象を選択し直してください。'
+                        : '所属ユーザーを取得できませんでした。通信状態を確認してから、もう一度お試しください。'
+                );
                 // 前のページ境界を再利用しない。
                 this.memberNextIndex = 0;
             }
@@ -1092,7 +1107,11 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 // 利用不可または取得済みの階層は再照会しない
                 return;
             // 現在参照できる直下ロールだけを一覧へ渡す。
-            this.roleHierarchy = roleHierarchyView(this._roleHierarchyNodes, this.candidateTarget.targetId, event.currentTarget.dataset.hierarchyDirection || 'children');
+            this.roleHierarchy = roleHierarchyView(
+                this._roleHierarchyNodes,
+                this.candidateTarget.targetId,
+                event.currentTarget.dataset.hierarchyDirection || 'children'
+            );
             // 選択名を件名にし、標準のフォーカス・閉じる操作を利用する。
             const key = await OrgExplorerHierarchyModal.open({
                 size: 'small',
@@ -1145,7 +1164,12 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
      */
     get hierarchyDisabled() {
         // 選択済みでも取得中や非表示のロールは操作させない。
-        return this.mode !== 'ROLE' || this.busy || !this.candidateTarget?.targetId || !this.graph.nodes[`ROLE:${this.candidateTarget.targetId}`];
+        return (
+            this.mode !== 'ROLE' ||
+            this.busy ||
+            !this.candidateTarget?.targetId ||
+            !this.graph.nodes[`ROLE:${this.candidateTarget.targetId}`]
+        );
     }
     /**
      * 階層モードの切り替え
@@ -1340,9 +1364,14 @@ export default class OrgExplorer extends NavigationMixin(LightningElement) {
                 'orgExplorerCanvas.js / handleWheel / pointer-event': ['ホイール拡大・縮小', 'pointer-event']
             };
             // 旧版の子部品は従来の非同期描画エラーとして扱う
-            const [operation, phase] = locations[event.detail?.location] || ['orgExplorerCanvas.handlePointerMove', 'animation-frame'];
+            const [operation, phase] = locations[event.detail?.location] || [
+                'orgExplorerCanvas.handlePointerMove',
+                'animation-frame'
+            ];
             // 圧縮後の行番号ではなく失敗した操作を特定できるよう表示
-            const code = new Set(['ORG-JS-DOM-TARGET', 'ORG-JS-MODEL', 'ORG-JS-UNEXPECTED']).has(event.detail?.code) ? event.detail.code : 'ORG-JS-UNEXPECTED';
+            const code = new Set(['ORG-JS-DOM-TARGET', 'ORG-JS-MODEL', 'ORG-JS-UNEXPECTED']).has(event.detail?.code)
+                ? event.detail.code
+                : 'ORG-JS-UNEXPECTED';
             // 子から渡された自由文ではなく固定コードの理由だけを表示
             this.reportClientError(error, operation, phase, code);
         } catch (boundaryError) {

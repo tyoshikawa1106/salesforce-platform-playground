@@ -26,11 +26,7 @@ const ROW_ACTIONS = [{ label: '編集', name: 'edit' }];
 /**
  * 検索結果の列定義
  */
-export function createColumns({
-    nameFieldLabel = 'Name',
-    displayFields = [],
-    editDisabled = true
-} = {}) {
+export function createColumns({ nameFieldLabel = 'Name', displayFields = [], editDisabled = true } = {}) {
     // Name列と参照可能な追加項目を表示順に構築
     const columns = [
         // Name列の基本定義へ対象オブジェクトの表示情報を反映
@@ -57,7 +53,7 @@ export function createColumns({
     }
 
     // テンプレートへ渡す完成済み列定義を返却
-    return columns.map(column => ({ ...column, cellAttributes: { class: 'slds-text-body_small' } }));
+    return columns.map((column) => ({ ...column, cellAttributes: { class: 'slds-text-body_small' } }));
 }
 
 /**
@@ -71,8 +67,7 @@ export function createDisplayRow(record, displayFields = []) {
     // 表示対象項目だけをdatatable用キーへ変換
     displayFields.forEach((field) => {
         // null値を空文字へ変換してセル表示を安定化
-        displayValues[getDisplayFieldName(field.apiName)] =
-            fieldValues[field.apiName] ?? '';
+        displayValues[getDisplayFieldName(field.apiName)] = fieldValues[field.apiName] ?? '';
     });
 
     // Wrapper本体へ平坦化した表示値を追加
@@ -85,10 +80,7 @@ export function createDisplayRow(record, displayFields = []) {
 /**
  * ソート対象の項目 API 名
  */
-export function getSortFieldApiName({
-    sortedBy,
-    nameFieldApiName = 'Name'
-} = {}) {
+export function getSortFieldApiName({ sortedBy, nameFieldApiName = 'Name' } = {}) {
     // Nameリンク列は対象オブジェクトのName相当項目へ変換
     if (sortedBy === 'recordUrl') {
         // Apexへ送るName相当項目API名を返却
@@ -127,8 +119,11 @@ function createDisplayFieldColumn(field) {
     if (type === 'date') {
         // 日付列を年月日単位の表示に統一
         column.typeAttributes = {
-            year: 'numeric', month: '2-digit', day: '2-digit',
-            hour: '2-digit', minute: '2-digit'
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
         };
     }
 

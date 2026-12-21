@@ -10,14 +10,15 @@ jest.mock('lightning/navigation', () => {
     /**
      * ナビゲーションをテスト用の実装に置き換える
      */
-    const NavigationMixin = (Base) => class extends Base {
-        /**
-         * テスト用の遷移先 URL を生成する
-         */
-        [GenerateUrl](pageReference) {
-            return mockGenerateUrl(pageReference);
-        }
-    };
+    const NavigationMixin = (Base) =>
+        class extends Base {
+            /**
+             * テスト用の遷移先 URL を生成する
+             */
+            [GenerateUrl](pageReference) {
+                return mockGenerateUrl(pageReference);
+            }
+        };
     NavigationMixin.GenerateUrl = GenerateUrl;
     return { NavigationMixin };
 });
@@ -55,9 +56,7 @@ const emitCaseCount = (parentRecordId, count, hasMore = false) => {
     getRelatedListCount.emit(
         { count, hasMore },
         (config) =>
-            config.parentRecordId === parentRecordId &&
-            config.relatedListId === 'Cases' &&
-            config.maxCount === 1999
+            config.parentRecordId === parentRecordId && config.relatedListId === 'Cases' && config.maxCount === 1999
     );
 };
 
@@ -192,7 +191,7 @@ describe('c-case-contact-profile', () => {
 
     it('ケース切替直後は旧プロフィールとリンクを表示しない', async () => {
         const element = createComponent();
-        getRecord.emit(createCaseRecord({contactName: 'previous-case-contact'}));
+        getRecord.emit(createCaseRecord({ contactName: 'previous-case-contact' }));
         await flushPromises();
         element.recordId = '500000000000099AAA';
         await flushPromises();
@@ -217,15 +216,19 @@ describe('c-case-contact-profile', () => {
         expect(element.shadowRoot.querySelectorAll('a').length).toBe(2);
 
         let rejectUrls;
-        mockGenerateUrl.mockReturnValue(new Promise((resolve, reject) => {
-            rejectUrls = reject;
-        }));
-        getRecord.emit(createCaseRecord({
-            contactId: '003000000000002AAA',
-            contactName: '新しい顧客',
-            caseAccountId: '001000000000002AAA',
-            caseCompanyName: '新しい会社'
-        }));
+        mockGenerateUrl.mockReturnValue(
+            new Promise((resolve, reject) => {
+                rejectUrls = reject;
+            })
+        );
+        getRecord.emit(
+            createCaseRecord({
+                contactId: '003000000000002AAA',
+                contactName: '新しい顧客',
+                caseAccountId: '001000000000002AAA',
+                caseCompanyName: '新しい会社'
+            })
+        );
         await flushPromises();
         expect(element.shadowRoot.textContent).toContain('新しい顧客');
         expect(element.shadowRoot.textContent).toContain('新しい会社');
@@ -239,9 +242,12 @@ describe('c-case-contact-profile', () => {
     it('同じ親の再取得後に古いURL生成失敗で最新リンクを消さない', async () => {
         const element = createComponent();
         let fail;
-        mockGenerateUrl.mockImplementationOnce(() => new Promise((resolve, reject) => {
-            fail = reject;
-        }));
+        mockGenerateUrl.mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    fail = reject;
+                })
+        );
         getRecord.emit(createCaseRecord());
         await flushPromises();
         getRecord.emit(createCaseRecord());
@@ -271,16 +277,20 @@ describe('c-case-contact-profile', () => {
         getRecord.emit(createCaseRecord());
         await flushPromises();
         const pending = [];
-        mockGenerateUrl.mockImplementation((page) => new Promise((resolve) => {
-            pending.push(() => resolve('/' + page.attributes.recordId));
-        }));
+        mockGenerateUrl.mockImplementation(
+            (page) =>
+                new Promise((resolve) => {
+                    pending.push(() => resolve('/' + page.attributes.recordId));
+                })
+        );
         getRecord.emit(createCaseRecord({ contactId: '003000000000002AAA', caseAccountId: '001000000000002AAA' }));
         await flushPromises();
         expect(element.shadowRoot.querySelectorAll('a').length).toBe(0);
         pending.forEach((resolve) => resolve());
         await flushPromises();
         expect([...element.shadowRoot.querySelectorAll('a')].map((link) => link.getAttribute('href')).sort()).toEqual([
-            '/001000000000002AAA', '/003000000000002AAA'
+            '/001000000000002AAA',
+            '/003000000000002AAA'
         ]);
     });
 
@@ -295,55 +305,30 @@ describe('c-case-contact-profile', () => {
         const element = createComponent();
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('lightning-spinner')
-        ).not.toBeNull();
+        expect(element.shadowRoot.querySelector('lightning-spinner')).not.toBeNull();
         expect(element.shadowRoot.querySelector('dl')).toBeNull();
 
         getRecord.emit(createCaseRecord());
         await flushPromises();
 
         expect(element.shadowRoot.textContent).toContain('山田 太郎');
-        expect(element.shadowRoot.textContent).toContain(
-            'ケース取引先株式会社'
-        );
-        expect(element.shadowRoot.textContent).toContain(
-            'カスタマーサクセス部'
-        );
+        expect(element.shadowRoot.textContent).toContain('ケース取引先株式会社');
+        expect(element.shadowRoot.textContent).toContain('カスタマーサクセス部');
         expect(element.shadowRoot.textContent).not.toContain('取引先責任者取引先株式会社');
         expect(element.shadowRoot.textContent).toContain('部長');
-        expect(
-            element.shadowRoot.querySelector('lightning-formatted-email').value
-        ).toBe('taro@example.com');
-        expect(
-            element.shadowRoot.querySelector('lightning-formatted-url').value
-        ).toBe('https://case-account.example.com');
-        expect(
-            [
-                ...element.shadowRoot.querySelectorAll(
-                    'lightning-formatted-phone'
-                )
-            ].map((phone) => phone.value)
-        ).toEqual([
-            '03-1234-5678',
-            '090-1234-5678',
-            '03-1234-5679'
-        ]);
-        expect(element.shadowRoot.querySelector('lightning-card').iconName).toBe(
-            'utility:profile_alt'
+        expect(element.shadowRoot.querySelector('lightning-formatted-email').value).toBe('taro@example.com');
+        expect(element.shadowRoot.querySelector('lightning-formatted-url').value).toBe(
+            'https://case-account.example.com'
         );
+        expect(
+            [...element.shadowRoot.querySelectorAll('lightning-formatted-phone')].map((phone) => phone.value)
+        ).toEqual(['03-1234-5678', '090-1234-5678', '03-1234-5679']);
+        expect(element.shadowRoot.querySelector('lightning-card').iconName).toBe('utility:profile_alt');
         expect(element.shadowRoot.querySelector('article')).toBeNull();
         const recordLinks = [...element.shadowRoot.querySelectorAll('a')];
-        const companyField = element.shadowRoot.querySelector(
-            '.c-customer-card-field-full'
-        );
+        const companyField = element.shadowRoot.querySelector('.c-customer-card-field-full');
         expect(recordLinks).toHaveLength(2);
-        expect(
-            recordLinks.every(
-                (link) =>
-                    link.target === '_blank' && link.rel === 'noopener'
-            )
-        ).toBe(true);
+        expect(recordLinks.every((link) => link.target === '_blank' && link.rel === 'noopener')).toBe(true);
         expect(companyField.querySelector('dt').textContent).toBe('会社名');
         await expect(element).toBeAccessible();
     });
@@ -361,22 +346,14 @@ describe('c-case-contact-profile', () => {
         await flushPromises();
 
         expect(element.shadowRoot.textContent).toContain('Web 山田');
-        expect(element.shadowRoot.textContent).toContain(
-            'Web サンプル株式会社'
-        );
-        expect(
-            element.shadowRoot.querySelector('lightning-formatted-email').value
-        ).toBe('web@example.com');
-        expect(
-            element.shadowRoot.querySelector('lightning-formatted-phone').value
-        ).toBe('06-1234-5678');
+        expect(element.shadowRoot.textContent).toContain('Web サンプル株式会社');
+        expect(element.shadowRoot.querySelector('lightning-formatted-email').value).toBe('web@example.com');
+        expect(element.shadowRoot.querySelector('lightning-formatted-phone').value).toBe('06-1234-5678');
         expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(0);
         expect(
-            [
-                ...element.shadowRoot.querySelectorAll(
-                    '.c-customer-card-case-count'
-                )
-            ].map((caseCount) => caseCount.textContent.trim())
+            [...element.shadowRoot.querySelectorAll('.c-customer-card-case-count')].map((caseCount) =>
+                caseCount.textContent.trim()
+            )
         ).toEqual(['-', '-']);
         await expect(element).toBeAccessible();
     });
@@ -390,18 +367,10 @@ describe('c-case-contact-profile', () => {
         emitCaseCount(CASE_ACCOUNT_RECORD_ID, 5);
         await flushPromises();
 
-        expect(element.shadowRoot.textContent).toContain(
-            '顧客の問い合わせ件数'
-        );
-        expect(element.shadowRoot.textContent).toContain(
-            '会社の問い合わせ件数'
-        );
+        expect(element.shadowRoot.textContent).toContain('顧客の問い合わせ件数');
+        expect(element.shadowRoot.textContent).toContain('会社の問い合わせ件数');
         expect(
-            [
-                ...element.shadowRoot.querySelectorAll(
-                    'lightning-formatted-number'
-                )
-            ].map((caseCount) => caseCount.value)
+            [...element.shadowRoot.querySelectorAll('lightning-formatted-number')].map((caseCount) => caseCount.value)
         ).toEqual([2, 5]);
         await expect(element).toBeAccessible();
     });
@@ -415,18 +384,10 @@ describe('c-case-contact-profile', () => {
         emitCaseCount(CASE_ACCOUNT_RECORD_ID, 0);
         await flushPromises();
 
-        const caseCounts = [
-            ...element.shadowRoot.querySelectorAll(
-                '.c-customer-card-case-count'
-            )
-        ];
+        const caseCounts = [...element.shadowRoot.querySelectorAll('.c-customer-card-case-count')];
         expect(caseCounts[0].textContent.trim()).toBe('+');
-        expect(caseCounts[0].querySelector('lightning-formatted-number').value).toBe(
-            1999
-        );
-        expect(caseCounts[1].querySelector('lightning-formatted-number').value).toBe(
-            0
-        );
+        expect(caseCounts[0].querySelector('lightning-formatted-number').value).toBe(1999);
+        expect(caseCounts[1].querySelector('lightning-formatted-number').value).toBe(0);
         await expect(element).toBeAccessible();
     });
 
@@ -446,11 +407,9 @@ describe('c-case-contact-profile', () => {
         await flushPromises();
 
         expect(
-            [
-                ...element.shadowRoot.querySelectorAll(
-                    '.c-customer-card-case-count'
-                )
-            ].map((caseCount) => caseCount.textContent.trim())
+            [...element.shadowRoot.querySelectorAll('.c-customer-card-case-count')].map((caseCount) =>
+                caseCount.textContent.trim()
+            )
         ).toEqual(['-', '-']);
         await expect(element).toBeAccessible();
     });
@@ -466,12 +425,10 @@ describe('c-case-contact-profile', () => {
         );
         await flushPromises();
 
-        expect(element.shadowRoot.textContent).toContain(
-            '取引先責任者取引先株式会社'
+        expect(element.shadowRoot.textContent).toContain('取引先責任者取引先株式会社');
+        expect(element.shadowRoot.querySelector('lightning-formatted-url').value).toBe(
+            'https://contact-account.example.com'
         );
-        expect(
-            element.shadowRoot.querySelector('lightning-formatted-url').value
-        ).toBe('https://contact-account.example.com');
         expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(2);
         await expect(element).toBeAccessible();
     });
@@ -501,9 +458,7 @@ describe('c-case-contact-profile', () => {
         expect(element.shadowRoot.textContent.match(/-/g)).toHaveLength(10);
         await expect(element).toBeAccessible();
     });
-
 });
-
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

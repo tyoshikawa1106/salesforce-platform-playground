@@ -6,8 +6,19 @@
             onrecordschanged={handleRefresh}
         >
             <template lwc:if={clientError}>
-                <div slot="notifications" data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div
+                    slot="notifications"
+                    data-client-error
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                    role="alert"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <p>画面処理でエラーが発生しました。</p>
                         <p>処理場所：{clientError.location}</p>
@@ -19,12 +30,31 @@
     </template>
     <template lwc:else>
         <lightning-card title="データボード" icon-name="utility:trailhead">
-            <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
-                <lightning-spinner alternative-text="件数を読み込んでいます" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+            <div
+                lwc:if={isBusy}
+                slot="actions"
+                class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small"
+            >
+                <lightning-spinner
+                    alternative-text="件数を読み込んでいます"
+                    size="small"
+                    variant="brand"
+                    style="background: transparent; pointer-events: none"
+                ></lightning-spinner>
             </div>
             <template lwc:if={clientError}>
-                <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div
+                    data-client-error
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                    role="alert"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <p>画面処理でエラーが発生しました。</p>
                         <p>処理場所：{clientError.location}</p>
@@ -46,18 +76,26 @@
                     class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-horizontal_medium slds-m-vertical_medium"
                     role="alert"
                 >
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <div class="slds-media__body slds-hyphenate"><div>
-                        <template lwc:if={errorMessagePreview}>
-                            <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
-                            <ul class="slds-list_dotted">
-                                <template for:each={errorMessagePreview.reasons} for:item="reason">
-                                    <li key={reason}>{reason}</li>
-                                </template>
-                            </ul>
-                        </template>
-                        <template lwc:else>{errorMessage}</template>
-                    </div></div>
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
+                    <div class="slds-media__body slds-hyphenate">
+                        <div>
+                            <template lwc:if={errorMessagePreview}>
+                                <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
+                                <ul class="slds-list_dotted">
+                                    <template for:each={errorMessagePreview.reasons} for:item="reason">
+                                        <li key={reason}>{reason}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>{errorMessage}</template>
+                        </div>
+                    </div>
                 </div>
             </template>
 
@@ -77,26 +115,22 @@
                             >
                                 <h2 class="slds-tile__title" title={card.label}>
                                     <span class="slds-media slds-media_center">
-                                        <span
-                                            class="slds-media__figure slds-m-right_x-small"
-                                        >
+                                        <span class="slds-media__figure slds-m-right_x-small">
                                             <lightning-icon
                                                 alternative-text={card.label}
                                                 icon-name={card.iconName}
                                                 size="small"
                                             ></lightning-icon>
                                         </span>
-                                        <span
-                                            class="slds-media__body slds-truncate"
-                                        >
-                                            {card.label}
-                                        </span>
+                                        <span class="slds-media__body slds-truncate">{card.label}</span>
                                     </span>
                                 </h2>
                                 <div
                                     class="c-count-card-content slds-col slds-tile__detail slds-grid_vertical-align-center slds-grid slds-grid_align-center"
                                 >
-                                    <template lwc:if={card.loading}><span class="slds-assistive-text">読み込み中</span></template>
+                                    <template lwc:if={card.loading}
+                                        ><span class="slds-assistive-text">読み込み中</span></template
+                                    >
                                     <template lwc:else>
                                         <p
                                             class="slds-text-heading_medium slds-text-align_center"

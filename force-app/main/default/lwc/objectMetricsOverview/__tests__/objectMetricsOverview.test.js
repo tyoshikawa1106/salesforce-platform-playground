@@ -14,9 +14,7 @@ jest.mock(
 jest.mock(
     '@salesforce/apex/ObjectMetricsOverviewController.getObjectMetrics',
     () => {
-        const {
-            createApexTestWireAdapter
-        } = require('@salesforce/sfdx-lwc-jest');
+        const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
         return {
             default: createApexTestWireAdapter(jest.fn())
         };
@@ -128,9 +126,11 @@ describe('c-object-metrics-overview', () => {
         expect(board.querySelector('article')).toBeNull();
 
         let resolveRefresh;
-        refreshApex.mockReturnValueOnce(new Promise((resolve) => {
-            resolveRefresh = resolve;
-        }));
+        refreshApex.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveRefresh = resolve;
+            })
+        );
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
@@ -171,9 +171,7 @@ describe('c-object-metrics-overview', () => {
         element.shadowRoot.querySelector('button[data-key="accounts"]').click();
         await flushPromises();
 
-        element.shadowRoot
-            .querySelector('c-object-record-search')
-            .dispatchEvent(new CustomEvent('recordschanged'));
+        element.shadowRoot.querySelector('c-object-record-search').dispatchEvent(new CustomEvent('recordschanged'));
         await flushPromises();
 
         expect(refreshApex).toHaveBeenCalledTimes(1);
@@ -195,17 +193,13 @@ describe('c-object-metrics-overview', () => {
         await flushPromises();
 
         expect(refreshApex).toHaveBeenCalledTimes(1);
-        expect(
-            element.shadowRoot.querySelectorAll('lightning-spinner')
-        ).toHaveLength(1);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(1);
         expect(element.shadowRoot.querySelector('button[data-key="accounts"]').disabled).toBe(false);
 
         resolveRefresh();
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelectorAll('lightning-spinner')
-        ).toHaveLength(0);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
     });
 
     it('renders a user-facing error when refresh fails', async () => {
@@ -228,9 +222,7 @@ describe('c-object-metrics-overview', () => {
         getObjectMetrics.emit(countResponse);
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
-        expect(
-            element.shadowRoot.querySelectorAll('lightning-spinner')
-        ).toHaveLength(0);
+        expect(element.shadowRoot.querySelectorAll('lightning-spinner')).toHaveLength(0);
     });
     it('子の変更通知後に件数取得が失敗しても戻った画面で再試行できる', async () => {
         const element = createComponent();
@@ -244,9 +236,15 @@ describe('c-object-metrics-overview', () => {
         await flushPromises();
         child.dispatchEvent(new CustomEvent('back'));
         await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('件数の再取得に失敗');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            '件数の再取得に失敗'
+        );
         let finish;
-        refreshApex.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+        refreshApex.mockReturnValueOnce(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
@@ -254,9 +252,7 @@ describe('c-object-metrics-overview', () => {
         await flushPromises();
         expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
     });
-
 });
-
 
 describe('処理場所付きエラー表示', () => {
     afterEach(() => {

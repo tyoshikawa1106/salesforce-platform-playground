@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-    createCountCards,
-    normalizeMetricItems
-} from '../objectMetricsOverviewLogic';
+import { createCountCards, normalizeMetricItems } from '../objectMetricsOverviewLogic';
 
 describe('objectMetricsOverviewLogic', () => {
     it('先行表示の全カードがApexカタログの順序・キー・名前・アイコンに一致する', () => {
@@ -11,7 +8,9 @@ describe('objectMetricsOverviewLogic', () => {
         const definition = /new MetricDefinition\(\s*'([^']+)',\s*'[^']+',\s*present\('([^']+)',\s*'([^']+)'\)\s*\)/g;
         const expected = [...source.matchAll(definition)].map(([, key, label, iconName]) => ({ key, label, iconName }));
         expect(expected).toHaveLength((source.match(/new MetricDefinition\(/g) || []).length);
-        expect(createCountCards([], true).map(({ key, label, iconName }) => ({ key, label, iconName }))).toEqual(expected);
+        expect(createCountCards([], true).map(({ key, label, iconName }) => ({ key, label, iconName }))).toEqual(
+            expected
+        );
     });
 
     it('Apex応答を画面管理用の件数項目へ正規化する', () => {
@@ -28,7 +27,7 @@ describe('objectMetricsOverviewLogic', () => {
         ).toEqual([
             {
                 key: 'accounts',
-                    available: true,
+                available: true,
                 iconName: 'standard:account',
                 value: 12,
                 capped: false,
@@ -38,7 +37,10 @@ describe('objectMetricsOverviewLogic', () => {
     });
 
     it('正常なゼロ件と取得不能を区別する', () => {
-        const cards = createCountCards([{ key: 'empty', value: 0, available: true }, { key: 'unavailable', value: 0, available: false }]);
+        const cards = createCountCards([
+            { key: 'empty', value: 0, available: true },
+            { key: 'unavailable', value: 0, available: false }
+        ]);
         expect(cards[0].formattedValue).toBe('0');
         expect(cards[1].formattedValue).toBe('-');
         expect(cards[1].countTitle).toBe('-');
@@ -69,5 +71,4 @@ describe('objectMetricsOverviewLogic', () => {
             }
         ]);
     });
-
 });

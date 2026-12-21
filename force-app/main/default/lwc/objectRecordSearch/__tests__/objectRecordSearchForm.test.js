@@ -37,8 +37,7 @@ function createLayout({ heading = '基本情報', fields = [] } = {}) {
                             layoutComponents: [
                                 {
                                     apiName: field.apiName,
-                                    componentType:
-                                        field.componentType ?? 'Field'
+                                    componentType: field.componentType ?? 'Field'
                                 }
                             ]
                         }))
@@ -193,11 +192,13 @@ describe('objectRecordSearchForm', () => {
             })[0].fields
         ).toEqual([{ apiName: 'Subject', required: true }]);
 
-        expect(createFallbackFormSections({
-            objectApiName: 'Case',
-            nameFieldApiName: 'CaseNumber',
-            layoutMode: 'Edit',
-            fieldInfoByApiName: { CaseNumber: createFieldInfo({ updateable: false }) }
-        })).toEqual([]);
+        expect(
+            createFallbackFormSections({
+                objectApiName: 'Case',
+                nameFieldApiName: 'CaseNumber',
+                layoutMode: 'Edit',
+                fieldInfoByApiName: { CaseNumber: createFieldInfo({ updateable: false }) }
+            })
+        ).toEqual([]);
     });
 });

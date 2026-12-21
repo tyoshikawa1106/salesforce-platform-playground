@@ -34,7 +34,12 @@ export function createDeleteView(response, isBusy, acceptedJobId, acceptanceUnkn
     return {
         blockMessage,
         canStart: Boolean(
-            response && !acceptanceUnknown && !isBusy && !blockMessage && (!run || completed) && (!acceptedJobId || acceptedJobCompleted)
+            response &&
+            !acceptanceUnknown &&
+            !isBusy &&
+            !blockMessage &&
+            (!run || completed) &&
+            (!acceptedJobId || acceptedJobCompleted)
         ),
         hasRun: Boolean((displayedRun || acceptedJobId) && !blockMessage),
         status: STATUS_LABELS[displayedRun?.Status] || acceptedStatus,

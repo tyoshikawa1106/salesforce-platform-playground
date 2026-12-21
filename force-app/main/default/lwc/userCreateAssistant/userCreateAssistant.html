@@ -7,10 +7,17 @@
                         <lightning-icon icon-name="standard:user" size="medium" alternative-text=""></lightning-icon>
                     </div>
                     <div class="slds-media__body">
-                    <h1 lwc:ref="pageTitle" tabindex="-1" class="slds-page-header__title">ユーザー作成アシスタント</h1>
+                        <h1 lwc:ref="pageTitle" tabindex="-1" class="slds-page-header__title">
+                            ユーザー作成アシスタント
+                        </h1>
                     </div>
                     <div lwc:if={progressMessage} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="処理中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
             </div>
@@ -18,17 +25,39 @@
         <div lwc:if={progressMessage} role="status" class="slds-assistive-text">
             <span>{progressMessage}</span>
         </div>
-        <div lwc:if={createdUrl} role="status" tabindex="-1" lwc:ref="created"
-            class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" aria-hidden="true"></lightning-icon>
+        <div
+            lwc:if={createdUrl}
+            role="status"
+            tabindex="-1"
+            lwc:ref="created"
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium"
+        >
+            <lightning-icon
+                class="slds-media__figure"
+                icon-name="utility:success"
+                size="small"
+                variant="inverse"
+                aria-hidden="true"
+            ></lightning-icon>
             <div class="slds-media__body">
                 <strong>ユーザーを作成しました。</strong>
                 <a class="slds-text-link_reverse slds-m-left_x-small" href={createdUrl}>作成したユーザーを開く</a>
             </div>
         </div>
-        <div lwc:if={displayedError} role="alert" tabindex="-1" lwc:ref="errorSummary"
-            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-            <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+        <div
+            lwc:if={displayedError}
+            role="alert"
+            tabindex="-1"
+            lwc:ref="errorSummary"
+            class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+        >
+            <lightning-icon
+                class="slds-media__figure"
+                icon-name="utility:error"
+                size="x-small"
+                variant="inverse"
+                aria-hidden="true"
+            ></lightning-icon>
             <div class="slds-media__body slds-hyphenate">
                 <p lwc:if={errorHeading}><strong>{errorHeading}</strong></p>
                 <div>
@@ -61,16 +90,42 @@
                 <section class="slds-box slds-theme_default slds-m-top_medium c-options" aria-label="作成オプション">
                     <div class="slds-grid slds-wrap slds-gutters">
                         <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
-                            <lightning-input type="checkbox" name="deactivateSource" label="コピー元ユーザーを無効化する"
-                                checked={deactivateSource} disabled={disableDeactivation} onchange={handleOptionChange}></lightning-input>
-                            <lightning-input class="slds-m-top_x-small" type="checkbox" name="sendResetEmail" label="パスワードリセットメールを送信"
-                                checked={sendResetEmail} disabled={saving} onchange={handleOptionChange}></lightning-input>
+                            <lightning-input
+                                type="checkbox"
+                                name="deactivateSource"
+                                label="コピー元ユーザーを無効化する"
+                                checked={deactivateSource}
+                                disabled={disableDeactivation}
+                                onchange={handleOptionChange}
+                            ></lightning-input>
+                            <lightning-input
+                                class="slds-m-top_x-small"
+                                type="checkbox"
+                                name="sendResetEmail"
+                                label="パスワードリセットメールを送信"
+                                checked={sendResetEmail}
+                                disabled={saving}
+                                onchange={handleOptionChange}
+                            ></lightning-input>
                         </div>
                         <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
-                            <lightning-input type="checkbox" name="copyPermissionSets" label="権限セットを引き継ぐ"
-                                checked={copyPermissionSets} disabled={saving} onchange={handleOptionChange}></lightning-input>
-                            <lightning-input class="slds-m-top_x-small" type="checkbox" name="copyPermissionSetGroups" label="権限セットグループを引き継ぐ"
-                                checked={copyPermissionSetGroups} disabled={saving} onchange={handleOptionChange}></lightning-input>
+                            <lightning-input
+                                type="checkbox"
+                                name="copyPermissionSets"
+                                label="権限セットを引き継ぐ"
+                                checked={copyPermissionSets}
+                                disabled={saving}
+                                onchange={handleOptionChange}
+                            ></lightning-input>
+                            <lightning-input
+                                class="slds-m-top_x-small"
+                                type="checkbox"
+                                name="copyPermissionSetGroups"
+                                label="権限セットグループを引き継ぐ"
+                                checked={copyPermissionSetGroups}
+                                disabled={saving}
+                                onchange={handleOptionChange}
+                            ></lightning-input>
                         </div>
                     </div>
                 </section>
@@ -81,43 +136,167 @@
                             <template for:each={panel.rows} for:item="line">
                                 <div key={line.key} class={line.className}>
                                     <template for:each={line.cells} for:item="row">
-                                        <div key={row.key} class="slds-has-flexi-truncate" data-matching-unique={row.matchingUnique} data-missing-required={row.missingRequired}>
-                                            <h3 lwc:if={row.section} class="slds-section__title slds-theme_shade slds-m-top_x-small slds-p-horizontal_small slds-p-vertical_x-small">{row.title}</h3>
-                                            <h4 lwc:elseif={row.group} class="slds-text-heading_small slds-m-top_x-small slds-p-bottom_xx-small slds-border_bottom">{row.title}</h4>
+                                        <div
+                                            key={row.key}
+                                            class="slds-has-flexi-truncate"
+                                            data-matching-unique={row.matchingUnique}
+                                            data-missing-required={row.missingRequired}
+                                        >
+                                            <h3
+                                                lwc:if={row.section}
+                                                class="slds-section__title slds-theme_shade slds-m-top_x-small slds-p-horizontal_small slds-p-vertical_x-small"
+                                            >
+                                                {row.title}
+                                            </h3>
+                                            <h4
+                                                lwc:elseif={row.group}
+                                                class="slds-text-heading_small slds-m-top_x-small slds-p-bottom_xx-small slds-border_bottom"
+                                            >
+                                                {row.title}
+                                            </h4>
                                             <hr lwc:elseif={row.divider} class="slds-m-vertical_x-small" />
-                                            <p lwc:elseif={row.empty} class="slds-text-color_weak slds-p-around_small">表示できる項目はありません。</p>
+                                            <p lwc:elseif={row.empty} class="slds-text-color_weak slds-p-around_small">
+                                                表示できる項目はありません。
+                                            </p>
                                             <template lwc:elseif={row.readOnlyCheckbox}>
-                                                <lightning-input type="checkbox" label={row.label} checked={row.checked} variant="label-stacked" read-only></lightning-input>
-                                                <span lwc:if={row.pendingDeactivation} class="slds-text-body_small">無効（保存時）</span>
+                                                <lightning-input
+                                                    type="checkbox"
+                                                    label={row.label}
+                                                    checked={row.checked}
+                                                    variant="label-stacked"
+                                                    read-only
+                                                ></lightning-input>
+                                                <span lwc:if={row.pendingDeactivation} class="slds-text-body_small"
+                                                    >無効（保存時）</span
+                                                >
                                             </template>
                                             <dl lwc:elseif={row.readOnly} class="slds-form-element">
                                                 <dt class="slds-form-element__label">{row.label}</dt>
                                                 <dd class="slds-form-element__static slds-hyphenate">
-                                                    <lightning-formatted-rich-text lwc:if={row.richText} value={row.display}></lightning-formatted-rich-text>
+                                                    <lightning-formatted-rich-text
+                                                        lwc:if={row.richText}
+                                                        value={row.display}
+                                                    ></lightning-formatted-rich-text>
                                                     <span lwc:else>{row.display}</span>
                                                 </dd>
                                             </dl>
-                                            <lightning-combobox lwc:elseif={row.picklist} label={row.label} value={row.value} options={row.options}
-                                                required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-combobox>
-                                            <lightning-input-rich-text lwc:elseif={row.richText} label={row.label} label-visible value={row.value} disabled-categories="INSERT_CONTENT"
-                                                required={row.required} data-rich="true" data-limit={row.maxLength} data-side={panel.side} data-name={row.name}
-                                                disabled={saving} onchange={handleFieldChange}></lightning-input-rich-text>
-                                            <div lwc:elseif={row.textarea} class="c-textarea-control" data-locked={saving}>
-                                                <lightning-textarea label={row.label} value={row.value} max-length={row.maxLength}
-                                                    required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-textarea>
+                                            <lightning-combobox
+                                                lwc:elseif={row.picklist}
+                                                label={row.label}
+                                                value={row.value}
+                                                options={row.options}
+                                                required={row.required}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-combobox>
+                                            <lightning-input-rich-text
+                                                lwc:elseif={row.richText}
+                                                label={row.label}
+                                                label-visible
+                                                value={row.value}
+                                                disabled-categories="INSERT_CONTENT"
+                                                required={row.required}
+                                                data-rich="true"
+                                                data-limit={row.maxLength}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-input-rich-text>
+                                            <div
+                                                lwc:elseif={row.textarea}
+                                                class="c-textarea-control"
+                                                data-locked={saving}
+                                            >
+                                                <lightning-textarea
+                                                    label={row.label}
+                                                    value={row.value}
+                                                    max-length={row.maxLength}
+                                                    required={row.required}
+                                                    data-side={panel.side}
+                                                    data-name={row.name}
+                                                    disabled={saving}
+                                                    onchange={handleFieldChange}
+                                                ></lightning-textarea>
                                             </div>
-                                            <lightning-dual-listbox lwc:elseif={row.multi} label={row.label} source-label="選択可能" selected-label="選択済み" size="4" disable-reordering value={row.value} options={row.options}
-                                                required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-dual-listbox>
-                                            <lightning-record-picker lwc:elseif={row.reference} label={row.label} value={row.value} object-api-name={row.referenceTo}
-                                                required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange} onerror={handleLookupError}></lightning-record-picker>
-                                            <lightning-input lwc:elseif={row.idInput} type="text" label={row.label} value={row.value} pattern="[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?"
-                                                placeholder="参照先のレコード ID" required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-input>
-                                            <lightning-input lwc:elseif={row.checkbox} type="checkbox" label={row.label} checked={row.checked} variant="label-stacked"
-                                                data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-input>
-                                            <lightning-input lwc:else type={row.inputType} label={row.label} value={row.value} max-length={row.maxLength} step={row.step}
-                                                required={row.required} data-side={panel.side} data-name={row.name} disabled={saving} onchange={handleFieldChange}></lightning-input>
-                                            <p lwc:if={row.missingRequired} class="slds-text-body_small slds-m-top_xx-small">必須項目です。入力してください。</p>
-                                            <p lwc:elseif={row.matchingUnique} class="slds-text-body_small slds-m-top_xx-small">{panel.matchHint}</p>
+                                            <lightning-dual-listbox
+                                                lwc:elseif={row.multi}
+                                                label={row.label}
+                                                source-label="選択可能"
+                                                selected-label="選択済み"
+                                                size="4"
+                                                disable-reordering
+                                                value={row.value}
+                                                options={row.options}
+                                                required={row.required}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-dual-listbox>
+                                            <lightning-record-picker
+                                                lwc:elseif={row.reference}
+                                                label={row.label}
+                                                value={row.value}
+                                                object-api-name={row.referenceTo}
+                                                required={row.required}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                                onerror={handleLookupError}
+                                            ></lightning-record-picker>
+                                            <lightning-input
+                                                lwc:elseif={row.idInput}
+                                                type="text"
+                                                label={row.label}
+                                                value={row.value}
+                                                pattern="[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?"
+                                                placeholder="参照先のレコード ID"
+                                                required={row.required}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-input>
+                                            <lightning-input
+                                                lwc:elseif={row.checkbox}
+                                                type="checkbox"
+                                                label={row.label}
+                                                checked={row.checked}
+                                                variant="label-stacked"
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-input>
+                                            <lightning-input
+                                                lwc:else
+                                                type={row.inputType}
+                                                label={row.label}
+                                                value={row.value}
+                                                max-length={row.maxLength}
+                                                step={row.step}
+                                                required={row.required}
+                                                data-side={panel.side}
+                                                data-name={row.name}
+                                                disabled={saving}
+                                                onchange={handleFieldChange}
+                                            ></lightning-input>
+                                            <p
+                                                lwc:if={row.missingRequired}
+                                                class="slds-text-body_small slds-m-top_xx-small"
+                                            >
+                                                必須項目です。入力してください。
+                                            </p>
+                                            <p
+                                                lwc:elseif={row.matchingUnique}
+                                                class="slds-text-body_small slds-m-top_xx-small"
+                                            >
+                                                {panel.matchHint}
+                                            </p>
                                         </div>
                                     </template>
                                 </div>
@@ -129,14 +308,24 @@
                     </div>
                 </div>
                 <footer class="slds-box slds-theme_default slds-m-top_medium slds-text-align_right">
-                    <lightning-button label={saveLabel} variant="brand" disabled={saving} onclick={handleSave}></lightning-button>
+                    <lightning-button
+                        label={saveLabel}
+                        variant="brand"
+                        disabled={saving}
+                        onclick={handleSave}
+                    ></lightning-button>
                 </footer>
             </template>
-
         </template>
     </main>
     <template lwc:if={confirmationSections}>
-        <section class="slds-modal slds-fade-in-open" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" onkeydown={handleConfirmationKey}>
+        <section
+            class="slds-modal slds-fade-in-open"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            onkeydown={handleConfirmationKey}
+        >
             <div class="slds-modal__container">
                 <header class="slds-modal__header">
                     <h2 id="confirmation-title" class="slds-text-heading_small">ユーザーの作成を確認</h2>
@@ -146,21 +335,42 @@
                         <section key={section.title} class="slds-p-vertical_medium slds-border_top">
                             <h3 class="slds-text-title_bold">{section.title}</h3>
                             <dl>
-                                <div for:each={section.rows} for:item="row" key={row.label} class="c-confirmation-row slds-m-top_x-small">
+                                <div
+                                    for:each={section.rows}
+                                    for:item="row"
+                                    key={row.label}
+                                    class="c-confirmation-row slds-m-top_x-small"
+                                >
                                     <dt>{row.label}</dt>
                                     <dd class="slds-m-around_none">
-                                        <lightning-input lwc:if={row.checkbox} type="checkbox" label={row.label} variant="label-hidden" checked={row.checked} read-only tabindex="-1"></lightning-input>
+                                        <lightning-input
+                                            lwc:if={row.checkbox}
+                                            type="checkbox"
+                                            label={row.label}
+                                            variant="label-hidden"
+                                            checked={row.checked}
+                                            read-only
+                                            tabindex="-1"
+                                        ></lightning-input>
                                         <span lwc:else>{row.value}</span>
                                     </dd>
                                 </div>
                             </dl>
-                            <p lwc:if={section.deactivating} class="slds-m-top_small"><strong>作成時にコピー元の変更を保存し、無効化します。</strong></p>
+                            <p lwc:if={section.deactivating} class="slds-m-top_small">
+                                <strong>作成時にコピー元の変更を保存し、無効化します。</strong>
+                            </p>
                         </section>
                     </template>
                 </div>
                 <footer class="slds-modal__footer">
                     <lightning-button lwc:ref="cancel" label="キャンセル" onclick={returnToPageTop}></lightning-button>
-                    <lightning-button lwc:ref="confirm" class="slds-m-left_small" label="保存" variant="brand" onclick={handleConfirmedSave}></lightning-button>
+                    <lightning-button
+                        lwc:ref="confirm"
+                        class="slds-m-left_small"
+                        label="保存"
+                        variant="brand"
+                        onclick={handleConfirmedSave}
+                    ></lightning-button>
                 </footer>
             </div>
         </section>

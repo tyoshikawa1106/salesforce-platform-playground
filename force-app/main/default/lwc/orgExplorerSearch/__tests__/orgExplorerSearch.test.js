@@ -119,9 +119,9 @@ it('選択済みロールを幅いっぱいのSLDS入力とアイコンで表示
     const selected = element.shadowRoot.querySelector('[role="combobox"][aria-readonly="true"]');
     expect(selected.textContent.trim()).toBe('経理部');
     expect(selected.classList.contains('slds-input_faux')).toBe(true);
-    expect(element.shadowRoot.querySelector('.slds-combobox__input-entity-icon c-lookup-object-icon').objectApiName).toBe(
-        'UserRole'
-    );
+    expect(
+        element.shadowRoot.querySelector('.slds-combobox__input-entity-icon c-lookup-object-icon').objectApiName
+    ).toBe('UserRole');
     await expect(element).toBeAccessible();
     element.results = roles;
     selected.click();
@@ -206,9 +206,7 @@ it.each(['ROLE', 'MANAGER'])('選択前後とも見えるラベルを設けず�
     expect(label.textContent).toBe(mode === 'MANAGER' ? '表示上司' : '表示ロール');
     const searchIcon = element.shadowRoot.querySelector('span.slds-input__icon_right lightning-icon');
     expect(searchIcon.iconName).toBe('utility:search');
-    expect(searchIcon.alternativeText).toBe(
-        mode === 'MANAGER' ? '上司検索' : 'ロール検索'
-    );
+    expect(searchIcon.alternativeText).toBe(mode === 'MANAGER' ? '上司検索' : 'ロール検索');
     expect(element.shadowRoot.querySelector('.slds-form-element__label')).toBeNull();
     expect(element.shadowRoot.querySelector('[role="combobox"]').getAttribute('aria-labelledby')).toBe(label.id);
     await expect(element).toBeAccessible();

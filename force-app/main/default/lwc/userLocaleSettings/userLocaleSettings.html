@@ -1,18 +1,46 @@
 <template>
     <lightning-card title="言語・地域" icon-name="utility:world">
-        <div lwc:if={isBusy} slot="actions" class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small">
-            <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+        <div
+            lwc:if={isBusy}
+            slot="actions"
+            class="slds-is-relative slds-show_inline-block slds-align-middle slds-p-around_medium slds-m-right_small"
+        >
+            <lightning-spinner
+                alternative-text="処理中"
+                size="small"
+                variant="brand"
+                style="background: transparent; pointer-events: none"
+            ></lightning-spinner>
         </div>
         <template lwc:if={isEditing}>
-            <lightning-button slot="actions" label="キャンセル" onclick={handleCancel} disabled={isBusy}></lightning-button>
+            <lightning-button
+                slot="actions"
+                label="キャンセル"
+                onclick={handleCancel}
+                disabled={isBusy}
+            ></lightning-button>
         </template>
         <template lwc:else>
-            <lightning-button slot="actions" label="編集" onclick={handleEdit} disabled={editDisabled}></lightning-button>
+            <lightning-button
+                slot="actions"
+                label="編集"
+                onclick={handleEdit}
+                disabled={editDisabled}
+            ></lightning-button>
         </template>
         <div class="slds-p-horizontal_medium slds-p-bottom_small" aria-busy={isBusy}>
             <template lwc:if={errorMessage}>
-                <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+                <div
+                    role="alert"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
                     <div class="slds-media__body slds-hyphenate">
                         <template lwc:if={errorMessagePreview}>
                             <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
@@ -27,9 +55,20 @@
                 </div>
             </template>
             <template lwc:if={showReadOnlyMessage}>
-                <p role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                    <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
-                    <span class="slds-media__body slds-hyphenate">言語・地域を変更する権限が必要です。システム管理者にお問い合わせください。</span>
+                <p
+                    role="alert"
+                    class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                >
+                    <lightning-icon
+                        class="slds-media__figure"
+                        icon-name="utility:error"
+                        size="x-small"
+                        variant="inverse"
+                        aria-hidden="true"
+                    ></lightning-icon>
+                    <span class="slds-media__body slds-hyphenate"
+                        >言語・地域を変更する権限が必要です。システム管理者にお問い合わせください。</span
+                    >
                 </p>
             </template>
             <template lwc:if={showRetry}>
@@ -37,10 +76,36 @@
             </template>
             <template lwc:if={isLoaded}>
                 <template lwc:if={isEditing}>
-                    <lightning-combobox name="language" label="言語" value={language} options={languageOptions} onchange={handleLanguageChange} disabled={isBusy} required></lightning-combobox>
-                    <lightning-combobox class="slds-m-top_small" name="locale" label="地域" placeholder="地域を選択" value={locale} options={localeOptions} onchange={handleLocaleChange} disabled={isBusy} required></lightning-combobox>
-                    <p class="slds-m-top_small slds-text-color_weak">言語を変更すると地域を自動設定します。地域は個別に変更できます。保存後に画面を再読み込みします。</p>
-                    <lightning-button class="slds-m-top_medium slds-show" label="保存" variant="brand" onclick={handleSave} disabled={isBusy}></lightning-button>
+                    <lightning-combobox
+                        name="language"
+                        label="言語"
+                        value={language}
+                        options={languageOptions}
+                        onchange={handleLanguageChange}
+                        disabled={isBusy}
+                        required
+                    ></lightning-combobox>
+                    <lightning-combobox
+                        class="slds-m-top_small"
+                        name="locale"
+                        label="地域"
+                        placeholder="地域を選択"
+                        value={locale}
+                        options={localeOptions}
+                        onchange={handleLocaleChange}
+                        disabled={isBusy}
+                        required
+                    ></lightning-combobox>
+                    <p class="slds-m-top_small slds-text-color_weak">
+                        言語を変更すると地域を自動設定します。地域は個別に変更できます。保存後に画面を再読み込みします。
+                    </p>
+                    <lightning-button
+                        class="slds-m-top_medium slds-show"
+                        label="保存"
+                        variant="brand"
+                        onclick={handleSave}
+                        disabled={isBusy}
+                    ></lightning-button>
                 </template>
                 <template lwc:else>
                     <dl>

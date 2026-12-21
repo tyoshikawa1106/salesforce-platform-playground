@@ -1,7 +1,4 @@
-import {
-    createProfile,
-    formatCaseCount
-} from '../caseContactProfileLogic';
+import { createProfile, formatCaseCount } from '../caseContactProfileLogic';
 
 describe('caseContactProfileLogic', () => {
     it('ContactとCase Accountを優先してプロフィールを生成する', () => {

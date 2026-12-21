@@ -15,9 +15,7 @@ jest.mock(
 jest.mock(
     '@salesforce/apex/AccountDataQualityScanController.getLatestScan',
     () => {
-        const {
-            createApexTestWireAdapter
-        } = require('@salesforce/sfdx-lwc-jest');
+        const { createApexTestWireAdapter } = require('@salesforce/sfdx-lwc-jest');
         return {
             default: createApexTestWireAdapter(jest.fn())
         };
@@ -25,11 +23,9 @@ jest.mock(
     { virtual: true }
 );
 
-jest.mock(
-    '@salesforce/apex/AccountDataQualityScanController.startScan',
-    () => ({ default: jest.fn() }),
-    { virtual: true }
-);
+jest.mock('@salesforce/apex/AccountDataQualityScanController.startScan', () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 const runningScan = {
     scanId: 'a00000000000001AAA',
@@ -90,12 +86,8 @@ describe('c-account-data-quality-scan', () => {
         getLatestScan.emit(null);
         await flushPromises();
 
-        expect(element.shadowRoot.textContent).toContain(
-            'スキャン履歴はありません。'
-        );
-        expect(
-            element.shadowRoot.querySelector('lightning-button').disabled
-        ).toBe(false);
+        expect(element.shadowRoot.textContent).toContain('スキャン履歴はありません。');
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
         await expect(element).toBeAccessible();
     });
 
@@ -107,12 +99,8 @@ describe('c-account-data-quality-scan', () => {
 
         expect(element.shadowRoot.textContent).toContain('処理中');
         expect(element.shadowRoot.querySelectorAll('article')).toHaveLength(5);
-        expect(
-            element.shadowRoot.querySelector('lightning-progress-bar').value
-        ).toBe(50);
-        expect(
-            element.shadowRoot.querySelector('lightning-button').disabled
-        ).toBe(true);
+        expect(element.shadowRoot.querySelector('lightning-progress-bar').value).toBe(50);
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
         await expect(element).toBeAccessible();
     });
 
@@ -127,9 +115,7 @@ describe('c-account-data-quality-scan', () => {
         });
         await flushPromises();
 
-        expect(
-            element.shadowRoot.querySelector('lightning-button').disabled
-        ).toBe(false);
+        expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
     });
 
     it('開始操作後に成功を通知して状態を更新する', async () => {
@@ -164,9 +150,7 @@ describe('c-account-data-quality-scan', () => {
         await flushPromises();
 
         expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).not.toBeNull();
-        expect(element.shadowRoot.textContent).toContain(
-            '実行中のスキャンがあります。'
-        );
+        expect(element.shadowRoot.textContent).toContain('実行中のスキャンがあります。');
         expect(toastHandler.mock.calls[0][0].detail.variant).toBe('error');
     });
 
@@ -214,7 +198,9 @@ describe('c-account-data-quality-scan', () => {
         await flushPromises();
         expect(toast.mock.calls.map(([event]) => event.detail.variant)).toEqual(['success']);
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain('スキャン状態を取得できませんでした。権限設定を確認してください。');
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            'スキャン状態を取得できませんでした。権限設定を確認してください。'
+        );
         expect(element.shadowRoot.querySelector('lightning-button-icon').disabled).toBe(false);
         refreshApex.mockImplementationOnce(async () => {
             getLatestScan.emit({ ...runningScan, status: 'Completed' });
@@ -226,24 +212,26 @@ describe('c-account-data-quality-scan', () => {
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(false);
     });
 
-    it.each(['取引先の参照権限が必要です。システム管理者にお問い合わせください。', 'スキャン結果の参照権限が必要です。システム管理者にお問い合わせください。'])(
-        '権限不足を表示して結果と開始操作を抑止する: %s',
-        async (accessErrorMessage) => {
-            const element = createComponent();
-            getLatestScan.emit({ accessErrorMessage });
-            await flushPromises();
+    it.each([
+        '取引先の参照権限が必要です。システム管理者にお問い合わせください。',
+        'スキャン結果の参照権限が必要です。システム管理者にお問い合わせください。'
+    ])('権限不足を表示して結果と開始操作を抑止する: %s', async (accessErrorMessage) => {
+        const element = createComponent();
+        getLatestScan.emit({ accessErrorMessage });
+        await flushPromises();
 
-            expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(accessErrorMessage);
-            expect(element.shadowRoot.textContent).not.toContain('スキャン履歴はありません。');
-            expect(element.shadowRoot.querySelectorAll('article')).toHaveLength(0);
-            const startButton = element.shadowRoot.querySelector('lightning-button');
-            expect(startButton.disabled).toBe(true);
-            startButton.click();
-            await flushPromises();
-            expect(startScan).not.toHaveBeenCalled();
-            await expect(element).toBeAccessible();
-        }
-    );
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            accessErrorMessage
+        );
+        expect(element.shadowRoot.textContent).not.toContain('スキャン履歴はありません。');
+        expect(element.shadowRoot.querySelectorAll('article')).toHaveLength(0);
+        const startButton = element.shadowRoot.querySelector('lightning-button');
+        expect(startButton.disabled).toBe(true);
+        startButton.click();
+        await flushPromises();
+        expect(startScan).not.toHaveBeenCalled();
+        await expect(element).toBeAccessible();
+    });
 
     it('状態更新で権限不足になったら古い結果を消し、回復後は履歴なし表示へ復帰する', async () => {
         const element = createComponent();
@@ -257,7 +245,9 @@ describe('c-account-data-quality-scan', () => {
         element.shadowRoot.querySelector('lightning-button-icon').click();
         await flushPromises();
         await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(accessErrorMessage);
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            accessErrorMessage
+        );
         expect(element.shadowRoot.querySelectorAll('article')).toHaveLength(0);
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
 
@@ -281,13 +271,14 @@ describe('c-account-data-quality-scan', () => {
         element.shadowRoot.querySelector('lightning-button').click();
         await flushPromises();
         await flushPromises();
-        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(accessErrorMessage);
+        expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
+            accessErrorMessage
+        );
         expect(element.shadowRoot.querySelector('lightning-button').disabled).toBe(true);
         expect(element.shadowRoot.textContent).not.toContain('スキャン履歴はありません。');
         expect(toastHandler).not.toHaveBeenCalled();
         expect(refreshApex).not.toHaveBeenCalled();
     });
-
 
     it('開始応答が不明なら状態の再取得に成功するまで再送を防ぐ', async () => {
         const element = createComponent();

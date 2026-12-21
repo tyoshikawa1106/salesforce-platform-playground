@@ -35,9 +35,7 @@ test('スコープの指定を省き、公開用の PKCE 値を認可に渡す',
 });
 
 test('登録済みコールバックのクエリを保持した認可コードを一度だけデコードする', () => {
-    expect(readAuthorizationCallback(CALLBACK + '&code=test%2B%25', CALLBACK)).toBe(
-        'test+%'
-    );
+    expect(readAuthorizationCallback(CALLBACK + '&code=test%2B%25', CALLBACK)).toBe('test+%');
 });
 
 test.each([

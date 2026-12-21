@@ -103,7 +103,11 @@ it('上司カードに参照できる部署・役職・ロールを表示し、�
         role: { name: '営業ロール', state: 'VALUE' }
     };
     const element = createElement('c-org-explorer-card', { is: OrgExplorerCard });
-    element.node = buildView(graphFor(node), 'MANAGER', { department: '所属組織', title: '職名', role: '割当ロール' }).rows[0];
+    element.node = buildView(graphFor(node), 'MANAGER', {
+        department: '所属組織',
+        title: '職名',
+        role: '割当ロール'
+    }).rows[0];
     document.body.appendChild(element);
     expect(element.shadowRoot.textContent).toContain('所属組織：営業部');
     expect(element.shadowRoot.textContent).toContain('職名：営業部長');

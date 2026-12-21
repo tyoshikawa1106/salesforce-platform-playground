@@ -10,15 +10,30 @@
                         <h1 class="slds-page-header__title">取引先一括削除</h1>
                     </div>
                     <div lwc:if={isBusy} class="slds-is-relative slds-no-flex slds-p-around_medium">
-                        <lightning-spinner alternative-text="処理中" size="small" variant="brand" style="background: transparent; pointer-events: none;"></lightning-spinner>
+                        <lightning-spinner
+                            alternative-text="処理中"
+                            size="small"
+                            variant="brand"
+                            style="background: transparent; pointer-events: none"
+                        ></lightning-spinner>
                     </div>
                 </div>
             </div>
         </header>
 
         <template lwc:if={clientError}>
-            <div data-client-error class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium" role="alert">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                data-client-error
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <p>画面処理でエラーが発生しました。</p>
                     <p>処理場所：{clientError.location}</p>
@@ -27,8 +42,17 @@
             </div>
         </template>
         <template lwc:if={view.blockMessage}>
-            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                role="alert"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={viewBlockmessagePreview}>
                         <p lwc:if={viewBlockmessagePreview.summary}>{viewBlockmessagePreview.summary}</p>
@@ -43,8 +67,17 @@
             </div>
         </template>
         <template lwc:if={errorMessage}>
-            <div role="alert" class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:error" size="x-small" variant="inverse" aria-hidden="true"></lightning-icon>
+            <div
+                role="alert"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
                 <div class="slds-media__body slds-hyphenate">
                     <template lwc:if={errorMessagePreview}>
                         <p lwc:if={errorMessagePreview.summary}>{errorMessagePreview.summary}</p>
@@ -59,8 +92,17 @@
             </div>
         </template>
         <template lwc:if={view.message}>
-            <div role="status" class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium">
-                <lightning-icon class="slds-media__figure" icon-name="utility:success" size="small" variant="inverse" alternative-text=""></lightning-icon>
+            <div
+                role="status"
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_success slds-m-vertical_medium"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:success"
+                    size="small"
+                    variant="inverse"
+                    alternative-text=""
+                ></lightning-icon>
                 <p class="slds-media__body slds-hyphenate">{view.message}</p>
             </div>
         </template>
@@ -81,11 +123,15 @@
                     disabled={isBusy}
                 ></lightning-button>
             </div>
-            <p class="slds-m-top_small">「実行状況を確認」で最新の処理状態を取得します。処理状態は自動更新されません。</p>
+            <p class="slds-m-top_small">
+                「実行状況を確認」で最新の処理状態を取得します。処理状態は自動更新されません。
+            </p>
             <div aria-live="polite" class="slds-m-top_medium">
                 <template lwc:if={view.jobId}><p>ジョブID: {view.jobId}</p></template>
                 <template lwc:if={view.hasRun}>
-                    <p class="slds-m-bottom_x-small"><span class="slds-text-title">処理状態: </span><span class="slds-badge">{view.status}</span></p>
+                    <p class="slds-m-bottom_x-small">
+                        <span class="slds-text-title">処理状態: </span><span class="slds-badge">{view.status}</span>
+                    </p>
                     <p>削除件数は結果メールを確認してください。ジョブの完了は全件の削除成功を意味しません。</p>
                 </template>
             </div>

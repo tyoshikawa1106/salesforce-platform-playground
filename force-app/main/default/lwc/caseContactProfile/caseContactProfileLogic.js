@@ -38,17 +38,9 @@ export function createProfile({
     // Contact設定時だけFAX番号を使用
     const resolvedFax = contactId ? contactFax : undefined;
     // 会社の優先順位に応じて会社名を解決
-    const companyName = caseAccountId
-        ? caseAccountName
-        : contactAccountId
-          ? contactAccountName
-          : suppliedCompany;
+    const companyName = caseAccountId ? caseAccountName : contactAccountId ? contactAccountName : suppliedCompany;
     // Account参照がある場合だけ優先順位に応じてWebサイトを解決
-    const website = caseAccountId
-        ? caseAccountWebsite
-        : contactAccountId
-          ? contactAccountWebsite
-          : undefined;
+    const website = caseAccountId ? caseAccountWebsite : contactAccountId ? contactAccountWebsite : undefined;
 
     // テンプレートとwireが利用するプロフィール状態を返却
     return {

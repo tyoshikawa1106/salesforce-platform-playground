@@ -1,7 +1,4 @@
-import {
-    createPdfPageReference,
-    isAccountRecordId
-} from '../accountPdfExportLogic';
+import { createPdfPageReference, isAccountRecordId } from '../accountPdfExportLogic';
 
 describe('accountPdfExportLogic', () => {
     it('accepts 15 and 18 character Account IDs', () => {

@@ -1,10 +1,6 @@
 import { createDiagnosticDetails } from 'c/lwcDiagnosticUtils';
 import { reduceErrors } from 'c/salesforceApiUtils';
-import {
-    createColumns,
-    createDisplayRow,
-    getSortFieldApiName
-} from './objectRecordSearchDisplay';
+import { createColumns, createDisplayRow, getSortFieldApiName } from './objectRecordSearchDisplay';
 import {
     FORM_MODE_FILE_UPLOAD,
     FORM_MODE_RECORD,
@@ -86,14 +82,9 @@ export function createSearchSuccessState(data, currentPageSize) {
     // 対象オブジェクトの権限と表示設定を取得
     const config = data.config;
     // Apex Wrapperをdatatable用の平坦な行へ変換
-    const rows = (data.records ?? []).map((record) =>
-        createDisplayRow(record, config?.displayFields)
-    );
+    const rows = (data.records ?? []).map((record) => createDisplayRow(record, config?.displayFields));
     // Apex応答のページ情報を画面状態へ変換
-    const paginationState = createPaginationStateFromResponse(
-        data,
-        currentPageSize
-    );
+    const paginationState = createPaginationStateFromResponse(data, currentPageSize);
     // 一覧、ページング、エラー解除を1つの状態として返却
     return {
         // 対象オブジェクトの設定を保持
@@ -116,14 +107,9 @@ export function createSearchSuccessState(data, currentPageSize) {
  */
 export function createSearchFailureState(error) {
     // 権限エラーと一般エラーで利用者の次操作を分ける
-    const errorTitle = isAccessError(error)
-        ? 'アクセス権限を確認してください'
-        : 'レコード一覧を読み込めませんでした';
+    const errorTitle = isAccessError(error) ? 'アクセス権限を確認してください' : 'レコード一覧を読み込めませんでした';
     // Salesforceエラーを利用者向け文言へ変換
-    const errorMessage = reduceErrors(
-        error,
-        'レコード一覧を読み込めませんでした。'
-    );
+    const errorMessage = reduceErrors(error, 'レコード一覧を読み込めませんでした。');
     // 古い一覧とページ情報を残さないエラー状態を返却
     return {
         // 以前取得した表示行を破棄
@@ -187,28 +173,19 @@ export function createSortSearchState({ fieldName, sortDirection }) {
 /**
  * フォーム取得条件
  */
-export function createFormWireState({
-    config,
-    objectInfoResult,
-    formRecordId
-}) {
+export function createFormWireState({ config, objectInfoResult, formRecordId }) {
     // 対象オブジェクト固有のフォーム操作方式を取得
     const objectUiCapability = getObjectUiCapability(config?.objectApiName);
     // 対象がファイルアップロード方式か判定
-    const isFileUploadObject =
-        objectUiCapability.formMode === FORM_MODE_FILE_UPLOAD;
+    const isFileUploadObject = objectUiCapability.formMode === FORM_MODE_FILE_UPLOAD;
     // API名取得済みかつレコードフォーム対応の場合だけ有効化
-    const isRecordFormObject = Boolean(config?.objectApiName) &&
-        objectUiCapability.formMode === FORM_MODE_RECORD;
+    const isRecordFormObject = Boolean(config?.objectApiName) && objectUiCapability.formMode === FORM_MODE_RECORD;
     // レコードIDの有無でレイアウト取得モードを決定
     const layoutMode = formRecordId ? 'Edit' : 'Create';
     // 標準フォーム非対応オブジェクトではlayout wireを無効化
-    const layoutObjectApiName = isRecordFormObject
-        ? config.objectApiName
-        : undefined;
+    const layoutObjectApiName = isRecordFormObject ? config.objectApiName : undefined;
     // getObjectInfo取得前または失敗時はレコードタイプを指定しない
-    const defaultRecordTypeId =
-        objectInfoResult?.data?.defaultRecordTypeId;
+    const defaultRecordTypeId = objectInfoResult?.data?.defaultRecordTypeId;
 
     // UI API wireの再実行条件だけを含む状態を返却
     return {
@@ -251,19 +228,13 @@ export function createFormViewState({
     formWireState
 }) {
     // wire用の軽量状態からフォーム方式とレイアウト条件を取得
-    const {
-        isFileUploadObject,
-        isRecordFormObject,
-        objectUiCapability
-    } = formWireState;
+    const { isFileUploadObject, isRecordFormObject, objectUiCapability } = formWireState;
     // 作成レイアウトの応答待ちを編集と独立して判定
     const isCreateLayoutLoading = Boolean(
         isRecordFormObject && !createLayoutResult?.data && !createLayoutResult?.error
     );
     // 編集レイアウトの応答待ちを作成と独立して判定
-    const isEditLayoutLoading = Boolean(
-        isRecordFormObject && !editLayoutResult?.data && !editLayoutResult?.error
-    );
+    const isEditLayoutLoading = Boolean(isRecordFormObject && !editLayoutResult?.data && !editLayoutResult?.error);
     // 作成権限と作成レイアウトから入力セクションを生成
     const createSections = createFormSections({
         config,
@@ -286,15 +257,12 @@ export function createFormViewState({
     const formLayoutResult = formRecordId ? editLayoutResult : createLayoutResult;
     // 操作権限のあるモードで入力可能項目がない場合に案内
     const shouldShowFormFieldMessage = Boolean(
-        isRecordFormObject && (
-            (config?.createable && !isCreateLayoutLoading && createSections.length === 0) ||
-            (config?.updateable && !isEditLayoutLoading && editSections.length === 0)
-        )
+        isRecordFormObject &&
+        ((config?.createable && !isCreateLayoutLoading && createSections.length === 0) ||
+            (config?.updateable && !isEditLayoutLoading && editSections.length === 0))
     );
     // 検索設定取得後だけオブジェクト固有の案内を使用
-    const formCapabilityMessage = config?.objectApiName
-        ? objectUiCapability.message
-        : undefined;
+    const formCapabilityMessage = config?.objectApiName ? objectUiCapability.message : undefined;
     // 権限とフォーム対応状況から利用者向け案内を生成
     const accessMessages = createAccessMessages({
         // Apexが返した権限設定を渡す
@@ -325,17 +293,11 @@ export function createFormViewState({
         createUnavailable: isFileUploadObject
             ? false
             : Boolean(
-                  !isRecordFormObject ||
-                      isCreateLayoutLoading ||
-                      !config?.createable ||
-                      createSections.length === 0
+                  !isRecordFormObject || isCreateLayoutLoading || !config?.createable || createSections.length === 0
               ),
         // 処理中状態を除く行編集不可条件を保持
         editUnavailable: Boolean(
-            !isRecordFormObject ||
-                isEditLayoutLoading ||
-                !config?.updateable ||
-                editSections.length === 0
+            !isRecordFormObject || isEditLayoutLoading || !config?.updateable || editSections.length === 0
         ),
         // ファイルアップロード方式か保持
         isFileUploadObject,
@@ -355,13 +317,7 @@ export function createFormViewState({
 /**
  * フォームのセクション構成
  */
-function createFormSections({
-    config,
-    objectInfoResult,
-    formLayoutResult,
-    isRecordFormObject,
-    layoutMode
-}) {
+function createFormSections({ config, objectInfoResult, formLayoutResult, isRecordFormObject, layoutMode }) {
     // 標準フォーム非対応オブジェクトでは項目を返さない
     if (!isRecordFormObject) {
         // フォームなしの状態を空配列で返却
@@ -432,9 +388,7 @@ function isAccessError(error) {
     }
 
     // 状態コードがないエラーは一般化メッセージ内の標準語句で判定
-    return reduceErrors(error, '')
-        .toLowerCase()
-        .includes('insufficient access');
+    return reduceErrors(error, '').toLowerCase().includes('insufficient access');
 }
 /**
  * 画面のファイル名を固定した診断情報の生成
@@ -448,12 +402,8 @@ export function createToastMessage(messages, fallbackMessage) {
     // 単一メッセージと複数メッセージを同じ絞り込み処理へ統一
     const normalizedMessages = Array.isArray(messages) ? messages : [messages];
     // 空のメッセージをトースト表示から除外
-    const displayMessages = normalizedMessages.filter((message) =>
-        Boolean(message)
-    );
+    const displayMessages = normalizedMessages.filter((message) => Boolean(message));
 
     // 有効な内容がない場合だけ代替メッセージを返却
-    return displayMessages.length > 0
-        ? displayMessages.join('\n')
-        : fallbackMessage;
+    return displayMessages.length > 0 ? displayMessages.join('\n') : fallbackMessage;
 }

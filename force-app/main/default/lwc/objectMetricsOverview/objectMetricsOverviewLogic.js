@@ -65,7 +65,10 @@ export function createCountCards(metricItems = [], loading = false) {
     // 最新の読込状態を各カードへ反映
     return items.map((metricItem) => {
         // 取得不可はハイフン、取得成功は整形済み件数と上限記号を表示
-        const formattedValue = metricItem.available !== true ? '-' : `${NUMBER_FORMATTER.format(metricItem.value)}${metricItem.capped ? '+' : ''}`;
+        const formattedValue =
+            metricItem.available !== true
+                ? '-'
+                : `${NUMBER_FORMATTER.format(metricItem.value)}${metricItem.capped ? '+' : ''}`;
         // ラベル未取得時もカードキーで識別可能にする
         const label = metricItem.label ?? metricItem.key;
         // テンプレートとアクセシビリティ属性に必要な値を生成

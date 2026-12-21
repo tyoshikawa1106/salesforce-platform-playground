@@ -28,7 +28,11 @@ it('検索と候補選択を値だけのイベントで親へ通知する', asyn
     input.dispatchEvent(new CustomEvent('input'));
     expect(change.mock.calls[0][0].detail).toEqual({ value: '取引先' });
     element.candidatesOpen = true;
-    element.candidateView = { items: [{ value: 'Account', label: '取引先', domId: 'account-option', position: 1, total: 1, selected: true }], topStyle: '', bottomStyle: '' };
+    element.candidateView = {
+        items: [{ value: 'Account', label: '取引先', domId: 'account-option', position: 1, total: 1, selected: true }],
+        topStyle: '',
+        bottomStyle: ''
+    };
     element.activeObjectOptionId = 'account-option';
     await flush();
     const option = element.shadowRoot.querySelector('[role="option"]');
@@ -68,7 +72,11 @@ it('SLDSの自然な行高を親へ通知し、親のスクロール位置を適
     element.addEventListener('candidatescroll', scroll);
     jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ height: 41.996 });
     element.candidatesOpen = true;
-    element.candidateView = { items: [{ value: 'Account', label: '取引先', domId: 'account-option', position: 1, total: 1 }], topStyle: '', bottomStyle: '' };
+    element.candidateView = {
+        items: [{ value: 'Account', label: '取引先', domId: 'account-option', position: 1, total: 1 }],
+        topStyle: '',
+        bottomStyle: ''
+    };
     await flush();
     expect(scroll.mock.calls[0][0].detail.rowHeight).toBe(41.996);
     element.candidateRowHeight = 41.996;

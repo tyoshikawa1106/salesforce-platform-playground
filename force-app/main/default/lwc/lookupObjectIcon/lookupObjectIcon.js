@@ -3,7 +3,9 @@ import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 
 // UI APIにアイコンがない参照先は、その用途に対応するSLDSアイコンで表示
 const FALLBACK_ICONS = {
-    User: 'standard:user', UserRole: 'standard:hierarchy', Group: 'standard:groups',
+    User: 'standard:user',
+    UserRole: 'standard:hierarchy',
+    Group: 'standard:groups',
     ExternalClientApplication: 'standard:connected_apps'
 };
 

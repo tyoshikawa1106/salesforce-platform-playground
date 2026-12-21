@@ -281,8 +281,12 @@ export default class CaseEmailMessageList extends LightningElement {
      */
     get showCountMismatch() {
         // 最終ページまで取得したときだけ、標準カーソルの表示上限内で件数を照合
-        return this.hasLoadedInitialPage && !this.isBusy && !this.hasNextPage &&
-            this.emailMessages.length !== Math.min(this.totalEmailMessageCount, 100000);
+        return (
+            this.hasLoadedInitialPage &&
+            !this.isBusy &&
+            !this.hasNextPage &&
+            this.emailMessages.length !== Math.min(this.totalEmailMessageCount, 100000)
+        );
     }
 
     /**

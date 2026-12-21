@@ -45,8 +45,18 @@ export function scrollViewport(viewport, model, bounds, { deltaMode, deltaX, del
     const unit = deltaMode === 1 ? 16 : 1;
     // 図の寸法にはレイアウトで確保した末端の余白を含む。
     return {
-        x: scrollAxis(viewport.x, horizontal * (deltaMode === 2 ? bounds.width : unit), model.width * viewport.scale, bounds.width),
-        y: scrollAxis(viewport.y, vertical * (deltaMode === 2 ? bounds.height : unit), model.height * viewport.scale, bounds.height),
+        x: scrollAxis(
+            viewport.x,
+            horizontal * (deltaMode === 2 ? bounds.width : unit),
+            model.width * viewport.scale,
+            bounds.width
+        ),
+        y: scrollAxis(
+            viewport.y,
+            vertical * (deltaMode === 2 ? bounds.height : unit),
+            model.height * viewport.scale,
+            bounds.height
+        ),
         scale: viewport.scale
     };
 }
@@ -93,13 +103,36 @@ export function isCanvasModel(model) {
     // 内容や個人情報は診断へ含めない
     const frames = model?.frames;
     // 指定された枠の一覧と各座標を検証
-    if (frames !== undefined && !(Array.isArray(frames) && frames.every(frame =>
-        frame && typeof frame.key === 'string' && [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)
-        && frame.width > 0 && frame.height > 0)))
+    if (
+        frames !== undefined &&
+        !(
+            Array.isArray(frames) &&
+            frames.every(
+                (frame) =>
+                    frame &&
+                    typeof frame.key === 'string' &&
+                    [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite) &&
+                    frame.width > 0 &&
+                    frame.height > 0
+            )
+        )
+    )
         // 座標や寸法が不正な枠を描画対象から除外
         return false;
     // 描画に必要な行と接続情報の形式を確認
-    return Boolean(model && Array.isArray(model.rows) && Array.isArray(model.edges) && Number.isFinite(model.width) && model.width > 0 && Number.isFinite(model.height) && model.height > 0 && model.rows.every((row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key.length > 0) && model.edges.every((edge) => edge && typeof edge.key === 'string' && typeof edge.d === 'string'));
+    return Boolean(
+        model &&
+        Array.isArray(model.rows) &&
+        Array.isArray(model.edges) &&
+        Number.isFinite(model.width) &&
+        model.width > 0 &&
+        Number.isFinite(model.height) &&
+        model.height > 0 &&
+        model.rows.every(
+            (row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key.length > 0
+        ) &&
+        model.edges.every((edge) => edge && typeof edge.key === 'string' && typeof edge.d === 'string')
+    );
 }
 
 /**
