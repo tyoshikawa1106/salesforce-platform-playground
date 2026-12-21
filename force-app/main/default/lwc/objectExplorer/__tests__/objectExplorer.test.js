@@ -917,6 +917,40 @@ it.each(['監査', '分類'])('%sの取得失敗後に同じカードの再取�
     expect(dom.querySelector('.c-client-error')).toBeNull();
 });
 
+it('データ分類設定で取得失敗後に対象を解除したら診断を消す', async () => {
+    const element = createComponent();
+    await flush();
+    const dom = element.shadowRoot;
+    dom.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value: 'classify' } }));
+    await flush();
+    getClassifyData.mockRejectedValueOnce(new Error('取得失敗'));
+    await pickAccount(element);
+    expect(dom.querySelector('.c-client-error').textContent).toContain('loadClassifyData');
+    dom.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('clear'));
+    await flush();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
+it('関連カードの取得失敗後に参照元の種類を変更したら起点に戻して診断を消す', async () => {
+    getObjectInfo.mockResolvedValueOnce({
+        ...objectInfo,
+        relations: [{ apiName: 'Contact', label: '取引先責任者', direction: 'IN', key: 'IN:Contact', links: [{ field: 'AccountId', label: '取引先', polymorphic: false }] }]
+    });
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    getObjectInfo.mockRejectedValueOnce(new Error('取得失敗'));
+    dom.querySelector('[data-name="Contact"]').click();
+    await flush();
+    expect(dom.querySelector('.c-client-error').textContent).toContain('handleCard');
+    dom.querySelector('lightning-radio-group:not(.c-mode)').dispatchEvent(new CustomEvent('change', { detail: { value: 'polymorphic' } }));
+    await flush();
+    expect(dom.querySelector('[data-name="Contact"]')).toBeNull();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+    expect(dom.textContent).not.toContain('詳細を取得できませんでした');
+});
+
 it('分類の取得失敗後に対象を解除したら診断を消す', async () => {
     getClassifyData.mockRejectedValueOnce(new Error('取得失敗'));
     const element = createComponent();

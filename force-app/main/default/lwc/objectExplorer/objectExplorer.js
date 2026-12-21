@@ -473,7 +473,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
     clearDetailDiagnostic() {
         // CSVや認証など、選択操作と無関係な診断は残す
         const { operation, phase } = this.clientError || {};
-        if (operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
+        if (operation === 'loadClassifyData' || operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
             // 前の対象の診断を次の表示に持ち越さない
             this.clientError = undefined;
         }
@@ -1856,6 +1856,13 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // 変更前の詳細応答を破棄
             this.detailSequence += 1;
             // 選択した区分で参照元を再抽出
+            // 起点の取得状態を維持し、関連カードの失敗だけを解除
+            if (this.detail !== this.root || this.clientError?.operation === 'handleCard') {
+                this.clearDetailDiagnostic();
+            }
+            if (this.root) {
+                this.error = '';
+            }
             this.incomingKind = event.detail.value;
             // 関連図の選択位置を起点に戻す
             this.selectedKey = 'root';
