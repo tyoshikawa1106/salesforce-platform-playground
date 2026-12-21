@@ -157,6 +157,26 @@ describe('c-case-contact-profile', () => {
         expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
     });
 
+    it.each([
+        [CONTACT_RECORD_ID, 'contactId', 'caseAccountId'],
+        [CASE_ACCOUNT_RECORD_ID, 'caseAccountId', 'contactId']
+    ])('同一ケースで関連先%sを外したときだけ取得診断を消す', async (failedId, target, other) => {
+        const element = createComponent();
+        getRecord.emit(createCaseRecord());
+        await flushPromises();
+        getRelatedListCount.emitError(
+            { body: { message: '取得失敗' }, status: 500 },
+            (config) => config.parentRecordId === failedId
+        );
+        await flushPromises();
+        getRecord.emit(createCaseRecord({ [other]: null }));
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).not.toBeNull();
+        getRecord.emit(createCaseRecord({ [other]: null, [target]: null }));
+        await flushPromises();
+        expect(element.shadowRoot.querySelector('[data-client-error]')).toBeNull();
+    });
+
     it('同じ画面でgetRecordの取得が復旧したら診断表示を解除する', async () => {
         const element = createComponent();
         await flushPromises();
