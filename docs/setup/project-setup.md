@@ -163,21 +163,24 @@ npm run prettier:verify
 cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
 ```
 
-コミット時の流れ:
+`lint-staged` は `--concurrent false` で並列実行を無効にし、`package.json` の設定順に処理する。
+各処理は対象ファイルがある場合だけ実行する。Prettier が失敗した場合は ESLint と Jest を実行せず、ESLint が失敗した場合は Jest を実行しない。
 
 ```text
 git add
 git commit
 Husky pre-commit hook
 npm run precommit
-lint-staged
+lint-staged --concurrent false
 prettier --write
+ESLint（Aura・LWC の JavaScript、続いて scripts の JavaScript）
+LWC Jest（変更ファイルに関連するテスト）
 書き換えられた staged files を再 stage
 commit
 ```
 
 編集済みでも `git add` していないファイルは、commit 時の `lint-staged` 対象にはならない。
-`.prettierignore` に含まれるファイルやディレクトリも対象外。
+`.prettierignore` は Prettier の整形対象だけを制御する。
 
 ### 3. Salesforce CLI
 
