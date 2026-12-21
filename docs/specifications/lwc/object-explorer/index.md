@@ -181,12 +181,6 @@
 
 組織エクスプローラーの画面構成を参考にした独立したLWC。
 
-### 対応するApexテスト
-
-| テスト対象のApexクラス | テストクラス                                                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `TestDataFactory`      | [TestDataFactoryTest](../../../../force-app/main/default/classes/TestDataFactoryTest.cls) |
-
 ---
 
 ## アクセスするデータ・項目
@@ -223,7 +217,7 @@ WITH USER_MODE
 ```
 
 ```sql
-SELECT QualifiedApiName, FieldDefinition.DataType, FieldDefinition.Description
+SELECT QualifiedApiName, FieldDefinition.DataType, FieldDefinition.Description, FieldDefinition.IsFieldHistoryTracked
 FROM EntityParticle
 WHERE EntityDefinition.QualifiedApiName = :objectName
 WITH USER_MODE
@@ -291,7 +285,7 @@ LIMIT 1
 
 ### クエリの組み立て
 
-取得項目や検索条件を指定する実装は、[ObjectExplorerFieldService.cls](../../../../force-app/main/default/classes/ObjectExplorerFieldService.cls)で確認できる。
+項目定義や所有者候補の取得項目と検索条件は[ObjectExplorerSelector.cls](../../../../force-app/main/default/classes/ObjectExplorerSelector.cls)、項目の作成・更新情報を取得するクエリは[ObjectExplorerFieldService.cls](../../../../force-app/main/default/classes/ObjectExplorerFieldService.cls)で確認できる。
 
 ---
 
