@@ -1,6 +1,14 @@
 import { classifyInput, normalizeClassify, createOwnerOptions } from './objectExplorerClassifyLogic';
 import { formatStructureRows } from './objectExplorerFieldLogic';
 
+/** CSVの入力不備。ファイル全体に関わる場合はレコード番号を付けない。 */
+export class CsvInputError extends Error {
+    constructor(message, line) {
+        super(message);
+        this.line = line;
+    }
+}
+
 // 出力と読取で同じ列名・順序を使用し、表示ラベルで項目を推測しない
 const CLASSIFY_CSV_COLUMNS = ['ObjectLabel', 'ObjectApiName', 'FieldLabel', 'FieldApiName', 'ComplianceGroup', 'SecurityClassification', 'BusinessStatus', 'BusinessOwnerId'];
 // 出力用の日本語列と内部のAPI列を同じ位置で対応付ける
@@ -129,7 +137,7 @@ function parseClassifyCsv(text) {
             // 引用符が閉じないCSVを黙って採用しない
             if (index === source.length) {
                 // 未完の引用セルを通知
-                throw new Error('閉じていない引用符があります。');
+                throw new CsvInputError('閉じていない引用符があります。', line);
             }
             // 連続した引用符だけをセル内の引用符へ戻す
             if (char === '"' && source[index + 1] === '"') {
@@ -156,7 +164,7 @@ function parseClassifyCsv(text) {
             // セルの途中や閉じた引用符の直後に別の引用を開始しない
             if (state === 'closed' || cell !== '') {
                 // セル途中の不正な引用符を通知
-                throw new Error('引用符の位置が不正です。');
+                throw new CsvInputError('引用符の位置が不正です。', line);
             }
             // 次の区切りを文字列として扱う
             state = 'quoted';
@@ -168,7 +176,7 @@ function parseClassifyCsv(text) {
             // 閉じた引用符の後へ文字を連結しない
             if (state === 'closed') {
                 // 閉じ引用符の後の不正な文字を通知
-                throw new Error('引用符の後に区切り以外の文字があります。');
+                throw new CsvInputError('引用符の後に区切り以外の文字があります。', line);
             }
             // 空白の扱いは列の意味を検証する段階で決める
             cell += char;
@@ -199,7 +207,7 @@ function parseClassifyCsv(text) {
         // 見出しを除いたデータ行の上限を途中で確認
         if (rows.length > CLASSIFY_CSV_LIMITS.rows + 1) {
             // 取り込める行数の超過を通知
-            throw new Error(`CSVは${CLASSIFY_CSV_LIMITS.rows}行以内にしてください。`);
+            throw new CsvInputError(`CSVは${CLASSIFY_CSV_LIMITS.rows}行以内にしてください。`, line);
         }
         // 空行を含む元のCSVレコード番号を次の行へ引き継ぐ
         line += 1;
@@ -234,7 +242,7 @@ export function readClassifyCsv(text, objectName, edits, options, classifyData =
     // 未知の列・重複列・更新に必要な列の不足を拒否
     if (new Set(header).size !== header.length || header.some((name) => !CLASSIFY_CSV_COLUMNS.includes(name)) || required.some((name) => !header.includes(name))) {
         // 必要な列名と順序を案内
-        throw new Error(`CSVの列は ${CLASSIFY_CSV_LABELS.join(', ')} にしてください。`);
+        throw new CsvInputError(`CSVの列は ${CLASSIFY_CSV_LABELS.join(', ')} にしてください。`, 1);
     }
     // 同じ項目の二重指定を後勝ちで処理しない
     const seen = new Set();
@@ -401,7 +409,7 @@ export function mergeClassifyOwners(ids, response, previous) {
     // 不正なJSON形式を空の所有者集合として採用しない
     if (!response || typeof response !== 'object' || Array.isArray(response)) {
         // 所有者の応答形式が不正な場合は取込を中止
-        throw new Error('所有者の確認結果の形式が不正です。');
+        throw new CsvInputError('所有者の確認結果の形式が不正です。');
     }
     // 応答順による別IDへの対応付けを拒否
     const requested = new Set(ids);
@@ -410,7 +418,7 @@ export function mergeClassifyOwners(ids, response, previous) {
         // 余分なIDや未確認の有効状態を採用しない
         if (!requested.has(id) || owner?.value !== id || typeof owner.label !== 'string' || !owner.label || typeof owner.active !== 'boolean') {
             // 照会対象外の所有者の混入を防止
-            throw new Error('所有者の確認結果が要求したIDと一致しません。');
+            throw new CsvInputError('所有者の確認結果が要求したIDと一致しません。');
         }
     }
     // 全バッチが成功するまで元の編集状態へ反映しない

@@ -1009,14 +1009,14 @@ it('監査APIの成功後に表示データの加工が失敗した場合は認�
     expect(alert.textContent).not.toContain('API連携設定と権限を確認');
 });
 
-it('APIの固定コードは画面に表示し、公開メッセージ本文はログに含めない', async () => {
-    const message = 'API接続：[OE-AUTH-401] APIが認証を拒否しました。';
+it.each(['OE-AUTH-401', 'OE-IDENTITY-MISMATCH'])('APIの固定コード %s は画面に表示し、公開メッセージ本文はログに含めない', async code => {
+    const message = `API接続：[${code}] API接続を確認できませんでした。`;
     getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
     getFieldAudit.mockRejectedValueOnce({ body: { message } });
     const element = createComponent();
     await flush();
     await pickAccount(element);
-    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：OE-AUTH-401');
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：' + code);
     expect(console.error).not.toHaveBeenCalled();
 });
 
@@ -1086,7 +1086,7 @@ it('初回の認証確認中は検索条件を無効表示し、認証成功後�
     expect(screen.textContent).toContain('対象オブジェクトを選択してください');
 });
 
-it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
+it.each(['status', 'url', 'unavailable'])('認証の %s が応答しない場合は再読み込みを案内し、遅延した応答を採用しない', async step => {
     const clock = new AbortController();
     const original = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
     Object.defineProperty(AbortSignal, 'timeout', { configurable: true, value: () => clock.signal });
@@ -1097,7 +1097,7 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
     if (step === 'status')
         getApiAuthentication.mockReturnValueOnce(pending);
     else {
-        getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED' });
+        getApiAuthentication.mockResolvedValueOnce(step === 'unavailable' ? { status: 'UNAVAILABLE', message: 'HTTP 403' } : { status: 'REQUIRED' });
         getApiAuthenticationUrl.mockReturnValueOnce(pending);
     }
     try {
@@ -1107,6 +1107,7 @@ it.each(['status', 'url'])('認証の %s が応答しない場合は再読み込
         clock.abort();
         await flush();
         expect(element.shadowRoot.textContent).toContain('ページを再読み込み');
+        expect(element.shadowRoot.textContent.includes('HTTP 403')).toBe(step === 'unavailable');
         finish(step === 'status' ? { status: 'AUTHENTICATED' } : '/expired');
         await flush();
         expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
@@ -1186,6 +1187,32 @@ it('再接続前の破棄確認で分類入力やモードを変更しない', a
     await flush();
     expect(element.shadowRoot.querySelector('.c-mode').value).toBe('classify');
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
+});
+
+it.each([
+    ['classify.csv', 'Account,Name,,,,\n"未閉鎖', '3行目：閉じていない引用符があります。'],
+    ['classify.csv', 'Account,Na"me,,,,', '2行目：引用符の位置が不正です。'],
+    ['classify.csv', '"Account"x,Name,,,,', '2行目：引用符の後に区切り以外の文字があります。'],
+    ['classify.txt', '', '5MiB以下のUTF-8 CSVファイルを選択してください。']
+])('分類CSVの形式エラーで入力を保持し、該当する行と理由を表示する（%s %s）', async (name, rows, reason) => {
+    const element = createComponent();
+    await editClassify(element);
+    const input = element.shadowRoot.querySelector('.c-csv-import lightning-input');
+    const csv = 'ObjectApiName,FieldApiName,ComplianceGroup,SecurityClassification,BusinessStatus,BusinessOwnerId\n' + rows;
+    Object.defineProperty(input, 'files', { value: [new File([csv], name)] });
+    input.dispatchEvent(new CustomEvent('change'));
+    await new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+            if (element.shadowRoot.querySelector('[aria-label="CSVの検証エラー"]')) {
+                observer.disconnect();
+                resolve();
+            }
+        });
+        observer.observe(element.shadowRoot, { childList: true, subtree: true });
+    });
+    expect(element.shadowRoot.querySelector('[aria-label="CSVの検証エラー"] li').textContent).toBe(reason);
+    expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
+    expect(saveClassifyData).not.toHaveBeenCalled();
 });
 
 it.each([5, 6])('分類CSVのエラー%d件でもヘッダー直下の通知は先頭5件まで表示する', async (count) => {
@@ -1453,11 +1480,12 @@ it('1001行のCSVを10項目ずつ順に保存し、部分失敗だけを再保�
 it('保存要求で本人確認が拒否されたら再送しない', async () => {
     const element = createComponent();
     await editClassify(element);
-    saveClassifyData.mockRejectedValueOnce({ body: { message: 'API認証の組織またはユーザーが一致しません。' } });
+    saveClassifyData.mockRejectedValueOnce({ body: { message: '保存要求の検証：[OE-IDENTITY-MISMATCH] API認証の組織またはユーザーが一致しません。' } });
     element.shadowRoot.querySelector('.c-save-bar lightning-button').click();
     await flush();
     expect(saveClassifyData).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.textContent).toContain('処理を中断しました');
+    expect(element.shadowRoot.querySelector('.c-client-error').textContent).toContain('エラーコード：OE-IDENTITY-MISMATCH');
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
 });
 
