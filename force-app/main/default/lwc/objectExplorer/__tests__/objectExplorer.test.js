@@ -899,6 +899,37 @@ it.each(['reference', 'classify'])('0件時の案内は一覧の全列に広が�
 });
 
 
+it.each(['監査', '分類'])('%sの取得失敗後に同じカードの再取得が成功したら診断を消す', async kind => {
+    getObjectInfo.mockResolvedValue({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
+    const request = kind === '監査' ? getFieldAudit : getClassifyData;
+    request.mockRejectedValueOnce(new Error('取得失敗'));
+    getFieldAudit.mockResolvedValueOnce({});
+    if (kind === '分類') getFieldAudit.mockResolvedValueOnce({});
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    expect(dom.querySelector('.c-client-error').textContent).toContain(kind === '監査' ? 'field-audit' : 'readStructureClassification');
+    dom.querySelector('.c-detail-title').scrollIntoView = jest.fn();
+    dom.querySelector('.c-origin-column button').click();
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
+it('分類の取得失敗後に対象を解除したら診断を消す', async () => {
+    getClassifyData.mockRejectedValueOnce(new Error('取得失敗'));
+    const element = createComponent();
+    await flush();
+    await pickAccount(element);
+    const dom = element.shadowRoot;
+    expect(dom.querySelector('.c-client-error').textContent).toContain('readStructureClassification');
+    dom.querySelector('c-object-explorer-lookup').dispatchEvent(new CustomEvent('clear'));
+    await flush();
+    expect(dom.querySelector('.c-origin-column button')).toBeNull();
+    expect(dom.querySelector('.c-client-error')).toBeNull();
+});
+
 it('監査情報の取得失敗は項目一覧を開く前から理由を表示して構造の閲覧を継続する', async () => {
     getObjectInfo.mockResolvedValueOnce({ ...objectInfo, fields: [{ ...objectInfo.fields[0], custom: true }] });
     getFieldAudit.mockRejectedValueOnce({ body: { message: 'API接続・接続先組織の確認：HTTP 401' } });

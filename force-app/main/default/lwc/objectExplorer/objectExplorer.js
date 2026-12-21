@@ -464,7 +464,19 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // 同じ診断の再描画を省略
             return;
         // 今回のエラーを画面に反映
-        this.clientError = details;
+        this.clientError = { ...details, operation, phase };
+    }
+
+    /**
+     * 選択対象の取得に関する診断だけを解除する
+     */
+    clearDetailDiagnostic() {
+        // CSVや認証など、選択操作と無関係な診断は残す
+        const { operation, phase } = this.clientError || {};
+        if (operation === 'readStructureClassification' || operation === 'readObjectInfo' || (operation === 'handleCard' && phase === 'object-info')) {
+            // 前の対象の診断を次の表示に持ち越さない
+            this.clientError = undefined;
+        }
     }
     /**
      * 子コンポーネントのエラー通知
@@ -1491,6 +1503,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             }
             // 遅延した詳細・分類の応答を未選択状態へ反映しない
             this.detailSequence += 1;
+            // 選択解除が確定した対象の診断を消す
+            this.clearDetailDiagnostic();
             // 分類取得の対象世代も切り替える
             this.classifySequence += 1;
             // 検索候補の応答と開閉状態を破棄
@@ -1741,6 +1755,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             }
             // 遅延応答の採用可否を固定
             const sequence = ++this.detailSequence;
+            // 新しい要求で発生した診断を残すため取得前に解除
+            this.clearDetailDiagnostic();
             // 表示中の詳細を優先し、起点へ戻る場合も取得済みの情報を使用
             const current = name === this.detail?.apiName ? this.detail : name === root.apiName ? root : undefined;
             // 日時・分類の取得に失敗した情報は再クリックで取得し直せるようにする
