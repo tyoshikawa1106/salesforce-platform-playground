@@ -22,4 +22,9 @@ logs/**
 !logs/**/*.md
 
 # Keep Salesforce retrieve output stable.
+force-app/main/default/lwc/**/*.js
+force-app/main/default/lwc/**/*.html
+force-app/main/default/lwc/**/*.css
+!force-app/main/default/lwc/**/__tests__/**
+force-app/main/default/pages/*.page
 force-app/main/default/**/*.xml
