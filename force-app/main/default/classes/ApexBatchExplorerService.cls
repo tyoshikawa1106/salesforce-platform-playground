@@ -11,6 +11,8 @@ public with sharing class ApexBatchExplorerService {
     public class Filters {
         public String tab;
         public String cursor;
+        public String search;
+        public Boolean exactMatch;
         public Datetime cutoff;
     }
 
@@ -18,6 +20,8 @@ public with sharing class ApexBatchExplorerService {
      * Apexバッチエクスプローラー画面
      */
     public class Criteria {
+        public String search;
+        public Boolean exactMatch;
         public String interfaceName;
         public String namespacePrefix;
         public Set<String> types = new Set<String>();
@@ -65,6 +69,8 @@ public with sharing class ApexBatchExplorerService {
         }
         Criteria result = new Criteria();
         result.tab = filters.tab;
+        result.search = filters.search?.trim();
+        result.exactMatch = filters.exactMatch != false;
         result.boundary = filters.cursor;
         result.cutoff = filters.cutoff ?? System.now();
         if (result.cutoff > System.now()) {

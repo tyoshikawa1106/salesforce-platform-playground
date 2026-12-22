@@ -38,6 +38,9 @@ public with sharing class ApexBatchExplorerController {
             // 列見出しは最初のページだけに付与
             if (String.isBlank(filters.cursor)) {
                 // 選択中のタブと実行者の言語に合わせて列を構成
+                wrapper.totalCount = String.isBlank(wrapper.nextCursor)
+                    ? wrapper.rows.size()
+                    : selector.countMatches(criteria);
                 wrapper.columns = new ApexBatchExplorerService.ColumnBuilder().getColumns(criteria.tab);
             }
             wrapper.cutoff = criteria.cutoff;

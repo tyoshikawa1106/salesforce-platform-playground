@@ -81,12 +81,7 @@ public with sharing class ApexBatchExplorerSelector {
      * @return DurableId順の実装クラス
      */
     public List<ApexTypeImplementor> getDefinitions(ApexBatchExplorerService.Criteria criteria, Integer size) {
-        Map<String, Object> binds = new Map<String, Object>{
-            'interfaceName' => criteria.interfaceName,
-            'namespacePrefix' => criteria.namespacePrefix,
-            'size' => size,
-            'boundary' => criteria.boundary
-        };
+        Map<String, Object> binds = new Map<String, Object>{ 'size' => size, 'boundary' => criteria.boundary };
         String boundary = String.isBlank(criteria.boundary) ? '' : ' AND DurableId > :boundary';
         // クラス定義共通の監査情報と、タブで実際に使う項目を取得する
         String tabFields = criteria.tab == 'batch' ? ', ApexClass.LengthWithoutComments' : ', ApexClassId';
@@ -94,13 +89,85 @@ public with sharing class ApexBatchExplorerSelector {
             'SELECT DurableId, ClassName, ClassNamespacePrefix, ApexClass.ApiVersion, ' +
                 'ApexClass.CreatedDate, ApexClass.LastModifiedDate, ApexClass.CreatedBy.Name, ApexClass.LastModifiedBy.Name' +
                 tabFields +
-                ' FROM ApexTypeImplementor ' +
-                'WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix AND InterfaceApexClassId = null AND IsConcrete = true' +
+                definitionFilter(criteria, binds) +
                 boundary +
                 ' ORDER BY DurableId LIMIT :size',
             binds,
             AccessLevel.USER_MODE
         );
+    }
+
+    /** 複数ページに跨る一覧の検索該当件数を先頭ページで取得する。
+     * @param criteria 一覧と同じ検索条件
+     * @return ページ境界を適用する前の件数
+     */
+    public Integer countMatches(ApexBatchExplorerService.Criteria criteria) {
+        Map<String, Object> binds = new Map<String, Object>();
+        String clause = criteria.tab == 'history' ? historyFilter(criteria, binds) : definitionFilter(criteria, binds);
+        return Database.countQueryWithBinds('SELECT COUNT()' + clause, binds, AccessLevel.USER_MODE);
+    }
+
+    /** クラス一覧の表示名に対する検索。
+     * @param criteria 選択したインターフェースとクラス名
+     * @param binds 照会用の値
+     * @return クラスの対象条件
+     */
+    private String definitionFilter(ApexBatchExplorerService.Criteria criteria, Map<String, Object> binds) {
+        binds.put('interfaceName', criteria.interfaceName);
+        binds.put('namespacePrefix', criteria.namespacePrefix);
+        String clause =
+            ' FROM ApexTypeImplementor WHERE InterfaceName = :interfaceName AND InterfaceNamespacePrefix = :namespacePrefix AND InterfaceApexClassId = null AND IsConcrete = true';
+        if (String.isBlank(criteria.search)) {
+            return clause;
+        }
+        // ClassName の等価比較は大文字・小文字を区別するため、完全一致も LIKE で照合する
+        String term = escapeLike(criteria.search);
+        binds.put('term', criteria.exactMatch ? term : '%' + term + '%');
+        return clause + ' AND ClassName LIKE :term';
+    }
+
+    /** 名前空間を含む履歴表示名に対する検索。
+     * @param criteria 基準日時とクラス名
+     * @param binds 照会用の値
+     * @return ジョブの対象条件
+     */
+    private String historyFilter(ApexBatchExplorerService.Criteria criteria, Map<String, Object> binds) {
+        binds.put('types', criteria.types);
+        binds.put('cutoff', criteria.cutoff);
+        String clause = ' FROM AsyncApexJob WHERE JobType IN :types AND CreatedDate <= :cutoff';
+        String term = criteria.search;
+        if (String.isBlank(term)) {
+            return clause;
+        }
+        if (!term.contains('.')) {
+            binds.put('term', criteria.exactMatch ? term : '%' + escapeLike(term) + '%');
+            return (
+                clause +
+                (criteria.exactMatch
+                    ? ' AND ApexClass.NamespacePrefix = null AND ApexClass.Name = :term'
+                    : ' AND (ApexClass.Name LIKE :term OR ApexClass.NamespacePrefix LIKE :term)')
+            );
+        }
+        // 部分一致で区切りを含む場合、左は名前空間の末尾、右はクラス名の先頭と照合
+        String prefix = term.substringBefore('.');
+        String name = term.substringAfter('.');
+        binds.put('prefix', criteria.exactMatch ? prefix : '%' + escapeLike(prefix));
+        binds.put('term', criteria.exactMatch ? name : escapeLike(name) + '%');
+        return (
+            clause +
+            ' AND ApexClass.NamespacePrefix != null' +
+            (criteria.exactMatch
+                ? ' AND ApexClass.NamespacePrefix = :prefix AND ApexClass.Name = :term'
+                : ' AND ApexClass.NamespacePrefix LIKE :prefix AND ApexClass.Name LIKE :term')
+        );
+    }
+
+    /** LIKE 検索の入力をリテラルとして扱う。
+     * @param value 検索文字列
+     * @return LIKE用の値
+     */
+    private String escapeLike(String value) {
+        return value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_');
     }
 
     /** ページ内のクラス名に対応する標準のバッチインターフェースを一括取得する。
@@ -138,8 +205,6 @@ public with sharing class ApexBatchExplorerSelector {
      */
     public List<AsyncApexJob> getJobs(ApexBatchExplorerService.Criteria criteria, Integer size) {
         Map<String, Object> binds = new Map<String, Object>{
-            'types' => criteria.types,
-            'cutoff' => criteria.cutoff,
             'before' => criteria.beforeTime,
             'lastId' => criteria.beforeId,
             'size' => size
@@ -148,8 +213,8 @@ public with sharing class ApexBatchExplorerSelector {
             criteria.beforeId == null ? '' : ' AND (CreatedDate < :before OR (CreatedDate = :before AND Id < :lastId))';
         return Database.queryWithBinds(
             'SELECT Id,ApexClass.Name,ApexClass.NamespacePrefix,CreatedBy.Name,CreatedDate,CompletedDate,' +
-                'JobType,Status,ExtendedStatus,JobItemsProcessed,TotalJobItems,NumberOfErrors FROM AsyncApexJob WHERE JobType IN :types ' +
-                'AND CreatedDate <= :cutoff' +
+                'JobType,Status,ExtendedStatus,JobItemsProcessed,TotalJobItems,NumberOfErrors' +
+                historyFilter(criteria, binds) +
                 boundary +
                 ' ORDER BY CreatedDate DESC, Id DESC LIMIT :size',
             binds,

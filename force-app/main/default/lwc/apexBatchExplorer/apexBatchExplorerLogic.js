@@ -81,16 +81,16 @@ function csvCell(value) {
 }
 
 /** Apexの列定義に従って検索結果をCSVに出力する。 */
-export function buildCsv(columns, rows) {
+export function buildCsv(columns, rows, includeHeader = true) {
     // 画面で非表示のジョブIDとジョブ種別も含めて見出しを構成
-    const lines = [columns.map((column) => csvCell(column.label)).join(',')];
+    const lines = includeHeader ? [columns.map((column) => csvCell(column.label)).join(',')] : [];
     // 現在の表示順で各行を出力対象に選択
     for (const row of rows) {
         // 列定義の順に値を保護して一行分のCSVへ変換
         lines.push(columns.map((column) => csvCell(row[column.fieldName])).join(','));
     }
     // 日本語版 Excel の文字コードとレコード区切りを明示する。
-    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+    return (includeHeader ? '\uFEFF' : '') + lines.join('\r\n') + '\r\n';
 }
 
 // Salesforce の状態値を日本語表示に変換する。

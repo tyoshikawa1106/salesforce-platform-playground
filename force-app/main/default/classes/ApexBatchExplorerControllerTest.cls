@@ -40,6 +40,7 @@ private with sharing class ApexBatchExplorerControllerTest {
                 JSON.serialize(new Map<String, Object>{ 'tab' => tab })
             );
             Assert.isNotNull(page.rows);
+            Assert.isTrue(page.totalCount >= page.rows.size());
             Assert.areEqual(expectedSizes.get(tab), page.columns.size());
             List<String> fields = new List<String>();
             for (Map<String, String> column : page.columns) {

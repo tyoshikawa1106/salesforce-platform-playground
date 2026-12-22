@@ -13,7 +13,7 @@
                     <div class="slds-media__body">
                         <h1 class="slds-page-header__title">Apexバッチエクスプローラー</h1>
                     </div>
-                    <div lwc:if={loading} class="slds-is-relative slds-no-flex slds-p-around_medium">
+                    <div lwc:if={busy} class="slds-is-relative slds-no-flex slds-p-around_medium">
                         <lightning-spinner
                             alternative-text="一覧を取得中です。"
                             size="small"
@@ -27,7 +27,7 @@
                         icon-name="utility:refresh"
                         alternative-text="更新"
                         title="更新"
-                        disabled={loading}
+                        disabled={busy}
                         onclick={refresh}
                     ></lightning-button-icon>
                 </div>
@@ -76,7 +76,7 @@
                                         placeholder={searchPlaceholder}
                                         value={classSearch}
                                         onchange={handleSearch}
-                                        disabled={loading}
+                                        disabled={exporting}
                                     ></lightning-input>
                                 </div>
                                 <lightning-input
@@ -85,7 +85,7 @@
                                     label="完全一致"
                                     checked={exactMatch}
                                     onchange={handleSearch}
-                                    disabled={loading}
+                                    disabled={exporting}
                                 ></lightning-input>
                                 <lightning-button
                                     class="slds-col_bump-left"
@@ -112,9 +112,19 @@
                     </lightning-tab>
                 </template>
             </lightning-tabset>
-            <p lwc:if={loadedAt} role="status" class="slds-text-body_small slds-text-color_weak slds-m-top_small">
-                {countLabel}・取得基準日時　{loadedAt}（{zone}）
-            </p>
+            <div lwc:if={loadedAt} class="slds-grid slds-grid_vertical-align-center slds-wrap slds-m-top_small">
+                <p role="status" class="slds-text-body_small slds-text-color_weak">
+                    {countLabel}・取得基準日時　{loadedAt}（{zone}）
+                </p>
+                <lightning-button-group class="slds-col_bump-left">
+                    <lightning-button
+                        label="前へ"
+                        disabled={previousDisabled}
+                        onclick={handlePrevious}
+                    ></lightning-button>
+                    <lightning-button label="次へ" disabled={nextDisabled} onclick={handleNext}></lightning-button>
+                </lightning-button-group>
+            </div>
             <a data-export hidden tabindex="-1"></a>
         </div>
     </main>
