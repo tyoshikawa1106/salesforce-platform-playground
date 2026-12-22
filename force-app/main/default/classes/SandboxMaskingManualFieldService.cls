@@ -46,7 +46,7 @@ public with sharing class SandboxMaskingManualFieldService {
                 continue;
             }
             // 自動項目は受付可否の確認だけに使い、ジョブには手動項目だけを渡す
-            if (!defaults.contains(name) || !checked.names.isEmpty()) {
+            if (checked.shouldInclude(name, defaults)) {
                 selection.put(name, new List<String>(checked.names));
             }
             // 明示された電話・メールも一括で更新可否を確認する
@@ -58,15 +58,29 @@ public with sharing class SandboxMaskingManualFieldService {
                 fields.isEmpty() ? this.standard.getCandidateRules(info).keySet() : fields
             );
         }
+        errors.addAll(validateWritableFields(candidates, requested));
+        if (!errors.isEmpty()) {
+            throw new SandboxMaskingService.MaskingException(String.join(errors, '\n'));
+        }
+        return selection;
+    }
+
+    /** 更新可否を全対象分まとめて取得し、明示指定した項目を照合する。
+     * @param candidates 自動候補を含む照会対象
+     * @param requested オブジェクト別の明示指定
+     * @return 登録前に解消する入力エラー
+     */
+    private List<String> validateWritableFields(
+        Map<Schema.SObjectType, Set<String>> candidates,
+        Map<String, List<String>> requested
+    ) {
+        List<String> errors = new List<String>();
         // 対象が増えても更新可否のメタデータ照会は最大一回
         Map<String, Set<String>> writable = this.objects.getWritableFieldsByObject(candidates);
         for (String name : requested.keySet()) {
             errors.addAll(getSelectionErrors(name, requested.get(name), writable.get(name)));
         }
-        if (!errors.isEmpty()) {
-            throw new SandboxMaskingService.MaskingException(String.join(errors, '\n'));
-        }
-        return selection;
+        return errors;
     }
 
     /** 一対象の正式な項目名と受付前に解消が必要な入力エラー */
@@ -74,6 +88,15 @@ public with sharing class SandboxMaskingManualFieldService {
         public Set<String> automatic = new Set<String>();
         public Set<String> names = new Set<String>();
         public List<String> errors = new List<String>();
+
+        /** 追加対象と手動項目がある既定対象をバッチへ渡す。
+         * @param objectName 検証済みのオブジェクト API 名
+         * @param defaults 常に実行する既定の対象
+         * @return 実行時に明示的な指定が必要な場合に true
+         */
+        public Boolean shouldInclude(String objectName, List<String> defaults) {
+            return !defaults.contains(objectName) || !names.isEmpty();
+        }
 
         /**
          * 手動項目がなければ、入力不備のない追加対象だけを自動選択の判定に回す
@@ -128,15 +151,11 @@ public with sharing class SandboxMaskingManualFieldService {
                 continue;
             }
             Schema.DescribeFieldResult field = token.getDescribe();
-            if (!isManualText(field)) {
-                if (field.getType() == Schema.DisplayType.Phone || field.getType() == Schema.DisplayType.Email) {
-                    checked.automatic.add(field.getName());
-                } else {
-                    checked.errors.add(info.getName() + '.' + field.getName() + '：手動設定の対象外の項目型です。');
-                }
-                continue;
-            }
-            if (!field.isUnique()) {
+            if (field.getType() == Schema.DisplayType.Phone || field.getType() == Schema.DisplayType.Email) {
+                checked.automatic.add(field.getName());
+            } else if (!isManualText(field)) {
+                checked.errors.add(info.getName() + '.' + field.getName() + '：手動設定の対象外の項目型です。');
+            } else if (!field.isUnique()) {
                 checked.names.add(field.getName());
             } else {
                 checked.errors.add(info.getName() + '.' + name + '：一意制約のない項目を指定してください。');
