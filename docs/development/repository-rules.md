@@ -107,15 +107,17 @@ Metadata API 形式に変換する資材は、構成固有の差分を考慮し�
 
 ### 静的解析
 
-| 項目          | 内容                                                                                                                                                                               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ESLint        | [静的解析](agent-development-rules.md#静的解析)の JavaScript 検査には `npm run lint` を使う。運用スクリプトの対象は `scripts/**/*.js` とする。                                     |
-| Code Analyzer | 全件解析には原則として `npm run code-analyzer` または `npm run code-analyzer:ci` を使う。両方とも `--target force-app` を指定している。                                            |
-| 個別解析      | 変更ファイルだけを対象にするなど、`sf code-analyzer run` を直接実行する必要がある場合は、解析対象を `--target` で明示する。                                                        |
-| 結果とログ    | [個別実行](../../logs/code-analyzer/code-analyzer-guide.md#対象を限定した確認)では、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。 |
-| 出力先の制限  | リポジトリ直下へ `code-analyzer-results-*` を出力しない。                                                                                                                          |
-| 外部の手順    | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                              |
-| SLDS Linter   | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                                                    |
+| 項目         | 内容                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ESLint       | [静的解析](agent-development-rules.md#静的解析)の JavaScript 検査には `npm run lint` を使う。運用スクリプトの対象は `scripts/**/*.js` とする。                                                                                       |
+| 個別解析     | Apex・LWC を新規作成または変更した場合は、整形後に対象を限定して Code Analyzer を必ず実行する。個別解析に追加の承認は不要とする。                                                                                                    |
+| 実行条件     | `sf code-analyzer run` の `--target` に対象の Apex ファイルと LWC バンドルを明示する。CI と同じ `--rule-selector Recommended --severity-threshold 5` を指定する。                                                                    |
+| 完了条件     | 初回デプロイ前に解析の成功と指摘 0 件を確認する。追加修正した対象は再解析し、再デプロイ前にも同じ条件を満たす。デプロイしない場合も実装完了の報告前に最終差分で確認する。                                                            |
+| 全件解析     | ローカルの全件解析は[テストと解析の実行確認](agent-development-rules.md#テストと解析の実行確認)に従い、ユーザーの承認を得てから実行する。`npm run code-analyzer` または `npm run code-analyzer:ci` で `force-app` 全体を対象にする。 |
+| 結果とログ   | [個別実行](../../logs/code-analyzer/code-analyzer-guide.md#対象を限定した確認)では、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。                                                   |
+| 出力先の制限 | リポジトリ直下へ `code-analyzer-results-*` を出力しない。                                                                                                                                                                            |
+| 外部の手順   | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                                                                                |
+| SLDS Linter  | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                                                                                                      |
 
 `logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しない。
 
