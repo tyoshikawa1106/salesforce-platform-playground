@@ -12,7 +12,10 @@ import {
     buildCsv
 } from './apexBatchExplorerLogic';
 
+const PAGE_SIZE = 250;
+
 /** Apexバッチエクスプローラーの予約、クラス定義、実行履歴。 */
+
 export default class ApexBatchExplorer extends DatatablePreferences(LightningElement) {
     /** 列設定の適用対象 */
     get tableScope() {
@@ -23,8 +26,15 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
     tab = 'schedule';
     // 実行日時を利用者の時間帯に合わせる
     zone = TIME_ZONE;
-    // 再検索用に全ページ分を保持
+    // クラス照合済みのジョブ予定だけを再検索用に保持
     allRows = [];
+    filteredSchedules = [];
+    page = 0;
+    cursors = [''];
+    cutoff = null;
+    totalCount = 0;
+    searchTimer;
+    exporting = false;
     // 選択タブの検索入力
     classSearch = '';
     // 初期表示はクラス名の完全一致
@@ -55,6 +65,7 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
     /** 離脱時に進行中の取得とダウンロード URL を無効化する。 */
     disconnectedCallback() {
         // 旧要求の成功、失敗、終了のすべてを無効にする。
+        clearTimeout(this.searchTimer);
         this.requestVersion++;
         // CSV のメモリーを解放する。
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
@@ -76,7 +87,7 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
     }
     // 取得中や失敗時と空一覧での出力制限
     get exportDisabled() {
-        return this.loading || Boolean(this.error) || !this.hasRows;
+        return this.loading || this.exporting || Boolean(this.error) || !this.hasRows;
     }
 
     /** 一覧と同じ列定義から検索対象の表示名を取得する。 */
@@ -95,10 +106,33 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
 
     /** 一覧下部に表示する件数。 */
     get countLabel() {
-        // 絞り込み中は取得総数と該当件数を併記
-        return this.classSearch.trim()
-            ? `全${this.allRows.length}件中 ${this.records.length}件`
-            : `${this.records.length}件`;
+        if (!this.totalCount) return '0件';
+        const start = this.page * PAGE_SIZE;
+        return `${start + 1} ～ ${start + this.records.length} 件 / 全 ${this.totalCount} 件`;
+    }
+
+    get busy() {
+        return this.loading || this.exporting;
+    }
+
+    get previousDisabled() {
+        return this.loading || this.exporting || this.page === 0;
+    }
+
+    get nextDisabled() {
+        return (
+            this.loading ||
+            this.exporting ||
+            (this.tab === 'schedule' ? (this.page + 1) * PAGE_SIZE >= this.totalCount : !this.cursors[this.page + 1])
+        );
+    }
+
+    handlePrevious() {
+        if (!this.previousDisabled) this.showPage(this.page - 1);
+    }
+
+    handleNext() {
+        if (!this.nextDisabled) this.showPage(this.page + 1);
     }
 
     /** クラス名と一致条件の変更を一覧とCSVに反映する。 */
@@ -111,14 +145,31 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
             // 検索欄のクリアも反映
             this.classSearch = event.target.value;
         }
-        // 再照会せず取得済みの全行に適用
-        this.applyFilter();
+        if (this.tab === 'schedule') {
+            this.filterSchedules();
+            return;
+        }
+        // 入力中の旧応答を破棄し、連続したキー入力を一度の照会にまとめる。
+        clearTimeout(this.searchTimer);
+        this.requestVersion++;
+        this.loading = true;
+        this.records = [];
+        this.loadedAt = '';
+        this.error = '';
+        // eslint-disable-next-line @lwc/lwc/no-async-operation -- 検索入力のデバウンス
+        this.searchTimer = setTimeout(() => this.showPage(0, true), 300);
     }
 
-    /** 更新と検索で同じ条件を使用する。 */
-    applyFilter() {
-        // 両方の出力で共有する表示行を作成
-        this.records = filterByClass(this.allRows, this.tab, this.classSearch, this.exactMatch);
+    /** 予約とクラスの照合後に名前を検索する。 */
+    filterSchedules() {
+        this.filteredSchedules = filterByClass(this.allRows, this.tab, this.classSearch, this.exactMatch);
+        this.totalCount = this.filteredSchedules.length;
+        this.showSchedulePage(0);
+    }
+
+    showSchedulePage(page) {
+        this.page = page;
+        this.records = this.filteredSchedules.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
     }
 
     /** タブ変更時は新しい対象に対して検索する。 */
@@ -135,78 +186,109 @@ export default class ApexBatchExplorer extends DatatablePreferences(LightningEle
         this.refresh();
     }
 
-    /** 基準時刻を固定して取得し、全件を一つの表に渡す。 */
-    async refresh() {
-        // タブや条件の変更後に古い応答が画面を上書きするのを防ぐ。
-        const version = ++this.requestVersion;
-        // 前のタブの明細を消去
-        this.allRows = [];
-        // 再取得中に古い行を出力させない
-        this.records = [];
-        // 新しい列定義の到着まで見出しを消去
+    /** 更新またはタブ切替時は列定義も再取得する。 */
+    refresh() {
+        clearTimeout(this.searchTimer);
         this.columns = [];
-        // 前回の出力列も破棄
         this.csvColumns = [];
-        // 前回の取得エラーを解除
+        this.allRows = [];
+        this.filteredSchedules = [];
+        this.exporting = false;
+        return this.showPage(0, true);
+    }
+
+    /** 一覧とCSVで同じ検索条件・基準日時を使用する。 */
+    fetchPage(cursor, cutoff) {
+        const request = { tab: this.tab, cursor, cutoff };
+        if (this.tab !== 'schedule' && this.classSearch.trim()) {
+            request.search = this.classSearch.trim();
+            request.exactMatch = this.exactMatch;
+        }
+        return loadPage({ request: JSON.stringify(request) });
+    }
+
+    /** 予約以外はページ境界だけを保持して必要な行を取得する。 */
+    async showPage(page, reset = false) {
+        if (this.tab === 'schedule' && !reset) {
+            this.showSchedulePage(page);
+            return;
+        }
+        const version = ++this.requestVersion;
         this.error = '';
-        // 新しい基準日時が届くまで取得時刻を消去
-        this.loadedAt = '';
-        // 一覧取得中の操作を制限
         this.loading = true;
-        // 全ページの明細を取得順に格納
-        const rows = [];
-        // 最初のページから取得
-        let cursor = '';
-        // 初回の応答で検索基準時刻を確定
-        let cutoff = null;
-        // 途中ページの取得失敗も一覧全体のエラーとして処理
+        this.records = [];
+        this.loadedAt = '';
+        if (reset) {
+            this.cursors = [''];
+            this.cutoff = null;
+        }
         try {
-            // 後続ページがなくなるまで同じ基準時点で取得
-            do {
-                // 次ページはサーバーが返した境界から取得する。
-                // eslint-disable-next-line no-await-in-loop -- 前ページの境界が次の要求に必要。
-                const result = await loadPage({ request: JSON.stringify({ tab: this.tab, cursor, cutoff }) });
-                // タブ切り替え前の応答を破棄
-                if (version !== this.requestVersion) return;
-                // 同一境界を繰り返す応答で取得を続けない。
-                if (result.nextCursor && result.nextCursor === cursor) throw new Error();
-                // 先頭ページの列定義を一覧全体に適用
-                if (!cursor) {
-                    // ジョブIDとジョブ種別を含む元の列順でCSVを出力
-                    this.csvColumns = result.columns;
-                    // 画面にはタブ別の表示列を設定
-                    this.columns = columnsFor(result.columns, this.tab);
-                }
-                // 最初の応答が確定した基準時刻を引き継ぐ
-                cutoff = result.cutoff;
-                // 次の取得位置がなければ巡回を終了
-                cursor = result.nextCursor || '';
-                // 取得順を保って日時などを画面表示用に変換
-                rows.push(...result.rows.map((row) => displayRow(this.tab, row, this.zone)));
-            } while (cursor);
-            // 全ページの取得後に一覧を更新
-            this.allRows = rows;
-            // 更新時は現在の検索条件を新しい一覧に適用
-            this.applyFilter();
-            // 基準時刻を利用者のタイムゾーンで表示
-            this.loadedAt = localDateTime(cutoff, this.zone);
+            const cursor = this.cursors[page];
+            const result = await this.fetchPage(cursor, this.cutoff);
+            if (version !== this.requestVersion) return;
+            if (result.nextCursor && result.nextCursor === cursor) throw new Error();
+            if (reset) {
+                this.csvColumns = result.columns;
+                this.columns = columnsFor(result.columns, this.tab);
+                this.cutoff = result.cutoff;
+                this.totalCount = result.totalCount ?? result.rows.length;
+            }
+            if (!reset && (!result.rows.length || (page === 0 && result.totalCount !== this.totalCount))) {
+                throw new Error();
+            }
+            this.loadedAt = localDateTime(this.cutoff, this.zone);
+            const rows = result.rows.map((row) => displayRow(this.tab, row, this.zone));
+            if (this.tab === 'schedule') {
+                this.allRows = rows;
+                this.filterSchedules();
+            } else {
+                this.page = page;
+                this.records = rows;
+                this.cursors = [...this.cursors.slice(0, page + 1), result.nextCursor || ''];
+            }
         } catch (error) {
-            // 別条件の正常表示を古い取得失敗で消さない。
             if (version === this.requestVersion)
                 this.error = error?.body?.message || '一覧を取得できませんでした。もう一度お試しください。';
         } finally {
-            // 最新の要求だけが操作制限を解除
             if (version === this.requestVersion) this.loading = false;
         }
     }
 
-    /** 検索結果の全件を CSV に保存する。 */
-    exportCsv() {
-        // 出力可能な一覧がない場合は終了
+    /** 複数ページのCSVは先頭から再取得し、全ページが揃った場合だけ保存する。 */
+    async exportCsv() {
         if (this.exportDisabled) return;
-        // LWS が許可するバイナリ形式で UTF-8 BOM 付きファイルを作成する。
-        const blob = new Blob([buildCsv(this.csvColumns, this.records)], { type: 'application/octet-stream' });
-        // 前回のファイル参照を解放
+        const version = this.requestVersion;
+        this.exporting = true;
+        try {
+            const parts = [];
+            if (this.tab === 'schedule' || (!this.page && !this.cursors[1])) {
+                parts.push(buildCsv(this.csvColumns, this.tab === 'schedule' ? this.filteredSchedules : this.records));
+            } else {
+                let cursor = '';
+                let count = 0;
+                do {
+                    // eslint-disable-next-line no-await-in-loop -- 前ページの境界で次を取得
+                    const result = await this.fetchPage(cursor, this.cutoff);
+                    if (version !== this.requestVersion) return;
+                    if (result.nextCursor && result.nextCursor === cursor) throw new Error();
+                    const rows = result.rows.map((row) => displayRow(this.tab, row, this.zone));
+                    parts.push(new Blob([buildCsv(this.csvColumns, rows, !cursor)]));
+                    count += rows.length;
+                    cursor = result.nextCursor;
+                } while (cursor);
+                if (count !== this.totalCount) throw new Error();
+            }
+            this.saveCsv(parts);
+        } catch {
+            if (version === this.requestVersion)
+                this.error = 'CSVを出力できませんでした。一覧を更新して再試行してください。';
+        } finally {
+            if (version === this.requestVersion) this.exporting = false;
+        }
+    }
+
+    saveCsv(parts) {
+        const blob = new Blob(parts, { type: 'application/octet-stream' });
         if (this.downloadUrl) URL.revokeObjectURL(this.downloadUrl);
         // 作成したCSVをダウンロード用URLに変換
         this.downloadUrl = URL.createObjectURL(blob);

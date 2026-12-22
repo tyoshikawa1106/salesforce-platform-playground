@@ -87,7 +87,12 @@ public with sharing class SandboxMaskingServiceTest {
             for (SandboxMaskingWrapper option : objects.listAdditional()) {
                 if (option.value == 'Case' || option.value == 'Product2') {
                     assertAutomaticSelection(option.value, '');
-                    assertAutomaticSelection(option.value, 'CreatedDate');
+                    try {
+                        service.resolveManualFields(new Map<String, String>{ option.value => 'CreatedDate' });
+                        Assert.fail();
+                    } catch (SandboxMaskingService.MaskingException e) {
+                        Assert.isTrue(e.getMessage().contains('CreatedDate'));
+                    }
                 }
             }
             try {

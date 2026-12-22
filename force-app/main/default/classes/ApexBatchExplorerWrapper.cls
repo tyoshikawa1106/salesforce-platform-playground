@@ -8,6 +8,9 @@ public with sharing class ApexBatchExplorerWrapper {
     // 画面とCSVで共有する列の順序と見出し
     @AuraEnabled
     public List<Map<String, String>> columns { get; set; }
+    // 先頭ページで確定した検索該当件数
+    @AuraEnabled
+    public Integer totalCount { get; set; }
     // 次のページを取得するための境界値
     @AuraEnabled
     public String nextCursor { get; set; }

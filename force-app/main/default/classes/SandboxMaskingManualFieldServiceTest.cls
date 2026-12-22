@@ -31,6 +31,13 @@ public with sharing class SandboxMaskingManualFieldServiceTest {
             } catch (SandboxMaskingService.MaskingException e) {
                 Assert.isTrue(e.getMessage().contains('同じオブジェクト'));
             }
+            // 有効な項目と非対応の型を混ぜても受け付けない
+            try {
+                service.parseSelection(new Map<String, String>{ 'Account' => 'Description, Phone, NumberOfEmployees' });
+                Assert.fail();
+            } catch (SandboxMaskingService.MaskingException e) {
+                Assert.isTrue(e.getMessage().contains('Account.NumberOfEmployees'));
+            }
             // 商品に電話・メール項目を追加した組織では自動対象になる。
             Boolean automatic = !standard.getFixedRules(
                 Product2.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)

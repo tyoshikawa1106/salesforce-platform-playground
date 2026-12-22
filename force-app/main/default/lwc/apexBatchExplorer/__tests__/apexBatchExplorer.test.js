@@ -29,27 +29,135 @@ afterEach(() => {
     jest.resetAllMocks();
 });
 
-it('取得した全件を同じ表に表示し、選択タブ内にCSV出力を置く', async () => {
-    loadPage
-        .mockResolvedValueOnce(
-            response(
-                Array.from({ length: 50 }, (_, i) => schedule(i)),
-                'after'
-            )
-        )
-        .mockResolvedValueOnce(response([schedule(100)]));
+const buttonFor = (root, label) =>
+    [...root.querySelectorAll('lightning-button')].find((button) => button.label === label);
+
+it('ジョブ予定は照合済みの予約を250件ずつ表示し、検索で先頭に戻す', async () => {
+    loadPage.mockResolvedValueOnce(
+        response(Array.from({ length: 251 }, (_, i) => ({ ...schedule(i), scheduler: 'Job' + i })))
+    );
     const element = mount();
+    const root = element.shadowRoot;
     await flush();
-    expect(JSON.parse(loadPage.mock.calls[1][0].request)).toMatchObject({ cursor: 'after', cutoff });
-    const table = element.shadowRoot.querySelector('lightning-datatable');
-    expect(table.columnWidthsMode).not.toBe('auto');
-    expect(table.data).toHaveLength(51);
-    expect(table.data[50].id).toBe('100');
-    expect(element.shadowRoot.querySelector('nav, lightning-combobox')).toBeNull();
-    expect(element.shadowRoot.querySelector('lightning-input').label).toBe('Scheduler Class');
-    expect(element.shadowRoot.querySelector('lightning-tab lightning-button').label).toBe('CSV出力');
+    expect(root.querySelector('lightning-datatable').data).toHaveLength(250);
+    expect(buttonFor(root, '前へ').disabled).toBe(true);
+    buttonFor(root, '次へ').click();
+    await flush();
+    expect(root.querySelector('lightning-datatable').data[0].id).toBe('250');
+    expect(buttonFor(root, '次へ').disabled).toBe(true);
+    const input = root.querySelector('lightning-input');
+    input.value = 'Job3';
+    input.dispatchEvent(new CustomEvent('change'));
+    await flush();
+    expect(root.querySelector('lightning-datatable').data[0].id).toBe('3');
+    expect(buttonFor(root, '前へ').disabled).toBe(true);
+    expect(loadPage).toHaveBeenCalledTimes(1);
     await expect(element).toBeAccessible();
 });
+
+it.each(['history', 'batch', 'scheduler'])('%s は操作時だけ次ページを取得し、前の境界に戻る', async (tab) => {
+    const first = {
+        ...response(
+            Array.from({ length: 250 }, (_, i) => schedule(i)),
+            'after'
+        ),
+        totalCount: 251
+    };
+    loadPage
+        .mockResolvedValueOnce(response())
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(response([schedule(250)]))
+        .mockResolvedValueOnce(first);
+    const root = mount().shadowRoot;
+    await flush();
+    [...root.querySelectorAll('lightning-tab')]
+        .find((item) => item.value === tab)
+        .dispatchEvent(new CustomEvent('active'));
+    await flush();
+    expect(loadPage).toHaveBeenCalledTimes(2);
+    buttonFor(root, '次へ').click();
+    await flush();
+    expect(JSON.parse(loadPage.mock.lastCall[0].request)).toEqual({ tab, cursor: 'after', cutoff });
+    expect(root.querySelector('p[role=status]').textContent).toContain('251 ～ 251 件 / 全 251 件');
+    expect(buttonFor(root, '次へ').disabled).toBe(true);
+    buttonFor(root, '前へ').click();
+    await flush();
+    expect(JSON.parse(loadPage.mock.lastCall[0].request)).toEqual({ tab, cursor: '', cutoff });
+    expect(root.querySelector('lightning-datatable').data[0].id).toBe('0');
+});
+
+it('クラス検索の変更をまとめて先頭から照会し、タブ変更で待機中の検索を取り消す', async () => {
+    jest.useFakeTimers();
+    try {
+        const first = {
+            ...response([schedule(1)], 'after'),
+            columns: [{ fieldName: 'className', label: '名前' }],
+            totalCount: 251
+        };
+        loadPage
+            .mockResolvedValueOnce(response())
+            .mockResolvedValueOnce(first)
+            .mockResolvedValueOnce(response([schedule(2)]))
+            .mockResolvedValueOnce(first)
+            .mockResolvedValueOnce(response());
+        const root = mount().shadowRoot;
+        await flush();
+        const activate = (tab) =>
+            [...root.querySelectorAll('lightning-tab')]
+                .find((item) => item.value === tab)
+                .dispatchEvent(new CustomEvent('active'));
+        activate('batch');
+        await flush();
+        buttonFor(root, '次へ').click();
+        await flush();
+        const input = root.querySelector('lightning-input');
+        input.value = ' Sample_1 ';
+        input.dispatchEvent(new CustomEvent('change'));
+        const checkbox = [...root.querySelectorAll('lightning-input')].find((item) => item.label === '完全一致');
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new CustomEvent('change'));
+        jest.advanceTimersByTime(300);
+        await flush();
+        expect(JSON.parse(loadPage.mock.lastCall[0].request)).toEqual({
+            tab: 'batch',
+            search: 'Sample_1',
+            exactMatch: false,
+            cursor: '',
+            cutoff: null
+        });
+        expect(buttonFor(root, '前へ').disabled).toBe(true);
+        input.value = '';
+        input.dispatchEvent(new CustomEvent('change'));
+        activate('schedule');
+        jest.advanceTimersByTime(300);
+        await flush();
+        expect(loadPage).toHaveBeenCalledTimes(5);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('履歴のCSVは未表示のページも含み、見出しを一度だけ出力する', async () => {
+    const first = {
+        ...response([{ id: '1', className: 'First' }], 'after'),
+        columns: [{ fieldName: 'className', label: '名前' }],
+        totalCount: 2
+    };
+    loadPage
+        .mockResolvedValueOnce(response())
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(response([{ id: '2', className: 'Last' }]));
+    const element = mount();
+    await flush();
+    [...element.shadowRoot.querySelectorAll('lightning-tab')]
+        .find((item) => item.value === 'history')
+        .dispatchEvent(new CustomEvent('active'));
+    await flush();
+    const { csv } = await downloadCsv(element);
+    expect(csv.trim()).toBe('"名前"\r\n"First"\r\n"Last"');
+});
+
 it('旧タブの遅い応答を破棄して履歴の空状態を保持する', async () => {
     let finish;
     loadPage
@@ -134,6 +242,7 @@ async function downloadCsv(element) {
         Array.from(element.shadowRoot.querySelectorAll('lightning-button'))
             .find((button) => button.label === 'CSV出力')
             .dispatchEvent(new CustomEvent('click'));
+        await flush();
         expect(click).toHaveBeenCalledTimes(1);
         const reader = new FileReader();
         const result = new Promise((resolve) => {
@@ -245,7 +354,7 @@ it('予約名を検索対象から除き、0件時は出力を止めてクリア
     await flush();
     expect(root.querySelector('lightning-tab lightning-button').disabled).toBe(true);
     const footer = root.querySelector('p[role=status]');
-    expect(footer.textContent).toMatch(/^全2件中 0件・取得基準日時\s+2026-/);
+    expect(footer.textContent).toMatch(/^0件・取得基準日時\s+2026-/);
     const checkbox = [...root.querySelectorAll('lightning-input')].find((item) => item.label === '完全一致');
     expect(checkbox.checked).toBe(true);
     input.value = 'night';
@@ -255,7 +364,7 @@ it('予約名を検索対象から除き、0件時は出力を止めてクリア
     checkbox.checked = false;
     checkbox.dispatchEvent(new CustomEvent('change'));
     await flush();
-    expect(footer.textContent).toMatch(/^全2件中 1件・取得基準日時/);
+    expect(footer.textContent).toMatch(/^1 ～ 1 件 \/ 全 1 件・取得基準日時/);
     expect(root.querySelector('lightning-datatable').data.map((row) => row.id)).toEqual(['1']);
     const restored = root.querySelector('lightning-datatable');
     expect(restored.columns[0]).toMatchObject({ initialWidth: 110, wrapText: true });
@@ -274,6 +383,6 @@ it('予約名を検索対象から除き、0件時は出力を止めてクリア
     await flush();
     expect(root.querySelector('lightning-datatable').data).toHaveLength(2);
     expect(root.querySelector('lightning-datatable').columns[0]).toMatchObject({ initialWidth: 110, wrapText: false });
-    expect(footer.textContent).toMatch(/^2件・取得基準日時/);
+    expect(footer.textContent).toMatch(/^1 ～ 2 件 \/ 全 2 件・取得基準日時/);
     expect(loadPage).toHaveBeenCalledTimes(1);
 });

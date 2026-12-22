@@ -133,6 +133,8 @@ export default class UserCreateAssistant extends LightningElement {
     displayInfo = { primaryField: 'Name', additionalFields: ['Username'] };
     // 現在の参照元を識別
     sourceId;
+    originalProfileId;
+    originalRoleId;
     // 取得時の値を編集前の基準として保持
     fields = [];
     // 読み込みの前後で別の対象に切り替わったことを検出
@@ -296,6 +298,8 @@ export default class UserCreateAssistant extends LightningElement {
                 return;
             // フィールド定義をフォームの基準値として保存
             this.fields = form.fields;
+            this.originalProfileId = form.originalProfileId;
+            this.originalRoleId = form.originalRoleId;
             // コピー元の後続編集から独立した初期値を保存時にも使用
             this.targetDraft = initialTargetValues(this.fields);
             // 対象が確定した時点で両側の項目を構築
@@ -755,6 +759,8 @@ export default class UserCreateAssistant extends LightningElement {
             const id = await saveUser({
                 request: {
                     sourceId: this.sourceId,
+                    originalProfileId: this.originalProfileId,
+                    originalRoleId: this.originalRoleId,
                     deactivateSource: this.deactivateSource,
                     copyPermissionSets: this.copyPermissionSets,
                     copyPermissionSetGroups: this.copyPermissionSetGroups,

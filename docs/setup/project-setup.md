@@ -157,7 +157,7 @@ sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-o
 
 #### Prettier が動くタイミング
 
-AI エージェントは [Prettier の実行管理](../development/agent-development-rules.md#prettier-の実行管理)に従い、開発で新規作成・変更したファイルを検証前に整形する。
+AI エージェントは [Prettier の実行管理](../development/repository-rules.md#prettier-の実行管理)に従い、開発で新規作成・変更したファイルを検証前に整形する。
 
 対象全体を手動で整形する場合は、次のコマンドを使う。ファイルを限定する場合は `./node_modules/.bin/prettier --write <ファイルパス>` を使う。
 

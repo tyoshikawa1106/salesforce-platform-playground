@@ -51,6 +51,38 @@ private with sharing class ApexBatchExplorerSelectorTest {
         }
     }
 
+    /** 両方のクラス一覧で英字の大小を無視し、完全一致時は入力をパターンに展開しない。 */
+    @IsTest
+    static void testGetDefinitionsExactMatch() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            for (String tab : new List<String>{ 'batch', 'scheduler' }) {
+                ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
+                filters.tab = tab;
+                filters.exactMatch = true;
+                ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
+                // 配布先に実装クラスがない場合もあるため、存在する定義を使って照合
+                List<ApexTypeImplementor> definitions = selector.getDefinitions(criteria, 1);
+                if (definitions.isEmpty()) {
+                    Assert.areEqual(0, selector.countMatches(criteria));
+                    continue;
+                }
+                String name = definitions[0].ClassName;
+                for (String term : new List<String>{ name.toLowerCase(), name.toUpperCase() }) {
+                    criteria.search = term;
+                    List<ApexTypeImplementor> matches = selector.getDefinitions(criteria, 1);
+                    Assert.areEqual(1, matches.size());
+                    Assert.areEqual(definitions[0].DurableId, matches[0].DurableId);
+                    Assert.isTrue(selector.countMatches(criteria) > 0);
+                }
+                criteria.search = name + '%';
+                Assert.isTrue(selector.getDefinitions(criteria, 1).isEmpty());
+                Assert.areEqual(0, selector.countMatches(criteria));
+            }
+            Test.stopTest();
+        }
+    }
+
     /**
      * 所有者未指定時の照会省略と指定ユーザーの取得
      */
@@ -111,6 +143,29 @@ private with sharing class ApexBatchExplorerSelectorTest {
             List<CronTrigger> schedules = selector.getSchedules(Datetime.newInstanceGMT(1900, 1, 1, 0, 0, 0));
             Test.stopTest();
             Assert.isTrue(schedules.isEmpty());
+        }
+    }
+
+    /** 名前空間とワイルドカードを含む検索で明細と総数の条件を照合する。 */
+    @IsTest
+    static void testCountMatches() {
+        System.runAs(testAdminUser) {
+            ApexBatchExplorerService service = new ApexBatchExplorerService();
+            ApexBatchExplorerService.Filters filters = new ApexBatchExplorerService.Filters();
+            Test.startTest();
+            for (String tab : new List<String>{ 'history', 'batch', 'scheduler' }) {
+                filters.tab = tab;
+                filters.search = 'Missing_Test%.Sample';
+                filters.exactMatch = false;
+                ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
+                Assert.areEqual(0, selector.countMatches(criteria));
+                if (tab == 'history') {
+                    Assert.isTrue(selector.getJobs(criteria, 1).isEmpty());
+                } else {
+                    Assert.isTrue(selector.getDefinitions(criteria, 1).isEmpty());
+                }
+            }
+            Test.stopTest();
         }
     }
 

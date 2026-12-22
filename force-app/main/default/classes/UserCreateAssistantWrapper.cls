@@ -9,6 +9,11 @@ public with sharing class UserCreateAssistantWrapper {
     // サーバーで読み直すコピー元
     @AuraEnabled
     public Id sourceId { get; set; }
+    // フォーム表示時点の固定項目。保存時の競合検出にのみ使用
+    @AuraEnabled
+    public Id originalProfileId { get; set; }
+    @AuraEnabled
+    public Id originalRoleId { get; set; }
     // コピー元の更新・無効化を要求
     // LWC の入力値を受け取る自動 setter に限り、Boolean 引数の警告を抑止する
     @SuppressWarnings('PMD.AvoidBooleanMethodParameters')
@@ -267,6 +272,23 @@ public with sharing class UserCreateAssistantWrapper {
         if (issues.hasMessages()) {
             // 割り当てに失敗した場合は集約した理由で処理を中断
             throw issues.createException();
+        }
+    }
+
+    /** 新規ユーザーの有効状態と、確認時点からの固定項目の変更を検証する。
+     * @param target 最新のコピー元情報を反映した新規ユーザー
+     */
+    public void checkActiveTarget(User target) {
+        // 無効での作成を要求する旧画面からは、元ユーザーに変更を加える前に戻す
+        if (target.IsActive != true) {
+            throw new AuraHandledException('新規ユーザーは有効で作成します。画面を開き直してください。');
+        }
+        // 作成には常に再取得値を使い、確認した固定項目が変わっていれば更新前に中止
+        if (target.ProfileId != this.originalProfileId || target.UserRoleId != this.originalRoleId) {
+            String message = 'コピー元のプロファイルまたはロールが変更されています。コピー元を選択し直してください。';
+            AuraHandledException conflict = new AuraHandledException(message);
+            conflict.setMessage(message);
+            throw conflict;
         }
     }
 

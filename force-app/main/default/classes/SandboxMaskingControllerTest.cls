@@ -211,12 +211,14 @@ private with sharing class SandboxMaskingControllerTest {
             SandboxMaskingServiceTest.useSandbox();
             Map<String, String> inputs = new Map<String, String>{ 'Contact' => 'Email, Phone' };
             inputs.put('Task', 'MissingFieldForMasking__c');
+            inputs.put('Account', 'Description, NumberOfEmployees');
             Test.startTest();
             try {
                 SandboxMaskingController.startRunWithFields(inputs);
                 Assert.fail();
             } catch (AuraHandledException e) {
                 Assert.isTrue(e.getMessage().contains('Task.MissingFieldForMasking__c'));
+                Assert.isTrue(e.getMessage().contains('Account.NumberOfEmployees'));
             }
             Test.stopTest();
             Integer jobs = [
@@ -230,7 +232,7 @@ private with sharing class SandboxMaskingControllerTest {
     }
 
     /**
-     * 標準オブジェクトの標準テキスト系項目を置換し、混在する他の型を保持する
+     * 標準テキスト系項目を置換し、指定しない他の型を保持する
      */
     @IsTest
     static void testStartRunWithFields2() {
@@ -243,7 +245,7 @@ private with sharing class SandboxMaskingControllerTest {
                 NumberOfEmployees = 12
             );
             insert as user accountRecord;
-            Map<String, String> inputs = new Map<String, String>{ 'Account' => 'Description, NumberOfEmployees' };
+            Map<String, String> inputs = new Map<String, String>{ 'Account' => 'Description' };
             products.insertForMasking(product, inputs);
             Test.startTest();
             SandboxMaskingController.startRunWithFields(inputs);
@@ -439,7 +441,7 @@ private with sharing class SandboxMaskingControllerTest {
                 product.put('Description', '商品説明');
                 product.put('IsActive', true);
                 insert as user product;
-                inputs.put('Product2', 'Name, Description, IsActive');
+                inputs.put('Product2', 'Name, Description');
             }
         }
 
