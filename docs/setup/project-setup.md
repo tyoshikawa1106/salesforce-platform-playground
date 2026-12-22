@@ -90,10 +90,20 @@ npm ci
 Apex クラス（`.cls`）とトリガー（`.trigger`）は、共通の `printWidth: 120` を折り返しの目安にする。
 この 2 種類に限り `apexInsertFinalNewline: false` を指定し、Salesforce から取得したソースに合わせて末尾改行なしで整形する。
 匿名 Apex（`.apex`）は `apex-anonymous` パーサーで末尾改行ありで整形する。
-LWC の JavaScript（Jest を含む）・HTML・CSS と Visualforce ページ（`.page`）は末尾改行ありで整形する。
-LWC テンプレートには `lwc` パーサー、Visualforce ページには `html` パーサーを使う。
-タグと表示テキストの境界では、整形後も必要な空白が保たれているか確認する。
-付随するメタデータ XML は整形対象外とする。
+Salesforce から取得した書式を保つため、LWC 本体の JavaScript・HTML・CSS、Visualforce ページ（`.page`）、付随するメタデータ XML は `.prettierignore` で通常の整形と書式チェックから除外する。
+LWC の `__tests__` 配下は引き続き対象とする。ESLint、SLDS Linter、Jest の対象は変わらない。
+
+#### LWC 本体と Visualforce ページの個別整形
+
+開発で新規作成・変更したファイルは、次の例のように `--ignore-path .gitignore` と対象ファイルのパスを指定して整形する。この指定では `.prettierignore` が適用されないため、ディレクトリやワイルドカードは指定しない。
+
+```sh
+./node_modules/.bin/prettier --ignore-path .gitignore --write force-app/main/default/lwc/accountDelete/accountDelete.js
+./node_modules/.bin/prettier --ignore-path .gitignore --write force-app/main/default/pages/AccountPdf.page
+```
+
+LWC テンプレートには `lwc` パーサー、Visualforce ページには `html` パーサーを使う。整形後はタグと表示テキストの間の空白を確認する。
+デプロイ後の再取得では[メタデータ管理ルール](../development/metadata-rules.md#deploy-と-retrieve-の往復で発生する差分)に従い、取得した書式を維持する。
 
 #### Prettier 関連ファイル
 
@@ -134,41 +144,38 @@ npm run code-analyzer
 sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-org <alias>
 ```
 
-| 確認項目                                                                    |
-| --------------------------------------------------------------------------- |
-| `.prettierrc` で `tabWidth: 4` を明示する。                                 |
-| `singleQuote: true` と `trailingComma: none` を使う。                       |
-| `prettier-plugin-apex` と `@prettier/plugin-xml` を使う。                   |
-| `npm run prettier` は手動の整形コマンドとして用意する。                     |
-| `npm run prettier:verify` は整形確認用として使う。                          |
-| `lint-staged` では staged files に対して Prettier の自動 write を実行する。 |
+| 確認項目                                                  |
+| --------------------------------------------------------- |
+| `.prettierrc` で `tabWidth: 4` を明示する。               |
+| `singleQuote: true` と `trailingComma: none` を使う。     |
+| `prettier-plugin-apex` と `@prettier/plugin-xml` を使う。 |
+| `npm run prettier` は手動の整形コマンドとして用意する。   |
+| `npm run prettier:verify` は整形確認用として使う。        |
+| `lint-staged` では Prettier を実行しない。                |
 
 `prettier --write` は対象ファイルを書き換えるため、Apex や Salesforce metadata を含む変更では実行後に `git diff` を確認する。
-コミット時にも staged files が書き換わる可能性があるため、コミット後に `git show` や `git diff HEAD^ HEAD` で実際に入った差分を確認する。
 
 #### Prettier が動くタイミング
 
-手動で整形する場合:
+AI エージェントは [Prettier の実行管理](../development/agent-development-rules.md#prettier-の実行管理)に従い、開発で新規作成・変更したファイルを検証前に整形する。
+
+対象全体を手動で整形する場合は、次のコマンドを使う。ファイルを限定する場合は `./node_modules/.bin/prettier --write <ファイルパス>` を使う。
 
 ```sh
 npm run prettier
 ```
 
-手動で整形確認だけ行う場合:
+書き換えずに対象全体の書式を確認する場合は、次のコマンドを使う。
 
 ```sh
 npm run prettier:verify
 ```
 
+#### コミット時のチェック
+
 コミット時は、`git add` された staged files だけに対して `lint-staged` が動く。
-次の拡張子の staged files がある場合、pre-commit hook で `prettier --write` が実行される。
-
-```text
-apex, cls, cmp, component, css, html, js, json, md, page, trigger, xml, yaml, yml
-```
-
 `lint-staged` は `--concurrent false` で並列実行を無効にし、`package.json` の設定順に処理する。
-各処理は対象ファイルがある場合だけ実行する。Prettier が失敗した場合は ESLint と Jest を実行せず、ESLint が失敗した場合は Jest を実行しない。
+各処理は対象ファイルがある場合だけ実行する。ESLint が失敗した場合は Jest を実行しない。
 
 ```text
 git add
@@ -176,10 +183,8 @@ git commit
 Husky pre-commit hook
 npm run precommit
 lint-staged --concurrent false
-prettier --write
 ESLint（Aura・LWC の JavaScript、続いて scripts の JavaScript）
 LWC Jest（変更ファイルに関連するテスト）
-書き換えられた staged files を再 stage
 commit
 ```
 
@@ -230,7 +235,7 @@ npm list prettier prettier-plugin-apex --depth=0
 npm run prettier:verify
 ```
 
-コミット時はステージした Apex クラス、トリガー、匿名 Apex、LWC、Visualforce ページを自動整形する。定期品質チェックでは `npm run prettier:verify` でこれらを含む対象全体を検査する。
+定期品質チェックでは `npm run prettier:verify` で Apex クラス、トリガー、匿名 Apex、LWC の Jest テストを含む通常の整形対象全体を検査する。ファイルは書き換えない。
 
 ### 同期に失敗した場合
 
