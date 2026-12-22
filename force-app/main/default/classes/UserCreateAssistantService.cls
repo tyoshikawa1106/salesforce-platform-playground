@@ -109,6 +109,8 @@ public with sharing class UserCreateAssistantService {
         User source = requireSource(sources);
         // 利用者に表示する行をまとめる
         UserCreateAssistantWrapper wrapper = new UserCreateAssistantWrapper();
+        wrapper.originalProfileId = source.ProfileId;
+        wrapper.originalRoleId = source.UserRoleId;
         // 同じ表示規約で各行を整形
         FieldPresentation presentation = new FieldPresentation(source);
         // 画面用の値はサーバーで許可した項目だけから生成

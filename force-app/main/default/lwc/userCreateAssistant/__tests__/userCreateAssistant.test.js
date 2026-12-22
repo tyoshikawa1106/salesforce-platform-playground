@@ -420,7 +420,7 @@ it.each([2, 7])('同じ保存で返った%d件の理由を一つの通知内に�
     expect(saveUser).toHaveBeenCalledTimes(1);
 });
 it('左右の初期状態と引き継ぎを表示し、保存エラー後も入力を保持して該当する割り当てだけ外せる', async () => {
-    getForm.mockResolvedValue({ fields });
+    getForm.mockResolvedValue({ fields, originalProfileId: 'internal', originalRoleId: 'role' });
     saveUser
         .mockRejectedValueOnce({ body: { message: '権限セットの割り当てに失敗しました。' } })
         .mockResolvedValueOnce('new');
@@ -455,6 +455,8 @@ it('左右の初期状態と引き継ぎを表示し、保存エラー後も入�
     expect(saveUser).toHaveBeenLastCalledWith({
         request: {
             sourceId: 'one',
+            originalProfileId: 'internal',
+            originalRoleId: 'role',
             deactivateSource: false,
             copyPermissionSets: false,
             copyPermissionSetGroups: true,

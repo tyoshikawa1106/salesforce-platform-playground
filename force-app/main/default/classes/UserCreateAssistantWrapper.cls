@@ -9,6 +9,11 @@ public with sharing class UserCreateAssistantWrapper {
     // サーバーで読み直すコピー元
     @AuraEnabled
     public Id sourceId { get; set; }
+    // フォーム表示時点の固定項目。保存時の競合検出にのみ使用
+    @AuraEnabled
+    public Id originalProfileId { get; set; }
+    @AuraEnabled
+    public Id originalRoleId { get; set; }
     // コピー元の更新・無効化を要求
     // LWC の入力値を受け取る自動 setter に限り、Boolean 引数の警告を抑止する
     @SuppressWarnings('PMD.AvoidBooleanMethodParameters')

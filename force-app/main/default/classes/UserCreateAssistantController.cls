@@ -101,6 +101,14 @@ public with sharing class UserCreateAssistantController {
             List<User> sources = selector.getSourceForSave(request.sourceId);
             // 固定値と入力された値を持つ新規ユーザーを生成
             User target = prepareActiveTarget(sources, request.targetValuesJson);
+            // 作成には常に再取得値を使い、確認した固定項目が変わっていれば更新前に中止
+            if (target.ProfileId != request.originalProfileId || target.UserRoleId != request.originalRoleId) {
+                String message =
+                    'コピー元のプロファイルまたはロールが変更されています。コピー元を選択し直してください。';
+                AuraHandledException conflict = new AuraHandledException(message);
+                conflict.setMessage(message);
+                throw conflict;
+            }
             // 無効化前に割り当ての状態を保存
             List<PermissionSetAssignment> assignments = new List<PermissionSetAssignment>();
             // 引き継ぎを選択した場合だけ元ユーザーの割り当てを取得

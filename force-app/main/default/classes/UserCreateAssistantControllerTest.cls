@@ -46,6 +46,30 @@ private with sharing class UserCreateAssistantControllerTest {
         }
     }
 
+    /** 確認後にロールが変わった場合は元ユーザーも無効化しない。 */
+    @IsTest
+    static void testSaveUserChangedRole() {
+        System.runAs(testAdminUser) {
+            User source = buildUser('ロール変更');
+            insert source;
+            UserCreateAssistantWrapper request = buildRequest(source, buildTarget('作成しない'));
+            request.deactivateSource = true;
+            UserRole role = new UserRole(Name = '確認後の変更');
+            insert role;
+            update new User(Id = source.Id, UserRoleId = role.Id);
+            Test.startTest();
+            try {
+                UserCreateAssistantController.saveUser(request);
+                Assert.fail();
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('プロファイルまたはロール'));
+                List<User> originals = [SELECT IsActive FROM User WHERE Id = :source.Id];
+                Assert.isTrue(originals[0].IsActive);
+            }
+            Test.stopTest();
+        }
+    }
+
     /**
      * 元の利用者を維持しながら同じロールとプロファイルで作成
      */
@@ -381,6 +405,8 @@ private with sharing class UserCreateAssistantControllerTest {
     private static UserCreateAssistantWrapper buildRequest(User source, Map<String, Object> target) {
         UserCreateAssistantWrapper request = new UserCreateAssistantWrapper();
         request.sourceId = source.Id;
+        request.originalProfileId = source.ProfileId;
+        request.originalRoleId = source.UserRoleId;
         request.deactivateSource = false;
         request.copyPermissionSets = false;
         request.copyPermissionSetGroups = false;
