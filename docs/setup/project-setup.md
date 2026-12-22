@@ -95,7 +95,7 @@ LWC の `__tests__` 配下は引き続き対象とする。ESLint、SLDS Linter�
 
 #### LWC 本体と Visualforce ページの個別整形
 
-開発中に整形する場合は、次の例のように `--ignore-path .gitignore` と対象ファイルのパスを指定する。この指定では `.prettierignore` が適用されないため、ディレクトリやワイルドカードは指定しない。
+開発で新規作成・変更したファイルは、次の例のように `--ignore-path .gitignore` と対象ファイルのパスを指定して整形する。この指定では `.prettierignore` が適用されないため、ディレクトリやワイルドカードは指定しない。
 
 ```sh
 ./node_modules/.bin/prettier --ignore-path .gitignore --write force-app/main/default/lwc/accountDelete/accountDelete.js
@@ -154,9 +154,10 @@ sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-o
 | `lint-staged` では Prettier を実行しない。                |
 
 `prettier --write` は対象ファイルを書き換えるため、Apex や Salesforce metadata を含む変更では実行後に `git diff` を確認する。
-AI エージェントが整形する場合は、[Prettier の実行管理](../development/agent-development-rules.md#prettier-の実行管理)に従う。
 
 #### Prettier が動くタイミング
+
+AI エージェントは [Prettier の実行管理](../development/agent-development-rules.md#prettier-の実行管理)に従い、開発で新規作成・変更したファイルを検証前に整形する。
 
 対象全体を手動で整形する場合は、次のコマンドを使う。ファイルを限定する場合は `./node_modules/.bin/prettier --write <ファイルパス>` を使う。
 
