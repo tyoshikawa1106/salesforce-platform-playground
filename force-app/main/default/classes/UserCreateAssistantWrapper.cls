@@ -275,6 +275,23 @@ public with sharing class UserCreateAssistantWrapper {
         }
     }
 
+    /** 新規ユーザーの有効状態と、確認時点からの固定項目の変更を検証する。
+     * @param target 最新のコピー元情報を反映した新規ユーザー
+     */
+    public void checkActiveTarget(User target) {
+        // 無効での作成を要求する旧画面からは、元ユーザーに変更を加える前に戻す
+        if (target.IsActive != true) {
+            throw new AuraHandledException('新規ユーザーは有効で作成します。画面を開き直してください。');
+        }
+        // 作成には常に再取得値を使い、確認した固定項目が変わっていれば更新前に中止
+        if (target.ProfileId != this.originalProfileId || target.UserRoleId != this.originalRoleId) {
+            String message = 'コピー元のプロファイルまたはロールが変更されています。コピー元を選択し直してください。';
+            AuraHandledException conflict = new AuraHandledException(message);
+            conflict.setMessage(message);
+            throw conflict;
+        }
+    }
+
     /**
      * コピー元の権限付与を照会する条件
      * @return 個別またはグループの引き継ぎを要求した場合にtrue

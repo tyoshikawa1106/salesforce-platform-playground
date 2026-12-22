@@ -81,38 +81,31 @@ public with sharing class UserCreateAssistantController {
      */
     @AuraEnabled
     public static Id saveUser(UserCreateAssistantWrapper request) {
-        // コピー元の変更も含め全操作を一括で取り消せる境界を確保
-        Savepoint beforeSave;
+        checkCurrentUserAccess();
+        if (request == null) {
+            throw new AuraHandledException('保存するユーザー情報を指定してください。');
+        }
+        // 更新処理に入る前に一括で取り消せる境界を確保
+        Savepoint beforeSave = Database.setSavepoint();
         // 入力・作成・権限割り当てのどの段階で修正が必要かを識別
         String stage = 'input';
         // 選択したどの種類の権限が失敗したかをエラー行で判定
         List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
         // 保存に失敗した場合は元ユーザーを含む全件を戻す
         try {
-            checkCurrentUserAccess();
-            // 未指定の操作は保存開始前に拒否
-            if (request == null) {
-                throw new AuraHandledException('保存するユーザー情報を指定してください。');
-            }
-            // 割り当てを選択した場合だけ設定オブジェクトを参照
-            Boolean assignAccess = request.shouldCopyAccess();
-            beforeSave = Database.setSavepoint();
             // 元ユーザーの最新の固定項目を取得
             List<User> sources = selector.getSourceForSave(request.sourceId);
             // 固定値と入力された値を持つ新規ユーザーを生成
-            User target = prepareActiveTarget(sources, request.targetValuesJson);
-            // 作成には常に再取得値を使い、確認した固定項目が変わっていれば更新前に中止
-            if (target.ProfileId != request.originalProfileId || target.UserRoleId != request.originalRoleId) {
-                String message =
-                    'コピー元のプロファイルまたはロールが変更されています。コピー元を選択し直してください。';
-                AuraHandledException conflict = new AuraHandledException(message);
-                conflict.setMessage(message);
-                throw conflict;
-            }
+            User target = service.prepareUser(
+                sources,
+                request.targetValuesJson,
+                UserCreateAssistantFieldInput.Side.TARGET
+            );
+            request.checkActiveTarget(target);
             // 無効化前に割り当ての状態を保存
             List<PermissionSetAssignment> assignments = new List<PermissionSetAssignment>();
             // 引き継ぎを選択した場合だけ元ユーザーの割り当てを取得
-            if (assignAccess) {
+            if (request.shouldCopyAccess()) {
                 stage = 'grant';
                 assignments = selector.getAssignments(request.sourceId);
             }
@@ -157,27 +150,10 @@ public with sharing class UserCreateAssistantController {
             return target.Id;
         } catch (Exception e) {
             // 設定ライセンス不足の場合も元ユーザーを確実に復元
-            if (beforeSave != null) {
-                Database.rollback(beforeSave);
-            }
+            Database.rollback(beforeSave);
             // エラー対象を特定できる範囲で利用者向けに変換
             throw getSaveError(e, stage, grants);
         }
-    }
-
-    /**
-     * 有効な作成先ユーザーの準備
-     * @param sources コピー元のユーザー候補
-     * @param targetValuesJson 作成先の項目値を格納したJSON
-     * @return 有効な作成先ユーザー
-     */
-    private static User prepareActiveTarget(List<User> sources, String targetValuesJson) {
-        User target = service.prepareUser(sources, targetValuesJson, UserCreateAssistantFieldInput.Side.TARGET);
-        // 無効での作成を要求する旧画面からは、元ユーザーに変更を加える前に戻す
-        if (target.IsActive != true) {
-            throw new AuraHandledException('新規ユーザーは有効で作成します。画面を開き直してください。');
-        }
-        return target;
     }
 
     /**
