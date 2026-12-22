@@ -28,16 +28,10 @@ public with sharing class ApexBatchExplorerController {
                 ApexBatchExplorerService.Filters.class
             );
             ApexBatchExplorerService.Criteria criteria = service.getCriteria(filters);
-            ApexBatchExplorerWrapper wrapper;
-            if (criteria.tab == 'history') {
-                List<AsyncApexJob> jobs = selector.getJobs(criteria, PAGE_SIZE + 1);
-                wrapper = service.buildJobs(jobs, PAGE_SIZE);
-            } else {
-                wrapper = loadInventory(criteria);
-            }
+            ApexBatchExplorerWrapper wrapper = loadRows(criteria);
             // 列見出しは最初のページだけに付与
             if (String.isBlank(filters.cursor)) {
-                // 選択中のタブと実行者の言語に合わせて列を構成
+                // 複数ページがあるときだけ検索条件に一致する総数を照会
                 wrapper.totalCount = String.isBlank(wrapper.nextCursor)
                     ? wrapper.rows.size()
                     : selector.countMatches(criteria);
@@ -54,6 +48,18 @@ public with sharing class ApexBatchExplorerController {
             error.setMessage(message);
             throw error;
         }
+    }
+
+    /** タブの検索条件に応じて1ページ分の明細を取得する。
+     * @param criteria 対象タブと検索条件
+     * @return 明細と次ページ境界
+     */
+    private static ApexBatchExplorerWrapper loadRows(ApexBatchExplorerService.Criteria criteria) {
+        if (criteria.tab == 'history') {
+            List<AsyncApexJob> jobs = selector.getJobs(criteria, PAGE_SIZE + 1);
+            return service.buildJobs(jobs, PAGE_SIZE);
+        }
+        return loadInventory(criteria);
     }
 
     /** 定義または予約を起点に確認可能な標準情報だけを集める。
