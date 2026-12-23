@@ -62,19 +62,17 @@ async function edit() {
 }
 
 describe('c-user-locale-settings', () => {
-    let originalLocation;
+    let locationSpy;
     let reload;
     beforeEach(() => {
         getSettings.mockResolvedValue(response);
         saveSettings.mockResolvedValue({ language: 'en_US', locale: 'en_US', errorMessage: '' });
-        originalLocation = window.location;
-        delete window.location;
         reload = jest.fn();
-        window.location = { reload };
+        locationSpy = jest.spyOn(window, 'location', 'get').mockReturnValue({ reload });
     });
     afterEach(() => {
+        locationSpy.mockRestore();
         document.body.replaceChildren();
-        window.location = originalLocation;
         jest.resetAllMocks();
     });
 
