@@ -165,6 +165,7 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
     setInput(input, CALLBACK + '?code=issued');
     await tick();
     expect(element.shadowRoot.textContent).toContain('認可コードを受け取りました。');
+    await expect(element).toBeAccessible();
     button(element, 'トークンを発行').click();
     await tick();
     await tick();
@@ -202,7 +203,21 @@ test('同じ画面に入力欄を残して、認可コードを交換し ID ト�
         'refresh',
         'id.jwt'
     ]);
-    await expect(element).toBeAccessible();
+    const sections = [...element.shadowRoot.querySelectorAll('section[aria-labelledby]')];
+    expect(sections).toHaveLength(3);
+    const headings = sections.map((section) => {
+        const heading = section.firstElementChild;
+        expect(heading.id).not.toBe('');
+        expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+        return [heading.tagName, heading.textContent];
+    });
+    expect(new Set(sections.map((section) => section.getAttribute('aria-labelledby'))).size).toBe(3);
+    expect(headings).toEqual([
+        ['H2', 'トークン発行結果'],
+        ['H3', 'トークン'],
+        ['H3', '発行情報']
+    ]);
+    await expect(sections[2].querySelector('dl')).toBeAccessible();
 });
 
 test('再認可では新しい検証値を使用する', async () => {

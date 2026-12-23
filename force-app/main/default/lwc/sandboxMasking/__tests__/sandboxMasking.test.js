@@ -319,9 +319,12 @@ describe('Sandboxマスキング', () => {
         getAdditionalCount.mockResolvedValue(0);
         getFields.mockResolvedValue([]);
         const root = (await mount()).shadowRoot;
+        const background = root.querySelector('main');
+        expect(background.hasAttribute('inert')).toBe(false);
         const click = (label) => buttonByLabel(root, label).click();
         click('オブジェクトを追加');
         await flush();
+        expect(background.hasAttribute('inert')).toBe(true);
         expect(buttonByLabel(root, 'OK').disabled).toBe(true);
         await searchFor(root, 'Case');
         root.querySelector('[data-name="Case"]').click();
@@ -337,9 +340,11 @@ describe('Sandboxマスキング', () => {
         );
         await flush();
         expect(root.querySelector('[role="dialog"]')).toBeNull();
+        expect(background.hasAttribute('inert')).toBe(false);
         expect(getAdditionalCount).not.toHaveBeenCalled();
         click('オブジェクトを追加');
         await flush();
+        expect(background.hasAttribute('inert')).toBe(true);
         expect(root.querySelector('lightning-pill')).toBeNull();
         await searchFor(root, 'Case');
         root.querySelector('[role="option"][data-name="Case"]').click();
@@ -352,11 +357,13 @@ describe('Sandboxマスキング', () => {
         await flush();
         await flush();
         expect(root.querySelector('[role="alert"]').textContent).toContain('項目取得失敗');
+        expect(background.hasAttribute('inert')).toBe(true);
         expect(root.querySelectorAll('main section h2')).toHaveLength(5);
         expect(root.querySelectorAll('[role="dialog"] lightning-pill')).toHaveLength(2);
         click('OK');
         await flush();
         await flush();
+        expect(background.hasAttribute('inert')).toBe(false);
         expect([...root.querySelectorAll('lightning-textarea')].slice(-2).map((field) => field.dataset.object)).toEqual(
             ['Case', 'Asset']
         );

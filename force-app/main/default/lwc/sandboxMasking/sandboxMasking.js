@@ -105,9 +105,19 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     }
 
     /**
-     * 折り返しを含む先頭5行の高さにスクロール領域を合わせる
+     * 背景操作を制御し、必要なときだけ先頭5行の高さにスクロール領域を合わせる
      */
     renderedCallback() {
+        // モーダルの開閉時だけ背景の操作可否を切り替える
+        const background = this.refs.background;
+        const blocked = this.showObjectSearch;
+        if (background.hasAttribute('inert') !== blocked) {
+            if (blocked) {
+                background.setAttribute('inert', '');
+            } else {
+                background.removeAttribute('inert');
+            }
+        }
         // 通常の入力編集では行高を再計測しない
         if (!this.observeTablesAfterPreview) return;
         // 同じプレビューに対する監視の重複を防ぐ
@@ -345,12 +355,6 @@ export default class SandboxMasking extends TableColumnsMixin(LightningElement) 
     get pageError() {
         // 閉じたページでのみ全体エラーを表示
         return !this.showObjectSearch && this.error;
-    }
-
-    /** モーダル表示中の背景操作を無効化 */
-    get backgroundInert() {
-        // モーダルが開いている間だけ背景に inert 属性を付ける
-        return this.showObjectSearch ? '' : null;
     }
 
     /** オブジェクト選択モーダルのキーボード操作 */

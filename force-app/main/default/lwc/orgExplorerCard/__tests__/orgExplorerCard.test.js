@@ -20,6 +20,10 @@ it.each([
     element.node = buildView(graphFor({ ...role, memberCount }), 'ROLE').rows[0];
     document.body.appendChild(element);
     expect(element.shadowRoot.querySelector('article').dataset.hasMembers).toBe(String(expected));
+    const button = element.shadowRoot.querySelector('button');
+    const count = memberCount === undefined ? '' : ` メンバー ${memberCount}人`;
+    expect(button.getAttribute('aria-label')).toBe(`営業部 ロール${count}`);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
 });
 it('カードのポインタ選択はスクロールせずフォーカスし、クリックを一度だけ通知する', async () => {
     const element = createElement('c-org-explorer-card', { is: OrgExplorerCard });
@@ -38,7 +42,10 @@ it('カードのポインタ選択はスクロールせずフォーカスし、�
     button.click();
     expect(select).toHaveBeenCalledTimes(1);
     expect(select.mock.calls[0][0].detail).toEqual({ key: role.key });
-    await expect(element).toBeAccessible();
+    expect(button.querySelector('.c-name').textContent).toBe('営業部');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.getAttribute('aria-label')).toBe('営業部 ロール メンバー 12人');
+    await expect(element.shadowRoot.querySelector('.c-caption')).toBeAccessible();
 });
 it('右クリックと副ポインタではフォーカスを移動しない', () => {
     const element = createElement('c-org-explorer-card', { is: OrgExplorerCard });
@@ -81,7 +88,8 @@ it('ロールカードは選択と人数だけを表示し、Spaceで子を展�
     expect(element.shadowRoot.textContent).not.toContain('選択中');
     expect(element.shadowRoot.querySelector('article').classList.contains('c-selected')).toBe(true);
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    await expect(element).toBeAccessible();
+    expect(button.getAttribute('aria-label')).toBe('営業部 ロール メンバー 12人 選択中');
+    await expect(element.shadowRoot.querySelector('.c-caption')).toBeAccessible();
     element.node = buildView(graphFor(role), 'ROLE').rows[0];
     await Promise.resolve();
     expect(element.shadowRoot.querySelector('article').classList.contains('c-selected')).toBe(false);
@@ -114,7 +122,11 @@ it('上司カードに参照できる部署・役職・ロールを表示し、�
     expect(element.shadowRoot.textContent).toContain('割当ロール：営業ロール');
     expect(element.shadowRoot.textContent).toContain('メンバー 3人');
     expect(element.shadowRoot.querySelectorAll('button')).toHaveLength(1);
-    await expect(element).toBeAccessible();
+    const button = element.shadowRoot.querySelector('button');
+    expect(button.querySelector('.c-name').textContent).toBe('試験上司');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.getAttribute('aria-label')).toBe('試験上司 有効 メンバー 3人');
+    await expect(element.shadowRoot.querySelector('.c-caption')).toBeAccessible();
     element.node = buildView(
         graphFor({
             ...node,

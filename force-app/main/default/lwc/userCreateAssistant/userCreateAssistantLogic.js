@@ -140,8 +140,8 @@ function makeCell(field, source, draft, deactivate, originalController, otherDra
           : field.value;
     // 元の設定に影響する操作を読み取り欄に反映
     const display = field.displayValue ?? field.value;
-    // 項目定義から入力形式を取得
-    const type = field.type;
+    // CallCenter は UI API 非対応のため、初回からレコード ID を入力する
+    const type = field.type === 'reference' && field.apiName === 'CallCenterId' ? 'referenceId' : field.type;
     // チェックを外した状態も有効な入力値として扱う
     const required = editable && type !== 'checkbox' && field.required;
     // 標準選択リストの任意項目は明示的な解除も許容

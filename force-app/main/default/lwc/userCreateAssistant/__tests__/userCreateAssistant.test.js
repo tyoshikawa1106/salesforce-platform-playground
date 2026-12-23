@@ -467,6 +467,37 @@ it('左右の初期状態と引き継ぎを表示し、保存エラー後も入�
     });
     expect(root.querySelector('a').getAttribute('href')).toBe('/lightning/r/User/new/view');
 });
+it('コールセンターは初回からID入力にし、上司は検索欄を維持する', async () => {
+    getForm.mockResolvedValue({
+        fields: [
+            ...fields,
+            {
+                apiName: 'CallCenterId',
+                label: 'コールセンター ID',
+                type: 'reference',
+                referenceTo: 'CallCenter',
+                value: '04v000000000001',
+                canCreate: true,
+                canUpdate: true
+            },
+            { apiName: 'ManagerId', label: '上司', type: 'reference', referenceTo: 'User', canCreate: true }
+        ]
+    });
+    const root = (await mount()).shadowRoot;
+    select(root, 'one');
+    await flush();
+    expect(root.querySelector('lightning-record-picker[data-name="CallCenterId"]')).toBeNull();
+    const target = root.querySelector('.c-target lightning-input[data-name="CallCenterId"]');
+    expect(target.value).toBe('04v000000000001');
+    expect(target.pattern).toBe('[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?');
+    expect(root.querySelector('.c-target lightning-record-picker[data-name="ManagerId"]').objectApiName).toBe('User');
+    edit(target, '04v000000000002');
+    await toggle(root, 'deactivateSource', true);
+    expect(root.querySelector('.c-source lightning-input[data-name="CallCenterId"]').value).toBe('04v000000000001');
+    expect(root.querySelector('.c-target lightning-input[data-name="CallCenterId"]').value).toBe('04v000000000002');
+    expect(root.querySelector('lightning-record-picker[data-name="CallCenterId"]')).toBeNull();
+});
+
 it('参照先を ID 入力に切り替えた後も、元側の表示切替で新規側の編集を保持する', async () => {
     getForm.mockResolvedValue({
         fields: [
@@ -968,9 +999,11 @@ it('Escapeで保存せずに戻り、再度開いて確定した結果が空な�
     select(root, 'one');
     await flush();
     const dialog = await review(root);
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(true);
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await flush();
     expect(modal(root)).toBeNull();
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(false);
     expect(saveUser).not.toHaveBeenCalled();
     expect(root.activeElement).toBe(root.querySelector('h1'));
     await submit(root);

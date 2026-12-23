@@ -177,6 +177,22 @@ export default class UserCreateAssistant extends LightningElement {
     }
 
     /**
+     * 確認画面の表示中は背景への入力とフォーカス移動を防ぐ
+     */
+    renderedCallback() {
+        // モーダルの開閉時だけ背景の操作可否を切り替える
+        const background = this.refs.background;
+        const blocked = Boolean(this.confirmationSections);
+        if (background.hasAttribute('inert') !== blocked) {
+            if (blocked) {
+                background.setAttribute('inert', '');
+            } else {
+                background.removeAttribute('inert');
+            }
+        }
+    }
+
+    /**
      * 切断時の後処理
      */
     disconnectedCallback() {
@@ -493,14 +509,6 @@ export default class UserCreateAssistant extends LightningElement {
     get checkingAccess() {
         // 権限確認が未完了か判定
         return !this.sourceProfileIds && !this.profileError;
-    }
-
-    /**
-     * 確認中の背景操作の制御
-     */
-    get backgroundInert() {
-        // 確認中だけ背景の入力欄を操作不可に設定
-        return this.confirmationSections ? '' : null;
     }
 
     /**

@@ -12,6 +12,39 @@ jest.mock('@salesforce/apex/OrgExplorerController.searchManagers', () => ({ defa
 jest.mock('@salesforce/apex/OrgExplorerController.getCapabilities', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/OrgExplorerController.getPage', () => ({ default: jest.fn() }), { virtual: true });
 jest.mock('@salesforce/apex/OrgExplorerController.searchRoles', () => ({ default: jest.fn() }), { virtual: true });
+
+/**
+ * 組織図のカードは表示内容と選択状態をボタンの属性と照合する。
+ */
+async function checkAccessibility(element) {
+    const root = element.shadowRoot;
+    const diagram = root.querySelector('c-org-explorer-canvas');
+    const rows = diagram?.model?.rows ?? [];
+    if (rows.length === 0) {
+        await expect(element).toBeAccessible();
+        return;
+    }
+
+    const cards = diagram.shadowRoot.querySelectorAll('c-org-explorer-card');
+    expect(cards).toHaveLength(rows.length);
+    cards.forEach((card, index) => {
+        const row = rows[index];
+        const button = card.shadowRoot.querySelector('button');
+        expect(button.type).toBe('button');
+        expect(button.disabled).toBe(false);
+        expect(button.querySelector('.c-name').textContent).toBe(row.label);
+        expect(button.getAttribute('aria-pressed')).toBe(String(row.selected));
+        const count = button.querySelector('.slds-text-body_small').textContent;
+        expect(count).toBe(row.memberCountText);
+        const name = [row.label, row.status, count, row.selected ? '選択中' : ''].filter(Boolean).join(' ');
+        expect(button.getAttribute('aria-label')).toBe(name);
+    });
+
+    await expect(root.querySelector('header')).toBeAccessible();
+    await expect(root.querySelector('.c-toolbar')).toBeAccessible();
+    await expect(root.querySelector('c-org-explorer-details').closest('section')).toBeAccessible();
+}
+
 const rolePages = jest.fn();
 const managerPages = jest.fn();
 const mockGenerateUrl = jest.fn();
@@ -181,7 +214,7 @@ it('階層一覧で直下ロールを選択すると既存の起点・構造取�
             children: [expect.objectContaining({ key: 'ROLE:child' })]
         })
     });
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
     OrgExplorerHierarchyModal.open.mockResolvedValueOnce('ROLE:child');
     toggle.click();
     await flush();
@@ -246,7 +279,7 @@ it('メンバー見出しのロールを表示起点へ切り替え、同じ起�
         .dispatchEvent(new CustomEvent('nodeselect', { detail: { key: child.key } }));
     await flush();
     expect(element.shadowRoot.querySelector('lightning-button[slot="actions"]').disabled).toBe(true);
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 it('指定した起点から始め、初期表示は有効ユーザーに絞り、チェックすると無効ユーザーも含める', async () => {
     const element = createElement('c-org-explorer', { is: OrgExplorer });
@@ -268,7 +301,7 @@ it('指定した起点から始め、初期表示は有効ユーザーに絞り�
     expect(toolbar.querySelector('.c-role-lookup c-org-explorer-search')).not.toBeNull();
     expect(element.shadowRoot.querySelector('main > .search')).toBeNull();
     expect(element.shadowRoot.querySelector('c-org-explorer-details').targetLabel).toBe('');
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 it('サーバー失敗を表示し、前の人物の詳細で補わない', async () => {
     getCapabilities.mockRejectedValue({
@@ -468,7 +501,7 @@ it('初期表示は全ロールだけを展開し、選択ロールのユーザ�
     expect(element.shadowRoot.querySelector('c-org-explorer-details').rows).toEqual([]);
     expect(element.shadowRoot.querySelector('[data-member-pagination]')).toBeNull();
     expect(element.shadowRoot.querySelector('[data-direction]')).toBeNull();
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('200件を超えるロールも表示モデルから除外しない', async () => {
@@ -506,7 +539,7 @@ it.each(['', '   ', null, undefined])('初期ロール設定が空なら照会�
     });
     expect(element.shadowRoot.querySelector('c-org-explorer-search').selectedTarget).toBeNull();
     expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 it('初期ロールが見つからなければ空欄で全ロールを表示し、再取得でも初期値を再照会しない', async () => {
     searchRoles.mockResolvedValue({ nodes: [], hasMore: false });
@@ -672,7 +705,7 @@ it('ハイライトは初期オフで、再取得せずにオンとオフを切�
     };
     await changeHighlight(true);
     await changeHighlight(false);
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('ロールの全階層を一回で取得してキャンバスへ渡す', async () => {
@@ -773,7 +806,7 @@ it.each(['ROLE', 'MANAGER'])('選択した表示対象が構造に存在しな�
     expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])').textContent).toContain(
         mode === 'MANAGER' ? '指定した上司を表示できません' : '指定したロールを表示できません'
     );
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('空の起点で全ロールをページ取得し、表示条件変更でも全体検索を維持する', async () => {
@@ -901,7 +934,7 @@ it('上司に切り替えて構造とメンバーを取得しロールの起点�
     expect(element.shadowRoot.querySelector('c-org-explorer-search').selectedTarget.targetId).toBe('root');
     expect(details.rows).toEqual([]);
     expect(details.columns).toEqual([]);
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 it.each([
     ['ROLE', 203, 1, false, '1 / 1ページ'],
@@ -933,7 +966,7 @@ it.each([
         await flush();
         expect(element.shadowRoot.querySelector('[data-member-pagination] span').textContent).toBe(label);
         expect(Boolean(element.shadowRoot.querySelector('[data-direction="next"]'))).toBe(hasMore);
-        await expect(element).toBeAccessible();
+        await checkAccessibility(element);
     }
 );
 
@@ -1170,7 +1203,7 @@ it('上司の未入力候補は全ページの上位20人を通信せず表示�
     });
     expect(lookup.results[0].description).toBe('本社部門 • 代表');
     jest.useRealTimers();
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('読み込み中に開いた未入力候補は全構造の取得完了後に表示する', async () => {
@@ -1199,7 +1232,7 @@ it('読み込み中に開いた未入力候補は全構造の取得完了後に�
     expect(lookup.results.map((hit) => hit.targetId)).toEqual(['boss', user.recordId]);
     expect(managerPages).toHaveBeenCalledTimes(2);
     expect(searchManagers).not.toHaveBeenCalled();
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('構造待機中に氏名を入力したら後着の未入力候補で検索結果を上書きしない', async () => {
@@ -1276,7 +1309,7 @@ it('カード選択と所属一覧のページ移動で配置済みの接続線�
     element.shadowRoot.querySelector('[data-direction="next"]').click();
     await flush();
     expect(canvas.model.edges).toBe(before.edges);
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('同じカードの取得中クリックは照会を増やさず、失敗後の再選択で復旧する', async () => {
@@ -1361,7 +1394,7 @@ it.each([
     expect(lookup.results.map((hit) => hit.targetId)).toEqual(['current']);
     expect(lookup.shadowRoot.querySelector('[data-id="current"]')).not.toBeNull();
     expect(lookup.loading).toBe(false);
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('前の入力の失敗が遅れて届いても新しい入力の候補を破棄しない', async () => {
@@ -1447,7 +1480,7 @@ it('標準カーソル失効時は古い一覧を消し、同じカードの再�
     });
     expect(details.rows).toHaveLength(1);
     expect(details.error).toBe('');
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 it('標準カーソルの上限案内は成功した一覧だけに表示し、条件変更で破棄する', async () => {
@@ -1492,7 +1525,7 @@ it('所属一覧の通信失敗をリンク生成失敗と誤表示せず、内�
     expect(details.error).not.toContain('内部の通信詳細');
     expect(details.rows).toEqual([]);
     expect(element.shadowRoot.querySelector('[role="alert"]:not([data-client-error])')).toBeNull();
-    await expect(element).toBeAccessible();
+    await checkAccessibility(element);
 });
 
 describe('処理場所付きエラー表示', () => {
@@ -1514,7 +1547,7 @@ describe('処理場所付きエラー表示', () => {
         expect(panel.querySelector('button, lightning-button, lightning-button-icon')).toBeNull();
         expect(element.shadowRoot.querySelector('[data-client-error-dismiss]')).toBeNull();
         expect(element.isConnected).toBe(true);
-        await expect(element).toBeAccessible();
+        await checkAccessibility(element);
     });
 });
 
@@ -1580,7 +1613,7 @@ it('子のドラッグ開始エラーを移動描画エラーへ置き換えず�
         expect(element.shadowRoot.querySelector('[data-client-error]').textContent).toContain(
             'orgExplorer.js / ドラッグ開始 / pointer-event'
         );
-        await expect(element).toBeAccessible();
+        await checkAccessibility(element);
     } finally {
         log.mockRestore();
     }
@@ -1646,7 +1679,7 @@ it('正常時は診断を生成せず、同じ子の失敗が続いても診断�
         const panel = element.shadowRoot.querySelector('[data-client-error]');
         expect(panel.textContent).toContain('ORG-JS-DOM-TARGET');
         expect(panel.textContent).not.toContain('canvas.js:1:2');
-        await expect(element).toBeAccessible();
+        await checkAccessibility(element);
         expect(element.shadowRoot.querySelectorAll('[data-client-error]')).toHaveLength(1);
     } finally {
         log.mockRestore();

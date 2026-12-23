@@ -916,6 +916,7 @@ it('counts all chart pages including delegated logins and reuses the monthly res
     const [history, chart] = root.querySelectorAll('lightning-tab');
     expect(history.querySelector('section[aria-label="検索条件"]')).toBeTruthy();
     expect(chart.querySelector('[data-field]')).toBeNull();
+    await expect(root.host).toBeAccessible();
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(root.querySelector('h2[aria-live]').textContent).toContain('1,001件');
@@ -930,8 +931,18 @@ it('counts all chart pages including delegated logins and reuses the monthly res
     chart.dispatchEvent(new CustomEvent('active'));
     await flush();
     expect(load.request.mock.calls.filter(([{ input }]) => input.chart)).toHaveLength(2);
-    expect(chart.querySelector('c-setup-audit-trail-chart').buckets).toHaveLength(2);
-    await expect(root.host).toBeAccessible();
+    const summary = chart.querySelector('c-setup-audit-trail-chart');
+    expect(summary.buckets).toHaveLength(2);
+    expect(root.querySelector('h2[aria-live="polite"]').textContent).toContain('1,001件');
+    for (const [action, count] of [
+        ['change', '1,000'],
+        ['suOrgAdminLogin', '1']
+    ]) {
+        const button = summary.shadowRoot.querySelector(`button[aria-label="${action} ${count}件"]`);
+        expect(button).not.toBeNull();
+        expect(button.disabled).toBe(false);
+        expect(button.querySelector('.c-count').textContent).toBe(count);
+    }
 });
 
 it.each([true, false])('ignores an old monthly analysis after switching months (failure: %s)', async (fails) => {
