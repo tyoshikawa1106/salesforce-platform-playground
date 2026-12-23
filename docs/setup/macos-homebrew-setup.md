@@ -124,7 +124,7 @@ java --version
 
 | 項目           | 内容                                                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24.22.1 以上 25 未満を使用する。                                                                                                        |
+| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24.24.0 以上 25 未満を使用する。                                                                                                        |
 | Node.js        | Node.js / npm は Salesforce CLI と独立して Volta で管理する。Homebrew の `node` は使わない。                                                                                          |
 | Volta          | Volta を Homebrew でインストールする。<br>[Homebrewのvolta formula](https://formulae.brew.sh/formula/volta)と[Volta公式手順](https://docs.volta.sh/guide/getting-started)を参照する。 |
 
@@ -147,10 +147,10 @@ export PATH="$VOLTA_HOME/bin:$PATH"
 
 設定を戻す場合は、`.zprofile`から上記2行だけを削除し、新しいshellを開く。
 
-`.node-version` に合わせて Node.js 24.22.1 をインストールする。
+`.node-version` に合わせて Node.js 24.24.0 をインストールする。
 
 ```sh
-volta install node@24.22.1
+volta install node@24.24.0
 ```
 
 確認:
@@ -163,7 +163,7 @@ npm --version
 volta list
 ```
 
-`node --version` で `v24.22.1` と表示されることを確認する。
+`node --version` で `v24.24.0` と表示されることを確認する。
 
 ### 5. Python 3.13
 
