@@ -22,9 +22,24 @@ it('shows the username only in the tooltip and preserves chart blank rules', asy
     ];
     document.body.appendChild(chart);
     await Promise.resolve();
-    await expect(chart).toBeAccessible();
-
     const [users, namespaces, actions, sections, dates, delegates] = chart.shadowRoot.querySelectorAll('section');
+    for (const group of [users, actions, sections, dates]) {
+        const area = group.querySelector('.c-chart-scroll');
+        expect(area.getAttribute('role')).toBe('group');
+        expect(area.tabIndex).toBe(0);
+        expect(area.getAttribute('aria-label')).toBe(group.querySelector('h2').textContent.trim());
+        const buttons = area.querySelectorAll('button');
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const button of buttons) {
+            const count = button.querySelector('.c-count').textContent;
+            expect(count).toMatch(/^\d+$/);
+            const name = button.getAttribute('aria-label');
+            const row = button.closest('.c-chart-row');
+            const label = row.querySelector('.slds-truncate span').firstChild.textContent.trim();
+            expect(name).toContain(label);
+            expect(name.endsWith(` ${count}件`)).toBe(true);
+        }
+    }
     const user = users.querySelector('[title="viewer@example.com"]');
     expect(user.textContent.trim()).toBe('山田 太郎');
     expect(users.textContent).not.toContain('viewer@example.com');
@@ -78,4 +93,19 @@ it('distinguishes equally frequent users with the same name when choosing a bar'
     users.querySelector('button[aria-label="同名（first@example.com） 1件"]').click();
     users.querySelector('button[aria-label="同名（second） 1件"]').click();
     expect(select.mock.calls.map(([event]) => event.detail.userId)).toEqual(['first', 'second']);
+});
+
+it('集計が空のときも各グラフの領域名と表示見出しが一致する', async () => {
+    const chart = createElement('c-setup-audit-trail-chart', { is: Chart });
+    chart.buckets = [];
+    document.body.appendChild(chart);
+    const groups = chart.shadowRoot.querySelectorAll('section');
+    expect(groups).toHaveLength(6);
+    for (const group of groups) {
+        const title = group.querySelector('h2').textContent.trim();
+        expect(title).not.toBe('');
+        expect(group.getAttribute('aria-label')).toBe(title);
+        expect(group.querySelector('button')).toBeNull();
+    }
+    await expect(chart).toBeAccessible();
 });
