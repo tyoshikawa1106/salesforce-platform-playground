@@ -16,9 +16,6 @@ force-app/main/default/cleanDataServices/
 force-app/main/default/escalationRules/
 force-app/main/default/externalClientApps/*
 force-app/main/default/externalAuthIdentityProviders/
-force-app/main/default/externalCredentials/*
-!force-app/main/default/externalCredentials/ExternalClientAppManager.externalCredential-meta.xml
-!force-app/main/default/externalCredentials/SalesforceApi.externalCredential-meta.xml
 force-app/main/default/extlClntAppGlobalOauthSets/*
 force-app/main/default/extlClntAppOauthPolicies/*
 force-app/main/default/extlClntAppOauthSecuritySettings/
@@ -33,8 +30,10 @@ force-app/main/default/remoteSiteSettings/
 force-app/main/default/roles/
 force-app/main/default/samlssoconfigs/
 force-app/main/default/settings/Case.settings-meta.xml
+force-app/main/default/settings/ExternalClientApp.settings-meta.xml
 force-app/main/default/settings/Forecasting.settings-meta.xml
 force-app/main/default/settings/MyDomain.settings-meta.xml
+force-app/main/default/settings/Security.settings-meta.xml
 
 # LWC VSCode autocomplete
 jsconfig.json
