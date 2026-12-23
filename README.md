@@ -217,6 +217,8 @@ git clean -fdX logs
 | 適用ルール | 判断・実行条件は `AGENTS.md` と `docs/` を優先                                              |
 | 更新       | 毎日更新を確認し、差分があれば Issue と下書き PR を作成                                     |
 
+[forcedotcom/sf-skills](https://github.com/forcedotcom/sf-skills) から取得した `.agents/skills/` 配下のスキルにのみ、[Apache License 2.0](licenses/sf-skills/LICENSE.txt) が適用されます。
+
 ### スキルのインストール
 
 | 手順 | 操作                                                                                |
