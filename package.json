@@ -33,8 +33,7 @@
         "prettier": "prettier --write \"**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
         "prettier:verify": "prettier --check \"**/*.{apex,cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
         "prepare": "husky || true",
-        "precommit": "lint-staged --concurrent false",
-        "postinstall": "patch-package --error-on-fail --error-on-warn"
+        "precommit": "lint-staged --concurrent false"
     },
     "devDependencies": {
         "@lwc/eslint-plugin-lwc": "^3.1.0",
@@ -51,29 +50,8 @@
         "fast-xml-parser": "^5.12.1",
         "husky": "^9.1.7",
         "lint-staged": "^17.7.0",
-        "patch-package": "8.0.1",
         "prettier": "^3.10.3",
         "prettier-plugin-apex": "^3.0.0"
-    },
-    "overrides": {
-        "@babel/core": "^7.29.7",
-        "js-yaml": "^4.2.0",
-        "postcss": "^8.5.23",
-        "minimatch@9": "11.0.13",
-        "css-what@6": "8.1.0",
-        "glob@7": "14.0.9",
-        "test-exclude@6": {
-            ".": "8.0.0",
-            "glob": "14.0.9",
-            "minimatch": "11.0.13"
-        },
-        "encoding-sniffer@0.2.1": "1.0.2",
-        "@babel/plugin-proposal-dynamic-import": "npm:@babel/plugin-transform-dynamic-import@^7.27.1",
-        "jest-environment-jsdom@29": {
-            ".": "30.5.2",
-            "jsdom": "31.3.0"
-        },
-        "parse5@7": "8.1.1"
     },
     "lint-staged": {
         "**/{aura,lwc}/**/*.js": [

@@ -18,7 +18,6 @@
 | `logs/`               | フォルダ | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。                                |
 | `manifest/`           | フォルダ | メタデータのretrieve、Scratch Org 再現、削除scopeを管理する。                            |
 | `packages/`           | フォルダ | Admin Toolkit の配布用 ZIP を管理する。                                                  |
-| `patches/`            | フォルダ | npm 依存のインストール後に patch-package で適用する差分を管理する。                      |
 | `scripts/`            | フォルダ | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。                          |
 | `.clineignore`        | ファイル | Clineの自動読み込みの除外パターンを定義する。                                            |
 | `.forceignore`        | ファイル | Salesforce source操作で無視するファイルを定義する。                                      |

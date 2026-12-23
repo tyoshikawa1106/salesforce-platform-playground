@@ -62,16 +62,19 @@ async function edit() {
 }
 
 describe('c-user-locale-settings', () => {
+    let originalLocation;
     let reload;
     beforeEach(() => {
         getSettings.mockResolvedValue(response);
         saveSettings.mockResolvedValue({ language: 'en_US', locale: 'en_US', errorMessage: '' });
-        // jsdom 31 の window.location は再定義できないため、委譲先の再読み込みだけを差し替える
-        reload = jest.spyOn(window._document._location, 'reload').mockImplementation(() => {});
+        originalLocation = window.location;
+        delete window.location;
+        reload = jest.fn();
+        window.location = { reload };
     });
     afterEach(() => {
         document.body.replaceChildren();
-        reload.mockRestore();
+        window.location = originalLocation;
         jest.resetAllMocks();
     });
 
