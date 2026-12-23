@@ -968,9 +968,11 @@ it('Escapeで保存せずに戻り、再度開いて確定した結果が空な�
     select(root, 'one');
     await flush();
     const dialog = await review(root);
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(true);
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await flush();
     expect(modal(root)).toBeNull();
+    expect(root.querySelector('main').hasAttribute('inert')).toBe(false);
     expect(saveUser).not.toHaveBeenCalled();
     expect(root.activeElement).toBe(root.querySelector('h1'));
     await submit(root);
