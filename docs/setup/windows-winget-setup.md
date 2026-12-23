@@ -112,7 +112,7 @@ where.exe java
 
 | 項目           | 内容                                                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24.22.1 以上 25 未満を使用する。                                                                                        |
+| 使用バージョン | このリポジトリの npm scripts と CI は Node.js 24.24.0 以上 25 未満を使用する。                                                                                        |
 | Node.js        | Node.js / npm は Salesforce CLI と独立して Volta で管理する。winget の `OpenJS.NodeJS` は使わない。                                                                   |
 | Volta          | Volta を winget でインストールする。<br>[Volta公式手順](https://docs.volta.sh/guide/getting-started)では、Windowsの推奨インストール方法としてwingetが案内されている。 |
 
@@ -127,10 +127,10 @@ volta --version
 where.exe volta
 ```
 
-`.node-version` に合わせて Node.js 24.22.1 をインストールする。
+`.node-version` に合わせて Node.js 24.24.0 をインストールする。
 
 ```text
-volta install node@24.22.1
+volta install node@24.24.0
 ```
 
 確認:
@@ -143,7 +143,7 @@ npm --version
 volta list
 ```
 
-`node --version` で `v24.22.1` と表示されることを確認する。
+`node --version` で `v24.24.0` と表示されることを確認する。
 
 ### 5. Python 3.13
 

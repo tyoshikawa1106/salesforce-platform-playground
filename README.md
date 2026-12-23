@@ -33,7 +33,7 @@
 
 - Salesforce DX
 - Salesforce CLI
-- Node.js 24.22.1 以上 25 未満
+- Node.js 24.24.0 以上 25 未満
 - Prettier
 - ESLint
 - SLDS Linter
@@ -49,7 +49,7 @@
 | Salesforce 開発組織               | 動作確認・組織テスト                 |
 | Salesforce CLI                    | 組織への接続、メタデータの取得・反映 |
 | Git                               | ソース管理                           |
-| Node.js 24.22.1 以上 25 未満・npm | 依存関係の管理、開発コマンドの実行   |
+| Node.js 24.24.0 以上 25 未満・npm | 依存関係の管理、開発コマンドの実行   |
 | OpenJDK                           | Salesforce Code Analyzer の実行      |
 | Python 3.10 以上                  | Python スクリプトの実行              |
 | Skills CLI                        | Agent Skills の取得・更新            |
