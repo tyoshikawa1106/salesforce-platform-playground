@@ -1,6 +1,6 @@
 # Salesforce DX Project
 
-- [Docs](docs/index.md)
+[Docs](docs/index.md)
 
 ---
 
