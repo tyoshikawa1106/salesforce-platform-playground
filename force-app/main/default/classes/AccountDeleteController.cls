@@ -4,7 +4,6 @@
 public with sharing class AccountDeleteController {
     private static AccountDeleteService service = new AccountDeleteService();
     private static AccountDeleteSelector selector = new AccountDeleteSelector();
-    private static AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
 
     /**
      * 現在の権限と削除ジョブの取得
@@ -56,7 +55,7 @@ public with sharing class AccountDeleteController {
                 return wrapper;
             }
             // 受付対象がロックの直前に消失した場合は別の行で続行しない
-            Boolean acquired = acceptance.acquire();
+            Boolean acquired = selector.acquireAcceptanceLock();
             // ロック対象の消失により排他できなかったか確認
             if (!acquired) {
                 // 再実行前に状況確認が必要であることを案内
