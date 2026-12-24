@@ -275,11 +275,7 @@ node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-ali
 | 承認待ち                               | テストを開始せず、再現確認は保留とする。未回答を省略と扱わない。                                                                                                         |
 | 失敗・結果不明                         | テストデータの投入へ進まず、再現確認は未完了とする。失敗や結果不明を省略に変更しない。                                                                                   |
 
-承認済みの Apex テストだけを再確認する場合は、次のコマンドを実行する。
-
-```sh
-sf apex run test --test-level RunLocalTests --result-format human --target-org <scratch-org-alias>
-```
+再現確認のために `RunLocalTests` だけを実行する場合は、[Scratch Org での全件実行](org-operation-rules.md#scratch-org-での全件実行)に従う。
 
 再現確認では、初期反映対象を変更した場合も含めて次の項目を確認する。
 

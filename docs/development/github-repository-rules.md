@@ -6,6 +6,8 @@
 
 ### Issue と PR
 
+担当者や Project の設定漏れは[承認の範囲](agent-development-rules.md#承認の範囲)内で手動補正する。読み取り専用の依頼では設定を変更せず、漏れを報告する。
+
 | 項目             | ルール                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | Issue            | `.github/ISSUE_TEMPLATE/` に従って作成する。                                               |
@@ -106,7 +108,6 @@ GitHub 標準ラベルの`bug`、`documentation`、`enhancement`、`question`も
 | 既定値           | 特別な指定がない場合は GitHub 操作の実行者を担当者にする。                   |
 | エージェント     | エージェントは`gh api user`などで現在の実行者を確認する。                    |
 | 設定できない場合 | 実行者を担当者にできない場合、または担当者が不明な場合はユーザーに確認する。 |
-| 未設定時         | 作業対象の Issue / PR で担当者未設定に気づいた場合は、同じ方針で補正する。   |
 | 作成者           | 作成者と担当者を区別し、担当者は現在の作業担当として扱う。                   |
 
 ### リポジトリ保護と自動化
@@ -132,8 +133,8 @@ GitHub 標準ラベルの`bug`、`documentation`、`enhancement`、`question`も
 | 公式Actions        | GitHub 公式のActionはメジャーバージョンのタグ（例 `actions/checkout@v7`）を指定する。<br>メジャー更新時はDependabotの更新 PR でリリース内容と互換性を確認する。                                                                                                           |
 | Salesforce         | Salesforce CLI とCode Analyzerは最新の機能・解析ルールを取り込むため、CI でバージョンを固定しない。<br>更新による検証結果の変化は定期チェックで検知する。<br>Node.js は `package.json` の `engines.node` と同じ範囲（`>=24.24.0 <25`）、Java は Temurin 17 系を使用する。 |
 | 変更時             | CI ワークフローは`permissions: contents: read`を基本にし、必要な権限だけを明示する。                                                                                                                                                                                      |
-| 定期実行           | 毎日2時30分（JST）にUbuntu上で依存関係の監査と品質チェックを独立したジョブとして実行する。<br>毎週日曜3時30分（JST）にはWindows上でスクリプトテストを実行する。<br>手動実行では3ジョブすべてを実行する。                                                                  |
-| Ubuntu             | 各Ubuntuジョブで`npm ci --include=dev`を実行する。                                                                                                                                                                                                                        |
+| 定期実行           | 毎日2時30分（JST）にUbuntu上で依存関係の監査と品質チェックを独立したジョブとして実行する。<br>毎週日曜3時30分（JST）にはWindows上でスクリプトテストを実行する。<br>手動実行ではこれらの検査をすべて実行する。検査後は Ubuntu の `report` ジョブで結果を報告する。         |
+| Ubuntu             | Ubuntu の監査ジョブと品質チェックジョブで `npm ci --include=dev` を実行する。                                                                                                                                                                                             |
 | 監査ジョブ         | 監査ジョブは`npm audit --audit-level=high`の失敗を CI の失敗として扱う。                                                                                                                                                                                                  |
 | 品質チェックジョブ | 監査結果にかかわらず、品質チェックジョブではPrettier、ドキュメント検証、ESLint、SLDS Linter、Code Analyzer、スクリプトテスト、LWC 単体テストを実行する。                                                                                                                  |
 | 障害対応           | 定期品質チェックで失敗した場合は、チェック名ごとの Issue を作成または更新する。後続の実行で成功した場合は、復旧コメントを追加して Issue をクローズする。                                                                                                                  |
@@ -186,7 +187,6 @@ Issue と PR は、このリポジトリ用の Project に紐づける。
 | 対象の特定     | Project 番号や所有者を固定値にせず、Project 名から対象を解決する。                                             |
 | 確認範囲       | Project 紐づけの確認は対象 Issue / PR の項目だけを見る。                                                       |
 | 認証情報       | Project 設定用の個人アクセストークンを GitHub Actionsのシークレットに保存しない。                              |
-| 設定漏れ       | 設定漏れは気づいた時点で手動補正する。                                                                         |
 
 #### Milestone
 

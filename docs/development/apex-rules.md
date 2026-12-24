@@ -18,7 +18,7 @@ Apex クラス、トリガー、テストの設計からプッシュ前の確認
 
 ### クラスとメタデータ
 
-クラス本体（`.cls`）とメタデータ（`.cls-meta.xml`）は必ず一緒に追加・更新する。
+新規クラスは本体（`.cls`）とメタデータ（`.cls-meta.xml`）を一緒に追加する。既存クラスは両方を確認し、変更が必要なファイルだけを更新する。
 
 | 項目           | ルール                                                                                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -394,7 +394,7 @@ Apex は実行コンテキストによって共有ルール、CRUD、FLS の効�
 | API 互換性       | API v67.0 以降では database operation が user mode 前提になり、明示的な sharing 宣言がない class の扱いも変わる。<br>API version によって挙動が変わるため、セキュリティ境界は暗黙のデフォルトに頼らず、class 宣言、SOQL、DML の書き方で明示する。 |
 | API バージョン   | API v67.0 以降の Apex SOQL では `WITH SECURITY_ENFORCED` を使わない。<br>CRUD / FLS を考慮する場合は、`WITH USER_MODE`、`AccessLevel.USER_MODE`、`Security.stripInaccessible` など、対象 API バージョンで利用できる手段を使う。                   |
 | 外部テンプレート | `forcedotcom/sf-skills` や外部テンプレートに `WITH SECURITY_ENFORCED` の例が含まれていても、対象 API version が v67.0 以降ならこのリポジトリのルールを優先し、`WITH USER_MODE` などに置き換える。                                                 |
-| 共有の例外       | `without sharing` が必要な処理は、範囲を小さい helper に閉じ込め、入口側で権限や Custom Permission を確認する。                                                                                                                                   |
+| 共有の例外       | `without sharing` が必要な処理は、小さな helper に限定する。呼び出し前に入口側で[機能の利用権限](metadata-rules.md#基本方針)の規定に従い、その操作に必要な権限を確認する。                                                                        |
 | 利用者向け表示   | ユーザー向けエラーには内部 ID、SOQL、stack trace、個人情報、秘密情報を含めない。                                                                                                                                                                  |
 | UI応答           | UI に返すエラーメッセージは、内部事情や実装用語ではなく、ユーザーが次に取る行動が分かる表現にする。例: 条件を見直す、時間をおいて再試行する、管理者に権限を確認する。                                                                             |
 | 外部認証         | 外部接続の認証情報や endpoint は Apex に直書きせず、Named Credential や metadata 側の設定を使う。                                                                                                                                                 |
@@ -485,7 +485,7 @@ handlerが処理順序と必要な DML を担当し、業務判断・対象レ�
 | 項目         | ルール                                                                                                                                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 定義         | Trigger 宣言の event list は 1 行で書く。<br>event が多い場合も、まずは `trigger CaseTrigger on Case (before insert, before update, after insert, after delete, after undelete, after update)` のように 1 行で揃える。 |
-| 構成         | Trigger 本体で handler インスタンスを宣言し、処理単位の handler メソッドを呼び出す。                                                                                                                                   |
+| 構成         | Trigger 本体で handler インスタンスを宣言し、処理単位のメソッドを呼び出す。変数名は対象プロジェクトの静的解析ルールに従う。                                                                                            |
 | 呼び出し     | Trigger handler の見出しには「取引先名の法人格補正」のように対象と機能を書く。                                                                                                                                         |
 | Handler      | handler クラスの static 入口で handler 自身を `new` する構成は使わない。                                                                                                                                               |
 | 委譲先       | handler メソッドは `Trigger.isInsert`、`Trigger.isUpdate` などを内部判定する入口にせず、Trigger 本体から渡された `Trigger.new`、`Trigger.oldMap` などを受け取って処理を委譲する。                                      |
@@ -530,12 +530,11 @@ trigger CaseTrigger on Case(after insert, after delete, after undelete, after up
 
 #### Trigger 実装時の調整
 
-| 項目                   | 内容                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 変更対象               | object、event、handler method を対象業務に合わせる。                                                            |
-| コメント               | Trigger には委譲する業務を日本語で短く記載する。詳細は handler / service 側に置く。                             |
-| before と after の併用 | Trigger 宣言は 1 行。`if (Trigger.isBefore)` / `if (Trigger.isAfter)` 内から業務単位の handler メソッドを呼ぶ。 |
-| 委譲の粒度             | context 全体を一括委譲せず、Trigger 本体で業務処理が分かるようにする。                                          |
+| 項目                   | 内容                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| 変更対象               | object、event、handler method を対象業務に合わせる。                                |
+| コメント               | Trigger には委譲する業務を日本語で短く記載する。詳細は handler / service 側に置く。 |
+| before と after の併用 | `if (Trigger.isBefore)` と `if (Trigger.isAfter)` で呼び出しを分ける。              |
 
 ### Apex アノテーション
 
