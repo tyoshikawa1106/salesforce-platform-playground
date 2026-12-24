@@ -6,22 +6,17 @@ private with sharing class AccountDeleteControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
-     * Sandbox区分では削除ジョブを受け付け、対象外の環境ではジョブIDを返さない
+     * 対象外の環境では初期表示と同じ理由で受付を拒否
      */
     @IsTest
     static void testStartRun1() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            if (!OrgEnvironment.isSandbox()) {
-                AccountDeleteWrapper blocked = AccountDeleteController.startRun();
-                Assert.areEqual(AccountDeleteController.getView(null).blockMessage, blocked.blockMessage);
-                Assert.areEqual('', blocked.jobId);
-                Test.stopTest();
-                return;
-            }
-            AccountDeleteWrapper wrapper = AccountDeleteController.startRun();
-            Assert.isNotNull(wrapper.jobId);
-            System.abortJob(wrapper.jobId);
+            OrgEnvironment.sandboxOverride = false;
+            AccountDeleteWrapper blocked = AccountDeleteController.startRun();
+            Assert.isTrue(blocked.blockMessage.contains('でのみ実行'));
+            Assert.areEqual(AccountDeleteController.getView(null).blockMessage, blocked.blockMessage);
+            Assert.areEqual('', blocked.jobId);
             Test.stopTest();
         }
     }
@@ -33,14 +28,13 @@ private with sharing class AccountDeleteControllerTest {
     static void testGetView() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            Assert.isTrue(AccountDeleteController.getView(null).blockMessage.contains('でのみ実行'));
+            OrgEnvironment.sandboxOverride = true;
             AccountDeleteWrapper initial = AccountDeleteController.getView(null);
-            if (!OrgEnvironment.isSandbox()) {
-                Assert.isTrue(initial.blockMessage.contains('でのみ実行'));
-                Test.stopTest();
-                return;
-            }
             Assert.areEqual('', initial.blockMessage);
             AccountDeleteWrapper wrapper = AccountDeleteController.startRun();
+            Assert.isTrue(String.isNotBlank(wrapper.jobId));
             Assert.areEqual(
                 wrapper.jobId,
                 String.valueOf(AccountDeleteController.getView(Id.valueOf(wrapper.jobId)).latestJob.Id)
@@ -58,12 +52,9 @@ private with sharing class AccountDeleteControllerTest {
         System.runAs(testAdminUser) {
             insert new Account(Name = '削除受付対象');
             Test.startTest();
-            if (!OrgEnvironment.isSandbox()) {
-                Assert.isTrue(AccountDeleteController.startRun().blockMessage.contains('でのみ実行'));
-                Test.stopTest();
-                return;
-            }
+            OrgEnvironment.sandboxOverride = true;
             AccountDeleteWrapper first = AccountDeleteController.startRun();
+            Assert.isTrue(String.isNotBlank(first.jobId));
             AccountDeleteWrapper second = AccountDeleteController.startRun();
             Assert.isTrue(second.blockMessage.contains('実行中'));
             Assert.areEqual('', second.jobId);
