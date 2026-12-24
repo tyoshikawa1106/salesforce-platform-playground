@@ -19,14 +19,14 @@ LF、CRLF、CR のいずれも同じ行番号で検査する。見出し末尾�
 
 ## 対象実装
 
-| 種別             | パス                                                                                          | 役割                                               |
-| ---------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| npm script       | `docs:check`                                                                                  | 利用者とCIが実行する入口                           |
-| Node.js script   | [check-docs.js](../../../../scripts/documentation-check/check-docs.js)                        | 検査対象を読み込み、問題一覧と終了状態を出力する   |
-| Node.js module   | [markdown-files.js](../../../../scripts/documentation-check/internal/markdown-files.js)       | Gitの状態から対象Markdownと除外対象を決定する      |
-| Node.js module   | [validate-docs.js](../../../../scripts/documentation-check/internal/validate-docs.js)         | 文書間リンクと索引到達性を検証する                 |
-| Node.js module   | [validate-markdown.js](../../../../scripts/documentation-check/internal/validate-markdown.js) | Markdown単体の構造、名前、コマンド例を検証する     |
-| テストスクリプト | `scripts/documentation-check/test/*.node.js`                                                  | 対象抽出、構造、リンク、安全ルールの分岐を検証する |
+| 種別             | パス                                                                                       | 役割                                               |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| npm script       | `docs:check`                                                                               | 利用者とCIが実行する入口                           |
+| Node.js script   | [document-checker.js](../../../../scripts/document-checker/document-checker.js)            | 検査対象を読み込み、問題一覧と終了状態を出力する   |
+| Node.js module   | [markdown-files.js](../../../../scripts/document-checker/internal/markdown-files.js)       | Gitの状態から対象Markdownと除外対象を決定する      |
+| Node.js module   | [validate-docs.js](../../../../scripts/document-checker/internal/validate-docs.js)         | 文書間リンクと索引到達性を検証する                 |
+| Node.js module   | [validate-markdown.js](../../../../scripts/document-checker/internal/validate-markdown.js) | Markdown単体の構造、名前、コマンド例を検証する     |
+| テストスクリプト | `scripts/document-checker/test/*.node.js`                                                  | 対象抽出、構造、リンク、安全ルールの分岐を検証する |
 
 ### 関連コンポーネント
 

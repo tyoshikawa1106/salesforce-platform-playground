@@ -1,4 +1,4 @@
-// 実行方法: check-docs.jsとテストスクリプトから読み込む。
+// 実行方法: document-checker.jsとテストスクリプトから読み込む。
 // 用途: 管理対象文書を横断し、リンクと索引到達性を検証する。
 
 const path = require('node:path');

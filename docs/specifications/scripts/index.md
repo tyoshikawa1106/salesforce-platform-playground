@@ -4,7 +4,7 @@
 
 | 機能                           | 実行入口                                                                                                    | 仕様書                                                               |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 文書検査スクリプト             | `npm run docs:check`                                                                                        | [文書検査スクリプト](documentation-check/index.md)                   |
+| 文書検査スクリプト             | `npm run docs:check`                                                                                        | [文書検査スクリプト](document-checker/index.md)                      |
 | 定期品質チェック結果報告       | GitHub Actionsの定期品質チェック結果報告job                                                                 | [定期品質チェック結果報告スクリプト](ci-quality-reporting/index.md)  |
 | テストデータ投入スクリプト     | `npm run setup:data:dry-run`、`npm run setup:data`                                                          | [テストデータ投入スクリプト](test-data-import/index.md)              |
 | Scratch Org 管理スクリプト     | `node scripts/scratch-org/setup.js [--alias <alias>]`、`node scripts/scratch-org/delete.js --alias <alias>` | [Scratch Org管理スクリプト](scratch-org-management/index.md)         |
