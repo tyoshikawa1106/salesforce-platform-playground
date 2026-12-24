@@ -63,27 +63,22 @@ public with sharing class SandboxMaskingSelector implements SandboxMaskingObject
     }
 
     /**
-     * 利用者の共有範囲にかかわらず組織内のジョブを確認
+     * 初回受付時に実行者を限定せずマスキングジョブの重複を確認
+     * @return 後続バッチを含む待機中・実行中のジョブがあればtrue
      */
-    public without sharing class MaskingJobs {
-        /**
-         * 初回受付時の重複確認
-         * @return 後続バッチを含む待機中・実行中のジョブがあればtrue
-         */
-        public Boolean hasActiveJob() {
-            List<AsyncApexJob> jobs = [
-                SELECT Id
-                FROM AsyncApexJob
-                WHERE
-                    ApexClass.Name = 'SandboxMaskingBatch'
-                    AND ApexClass.NamespacePrefix = NULL
-                    AND JobType = 'BatchApex'
-                    AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
-                WITH SYSTEM_MODE
-                LIMIT 1
-            ];
-            return !jobs.isEmpty();
-        }
+    public Boolean hasActiveJob() {
+        List<AsyncApexJob> jobs = [
+            SELECT Id
+            FROM AsyncApexJob
+            WHERE
+                ApexClass.Name = 'SandboxMaskingBatch'
+                AND ApexClass.NamespacePrefix = NULL
+                AND JobType = 'BatchApex'
+                AND Status IN ('Holding', 'Queued', 'Preparing', 'Processing')
+            WITH SYSTEM_MODE
+            LIMIT 1
+        ];
+        return !jobs.isEmpty();
     }
 
     /**

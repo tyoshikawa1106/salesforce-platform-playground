@@ -3,7 +3,8 @@
  */
 @IsTest
 private with sharing class SandboxMaskingControllerTest {
-    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(new SandboxMaskingSelector());
+    private static SandboxMaskingSelector selector = new SandboxMaskingSelector();
+    private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(selector);
     private static SandboxMaskingService service = new SandboxMaskingService(
         objects,
         SandboxMaskingService.Execution.SCREEN
@@ -287,10 +288,9 @@ private with sharing class SandboxMaskingControllerTest {
             insert as user todo;
             insert as user meeting;
             Test.startTest();
-            SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
-            Assert.isFalse(jobs.hasActiveJob());
+            Assert.isFalse(selector.hasActiveJob());
             Id firstJob = SandboxMaskingController.startRunWithFields(null);
-            Assert.isTrue(jobs.hasActiveJob());
+            Assert.isTrue(selector.hasActiveJob());
             // 受付済みの状態での再実行を拒否し、先行ジョブの後続処理は継続
             try {
                 SandboxMaskingController.startRunWithFields(new Map<String, String>());
