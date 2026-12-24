@@ -1309,6 +1309,7 @@ it('未認証でも構造を表示し、データ分類だけに認証案内を�
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('API認証してください。');
     const link = element.shadowRoot.querySelector('.c-authentication a');
+    expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     expect(link.textContent).toBe('認証');
     expect(element.shadowRoot.querySelector('.c-authentication lightning-button')).toBeNull();
     expect(link.target).toBe('_self');
@@ -1333,7 +1334,7 @@ it('権限不足の案内を維持して認証をやり直す導線を表示す�
     await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
     expect(getApiAuthenticationUrl).toHaveBeenCalledTimes(1);
-    expect(element.shadowRoot.querySelector('.c-authentication').textContent).toContain('管理者');
+    expect(element.shadowRoot.querySelector('[role="alert"].slds-theme_error').textContent).toContain('管理者');
 });
 it('認証状態の確認失敗では例外本文を表示しない', async () => {
     getApiAuthentication.mockRejectedValueOnce(new Error('PRIVATE_VALUE'));
@@ -1342,7 +1343,7 @@ it('認証状態の確認失敗では例外本文を表示しない', async () =
     await switchMode(element);
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.c-authentication').textContent).toContain('認証をやり直す');
+    expect(element.shadowRoot.querySelector('[role="alert"].slds-theme_error').textContent).toContain('認証をやり直す');
 });
 it('同じタブの認証から戻って画面が再生成されたら認証状態を確認する', async () => {
     getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED', message: '認証してください。' });
@@ -1909,6 +1910,7 @@ it('確認不能でも構造を利用でき、分類では認証リンクを表�
     expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
     await pickAccount(element);
     expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
+    expect(element.shadowRoot.querySelector('[role="alert"]')).toBeNull();
     expect(element.shadowRoot.textContent).not.toContain('接続を確認できません。');
     await switchMode(element);
     expect(element.shadowRoot.textContent).toContain('接続を確認できません。');
@@ -1934,7 +1936,10 @@ it('URL取得失敗でも最初の拒否理由を残し、ページを開き直�
     await flush();
     await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
-    expect(element.shadowRoot.textContent).toContain('SalesforceApiUserPrincipal');
+    const alert = element.shadowRoot.querySelector('[role="alert"].slds-theme_error');
+    expect(alert.querySelector('lightning-icon').iconName).toBe('utility:error');
+    expect(alert.textContent).toContain('SalesforceApiUserPrincipal');
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('HTTP 403');
     expect(element.shadowRoot.textContent).toContain('API認証を開始できません');
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE');
