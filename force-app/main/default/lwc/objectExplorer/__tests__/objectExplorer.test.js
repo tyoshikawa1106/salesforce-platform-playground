@@ -1288,19 +1288,37 @@ it.each(['OE-AUTH-401', 'OE-IDENTITY-MISMATCH'])(
     }
 );
 
-it('未認証の場合は対象未選択でも共通のAPI認証を表示する', async () => {
+/** 表示モードを切り替える */
+async function switchMode(element, value = 'classify') {
+    element.shadowRoot.querySelector('.c-mode').dispatchEvent(new CustomEvent('change', { detail: { value } }));
+    await flush();
+}
+it('未認証でも構造を表示し、データ分類だけに認証案内を表示する', async () => {
     getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED', message: 'API認証してください。' });
     const element = createComponent();
     await flush();
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+    getObjectInfo.mockResolvedValueOnce({
+        ...objectInfo,
+        fields: objectInfo.fields.map((field) => ({ ...field, custom: true }))
+    });
+    await pickAccount(element);
+    expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
+    expect(getFieldAudit).not.toHaveBeenCalled();
+    await switchMode(element);
+    expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
+    expect(element.shadowRoot.textContent).toContain('API認証してください。');
     const link = element.shadowRoot.querySelector('.c-authentication a');
     expect(link.textContent).toBe('認証');
     expect(element.shadowRoot.querySelector('.c-authentication lightning-button')).toBeNull();
     expect(link.target).toBe('_self');
     expect(getApiAuthenticationUrl).toHaveBeenCalledTimes(1);
-    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(true);
+    await switchMode(element, 'reference');
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(false);
     expect(
         element.shadowRoot.querySelector('c-object-explorer-lookup').shadowRoot.querySelector('input').disabled
-    ).toBe(true);
+    ).toBe(false);
     expect(element.shadowRoot.querySelector('.c-viewport')).not.toBeNull();
     expect(element.shadowRoot.querySelector('lightning-spinner')).toBeNull();
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
@@ -1312,6 +1330,7 @@ it('権限不足の案内を維持して認証をやり直す導線を表示す�
     });
     const element = createComponent();
     await flush();
+    await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
     expect(getApiAuthenticationUrl).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('.c-authentication').textContent).toContain('管理者');
@@ -1320,6 +1339,7 @@ it('認証状態の確認失敗では例外本文を表示しない', async () =
     getApiAuthentication.mockRejectedValueOnce(new Error('PRIVATE_VALUE'));
     const element = createComponent();
     await flush();
+    await switchMode(element);
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
     expect(element.shadowRoot.querySelector('.c-authentication').textContent).toContain('認証をやり直す');
@@ -1328,6 +1348,7 @@ it('同じタブの認証から戻って画面が再生成されたら認証状�
     getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED', message: '認証してください。' });
     const before = createComponent();
     await flush();
+    await switchMode(before);
     expect(before.shadowRoot.querySelector('.c-authentication a').target).toBe('_self');
     before.remove();
     getApiAuthentication.mockResolvedValueOnce({ status: 'AUTHENTICATED', message: '' });
@@ -1338,7 +1359,7 @@ it('同じタブの認証から戻って画面が再生成されたら認証状�
     expect(after.shadowRoot.querySelector('.c-mode')).not.toBeNull();
     expect(after.shadowRoot.querySelector('c-object-explorer-lookup')).not.toBeNull();
 });
-it('初回の認証確認中は検索条件を無効表示し、認証成功後に有効化する', async () => {
+it('認証確認中も構造を操作でき、分類では確認完了を待つ', async () => {
     let finish;
     getApiAuthentication.mockImplementationOnce(
         () =>
@@ -1353,16 +1374,19 @@ it('初回の認証確認中は検索条件を無効表示し、認証成功後�
         Array.from(screen.querySelectorAll('lightning-radio-group, c-object-explorer-lookup')).map(
             (control) => control.disabled
         );
-    expect(controls()).toEqual([true, true, true]);
-    expect(screen.querySelector('c-object-explorer-lookup').shadowRoot.querySelector('input').disabled).toBe(true);
+    expect(controls()).toEqual([false, false, false]);
+    expect(screen.querySelector('c-object-explorer-lookup').shadowRoot.querySelector('input').disabled).toBe(false);
     expect(screen.querySelector('.c-viewport')).not.toBeNull();
-    expect(screen.textContent).not.toContain('対象オブジェクトを選択してください');
+    expect(screen.textContent).toContain('対象オブジェクトを選択してください');
+    await switchMode(element);
+    expect(screen.querySelector('c-object-explorer-lookup')).toBeNull();
     expect(screen.textContent).toContain('認証状態を確認しています');
     expect(screen.querySelector('.slds-assistive-text[role="status"]').textContent).toContain(
         '認証状態を確認しています'
     );
     finish({ status: 'AUTHENTICATED' });
     await flush();
+    await switchMode(element, 'reference');
     expect(controls()).toEqual([false, false, false]);
     expect(screen.textContent).toContain('対象オブジェクトを選択してください');
 });
@@ -1387,6 +1411,7 @@ it.each(['status', 'url', 'unavailable'])(
         try {
             const element = createComponent();
             await flush();
+            await switchMode(element);
             expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
             clock.abort();
             await flush();
@@ -1394,7 +1419,7 @@ it.each(['status', 'url', 'unavailable'])(
             expect(element.shadowRoot.textContent.includes('HTTP 403')).toBe(step === 'unavailable');
             finish(step === 'status' ? { status: 'AUTHENTICATED' } : '/expired');
             await flush();
-            expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
+            expect(element.shadowRoot.querySelector('.c-mode')).not.toBeNull();
             expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
         } finally {
             if (original) Object.defineProperty(AbortSignal, 'timeout', original);
@@ -1456,12 +1481,14 @@ it('送信済みの認証解除は再接続後も完了を待ってから状態�
     document.body.appendChild(element);
     await flush();
     expect(getApiAuthentication).toHaveBeenCalledTimes(1);
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(true);
     getApiAuthentication.mockResolvedValueOnce({ status: 'REQUIRED', message: '認証してください。' });
     finish();
     await flush();
     expect(getApiAuthentication).toHaveBeenCalledTimes(2);
     expect(revokeApiAuthentication).toHaveBeenCalledTimes(1);
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+    await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
 });
 
@@ -1621,7 +1648,7 @@ it('認証解除をキャンセルした場合は認証情報と未保存入力�
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]').value).toBe('Active');
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]').disabled).toBe(false);
 });
-it('認証解除を確認した場合だけ解除して認証案内に戻る', async () => {
+it('認証解除を確認した場合だけ解除して構造に戻る', async () => {
     const element = createComponent();
     await editClassify(element);
     const page = element.shadowRoot.querySelector('main');
@@ -1646,11 +1673,13 @@ it('認証解除を確認した場合だけ解除して認証案内に戻る', a
     expect(page.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(revokeApiAuthentication).toHaveBeenCalledTimes(1);
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
-    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(true);
+    expect(element.shadowRoot.querySelector('.c-mode').disabled).toBe(false);
     expect(element.shadowRoot.querySelector('.c-mode').value).toBe('reference');
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup').selected).toBeFalsy();
     expect(element.shadowRoot.querySelector('[data-property="businessStatus"]')).toBeNull();
     expect(element.shadowRoot.querySelector('.c-viewport')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+    await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a').textContent).toBe('認証');
 });
 it('認証解除の結果が不明なら内部例外を出さず操作を止める', async () => {
@@ -1660,6 +1689,7 @@ it('認証解除の結果が不明なら内部例外を出さず操作を止め�
     element.shadowRoot.querySelector('[data-authentication-revoke]').click();
     await flush();
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE_VALUE');
+    await switchMode(element);
     expect(element.shadowRoot.textContent).toContain('解除結果を確認できません');
     expect(element.shadowRoot.querySelector('section.slds-box')).toBeNull();
     expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
@@ -1873,12 +1903,17 @@ it('保存要求で本人確認が拒否されたら再送しない', async () =
     expect(element.shadowRoot.querySelector('[data-save-progress]')).toBeNull();
 });
 
-it('確認不能でも認証リンクを表示し探索と保存は許可しない', async () => {
+it('確認不能でも構造を利用でき、分類では認証リンクを表示する', async () => {
     getApiAuthentication.mockResolvedValueOnce({ status: 'UNAVAILABLE', message: '接続を確認できません。' });
     const element = createComponent();
-    await flush();
+    expect(element.shadowRoot.querySelector('.c-authentication')).toBeNull();
+    await pickAccount(element);
+    expect(element.shadowRoot.querySelector('.c-detail-title').textContent).toContain('取引先');
+    expect(element.shadowRoot.textContent).not.toContain('接続を確認できません。');
+    await switchMode(element);
+    expect(element.shadowRoot.textContent).toContain('接続を確認できません。');
     expect(element.shadowRoot.querySelector('.c-authentication a')).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode')).not.toBeNull();
     expect(element.shadowRoot.querySelector('[data-authentication-revoke]')).toBeNull();
     expect(element.shadowRoot.querySelector('c-object-explorer-lookup')).toBeNull();
 });
@@ -1887,6 +1922,7 @@ it('組織URLの検証に失敗した場合は接続先を案内しリンクを�
     getApiAuthenticationUrl.mockRejectedValueOnce({ body: { message: '[OE-AUTH-URL] PRIVATE' } });
     const element = createComponent();
     await flush();
+    await switchMode(element);
     expect(element.shadowRoot.textContent).toContain('My Domain');
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE');
     expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
@@ -1896,12 +1932,13 @@ it('URL取得失敗でも最初の拒否理由を残し、ページを開き直�
     getApiAuthenticationUrl.mockRejectedValueOnce(new Error('PRIVATE'));
     const element = createComponent();
     await flush();
+    await switchMode(element);
     expect(element.shadowRoot.querySelector('.c-authentication a')).toBeNull();
     expect(element.shadowRoot.textContent).toContain('SalesforceApiUserPrincipal');
     expect(element.shadowRoot.textContent).toContain('HTTP 403');
     expect(element.shadowRoot.textContent).toContain('API認証を開始できません');
     expect(element.shadowRoot.textContent).not.toContain('PRIVATE');
-    expect(element.shadowRoot.querySelector('.c-mode')).toBeNull();
+    expect(element.shadowRoot.querySelector('.c-mode')).not.toBeNull();
     getApiAuthentication.mockResolvedValueOnce({ status: 'AUTHENTICATED' });
     element.remove();
     document.body.appendChild(element);

@@ -127,13 +127,17 @@
                     class="c-mode slds-show"
                     label="表示モード"
                     options={modeOptions}
-                    value={displayMode}
+                    value={mode}
                     type="button"
                     onchange={handleMode}
-                    disabled={searchControlsDisabled}
+                    disabled={busy}
                 ></lightning-radio-group>
             </div>
-            <section class="slds-box slds-theme_default slds-m-bottom_medium" aria-label={modeLabel}>
+            <section
+                lwc:if={canExplore}
+                class="slds-box slds-theme_default slds-m-bottom_medium"
+                aria-label={modeLabel}
+            >
                 <div class="c-heading slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap">
                     <h2>{modeLabel}</h2>
                 </div>
@@ -142,7 +146,6 @@
                 >
                     <div class="c-lookup">
                         <c-object-explorer-lookup
-                            lwc:if={apiAuthenticationReady}
                             selected={root}
                             selected-label={selectedObjectLabel}
                             term={objectTerm}
@@ -161,10 +164,9 @@
                             onlookupclose={closeCandidates}
                             oncandidatescroll={handleCandidateScroll}
                         ></c-object-explorer-lookup>
-                        <c-object-explorer-lookup lwc:else disabled></c-object-explorer-lookup>
                     </div>
                     <div class="slds-col_bump-left slds-grid slds-grid_vertical-align-end slds-wrap">
-                        <template lwc:if={showReference}>
+                        <template lwc:if={isReference}>
                             <div class="slds-form-element">
                                 <span class="slds-form-element__label">参照元の種類</span>
                                 <lightning-helptext
@@ -183,7 +185,7 @@
                         </template>
                     </div>
                 </div>
-                <template lwc:if={showReference}>
+                <template lwc:if={isReference}>
                     <div
                         class="c-viewport slds-p-around_small"
                         aria-label="オブジェクトの関連"
@@ -373,7 +375,7 @@
                                 </div>
                             </section>
                         </template>
-                        <template lwc:elseif={apiAuthenticationReady}>
+                        <template lwc:else>
                             <p class="slds-p-around_medium" role="status">対象オブジェクトを選択してください。</p>
                         </template>
                     </div>

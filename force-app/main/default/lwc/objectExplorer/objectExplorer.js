@@ -147,9 +147,9 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
      * 画面エラーの有無
      */
     get hasScreenErrors() {
-        // 認証後に表示可能なエラーがあるか判定
+        // 表示中のモードに関するエラーがあるか判定
         return (
-            this.apiAuthenticationReady &&
+            this.canExplore &&
             Boolean(this.clientError || this.screenErrorMessages.length || this.hasCsvErrors || this.hasSaveErrors)
         );
     }
@@ -192,31 +192,13 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
      * オブジェクト探索画面の表示判定
      */
     get showExplorer() {
-        // 設定参照を許可されているか確認
-        if (this.setupAccessDenied) {
-            // 設定を参照できない場合は探索画面を非表示
-            return false;
-        }
-        // 初回確認中と未認証時は空の枠を表示し、確認不能時は案内のみにする
-        return (
-            this.apiAuthenticationReady ||
-            this.apiAuthenticationStatus === 'REQUIRED' ||
-            (this.apiAuthenticationSequence === 1 && this.apiAuthenticationPending)
-        );
+        // 設定参照権限は両モードで必須
+        return !this.setupAccessDenied;
     }
-    /**
-     * 認証前の初期表示を含む表示モード
-     */
-    get displayMode() {
-        // 認証前の表示を構造参照に限定
-        return this.apiAuthenticationReady ? this.mode : 'reference';
-    }
-    /**
-     * オブジェクト構造の表示判定
-     */
-    get showReference() {
-        // 構造参照の表示を判定
-        return this.displayMode === 'reference';
+    /** 選択したモードでの検索と詳細の表示可否 */
+    get canExplore() {
+        // API認証を必須とするのはデータ分類のみ
+        return this.isReference || this.apiAuthenticationReady;
     }
     /** 関連図をまだ表示できない起点取得中の判定 */
     get loadingRelations() {
@@ -229,32 +211,32 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         return this.isReference && this.rootLoading && Boolean(this.root) && !this.detail;
     }
     /**
-     * 認証済みの起点オブジェクトの表示判定
+     * 表示可能な起点オブジェクトの表示判定
      */
     get showRoot() {
         // 認証済みで起点がある場合に関連を表示
-        return this.apiAuthenticationReady && this.root;
+        return this.canExplore && this.root;
     }
     /**
-     * 認証済みのオブジェクト詳細の表示判定
+     * 表示可能なオブジェクト詳細の表示判定
      */
     get showDetail() {
         // 認証済みで選択対象がある場合に詳細を表示
-        return this.apiAuthenticationReady && this.detail;
+        return this.canExplore && this.detail;
     }
     /**
      * 表示モードと検索条件の無効判定
      */
     get searchControlsDisabled() {
         // 認証前と取得中は検索を制限
-        return !this.apiAuthenticationReady || this.busy;
+        return !this.canExplore || this.busy;
     }
     /**
      * API 認証の要否
      */
     get apiAuthenticationRequired() {
         // 認証待ちと未認証を区別
-        return !this.apiAuthenticationReady && !this.apiAuthenticationPending;
+        return !this.canExplore && !this.apiAuthenticationPending;
     }
     /**
      * API の利用可否
@@ -268,8 +250,8 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
      */
     get apiAuthenticationPending() {
         // 設定参照の拒否を認証待ちと区別
-        if (this.setupAccessDenied) {
-            // 権限不足時は確認中の表示を抑止
+        if (this.setupAccessDenied || this.isReference) {
+            // 構造の閲覧中は認証の進捗を表示しない
             return false;
         }
         // 確認処理と接続準備の進行を判定
@@ -495,7 +477,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         } catch (error) {
             // 通信失敗を解除成功とも解除失敗とも断定しない
             if (submitted) {
-                // 状態が不明な間は操作領域を表示しない
+                // 状態が不明な間は分類操作を停止
                 this.apiAuthenticationStatus = 'UNAVAILABLE';
                 // 古い認証開始先を破棄
                 this.apiAuthenticationUrl = '';
@@ -1367,7 +1349,9 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         // 初期状態の確認結果を待ち、未認証で既知のAPI失敗を起こさない
         const sequence = this.detailSequence;
         // 認証待ちの間に前の対象が破棄された場合は照会しない
-        await this.apiAuthenticationPromise;
+        if (this.apiAuthenticationStatus === 'CHECKING')
+            // 未認証と判明した後は認証リンクの取得を待たない
+            await this.apiAuthenticationPromise;
         // 詳細の切り替えにより監査照会が不要か判定
         if (sequence !== this.detailSequence)
             // 古い対象には追加の問合せを行わない
@@ -2356,11 +2340,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
             // キャンセルした場合に選択表示だけ先行させない
             control.value = this.mode;
             // 同じモードの再選択や処理中は状態を変えない
-            if (
-                !this.modeOptions.some((option) => option.value === next) ||
-                next === this.mode ||
-                this.searchControlsDisabled
-            ) {
+            if (!this.modeOptions.some((option) => option.value === next) || next === this.mode || this.busy) {
                 // 利用できないモードや現在のモードを除外
                 return;
             }
@@ -3501,7 +3481,7 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
      */
     get modeLabel() {
         // 選択した表示モードの名称を取得
-        return this.modeOptions.find((option) => option.value === this.displayMode)?.label || '';
+        return this.modeOptions.find((option) => option.value === this.mode)?.label || '';
     }
     /**
      * 参照モードの判定
