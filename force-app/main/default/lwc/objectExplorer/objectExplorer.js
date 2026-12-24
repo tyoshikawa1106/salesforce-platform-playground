@@ -238,6 +238,18 @@ export default class ObjectExplorer extends TableColumnsMixin(LightningElement) 
         // 認証待ちと未認証を区別
         return !this.canExplore && !this.apiAuthenticationPending;
     }
+    /** 通常の認証案内と接続エラーの区別 */
+    get hasApiAuthenticationError() {
+        // 認証状態の確認や開始先の取得に失敗した場合はエラーを表示
+        return this.apiAuthenticationStatus !== 'REQUIRED' || !this.apiAuthenticationUrl;
+    }
+    /** 認証開始リンクに添える案内 */
+    get apiAuthenticationPrompt() {
+        // 接続エラーの詳細は赤い通知にだけ表示
+        return this.hasApiAuthenticationError
+            ? 'Salesforce APIを使用します。認証ボタンをクリックしてください。'
+            : this.apiAuthenticationMessage;
+    }
     /**
      * API の利用可否
      */

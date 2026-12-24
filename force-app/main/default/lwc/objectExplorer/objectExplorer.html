@@ -44,12 +44,26 @@
         </div>
         <template lwc:elseif={apiAuthenticationRequired}>
             <div
+                lwc:if={hasApiAuthenticationError}
+                class="slds-scoped-notification slds-media slds-media_center slds-theme_error slds-m-vertical_medium"
+                role="alert"
+            >
+                <lightning-icon
+                    class="slds-media__figure"
+                    icon-name="utility:error"
+                    size="x-small"
+                    variant="inverse"
+                    aria-hidden="true"
+                ></lightning-icon>
+                <div class="slds-media__body slds-hyphenate">{apiAuthenticationMessage}</div>
+            </div>
+            <div
+                lwc:if={apiAuthenticationUrl}
                 class="c-authentication slds-box slds-theme_default slds-m-bottom_medium slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-wrap"
                 role="status"
             >
-                <span>{apiAuthenticationMessage}</span>
+                <span>{apiAuthenticationPrompt}</span>
                 <a
-                    lwc:if={apiAuthenticationUrl}
                     class="slds-button slds-button_brand"
                     href={apiAuthenticationUrl}
                     target="_self"
