@@ -5,10 +5,8 @@
 private with sharing class TestDataDeleteBatchTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static Boolean deletionAllowed = OrgEnvironment.isSandbox();
-    private static String environmentError = deletionAllowed
-        ? ''
-        : 'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
+    private static final String ENVIRONMENT_ERROR =
+        'Scratch Org・Sandboxと「すべてのデータの編集」権限が必要です。システム管理者にお問い合わせください。';
 
     /**
      * テストデータ削除バッチ
@@ -51,6 +49,7 @@ private with sharing class TestDataDeleteBatchTest {
             insert target;
             TestDataDeleteBatchWrapper last = new TestDataDeleteBatchWrapper();
             last.position = last.objectNames.indexOf('Account');
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(last);
@@ -58,8 +57,8 @@ private with sharing class TestDataDeleteBatchTest {
             executeSelectedRecord(batch, context, target.Id);
             batch.finish(context);
             TestDataDeleteBatchWrapper state = readState(batch);
-            Assert.areEqual(environmentError, state.errorMessage);
-            Assert.areEqual(deletionAllowed ? last.objectNames.size() : last.position, state.position);
+            Assert.areEqual('', state.errorMessage);
+            Assert.areEqual(last.objectNames.size(), state.position);
             Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
                 SELECT COUNT()
@@ -84,32 +83,29 @@ private with sharing class TestDataDeleteBatchTest {
             last.position = last.objectNames.indexOf('Account');
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
             current.position = current.objectNames.indexOf('Product2');
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             Id currentJob = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(current);
             Context context = new Context(currentJob);
             executeSelectedRecord(batch, context, target.Id);
             batch.finish(context);
-            Assert.areEqual(environmentError, readState(batch).errorMessage);
+            Assert.areEqual('', readState(batch).errorMessage);
             List<AsyncApexJob> next = [
                 SELECT Id
                 FROM AsyncApexJob
                 WHERE ApexClass.Name = 'TestDataDeleteBatch' AND JobType = 'BatchApex' AND Id != :currentJob
             ];
-            Assert.areEqual(deletionAllowed ? 1 : 0, next.size());
-            Assert.areEqual(deletionAllowed ? 0 : 1, Limits.getEmailInvocations());
+            Assert.areEqual(1, next.size());
+            Assert.areEqual(0, Limits.getEmailInvocations());
             try {
                 new TestDataDeleteBatch(last).start(new Context(currentJob));
                 Assert.fail();
             } catch (TestDataDeleteBatch.DeleteRunException e) {
-                Assert.isTrue(
-                    deletionAllowed ? e.getMessage().contains('別の削除ジョブ') : e.getMessage() == environmentError
-                );
+                Assert.isTrue(e.getMessage().contains('別の削除ジョブ'));
             }
             System.abortJob(currentJob);
-            if (deletionAllowed) {
-                System.abortJob(next[0].Id);
-            }
+            System.abortJob(next[0].Id);
             Test.stopTest();
         }
     }
@@ -126,6 +122,7 @@ private with sharing class TestDataDeleteBatchTest {
             last.position = last.objectNames.indexOf('Account');
             TestDataDeleteBatchWrapper current = new TestDataDeleteBatchWrapper();
             current.position = current.objectNames.indexOf('Product2');
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             Id jobId = Database.executeBatch(new TestDataDeleteBatch(last), 200);
             TestDataDeleteBatch batch = new TestDataDeleteBatch(current);
@@ -133,7 +130,7 @@ private with sharing class TestDataDeleteBatchTest {
             executeSelectedRecord(batch, context, target.Id);
             insert new Product2(Name = '残存商品');
             batch.finish(context);
-            Assert.areEqual(environmentError, readState(batch).errorMessage);
+            Assert.areEqual('', readState(batch).errorMessage);
             Assert.areEqual(current.position, readState(batch).position);
             Assert.areEqual(1, Limits.getEmailInvocations());
             Integer batchJobCount = [
@@ -161,7 +158,7 @@ private with sharing class TestDataDeleteBatchTest {
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             plan.position = plan.objectNames.indexOf('Account');
             Test.startTest();
-            if (deletionAllowed) {
+            if (OrgEnvironment.isSandbox()) {
                 Id jobId = Database.executeBatch(new TestDataDeleteBatch(plan), 2);
                 Test.stopTest();
                 Integer accountCount = [
@@ -182,7 +179,7 @@ private with sharing class TestDataDeleteBatchTest {
                     batch.start(null);
                     Assert.fail();
                 } catch (TestDataDeleteBatch.DeleteRunException e) {
-                    Assert.areEqual(environmentError, e.getMessage());
+                    Assert.areEqual(ENVIRONMENT_ERROR, e.getMessage());
                 }
                 batch.execute(null, accounts);
                 Test.stopTest();
@@ -191,7 +188,7 @@ private with sharing class TestDataDeleteBatchTest {
                     FROM Account
                 ];
                 Assert.areEqual(2, remainingAccountCount);
-                Assert.areEqual(environmentError, readState(batch).errorMessage);
+                Assert.areEqual(ENVIRONMENT_ERROR, readState(batch).errorMessage);
             }
         }
     }
@@ -214,13 +211,14 @@ private with sharing class TestDataDeleteBatchTest {
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             plan.position = plan.objectNames.indexOf('Contact');
             TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             batch.execute(null, firstScope);
             Integer contactCount = [
                 SELECT COUNT()
                 FROM Contact
             ];
-            Assert.areEqual(deletionAllowed ? 1 : 2, contactCount);
+            Assert.areEqual(1, contactCount);
             Integer accountCount = [
                 SELECT COUNT()
                 FROM Account
@@ -236,7 +234,7 @@ private with sharing class TestDataDeleteBatchTest {
                 SELECT COUNT()
                 FROM Contact
             ];
-            Assert.areEqual(deletionAllowed ? 0 : 2, remainingContactCount);
+            Assert.areEqual(0, remainingContactCount);
             Integer remainingAccountCount = [
                 SELECT COUNT()
                 FROM Account
@@ -244,9 +242,9 @@ private with sharing class TestDataDeleteBatchTest {
             Assert.areEqual(1, remainingAccountCount);
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'));
-            Assert.areEqual(environmentError, result.get('errorMessage'));
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('totalSuccessCount'));
+            Assert.areEqual(2, result.get('successCount'));
+            Assert.areEqual('', result.get('errorMessage'));
+            Assert.areEqual(2, result.get('totalSuccessCount'));
             Assert.areEqual(0, result.get('failureCount'));
         }
     }
@@ -267,6 +265,7 @@ private with sharing class TestDataDeleteBatchTest {
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             plan.position = plan.objectNames.indexOf('Account');
             TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             batch.execute(null, new List<SObject>{ first, gone });
             TestDataDeleteBatch restored = (TestDataDeleteBatch) JSON.deserialize(
@@ -277,14 +276,14 @@ private with sharing class TestDataDeleteBatchTest {
             Test.stopTest();
             Map<String, Object> state = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(restored));
             Map<String, Object> result = (Map<String, Object>) state.get('wrapper');
-            Assert.areEqual(deletionAllowed ? 2 : 0, result.get('successCount'));
-            Assert.areEqual(environmentError, result.get('errorMessage'));
+            Assert.areEqual(2, result.get('successCount'));
+            Assert.areEqual('', result.get('errorMessage'));
             Integer accountCount = [
                 SELECT COUNT()
                 FROM Account
             ];
-            Assert.areEqual(deletionAllowed ? 0 : 2, accountCount);
-            Assert.areEqual(deletionAllowed ? 1 : 0, result.get('failureCount'));
+            Assert.areEqual(0, accountCount);
+            Assert.areEqual(1, result.get('failureCount'));
         }
     }
 
@@ -298,13 +297,14 @@ private with sharing class TestDataDeleteBatchTest {
             insert account;
             TestDataDeleteBatchWrapper plan = new TestDataDeleteBatchWrapper();
             plan.objectNames[0] = 'User';
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             TestDataDeleteBatch batch = new TestDataDeleteBatch(plan);
             try {
                 batch.start(null);
                 Assert.fail();
             } catch (TestDataDeleteBatch.DeleteRunException e) {
-                Assert.areEqual(deletionAllowed ? '削除対象の定義が不正です。' : environmentError, e.getMessage());
+                Assert.areEqual('削除対象の定義が不正です。', e.getMessage());
             }
             batch.execute(null, new List<SObject>{ account });
             batch.finish(null);
@@ -338,9 +338,6 @@ private with sharing class TestDataDeleteBatchTest {
      * @param expectedId 許可環境で処理するレコード
      */
     private static void executeSelectedRecord(TestDataDeleteBatch batch, Context context, Id expectedId) {
-        if (!deletionAllowed) {
-            return;
-        }
         Database.QueryLocatorIterator records = batch.start(context).iterator();
         Assert.isTrue(records.hasNext());
         SObject record = records.next();
@@ -392,6 +389,13 @@ private with sharing class TestDataDeleteBatchTest {
             }
             Assert.areEqual(1, [SELECT COUNT() FROM Contact WHERE Id = :child.Id WITH USER_MODE]);
             new TestDataDeleteBatch(plan).execute(null, new List<SObject>{ child });
+            // 選択後に別処理で削除された取引先責任者は再度削除しない
+            try {
+                new TestDataDeleteBatch(plan).execute(null, new List<SObject>{ child });
+                Assert.fail();
+            } catch (TestDataDeleteBatch.DeleteRunException e) {
+                Assert.isTrue(e.getMessage().contains('現在の段階'));
+            }
             Test.stopTest();
             Assert.areEqual(0, [SELECT COUNT() FROM Contact WHERE Id = :child.Id WITH USER_MODE]);
             Assert.areEqual(1, [SELECT COUNT() FROM Account WHERE Id = :parent.Id WITH USER_MODE]);

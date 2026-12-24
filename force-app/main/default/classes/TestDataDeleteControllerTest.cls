@@ -5,73 +5,58 @@
 private with sharing class TestDataDeleteControllerTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
-    private static String environmentError = OrgEnvironment.isSandbox()
-        ? ''
-        : 'Scratch Org・Sandboxでのみ実行できます。';
-
     /**
-     * 一括削除の確認後に環境を判定し、受付後の重複起動を防止
+     * 実行中の削除ジョブがある場合は二重起動を拒否
      */
     @IsTest
     static void testStartRun1() {
         System.runAs(testAdminUser) {
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
-            Assert.areEqual(environmentError, accepted.errorMessage);
-            if (String.isEmpty(environmentError)) {
-                Assert.isTrue(String.isNotBlank(accepted.jobId));
-                TestDataDeleteWrapper duplicate = TestDataDeleteController.startRun('DELETE_ALL');
-                Assert.areEqual('', duplicate.jobId);
-                System.abortJob(accepted.jobId);
-            } else {
-                Assert.areEqual('', accepted.jobId);
-                Integer batchJobCount = [
-                    SELECT COUNT()
-                    FROM AsyncApexJob
-                    WHERE ApexClass.Name = 'TestDataDeleteBatch'
-                ];
-                Assert.areEqual(0, batchJobCount);
-            }
+            Assert.isTrue(String.isNotBlank(accepted.jobId));
+            TestDataDeleteWrapper duplicate = TestDataDeleteController.startRun('DELETE_ALL');
+            Assert.isTrue(duplicate.errorMessage.contains('実行中'));
+            Assert.areEqual('', duplicate.jobId);
+            System.abortJob(accepted.jobId);
             Test.stopTest();
         }
     }
 
     /**
-     * 指定した削除ジョブの実行状態または環境による制限理由を返す
+     * 指定した削除ジョブの実行状態を返す
      */
     @IsTest
     static void testGetView1() {
         System.runAs(testAdminUser) {
-            Id jobId;
-            if (String.isEmpty(environmentError)) {
-                TestDataDeleteWrapper accepted = TestDataDeleteController.startRun('DELETE_ALL');
-                jobId = accepted.jobId;
-            }
+            OrgEnvironment.sandboxOverride = true;
+            Id jobId = TestDataDeleteController.startRun('DELETE_ALL').jobId;
             Test.startTest();
             TestDataDeleteWrapper view = TestDataDeleteController.getView(jobId);
-            if (String.isNotEmpty(environmentError)) {
-                Assert.areEqual(environmentError, view.errorMessage);
-            } else {
-                Assert.areEqual('RUNNING', view.executionState);
-                Assert.areEqual(jobId, view.jobs[0].Id);
-                System.abortJob(jobId);
-            }
+            Assert.areEqual('RUNNING', view.executionState);
+            Assert.areEqual(jobId, view.jobs[0].Id);
+            System.abortJob(jobId);
             Test.stopTest();
         }
     }
 
     /**
-     * 実効権限を適用して残件数を取得
+     * 許可環境でのみ取引先の残件数を取得
      */
     @IsTest
     static void testGetRemaining1() {
         System.runAs(testAdminUser) {
             insert new Account(Name = '任意の名称');
             Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            TestDataDeleteWrapper blocked = TestDataDeleteController.getRemaining('Account');
+            Assert.isTrue(blocked.errorMessage.contains('Sandbox'));
+            Assert.areEqual(0, blocked.remaining);
+            OrgEnvironment.sandboxOverride = true;
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('Account');
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage);
-            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining);
+            Assert.areEqual('', response.errorMessage);
+            Assert.areEqual(1, response.remaining);
         }
     }
 
@@ -81,15 +66,12 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testStartRun2() {
         System.runAs(testAdminUser) {
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.startRun('');
             Test.stopTest();
             Assert.areEqual('', response.jobId);
-            Assert.isTrue(
-                String.isEmpty(environmentError)
-                    ? response.errorMessage.contains('確認')
-                    : response.errorMessage == environmentError
-            );
+            Assert.isTrue(response.errorMessage.contains('確認'));
         }
     }
 
@@ -99,27 +81,30 @@ private with sharing class TestDataDeleteControllerTest {
     @IsTest
     static void testGetRemaining2() {
         System.runAs(testAdminUser) {
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('User');
             Test.stopTest();
-            Assert.isTrue(
-                String.isEmpty(environmentError)
-                    ? response.errorMessage.contains('対象では')
-                    : response.errorMessage == environmentError
-            );
+            Assert.isTrue(response.errorMessage.contains('対象では'));
         }
     }
 
     /**
-     * 現在の実行条件を取得
+     * 許可環境でのみ待機状態を返す
      */
     @IsTest
     static void testGetView2() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            TestDataDeleteWrapper blocked = TestDataDeleteController.getView(null);
+            Assert.isTrue(blocked.errorMessage.contains('Sandbox'));
+            Assert.isTrue(blocked.jobs.isEmpty());
+            OrgEnvironment.sandboxOverride = true;
             TestDataDeleteWrapper response = TestDataDeleteController.getView(null);
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage);
+            Assert.areEqual('', response.errorMessage);
+            Assert.areEqual('IDLE', response.executionState);
             Assert.isTrue(response.jobs.isEmpty());
         }
     }
@@ -139,11 +124,12 @@ private with sharing class TestDataDeleteControllerTest {
                 UnitPrice = 1200,
                 IsActive = true
             );
+            OrgEnvironment.sandboxOverride = true;
             Test.startTest();
             TestDataDeleteWrapper response = TestDataDeleteController.getRemaining('PricebookEntry');
             Test.stopTest();
-            Assert.areEqual(environmentError, response.errorMessage);
-            Assert.areEqual(String.isEmpty(environmentError) ? 1 : 0, response.remaining);
+            Assert.areEqual('', response.errorMessage);
+            Assert.areEqual(1, response.remaining);
         }
     }
 
