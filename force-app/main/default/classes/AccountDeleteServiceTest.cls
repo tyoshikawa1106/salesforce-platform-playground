@@ -19,10 +19,13 @@ private with sharing class AccountDeleteServiceTest {
     static void testGetBlockMessage() {
         System.runAs(testAdminUser) {
             Test.startTest();
+            OrgEnvironment.sandboxOverride = false;
+            Assert.isTrue(service.getBlockMessage(null).contains('でのみ実行'));
+            OrgEnvironment.sandboxOverride = true;
             String absent = service.getBlockMessage(null);
             String empty = service.getBlockMessage(new List<UserPermissionAccess>());
             Test.stopTest();
-            Assert.isTrue(absent.contains(OrgEnvironment.isSandbox() ? 'すべてのデータの編集' : 'でのみ実行'));
+            Assert.isTrue(absent.contains('すべてのデータの編集'));
             Assert.areEqual(absent, empty);
         }
     }
@@ -34,12 +37,17 @@ private with sharing class AccountDeleteServiceTest {
     static void testCreateView() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            String blockMessage = service.getBlockMessage(ADMIN_PERMISSIONS);
-            AccountDeleteWrapper wrapper = service.createView(blockMessage, new List<AsyncApexJob>{
+            List<AsyncApexJob> jobs = new List<AsyncApexJob>{
                 (AsyncApexJob) JSON.deserialize('{"Status":"Aborted"}', AsyncApexJob.class)
-            });
+            };
+            OrgEnvironment.sandboxOverride = false;
+            AccountDeleteWrapper blocked = service.createView(service.getBlockMessage(ADMIN_PERMISSIONS), jobs);
+            Assert.isTrue(blocked.blockMessage.contains('でのみ実行'));
+            Assert.isNull(blocked.latestJob.Status);
+            OrgEnvironment.sandboxOverride = true;
+            AccountDeleteWrapper wrapper = service.createView(service.getBlockMessage(ADMIN_PERMISSIONS), jobs);
             Test.stopTest();
-            Assert.areEqual(OrgEnvironment.isSandbox() ? 'Aborted' : null, wrapper.latestJob.Status);
+            Assert.areEqual('Aborted', wrapper.latestJob.Status);
         }
     }
 
@@ -50,11 +58,15 @@ private with sharing class AccountDeleteServiceTest {
     static void testCreateStartView() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            AccountDeleteWrapper wrapper = service.createStartView(ADMIN_PERMISSIONS, new List<AsyncApexJob>{
-                new AsyncApexJob()
-            });
+            List<AsyncApexJob> jobs = new List<AsyncApexJob>{ new AsyncApexJob() };
+            OrgEnvironment.sandboxOverride = false;
+            AccountDeleteWrapper blocked = service.createStartView(ADMIN_PERMISSIONS, jobs);
+            Assert.isTrue(blocked.blockMessage.contains('でのみ実行'));
+            Assert.areEqual('', blocked.jobId);
+            OrgEnvironment.sandboxOverride = true;
+            AccountDeleteWrapper wrapper = service.createStartView(ADMIN_PERMISSIONS, jobs);
             Test.stopTest();
-            Assert.isTrue(wrapper.blockMessage.contains(OrgEnvironment.isSandbox() ? '実行中' : 'でのみ実行'));
+            Assert.isTrue(wrapper.blockMessage.contains('実行中'));
             Assert.areEqual('', wrapper.jobId);
         }
     }
