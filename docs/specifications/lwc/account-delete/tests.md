@@ -23,7 +23,7 @@
 | [AccountDeleteBatchServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchServiceTest.cls)                   | 環境・権限による開始判定と失敗理由の集計                                               |
 | [AccountDeleteBatchWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteBatchWrapperTest.cls)                   | 件数・エラーの初期値とコピー後の独立性                                                 |
 | [AccountDeleteControllerTest.cls](../../../../force-app/main/default/classes/AccountDeleteControllerTest.cls)                       | 環境ごとの受付結果とジョブ ID の返却条件                                               |
-| [AccountDeleteSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)                           | 実行者の最新ジョブと指定したジョブの取得                                               |
+| [AccountDeleteSelectorTest.cls](../../../../force-app/main/default/classes/AccountDeleteSelectorTest.cls)                           | 本人の履歴取得、別の管理者のジョブの重複判定と取引先のロック                           |
 | [AccountDeleteServiceTest.cls](../../../../force-app/main/default/classes/AccountDeleteServiceTest.cls)                             | 権限情報の欠落と実行中ジョブによる開始拒否                                             |
 | [AccountDeleteWrapperTest.cls](../../../../force-app/main/default/classes/AccountDeleteWrapperTest.cls)                             | 未受付時のジョブ情報の初期値                                                           |
 | [OrgEnvironmentTest.cls](../../../../force-app/main/default/classes/OrgEnvironmentTest.cls)                                         | 共通：同一トランザクションでの Sandbox 判定の再利用                                    |

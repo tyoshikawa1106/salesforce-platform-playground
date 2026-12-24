@@ -12,18 +12,18 @@
 
 ## テストコード一覧
 
-| テストコード                                                                                                                    | 確認内容                                       |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| [lookupObjectIcon.test.js](../../../../force-app/main/default/lwc/lookupObjectIcon/__tests__/lookupObjectIcon.test.js)          | 共通：画像取得失敗時と選択切り替え時の代替表示 |
-| [sandboxMasking.test.js](../../../../force-app/main/default/lwc/sandboxMasking/__tests__/sandboxMasking.test.js)                | 表ごとの列幅と折り返しの独立性                 |
-| [SandboxMaskingControllerTest.cls](../../../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)                 | プレビューと実行の許可条件、後続処理の更新結果 |
-| [SandboxMaskingServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)                       | 対象外の組織とユーザーオブジェクトの拒否       |
-| [SandboxMaskingManualFieldServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingManualFieldServiceTest.cls) | 手動指定の正規化と重複・未定義項目の判定       |
-| [SandboxMaskingObjectServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingObjectServiceTest.cls)           | 追加候補の選別と定義取得のタイミング           |
-| [SandboxMaskingStandardRulesTest.cls](../../../../force-app/main/default/classes/SandboxMaskingStandardRulesTest.cls)           | 個人取引先と法人取引先の置換規則の区別         |
-| [SandboxMaskingPreviewWrapperTest.cls](../../../../force-app/main/default/classes/SandboxMaskingPreviewWrapperTest.cls)         | プレビューの対象件数・項目と未設定のラベル     |
-| [SandboxMaskingSelectorTest.cls](../../../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)                     | 設定の取得と欠落した任意項目・管理項目の除外   |
-| [SandboxMaskingWrapperTest.cls](../../../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)                       | 置換方法と対象項目の初期値                     |
+| テストコード                                                                                                                    | 確認内容                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [lookupObjectIcon.test.js](../../../../force-app/main/default/lwc/lookupObjectIcon/__tests__/lookupObjectIcon.test.js)          | 共通：画像取得失敗時と選択切り替え時の代替表示                               |
+| [sandboxMasking.test.js](../../../../force-app/main/default/lwc/sandboxMasking/__tests__/sandboxMasking.test.js)                | 表ごとの列幅と折り返しの独立性                                               |
+| [SandboxMaskingControllerTest.cls](../../../../force-app/main/default/classes/SandboxMaskingControllerTest.cls)                 | プレビューと実行の許可条件、後続処理の更新結果                               |
+| [SandboxMaskingServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingServiceTest.cls)                       | 対象外の組織とユーザーオブジェクトの拒否                                     |
+| [SandboxMaskingManualFieldServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingManualFieldServiceTest.cls) | 手動指定の正規化と重複・未定義項目の判定                                     |
+| [SandboxMaskingObjectServiceTest.cls](../../../../force-app/main/default/classes/SandboxMaskingObjectServiceTest.cls)           | 追加候補の選別と定義取得のタイミング                                         |
+| [SandboxMaskingStandardRulesTest.cls](../../../../force-app/main/default/classes/SandboxMaskingStandardRulesTest.cls)           | 個人取引先と法人取引先の置換規則の区別                                       |
+| [SandboxMaskingPreviewWrapperTest.cls](../../../../force-app/main/default/classes/SandboxMaskingPreviewWrapperTest.cls)         | プレビューの対象件数・項目と未設定のラベル                                   |
+| [SandboxMaskingSelectorTest.cls](../../../../force-app/main/default/classes/SandboxMaskingSelectorTest.cls)                     | 設定の取得、任意項目・管理項目の除外、別の管理者のジョブの検出と中止後の解除 |
+| [SandboxMaskingWrapperTest.cls](../../../../force-app/main/default/classes/SandboxMaskingWrapperTest.cls)                       | 置換方法と対象項目の初期値                                                   |
 
 ---
 

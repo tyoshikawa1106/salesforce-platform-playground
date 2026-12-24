@@ -76,15 +76,33 @@ private with sharing class SandboxMaskingSelectorTest {
         }
     }
 
-    /** 実行要求を送っていないときに受付を妨げない */
+    /** 別の管理者が登録したジョブも実行中だけ検出する */
     @IsTest
     static void testHasActiveJob() {
         System.runAs(testAdminUser) {
-            SandboxMaskingSelector.MaskingJobs jobs = new SandboxMaskingSelector.MaskingJobs();
+            SandboxMaskingServiceTest.useSandbox();
+            Id jobId;
+            User otherAdmin = new User(
+                LastName = '受付確認',
+                Alias = 'maskown',
+                ProfileId = UserInfo.getProfileId(),
+                Username =
+                    'maskown.' + UserInfo.getOrganizationId() + '.' + System.now().getTime() + '@example.invalid',
+                Email = 'maskown@example.invalid',
+                LanguageLocaleKey = 'ja',
+                LocaleSidKey = 'ja_JP',
+                TimeZoneSidKey = 'Asia/Tokyo',
+                EmailEncodingKey = 'UTF-8'
+            );
             Test.startTest();
-            Boolean running = jobs.hasActiveJob();
+            Assert.isFalse(selector.hasActiveJob());
+            System.runAs(otherAdmin) {
+                jobId = SandboxMaskingBatch.enqueue(new Map<String, List<String>>(), 200);
+            }
+            Assert.isTrue(selector.hasActiveJob());
+            System.abortJob(jobId);
+            Assert.isFalse(selector.hasActiveJob());
             Test.stopTest();
-            Assert.isFalse(running);
         }
     }
 }

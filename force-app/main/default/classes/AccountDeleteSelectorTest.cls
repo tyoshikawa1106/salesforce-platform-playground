@@ -51,13 +51,34 @@ private with sharing class AccountDeleteSelectorTest {
     }
 
     /**
-     * 登録済み削除ジョブの重複判定
+     * 別の管理者のジョブは重複判定に含め、本人の履歴には含めない
      */
     @IsTest
     static void testGetActiveJobs() {
         System.runAs(testAdminUser) {
+            Id jobId;
+            User otherAdmin = new User(
+                LastName = '受付確認',
+                Alias = 'delowner',
+                ProfileId = UserInfo.getProfileId(),
+                Username =
+                    'delowner.' + UserInfo.getOrganizationId() + '.' + System.now().getTime() + '@example.invalid',
+                Email = 'delowner@example.invalid',
+                LanguageLocaleKey = 'ja',
+                LocaleSidKey = 'ja_JP',
+                TimeZoneSidKey = 'Asia/Tokyo',
+                EmailEncodingKey = 'UTF-8'
+            );
             Test.startTest();
-            Id jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
+            System.runAs(otherAdmin) {
+                insert new Account(Name = '別の管理者のロック対象');
+                jobId = Database.executeBatch(new AccountDeleteBatch(), 2000);
+            }
+            // 対象なしでも true になるため、候補とロック対象の両方を取得したことを確認
+            Integer rowsBeforeLock = Limits.getQueryRows();
+            Assert.isTrue(selector.acquireAcceptanceLock());
+            Assert.areEqual(2, Limits.getQueryRows() - rowsBeforeLock);
+            Assert.isTrue(selector.getJobs(jobId).isEmpty());
             List<AsyncApexJob> jobs = selector.getActiveJobs();
             Assert.areEqual(1, jobs.size());
             Assert.areEqual(jobId, jobs[0].Id);
@@ -84,13 +105,12 @@ private with sharing class AccountDeleteSelectorTest {
      * 取引先なしでも受付可能で、存在する場合は同じ取引先をロックできる
      */
     @IsTest
-    static void testAcquire() {
+    static void testAcquireAcceptanceLock() {
         System.runAs(testAdminUser) {
-            AccountDeleteSelector.AcceptanceLock acceptance = new AccountDeleteSelector.AcceptanceLock();
             Test.startTest();
-            Assert.isTrue(acceptance.acquire());
+            Assert.isTrue(selector.acquireAcceptanceLock());
             insert new Account(Name = '受付ロック対象');
-            Assert.isTrue(acceptance.acquire());
+            Assert.isTrue(selector.acquireAcceptanceLock());
             Test.stopTest();
         }
     }

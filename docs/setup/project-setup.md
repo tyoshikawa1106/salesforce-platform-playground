@@ -111,12 +111,7 @@ npm run prettier:verify
 git diff
 ```
 
-このプロジェクトでは、必要に応じて次のコマンドで確認する。全件解析と組織テストは[テストと解析の実行確認](../development/agent-development-rules.md#テストと解析の実行確認)に従う。
-
-```sh
-npm run code-analyzer
-sf apex run test --test-level RunLocalTests --code-coverage --wait 30 --target-org <alias>
-```
+このプロジェクトで全件解析や組織テストが必要な場合は、[テストと解析の実行確認](../development/agent-development-rules.md#テストと解析の実行確認)に従う。全件解析には `npm run code-analyzer` を使い、Apex テストは[組織操作ルール](../deployment/org-operation-rules.md#apex-test)に従って実行する。
 
 | 確認項目                                                  |
 | --------------------------------------------------------- |

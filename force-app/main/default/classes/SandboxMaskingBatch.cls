@@ -4,7 +4,6 @@
 public with sharing class SandboxMaskingBatch implements Database.Batchable<SObject>, Database.Stateful {
     private static SandboxMaskingSelector accessSelector = new SandboxMaskingSelector();
     private static SandboxMaskingObjectService objects = new SandboxMaskingObjectService(accessSelector);
-    private static SandboxMaskingSelector.MaskingJobs maskingJobs = new SandboxMaskingSelector.MaskingJobs();
     private SandboxMaskingService definition;
     private SandboxMaskingBatchService service = new SandboxMaskingBatchService();
     private SandboxMaskingBatchSelector selector = new SandboxMaskingBatchSelector();
@@ -29,7 +28,7 @@ public with sharing class SandboxMaskingBatch implements Database.Batchable<SObj
         batch.definition.requireAccess(permissions);
         try {
             // 後続処理を含む実行中のジョブを照会
-            Boolean running = maskingJobs.hasActiveJob();
+            Boolean running = accessSelector.hasActiveJob();
             // 二重実行を拒否
             if (running) {
                 throw new SandboxMaskingService.MaskingException('Sandboxマスキングがすでに実行中です。');

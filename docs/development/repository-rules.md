@@ -22,6 +22,7 @@
 | Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../deployment/scratch-org-definition-feature-rules.md) |
 | Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../deployment/scratch-org-manifest-rules.md)                 |
 | テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../deployment/test-data-import.md)                                      |
+| テストデータの一括削除                                                                                                                                                | [テストデータ一括削除手順](../deployment/test-data-delete.md)                                  |
 
 組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../deployment/org-operation-rules.md#push-前の検証)に従う。
 
@@ -36,7 +37,6 @@
 | 配置                    | デプロイ対象のメタデータ定義は `force-app/main/default` 配下に置く。運用スクリプトの確認対象は `scripts/` 配下とする。                                                                                                                                                                                     |
 | Node.js                 | バージョンの確認には `.node-version` を使う。                                                                                                                                                                                                                                                              |
 | Apex テスト実行ユーザー | 標準システム管理者としてログインした状態で実行する。[実行ブロック](apex-rules.md#実行ブロック)で使う共通フィールドは原則として `private static User testAdminUser = new User(Id = UserInfo.getUserId());` と宣言する。管理者であることは実行環境の前提とし、この宣言ではログインユーザーの ID を取得する。 |
-| Apex のアサーション     | このリポジトリでは、アサーションの失敗時に表示するメッセージ引数は原則として使用しない。                                                                                                                                                                                                                   |
 | テストデータ            | 既存の `TestDataFactory` の呼び出しは `TestDataFactoryTest` に限る。                                                                                                                                                                                                                                       |
 | アクセシビリティ        | 重要な LWC テストでは対象 DOM に対して `toBeAccessible()` で検証する。                                                                                                                                                                                                                                     |
 
@@ -122,7 +122,6 @@ Metadata API 形式に変換する資材は、構成固有の差分を考慮し�
 | 全件解析     | ローカルの全件解析は[テストと解析の実行確認](agent-development-rules.md#テストと解析の実行確認)に従い、ユーザーの承認を得てから実行する。`npm run code-analyzer` または `npm run code-analyzer:ci` で `force-app` 全体を対象にする。 |
 | 結果とログ   | [個別実行](../../logs/code-analyzer/code-analyzer-guide.md#対象を限定した確認)では、`--output-file` の解析結果と `tee` の実行ログをどちらも `logs/code-analyzer/` 配下へ保存する。                                                   |
 | 出力先の制限 | リポジトリ直下へ `code-analyzer-results-*` を出力しない。                                                                                                                                                                            |
-| 外部の手順   | `forcedotcom/sf-skills` など外部取得物のコマンド例がリポジトリ直下を出力先にしている場合は、その出力先だけを `logs/code-analyzer/` 配下へ置き換える。                                                                                |
 | SLDS Linter  | ローカルと CI の両方で `npm run lint:slds` を使う。対象は `force-app/main/default/lwc` とする。                                                                                                                                      |
 
 `logs/code-analyzer/` 配下の解析結果ファイルは生成物なので Git 管理しない。
@@ -131,11 +130,11 @@ Metadata API 形式に変換する資材は、構成固有の差分を考慮し�
 
 `code-analyzer.yml` の設定と照合する。
 
-| 項目       | 内容                                                                                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ApexDoc    | PMD 標準 `ApexDoc` は `reportProperty=true` がこのリポジトリのプロパティコメント規約と衝突するため、`Recommended` タグを外し、`reportProperty=false` の `ApexDocWithoutProperties` へ置き換える。 |
-| Trigger    | PMD 標準 `AvoidLogicInTrigger` は Trigger context 分岐も違反にするため、`Recommended` タグを外し、context 分岐と handler 呼び出しだけを許可する `TriggerDelegatesToHandler` へ置き換える。        |
-| 標準ルール | 置換前の標準ルールは無効化せず、明示的な rule selector で比較・再確認できる状態を保つ。                                                                                                           |
+| 項目       | 内容                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ApexDoc    | PMD 標準 `ApexDoc` は `reportProperty=true` がこのリポジトリのプロパティコメント規約と衝突するため、`Recommended` タグを外し、`reportProperty=false` の `ApexDocWithoutProperties` へ置き換える。                                                                                                                                                          |
+| Trigger    | PMD 標準 `AvoidLogicInTrigger` は Trigger context 分岐も違反にするため、`Recommended` タグを外し、context 分岐と handler 呼び出しだけを許可する [`TriggerDelegatesToHandler`](../../config/code-analyzer/pmd-ruleset.xml) へ置き換える。Trigger 本体では型名の末尾を `Handler`、変数名を `handler` とし、`handler.` から始まるメソッド呼び出しで委譲する。 |
+| 標準ルール | 置換前の標準ルールは無効化せず、明示的な rule selector で比較・再確認できる状態を保つ。                                                                                                                                                                                                                                                                    |
 
 ### ローカル検証
 

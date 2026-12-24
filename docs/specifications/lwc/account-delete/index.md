@@ -100,7 +100,7 @@
 
 ### SOQLで参照するデータ
 
-受付権限の確認後、共有範囲の異なる実行者が同じ行で受付を待つように、ロック専用の内部クラスだけが共有範囲を超えて取引先IDを検索する。IDは画面へ返さず、削除対象の取得と削除には実行ユーザーの権限を適用。
+受付権限の確認後、`AccountDeleteSelector` は `with sharing` で取引先を ID の昇順に 1 件選び、同じ行を `FOR UPDATE` でロックする。IDは画面へ返さず、削除対象の取得と削除には実行ユーザーの権限を適用。
 
 ```sql
 SELECT Id FROM Account WITH SYSTEM_MODE ORDER BY Id LIMIT 1

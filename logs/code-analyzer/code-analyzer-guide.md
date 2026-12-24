@@ -57,7 +57,7 @@ logs/code-analyzer/ci.json
 )
 ```
 
-外部取得物のコマンド例が `./code-analyzer-results-*` を指定していても、このリポジトリでは使用しません。出力先だけを `logs/code-analyzer/` 配下へ置き換えます。
+外部 Skills を参照した場合も、個別解析には上の例を使い、`--target` を実際の変更対象に合わせます。解析範囲と実行条件は[リポジトリ固有の静的解析ルール](../../docs/development/repository-rules.md#静的解析)に従います。
 
 `--output-file` の拡張子を変えると、HTML、CSV、XML、SARIF などの形式でも出力できます。
 
