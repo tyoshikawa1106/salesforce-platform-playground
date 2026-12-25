@@ -84,7 +84,8 @@ jobs:
                   git ls-tree --name-only FETCH_HEAD:skills | LC_ALL=C sort > "$RUNNER_TEMP/names"
                   lock="$RUNNER_TEMP/record/skills-lock.json"
                   jq -e --arg sha "$sha" '
-                      (.skills | length > 0) and
+                      (.version == 2) and
+                      (.skills | type == "object" and length > 0) and
                       (.skills | to_entries | all(
                           .value.source == "forcedotcom/sf-skills" and .value.ref == "main" and
                           .value.commit == $sha and .value.sourceType == "github" and
@@ -98,37 +99,83 @@ jobs:
                   git read-tree --prefix=.agents/skills/ "$TREE"
                   git diff --cached --shortstat
                   echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
-            - name: Open one draft without overwriting an existing branch
+            - name: Check for existing update pull requests
+              id: check_pr
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
                   branch="codex/agent-skills-$SOURCE_SHA"
                   open=$(gh pr list --base main --state open --limit 1000 --json headRefName,isCrossRepository,url \
-                      --jq '.[] | select(.isCrossRepository == false) | select(.headRefName | startswith("codex/agent-skills-")) | .url')
+                      --jq '.[] | select(.isCrossRepository == false) | select(.headRefName | test("^codex/agent-skills-[0-9a-f]{40}$")) | .url')
                   if [[ -n "$open" ]]; then
                       echo "既存の更新PRを維持します $open"
                       exit 0
                   fi
-                  previous=$(gh pr list --base main --state closed --head "$branch" --json url --jq '.[].url')
+                  previous=$(gh pr list --base main --state closed --head "$branch" --json isCrossRepository,url \
+                      --jq '.[] | select(.isCrossRepository == false) | .url')
                   if [[ -n "$previous" ]]; then
                       echo "終了した更新PRと同じ版の再提案を省略します $previous"
                       exit 0
                   fi
+                  echo "branch=$branch" >> "$GITHUB_OUTPUT"
+            - name: Push or verify the update branch
+              id: prepare_branch
+              if: steps.check_pr.outputs.branch != ''
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  branch: ${{ steps.check_pr.outputs.branch }}
+              run: |
                   gh auth setup-git
-                  [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]] || exit 1
+                  main_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+                  if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+                      echo "::error::main が更新されています。最新の main を選んで新しい実行を開始してください。"
+                      exit 1
+                  fi
                   git config user.name 'github-actions[bot]'
                   git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
                   title="Salesforce Agent Skills を ${SOURCE_SHA:0:8} に更新"
-                  git commit -qm "chore: $title"
+                  git commit -qm "chore: $title" \
+                      -m "取得した版を再現できるよう、.agents/skills/ と skills-lock.json を同じ配布元コミットに揃えた。
+                  forcedotcom/sf-skills の $SOURCE_SHA とツリーを照合し、取得記録の版、取得元、コミット、スキル名、パス、ハッシュ形式を確認した。"
                   remote=$(git ls-remote origin "refs/heads/$branch")
                   if [[ -z "$remote" ]]; then
                       git push origin "HEAD:refs/heads/$branch"
                   else
-                      git fetch origin "refs/heads/$branch"
-                      git diff --quiet HEAD FETCH_HEAD
+                      # 再実行時だけ履歴を取得し、既存ブランチが main からの更新 1 件だけか確認する。
+                      history=()
+                      if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+                          history=(--unshallow)
+                      fi
+                      git fetch --no-tags "${history[@]}" origin "refs/heads/$branch" refs/heads/main
+                      echo "既存の更新ブランチの履歴と変更範囲を確認します"
+                      existing=$(git rev-parse FETCH_HEAD)
+                      body=$(git show -s --format=%b "$existing")
+                      if [[ ! "$body" =~ [^[:space:]] ]]; then
+                          echo "::error::既存ブランチ $branch のコミット本文が空です。上書きせずに停止します。"
+                          exit 1
+                      fi
+                      base=$(git merge-base "$GITHUB_SHA" "$existing")
+                      [[ "$(git show -s --format=%P "$existing")" == "$base" ]] || exit 1
+                      git diff --name-only --exit-code "$base" "$existing" -- . ':(exclude).agents/skills' ':(exclude)skills-lock.json'
+                      # main 側の無関係な差分は許容し、更新対象は分岐時点と取得後の両方で照合する。
+                      echo "分岐後の main と取得結果をそれぞれ照合します"
+                      git diff --name-only --exit-code "$base" "$GITHUB_SHA" -- .agents/skills skills-lock.json
+                      git diff --name-only --exit-code HEAD "$existing" -- .agents/skills skills-lock.json
                   fi
+                  echo "title=$title" >> "$GITHUB_OUTPUT"
+            - name: Reuse or create the issue and open a draft pull request
+              if: steps.prepare_branch.outputs.title != ''
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  branch: ${{ steps.check_pr.outputs.branch }}
+                  title: ${{ steps.prepare_branch.outputs.title }}
+              run: |
                   issue=$(gh issue list --state open --search "in:title $SOURCE_SHA" --json number,title \
                       --jq ".[] | select(.title == \"Salesforce Agent Skills 更新 $SOURCE_SHA\") | .number")
+                  if [[ "$issue" == *$'\n'* ]]; then
+                      echo "::error::同じ版の未完了 Issue が複数あります。対象番号: ${issue//$'\n'/, }"
+                      exit 1
+                  fi
                   if [[ -z "$issue" ]]; then
                       url=$(gh issue create --title "Salesforce Agent Skills 更新 $SOURCE_SHA" \
                           --body "### メモ
@@ -154,7 +201,8 @@ jobs:
 
                   | 種別 | チェック項目 | 結果 | 備考 |
                   | ---- | ---- | ---- | ---- |
-                  | 取得 | 配布元のツリーと取得記録 | 一致 | $(jq '.skills | length' skills-lock.json)件 |
+                  | 取得 | 配布元とのツリー照合 | 一致 | $(jq '.skills | length' skills-lock.json)件 |
+                  | 取得記録 | 版、取得元、コミット、スキル名、パス | 確認済み | computedHash は形式のみ確認 |
 
                   ## レビュー観点
 
