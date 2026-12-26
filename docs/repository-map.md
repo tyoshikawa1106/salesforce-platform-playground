@@ -14,7 +14,7 @@
 | `export-out/`         | Salesforce CLIのexport結果をローカルに出力する。                                         |
 | `force-app/`          | Salesforce メタデータとLWCテスト支援コードを管理する。                                   |
 | `logs/`               | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。                                |
-| `manifest/`           | メタデータのretrieve、Scratch Org 再現、削除scopeを管理する。                            |
+| `manifest/`           | `package.xml` を格納する。                                                               |
 | `scripts/`            | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。                          |
 | `.clineignore`        | Clineの自動読み込みの除外パターンを定義する。                                            |
 | `.forceignore`        | Salesforce source操作で無視するファイルを定義する。                                      |
