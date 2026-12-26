@@ -13,7 +13,7 @@
 
 | 項目       | 内容                                                                                                                                                                                                                                      |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 利用権限   | 利用者にはApexクラス `ExternalClientAppManagerController` を実行する権限が必要。                                                                                                                                                          |
+| 利用権限   | 利用者にはApexクラス [ExternalClientAppManagerController](../../../../force-app/main/default/classes/ExternalClientAppManagerController.cls) を実行する権限が必要。                                                                       |
 | 権限セット | 権限セット「外部クライアントアプリ認証管理アクセス」は管理用APIに接続するユーザーに `External Client App Developer` と `View Client Secret` に加え、これらの前提となる `ExternalClientAppAdmin` と `ExternalClientAppViewer` を付与する。 |
 | アプリ     | 外部クライアントアプリケーション設定の「REST APIを使用した外部クライアントアプリケーションのコンシューマーの秘密へのアクセスを許可」を管理者が事前に有効にする。                                                                          |
 | 対象       | 検索・更新の対象は、管理用接続に使用するアプリを除くローカルアプリ。                                                                                                                                                                      |
@@ -26,20 +26,20 @@
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形 |
 
-| 種別             | 表示ラベル                             | API名                                | 役割                                                                                      |
-| ---------------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| LWC              | 外部クライアントアプリ認証管理         | `externalClientAppManager`           | 認証、アプリの選択、OAuthログイン情報の更新・削除を行う画面を提供する                     |
-| Apex             | —                                      | `ExternalClientAppManagerController` | 画面からの要求を受け、操作に応じてAPIを呼び出し、結果やエラーを返す                       |
-| Apex             | —                                      | `ExternalClientAppManagerService`    | 利用権限・対象アプリ・ステージの状態を検証し、API応答から必要な項目を取り出す             |
-| Apex             | —                                      | `ExternalClientAppManagerApiClient`  | 管理用接続を通じてREST APIを呼び出し、Salesforceの標準APIで認証状態の確認や認証解除を行う |
-| 権限セット       | 外部クライアントアプリ認証管理アクセス | `ExternalClientAppManagerAccess`     | Apexクラスの実行、タブの表示、管理用接続の利用に必要な権限を付与する                      |
-| タブ             | 外部クライアントアプリ認証管理         | `ExternalClientAppManager`           | 管理画面を開くタブ                                                                        |
-| アプリケーション | Salesforce                             | `Salesforce`                         | ナビゲーションに管理画面のタブを表示する                                                  |
+| 種別             | 表示ラベル                             | API名                                                                                                                 | 役割                                                                                      |
+| ---------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| LWC              | 外部クライアントアプリ認証管理         | `externalClientAppManager`                                                                                            | 認証、アプリの選択、OAuthログイン情報の更新・削除を行う画面を提供する                     |
+| Apex             | —                                      | `ExternalClientAppManagerController`                                                                                  | 画面からの要求を受け、操作に応じてAPIを呼び出し、結果やエラーを返す                       |
+| Apex             | —                                      | [ExternalClientAppManagerService](../../../../force-app/main/default/classes/ExternalClientAppManagerService.cls)     | 利用権限・対象アプリ・ステージの状態を検証し、API応答から必要な項目を取り出す             |
+| Apex             | —                                      | [ExternalClientAppManagerApiClient](../../../../force-app/main/default/classes/ExternalClientAppManagerApiClient.cls) | 管理用接続を通じてREST APIを呼び出し、Salesforceの標準APIで認証状態の確認や認証解除を行う |
+| 権限セット       | 外部クライアントアプリ認証管理アクセス | `ExternalClientAppManagerAccess`                                                                                      | Apexクラスの実行、タブの表示、管理用接続の利用に必要な権限を付与する                      |
+| タブ             | 外部クライアントアプリ認証管理         | `ExternalClientAppManager`                                                                                            | 管理画面を開くタブ                                                                        |
+| アプリケーション | Salesforce                             | `Salesforce`                                                                                                          | ナビゲーションに管理画面のタブを表示する                                                  |
 
-| 画面のJavaScriptファイル           | 役割                                                         |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `externalClientAppManager.js`      | 利用者の操作に応じて確認画面を開き、Apexの処理結果を表示する |
-| `externalClientAppManagerLogic.js` | 検索候補とステージの状態を画面表示用に整える                 |
+| 画面のJavaScriptファイル                                                                                                             | 役割                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| [externalClientAppManager.js](../../../../force-app/main/default/lwc/externalClientAppManager/externalClientAppManager.js)           | 利用者の操作に応じて確認画面を開き、Apexの処理結果を表示する |
+| [externalClientAppManagerLogic.js](../../../../force-app/main/default/lwc/externalClientAppManager/externalClientAppManagerLogic.js) | 検索候補とステージの状態を画面表示用に整える                 |
 
 | テスト対象のApexクラス               | 対応する Apex テストクラス               |
 | ------------------------------------ | ---------------------------------------- |
@@ -47,12 +47,12 @@
 | `ExternalClientAppManagerService`    | `ExternalClientAppManagerServiceTest`    |
 | `ExternalClientAppManagerApiClient`  | `ExternalClientAppManagerApiClientTest`  |
 
-| 対象資材                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 確認ダイアログには `externalClientAppCredentialModal` を使用。                                                                                |
-| `externalClientAppCredentialModal.js` がアプリIDの入力を受け付け、`externalClientAppCredentialModalLogic.js` が選択したアプリのIDと照合する。 |
-| 共通LWC `lookupObjectIcon`（`lookupObjectIcon.js`）は選択したアプリのアイコンを表示。                                                         |
-| 共通Apex `SalesforceApiProtocol`（テストクラス `SalesforceApiProtocolTest`）は認証開始URLとAPI応答の必須項目を検証する。                      |
+| 対象資材                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 確認ダイアログには `externalClientAppCredentialModal` を使用。                                                                                                                                                                                                                                                                                                               |
+| [externalClientAppCredentialModal.js](../../../../force-app/main/default/lwc/externalClientAppCredentialModal/externalClientAppCredentialModal.js) がアプリIDの入力を受け付け、[externalClientAppCredentialModalLogic.js](../../../../force-app/main/default/lwc/externalClientAppCredentialModal/externalClientAppCredentialModalLogic.js) が選択したアプリのIDと照合する。 |
+| 共通LWC `lookupObjectIcon`（`lookupObjectIcon.js`）は選択したアプリのアイコンを表示。                                                                                                                                                                                                                                                                                        |
+| 共通Apex `SalesforceApiProtocol`（テストクラス `SalesforceApiProtocolTest`）は認証開始URLとAPI応答の必須項目を検証する。                                                                                                                                                                                                                                                     |
 
 ### 管理用接続
 

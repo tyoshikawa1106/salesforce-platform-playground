@@ -20,18 +20,18 @@ Salesforceアプリの「Apexバッチエクスプローラー」で、予約、
 
 ## 対象メタデータ
 
-| 対象資材                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| カスタムタブ `ApexBatchExplorer` が `apexBatchExplorer` を開く。                                                                                                                                                   |
-| 画面操作とページ取得は `apexBatchExplorer.js`、日時、表示列、CRONの表記、CSVは `apexBatchExplorerLogic.js` が担当する。                                                                                            |
-| [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) の `DatatablePreferences` で、利用者が変更した列幅と折り返し設定をタブごとに保持し、表の再表示時に復元する。 |
+| 対象資材                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| カスタムタブ `ApexBatchExplorer` が `apexBatchExplorer` を開く。                                                                                                                                                                                                                           |
+| 画面操作とページ取得は [apexBatchExplorer.js](../../../../force-app/main/default/lwc/apexBatchExplorer/apexBatchExplorer.js)、日時、表示列、CRONの表記、CSVは [apexBatchExplorerLogic.js](../../../../force-app/main/default/lwc/apexBatchExplorer/apexBatchExplorerLogic.js) が担当する。 |
+| [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) の `DatatablePreferences` で、利用者が変更した列幅と折り返し設定をタブごとに保持し、表の再表示時に復元する。                                                                         |
 
-| 本体                        | 責務                                       | 対応するテスト                  |
-| --------------------------- | ------------------------------------------ | ------------------------------- |
-| ApexBatchExplorerController | 公開入口、権限確認、照会の順序             | ApexBatchExplorerControllerTest |
-| ApexBatchExplorerSelector   | 利用者権限でのSOQL                         | ApexBatchExplorerSelectorTest   |
-| ApexBatchExplorerService    | 検索条件、予約の紐づけ、集計結果の組み立て | ApexBatchExplorerServiceTest    |
-| ApexBatchExplorerWrapper    | 基準時刻、表示行、次ページの境界           | ApexBatchExplorerWrapperTest    |
+| 本体                                                                                                      | 責務                                       | 対応するテスト                  |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------- |
+| [ApexBatchExplorerController](../../../../force-app/main/default/classes/ApexBatchExplorerController.cls) | 公開入口、権限確認、照会の順序             | ApexBatchExplorerControllerTest |
+| [ApexBatchExplorerSelector](../../../../force-app/main/default/classes/ApexBatchExplorerSelector.cls)     | 利用者権限でのSOQL                         | ApexBatchExplorerSelectorTest   |
+| [ApexBatchExplorerService](../../../../force-app/main/default/classes/ApexBatchExplorerService.cls)       | 検索条件、予約の紐づけ、集計結果の組み立て | ApexBatchExplorerServiceTest    |
+| [ApexBatchExplorerWrapper](../../../../force-app/main/default/classes/ApexBatchExplorerWrapper.cls)       | 基準時刻、表示行、次ページの境界           | ApexBatchExplorerWrapperTest    |
 
 ---
 

@@ -8,12 +8,12 @@
 
 ## 対象メタデータ
 
-| Apex                          | テスト                            |
-| ----------------------------- | --------------------------------- |
-| `SandboxMaskingBatch`         | `SandboxMaskingBatchTest`         |
-| `SandboxMaskingBatchService`  | `SandboxMaskingBatchServiceTest`  |
-| `SandboxMaskingBatchSelector` | `SandboxMaskingBatchSelectorTest` |
-| `SandboxMaskingBatchWrapper`  | `SandboxMaskingBatchWrapperTest`  |
+| Apex                                                                                                         | テスト                            |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| [SandboxMaskingBatch](../../../../../force-app/main/default/classes/SandboxMaskingBatch.cls)                 | `SandboxMaskingBatchTest`         |
+| [SandboxMaskingBatchService](../../../../../force-app/main/default/classes/SandboxMaskingBatchService.cls)   | `SandboxMaskingBatchServiceTest`  |
+| [SandboxMaskingBatchSelector](../../../../../force-app/main/default/classes/SandboxMaskingBatchSelector.cls) | `SandboxMaskingBatchSelectorTest` |
+| [SandboxMaskingBatchWrapper](../../../../../force-app/main/default/classes/SandboxMaskingBatchWrapper.cls)   | `SandboxMaskingBatchWrapperTest`  |
 
 `SandboxMaskingService` は画面とバッチの実行環境、権限、項目の判定を共通化する。
 

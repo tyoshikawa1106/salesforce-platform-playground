@@ -50,7 +50,7 @@
 | 検証                                                                                                  | [対応テスト](../../../../force-app/main/default/lwc/lwcDiagnosticUtils/__tests__/lwcDiagnosticUtils.test.js)で例外の分類、スタックの整形、更新条件を確認。画面側のテストで表示を確認           |
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答を表示用に整形。[共通テスト](../../../../force-app/main/default/lwc/salesforceApiUtils/__tests__/salesforceApiUtils.test.js)で Apex・UI API 形式、複数メッセージの順序、代替文言を確認 |
 | エラー時                                                                                              | 権限不足の判定、画面状態と復旧操作は各画面で管理                                                                                                                                               |
-| [画面・帳票の構成一覧](../../screen-and-report-components.md)                                         | Apex・テストクラス・補助 LWC・共通部品の対応                                                                                                                                                   |
+| [画面・帳票の構成一覧](../../screen-and-report-components.md)                                         | 各機能の入口・テストと共通部品の利用範囲                                                                                                                                                       |
 
 ### 画面・JavaScript
 
