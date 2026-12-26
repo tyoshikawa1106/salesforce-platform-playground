@@ -13,8 +13,6 @@ const docsRoot = path.join(projectRoot, 'docs');
 const docsIndex = path.join(docsRoot, 'index.md');
 // 外部取得物はリポジトリ独自文書と分離して検証対象外にする。
 const externalSkillsRoot = path.join(projectRoot, '.agents', 'skills');
-// 作成時点の記録は現行文書の到達性検証から除外する。
-const historicalDocumentRoots = [path.join(docsRoot, 'knowledge'), path.join(docsRoot, 'discussions')];
 // H1を要求しない再利用用Markdown断片を明示する。
 const fragmentMarkdownFiles = [path.join(projectRoot, '.github/pull_request_template.md')];
 
@@ -22,12 +20,6 @@ const fragmentMarkdownFiles = [path.join(projectRoot, '.github/pull_request_temp
 function isExternalSkillFile(filePath) {
     // 外部Skillsのルート配下にあるファイルだけを除外対象として返す。
     return filePath.startsWith(`${externalSkillsRoot}${path.sep}`);
-}
-
-// knowledgeとdiscussionsは作成時点の記録であり、現行文書の検証対象から外す。
-function isHistoricalDocument(filePath) {
-    // いずれかの履歴文書ルート配下なら現行文書ではないと判定する。
-    return historicalDocumentRoots.some((rootPath) => filePath.startsWith(`${rootPath}${path.sep}`));
 }
 
 // Git管理対象と未追跡・非除外のMarkdownを列挙し、新規文書も検証対象に含める。
@@ -42,7 +34,7 @@ function getManagedMarkdownFiles(runGitCommand = execFileSync, fileExists = fs.e
         .filter(Boolean)
         .map((filePath) => path.join(projectRoot, filePath))
         .filter(fileExists)
-        .filter((filePath) => !isExternalSkillFile(filePath) && !isHistoricalDocument(filePath))
+        .filter((filePath) => !isExternalSkillFile(filePath))
         .sort();
 }
 

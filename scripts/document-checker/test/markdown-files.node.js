@@ -12,7 +12,7 @@ const {
     projectRoot
 } = require('../internal/markdown-files');
 
-test('現行文書を検査対象に含め、外部取得物と履歴文書を除外する', () => {
+test('現行文書を検査対象に含め、外部取得物と出力先ディレクトリを除外する', () => {
     // 管理対象のMarkdownをリポジトリルートからの相対パスへ変換する。
     const markdownFiles = getManagedMarkdownFiles();
     const relativePaths = markdownFiles.map((filePath) =>
@@ -26,10 +26,8 @@ test('現行文書を検査対象に含め、外部取得物と履歴文書を�
     assert.ok(relativePaths.includes('.github/pull_request_template.md'));
     assert.ok(relativePaths.includes('.clinerules/repository.md'));
     assert.ok(relativePaths.includes('.cline/skills/salesforce-skills/SKILL.md'));
-    // 外部取得物と履歴文書が検証対象から除外されることを確認する。
+    // 外部取得物と出力先ディレクトリが検証対象から除外されることを確認する。
     assert.ok(relativePaths.every((filePath) => !filePath.startsWith('.agents/skills/')));
-    assert.ok(relativePaths.every((filePath) => !filePath.startsWith('docs/knowledge/')));
-    assert.ok(relativePaths.every((filePath) => !filePath.startsWith('docs/discussions/')));
     assert.ok(relativePaths.every((filePath) => !filePath.startsWith('export-out/')));
     // 抽出された文書がすべて存在することを確認する。
     assert.ok(markdownFiles.every((filePath) => fs.existsSync(filePath)));
