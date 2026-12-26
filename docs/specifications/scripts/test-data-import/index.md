@@ -28,7 +28,7 @@
 
 | 構成要素                                                        |
 | --------------------------------------------------------------- |
-| [テストデータ投入手順](../../../deployment/test-data-import.md) |
+| [テストデータ投入手順](../../../operations/test-data-import.md) |
 | [Scratch Org管理スクリプト](../scratch-org-management/index.md) |
 | `scripts/soql/test-data-check-queries/`                         |
 

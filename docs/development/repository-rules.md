@@ -15,16 +15,16 @@
 | 作業内容                                                                                                                                                              | 詳細ルール                                                                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Issue、PR、マージ、依存更新、Project、Milestone、Release、CI                                                                                                          | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)                                 |
-| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../deployment/org-operation-rules.md)                                         |
-| metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../deployment/metadata-deletion-rules.md)                               |
-| Scratch Org の作成、再現、削除                                                                                                                                        | [Scratch Org 再現ルール](../deployment/scratch-org-rebuild-rules.md)                           |
-| Scratch Org のパッケージ、alias、作成時の前提の確認                                                                                                                   | [Scratch Org 再現の前提と設定](../deployment/scratch-org-rebuild-reference.md)                 |
-| Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../deployment/scratch-org-definition-feature-rules.md) |
-| Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../deployment/scratch-org-manifest-rules.md)                 |
-| テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../deployment/test-data-import.md)                                      |
-| テストデータの一括削除                                                                                                                                                | [テストデータ一括削除手順](../deployment/test-data-delete.md)                                  |
+| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../operations/org-operation-rules.md)                                         |
+| metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../operations/metadata-deletion-rules.md)                               |
+| Scratch Org の作成、再現、削除                                                                                                                                        | [Scratch Org 再現ルール](../operations/scratch-org-rebuild-rules.md)                           |
+| Scratch Org のパッケージ、alias、作成時の前提の確認                                                                                                                   | [Scratch Org 再現の前提と設定](../operations/scratch-org-rebuild-reference.md)                 |
+| Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../operations/scratch-org-definition-feature-rules.md) |
+| Scratch Org の初期反映、変更の取得、別組織への反映に使う manifest の選定                                                                                              | [Scratch Org manifest 運用ルール](../operations/scratch-org-manifest-rules.md)                 |
+| テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../operations/test-data-import.md)                                      |
+| テストデータの一括削除                                                                                                                                                | [テストデータ一括削除手順](../operations/test-data-delete.md)                                  |
 
-組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../deployment/org-operation-rules.md#push-前の検証)に従う。
+組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../operations/org-operation-rules.md#push-前の検証)に従う。
 
 ---
 

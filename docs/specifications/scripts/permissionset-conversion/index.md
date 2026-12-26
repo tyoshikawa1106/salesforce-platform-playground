@@ -35,7 +35,7 @@
 | コンポーネント                                               | 用途                                                            |
 | ------------------------------------------------------------ | --------------------------------------------------------------- |
 | `fast-xml-parser`                                            | XML構文検証、文字参照の復号、Permission Set XML生成に使用する。 |
-| [組織操作ルール](../../../deployment/org-operation-rules.md) | 後続のdry-run、deploy、retrieveの対象確認と操作境界に従う。     |
+| [組織操作ルール](../../../operations/org-operation-rules.md) | 後続のdry-run、deploy、retrieveの対象確認と操作境界に従う。     |
 
 ---
 

@@ -40,7 +40,7 @@
 | 外部ログイン情報       | ObjectExplorerAccess で API の有効化を付与。設定参照権限と分類編集権限は別途管理。<br>APIは認証した利用者の実効権限で実行される。                                                                                                                                                                     |
 | 外部ログイン情報       | `SalesforceApiClient` で組織IDとユーザーIDの両方を照合し、別アカウントで認証した場合は処理を拒否する。                                                                                                                                                                                                |
 | コンシューマー情報     | Consumer KeyとConsumer SecretはExternal Auth Identity Providerの認証情報管理に登録する。<br>ソース、Apex、文書には実値を保存しない。                                                                                                                                                                  |
-| コンシューマー情報     | 接続先は導入先組織のMy Domainを使い、Named Credentialの「HTTP 本文の数式を許可」を有効にする。<br>Scratch Org 初期構築には、組織固有値を実行時に設定する再現用定義を使用。<br>設定方法は[Scratch Org 再現ルール](../../../deployment/scratch-org-rebuild-rules.md#external-client-app-の扱い)を参照。 |
+| コンシューマー情報     | 接続先は導入先組織のMy Domainを使い、Named Credentialの「HTTP 本文の数式を許可」を有効にする。<br>Scratch Org 初期構築には、組織固有値を実行時に設定する再現用定義を使用。<br>設定方法は[Scratch Org 再現ルール](../../../operations/scratch-org-rebuild-rules.md#external-client-app-の扱い)を参照。 |
 
 ### 新しい組織への設定順序
 
