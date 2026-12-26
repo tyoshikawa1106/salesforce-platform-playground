@@ -40,10 +40,10 @@
 
 | 参照先                                                                                              |
 | --------------------------------------------------------------------------------------------------- |
-| [Scratch Org再現ルール](../../../deployment/scratch-org-rebuild-rules.md)                           |
-| [Scratch Org再現の前提と設定](../../../deployment/scratch-org-rebuild-reference.md)                 |
-| [Scratch Org manifest運用ルール](../../../deployment/scratch-org-manifest-rules.md)                 |
-| [Scratch Org definition featureルール](../../../deployment/scratch-org-definition-feature-rules.md) |
+| [Scratch Org再現ルール](../../../operations/scratch-org-rebuild-rules.md)                           |
+| [Scratch Org再現の前提と設定](../../../operations/scratch-org-rebuild-reference.md)                 |
+| [Scratch Org manifest運用ルール](../../../operations/scratch-org-manifest-rules.md)                 |
+| [Scratch Org definition featureルール](../../../operations/scratch-org-definition-feature-rules.md) |
 | [テストデータ投入スクリプト](../test-data-import/index.md)                                          |
 
 ---
@@ -113,7 +113,7 @@ node scripts/scratch-org/delete.js --alias <alias>
 | 3.6 取得元           | 取得元のアプリ識別子、OAuthコンシューマー識別子、OAuthログイン情報は一時パッケージから除く。                                                                                                                                                                                                                                        |
 | 3.7 アプリ設定       | `externalClientAppLabels` に指定したアプリの表示名は、一時パッケージでのみ差し替える。                                                                                                                                                                                                                                              |
 | 3.8 個人取引先       | 個人取引先が有効な組織では、初期反映・OAuth 反映ともに、一時パッケージで取引先参照に必要な取引先責任者の参照権限を補う。                                                                                                                                                                                                            |
-| 3.9 アプリの枠       | アプリの枠だけを作成する場合は初期反映の `deploy.js` に `--shells-only` を指定し、外部認証プリンシパルを除いた両画面の権限セットを初期反映してから[個別のCLI手順](../../../deployment/scratch-org-rebuild-rules.md#external-client-app-の扱い)を使う。                                                                              |
+| 3.9 アプリの枠       | アプリの枠だけを作成する場合は初期反映の `deploy.js` に `--shells-only` を指定し、外部認証プリンシパルを除いた両画面の権限セットを初期反映してから[個別のCLI手順](../../../operations/scratch-org-rebuild-rules.md#external-client-app-の扱い)を使う。                                                                              |
 | 3.10 作成先          | 作成aliasに対応する標準システム管理者をClient Credentials Flowの実行ユーザーとして一時パッケージに設定し、接続設定のURLを同じ組織のMy Domainに差し替え、全Client Credentials Flowの有効設定を保持し、ECA本体・接続定義を反映し、同じ Scratch Org で生成されたOAuthポリシーを一時領域へ取得する。                                    |
 | 3.11 ECA参照         | ECA参照から生成済みポリシーのAPI名を一意に照合し、その実名を使ってポリシーを更新する。                                                                                                                                                                                                                                              |
 | 3.12 プリンシパル    | プリンシパル利用権限を持つ`ExternalClientAppManagerAccess`と`ObjectExplorerAccess`は接続定義と同じ段階で反映する。                                                                                                                                                                                                                  |
@@ -167,7 +167,7 @@ node scripts/scratch-org/delete.js --alias <alias>
 
 ### 既知の差異・確認事項
 
-差異なし。[構築手順](../../../deployment/scratch-org-rebuild-rules.md#実行手順)と[削除手順](../../../deployment/scratch-org-rebuild-rules.md#削除) と照合し、作成から権限割り当て、テスト、データ投入までの順序と削除時の別名指定を確認した。
+差異なし。[構築手順](../../../operations/scratch-org-rebuild-rules.md#実行手順)と[削除手順](../../../operations/scratch-org-rebuild-rules.md#削除) と照合し、作成から権限割り当て、テスト、データ投入までの順序と削除時の別名指定を確認した。
 
 | 項目    | 内容                                                                                                                                                                       |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

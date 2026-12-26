@@ -29,7 +29,7 @@
 
 | 参照先                                                       |
 | ------------------------------------------------------------ |
-| [組織操作ルール](../../../deployment/org-operation-rules.md) |
+| [組織操作ルール](../../../operations/org-operation-rules.md) |
 | [メタデータ削除スクリプト](../metadata-deletion/index.md)    |
 | [リポジトリマップ](../../../repository-map.md)               |
 

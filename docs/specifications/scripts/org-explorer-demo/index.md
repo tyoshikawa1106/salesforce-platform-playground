@@ -27,7 +27,7 @@
 | --------------------------------------------------------------- |
 | [組織エクスプローラー](../../lwc/org-explorer/index.md)         |
 | [共通の対象組織判定](../../../../scripts/common/target-org.js)  |
-| [テストデータ投入手順](../../../deployment/test-data-import.md) |
+| [テストデータ投入手順](../../../operations/test-data-import.md) |
 
 ---
 

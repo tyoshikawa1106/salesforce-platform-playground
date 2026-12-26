@@ -72,7 +72,7 @@
 | ------------------------------------------------------------------------------------- |
 | [テストデータ削除バッチ](../../apex/batches/test-data-delete/index.md)                |
 | [テストデータ投入](../../scripts/test-data-import/index.md)                           |
-| [削除手順](../../../deployment/test-data-delete.md)                                   |
+| [削除手順](../../../operations/test-data-delete.md)                                   |
 | `TestDataDeleteService.getEnvironment`: `OrgEnvironment.isSandbox()` による共通判定。 |
 | `UserPermissionAccess`: 現在ユーザーの合成済み実効権限。                              |
 | `AsyncApexJob`: 削除処理の標準ジョブ。                                                |
