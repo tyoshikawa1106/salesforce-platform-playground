@@ -58,6 +58,8 @@ Dev Hub が未設定の場合は、利用する Dev Hub を確認してからロ
 | 作成に使う alias と duration                                               |
 | 再現に必要なパッケージの有無とバージョン                                   |
 
+一括実行または OAuth 設定を含む個別実行では、[外部クライアントアプリ用の manifest](../../manifest/rebuild-scratch-org-external-client-apps.xml) に含まれる Git 管理対象外の定義を、[Scratch Org 管理スクリプトの仕様](../specifications/scripts/scratch-org-management/index.md#処理詳細)に従って実行前にローカルへ用意する。
+
 ---
 
 ## 実行手順
@@ -136,6 +138,10 @@ alias、状態、有効期限は `sf org list` で確認する。
 
 ### 反映
 
+外部クライアントアプリの枠だけを作成する場合は、[枠だけを作成する手順](#ai-エージェントによる初期構築)に従い、初期反映時に `--shells-only` を指定する。
+
+#### OAuth 設定を含む通常構築
+
 | 項目     | 内容                                                                                                                                                 |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 初期反映 | 初期反映には専用のスクリプトを使う。<br>manifest を直接 `sf project deploy start` に渡すと、反映実行者の権限準備と一時パッケージの補正が行われない。 |
@@ -146,6 +152,14 @@ node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>
 ```
 
 実行先の取引先に `IsPersonAccount` 項目がある場合、取引先の参照を付与する権限セットには、取引先責任者の参照も一時パッケージで補う。完全な OAuth 構築では後段で反映する権限セットにも同じ条件を適用する。
+
+初期反映が成功したら、同じ Scratch Org に外部クライアントアプリ、OAuth 設定、接続定義と、関連する権限セット `ExternalClientAppManagerAccess`、`ObjectExplorerAccess` を反映する。
+
+```sh
+node scripts/scratch-org/steps/deploy-external-client-apps.js --alias <scratch-org-alias>
+```
+
+OAuth ログイン情報の登録まで成功したら、[Permission Set 割り当て](#permission-set-割り当て)に進む。失敗した場合は割り当てに進まず、[エラー時の対応](#エラー時の対応)に従う。
 
 #### 反映範囲
 
@@ -172,6 +186,8 @@ Scratch Org 専用 source directory は作らない。
 Settings や DuplicateRule を Scratch Org 専用に別管理して個別補正すると二重管理になりやすいため、必要な場合は対象のメタデータごとに manifest、scratch definition、または手順 docs で扱う。
 
 #### External Client App の扱い
+
+以下は `--shells-only` で初期反映した場合に、アプリの枠だけを作成する手順。通常構築ではこの手順を省略する。
 
 | 項目       | 内容                                                                                                                                                                              |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
