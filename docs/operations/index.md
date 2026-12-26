@@ -1,12 +1,11 @@
 # 組織操作
 
-| タイトル                                                                         | 概要                                         |
-| -------------------------------------------------------------------------------- | -------------------------------------------- |
-| [組織操作ルール](org-operation-rules.md)                                         | validate、deploy、retrieve、test の実行判断  |
-| [メタデータ削除ルール](metadata-deletion-rules.md)                               | destructive changes の実行条件と復旧確認     |
-| [テストデータ投入手順](test-data-import.md)                                      | 合成テストデータの投入                       |
-| [Scratch Org 再現ルール](scratch-org-rebuild-rules.md)                           | Scratch Org の作成、初期反映、確認           |
-| [Scratch Org 再現の前提と設定](scratch-org-rebuild-reference.md)                 | Installed Package、alias、Scratch definition |
-| [Scratch Org manifest 運用ルール](scratch-org-manifest-rules.md)                 | Scratch Org の retrieve / deploy scope       |
-| [Scratch Org definition feature ルール](scratch-org-definition-feature-rules.md) | Scratch Org 作成時の features / settings     |
-| [テストデータ一括削除手順](test-data-delete.md)                                  | 固定対象データの削除前確認、実行と結果確認   |
+| タイトル                                                                         | 概要                                        |
+| -------------------------------------------------------------------------------- | ------------------------------------------- |
+| [組織操作ルール](org-operation-rules.md)                                         | validate、deploy、retrieve、test の実行判断 |
+| [メタデータ削除ルール](metadata-deletion-rules.md)                               | destructive changes の実行条件と復旧確認    |
+| [テストデータ投入手順](test-data-import.md)                                      | 合成テストデータの投入                      |
+| [Scratch Org セットアップ](scratch-org-setup.md)                                 | Scratch Org の作成、初期反映、確認、削除    |
+| [Scratch Org manifest 運用ルール](scratch-org-manifest-rules.md)                 | Scratch Org の retrieve / deploy scope      |
+| [Scratch Org definition feature ルール](scratch-org-definition-feature-rules.md) | Scratch Org 作成時の features / settings    |
+| [テストデータ一括削除手順](test-data-delete.md)                                  | 固定対象データの削除前確認、実行と結果確認  |
