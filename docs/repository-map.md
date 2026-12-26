@@ -4,25 +4,25 @@
 | --------------------- | -------------------------------------------------------------------- |
 | `.agents/`            | 外部 AI エージェント用の Skills                                      |
 | `.cline/`             | Cline 向けの Salesforce スキル参照手順                               |
+| `.clineignore`        | Cline の自動読み込み対象から除外するパターン                         |
 | `.clinerules/`        | Cline 固有のルール                                                   |
+| `.forceignore`        | Salesforce CLI のソース操作対象から除外するパターン                  |
 | `.gemini/`            | Gemini CLI の設定                                                    |
+| `.gitattributes`      | Git 管理下のテキストファイルの改行設定                               |
 | `.github/`            | GitHub Actions、Issue、PR、Dependabot、リリースの設定                |
+| `.gitignore`          | Git 管理対象から除外するパターン                                     |
 | `.husky/`             | Git フック                                                           |
+| `.node-version`       | ローカル開発用の Node.js バージョン                                  |
+| `.prettierignore`     | Prettier の整形対象から除外するパターン                              |
+| `.prettierrc`         | Prettier の整形ルールとプラグイン設定                                |
 | `.vscode/`            | VS Code の推奨拡張機能、デバッグ設定、ワークスペース設定             |
 | `config/`             | Scratch Org と Code Analyzer の補助設定                              |
 | `docs/`               | セットアップ手順、開発ルール、組織操作手順、機能仕様                 |
 | `export-out/`         | Salesforce CLI によるエクスポートの出力先                            |
-| `force-app/`          | Salesforce メタデータと LWC テスト支援コード                         |
+| `force-app/`          | Salesforce のソースコードとメタデータ                                |
 | `logs/`               | Apex、Code Analyzer、Bulk API のローカル出力先                       |
 | `manifest/`           | `package.xml` の格納先                                               |
 | `scripts/`            | 文書検証、メタデータ操作、Scratch Org、テストデータ用のスクリプト    |
-| `.clineignore`        | Cline の自動読み込み対象から除外するパターン                         |
-| `.forceignore`        | Salesforce CLI のソース操作対象から除外するパターン                  |
-| `.gitattributes`      | Git 管理下のテキストファイルの改行設定                               |
-| `.gitignore`          | Git 管理対象から除外するパターン                                     |
-| `.node-version`       | ローカル開発用の Node.js バージョン                                  |
-| `.prettierignore`     | Prettier の整形対象から除外するパターン                              |
-| `.prettierrc`         | Prettier の整形ルールとプラグイン設定                                |
 | `AGENTS.md`           | AI エージェント向けのリポジトリ運用ルール                            |
 | `CLAUDE.md`           | Claude Code 向けの `AGENTS.md` 読み込み指示                          |
 | `README.md`           | プロジェクト概要、セットアップ手順、主要コマンド                     |
