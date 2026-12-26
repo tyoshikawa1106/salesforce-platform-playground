@@ -31,7 +31,7 @@
 | ------------------------------------------------------------ |
 | [組織操作ルール](../../../deployment/org-operation-rules.md) |
 | [メタデータ削除スクリプト](../metadata-deletion/index.md)    |
-| [リポジトリ構成](../../repository-structure.md)              |
+| [リポジトリマップ](../../../repository-map.md)               |
 
 ---
 

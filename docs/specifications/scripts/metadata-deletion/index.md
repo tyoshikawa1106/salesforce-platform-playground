@@ -29,7 +29,7 @@
 | ---------------------------------------------------------------------- |
 | [メタデータ削除ルール](../../../deployment/metadata-deletion-rules.md) |
 | [組織操作ルール](../../../deployment/org-operation-rules.md)           |
-| [Repository Structure](../../repository-structure.md)                  |
+| [リポジトリマップ](../../../repository-map.md)                         |
 | Salesforce CLIのMetadata API deploy                                    |
 
 ---

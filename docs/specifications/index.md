@@ -12,7 +12,6 @@
 
 | タイトル                                                          | 概要                                        |
 | ----------------------------------------------------------------- | ------------------------------------------- |
-| [Repository Structure](repository-structure.md)                   | リポジトリのフォルダとファイルの用途        |
 | [画面・帳票の構成一覧](screen-and-report-components.md)           | 機能別の LWC、Apex、対応テスト              |
 | [Lightning Web Components](lwc/index.md)                          | Lightning Web Components で実装した画面機能 |
 | [Visualforce](visualforce/index.md)                               | Visualforce で実装した帳票機能              |
