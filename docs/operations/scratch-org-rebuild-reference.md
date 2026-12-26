@@ -39,14 +39,17 @@ sf package install --package 04tXXXXXXXXXXXXXXX --target-org <scratch-org-alias>
 2. 必要 package install
 3. 反映実行者用 Permission Set deploy / assign
 4. manifest/rebuild-scratch-org.xml deploy
-5. Scratch Org ユーザー用 Permission Set assign
-6. Apex test
+5. 外部クライアントアプリ、OAuth 設定、接続定義、関連する権限セットの反映
+6. Scratch Org ユーザー用 Permission Set assign
+7. Apex test
 ```
 
-| 確認項目                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>`は、Scratch Orgであることを確認して反映実行者の権限を準備してから、manifestを反映する。 |
-| 権限の範囲、割り当てが残ること、失敗時の停止条件は[Scratch Org管理スクリプト](../specifications/scripts/scratch-org-management/index.md)を参照する。          |
+| 確認項目                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>`は、Scratch Orgであることを確認して反映実行者の権限を準備してから、manifestを反映する。                     |
+| [通常構築](scratch-org-rebuild-rules.md#oauth-設定を含む通常構築)では、手順 5 で `deploy-external-client-apps.js` を実行し、成功後に手順 6 に進む。                               |
+| [アプリの枠だけを作成する場合](scratch-org-rebuild-rules.md#ai-エージェントによる初期構築)は、手順 4 の初期反映に `--shells-only` を指定し、手順 5 ではアプリ本体だけを反映する。 |
+| 権限の範囲、割り当てが残ること、失敗時の停止条件は[Scratch Org管理スクリプト](../specifications/scripts/scratch-org-management/index.md)を参照する。                              |
 
 ---
 
