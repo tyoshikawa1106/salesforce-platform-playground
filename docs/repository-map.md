@@ -1,4 +1,4 @@
-# Repository Structure
+# リポジトリマップ
 
 ## ルート
 
@@ -58,20 +58,20 @@
 
 ## GitHub
 
-| パス                                        | 種別     | 用途                                                                                                         |
-| ------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| `.github/ISSUE_TEMPLATE/`                   | フォルダ | IssueフォームとIssue作成画面の設定を格納する。                                                               |
-| `.github/ISSUE_TEMPLATE/01_improvement.yml` | ファイル | 改善Issueの入力項目と初期ラベルを定義する。                                                                  |
-| `.github/ISSUE_TEMPLATE/02_bug_report.yml`  | ファイル | 不具合Issueの入力項目と初期ラベルを定義する。                                                                |
-| `.github/ISSUE_TEMPLATE/config.yml`         | ファイル | Issueテンプレート全体の挙動を定義する。                                                                      |
-| `.github/workflows/`                        | フォルダ | GitHub Actions workflowを格納する。                                                                          |
-| `.github/workflows/ci.yml`                  | ファイル | 定期・手動品質チェックと障害検知Issue管理を定義する。                                                        |
-| `.github/workflows/code-analyzer.yml`       | ファイル | main 向け PR で Salesforce Code Analyzer を実行                                                              |
-| `.github/workflows/agent-skills.yml`        | ファイル | [Agent Skills の更新確認](../development/agent-skills-maintenance.md)。差分があれば Issue と下書き PR を作成 |
-| `.github/copilot-instructions.md`           | ファイル | GitHub Copilotにリポジトリルールの参照順を示す。                                                             |
-| `.github/dependabot.yml`                    | ファイル | npm依存とGitHub Actionsの定期更新を定義する。                                                                |
-| `.github/pull_request_template.md`          | ファイル | PR本文のIssue、変更内容、確認結果、レビュー観点を定義する。                                                  |
-| `.github/release.yml`                       | ファイル | GitHub Releaseの自動生成カテゴリを定義する。                                                                 |
+| パス                                        | 種別     | 用途                                                                                                      |
+| ------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `.github/ISSUE_TEMPLATE/`                   | フォルダ | IssueフォームとIssue作成画面の設定を格納する。                                                            |
+| `.github/ISSUE_TEMPLATE/01_improvement.yml` | ファイル | 改善Issueの入力項目と初期ラベルを定義する。                                                               |
+| `.github/ISSUE_TEMPLATE/02_bug_report.yml`  | ファイル | 不具合Issueの入力項目と初期ラベルを定義する。                                                             |
+| `.github/ISSUE_TEMPLATE/config.yml`         | ファイル | Issueテンプレート全体の挙動を定義する。                                                                   |
+| `.github/workflows/`                        | フォルダ | GitHub Actions workflowを格納する。                                                                       |
+| `.github/workflows/ci.yml`                  | ファイル | 定期・手動品質チェックと障害検知Issue管理を定義する。                                                     |
+| `.github/workflows/code-analyzer.yml`       | ファイル | main 向け PR で Salesforce Code Analyzer を実行                                                           |
+| `.github/workflows/agent-skills.yml`        | ファイル | [Agent Skills の更新確認](development/agent-skills-maintenance.md)。差分があれば Issue と下書き PR を作成 |
+| `.github/copilot-instructions.md`           | ファイル | GitHub Copilotにリポジトリルールの参照順を示す。                                                          |
+| `.github/dependabot.yml`                    | ファイル | npm依存とGitHub Actionsの定期更新を定義する。                                                             |
+| `.github/pull_request_template.md`          | ファイル | PR本文のIssue、変更内容、確認結果、レビュー観点を定義する。                                               |
+| `.github/release.yml`                       | ファイル | GitHub Releaseの自動生成カテゴリを定義する。                                                              |
 
 ---
 
@@ -87,15 +87,16 @@
 
 ## docs
 
-| パス                   | 種別       | 用途                                                                           |
-| ---------------------- | ---------- | ------------------------------------------------------------------------------ |
-| `docs/deployment/`     | フォルダ   | Salesforce組織のvalidate、deploy、retrieve、削除、Scratch Org 手順を管理する。 |
-| `docs/development/`    | フォルダ   | 開発、GitHub、メタデータ、Apex、文書の運用ルールを管理する。                   |
-| `docs/setup/`          | フォルダ   | 開発環境を初めて準備するときの手順を管理する。                                 |
-| `docs/specifications/` | フォルダ   | リポジトリ構成と独自開発機能の現行仕様を管理する。                             |
-| `docs/_config.yml`     | ファイル   | GitHub PagesのJekyll設定を定義する。                                           |
-| `docs/index.md`        | ファイル   | docs全体のカテゴリ索引を提供する。                                             |
-| `docs/*/index.md`      | ファイル群 | 各docsカテゴリの索引を提供する。                                               |
+| パス                     | 種別       | 用途                                                                           |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------ |
+| `docs/deployment/`       | フォルダ   | Salesforce組織のvalidate、deploy、retrieve、削除、Scratch Org 手順を管理する。 |
+| `docs/development/`      | フォルダ   | 開発、GitHub、メタデータ、Apex、文書の運用ルールを管理する。                   |
+| `docs/setup/`            | フォルダ   | 開発環境を初めて準備するときの手順を管理する。                                 |
+| `docs/specifications/`   | フォルダ   | 独自開発機能の現行仕様を管理する。                                             |
+| `docs/_config.yml`       | ファイル   | GitHub PagesのJekyll設定を定義する。                                           |
+| `docs/index.md`          | ファイル   | ドキュメント全体の索引を提供する。                                             |
+| `docs/repository-map.md` | ファイル   | リポジトリのフォルダとファイルの用途をまとめる。                               |
+| `docs/*/index.md`        | ファイル群 | 各docsカテゴリの索引を提供する。                                               |
 
 ---
 
