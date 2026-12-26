@@ -1,36 +1,36 @@
 # リポジトリマップ
 
-| パス                  | 用途                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `.agents/`            | Git管理する外部AIエージェントSkillsを格納する。                                          |
-| `.cline/`             | Cline向けのSalesforceスキルの参照手順を管理する。                                        |
-| `.clinerules/`        | Cline固有のルールを管理する。                                                            |
-| `.gemini/`            | Gemini CLIの設定を管理する。                                                             |
-| `.github/`            | GitHub Actions、Issue、PR、Dependabot、Releaseの設定を管理する。                         |
-| `.husky/`             | Git hookを管理する。                                                                     |
-| `.vscode/`            | VS Codeの推奨拡張機能、debug、workspace設定を管理する。                                  |
-| `config/`             | Scratch Org とCode Analyzerの補助設定を管理する。                                        |
-| `docs/`               | セットアップ、開発ルール、組織操作、仕様を管理する。                                     |
-| `export-out/`         | Salesforce CLIのexport結果をローカルに出力する。                                         |
-| `force-app/`          | Salesforce メタデータとLWCテスト支援コードを管理する。                                   |
-| `logs/`               | Apex、Code Analyzer、Bulk APIのローカル出力先を管理する。                                |
-| `manifest/`           | `package.xml` を格納する。                                                               |
-| `scripts/`            | 文書検証、メタデータ操作、Scratch Org、テストデータを支援する。                          |
-| `.clineignore`        | Clineの自動読み込みの除外パターンを定義する。                                            |
-| `.forceignore`        | Salesforce source操作で無視するファイルを定義する。                                      |
-| `.gitattributes`      | Gitで共有するテキストファイルの改行コードを定義する。                                    |
-| `.gitignore`          | Git管理から除外するローカル状態、生成物、秘密情報系ファイルを定義する。                  |
-| `.node-version`       | ローカル開発用の Node.js のバージョンを指定する。CI は各 workflow で許容範囲を指定する。 |
-| `.prettierignore`     | Prettierの整形対象から生成物やretrieve後のメタデータを除外する。                         |
-| `.prettierrc`         | Prettierの整形ルールとpluginを定義する。                                                 |
-| `AGENTS.md`           | AIエージェントが常に守るリポジトリ運用ルールを定義する。                                 |
-| `CLAUDE.md`           | Claude Codeで`AGENTS.md`を読み込む。                                                     |
-| `README.md`           | プロジェクト概要、セットアップ、主要コマンドへの入口を示す。                             |
-| `code-analyzer.yml`   | Salesforce Code Analyzerのengineとruleを定義する。                                       |
-| `eslint.config.js`    | Aura、LWC、Jest、Node.jsスクリプト向けのESLint設定を定義する。                           |
-| `jest-sa11y-setup.js` | LWC Jestにアクセシビリティmatcherを登録する。                                            |
-| `jest.config.js`      | LWC Jestのmock、coverage、setup fileを定義する。                                         |
-| `package-lock.json`   | npm依存関係の解決結果を固定する。                                                        |
-| `package.json`        | npm script、依存関係、lint-stagedを定義する。                                            |
-| `sfdx-project.json`   | Salesforce DXのpackage directory、API version、login URLを定義する。                     |
-| `skills-lock.json`    | 外部AIエージェントSkillsの取得元と内容の識別情報を管理する。                             |
+| パス                  | 用途                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `.agents/`            | 外部 AI エージェント用の Skills                                      |
+| `.cline/`             | Cline 向けの Salesforce スキル参照手順                               |
+| `.clinerules/`        | Cline 固有のルール                                                   |
+| `.gemini/`            | Gemini CLI の設定                                                    |
+| `.github/`            | GitHub Actions、Issue、PR、Dependabot、リリースの設定                |
+| `.husky/`             | Git フック                                                           |
+| `.vscode/`            | VS Code の推奨拡張機能、デバッグ設定、ワークスペース設定             |
+| `config/`             | Scratch Org と Code Analyzer の補助設定                              |
+| `docs/`               | セットアップ手順、開発ルール、組織操作手順、機能仕様                 |
+| `export-out/`         | Salesforce CLI によるエクスポートの出力先                            |
+| `force-app/`          | Salesforce メタデータと LWC テスト支援コード                         |
+| `logs/`               | Apex、Code Analyzer、Bulk API のローカル出力先                       |
+| `manifest/`           | `package.xml` の格納先                                               |
+| `scripts/`            | 文書検証、メタデータ操作、Scratch Org、テストデータ用のスクリプト    |
+| `.clineignore`        | Cline の自動読み込み対象から除外するパターン                         |
+| `.forceignore`        | Salesforce CLI のソース操作対象から除外するパターン                  |
+| `.gitattributes`      | Git 管理下のテキストファイルの改行設定                               |
+| `.gitignore`          | Git 管理対象から除外するパターン                                     |
+| `.node-version`       | ローカル開発用の Node.js バージョン                                  |
+| `.prettierignore`     | Prettier の整形対象から除外するパターン                              |
+| `.prettierrc`         | Prettier の整形ルールとプラグイン設定                                |
+| `AGENTS.md`           | AI エージェント向けのリポジトリ運用ルール                            |
+| `CLAUDE.md`           | Claude Code 向けの `AGENTS.md` 読み込み指示                          |
+| `README.md`           | プロジェクト概要、セットアップ手順、主要コマンド                     |
+| `code-analyzer.yml`   | Salesforce Code Analyzer のエンジンとルールの設定                    |
+| `eslint.config.js`    | Aura、LWC、Jest、Node.js スクリプト向けの ESLint 設定                |
+| `jest-sa11y-setup.js` | LWC Jest 用のアクセシビリティマッチャーの登録処理                    |
+| `jest.config.js`      | LWC Jest のモック、カバレッジ、セットアップファイルの設定            |
+| `package-lock.json`   | npm 依存パッケージの確定バージョンと依存関係                         |
+| `package.json`        | npm スクリプト、依存パッケージ、lint-staged の設定                   |
+| `sfdx-project.json`   | Salesforce DX のパッケージディレクトリ、API バージョン、ログイン URL |
+| `skills-lock.json`    | 外部 AI エージェント用 Skills の取得元と内容の識別情報               |
