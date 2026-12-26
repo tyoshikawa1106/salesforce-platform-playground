@@ -23,21 +23,21 @@ Salesforce アプリの「ログイン履歴エクスプローラー」で、組
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
-| 対象資材                                                                                                |
-| ------------------------------------------------------------------------------------------------------- |
-| `LoginHistoryExplorer` タブから `loginHistoryExplorer.js` を開く。                                      |
-| 画面操作とページ取得はこのファイル、日時・CSV・分析の変換は `loginHistoryExplorerLogic.js` が担当する。 |
-| ログイン履歴専用の `loginHistoryChart.js` は仮想スクロールでグラフを描き、棒に対応する条件を返す。      |
-| CSV の確認・進捗・キャンセルは設定変更履歴と共通の `csvExportModal.js` を使う。                         |
-| ログイン履歴側で出力条件と件数を確定し、CSV を生成・保存する。                                          |
-| 月変更・画面離脱・権限失効時には進行中の出力を中断し、確認モーダルを閉じる。                            |
+| 対象資材                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LoginHistoryExplorer` タブから [loginHistoryExplorer.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/loginHistoryExplorer.js) を開く。                                           |
+| 画面操作とページ取得はこのファイル、日時・CSV・分析の変換は [loginHistoryExplorerLogic.js](../../../../force-app/main/default/lwc/loginHistoryExplorer/loginHistoryExplorerLogic.js) が担当する。 |
+| ログイン履歴専用の [loginHistoryChart.js](../../../../force-app/main/default/lwc/loginHistoryChart/loginHistoryChart.js) は仮想スクロールでグラフを描き、棒に対応する条件を返す。                 |
+| CSV の確認・進捗・キャンセルは設定変更履歴と共通の `csvExportModal.js` を使う。                                                                                                                   |
+| ログイン履歴側で出力条件と件数を確定し、CSV を生成・保存する。                                                                                                                                    |
+| 月変更・画面離脱・権限失効時には進行中の出力を中断し、確認モーダルを閉じる。                                                                                                                      |
 
-| Apex                           | 役割                                     | 対応するテスト                     |
-| ------------------------------ | ---------------------------------------- | ---------------------------------- |
-| LoginHistoryExplorerController | 公開操作ごとの権限確認と取得の制御       | LoginHistoryExplorerControllerTest |
-| LoginHistoryExplorerService    | 期間の確定・表示列の照合・応答の組み立て | LoginHistoryExplorerServiceTest    |
-| LoginHistoryExplorerSelector   | 権限・明細・件数・ユーザーの照会         | LoginHistoryExplorerSelectorTest   |
-| LoginHistoryExplorerWrapper    | 明細、ページ境界、ユーザー名の受け渡し   | LoginHistoryExplorerWrapperTest    |
+| Apex                                                                                                            | 役割                                     | 対応するテスト                     |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------- |
+| [LoginHistoryExplorerController](../../../../force-app/main/default/classes/LoginHistoryExplorerController.cls) | 公開操作ごとの権限確認と取得の制御       | LoginHistoryExplorerControllerTest |
+| [LoginHistoryExplorerService](../../../../force-app/main/default/classes/LoginHistoryExplorerService.cls)       | 期間の確定・表示列の照合・応答の組み立て | LoginHistoryExplorerServiceTest    |
+| [LoginHistoryExplorerSelector](../../../../force-app/main/default/classes/LoginHistoryExplorerSelector.cls)     | 権限・明細・件数・ユーザーの照会         | LoginHistoryExplorerSelectorTest   |
+| [LoginHistoryExplorerWrapper](../../../../force-app/main/default/classes/LoginHistoryExplorerWrapper.cls)       | 明細、ページ境界、ユーザー名の受け渡し   | LoginHistoryExplorerWrapperTest    |
 
 ---
 

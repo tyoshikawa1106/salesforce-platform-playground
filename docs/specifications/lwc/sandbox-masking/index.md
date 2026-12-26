@@ -28,16 +28,16 @@
 | 画面の呼び出しには SandboxMaskingController の実行権限が必要。                                                                                                                                                                                                                                                           |
 | `OrgEnvironment.isSandbox()` は実行先組織を判定する。                                                                                                                                                                                                                                                                    |
 
-| Apex                               | テスト                                 |
-| ---------------------------------- | -------------------------------------- |
-| `SandboxMaskingController`         | `SandboxMaskingControllerTest`         |
-| `SandboxMaskingService`            | `SandboxMaskingServiceTest`            |
-| `SandboxMaskingManualFieldService` | `SandboxMaskingManualFieldServiceTest` |
-| `SandboxMaskingObjectService`      | `SandboxMaskingObjectServiceTest`      |
-| `SandboxMaskingStandardRules`      | `SandboxMaskingStandardRulesTest`      |
-| `SandboxMaskingPreviewWrapper`     | `SandboxMaskingPreviewWrapperTest`     |
-| `SandboxMaskingSelector`           | `SandboxMaskingSelectorTest`           |
-| `SandboxMaskingWrapper`            | `SandboxMaskingWrapperTest`            |
+| Apex                                                                                                                | テスト                                 |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `SandboxMaskingController`                                                                                          | `SandboxMaskingControllerTest`         |
+| [SandboxMaskingService](../../../../force-app/main/default/classes/SandboxMaskingService.cls)                       | `SandboxMaskingServiceTest`            |
+| [SandboxMaskingManualFieldService](../../../../force-app/main/default/classes/SandboxMaskingManualFieldService.cls) | `SandboxMaskingManualFieldServiceTest` |
+| [SandboxMaskingObjectService](../../../../force-app/main/default/classes/SandboxMaskingObjectService.cls)           | `SandboxMaskingObjectServiceTest`      |
+| [SandboxMaskingStandardRules](../../../../force-app/main/default/classes/SandboxMaskingStandardRules.cls)           | `SandboxMaskingStandardRulesTest`      |
+| [SandboxMaskingPreviewWrapper](../../../../force-app/main/default/classes/SandboxMaskingPreviewWrapper.cls)         | `SandboxMaskingPreviewWrapperTest`     |
+| [SandboxMaskingSelector](../../../../force-app/main/default/classes/SandboxMaskingSelector.cls)                     | `SandboxMaskingSelectorTest`           |
+| [SandboxMaskingWrapper](../../../../force-app/main/default/classes/SandboxMaskingWrapper.cls)                       | `SandboxMaskingWrapperTest`            |
 
 | 対象資材                                                                                                                                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

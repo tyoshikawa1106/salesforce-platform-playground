@@ -11,14 +11,14 @@
 
 ### 権限・実行条件
 
-| 項目                            | 必要な権限・動作                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `SetupAuditTrailExplorerAccess` | タブ、Apex コントローラー、設定変更履歴への参照権限を付与                                               |
-| `SalesforceApplication`         | タブを表示。`SetupAuditTrailExplorerController` のクラスアクセスはプロファイルまたは権限セットで付与    |
-| 初期表示                        | 「設定変更履歴の参照」（`UserPermissionAccess.PermissionsViewSetupAuditTrail`）を確認後に履歴を読み込む |
-| 権限不足・確認失敗              | エラーだけを表示。履歴、検索候補、件数、分析、CSV 出力は利用不可                                        |
-| Apex 公開メソッド               | 検索条件やページ境界の検証前に同じ実効権限を確認。履歴はユーザーモードで照会                            |
-| 利用中の権限不足                | 画面の操作を閉じ、進行中の CSV 出力も中断                                                               |
+| 項目                            | 必要な権限・動作                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SetupAuditTrailExplorerAccess` | タブ、Apex コントローラー、設定変更履歴への参照権限を付与                                                                                                                              |
+| `SalesforceApplication`         | タブを表示。[SetupAuditTrailExplorerController](../../../../force-app/main/default/classes/SetupAuditTrailExplorerController.cls) のクラスアクセスはプロファイルまたは権限セットで付与 |
+| 初期表示                        | 「設定変更履歴の参照」（`UserPermissionAccess.PermissionsViewSetupAuditTrail`）を確認後に履歴を読み込む                                                                                |
+| 権限不足・確認失敗              | エラーだけを表示。履歴、検索候補、件数、分析、CSV 出力は利用不可                                                                                                                       |
+| Apex 公開メソッド               | 検索条件やページ境界の検証前に同じ実効権限を確認。履歴はユーザーモードで照会                                                                                                           |
+| 利用中の権限不足                | 画面の操作を閉じ、進行中の CSV 出力も中断                                                                                                                                              |
 
 ---
 
@@ -29,13 +29,13 @@
 | [salesforceApiUtils](../../../../force-app/main/default/lwc/salesforceApiUtils/salesforceApiUtils.js) | API 応答や入力エラーを画面の通知用に整形                                |
 | [lookupObjectIcon](../../../../force-app/main/default/lwc/lookupObjectIcon/lookupObjectIcon.js)       | 参照先のアイコンを表示。UI API で取得できない場合は SLDS アイコンを使用 |
 
-| 項目         | 内容                                                                                                                                                                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| カスタムタブ | カスタムタブ `SetupAuditTrailExplorer` が画面の入口。                                                                                                                                                                                                                                |
-| 一覧         | `setupAuditTrailExplorer.js` が取得と画面操作を制御し、`setupAuditTrailExplorerLogic.js` が表示値と CSV 明細を組み立てる。                                                                                                                                                           |
-| 集計         | `setupAuditTrailChart.js` が設定変更履歴専用の集計結果を表示。                                                                                                                                                                                                                       |
-| CSV出力      | `csvExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`csvExportModalLogic.js` が対象範囲と件数の確認文を組み立てる。                                                                                                                                             |
-| 権限セット   | `SetupAuditTrailExplorerController` が一覧・集計・候補・CSV の要求を受け付け、`SetupAuditTrailExplorerSelector` が履歴を取得。<br>`SetupAuditTrailExplorerService` が期間・ページ境界の検証と結果の整形を行い、`SetupAuditTrailExplorerWrapper` が明細・集計・次ページの境界を返す。 |
+| 項目         | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| カスタムタブ | カスタムタブ `SetupAuditTrailExplorer` が画面の入口。                                                                                                                                                                                                                                                                                                                                                                                              |
+| 一覧         | [setupAuditTrailExplorer.js](../../../../force-app/main/default/lwc/setupAuditTrailExplorer/setupAuditTrailExplorer.js) が取得と画面操作を制御し、[setupAuditTrailExplorerLogic.js](../../../../force-app/main/default/lwc/setupAuditTrailExplorer/setupAuditTrailExplorerLogic.js) が表示値と CSV 明細を組み立てる。                                                                                                                              |
+| 集計         | [setupAuditTrailChart.js](../../../../force-app/main/default/lwc/setupAuditTrailChart/setupAuditTrailChart.js) が設定変更履歴専用の集計結果を表示。                                                                                                                                                                                                                                                                                                |
+| CSV出力      | `csvExportModal.js` が標準モーダルでCSV出力の確認・進捗・エラーを表示し、`csvExportModalLogic.js` が対象範囲と件数の確認文を組み立てる。                                                                                                                                                                                                                                                                                                           |
+| 権限セット   | `SetupAuditTrailExplorerController` が一覧・集計・候補・CSV の要求を受け付け、`SetupAuditTrailExplorerSelector` が履歴を取得。<br>[SetupAuditTrailExplorerService](../../../../force-app/main/default/classes/SetupAuditTrailExplorerService.cls) が期間・ページ境界の検証と結果の整形を行い、[SetupAuditTrailExplorerWrapper](../../../../force-app/main/default/classes/SetupAuditTrailExplorerWrapper.cls) が明細・集計・次ページの境界を返す。 |
 
 ### 関連コンポーネント
 
