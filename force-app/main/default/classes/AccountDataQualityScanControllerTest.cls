@@ -157,13 +157,29 @@ private with sharing class AccountDataQualityScanControllerTest {
     }
 
     /**
-     * 参照権限不足なら開始前に終了
+     * 作成・編集不可の場合は実行中キーを保存しない
      */
     @IsTest
-    static void testStartScanForAccess() {
+    static void testStartScanForAccess2() {
         System.runAs(testAdminUser) {
             Test.startTest();
-            AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false);
+            AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(true, false);
+            Assert.isTrue(result.accessErrorMessage.contains('作成・編集権限'));
+            Assert.areEqual(0, Limits.getQueries());
+            Assert.areEqual(0, Limits.getDmlStatements());
+            Assert.areEqual(0, Limits.getQueueableJobs());
+            Test.stopTest();
+        }
+    }
+
+    /**
+     * 参照不可の場合はスキャンを開始しない
+     */
+    @IsTest
+    static void testStartScanForAccess1() {
+        System.runAs(testAdminUser) {
+            Test.startTest();
+            AccountDataQualityScanWrapper result = AccountDataQualityScanController.startScanForAccess(false, false);
             Assert.areEqual(
                 '取引先またはスキャン結果の参照権限が必要です。システム管理者にお問い合わせください。',
                 result.accessErrorMessage

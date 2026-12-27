@@ -35,8 +35,19 @@ public with sharing class AccountTriggerHandler {
      * @param names 元の一覧での添字と補正後の名称
      */
     private void applyNames(List<Account> accounts, Map<Integer, String> names) {
+        // 法人格の展開で増えた文字数を含め、保存先の上限を適用
+        Integer maxLength = Account.Name.getDescribe().getLength();
         for (Integer index : names.keySet()) {
-            accounts[index].Name = names.get(index);
+            String normalizedName = names.get(index);
+            Integer excess = normalizedName.length() - maxLength;
+            // 正式名称を切り捨てず、超過した行に必要な短縮文字数を表示
+            if (excess > 0) {
+                accounts[index].Name.addError(
+                    '法人格の展開後に取引先名が上限を超えます。' + excess + '文字以上短くしてください。'
+                );
+                continue;
+            }
+            accounts[index].Name = normalizedName;
         }
     }
 }

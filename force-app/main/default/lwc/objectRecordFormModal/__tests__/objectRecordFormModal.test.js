@@ -6,6 +6,20 @@ describe('モーダル内の例外表示', () => {
         document.body.replaceChildren();
         jest.restoreAllMocks();
     });
+    it('保存中だけ本文にスピナーを表示し、エラー後は解除する', async () => {
+        const modal = createElement('c-object-record-form-modal', { is: ObjectRecordFormModal });
+        document.body.appendChild(modal);
+        const body = modal.shadowRoot.querySelector('lightning-modal-body');
+        const form = body.querySelector('lightning-record-edit-form');
+        expect(body.querySelector('lightning-spinner')).toBeNull();
+        form.dispatchEvent(new CustomEvent('submit', { cancelable: true }));
+        await Promise.resolve();
+        expect(body.querySelector('lightning-spinner').alternativeText).toBe('保存中');
+        form.dispatchEvent(new CustomEvent('error', { detail: { message: '保存失敗' } }));
+        await Promise.resolve();
+        expect(body.querySelector('lightning-spinner')).toBeNull();
+    });
+
     it('閉じる処理の失敗をモーダル内に表示する', async () => {
         jest.spyOn(console, 'error').mockImplementation(() => {});
         const modal = createElement('c-objectRecordFormModal', { is: ObjectRecordFormModal });
