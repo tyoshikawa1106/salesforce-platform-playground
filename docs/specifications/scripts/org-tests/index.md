@@ -49,7 +49,7 @@
 
 ## 実行方法・入力
 
-実行コマンドは次の2種類。追加のコマンドライン引数は受け付けない。
+[実行前確認](../../../operations/org-operation-rules.md#apexflow-テストの実行前確認)を終えてから、対象のコマンドを実行する。どちらも追加の引数は受け付けない。
 
 ```sh
 npm run sf:test:apex
@@ -67,13 +67,13 @@ npm run sf:test:flow
 
 ### 権限・実行条件
 
-| 必要な権限・前提条件                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Salesforce CLIが利用でき、Default Target Orgが設定済みである必要がある。                                                                                       |
-| 対象組織が認証済み組織一覧に存在し、組織種別を判定できる必要がある。                                                                                           |
-| Salesforce CLIの組織テスト実行に必要な権限が必要。現行CLIでは`View All Data`権限が必要。                                                                       |
-| Apex テストの直列実行は、対象組織の`Settings:Apex`にある`enableDisableParallelApexTesting`で管理する。<br>スクリプトは現在値を確認するが、設定を切り替えない。 |
-| Flowテストを直列化する設定として`enableDisableParallelApexTesting`を使用しない。                                                                               |
+| 必要な権限・前提条件                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Salesforce CLIが利用でき、Default Target Orgが設定済みである必要がある。                                                                                                                                                                                                           |
+| 対象組織が認証済み組織一覧に存在し、組織種別を判定できる必要がある。                                                                                                                                                                                                               |
+| [Apex](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_apex_run_test.html)・[Flow](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_flow_run_test.html) ともに `View All Data` 権限が必要。 |
+| Apex テストの直列実行は、対象組織の`Settings:Apex`にある`enableDisableParallelApexTesting`で管理する。<br>スクリプトは現在値を確認するが、設定を切り替えない。                                                                                                                     |
+| Flowテストを直列化する設定として`enableDisableParallelApexTesting`を使用しない。                                                                                                                                                                                                   |
 
 ---
 
@@ -217,15 +217,15 @@ Flowでは次を表示。
 この接続組織でFlowテストを実行しますか？ [y/N]:
 ```
 
-`y`または`Y`の場合だけ続行する。それ以外の場合は組織操作を開始せず、正常な利用者中止として終了コード`0`を返す。
+`y` または `Y` の場合だけ続行する。それ以外はテストを開始せず、利用者による中止として終了コード `0` を返す。
 
-本番環境では、接続組織の承認後に次の追加で確認する。
+本番環境では接続先の承認後にもう一度確認する。承認と中止の扱いは初回と同じ。
 
 ```text
 本番環境です。<ApexまたはFlow>テストを実行してよろしいですか？ [y/N]:
 ```
 
-Sandbox、Scratch Org、Developer Editionでは、環境別の追加で確認しない。
+Sandbox、Scratch Org、Developer Edition では追加確認はない。
 
 ### 5. テストの開始
 
@@ -254,13 +254,13 @@ sf apex run test \
 
 ### 6. 進捗監視
 
-開始時に取得したテストランIDを指定し、5秒ごとにTooling APIの`ApexTestRunResult`から次の項目を取得。
+テストラン ID を `AsyncApexJobId` に指定し、Tooling API の `ApexTestRunResult` を照会する。未完了の場合は 5 秒待って再照会する。
 
-| 項目           | 内容               |
-| -------------- | ------------------ |
-| 状態           | `Status`           |
-| クラス         | `ClassesCompleted` |
-| クラス別の結果 | `ClassesEnqueued`  |
+| 項目         | 内容               |
+| ------------ | ------------------ |
+| 状態         | `Status`           |
+| 完了クラス数 | `ClassesCompleted` |
+| 対象クラス数 | `ClassesEnqueued`  |
 
 ApexとFlowの非同期テストは、Salesforce CLIと同じ`ApexTestRunResult`を進捗確認に使用する。進捗は次の形式で表示する。
 
@@ -274,7 +274,7 @@ ApexとFlowの非同期テストは、Salesforce CLIと同じ`ApexTestRunResult`
 | 端末     | TTYでは同じ行を更新し、TTY以外では行単位で出力する。                                                            |
 | 監視期間 | 監視全体には時間上限を設けず、長時間の組織テストを完了まで追跡する。                                            |
 | 進捗照会 | 個々の進捗照会CLIには2分の実行時間上限がある。                                                                  |
-| 中断     | `Aborted`、`Completed`、`Failed`、`Passed`、`Skipped`のいずれかを取得すると、完了状態として進捗監視を終了する。 |
+| 監視終了 | `Aborted`、`Completed`、`Failed`、`Passed`、`Skipped`のいずれかを取得すると、完了状態として進捗監視を終了する。 |
 | テスト   | テストの成功または失敗は、この進捗表示だけでは確定せず、後続のSalesforce CLIによる最終結果を正とする。          |
 
 ### 7. 最終結果の取得
@@ -297,19 +297,21 @@ Salesforce CLIが返す終了コードをスクリプトの終了コードとし
 
 ### 制約・注意事項
 
-| 制約・注意点                                                                                               |
-| ---------------------------------------------------------------------------------------------------------- |
-| `RunLocalTests`の対象範囲はSalesforce標準の定義に従う。                                                    |
-| Apexでは、インストール済み管理パッケージとnamespaced unlocked packageのテストを実行しない。                |
-| Flowでは、インストール済み管理パッケージとunlocked packageのテストを実行しない。                           |
-| ApexとFlowは別々のテストランとして実行し、一括実行する`sf logic run test`は使用しない。                    |
-| 監視全体には時間上限がない。個々のCLI呼び出しの2分上限は、組織上のテストランをキャンセルするものではない。 |
-| カバレッジはSalesforce CLIが返す結果を表示し、スクリプト独自の合格率を追加しない。                         |
-| ApexとFlowのテストだけでは、画面描画や外部システムの実動作を保証しない。                                   |
+| 制約・注意点                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------- |
+| `RunLocalTests`の対象範囲はSalesforce標準の定義に従う。                                                                         |
+| Apex ではインストール済みの管理パッケージと名前空間付き unlocked package を除く。名前空間のない unlocked package は対象に含む。 |
+| Flowでは、インストール済み管理パッケージとunlocked packageのテストを実行しない。                                                |
+| ApexとFlowは別々のテストランとして実行し、一括実行する`sf logic run test`は使用しない。                                         |
+| 監視全体には時間上限がない。個々のCLI呼び出しの2分上限は、組織上のテストランをキャンセルするものではない。                      |
+| カバレッジはSalesforce CLIが返す結果を表示し、スクリプト独自の合格率を追加しない。                                              |
+| ApexとFlowのテストだけでは、画面描画や外部システムの実動作を保証しない。                                                        |
 
 ### 既知の差異・確認事項
 
-差異なし。[Issue #629](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/629) と照合し、既定組織の確認、Apex・Flow の非同期テストの監視とカバレッジ取得を確認した。
+[Issue #629](https://github.com/tyoshikawa1106/salesforce-platform-playground/issues/629) の既定組織の確認、本番の再承認、非同期テストの監視とカバレッジ取得については実装との差異なし。
+
+未確認。Issue ではインストール済みパッケージを対象外としているが、Apex の `RunLocalTests` には名前空間のない unlocked package のテストも含まれる。これらも除外する意図かは Issue の依頼者に確認する。
 
 | 項目           | 内容                                                                                                                                                                                                              |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
