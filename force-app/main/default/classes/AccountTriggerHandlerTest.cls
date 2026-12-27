@@ -9,7 +9,7 @@ private with sharing class AccountTriggerHandlerTest {
      * 新規取引先の法人格略称を正式名称へ補正
      */
     @IsTest
-    static void testNormalizeAccountNamesForInsert() {
+    static void testNormalizeAccountNamesForInsert1() {
         // 準備
         List<Account> accounts = new List<Account>{ new Account(Name = '㈱テスト'), new Account(Name = '㈲テスト') };
 
@@ -97,5 +97,25 @@ private with sharing class AccountTriggerHandlerTest {
         }
 
         return accountIds;
+    }
+
+    /**
+     * 法人格展開後に上限を超える行だけ保存を拒否
+     */
+    @IsTest
+    static void testNormalizeAccountNamesForInsert2() {
+        System.runAs(testAdminUser) {
+            String suffix = 'A'.repeat(Account.Name.getDescribe().getLength() - 4);
+            List<Account> accounts = new List<Account>{
+                new Account(Name = '㈱' + suffix),
+                new Account(Name = '㈲' + suffix + 'B')
+            };
+            Test.startTest();
+            List<Database.SaveResult> results = Database.insert(accounts, false, AccessLevel.USER_MODE);
+            Test.stopTest();
+            Assert.isTrue(results[0].isSuccess());
+            Assert.isFalse(results[1].isSuccess());
+            Assert.isTrue(results[1].getErrors()[0].getMessage().contains('1文字以上短くしてください'));
+        }
     }
 }
