@@ -16,7 +16,7 @@ public with sharing class AccountDataQualityScanController {
      *
      * 読み取り専用であり、開始操作後はLWCから再取得が必要
      *
-     * @return 最新スキャンの進捗と結果。履歴がなければ null、参照権限がなければ権限エラー
+     * @return 最新スキャンの進捗と結果。履歴がなければ null、必要な権限がなければ権限エラー
      */
     @AuraEnabled(cacheable=true)
     public static AccountDataQualityScanWrapper getLatestScan() {
@@ -29,7 +29,7 @@ public with sharing class AccountDataQualityScanController {
     /**
      * 参照権限に応じたスキャン結果の取得
      * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
-     * @return 最新スキャンの進捗と結果。履歴がなければ null、参照権限がなければ権限エラー
+     * @return 最新スキャンの進捗と結果。履歴がなければ null、必要な権限がなければ権限エラー
      */
     @TestVisible
     private static AccountDataQualityScanWrapper getLatestScanForAccess(Boolean canReadScan) {
@@ -54,26 +54,65 @@ public with sharing class AccountDataQualityScanController {
     /**
      * スキャンの開始
      *
-     * @return 受付直後の待機中スキャン。参照権限がなければ権限エラー
+     * @return 受付直後の待機中スキャン。必要な権限がなければ権限エラー
      */
     @AuraEnabled
     public static AccountDataQualityScanWrapper startScan() {
         // 画面表示後に権限が変わった場合も保存や非同期登録の前に拒否
         Boolean canReadScan = service.canReadScan();
         // 公開入口と引数による検証で同じ権限判定を使用
-        return startScanForAccess(canReadScan);
+        return startScanForAccess(canReadScan, canReadScan && canWriteScan());
     }
 
     /**
-     * 参照権限に応じたスキャンの受付
+     * 非同期処理が進捗と終了状態を保存できるかを受付前に確認
+     * @return 管理レコードを作成し、集計結果と実行中キーを更新できる場合は true
+     */
+    private static Boolean canWriteScan() {
+        Schema.DescribeSObjectResult scanType = DataQualityScan__c.SObjectType.getDescribe(
+            SObjectDescribeOptions.DEFERRED
+        );
+        if (!scanType.isCreateable() || !scanType.isUpdateable()) {
+            return false;
+        }
+        // 完了時と失敗時にのみ書き込む項目も含める
+        List<Schema.SObjectField> progressFields = new List<Schema.SObjectField>{
+            DataQualityScan__c.Status__c,
+            DataQualityScan__c.ActiveKey__c,
+            DataQualityScan__c.ProcessedCount__c,
+            DataQualityScan__c.MissingPhoneCount__c,
+            DataQualityScan__c.MissingIndustryCount__c,
+            DataQualityScan__c.MissingAddressCount__c,
+            DataQualityScan__c.MissingWebsiteCount__c,
+            DataQualityScan__c.MissingAccountNumberCount__c,
+            DataQualityScan__c.CompletedAt__c,
+            DataQualityScan__c.ErrorMessage__c
+        };
+        for (Schema.SObjectField progressField : progressFields) {
+            if (!progressField.getDescribe().isUpdateable()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 参照・作成・編集権限に応じたスキャンの受付
      * @param canReadScan 取引先とスキャン管理レコードの両方を参照できるか
-     * @return 受付直後の待機中スキャン。参照権限がなければ権限エラー
+     * @param canWriteScan 管理レコードを作成して進捗を更新できるか
+     * @return 受付直後の待機中スキャン。必要な権限がなければ権限エラー
      */
     @TestVisible
-    private static AccountDataQualityScanWrapper startScanForAccess(Boolean canReadScan) {
+    private static AccountDataQualityScanWrapper startScanForAccess(Boolean canReadScan, Boolean canWriteScan) {
         // 参照可否を確定してから後続処理へ進む
         if (!canReadScan) {
             return new AccountDataQualityScanWrapper(READ_ACCESS_MESSAGE);
+        }
+        // 実行中キーを解除できない利用者の受付を防止
+        if (!canWriteScan) {
+            return new AccountDataQualityScanWrapper(
+                'スキャン結果の作成・編集権限が必要です。システム管理者にお問い合わせください。'
+            );
         }
         assertCanStartScan();
         try {
