@@ -199,7 +199,7 @@ private with sharing class ObjectRecordSearchControllerTest {
      * 検索フローのページ継続と同じカーソルでの前ページ復帰
      */
     @IsTest
-    static void testSearchRecordsForRequest() {
+    static void testSearchRecordsForRequest1() {
         System.runAs(testAdminUser) {
             // 同じ検索フローに取得件数2を渡し、3件で継続と復帰を確認
             List<Account> accounts = new List<Account>();
@@ -289,6 +289,37 @@ private with sharing class ObjectRecordSearchControllerTest {
             Test.stopTest();
             Assert.isTrue(filtered.records.isEmpty());
             Assert.isFalse(visible.records.isEmpty());
+        }
+    }
+
+    /**
+     * LIKE の特殊文字を含む名称だけをページをまたいで取得
+     */
+    @IsTest
+    static void testSearchRecordsForRequest2() {
+        System.runAs(testAdminUser) {
+            insert new List<Account>{
+                new Account(Name = 'A_B50%\\X1'),
+                new Account(Name = 'A_B50%\\X2'),
+                new Account(Name = 'A1B50%\\X3'),
+                new Account(Name = 'A_B500\\X4'),
+                new Account(Name = 'A_B50%X5')
+            };
+            ObjectRecordSearchRequestWrapper request = new ObjectRecordSearchRequestWrapper();
+            request.metricKey = 'accounts';
+            request.searchTerm = 'A_B50%\\X';
+            Test.startTest();
+            ObjectRecordSearchResultWrapper first = ObjectRecordSearchController.searchRecordsForRequest(request, 1);
+            request.paginationCursor = first.paginationCursor;
+            request.startIndex = first.nextIndex;
+            request.pageNumber = 2;
+            ObjectRecordSearchResultWrapper second = ObjectRecordSearchController.searchRecordsForRequest(request, 1);
+            Test.stopTest();
+            Assert.areEqual(
+                new Set<String>{ 'A_B50%\\X1', 'A_B50%\\X2' },
+                new Set<String>{ first.records[0].name, second.records[0].name }
+            );
+            Assert.isFalse(second.hasNextPage);
         }
     }
 }

@@ -101,7 +101,10 @@ public with sharing class ObjectRecordSearchSelector {
         // 検索語が有効な場合だけ部分一致用の bind 値を設定
         if (shouldUseNameSearch) {
             // 利用者の検索語を SOQL 文字列へ埋め込まない
-            bindValues.put('nameSearchTerm', '%' + request.normalizedSearchTerm + '%');
+            bindValues.put(
+                'nameSearchTerm',
+                '%' + request.normalizedSearchTerm.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+            );
         }
         return bindValues;
     }
