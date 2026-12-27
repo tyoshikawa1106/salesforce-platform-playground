@@ -94,7 +94,8 @@ const userLicensesWithAssignedApps = new Set([
     'Salesforce',
     'Salesforce Integration',
     'Salesforce Platform',
-    'Silver Partner'
+    'Silver Partner',
+    'XOrg Proxy User'
 ]);
 
 // 既知の同等ライセンスだけを、確認済みライセンスと同じ方針へ関連付ける。

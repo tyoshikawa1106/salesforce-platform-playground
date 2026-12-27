@@ -321,7 +321,12 @@ test('Assigned Appsを許可しないUser LicenseではアプリアクセスをP
 test('確認済みまたは公式Helpで同等のUser Licenseではアプリアクセスを維持する', () => {
     const baseXml = fs.readFileSync(fixtureProfilePath, 'utf8');
 
-    for (const userLicense of ['Force.com - App Subscription', 'Partner Community', 'Salesforce Platform Login']) {
+    for (const userLicense of [
+        'Force.com - App Subscription',
+        'Partner Community',
+        'Salesforce Platform Login',
+        'XOrg Proxy User'
+    ]) {
         const profileXml = baseXml.replace(
             '<userLicense>Salesforce Platform</userLicense>',
             `<userLicense>${userLicense}</userLicense>`
