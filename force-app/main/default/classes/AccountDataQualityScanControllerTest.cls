@@ -141,7 +141,7 @@ private with sharing class AccountDataQualityScanControllerTest {
      * 参照権限不足なら履歴取得前に終了
      */
     @IsTest
-    static void testGetLatestScanForAccess() {
+    static void testGetLatestScanForAccess1() {
         System.runAs(testAdminUser) {
             Test.startTest();
             AccountDataQualityScanWrapper result = AccountDataQualityScanController.getLatestScanForAccess(false);
@@ -189,5 +189,80 @@ private with sharing class AccountDataQualityScanControllerTest {
             Assert.areEqual(0, Limits.getQueueableJobs());
             Test.stopTest();
         }
+    }
+
+    /**
+     * 参照判定後に管理レコードの照会が拒否されても内部情報を返さない
+     */
+    @IsTest
+    static void testGetLatestScanForAccess2() {
+        System.runAs(testAdminUser) {
+            User restrictedUser = createRestrictedUser();
+            System.runAs(restrictedUser) {
+                Test.startTest();
+                Assert.isFalse(
+                    DataQualityScan__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isAccessible()
+                );
+                try {
+                    AccountDataQualityScanController.getLatestScanForAccess(true);
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.areEqual('スキャン状態を取得できませんでした。権限設定を確認してください。', e.getMessage());
+                }
+                Test.stopTest();
+            }
+        }
+    }
+
+    /**
+     * 受付判定後に実行中キーの照会を拒否された場合はジョブを登録しない
+     */
+    @IsTest
+    static void testStartScanForAccess3() {
+        System.runAs(testAdminUser) {
+            User restrictedUser = createRestrictedUser();
+            System.runAs(restrictedUser) {
+                Test.startTest();
+                try {
+                    AccountDataQualityScanController.startScanForAccess(true, true);
+                    Assert.fail();
+                } catch (AuraHandledException e) {
+                    Assert.areEqual(
+                        'スキャンを開始できませんでした。権限を確認してもう一度お試しください。',
+                        e.getMessage()
+                    );
+                }
+                Assert.areEqual(0, Limits.getQueueableJobs());
+                Assert.areEqual(0, Limits.getDmlStatements());
+                Test.stopTest();
+            }
+        }
+    }
+
+    /**
+     * スキャン管理レコードを参照できない利用者の準備
+     * @return 最小アクセス権限のテストユーザー
+     */
+    private static User createRestrictedUser() {
+        Profile minimumAccess = [
+            SELECT Id
+            FROM Profile
+            WHERE Name = 'Minimum Access - Salesforce'
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        User restrictedUser = new User(
+            LastName = '権限確認',
+            Alias = 'scanmin',
+            ProfileId = minimumAccess.Id,
+            Username = 'scanmin.' + UserInfo.getOrganizationId() + '.' + System.now().getTime() + '@example.invalid',
+            Email = 'scanmin@example.invalid',
+            LanguageLocaleKey = 'ja',
+            LocaleSidKey = 'ja_JP',
+            TimeZoneSidKey = 'Asia/Tokyo',
+            EmailEncodingKey = 'UTF-8'
+        );
+        insert restrictedUser;
+        return restrictedUser;
     }
 }
