@@ -61,7 +61,7 @@ git diff
 
 ### Apex の変更を別組織へ反映する場合
 
-先に [Scratch Org での全件実行](org-operation-rules.md#scratch-org-での全件実行)に従い、Apex テストの結果とカバレッジを確認する。反映前に、ローカルのソース、Git 差分、反映先、反映先での検証結果が同じ変更に対応することを確認する。
+先に [Scratch Org での全件実行](operation-rules.md#scratch-org-での全件実行)に従い、Apex テストの結果とカバレッジを確認する。反映前に、ローカルのソース、Git 差分、反映先、反映先での検証結果が同じ変更に対応することを確認する。
 
 #### DevOps Center を使う場合
 

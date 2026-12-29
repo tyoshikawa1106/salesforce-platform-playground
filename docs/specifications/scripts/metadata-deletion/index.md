@@ -28,7 +28,7 @@
 | 構成要素                                                               |
 | ---------------------------------------------------------------------- |
 | [メタデータ削除ルール](../../../operations/metadata-deletion-rules.md) |
-| [組織操作ルール](../../../operations/org-operation-rules.md)           |
+| [組織操作ルール](../../../operations/operation-rules.md)               |
 | [リポジトリマップ](../../../repository-map.md)                         |
 | Salesforce CLIのMetadata API deploy                                    |
 
