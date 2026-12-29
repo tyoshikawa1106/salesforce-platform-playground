@@ -42,7 +42,7 @@ sf org login web --alias <alias> --set-default --browser chrome
 sf config get target-org
 ```
 
-既存の接続先を明示依頼なしに変更しない。組織への反映、取得、削除、テストの前に[組織操作ルール](../operations/org-operation-rules.md)に従い、対象と目的を確認する。
+既存の接続先を明示依頼なしに変更しない。組織への反映、取得、削除、テストの前に[組織操作ルール](../operations/operation-rules.md)に従い、対象と目的を確認する。
 
 ---
 

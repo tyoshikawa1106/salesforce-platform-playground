@@ -13,7 +13,7 @@
 1. リポジトリのルートで `sf org list` を実行し、使用する Dev Hub と既存の alias を確認する。スクリプトは既定の Dev Hub を使う。
 2. [作成定義](../../config/project-scratch-def.json)と[実行設定](../../scripts/scratch-org/scratch-org.json)で機能、alias、有効日数を確認する。個人環境の alias や認証情報はコミットしない。既定の alias は `scratch-org`。同じ日に複数作成する場合はユーザーに確認した別名を `--alias` で指定する。
 3. [初期反映用 manifest](../../manifest/rebuild-scratch-org.xml) の対象をローカルに揃える。OAuth 設定を含める場合は、[外部クライアントアプリ用 manifest](../../manifest/rebuild-scratch-org-external-client-apps.xml) の Git 管理外の定義も必要になる。[管理スクリプトの仕様](../specifications/scripts/scratch-org-management/index.md#処理詳細)で取得範囲を確認する。
-4. [組織操作ルール](org-operation-rules.md)と[テストと解析の実行確認](../development/agent-development-rules.md#テストと解析の実行確認)に従い、対象組織と承認済みの工程を確認する。
+4. [組織操作ルール](operation-rules.md)と[テストと解析の実行確認](../development/agent-development-rules.md#テストと解析の実行確認)に従い、対象組織と承認済みの工程を確認する。
 
 作成定義や Dev Hub を変更するときは[機能と設定の選定](scratch-org-definition-feature-rules.md)、反映範囲の変更や取得には[manifest 運用ルール](scratch-org-manifest-rules.md)を参照する。個人取引先を検証する場合は `PersonAccounts` を有効にする。定義や Dev Hub の変更時は作成結果を PR とログに残す。Scratch Org 専用のソースディレクトリは作らない。
 
@@ -42,7 +42,7 @@ node scripts/scratch-org/setup.js
 | 3    | 初期反映。枠だけの場合は末尾に `--shells-only` を追加                                                                  | `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>`                                           |
 | 4    | 外部クライアントアプリと OAuth 設定を反映。枠だけの場合はこのコマンドを省き、[アプリ本体のみ作成](#アプリ本体のみ作成) | `node scripts/scratch-org/steps/deploy-external-client-apps.js --alias <scratch-org-alias>`                      |
 | 5    | 権限セットを割り当て                                                                                                   | `node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>`                            |
-| 6    | [Apex 全件テスト](org-operation-rules.md#scratch-org-での全件実行)                                                     | `node scripts/scratch-org/steps/run-apex-tests.js --alias <scratch-org-alias>`                                   |
+| 6    | [Apex 全件テスト](operation-rules.md#scratch-org-での全件実行)                                                         | `node scripts/scratch-org/steps/run-apex-tests.js --alias <scratch-org-alias>`                                   |
 | 7    | 依頼がある場合のみテストデータを投入                                                                                   | `node scripts/scratch-org/steps/import-test-data.js --alias <scratch-org-alias>`                                 |
 
 手順 3 は反映実行者の権限も準備するため、manifest の直接デプロイで代替しない。
@@ -114,8 +114,8 @@ node scripts/scratch-org/delete.js --alias <scratch-org-alias>
 
 ## トラブルシューティング
 
-| 状況                     | 対応                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 作成後に途中で停止       | 一括実行は新規作成から始まる。作成済みの alias と完了した工程を確認し、原因を解消して[個別実行](#個別実行)で再開する。テスト結果が不明な場合は下記の手順を優先する。                  |
-| 枠のみの作成で反映に失敗 | アプリごとに原因を確認する。対象組織の設定画面で作成できる場合は未作成の本体だけを元の定義に沿って作成し、作成できない場合は対象と理由を報告する。                                    |
-| テスト失敗・結果不明     | データ投入に進まず、再現確認は未完了とする。ID があれば[同じテストランの結果を確認](org-operation-rules.md#scratch-org-での全件実行)する。ID がなければ、組織上の実行状況を確認する。 |
+| 状況                     | 対応                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 作成後に途中で停止       | 一括実行は新規作成から始まる。作成済みの alias と完了した工程を確認し、原因を解消して[個別実行](#個別実行)で再開する。テスト結果が不明な場合は下記の手順を優先する。              |
+| 枠のみの作成で反映に失敗 | アプリごとに原因を確認する。対象組織の設定画面で作成できる場合は未作成の本体だけを元の定義に沿って作成し、作成できない場合は対象と理由を報告する。                                |
+| テスト失敗・結果不明     | データ投入に進まず、再現確認は未完了とする。ID があれば[同じテストランの結果を確認](operation-rules.md#scratch-org-での全件実行)する。ID がなければ、組織上の実行状況を確認する。 |

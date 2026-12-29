@@ -15,7 +15,7 @@
 | 作業内容                                                                                                                                                              | 詳細ルール                                                                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Issue、PR、マージ、依存更新、Project、Milestone、Release、CI                                                                                                          | [リポジトリ固有 GitHub 運用ルール](github-repository-rules.md)                                 |
-| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../operations/org-operation-rules.md)                                         |
+| Salesforce 組織への接続、画面確認・CSV 出力などの読み取り操作、実装・metadata 変更時の組織検証要否判断、push 前の組織検証、validate・deploy・retrieve・組織上のテスト | [組織操作ルール](../operations/operation-rules.md)                                             |
 | metadata の削除                                                                                                                                                       | [メタデータ削除ルール](../operations/metadata-deletion-rules.md)                               |
 | Scratch Org の前提条件、作成、再現、削除                                                                                                                              | [Scratch Org セットアップ](../operations/scratch-org-setup.md)                                 |
 | Scratch Org の features・settings の選定                                                                                                                              | [Scratch Org definition feature ルール](../operations/scratch-org-definition-feature-rules.md) |
@@ -23,7 +23,7 @@
 | テストデータ投入、seed の追加・変更                                                                                                                                   | [テストデータ投入手順](../operations/test-data-import.md)                                      |
 | テストデータの一括削除                                                                                                                                                | [テストデータ一括削除手順](../operations/test-data-delete.md)                                  |
 
-組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../operations/org-operation-rules.md#push-前の検証)に従う。
+組織に接続する検証や配布後の追加操作には上記の組織操作ルールを適用し、既存の検証結果の再利用は[push 前の検証](../operations/operation-rules.md#push-前の検証)に従う。
 
 ---
 

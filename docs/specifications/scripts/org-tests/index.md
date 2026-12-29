@@ -27,11 +27,11 @@
 
 ### 関連コンポーネント
 
-| 参照先                                                       |
-| ------------------------------------------------------------ |
-| [組織操作ルール](../../../operations/org-operation-rules.md) |
-| [メタデータ削除スクリプト](../metadata-deletion/index.md)    |
-| [リポジトリマップ](../../../repository-map.md)               |
+| 参照先                                                    |
+| --------------------------------------------------------- |
+| [組織操作ルール](../../../operations/operation-rules.md)  |
+| [メタデータ削除スクリプト](../metadata-deletion/index.md) |
+| [リポジトリマップ](../../../repository-map.md)            |
 
 ---
 
@@ -49,7 +49,7 @@
 
 ## 実行方法・入力
 
-[実行前確認](../../../operations/org-operation-rules.md#apexflow-テストの実行前確認)を終えてから、対象のコマンドを実行する。どちらも追加の引数は受け付けない。
+[実行前確認](../../../operations/operation-rules.md#apexflow-テストの実行前確認)を終えてから、対象のコマンドを実行する。どちらも追加の引数は受け付けない。
 
 ```sh
 npm run sf:test:apex
