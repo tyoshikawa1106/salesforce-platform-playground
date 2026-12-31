@@ -4,7 +4,8 @@ import {
     applyFormFieldOverrides,
     createFallbackFormSections,
     createLayoutFormSections,
-    getPersonAccountEditSections,
+    getAccountTypeOptions,
+    getPersonAccountFormSections,
     getCurrentLayout,
     getObjectUiCapability
 } from '../objectRecordSearchForm';
@@ -209,12 +210,23 @@ it('個人取引先は氏名を重複させず姓だけを必須にする', () =
         apiName,
         required: true
     }));
-    expect(getPersonAccountEditSections([{ fields }])[0].fields).toEqual([
+    expect(getPersonAccountFormSections([{ fields }])[0].fields).toEqual([
         { apiName: 'Salutation', required: false },
         { apiName: 'LastName', required: true },
         { apiName: 'FirstName', required: false },
         { apiName: 'Phone', required: true }
     ]);
     const fallback = [{ fields: [{ apiName: 'Name', required: true }] }];
-    expect(getPersonAccountEditSections(fallback)).toEqual(fallback);
+    expect(getPersonAccountFormSections(fallback)).toEqual(fallback);
+});
+
+it('利用者が選択できる実レコードタイプだけを表示名で返す', () => {
+    expect(getAccountTypeOptions()).toEqual([]);
+    expect(
+        getAccountTypeOptions({
+            a: { master: true, available: true, recordTypeId: 'a' },
+            b: { available: false, recordTypeId: 'b' },
+            c: { available: true, recordTypeId: 'c', name: '個人取引先' }
+        })
+    ).toEqual([{ value: 'c', label: '個人取引先' }]);
 });
