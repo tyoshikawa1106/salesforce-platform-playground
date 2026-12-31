@@ -78,13 +78,37 @@ public with sharing class ObjectRecordSearchSelector {
         bindValues.put('recordIds', recordIds);
         // ID 件数より広い行を取得しないよう上限を設定
         bindValues.put('recordLimit', recordIds.size());
+        // 個人取引先に連動する取引先責任者は直接削除できない
+        String contactFilter =
+            objectApiName == 'Contact' && hasPersonAccountField(objectApiName) ? ' AND IsPersonAccount = false' : '';
         // 許可済みオブジェクトと bind 名で削除対象取得 SOQL を組み立て
         String soql =
-            'SELECT' + ' Id ' + 'FROM ' + objectApiName + ' WHERE' + ' Id IN :recordIds ' + 'LIMIT :recordLimit';
+            'SELECT' +
+            ' Id ' +
+            'FROM ' +
+            objectApiName +
+            ' WHERE' +
+            ' Id IN :recordIds' +
+            contactFilter +
+            ' LIMIT :recordLimit';
         // 画面利用者の権限で削除対象レコードだけを取得
         List<SObject> records = Database.queryWithBinds(soql, bindValues, AccessLevel.USER_MODE);
         // 取得した未加工レコードを Controller へ返却
         return records;
+    }
+
+    /**
+     * 個人取引先の判定項目の有無
+     * @param objectApiName 検索対象のオブジェクト
+     * @return 個人取引先を判別できる取引先または取引先責任者の場合にtrue
+     */
+    private Boolean hasPersonAccountField(String objectApiName) {
+        if (objectApiName != 'Account' && objectApiName != 'Contact') {
+            return false;
+        }
+        // 未有効の組織では標準項目を参照しない
+        Schema.SObjectType objectType = objectApiName == 'Account' ? Account.SObjectType : Contact.SObjectType;
+        return objectType.getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap().containsKey('IsPersonAccount');
     }
 
     /**
@@ -121,6 +145,10 @@ public with sharing class ObjectRecordSearchSelector {
     ) {
         // Name 相当項目と固定表示項目を SELECT 対象として取得
         List<String> queryFields = request.context.getQueryFieldApiNames();
+        // 表示列やソート候補に含めず、行ごとの編集・削除制御に使用
+        if (hasPersonAccountField(request.context.config.objectApiName)) {
+            queryFields.add('IsPersonAccount');
+        }
         // 検証済み項目を SELECT 句のカンマ区切り文字列へ変換
         String selectedFields = String.join(queryFields, ', ');
         // 固定カタログで許可されたオブジェクトの基本 SOQL を作成

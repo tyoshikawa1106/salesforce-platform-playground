@@ -7,6 +7,7 @@ import {
     errorNoticeText,
     scrollToScreenStart
 } from 'c/salesforceApiUtils';
+import { getPersonAccountEditSections } from './objectRecordSearchForm';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -453,6 +454,15 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     }
 
     /**
+     * 個人取引先に連動する取引先責任者の選択を無効化
+     */
+    get disabledRowIds() {
+        return this.config?.objectApiName === 'Contact'
+            ? this.rows.filter((row) => row.isPersonAccount).map((row) => row.id)
+            : [];
+    }
+
+    /**
      * 選択件数
      */
     get selectedCount() {
@@ -782,7 +792,8 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
         // 検索結果行の選択中の例外を捕捉
         try {
             // Wrapper行からレコードIDだけを抽出して保持
-            this.selectedRowIds = event.detail.selectedRows.map((row) => row.id);
+            const disabled = new Set(this.disabledRowIds);
+            this.selectedRowIds = event.detail.selectedRows.map((row) => row.id).filter((id) => !disabled.has(id));
         } catch (boundaryError) {
             // 検索結果行の選択で発生したエラーを記録
             this.reportClientError(boundaryError, 'handleRowSelection', 'ui-event');
@@ -1047,6 +1058,11 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     return;
                 }
 
+                // 個人取引先の編集時だけ複合項目と氏名の二重送信を防ぐ
+                const editPerson =
+                    recordId &&
+                    this.config.objectApiName === 'Account' &&
+                    this.rows.some((row) => row.id === recordId && row.isPersonAccount);
                 // フォーム表示時点の設定を独立したモーダルへ渡す
                 const result = await ObjectRecordFormModal.open({
                     size: 'large',
@@ -1055,7 +1071,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                     objectLabel: this.config.objectLabel,
                     recordId,
                     recordTypeId: recordId ? this.editRecordTypeId : this.defaultRecordTypeId,
-                    formSections: this.formViewState.formSections,
+                    formSections: editPerson
+                        ? getPersonAccountEditSections(this.formViewState.formSections)
+                        : this.formViewState.formSections,
                     isFileUpload: this.formViewState.isFileUploadObject
                 });
                 // キャンセルや標準の閉じる操作では一覧を再取得しない

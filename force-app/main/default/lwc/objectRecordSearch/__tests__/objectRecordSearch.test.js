@@ -12,6 +12,23 @@ import {
 } from '../../../../../test/jest-utils/objectRecordSearch/objectRecordSearchTestUtils';
 
 describe('c-object-record-search', () => {
+    it('連動Contactは全選択でも削除できず通常のContactだけ選択できる', async () => {
+        const element = createComponent();
+        const response = createSearchResponse({ objectApiName: 'Contact', metricKey: 'contacts' });
+        const linked = { id: '003000000000001', isPersonAccount: true };
+        const regular = { id: '003000000000002', isPersonAccount: false };
+        searchRecords.emit({ ...response, records: [linked, regular] });
+        await flushPromises();
+        const table = element.shadowRoot.querySelector('lightning-datatable');
+        expect(table.disabledRows).toEqual([linked.id]);
+        table.dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: [linked] } }));
+        await flushPromises();
+        expect(findButton(element, '選択したレコードを削除').disabled).toBe(true);
+        table.dispatchEvent(new CustomEvent('rowselection', { detail: { selectedRows: [linked, regular] } }));
+        await flushPromises();
+        expect(table.selectedRows).toEqual([regular.id]);
+    });
+
     it('同じ画面でgetObjectInfoの取得が復旧したら診断表示を解除する', async () => {
         const element = createComponent();
         searchRecords.emit(searchResponse);

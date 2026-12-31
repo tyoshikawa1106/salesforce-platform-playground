@@ -9,6 +9,40 @@ private with sharing class ObjectRecordSearchSelectorTest {
     private static User testAdminUser = new User(Id = UserInfo.getUserId());
 
     /**
+     * 通常の取引先責任者と個人取引先の連動レコードが混在する場合の削除対象
+     */
+    @IsTest
+    static void testGetRecordsById4() {
+        System.runAs(testAdminUser) {
+            Contact regular = new Contact(LastName = '通常');
+            insert regular;
+            Set<Id> ids = new Set<Id>{ regular.Id };
+            // 未有効の組織でも通常の取引先責任者が削除対象になることを検証
+            if (
+                Account.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+                    .fields.getMap()
+                    .containsKey('IsPersonAccount')
+            ) {
+                List<RecordType> types = Database.query(
+                    'SELECT Id FROM RecordType WHERE SObjectType = \'Account\' AND IsPersonType = true AND IsActive = true LIMIT 1',
+                    AccessLevel.USER_MODE
+                );
+                if (!types.isEmpty()) {
+                    Account person = new Account(RecordTypeId = types[0].Id);
+                    person.put('LastName', '個人');
+                    insert person;
+                    Contact linked = [SELECT Id FROM Contact WHERE AccountId = :person.Id WITH USER_MODE LIMIT 1];
+                    ids.add(linked.Id);
+                }
+            }
+            Test.startTest();
+            List<SObject> records = selector.getRecordsById('Contact', ids);
+            Test.stopTest();
+            Assert.areEqual(new List<Id>{ regular.Id }, recordIds(records));
+        }
+    }
+
+    /**
      * 名称条件をbindして標準カーソルから取得
      */
     @IsTest
