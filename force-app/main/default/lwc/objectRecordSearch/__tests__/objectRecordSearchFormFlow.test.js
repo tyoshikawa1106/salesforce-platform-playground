@@ -21,6 +21,93 @@ import {
 
 describe('c-object-record-search form flows', () => {
     beforeEach(() => mockModalOpen());
+    const business = '012000000000001AAA';
+    const person = '012000000000002AAA';
+
+    /** 取引先の作成権限と既定の法人レイアウトを配信 */
+    async function openAccountTypes(available = true) {
+        const element = createComponent();
+        searchRecords.emit(searchResponse);
+        await flushPromises();
+        emitObjectInfo({}, business, {
+            [business]: { recordTypeId: business, available: true, name: '法人取引先' },
+            [person]: { recordTypeId: person, available, name: '個人取引先' }
+        });
+        await flushPromises();
+        emitLayout({ recordTypeId: business });
+        await flushPromises();
+        findButton(element, '新規').click();
+        await flushPromises();
+        return element;
+    }
+
+    /** 個人取引先を選択してレイアウト取得を開始 */
+    async function choosePerson() {
+        const radio = getModalRoot().querySelector('lightning-radio-group');
+        expect(radio.value).toBe(business);
+        radio.dispatchEvent(new CustomEvent('change', { detail: { value: person } }));
+        await flushPromises();
+        findButton(getModal(), '次へ').click();
+        await flushPromises();
+        await flushPromises();
+    }
+
+    it('選択した個人取引先のレイアウトだけを使用し、閉じて再選択すると法人を初期表示する', async () => {
+        const element = await openAccountTypes();
+        await choosePerson();
+        expect(getModal()).toBeNull();
+        emitLayout({ mode: 'Create', recordTypeId: person, fields: ['LastName', 'FirstName'] });
+        await flushPromises();
+        await flushPromises();
+        expect(getModalRoot().querySelector('lightning-record-edit-form').recordTypeId).toBe(person);
+        const fields = getModal().formSections.flatMap((section) => section.fields);
+        expect(fields).toContainEqual({ apiName: 'FirstName', required: false });
+        expect(fields.some((field) => field.apiName === 'Name')).toBe(false);
+        getModal().close();
+        await flushPromises();
+        findButton(element, '新規').click();
+        await flushPromises();
+        findButton(getModal(), '次へ').click();
+        await flushPromises();
+        await flushPromises();
+        expect(getModal().recordTypeId).toBe(business);
+        expect(getModal().label).toBe('法人取引先を作成');
+    });
+
+    it('個人取引先の作成レイアウト待機中に離脱すると再接続後も入力画面を開かない', async () => {
+        const element = await openAccountTypes();
+        await choosePerson();
+        element.remove();
+        document.body.appendChild(element);
+        await flushPromises();
+        emitLayout({ mode: 'Create', recordTypeId: person, fields: ['LastName'] });
+        await flushPromises();
+        await flushPromises();
+        expect(getModal()).toBeNull();
+    });
+
+    it('利用可能なタイプが法人だけなら直接フォームを開く', async () => {
+        await openAccountTypes(false);
+        await flushPromises();
+        expect(getModalRoot().querySelector('lightning-record-edit-form').recordTypeId).toBe(business);
+    });
+
+    it('タイプ選択を取り消した後に再選択し、取得失敗時は既定フォームを開かず再試行できる', async () => {
+        const element = await openAccountTypes();
+        findButton(getModal(), 'キャンセル').click();
+        await flushPromises();
+        await flushPromises();
+        expect(getModal()).toBeNull();
+        findButton(element, '新規').click();
+        await flushPromises();
+        await choosePerson();
+        getLayout.emitError({ body: { message: '取得失敗' }, status: 500 }, (config) => config.recordTypeId === person);
+        await flushPromises();
+        await flushPromises();
+        expect(getModal()).toBeNull();
+        expect(findButton(element, '新規').disabled).toBe(false);
+    });
+
     afterEach(() => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
@@ -680,8 +767,9 @@ describe('c-object-record-search form flows', () => {
 });
 
 /** フォームで参照する項目権限と既定のレコードタイプを配信する */
-function emitObjectInfo(fieldOverrides = {}, defaultRecordTypeId = '012000000000000AAA') {
+function emitObjectInfo(fieldOverrides = {}, defaultRecordTypeId = '012000000000000AAA', recordTypeInfos) {
     getObjectInfo.emit({
+        recordTypeInfos,
         defaultRecordTypeId,
         fields: {
             Name: createFieldInfo(),

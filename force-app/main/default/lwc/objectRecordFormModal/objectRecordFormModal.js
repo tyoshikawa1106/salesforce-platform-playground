@@ -50,6 +50,31 @@ export default class ObjectRecordFormModal extends LightningModal {
     @api recordId;
     // 親が権限を確認した対象レコードタイプ
     @api recordTypeId;
+    // 取引先の作成前に利用可能なレコードタイプを選択
+    @api recordTypeOptions;
+    chosenTypeId;
+
+    /**
+     * 選択前は利用者の既定タイプを表示
+     */
+    get selectedTypeId() {
+        return this.chosenTypeId ?? this.recordTypeId;
+    }
+
+    /**
+     * ラジオボタンで選択されたタイプを保持
+     */
+    handleTypeChange(event) {
+        this.chosenTypeId = event.detail.value;
+    }
+
+    /**
+     * 作成フォームへ進むレコードタイプを返却
+     */
+    handleTypeNext() {
+        this.close(this.selectedTypeId);
+    }
+
     // 親がレイアウトと項目権限から構築した項目を受け取る
     @api formSections = [];
     // ContentDocumentでは標準アップロードへ切り替える

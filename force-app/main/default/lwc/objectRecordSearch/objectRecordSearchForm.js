@@ -27,7 +27,7 @@ export function getCurrentLayout({ formLayoutData, objectApiName, layoutMode }) 
 /**
  * 個人取引先の氏名は個別の入力欄を優先し、複合項目だけのレイアウトでは標準の氏名欄を使用
  */
-export function getPersonAccountEditSections(sections) {
+export function getPersonAccountFormSections(sections) {
     const hasLastName = sections.some((section) => section.fields.some((field) => field.apiName === 'LastName'));
     const parts = new Set(['Salutation', 'FirstName', 'MiddleName', 'LastName', 'Suffix']);
     return sections
@@ -234,4 +234,13 @@ function isSupportedStandardField(fieldInfo, layoutMode) {
 
     // 編集時は更新権限、作成時は作成権限を使用
     return layoutMode === 'Edit' ? fieldInfo.updateable : fieldInfo.createable;
+}
+
+/**
+ * UI APIが利用可能と判定した取引先のレコードタイプを選択肢に変換
+ */
+export function getAccountTypeOptions(recordTypeInfos) {
+    return Object.values(recordTypeInfos ?? {})
+        .filter((info) => info.available && !info.master && info.recordTypeId)
+        .map((info) => ({ label: info.name, value: info.recordTypeId }));
 }

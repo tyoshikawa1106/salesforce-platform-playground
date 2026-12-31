@@ -7,7 +7,7 @@ import {
     errorNoticeText,
     scrollToScreenStart
 } from 'c/salesforceApiUtils';
-import { getPersonAccountEditSections } from './objectRecordSearchForm';
+import { getAccountTypeOptions, getPersonAccountFormSections } from './objectRecordSearchForm';
 import { clientErrorDetails } from './objectRecordSearchLogic';
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
@@ -156,6 +156,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     objectInfoResult;
     // 作成用フォームの項目と操作可否を判定する応答を保持
     createLayoutResult;
+    // 選択した取引先タイプの応答は既定レイアウトと分けて保持
+    selectedCreateTypeId;
+    pendingCreateLayout;
     // 編集用フォームの項目と操作可否を判定する応答を保持
     editLayoutResult;
     // 保持中の編集レイアウトが対応する取得条件を記録
@@ -212,6 +215,9 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             // 次回の作成・編集ボタンへ現在の設定を反映
             this.updateFormState();
             // 待機後の接続確認でモーダル表示を中止
+            this.pendingCreateLayout?.();
+            this.pendingCreateLayout = undefined;
+            this.selectedCreateTypeId = undefined;
             this.pendingEditLayout?.();
             // 待機の参照を解放
             this.pendingEditLayout = undefined;
@@ -322,6 +328,22 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
         } catch (boundaryError) {
             // 処理名とエラー種別を記録
             this.reportClientError(boundaryError, 'wiredCreateLayout', 'wire');
+        }
+    }
+
+    /**
+     * 既定以外の取引先タイプを選んだ場合だけ作成用レイアウトを取得
+     */
+    @wire(getLayout, {
+        objectApiName: 'Account',
+        layoutType: 'Full',
+        mode: 'Create',
+        recordTypeId: '$selectedCreateTypeId'
+    })
+    wiredAccountCreateLayout(result) {
+        if (result.data || result.error) {
+            this.pendingCreateLayout?.(result);
+            this.pendingCreateLayout = undefined;
         }
     }
 
@@ -1006,6 +1028,70 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
     }
 
     /**
+     * 取引先の新規作成でタイプと入力項目を確定
+     */
+    async prepareAccountCreate(connectionVersion) {
+        const options = getAccountTypeOptions(this.objectInfoResult?.data?.recordTypeInfos);
+        // 既定タイプが候補にない場合も、利用可能なタイプだけで初期化
+        const initial = options.find((option) => option.value === this.defaultRecordTypeId) ?? options[0];
+        let recordTypeId = initial?.value ?? this.defaultRecordTypeId;
+        if (options.length > 1) {
+            recordTypeId = await ObjectRecordFormModal.open({
+                size: 'small',
+                label: '取引先のレコードタイプを選択',
+                recordTypeOptions: options,
+                recordTypeId
+            });
+            if (
+                connectionVersion !== this.connectionVersion ||
+                !options.some((option) => option.value === recordTypeId)
+            ) {
+                return undefined;
+            }
+        }
+
+        // 既定の作成レイアウトは再利用し、別タイプの応答で上書きしない
+        let layout = this.createLayoutResult;
+        if (recordTypeId !== this.defaultRecordTypeId) {
+            layout = await new Promise((resolve) => {
+                this.pendingCreateLayout = resolve;
+                this.selectedCreateTypeId = recordTypeId;
+            });
+            if (connectionVersion !== this.connectionVersion) {
+                return undefined;
+            }
+        }
+        if (layout?.error && options.length > 0) {
+            throw layout.error;
+        }
+        const state =
+            layout === this.createLayoutResult
+                ? this.formViewState
+                : createFormViewState({
+                      config: this.config,
+                      objectInfoResult: this.objectInfoResult,
+                      createLayoutResult: layout,
+                      editLayoutResult: this.editLayoutResult,
+                      formWireState: this.formWireState
+                  });
+        if (state.createUnavailable) {
+            this.showToast(
+                '取引先を作成できません',
+                '選択したレコードタイプで入力できる標準項目がありません。',
+                'warning'
+            );
+            return undefined;
+        }
+        // 個人取引先のレイアウトでは姓・名と取引先名の二重送信を防止
+        const label = options.find((option) => option.value === recordTypeId)?.label;
+        return {
+            recordTypeId,
+            formSections: getPersonAccountFormSections(state.formSections),
+            label: label ? `${label}を作成` : state.formTitle
+        };
+    }
+
+    /**
      * レコードフォームの表示
      */
     async openRecordForm(recordId) {
@@ -1027,6 +1113,13 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             this.showRecordForm = true;
             // キーボード操作とフォーカス管理をLightningModalへ委譲
             try {
+                let accountCreate;
+                if (!recordId && this.config.objectApiName === 'Account') {
+                    accountCreate = await this.prepareAccountCreate(connectionVersion);
+                    if (!accountCreate) {
+                        return;
+                    }
+                }
                 // 対象と取得済み応答が一致するまで古いレイアウトを使わない
                 if (
                     recordId &&
@@ -1066,14 +1159,16 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
                 // フォーム表示時点の設定を独立したモーダルへ渡す
                 const result = await ObjectRecordFormModal.open({
                     size: 'large',
-                    label: this.formViewState.formTitle,
+                    label: accountCreate?.label ?? this.formViewState.formTitle,
                     objectApiName: this.config.objectApiName,
                     objectLabel: this.config.objectLabel,
                     recordId,
-                    recordTypeId: recordId ? this.editRecordTypeId : this.defaultRecordTypeId,
+                    recordTypeId: recordId
+                        ? this.editRecordTypeId
+                        : (accountCreate?.recordTypeId ?? this.defaultRecordTypeId),
                     formSections: editPerson
-                        ? getPersonAccountEditSections(this.formViewState.formSections)
-                        : this.formViewState.formSections,
+                        ? getPersonAccountFormSections(this.formViewState.formSections)
+                        : (accountCreate?.formSections ?? this.formViewState.formSections),
                     isFileUpload: this.formViewState.isFileUploadObject
                 });
                 // キャンセルや標準の閉じる操作では一覧を再取得しない
@@ -1099,6 +1194,7 @@ export default class ObjectRecordSearch extends DatatablePreferences(LightningEl
             } finally {
                 // 前の画面の終了処理が新しいフォームを閉じないようにする。
                 if (connectionVersion === this.connectionVersion) {
+                    this.selectedCreateTypeId = undefined;
                     // 閉じたフォームの編集対象を次の操作へ持ち越さない
                     this.formRecordId = undefined;
                     // 派生状態の再生成が失敗しても再起動を可能にしておく
