@@ -35,6 +35,7 @@
         <members>OpportunityLineItem</members>
         <members>Order</members>
         <members>OrderItem</members>
+        <members>PersonAccount</members>
         <members>Pricebook2</members>
         <members>PricebookEntry</members>
         <members>Product2</members>
