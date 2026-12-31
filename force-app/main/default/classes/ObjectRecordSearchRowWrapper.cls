@@ -18,6 +18,10 @@ public with sharing class ObjectRecordSearchRowWrapper {
     @AuraEnabled
     public Map<String, Object> fieldValues { get; private set; }
 
+    // 個人取引先またはそれに連動する取引先責任者
+    @AuraEnabled
+    public Boolean isPersonAccount { get; private set; }
+
     // 編集レイアウトを選ぶための参照可能なレコードタイプ
     @AuraEnabled
     public Id recordTypeId { get; private set; }
@@ -37,7 +41,9 @@ public with sharing class ObjectRecordSearchRowWrapper {
         // 行操作と詳細遷移に使うレコード ID を保持
         this.id = (Id) record.get('Id');
         // 未対応または参照不可のオブジェクトでは値なしを維持
-        this.recordTypeId = (Id) record.getPopulatedFieldsAsMap().get('RecordTypeId');
+        Map<String, Object> populated = record.getPopulatedFieldsAsMap();
+        this.recordTypeId = (Id) populated.get('RecordTypeId');
+        this.isPersonAccount = (Boolean) populated.get('IsPersonAccount') == true;
         // Name が空の場合でも行リンクを識別できる表示名を確保
         Object rawName = record.get(nameFieldApiName);
         this.name = rawName == null ? String.valueOf(this.id) : String.valueOf(rawName);
