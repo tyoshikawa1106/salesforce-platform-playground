@@ -197,6 +197,15 @@ test('明示されたaliasのScratch Orgだけを削除する', () => {
 
 // CLIの種別確認も注入し、単体テストから実組織へ接続しない。
 function scratchOrgQuery(args, workingDirectory) {
+    const soql = args[args.indexOf('--query') + 1];
+    if (soql.includes('FROM PermissionSetGroup')) {
+        assert.match(soql, /DeveloperName = 'AdminToolkitAccess' AND NamespacePrefix = null/);
+        return queryResult([{ Id: 'groupId', Status: 'Updated' }]);
+    }
+    if (soql.includes("PermissionSetGroupId = 'groupId'")) {
+        assert.match(soql, /Assignee.Username = 'scratch-test@example.com'.*IsActive = true/);
+        return queryResult([{ Id: 'assigned' }]);
+    }
     if (args.includes('--use-tooling-api'))
         return { status: 0, stdout: JSON.stringify({ status: 0, result: { totalSize: 0, records: [] } }) };
     if (args.includes('--query') && args[args.indexOf('--query') + 1].startsWith('SELECT PermissionSet.Name'))
@@ -483,7 +492,7 @@ test('全権限セットを付与済みの再開では二重割り当てを要�
         assignPermissionSet({
             argv: ['--alias', 'test-scratch-org'],
             runSfQuery: (args, cwd) =>
-                args[0] === 'org'
+                !args.some((arg) => arg.startsWith('SELECT PermissionSet.Name'))
                     ? scratchOrgQuery(args, cwd)
                     : {
                           status: 0,
@@ -493,4 +502,39 @@ test('全権限セットを付与済みの再開では二重割り当てを要�
         }),
         0
     );
+});
+
+function queryResult(records) {
+    return { status: 0, stdout: JSON.stringify({ status: 0, result: { totalSize: records.length, records } }) };
+}
+
+test('直接割り当て済みでも不足するAdminToolkitAccessだけを追加し失敗を返す', () => {
+    const status = assignPermissionSet({
+        argv: ['--alias', 'test-scratch-org'],
+        runSfQuery(args, cwd) {
+            const soql = args[args.indexOf('--query') + 1];
+            if (soql.startsWith('SELECT PermissionSet.Name'))
+                return queryResult(scratchOrg.permissionSets.map((Name) => ({ PermissionSet: { Name } })));
+            if (soql.includes("PermissionSetGroupId = 'groupId'")) return queryResult([]);
+            if (soql === "SELECT Id FROM User WHERE Username = 'scratch-test@example.com'")
+                return queryResult([{ Id: 'userId' }]);
+            return scratchOrgQuery(args, cwd);
+        },
+        runSfCommand(args) {
+            assert.deepEqual(args, [
+                'data',
+                'create',
+                'record',
+                '--sobject',
+                'PermissionSetAssignment',
+                '--values',
+                'AssigneeId=userId PermissionSetGroupId=groupId',
+                '--target-org',
+                'scratch-test@example.com',
+                '--json'
+            ]);
+            return 7;
+        }
+    });
+    assert.equal(status, 7);
 });

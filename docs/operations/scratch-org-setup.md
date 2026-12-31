@@ -41,7 +41,7 @@ node scripts/scratch-org/setup.js
 | 2    | 必要な場合のみ[パッケージを追加](#パッケージの追加)                                                                    | `sf package install --package <package-version-id> --target-org <scratch-org-alias> --wait 30 --publish-wait 30` |
 | 3    | 初期反映。枠だけの場合は末尾に `--shells-only` を追加                                                                  | `node scripts/scratch-org/steps/deploy.js --alias <scratch-org-alias>`                                           |
 | 4    | 外部クライアントアプリと OAuth 設定を反映。枠だけの場合はこのコマンドを省き、[アプリ本体のみ作成](#アプリ本体のみ作成) | `node scripts/scratch-org/steps/deploy-external-client-apps.js --alias <scratch-org-alias>`                      |
-| 5    | 権限セットを割り当て                                                                                                   | `node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>`                            |
+| 5    | 権限セットと権限セットグループを割り当て                                                                               | `node scripts/scratch-org/steps/assign-permission-set.js --alias <scratch-org-alias>`                            |
 | 6    | [Apex 全件テスト](operation-rules.md#scratch-org-での全件実行)                                                         | `node scripts/scratch-org/steps/run-apex-tests.js --alias <scratch-org-alias>`                                   |
 | 7    | 依頼がある場合のみテストデータを投入                                                                                   | `node scripts/scratch-org/steps/import-test-data.js --alias <scratch-org-alias>`                                 |
 
@@ -51,6 +51,8 @@ node scripts/scratch-org/setup.js
 
 - **OAuth 設定を含む場合**は、手順 4 で `ExternalClientAppManagerAccess` と `ObjectExplorerAccess` の反映、OAuth ログイン情報の登録まで成功したことを確認する。
 - **アプリ本体のみの場合**は、[アプリ本体のみ作成](#アプリ本体のみ作成)で API 名と表示名を確認する。OAuth ログイン情報の登録は不要。
+
+一括実行と手順 5 では、作成ユーザーに権限セットグループ `AdminToolkitAccess` を割り当てる。既存の Scratch Org で Admin Toolkit が表示されない場合は、手順 5 を再実行して不足分を付与する。
 
 #### パッケージの追加
 
@@ -88,7 +90,7 @@ sf project deploy start --metadata 'ExternalClientApplication:<api-name>' --targ
 
 次の条件をすべて満たしたら再現確認を完了とする。
 
-- 初期反映と必要な権限セットの割り当てが成功した。
+- 初期反映と権限の割り当てが成功し、作成ユーザーのアプリケーションランチャーに Admin Toolkit が表示される。
 - 割り当て後の `RunLocalTests` が成功した。
 - データ投入を依頼された場合は、[投入結果と確認用 SOQL](test-data-import.md#実行結果の確認) で依頼されたデータを確認した。
 

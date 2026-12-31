@@ -9,6 +9,52 @@ const { runAliasCommand } = require('../internal/command');
 // helpと引数エラーで同じ実行例を表示する。
 const usage = '実行コマンド: node scripts/scratch-org/steps/assign-permission-set.js [--alias <alias>]';
 
+// 権限セットの直接付与とは別に、Admin Toolkitのグループを確認する。
+function assignAdminToolkit(username, targetOrg, runSfQuery, runSfCommand) {
+    // 接続ユーザーを固定して必要なレコードを照会する。
+    function query(soql) {
+        const result = parseSfJson(
+            runSfQuery(['data', 'query', '--target-org', targetOrg, '--query', soql, '--json'], repoRoot),
+            'Admin Toolkit の権限確認'
+        );
+        // 不完全な結果から割り当ての有無を推定しない。
+        if (!Array.isArray(result?.records) || result.totalSize !== result.records.length)
+            throw new Error('Admin Toolkit の権限を確認できません。');
+        return result.records;
+    }
+
+    // 管理パッケージの同名グループは対象外。
+    const groups = query(
+        "SELECT Id, Status FROM PermissionSetGroup WHERE DeveloperName = 'AdminToolkitAccess' AND NamespacePrefix = null"
+    );
+    if (groups.length !== 1 || !groups[0].Id || groups[0].Status !== 'Updated')
+        throw new Error('AdminToolkitAccess の反映と再計算の完了を確認してください。');
+    const groupId = groups[0].Id;
+    // 有効なグループ割り当てだけを再開時に引き継ぐ。
+    const assignments = query(
+        `SELECT Id FROM PermissionSetAssignment WHERE Assignee.Username = '${username}' AND PermissionSetGroupId = '${groupId}' AND IsActive = true`
+    );
+    if (assignments.length) return 0;
+    // 個別権限がすべて付与済みでもグループがなければ追加する。
+    const users = query(`SELECT Id FROM User WHERE Username = '${username}'`);
+    if (users.length !== 1 || !users[0].Id) throw new Error('権限の割り当て先を特定できません。');
+    return runSfCommand(
+        [
+            'data',
+            'create',
+            'record',
+            '--sobject',
+            'PermissionSetAssignment',
+            '--values',
+            `AssigneeId=${users[0].Id} PermissionSetGroupId=${groupId}`,
+            '--target-org',
+            targetOrg,
+            '--json'
+        ],
+        repoRoot
+    );
+}
+
 // 設定ファイルで指定したPermission SetをScratch Orgの実行ユーザーへ割り当てる。
 function main({ argv = process.argv.slice(2), runSfCommand = runSf, runSfQuery = runSfWithOutput } = {}) {
     // 未指定時は再現設定のaliasを使い、指定時は検証済みaliasへ限定する。
@@ -45,25 +91,27 @@ function main({ argv = process.argv.slice(2), runSfCommand = runSf, runSfQuery =
             const assigned = new Set(result.records.map((row) => row.PermissionSet.Name));
             // 新規と途中からの再開は同じ定義リストを使用する。
             const missing = scratchOrg.permissionSets.filter((name) => !assigned.has(name));
-            // 全件そろっていれば後続ステップに進む。
-            if (!missing.length) return 0;
-            // 権限セット名を個別のオプションに変換する。
-            const permissionSetArgs = missing.flatMap((name) => ['--name', name]);
-            // 一部の割り当て失敗も終了状態へ反映し、後続のデータ投入を停止する。
-            return runSfCommand(
-                [
-                    'org',
-                    'assign',
-                    'permset',
-                    // 設定済みの利用権限をまとめて指定する。
-                    ...permissionSetArgs,
-                    // 呼び出し元から受け取った組織へ割り当て先を限定する。
-                    '--target-org',
-                    orgInfo.username,
-                    '--json'
-                ],
-                repoRoot
-            );
+            if (missing.length) {
+                // 権限セット名を個別のオプションに変換する。
+                const permissionSetArgs = missing.flatMap((name) => ['--name', name]);
+                // 一部の割り当て失敗も終了状態へ反映し、後続のデータ投入を停止する。
+                const status = runSfCommand(
+                    [
+                        'org',
+                        'assign',
+                        'permset',
+                        // 設定済みの利用権限をまとめて指定する。
+                        ...permissionSetArgs,
+                        // 呼び出し元から受け取った組織へ割り当て先を限定する。
+                        '--target-org',
+                        orgInfo.username,
+                        '--json'
+                    ],
+                    repoRoot
+                );
+                if (status !== 0) return status;
+            }
+            return assignAdminToolkit(username, orgInfo.username, runSfQuery, runSfCommand);
         }
     });
 }
