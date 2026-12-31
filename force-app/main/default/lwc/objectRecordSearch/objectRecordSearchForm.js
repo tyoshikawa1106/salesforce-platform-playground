@@ -25,6 +25,25 @@ export function getCurrentLayout({ formLayoutData, objectApiName, layoutMode }) 
 }
 
 /**
+ * 個人取引先の氏名は個別の入力欄を優先し、複合項目だけのレイアウトでは標準の氏名欄を使用
+ */
+export function getPersonAccountEditSections(sections) {
+    const hasLastName = sections.some((section) => section.fields.some((field) => field.apiName === 'LastName'));
+    const parts = new Set(['Salutation', 'FirstName', 'MiddleName', 'LastName', 'Suffix']);
+    return sections
+        .map((section) => ({
+            ...section,
+            fields: section.fields
+                .filter(({ apiName }) => (hasLastName ? apiName !== 'Name' : !parts.has(apiName)))
+                .map((field) => {
+                    // 氏名全体の必須指定は姓だけに適用
+                    return parts.has(field.apiName) ? { ...field, required: field.apiName === 'LastName' } : field;
+                })
+        }))
+        .filter((section) => section.fields.length > 0);
+}
+
+/**
  * レイアウトからのフォーム構成
  */
 export function createLayoutFormSections({

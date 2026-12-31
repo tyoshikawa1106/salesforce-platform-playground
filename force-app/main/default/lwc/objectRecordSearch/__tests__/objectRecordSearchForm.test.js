@@ -4,6 +4,7 @@ import {
     applyFormFieldOverrides,
     createFallbackFormSections,
     createLayoutFormSections,
+    getPersonAccountEditSections,
     getCurrentLayout,
     getObjectUiCapability
 } from '../objectRecordSearchForm';
@@ -201,4 +202,19 @@ describe('objectRecordSearchForm', () => {
             })
         ).toEqual([]);
     });
+});
+
+it('個人取引先は氏名を重複させず姓だけを必須にする', () => {
+    const fields = ['Salutation', 'LastName', 'FirstName', 'Phone', 'Name'].map((apiName) => ({
+        apiName,
+        required: true
+    }));
+    expect(getPersonAccountEditSections([{ fields }])[0].fields).toEqual([
+        { apiName: 'Salutation', required: false },
+        { apiName: 'LastName', required: true },
+        { apiName: 'FirstName', required: false },
+        { apiName: 'Phone', required: true }
+    ]);
+    const fallback = [{ fields: [{ apiName: 'Name', required: true }] }];
+    expect(getPersonAccountEditSections(fallback)).toEqual(fallback);
 });
